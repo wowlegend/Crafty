@@ -14,6 +14,8 @@
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
+ *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
+ *   --storage full  nothing can be kept, as in a private window or on a phone that is full
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -54,15 +56,25 @@ export async function openPage(browser, hands) {
 /** What of the game's screen is looked at when the phone is turned. */
 const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [role="alertdialog"], .menu-head';
 
-/** The build as a static host serves it. */
-export function serve(dir) {
+/** The build as a static host serves it. With `drops`, over a line that cuts each file off halfway once, but for the page and what it
+ *  names itself (a page whose own first script is lost is a page that did not open); `lost` is what was never asked for again. */
+export function serve(dir, { drops = false } = {}) {
+  const cut = new Set(), came = new Set(), first = drops ? readFileSync(join(dir, 'index.html'), 'utf8') : '';
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = join(dir, path);
     if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404).end(); return; } file = join(dir, 'index.html'); }
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+    const bytes = readFileSync(file), type = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
+    if (drops && extname(path) && !first.includes(path) && !cut.has(path)) {
+      cut.add(path);
+      res.writeHead(200, { ...type, 'content-length': bytes.length, 'cache-control': 'no-store' });
+      res.write(bytes.subarray(0, bytes.length >> 1), () => setTimeout(() => res.destroy(), 20));
+      return;
+    }
+    came.add(path);
+    res.writeHead(200, type).end(bytes);
   });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, lost: () => [...cut].filter((p) => !came.has(p)), cut, close: () => server.close() })));
 }
 
 /** Another maker's browser with everything at its defaults: what it blocks and what it makes up, a player there gets too. */
@@ -121,7 +133,8 @@ async function main() {
   mkdirSync(out, { recursive: true });
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
   const code = await bundleRobot();
-  const server = await serve(dir);
+  const drops = arg('line') === 'drops';
+  const server = await serve(dir, { drops });
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
@@ -130,6 +143,7 @@ async function main() {
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
+    if (arg('storage') === 'full') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
     const save = arg('save'), from = arg('from');
     if (from) {
       const all = JSON.parse(readFileSync(resolve(ROOT, from), 'utf8'));
@@ -220,6 +234,21 @@ async function main() {
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
     const start = `${server.url}/?${theirs ? '' : 'renderer=webgl&'}${save || from ? '' : `seed=${seed}`}`;
+    /** Two fingers that part, and two quick taps, where there is nothing to press: the page stays the size it is. */
+    const pinched = async () => {
+      const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize(), faults = [];
+      await page.evaluate(() => window.__robot.blind(false));
+      const scale = () => page.evaluate(() => visualViewport.scale);
+      for (const [x, y] of [[width / 2, height / 2], [width / 2, height - 24]]) {
+        await cdp.send('Input.synthesizePinchGesture', { x, y, scaleFactor: 2, gestureSourceType: 'touch' });
+        if (await scale() > 1.01) faults.push(`a pinch at ${Math.round(x)}, ${Math.round(y)} made the page ${(await scale()).toFixed(1)} times its size`);
+        await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+      }
+      await page.evaluate((on) => window.__robot.blind(on), !theirs);
+      await cdp.detach();
+      return faults;
+    };
+    if (safe) await page.exposeFunction('__robotPinch', pinched);
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
     const keepGood = async (leg) => {
@@ -270,6 +299,13 @@ async function main() {
       const why = good ? await backToGood(twice ? 1 : 0) : 'nothing was saved yet';
       if (why) { console.log(`       and could not go on: ${why}`); if (twice) results.push(r); break; }
       if (twice) i -= 1;
+    }
+    if (arg('storage') === 'full' && !await page.evaluate(() => window.useGameStore.getState()._saveFailing)) { console.log('STOP nothing could be kept, and the game does not know it'); process.exitCode = 1; }
+    if (drops) {
+      const lost = server.lost();
+      console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
+      const needed = lost.filter((p) => /\.(js|glb|css|wasm)$/.test(p));
+      if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
     if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
   } catch (e) {
