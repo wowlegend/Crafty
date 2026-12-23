@@ -16,6 +16,7 @@ const OUT = 'full-results';
 const CLAIMS = 'refs/full/claims';
 const PIECE_S = 45;
 const PORT = '4179'; // playwright.config.js
+const STUCK_MS = 60_000; // after this a piece that cannot be taken is played anyway, twice if need be
 const LAST_S = 24 * 60; // no piece is begun later than this: the job is stopped at thirty minutes
 
 /** PURE. The pieces, the longest first. `took` maps a file to its seconds; an unknown one counts as an average one. */
@@ -63,24 +64,39 @@ async function main() {
   if (old.length) tryGit('push', '--quiet', 'origin', '--delete', ...old);
 
   if (spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: 'inherit' }).status !== 0) throw new Error('the e2e build failed');
-  const server = spawn('npx', ['vite', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'inherit', detached: true });
+  // Not through npx, and with no share in this step's output: a server that outlives its parent holds the step open.
+  const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'ignore' });
   for (let i = 0; !(await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)); i++) {
     if (i > 60) throw new Error('the build is not served');
     await sleep(500);
   }
   let bad = 0;
+  const played = new Set(); // on this machine
+  // A piece whose ref was refused: another machine was quicker, and it is listed as taken a moment later, or GitHub takes no
+  // such ref. The first run stood still for a quarter of an hour, all six browsers asking for the one piece that was refused.
+  const refused = new Map();
   /** One browser's work. Its token is a commit of its own, so that a second push to a ref is refused. */
   const player = async (n) => {
     const token = git('-c', 'user.name=full suite', '-c', 'user.email=actions@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
     while (Date.now() - began < LAST_S * 1000) {
       const taken = new Set(refs());
-      const k = work.findIndex((_, i) => !taken.has(`${mine}/${i}`));
-      if (k < 0) return;
-      if (tryGit('push', '--quiet', 'origin', `${token}:${mine}/${k}`) === null) { await sleep(300); continue; }
+      const free = work.map((_, i) => i).filter((i) => !taken.has(`${mine}/${i}`) && !played.has(i));
+      if (!free.length) return;
+      const k = free.find((i) => !refused.has(i)) ?? free[0];
+      try {
+        git('push', '--quiet', 'origin', `${token}:${mine}/${k}`);
+      } catch (e) {
+        if (!refused.has(k)) refused.set(k, Date.now());
+        if (Date.now() - refused.get(k) < STUCK_MS) { await sleep(free.every((i) => refused.has(i)) ? 3000 : 300); continue; }
+        console.log(`piece ${k + 1} is nobody's and cannot be taken, so it is played without: ${String(e.stderr).trim().split('\n').slice(-3).join(' ')}`);
+      }
+      played.add(k);
       console.log(`piece ${k + 1} of ${work.length}: ${work[k].join(' ')}`);
       const report = `${OUT}/${k}/results.json`;
+      // Two failed tests say that a spec is broken; hud-at-rest failed nine the same way, in ten minutes.
+      const enough = work[k].length === 1 ? ['--max-failures=2'] : [];
       const code = await new Promise((done) => {
-        spawn('npx', ['playwright', 'test', ...work[k].map((f) => `tests/e2e/${f}`), '--grep-invert=@local-only', '--retries=1', '--workers=1', '--pass-with-no-tests', '--reporter=list,json', `--output=test-results/${k}`],
+        spawn('npx', ['playwright', 'test', ...work[k].map((f) => `tests/e2e/${f}`), '--grep-invert=@local-only', '--retries=1', '--workers=1', '--pass-with-no-tests', ...enough, '--reporter=list,json', `--output=test-results/${k}`],
           { stdio: 'inherit', env: { ...process.env, E2E_SERVED: '1', PLAYWRIGHT_JSON_OUTPUT_NAME: report } }).on('close', done);
       });
       if (code !== 0) bad++;
@@ -93,10 +109,10 @@ async function main() {
   try {
     await Promise.all(Array.from({ length: Number(process.env.E2E_WORKERS || 1) }, (_, n) => player(n)));
   } finally {
-    try { process.kill(-server.pid); } catch { /* it is gone */ }
+    server.kill('SIGKILL');
   }
   console.log(`${bad} pieces failed here, in ${Math.round((Date.now() - began) / 1000)} s`);
-  process.exitCode = bad ? 1 : 0;
+  process.exit(bad ? 1 : 0);
 }
 
 if (import.meta.main) await main();

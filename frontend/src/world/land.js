@@ -5,7 +5,7 @@
 import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.js';
 import { loadedTrees } from './loadedTrees.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
-import { LandMesh } from './landMesh.js';
+import { LandMesh, roomForView } from './landMesh.js';
 
 /**
  * @param {object} io
@@ -14,9 +14,11 @@ import { LandMesh } from './landMesh.js';
  * @param {import('three').Material} io.material
  * @param {ReturnType<typeof import('./placedCellColliders.js').createPlacedCellColliders>} io.placedCells
  * @param {ReturnType<typeof import('./groundIndex.js').createGroundIndex>} io.ground
+ * @param {number} [io.radius] how many chunks each way the player sees
  */
-export function createLand({ world, rapier, material, placedCells, ground }) {
-  const mesh = new LandMesh(material);
+export function createLand({ world, rapier, material, placedCells, ground, radius = 2 }) {
+  const room = roomForView(radius);
+  const mesh = new LandMesh(material, room.vertices, room.indices);
   const held = new Map(); // key -> { meshData, solid, trees }
 
   const trimesh = ({ positions, indices }, cx, cz) => world.createCollider(

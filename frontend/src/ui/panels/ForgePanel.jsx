@@ -130,7 +130,7 @@ function GiantLook({ offer, onForge }) {
 
 const Note = ({ testId, children }) => <p className="counter-note" data-testid={testId}>{children}</p>;
 
-export const ForgePanel = React.memo(({ villager, onClose }) => {
+export const ForgePanel = React.memo(({ onClose }) => {
   const t = useT();
   const state = useGameStore(useShallow((s) => ({
     inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests, weaponTemper: s.weaponTemper,
@@ -184,7 +184,7 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
   const rows = (line) => of(line).map((o) => <OfferRow key={o.id} offer={o} state={state} on={o === shown} onLook={setLook} />);
 
   return (
-    <Counter label={villager?.npcName || t('forge.title')} testId="forge-panel" icon="anvil" title={t('forge.title')} who={t('forge.who')}
+    <Counter label={t('forge.title')} testId="forge-panel" icon="anvil" title={t('forge.title')} who={t('forge.who')}
       coins={Math.max(0, Math.floor(Number(state.coins)) || 0)} coinsTestId="forge-coins" said={said} saidTestId="forge-message" onClose={onClose}>
       <div className="menu-scroll counter-list">
         <Heading>{t('forge.weapon')}</Heading>

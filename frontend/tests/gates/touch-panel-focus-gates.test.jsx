@@ -16,7 +16,7 @@
 // same invariant, and PANEL_FLAGS exists precisely because two such copies already drifted. The gate reads
 // the canonical list instead.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';

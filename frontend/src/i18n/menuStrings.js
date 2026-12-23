@@ -3,8 +3,16 @@
 // what a player reads is `item.<key>` (ui/menu/names.js).
 import { ITEMS } from '../data/items.js';
 import { BLOCK_TYPES } from '../world/Blocks.js';
+import { GIANT_PREFIX } from '../game/weapons.ts';
 
+const WEAPON_ZH = {
+  'Militia Sword': '民兵剑', 'Twin Knives': '双生匕首', 'Hunting Spear': '猎矛', 'Wood Axe': '伐木斧',
+  'Bramble Blade': '荆棘之刃', "Watchman's Pike": '守望者长枪', "Mason's Maul": '石匠大锤', Reaver: '掠夺者',
+  Emberbrand: '余烬之剑', 'Galewing Knives': '风翼匕首', Tidepiercer: '破潮矛', Gravecleaver: '裂墓巨剑',
+  Stormcaller: '唤雷剑', Sunsplitter: '裂日巨剑', Worldbreaker: '碎界巨锤', Everfrost: '永霜',
+};
 const ITEM_ZH = {
+  ...WEAPON_ZH, ...Object.fromEntries(Object.entries(WEAPON_ZH).map(([name, zh]) => [GIANT_PREFIX + name, `巨型${zh}`])), 'Weapon Crate': '武器箱',
   Bone: '骨头', Leather: '皮革', 'Iron Nugget': '铁粒', Emerald: '绿宝石', Arrow: '箭', 'Spider Eye': '蜘蛛眼', String: '丝线', 'Ender Pearl': '虚空珍珠',
   'Health Potion': '生命药水', 'Mana Potion': '魔力药水', Diamond: '钻石', 'Golden Crown': '黄金王冠', 'Star Fragment': '星辰碎片', sword: '木剑',
   'Wooden Shield': '木盾', 'Stone Sword': '石剑', 'Leather Helmet': '皮盔', 'Leather Chestplate': '皮甲', 'Leather Boots': '皮靴',
@@ -15,9 +23,9 @@ const ITEM_ZH = {
 };
 const BLOCK_ZH = {
   grass: '草方块', dirt: '泥土', stone: '石头', wood: '橡木', birch_wood: '桦木', leaves: '树叶', glass: '玻璃', water: '水', lava: '熔岩', diamond: '钻石矿', gold: '金矿',
-  iron: '铁矿', coal: '煤矿', sand: '沙子', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼',
+  iron: '铁矿', coal: '煤矿', sand: '沙子', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼', tidestone: '潮石', crackstone: '硬壳石',
 };
-// A name the zh table lacks reads in English there, as it would have; tests/i18n/menu-strings.test.js names any.
+// A name the zh table lacks reads in English there, as it would have; src/i18n/menuStrings.test.js names any.
 const enItems = Object.fromEntries([...Object.values(ITEMS).map((d) => [`item.${d.name}`, d.name === 'sword' ? 'Wooden Sword' : d.name]), ...Object.entries(BLOCK_TYPES).map(([k, d]) => [`item.${k}`, d.name])]);
 const zhItems = Object.fromEntries(Object.keys(enItems).map((k) => [k, ITEM_ZH[k.slice(5)] ?? BLOCK_ZH[k.slice(5)] ?? enItems[k]]));
 
@@ -27,7 +35,7 @@ export const MENU_STRINGS = {
     'slot.weapon': 'Weapon', 'slot.offhand': 'Shield', 'slot.head': 'Head', 'slot.chest': 'Chest', 'slot.boots': 'Boots', 'slot.relic': 'Relic',
     'gear.worn': 'Worn', 'gear.empty': 'Nothing', 'gear.wear': 'Wear', 'gear.takeOff': 'Take off', 'gear.use': 'Use', 'gear.build': 'Build with this', 'gear.fight': 'In a fight',
     'gear.coins': '{n} coins', 'gear.bagEmpty': 'Your bag is empty. What you gather and win lands here.',
-    'gear.hint': 'Point at anything to look at it. Click to wear, use or build with it.', 'gear.hintTouch': 'Tap anything to look at it.',
+    'gear.hint': 'Point at anything to look at it. Click to wear, use or build with it.',
     'gear.shelf.gear': 'Gear', 'gear.shelf.use': 'To use', 'gear.shelf.part': 'For the Forge', 'gear.shelf.block': 'Blocks',
     'look.heals': 'Heals {n} health.', 'look.mana': 'Restores {n} mana.', 'look.xp': 'Gives {n} XP.', 'look.forge': 'A price Mara\'s Forge takes.', 'look.sells': 'Bram pays {n} coins for one.',
     'build.shape': 'Shape', 'build.with': 'Block',
@@ -45,8 +53,6 @@ export const MENU_STRINGS = {
     'aspect.voidhand': 'Voidhand', 'aspect.wildheart': 'Wildheart', 'aspect.soulbind': 'Soulbind', 'aspect.elemancer': 'Elemancer',
     'aspect.voidhand.how': 'Look at a monster and press {key} to lift it, then throw it or slam it down.', 'aspect.wildheart.how': 'Hold {key} with a full fire to become a beast.',
     'aspect.soulbind.how': 'Hold {key} on a weakened creature and it joins you.', 'aspect.elemancer.how': 'Press {key}, then cast: the spell comes down huge.',
-    'aspect.voidhand.touch': 'Look at a monster and tap Voidhand to lift it, then throw it or slam it down.', 'aspect.wildheart.touch': 'Hold Wildheart with a full fire to become a beast.',
-    'aspect.soulbind.touch': 'Tap Soulbind at a weakened creature and it joins you.', 'aspect.elemancer.touch': 'Tap Elemancer, then cast: the spell comes down huge.',
     'talent.voidhand_grasp': 'Kinetic Grasp', 'talent.voidhand_grasp.what': 'Lift the monster you look at. Attack throws it through the others, cast slams it down. With none in view, you lift a boulder.',
     'talent.voidhand_twin': 'Twin Grasp', 'talent.voidhand_twin.what': 'You hold two at once: throw one and the second is still in hand.',
     'talent.voidhand_reach': 'Long Hold', 'talent.voidhand_reach.what': 'What you lift stays in hand {n} seconds longer.',
@@ -86,7 +92,7 @@ export const MENU_STRINGS = {
     'slot.weapon': '武器', 'slot.offhand': '盾牌', 'slot.head': '头部', 'slot.chest': '胸甲', 'slot.boots': '靴子', 'slot.relic': '遗物',
     'gear.worn': '已穿戴', 'gear.empty': '空', 'gear.wear': '穿上', 'gear.takeOff': '脱下', 'gear.use': '使用', 'gear.build': '用它建造', 'gear.fight': '战斗数值',
     'gear.coins': '{n} 枚金币', 'gear.bagEmpty': '背包是空的。你采集和赢得的东西都会放在这里。',
-    'gear.hint': '指向物品即可查看；点击即可穿上、使用或用来建造。', 'gear.hintTouch': '轻点物品即可查看。',
+    'gear.hint': '指向物品即可查看；点击即可穿上、使用或用来建造。',
     'gear.shelf.gear': '装备', 'gear.shelf.use': '可使用', 'gear.shelf.part': '锻造材料', 'gear.shelf.block': '方块',
     'look.heals': '恢复 {n} 点生命。', 'look.mana': '恢复 {n} 点魔力。', 'look.xp': '获得 {n} 点经验。', 'look.forge': '玛拉的锻炉收取的材料。', 'look.sells': '布拉姆出价 {n} 金币收购。',
     'build.shape': '形状', 'build.with': '方块',
@@ -104,8 +110,6 @@ export const MENU_STRINGS = {
     'aspect.voidhand': '虚空之手', 'aspect.wildheart': '狂野之心', 'aspect.soulbind': '灵缚', 'aspect.elemancer': '元素使',
     'aspect.voidhand.how': '看着怪物按 {key} 把它举起，再掷出或砸下。', 'aspect.wildheart.how': '余烬满时按住 {key}，化身野兽。',
     'aspect.soulbind.how': '对虚弱的生灵按住 {key}，它会加入你。', 'aspect.elemancer.how': '按 {key} 后施法，法术威力惊人。',
-    'aspect.voidhand.touch': '看着怪物点“虚空之手”把它举起，再掷出或砸下。', 'aspect.wildheart.touch': '余烬满时按住“狂野之心”，化身野兽。',
-    'aspect.soulbind.touch': '对虚弱的生灵点“灵缚”，它会加入你。', 'aspect.elemancer.touch': '点“元素使”后施法，法术威力惊人。',
     'talent.voidhand_grasp': '念力之握', 'talent.voidhand_grasp.what': '举起你看着的怪物：攻击把它掷向其他敌人，施法把它砸下。眼前没有怪物时，举起一块巨石。',
     'talent.voidhand_twin': '双重之握', 'talent.voidhand_twin.what': '一次举起两个：掷出一个后，手中还有一个。',
     'talent.voidhand_reach': '长久之握', 'talent.voidhand_reach.what': '举起的东西在手中多停留 {n} 秒。',
@@ -137,7 +141,7 @@ export const MENU_STRINGS = {
     'feat.feat_imbue': '元素使', 'feat.feat_imbue.what': '施放一次灌注法术', 'feat.feat_siege': '守住火塘', 'feat.feat_siege.what': '击退一夜的围攻', 'feat.first_step': '第一步', 'feat.first_step.what': '进入这个世界',
     'feat.first_kill': '战士', 'feat.first_kill.what': '击败第一个敌人', 'feat.serial_killer': '连环猎手', 'feat.serial_killer.what': '击败 25 个敌人', 'feat.centurion': '百夫长', 'feat.centurion.what': '击败 100 个敌人',
     'feat.first_spell': '学徒', 'feat.first_spell.what': '施放第一个法术', 'feat.wizard': '法师', 'feat.wizard.what': '施放 50 个法术', 'feat.first_chest': '寻宝者', 'feat.first_chest.what': '打开第一个宝箱',
-    'feat.level5': '新星', 'feat.level5.what': '达到 5 级', 'feat.level10': '璀璨之星', 'feat.level10.what': '达到 10 级', 'feat.miner_ach': '深掘者', 'feat.miner_ach.what': '挖掉 100 个方块',
+    'feat.level5': '新星', 'feat.level5.what': '达到 5 级', 'feat.level10': '闪耀之星', 'feat.level10.what': '达到 10 级', 'feat.miner_ach': '深掘者', 'feat.miner_ach.what': '挖掉 100 个方块',
     'feat.builder_ach': '建筑大师', 'feat.builder_ach.what': '放置 200 个方块',
   },
 };

@@ -11,6 +11,7 @@ import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../world/Blocks';
 import { itemName } from '../menu/names.js';
 import { spellGlyph } from '../../input/spellPicker.js';
 import { useHudMode } from '../hudLayout.js';
+import { onTap } from '../../input/touchTap.ts';
 
 /** The share of a level's XP earned, as a CSS width: 0 to 100%, whatever the caller hands in. */
 export const xpWidth = (xpProgress) => `${Math.max(0, Math.min(100, Number(xpProgress) || 0))}%`;
@@ -55,7 +56,7 @@ export const Belt = React.memo(({ gameState, level, xpProgress }) => {
           const n = gameState.inventory?.blocks?.[type] || 0;
           return (
             <Slot key={type} selected={held === type} className="belt-slot" data-hotbar-block={type} data-empty={n <= 0}
-              title={`${itemName(t, type)} (${n})`} onClick={() => gameState.setSelectedBlock(type)}>
+              title={`${itemName(t, type)} (${n})`} {...onTap(() => gameState.setSelectedBlock(type))}>
               <BlockIcon type={type} size={32} />
               <span data-hotbar-count className={`belt-n num halo ${n > 0 ? '' : 'text-text-muted'}`}>{n > 999 ? '999+' : n}</span>
             </Slot>

@@ -67,16 +67,16 @@ export const useSimpleExperience = () => {
   };
 };
 
-// XP Gain Visual Component
 /** What was just earned, over the belt: the gains still in the air as one number, so a cleared pack is one line. */
 export const SimpleXPGainVisual = ({ xpGains }) => {
+  const t = useT();
   const sum = xpGains.reduce((n, g) => n + g.amount, 0);
   const last = xpGains.at(-1);
   return (
     <AnimatePresence>
       {last && (
         <m.div key="gain" data-testid="xp-gain" className="gain halo" style={{ x: '-50%' }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.22 }}>
-          <m.span key={last.id} style={{ display: 'inline-block' }} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.18 }}>+{sum} XP</m.span>
+          <m.span key={last.id} style={{ display: 'inline-block' }} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.18 }}>{t('notice.xp', { n: sum })}</m.span>
         </m.div>
       )}
     </AnimatePresence>
@@ -85,17 +85,22 @@ export const SimpleXPGainVisual = ({ xpGains }) => {
 
 /** A level gained: its number over the fight, a moment, and gone. One at a time; two levels at once show the last. */
 export const SimpleLevelUpEffect = ({ levelUpEffects, onEffectComplete }) => {
-  const t = useT();
   const last = levelUpEffects.at(-1);
-  return (
-    <AnimatePresence>
-      {last && (
-        <m.div key={last.id} data-testid="level-up" className="levelup" initial={{ opacity: 0, scale: 1.18 }} animate={{ opacity: [0, 1, 1, 0], scale: [1.18, 1, 1, 0.99] }}
-          transition={{ duration: 2.8, times: [0, 0.1, 0.8, 1], ease: 'easeOut' }} onAnimationComplete={() => levelUpEffects.forEach((e) => onEffectComplete?.(e.id))}>
-          <div className="levelup-n">{t('hud.levelReached', { level: last.level })}</div>
-          <div className="levelup-rule" />
-        </m.div>
-      )}
-    </AnimatePresence>
-  );
+  return <AnimatePresence>{last && <LevelUp key={last.id} level={last.level} onDone={() => levelUpEffects.forEach((e) => onEffectComplete?.(e.id))} />}</AnimatePresence>;
 };
+
+function LevelUp({ level, onDone }) {
+  const t = useT();
+  const done = useRef(onDone);
+  done.current = onDone;
+  // Opening a panel takes the whole HUD away. A level that has been on screen is told then too, or it would play again from
+  // the start on the way back; one won behind a panel has not been, and still gets its moment.
+  useEffect(() => () => done.current(), []);
+  return (
+    <m.div data-testid="level-up" className="levelup" initial={{ opacity: 0, scale: 1.18 }} animate={{ opacity: [0, 1, 1, 0], scale: [1.18, 1, 1, 0.99] }}
+      transition={{ duration: 2.8, times: [0, 0.1, 0.8, 1], ease: 'easeOut' }} onAnimationComplete={() => done.current()}>
+      <div className="levelup-n">{t('hud.levelReached', { level })}</div>
+      <div className="levelup-rule" />
+    </m.div>
+  );
+}

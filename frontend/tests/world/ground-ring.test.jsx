@@ -48,18 +48,18 @@ describe('the ring of a hold at a shrine', () => {
     view = await mountR3F(<HoldRing />);
     const mesh = view.three().scene.getObjectByName('hold-ring');
     const p = mesh.geometry.getAttribute('position');
-    let feet = 0, trees = 0;
+    let feet = 0, trunks = 0;
     const off = [];
     for (let i = 1; i < p.count; i += 4) { // the edge's outer line
       const x = mesh.position.x + p.getX(i), y = p.getY(i), z = mesh.position.z + p.getZ(i);
       expect(Math.hypot(p.getX(i), p.getZ(i))).toBeCloseTo(HOLD.defendRadius, 3);
       feet += 1;
-      const top = index.topAt(x, z);
-      if (top - y > 2.5) { trees += 1; continue; } // a tree's crown over the line: the ring passes under it
-      if (!(y - top > 0.02 && y - top < 0.35)) off.push(`(${x.toFixed(1)}, ${z.toFixed(1)}): ${(y - top).toFixed(2)} m over the ground in chunk ${chunkOf(x)}_${chunkOf(z)}`);
+      const floor = index.floorAt(x, z, y + 0.5); // not topAt: the Rift's island hangs over the first shrine. Infinity: it is buried
+      if (floor !== Infinity && floor - y > 2.5) { trunks += 1; continue; } // the ring passes through a tree
+      if (!(y - floor > 0.02 && y - floor < 0.35)) off.push(`(${x.toFixed(1)}, ${z.toFixed(1)}): ${(y - floor).toFixed(2)} m over the ground in chunk ${chunkOf(x)}_${chunkOf(z)}`);
     }
     expect(off, `${off.length} of ${feet}`).toEqual([]);
-    expect(trees, 'most of the ring under trees: this measured little').toBeLessThan(feet / 3);
+    expect(trunks, 'most of the ring in trees: this measured little').toBeLessThan(feet / 10);
   });
 
   it('it turns red while the player is outside, on the same ring', async () => {

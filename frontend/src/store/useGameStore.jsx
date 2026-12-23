@@ -8,6 +8,9 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
@@ -21,6 +24,7 @@ import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeFo
 import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
+import { MISSION_CHESTS } from '../missions/sites.ts';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
@@ -171,7 +175,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -190,8 +194,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The save keys this build does not write, as loaded (game/saveSchema.js splitTombstone); buildSaveData writes them
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
-    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR).
-    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR] },
+    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
+    // over a chest of its (missions/missions.js clearGround).
+    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
     // (e.g. the character-closeup visual fixture). Default false -> HUD always shows
@@ -290,6 +295,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -352,6 +358,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.ts). A save
+    // puts them in the bag, so closing the page on one loses nothing.
+    cratesOut: 0,
+    // What the player has won from the blood moon that is up (game/bloodTally.ts), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.tsx, night/spoilsViews.tsx), published by the night chunk.
+    bloodTally: NO_TALLY,
+    bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
     frostCharge: 0,
     setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
@@ -429,17 +442,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         
         if (!found) return {};
 
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -465,19 +469,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -485,12 +477,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -523,6 +510,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // the current dial back in, is worse: the ON transition destructively wrote 0 into that very field,
     // so an ON/OFF cycle would latch at 0 forever. There was no slot to restore FROM. Now there is.
     juiceIntensityChoice: 1,
+    // Reduced motion in effect, and the player's own say on it in Settings: null follows the device, and only a say is
+    // saved. It is a switch beside the dial, never read off the dial's 0.
+    reducedMotion: false,
+    reducedMotionChoice: null,
     // FRAME CAP (render/FrameCap.jsx; plan 2026-09-23-crafty-perf-heat-ipad, Task 4). 60 = at most 60 frames a second,
     // on any display; 0 = unlimited (the display's own rate — 120 on a ProMotion laptop, twice the GPU work). The
     // default is 60: Kevin measured an M3 Max's fans at full speed on the uncapped loop. Persisted (settingsPersist).
@@ -532,17 +523,25 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+    titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
-    setJuiceIntensity: (v) => set(() => {
+    // Moving the dial under Reduced Motion is asking for the feedback back, so the switch goes off.
+    setJuiceIntensity: (v) => set((st) => {
       const next = Math.max(0, Math.min(1, v));
-      return { juiceIntensityChoice: next, juiceIntensity: next };
+      return { juiceIntensityChoice: next, juiceIntensity: next, ...(st.reducedMotion ? { reducedMotion: false, reducedMotionChoice: false } : null) };
     }),
-    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
-    applyReducedMotion: (prefersReduced) => set((st) => ({
-      juiceIntensity: motionIntensity(prefersReduced, st.juiceIntensityChoice ?? 1),
+    /** The switch in Settings: ON silences the feedback, OFF brings back the strength the player had chosen. */
+    setReducedMotion: (on) => set((st) => ({
+      reducedMotion: on, reducedMotionChoice: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice),
     })),
+    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
+    applyReducedMotion: (prefersReduced) => set((st) => {
+      const on = prefersReduced || st.reducedMotionChoice === true;
+      return { reducedMotion: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice ?? 1) };
+    }),
 
     // SOTA M3 #3 audio settings: SFX master volume 0..1 (drives the WebAudio master-bus input gain via a
     // SoundManager effect). musicVolume + masterMuted land in S3b. Default 1 (full).
@@ -673,9 +672,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
+    havens: [], // the places the missions have mended (missions/mend/mend.ts)
     callStone: null,
     dragonCalled: false,
     missionViews: null,
+    riftChoosing: false,
+    riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
     ship: null,
@@ -831,7 +834,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         
@@ -1104,7 +1108,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // persisted). A re-fired dawn for an already-rewarded (or lower) night is a
         // no-op returning null; the caller renders a plain "you survived" toast then.
         if (nightNumber <= state.lastRewardedNight) return null;
-        const reward = dawnReward(nightNumber);
+        // A blood moon's coins are carried by its monsters (night/bloodPay.ts): the morning after one adds none.
+        const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
         state.grantXP(reward.xp, 'Survived the night');
         state.addCoins(reward.coins);
         state.addToInventory(reward.lootItem, 1);
@@ -1213,7 +1218,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1272,6 +1277,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }, 200);
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
+        // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+        if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
         set({ playerHealth: newHealth });
         emit(EVENTS.playerHurt, key, amount);
         
@@ -1383,6 +1390,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             const coins = prog?.coins ?? state.coins;
+            const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
             const nightCount = prog?.nightCount ?? state.nightCount;
             const lastRewardedNight = prog?.lastRewardedNight ?? state.lastRewardedNight;
@@ -1455,6 +1463,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 relicTiers,
                 crates,
                 weaponTemper,
+                cratesOut: 0,
+                bloodTally,
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
@@ -1475,7 +1485,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null,
+                missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
                 callStone: null,
                 dragonCalled: boss.called === true,
                 chests,

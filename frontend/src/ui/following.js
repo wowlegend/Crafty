@@ -32,7 +32,7 @@ const reachedOne = (state) => !!state.reachedShrines?.length || !!state.questSta
 /** The place followed now, { kind: 'npc' | 'mission' | 'shrine' | 'blight' | 'home', x, z }, or null. `cache` is the caller's, kept
  *  between calls (start it empty). */
 export function followed(state, pp, cache) {
-  if (state.missionHere) return missionMark();
+  if (state.missionHere && state.missionHere !== 'rift') return missionMark(); // the Rift's beam is near home, and no step of the story
   if (untold(state)) return storyPlace(state, pp, cache) ?? missionMark();
   const road = GameMethods.mission?.road?.();
   if (road) return road.at ? { kind: 'mission', x: road.at.x, z: road.at.z } : null; // on a trail the eyes are for the prints

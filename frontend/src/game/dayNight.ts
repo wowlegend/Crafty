@@ -199,15 +199,16 @@ function dawnLootRarity(nightNumber: number): keyof typeof DAWN_LOOT_BY_RARITY {
  * Survive-to-dawn reward as a PURE function of the night survived. XP + coins scale
  * linearly; one guaranteed loot item is chosen from a rarity tier that climbs by
  * night. A nullish / <= 0 / NaN night clamps to night 1 (never a zero/negative
- * reward). Returns a descriptor the caller renders into a toast.
+ * reward). A blood moon's night (`blood`) pays no coins: its monsters carried them. Returns a descriptor the caller
+ * renders into a toast.
  */
-export function dawnReward(nightNumber: number | null | undefined) {
+export function dawnReward(nightNumber: number | null | undefined, blood = false) {
   const n = Math.max(1, Math.floor(Number(nightNumber) || 0) || 1);
   const lootRarity = dawnLootRarity(n);
   return {
     night: n,
     xp: DAWN_XP_PER_NIGHT * n,
-    coins: DAWN_COINS_PER_NIGHT * n,
+    coins: blood ? 0 : DAWN_COINS_PER_NIGHT * n,
     lootRarity,
     lootItem: DAWN_LOOT_BY_RARITY[lootRarity],
   };
