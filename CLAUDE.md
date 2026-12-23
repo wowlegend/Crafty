@@ -50,8 +50,8 @@ read: these machines are few, and the full suite needs them.
 APP is `frontend/`: run npm from there. Source `frontend/src/`, tests `frontend/tests/` and `frontend/src/**/*.test.js`,
 browser specs `frontend/tests/e2e/`, tools `frontend/scripts/`. React 19, R3F, three.js, Vite, Rapier, zustand, miniplex;
 JavaScript, npm. `npm run dev` · `build` · `lint` · `test:unit` · `test:e2e`. The vite dev server carries the test bridge
-(`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/` and
-`git config core.hooksPath .githooks` (a commit lints and tests what it touches, in seconds).
+(`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
+also turns on the commit hook (it lints and tests what a commit touches, in seconds).
 
 **Read the rule file before your first edit in its area.** Cloud sessions never load these by themselves:
 

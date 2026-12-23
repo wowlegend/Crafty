@@ -353,8 +353,10 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     // every cast there burst at the muzzle. With no probe registered, the old floor of 12.5. Built once per frame,
     // not per projectile (review #7, R8.9).
     const probes = useGameStore.getState();
+    // A spell that meets one of a mission's bells ends there, as at a wall (missions/missions.js).
+    const struck = GameMethods.mission?.struckBySpell;
     const grounded = probes.getMobGroundLevel
-      ? (p) => projectileGrounded(p, probes.getMobFloor, probes.getMobGroundLevel)
+      ? (p) => projectileGrounded(p, probes.getMobFloor, probes.getMobGroundLevel) || !!struck?.(p)
       : (p) => p.y <= 12.5;
 
     for (let i = 0; i < projectilesRef.current.length; i++) {
@@ -397,7 +399,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
             (projectile.hitIds || (projectile.hitIds = new Set())).add(hitMob.id);
             const spellConfig = SPELL_TYPES[projectile.type];
             // Read before the damage: the hit that kills an enemy no longer reads as one after it.
-            const onEnemy = isHostile(hitMob);
+            // A hit that slides off a guardian's crust (missions/) pays, heals and burns nothing.
+            const bounced = !!hitMob.crusted;
+            const onEnemy = isHostile(hitMob) && !bounced;
 
             // damageMob returns the entity; health<=0 means this hit killed it, so the
             // impact gets a beefier camera-shake + spark spray (S1-D-M1).
@@ -417,7 +421,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
             let willPierce = false;
             let chained = 0;
-            if (spellConfig?.secondary) {
+            if (spellConfig?.secondary && !bounced) {
               const sec = spellConfig.secondary;
 
               switch (sec.type) {

@@ -328,6 +328,11 @@ const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
+// A mission's place: its water, bells, doors and lights (missions/scene.jsx), mounted while the player is near it.
+const MissionSlot = () => {
+    const Scene = useGameStore((s) => (s.missionHere ? s.missionViews?.Scene : null));
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
 // where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
 // light-shafts — cyan toward the NEAREST shrine, violet toward the Blight-Heart — DECOUPLED from chunk
@@ -414,6 +419,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             placedCells.clear();
         };
     }, [placedCells]);
+    // The batched cell edit, for what breaks the world's blocks from outside a build verb (missions/bell/run.js).
+    useEffect(() => {
+        GameMethods.editCells = cellEdits.request;
+        return () => { delete GameMethods.editCells; };
+    }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
     // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
     // delay from a click to the trimesh. Tree-shaken in production with the bridge.
@@ -686,6 +696,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HubRender />
             <LandmarkField />
             <HoldRingSlot />
+            <MissionSlot />
             <FarBeacon />
         </group>
     );

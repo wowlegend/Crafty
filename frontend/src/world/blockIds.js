@@ -51,6 +51,10 @@ export const BLOCK_ID = Object.freeze({
   // The First Night's light (W3-A L2): bought at Mara's Forge, placed like any block; its cell is its state
   // (world/lanternIndex.js), so a placed lantern wards, lends and anchors a respawn, and a mined one does not.
   lantern: 16,
+  // The missions' stone (missions/stamp.js): old carved stone no pick breaks, and the crust over it that only the bell's
+  // toll cracks. Stamped by the worker, never in a hand or a hotbar.
+  tidestone: 17,
+  crackstone: 18,
 });
 
 /** id -> name. Derived, never hand-written. `air` is excluded (0 means "no block"). */
@@ -86,6 +90,8 @@ export const UNPLACEABLE = Object.freeze([
   // flavour, is NOT in HOTBAR_BLOCKS, and giving the player a placeable lava block is a design decision
   // (Kevin's), not a bug fix. It is REFUSED rather than silently substituted with stone.
   'lava',
+  'tidestone',
+  'crackstone',
 ]);
 
 /**

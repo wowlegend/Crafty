@@ -8,7 +8,8 @@
  *   2. run ci.yml on that exact commit (a lone PR already holding main uses its own run) and read `ci ok`.
  *   3. green: main moves to it. Red: a PR whose own run is red is stopped; with none to blame, half the riders wait
  *      for the next round, so a bad pairing is found in a few rounds; a lone rider that is red is stopped.
- * A stopped PR loses the label, gains `land:stopped`, and carries the reason in the `landing` status on its head.
+ * A stopped PR loses the label, gains `land:stopped`, carries the reason in the `landing` status on its head, and gets a
+ * comment that says it.
  *
  * The token GitHub gives a workflow may not push a commit that edits .github/workflows, so a PR that does is landed by
  * its own session (land.mjs go does it), never here.
@@ -19,6 +20,7 @@ import { REPO, api, ciRuns, dispatch, failedJobs, git, ownRed, setStatus, sh, sl
 
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
+export const BY_HAND = 'land:by-hand';
 const TRAIN = 'land/train';
 const log = (s) => console.log(`[train] ${s}`);
 
@@ -60,11 +62,26 @@ function stop(pr, why) {
   status(pr.sha, 'failure', why);
   unlabel(pr.number, LAND);
   api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${STOPPED}`);
+  // A comment wakes the session that watches the PR; a label or a status does not.
+  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go\`. Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
 /** While the guard puts a revert on main (its land/revert-* branch exists), nothing else moves main. */
 async function whileReverting() {
   for (let i = 0; i < 60 && git('ls-remote', 'origin', 'refs/heads/land/revert-*'); i++) await sleep(20_000);
+}
+
+/**
+ * A PR that edits a workflow lands from its session on its own run, and a train that moves main every five minutes would
+ * send it back to the start each time. No train sets out while such a run is going.
+ */
+async function whileByHand() {
+  const going = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`)
+    .find((p) => p.labels.some((l) => l.name === BY_HAND) && ciRuns(p.head.sha)[0]?.status !== 'completed' && ciRuns(p.head.sha).length);
+  for (let i = 0, pr; i < 30 && (pr = going()); i++) {
+    if (!i) log(`waiting for #${pr.number}, which lands from its session`);
+    await sleep(20_000);
+  }
 }
 
 /** Merge one PR into the checked-out train. Returns null, or { stop: why }, or { wait: why } for the next round. */
@@ -95,6 +112,7 @@ async function round(only) {
   const prs = labelled().filter((p) => !only || only.includes(p.number));
   if (!prs.length) return { done: !only };
   await whileReverting();
+  await whileByHand();
   git('fetch', '--quiet', 'origin', 'main');
   git('checkout', '--quiet', '--force', '-B', TRAIN, 'origin/main');
   const riders = [];
@@ -170,7 +188,15 @@ async function round(only) {
 if (import.meta.main) {
   let only = null;
   let refused = 0;
+  const mine = git('rev-parse', 'HEAD');
   for (;;) {
+    // One run can go on for hours while PRs keep coming: hand over when main has a newer train than this one.
+    git('fetch', '--quiet', 'origin', 'main');
+    if (git('diff', '--name-only', mine, 'origin/main', '--', ':/frontend/scripts/ci')) {
+      log('main has a newer train: starting that one');
+      dispatch('land.yml', 'main');
+      process.exit(0);
+    }
     const r = await round(only);
     if (r.done) break;
     only = r.only || null;

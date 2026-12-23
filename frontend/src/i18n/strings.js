@@ -330,6 +330,8 @@ export const STRINGS = {
     'deny.deleteRule': 'The Delete Tool takes back only blocks you placed, never a chest',
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
+    'deny.oldStone': 'Old stone. No pick will mark it.',
+    'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'talent.points': 'Talent Points',
     'talent.respec': 'Respec',
     'talent.respecHint': 'Refund every talent point you have spent and start the build again.',
@@ -359,7 +361,7 @@ export const STRINGS = {
     'credits.font_puhuiti': 'Alibaba PuHuiTi 3.0 / 阿里巴巴普惠体',
     'credits.license_free_commercial': 'Free Commercial',
     'credits.sounds_heading': 'Sound effects',
-    'credits.sounds_note': 'Mixed from earshot by Leon Lin, made from public-domain recordings.',
+    'credits.sounds_note': 'Mixed from earshot by Leon Lin, made from public-domain recordings. Some monster voices by soundgen. Powered by Klang.',
     'credits.built_with': 'Built with React and Three.js.',
   },
   // zh-CN's lines are fetched on the flip to the locale (loadZhStrings, below), and a chunk merges its own into both.

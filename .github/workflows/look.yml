@@ -45,7 +45,8 @@ jobs:
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
     # On the job, not the workflow: another label's run, which does nothing, must not cancel the one that is shooting.
     concurrency:
-      group: look-${{ github.event_name }}-${{ github.ref }}
+      # One for main, whether a push or the train started it.
+      group: look-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
       # On main a run is the baseline the next PRs are judged against: landings minutes apart must not cancel each one's.
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: macos-26

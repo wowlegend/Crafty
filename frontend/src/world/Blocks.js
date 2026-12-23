@@ -17,7 +17,9 @@ export const BLOCK_TYPES = Object.freeze({
     flower_red: Object.freeze({ color: '#FF3333', name: 'Red Flower', texture: 'flower', transparent: true }),
     flower_yellow: Object.freeze({ color: '#FFD700', name: 'Yellow Flower', texture: 'flower', transparent: true }),
     chest: Object.freeze({ color: '#A0522D', name: 'Wooden Chest', texture: 'wood' }),
-    lantern: Object.freeze({ color: '#F2A93B', name: 'Lantern', texture: 'lantern', emissive: true })
+    lantern: Object.freeze({ color: '#F2A93B', name: 'Lantern', texture: 'lantern', emissive: true }),
+    tidestone: Object.freeze({ color: '#9EBEB2', name: 'Tidestone', texture: 'tidestone' }),
+    crackstone: Object.freeze({ color: '#BC625C', name: 'Crusted Stone', texture: 'crackstone' })
 });
 
 // Nine slots (ui/GameHud.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's

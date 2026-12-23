@@ -46,6 +46,23 @@ is a portrait. Heights in the preview are the game's: feet at `lift` (-0.6 for a
   - Folk may also have `wave` 1.6 s and `work` (a loop of their trade).
   - The first frame of `strike` is the last of `windup`; `hit` starts and ends on idle's first frame.
 
+## Moves you need not key
+
+`borrow.py` puts a ready-made move on any body with folk_rig's joints, in a quarter of a second: 249 human moves (climb, swim,
+glide, fish, ride, dodge, rope swing, sword combos, bow, zombie walks) from Mesh2Motion, whose motion is CC0. Clone it once:
+`git clone --depth 1 https://github.com/Mesh2Motion/mesh2motion-app /tmp/m2m`.
+
+    fn, seconds, about = borrow(r, '/tmp/m2m/static/assets/human/animations/fishing-cast.glb')
+    clips.append(bake(r, 'cast_line', seconds, fn))            # about['mps'] is the speed a walk's feet mean
+
+For a body that is not a person, stand the sculpture on the library's own skeleton and replay its clips as they are:
+
+    r = library_rig('/tmp/m2m/static/assets/dragon/skeleton.glb')   # 99 joints; also spider, snake, shark, bird, horse, fox, kaiju
+    fn, seconds = replay(r, '/tmp/m2m/static/assets/dragon/animations/fire-breath.glb')
+
+A borrowed move is a middle: `strike` still has to land in its first tenth of a second and `windup` to end coiled, so cut the
+clip (`lambda t: fn(a + (b - a) * t)`) or add keys on the Pose it returns. A long skirt needs its own joints before it runs.
+
 ## How to work
 
 Build, look, name the three worst things, fix them, look again. Look from all four sides, at a portrait distance, at 12 m

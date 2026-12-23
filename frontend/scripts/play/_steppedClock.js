@@ -1,0 +1,114 @@
+// _steppedClock.js: the page's clock, handed to the caller. Added as an init script, before any of the page's own.
+//
+// Every timer and animation frame the page sets goes into one queue on a virtual clock (performance.now, Date.now). While
+// `run` is on, that clock follows the real one, so the page boots as it always does. `take()` stops it, and from then on
+// time passes only through `step(ms)`: due timers in order, then one animation frame. Work done off the main thread (the
+// terrain and AI workers, fetches, React's own scheduler) still takes real time, so `step` lets the AI worker's answer to
+// this step arrive before the next one: the monsters think at the same rate the player moves, however fast the steps go.
+export function installSteppedClock() {
+  const real = {
+    now: performance.now.bind(performance), date: Date.now.bind(Date), setTimeout: window.setTimeout.bind(window), Worker: window.Worker,
+  };
+  const epoch = real.date() - real.now();
+  let virtual = real.now();
+  let running = true;
+  let lastReal = real.now();
+  let nextId = 1;
+  const timers = new Map(); // id -> { at, every, fn, args }
+  let frames = new Map(); // id -> fn
+
+  performance.now = () => (running ? virtual + (real.now() - lastReal) : virtual);
+  Date.now = () => Math.floor(epoch + performance.now());
+
+  const add = (fn, ms, args, every) => {
+    const id = nextId++;
+    if (typeof fn === 'function') timers.set(id, { at: performance.now() + Math.max(every ? 1 : 0, Number(ms) || 0), every: every ? Math.max(1, Number(ms) || 0) : 0, fn, args });
+    return id;
+  };
+  window.setTimeout = (fn, ms, ...args) => add(fn, ms, args, false);
+  window.setInterval = (fn, ms, ...args) => add(fn, ms, args, true);
+  window.clearTimeout = window.clearInterval = (id) => { timers.delete(id); };
+  window.requestAnimationFrame = (fn) => { const id = nextId++; frames.set(id, fn); return id; };
+  window.cancelAnimationFrame = (id) => { frames.delete(id); };
+
+  const guard = (fn, ...args) => { try { fn(...args); } catch (e) { real.setTimeout(() => { throw e; }, 0); } };
+  function advanceTo(t) {
+    for (let n = 0; n < 5000; n++) {
+      let due = null, id = 0;
+      for (const [k, v] of timers) if (v.at <= t && (!due || v.at < due.at)) { due = v; id = k; }
+      if (!due) break;
+      virtual = Math.max(virtual, due.at);
+      if (due.every) due.at += due.every; else timers.delete(id);
+      guard(due.fn, ...due.args);
+    }
+    virtual = Math.max(virtual, t);
+    const run = frames;
+    frames = new Map();
+    for (const fn of run.values()) guard(fn, virtual);
+  }
+
+  const follow = () => {
+    if (!running) return;
+    const r = real.now();
+    const t = virtual + (r - lastReal);
+    lastReal = r;
+    advanceTo(t);
+    real.setTimeout(follow, 16);
+  };
+  real.setTimeout(follow, 16);
+
+  // The AI worker answers one TICK_RESULT to each TICK. Others (the terrain) are only counted.
+  let asked = 0, answered = 0;
+  window.Worker = class extends real.Worker {
+    constructor(...a) {
+      super(...a);
+      this.addEventListener('message', (e) => { if (e.data?.type === 'TICK_RESULT') answered += 1; });
+    }
+    postMessage(m, ...rest) {
+      if (m?.type === 'TICK') asked += 1;
+      super.postMessage(m, ...rest);
+    }
+  };
+
+  // A granted pointer lock in a headless browser never settles: the browser process synthesises mouse moves without pause
+  // (63,000 in 1.6 s), the compositor thread drowns in them and the page waits on it for up to 20 s at a time. The bot
+  // turns the camera itself, so the lock is refused, as a browser may.
+  Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('stepped clock: no pointer', 'NotAllowedError'));
+
+  // `take` puts the page out of layout, where every element measures zero, and R3F stops its frames for a canvas of no
+  // size: from then on nothing is told of a new one.
+  const RealObserver = window.ResizeObserver;
+  window.ResizeObserver = class extends RealObserver {
+    constructor(fn) { super((...a) => { if (running) fn(...a); }); }
+  };
+
+  // Math.random, replayable: the game's own rolls follow game/simRandom.js, but what draws on this one (a loot scatter, a
+  // spark) also moves later calls about.
+  let roll = 1;
+  Math.random = () => { roll = (roll + 0x6d2b79f5) | 0; let t = Math.imul(roll ^ (roll >>> 15), 1 | roll); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  const channel = new MessageChannel();
+  let wake = null;
+  channel.port1.onmessage = () => { const w = wake; wake = null; w?.(); };
+  const breathe = () => new Promise((r) => { wake = r; channel.port2.postMessage(0); });
+
+  window.__clock = {
+    realNow: real.now,
+    take() {
+      if (running) { virtual += real.now() - lastReal; running = false; }
+      document.documentElement.style.display = 'none'; // nobody looks: laying out and painting the HUD was a fifth of a fight
+      // React's dev build takes a stack trace for every element it makes, a quarter of a fight's time. With this an
+      // accessor V8 takes none; an error still says its message.
+      Object.defineProperty(Error, 'stackTraceLimit', { configurable: true, get: () => 0, set() {} });
+      return virtual;
+    },
+    /** One step of `ms`, then wait for the AI's answer to it. */
+    async step(ms) {
+      advanceTo(virtual + ms);
+      await breathe();
+      const until = real.now() + 250;
+      while (answered < asked && real.now() < until) await breathe();
+    },
+    seed(n) { roll = n | 0; },
+  };
+}
