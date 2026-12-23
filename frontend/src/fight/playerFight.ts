@@ -50,7 +50,7 @@ const STRING_MS = 420;
 const DODGE_MS = 400;
 
 /** What is no blow: it seeps in, and no guard keeps it out. */
-const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Thorns', 'rift']);
+const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Shadow Dragon Fire', 'Thorns', 'rift']);
 /** What a raised guard turns or stops: all else that is no monster's own arm is too great for it. */
 const LIGHT = new Set(['projectile', 'lob']);
 
