@@ -20,6 +20,10 @@ export function landGradeNode(rgb, mood) {
   return mix(rgb, coolGrey, clamp(desat, 0, LAND_DESAT_MAX));
 }
 
+/** Every fogged material already stands in the hour's air (render/heightFogNode.js), so a haze of its own would be the
+ *  second: the colour as it is. */
+export const aerialNode = (rgb) => rgb;
+
 /** The land's lit material. Its haze is the scene's air (render/heightFogNode.js), which every fogged material shares. */
 export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {}
 

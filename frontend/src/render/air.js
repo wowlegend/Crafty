@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 /** Metres over which clear air hides all but a third of what lies behind it, by the sun's height: night, the sun on the
  *  horizon, golden hour, full day. */
-export const CLEAR = Object.freeze([1500, 1500, 1700, 2300]);
+export const CLEAR = Object.freeze([1400, 1400, 1600, 2000]);
 /** How much of the mist's full thickness (MIST_FULL) lies there at the same hours, sunrise and sunset. */
 export const MIST_DAWN = Object.freeze([0.42, 1, 0.55, 0.015]);
 export const MIST_DUSK = Object.freeze([0.42, 0.7, 0.22, 0.015]);
@@ -17,7 +17,7 @@ export const MIST_FULL = 0.0075;
 export const MIST_FLOOR = 29;
 export const MIST_RISE = 10;
 /** The channels' share of the clear air's extinction: blue scatters first. */
-export const AIR_BETA = Object.freeze([0.68, 1, 1.5]);
+export const AIR_BETA = Object.freeze([0.78, 1, 1.3]);
 /** Metres of visibility a storm and a boss's sky leave of the clear air. */
 const STORM_CLEAR = 420;
 const BOSS_CLEAR = 48;

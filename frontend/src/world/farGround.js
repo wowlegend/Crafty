@@ -1,5 +1,5 @@
 import {
-  texture, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin,
+  texture, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
@@ -29,11 +29,10 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
-  const turf = g.mul(mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm)).toVar('turf');
-  turf.mulAssign(mix(0.82, 1.14, mid.r).mul(mix(0.92, 1.08, fine.r)));
+  const turf0 = g.mul(mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm)).mul(mix(0.82, 1.14, mid.r).mul(mix(0.92, 1.08, fine.r)));
   // Worn earth shows where the turf thins on a slope.
   const soil = mix(c3('#8B6F4C'), c3('#B98455'), arid);
-  turf.assign(mix(turf, soil, smoothstep(0.075, 0.17, slope.add(fine.g.sub(0.5).mul(0.09))).mul(0.42).mul(float(1).sub(snow))));
+  const turf = mix(turf0, soil, smoothstep(0.075, 0.17, slope.add(fine.g.sub(0.5).mul(0.09))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few
   // metres each, wandering; and streaks down it where water has run.
@@ -41,48 +40,52 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const wx = side.x.mul(side.x);
   const faceX = vec2(p.z, p.y), faceZ = vec2(p.x, p.y);
   const onFace = (scale) => mix(cloth(faceZ.mul(scale)), cloth(faceX.mul(scale)), wx);
-  const streak = onFace(vec2(1 / 38, 1 / 260)).toVar('streak');
-  const lump = onFace(vec2(1 / 71, 1 / 47)).toVar('lump');
-  const lift = p.y.add(lump.r.mul(16)).add(broad.a.mul(26));
-  const layer = cloth(vec2(lift.div(118), broad.r.mul(0.3))).toVar('layer'); // the strata's own colours, up the cliff
-  const ledge = sin(lift.mul(0.62)).mul(0.5).add(0.5);
-  const grey = mix(c3('#8A8178'), c3('#AFA698'), layer.r);
-  const rust = mix(c3('#A9673F'), c3('#DDB27C'), layer.r);
-  const rock = mix(grey, rust, arid).toVar('rock');
-  rock.mulAssign(mix(0.74, 1.16, smoothstep(0.25, 0.8, streak.g)));
-  rock.mulAssign(mix(0.80, 1.10, smoothstep(0.1, 0.5, ledge)));
+  const streak = onFace(vec2(1 / 46, 1 / 230)).toVar('streak');
+  const lump = onFace(vec2(1 / 83, 1 / 61)).toVar('lump');
+  const lift = p.y.add(lump.r.mul(22)).add(broad.a.mul(34)).toVar('lift');
+  // Two sizes of ledge: beds a dozen metres thick, and the courses they are laid in.
+  const beds = cloth(vec2(lift.div(150), broad.r.mul(0.35).add(0.5))).toVar('beds');
+  const ledge = sin(lift.mul(0.52)).mul(0.5).add(0.5).toVar('ledge');
+  const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
+  const grey = mix(c3('#8F867E'), c3('#C2B8A8'), smoothstep(0.36, 0.66, beds.r));
+  const rust = mix(c3('#B0683D'), c3('#E8BE86'), smoothstep(0.36, 0.66, beds.r));
+  const bareRock = mix(grey, rust, arid).mul(mix(0.62, 1.12, smoothstep(0.22, 0.72, streak.g)))
+    .mul(mix(0.70, 1.08, smoothstep(0.02, 0.42, ledge)))
+    .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
-  rock.assign(mix(rock, mix(g.mul(0.62), rock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.5).mul(float(1).sub(arid)).mul(float(1).sub(snow))));
+  const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
 
   const rough = mid.r.sub(0.5).mul(0.10).add(streak.g.sub(0.5).mul(0.10)).add(fine.r.sub(0.5).mul(0.05));
-  const steep = smoothstep(0.20, 0.27, slope.add(rough)).toVar('steep');
+  const steep0 = smoothstep(0.20, 0.27, slope.add(rough));
   // Ledges hold turf: on ground only just steep enough for rock, the level of each ledge stays green.
-  steep.mulAssign(float(1).sub(smoothstep(0.62, 0.9, ledge).mul(float(1).sub(smoothstep(0.24, 0.36, slope))).mul(0.8)));
+  const steep = steep0.mul(float(1).sub(smoothstep(0.62, 0.9, ledge).mul(float(1).sub(smoothstep(0.24, 0.36, slope))).mul(0.8))).toVar('steep');
   const stony = max(steep, bare.mul(smoothstep(0.02, 0.09, slope.add(rough.mul(0.6)).add(bare.mul(0.05))))).toVar('stony');
   // SCREE: a pale apron of broken stone below the rock, in tongues.
   const scree = smoothstep(0.105, 0.17, slope.add(rough.mul(1.3))).mul(float(1).sub(stony)).mul(smoothstep(0.46, 0.62, streak.r.mul(0.6).add(fine.g.mul(0.4)))).mul(0.65);
   const rubble = mix(c3('#A89F90'), c3('#D3AE80'), arid).mul(mix(0.85, 1.12, fine.b));
 
-  const albedo = mix(mix(turf, rubble, scree), rock, stony).toVar('landAlbedo');
+  const land = mix(mix(turf, rubble, scree), rock, stony);
 
   // SNOW lies where the slope lets it, thinner and streakier the steeper; its edge is crisp and follows the rock.
-  const hold = float(1).sub(smoothstep(0.17, 0.42, slope.add(rough.mul(1.4))));
-  const drift = snow.add(mid.r.sub(0.5).mul(0.7)).add(streak.r.sub(0.5).mul(0.35)).mul(hold.mul(0.75).add(0.25)).sub(slope.mul(0.55));
+  const hold = float(1).sub(smoothstep(0.24, 0.56, slope.add(rough.mul(1.6)).sub(ledge.mul(0.07))));
+  const drift = snow.add(mid.r.sub(0.5).mul(0.7)).add(streak.r.sub(0.5).mul(0.35)).mul(hold.mul(0.85).add(0.15)).sub(slope.mul(0.2));
   const white = smoothstep(0.36, 0.44, drift).toVar('white');
-  albedo.assign(mix(albedo, vec3(0.86, 0.90, 0.97).mul(mix(0.94, 1.03, mid.r)), white));
+  const capped = mix(land, vec3(0.86, 0.90, 0.97).mul(mix(0.94, 1.03, mid.r)), white);
 
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
   const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
-  albedo.assign(mix(albedo, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand));
+  const albedo = mix(capped, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.
   const s1 = slopes(p.xz.div(143).add(broad.r.mul(0.15)));
-  const s2 = mix(slopes(faceZ.mul(vec2(1 / 38, 1 / 130))), slopes(faceX.mul(vec2(1 / 38, 1 / 130))), wx).toVar();
+  const s2 = mix(slopes(faceZ.mul(vec2(1 / 46, 1 / 115))), slopes(faceX.mul(vec2(1 / 46, 1 / 115))), wx).toVar();
   const s3 = slopes(p.xz.div(57));
-  const across = vec3(side.y.mul(s2.b), s2.a.mul(0.6), side.x.mul(s2.b));
-  const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.30, white)).add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07)))
-    .add(across.mul(stony.mul(float(1).sub(white.mul(0.7))).mul(0.62)));
+  const craggy = stony.mul(float(1).sub(white.mul(0.6))).toVar('craggy');
+  // Along the face the streaks' slopes turn it left and right; each ledge turns its lip up and its foot down.
+  const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(0.26)), 0));
+  const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
+    .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.mul(craggy));
   const normal = normalize(n.add(bump)).toVar('landNormal');
 
   // THE ROOF OF THE FOREST, where the single trees have given out: crowns seen from outside and above. A wood seen low
