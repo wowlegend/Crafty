@@ -121,9 +121,9 @@ def sand(g, wet, seed=0):
 
 
 def sober(col):
-    """Stone's shadows kept grey: the game's tone curve takes the least channel off dark colours, and warm grey comes out brown."""
+    """Stone's shadows kept cool: the game's tone curve takes the least channel off dark colours, so a warm grey comes out brown."""
     l = lum(col)[..., None]
-    return mix(l * np.array([1.0, 1.0, 1.0], np.float32), col, 0.15 + 0.85 * step(0.05, 0.5, l[..., 0]))
+    return mix(l * np.array([0.92, 1.0, 1.10], np.float32), col, 0.15 + 0.85 * step(0.05, 0.5, l[..., 0]))
 
 
 def rock(g, seed=0, top=1.0, warm=1.0):
@@ -189,7 +189,7 @@ def crag(g):
         n = max(1, round(TURN / size))
         f, f2, a, b, c, dx, dy = shards(np.stack([wx, wy, np.full_like(wx, 0.5)], -1), (TURN / n, size, 1), 184 + k, 0.95, px=n)
         h = h + high * (a - 0.5) + tilt * (dx * (b - 0.5) + dy * (c - 0.5)) * 2
-        crease = np.maximum(crease, np.exp(-((f2 - f) * size / 0.05) ** 2) * step(0.2, 0.7, a))
+        crease = np.maximum(crease, g.soft(np.exp(-((f2 - f) * size / 0.05) ** 2), 0.012) * g.soft(step(0.2, 0.7, a), 0.08))
         tone = tone + 0.12 * (b - 0.5) * 2
     a = flat_lum(g.pic('rock-rough', 'color', 2.6))
     h = g.soft(h, 0.03) - 0.07 * crease + 0.05 * (g.pic('rock-rough', 'orh', 2.6)[..., 2] - 0.5)
@@ -345,7 +345,7 @@ def band(atlas, form, key, line, ys, soft, start, N, turns, push, phase=0.0, tin
     h = np.zeros((len(ys), N + 1))
     keys = key if isinstance(key, list) else [key] * len(ys)
     for i, k in enumerate(keys):
-        h[i] = read(atlas, k, sy[i], u[0]) * push(ys[i])
+        h[i] = 0.28 * np.tanh(read(atlas, k, sy[i], u[0]) * push(ys[i]) / 0.28)  # never far from what a player collides with
     # Outward of the outline itself: across it and round it.
     T = np.stack([np.cos(a) * form.wide, 0 * a, -np.sin(a) * form.long], -1)
     G = np.gradient(B, ys, axis=0)
@@ -388,7 +388,7 @@ def ground(atlas, form):
     # The strip's own lengths against the outline's: a stretch each, so the turf turns at the cliff's edge.
     uvy = lambda y: np.interp(y, [0, foot, lip, end], [0, BEACH, BEACH + CLIFF, BEACH + CLIFF + GREEN])
     ys = np.concatenate([np.linspace(0, foot - 0.25, 8), np.linspace(foot, lip - 0.35, 12), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 2.2, end, 5)])
-    parts.append(band(atlas, form, 'outer', line, ys, 0.16, 0, 224, 4, lambda y: 1.0 if foot < y < lip + 0.2 else 0.8, 0, tint_outer, uvy))
+    parts.append(band(atlas, form, 'outer', line, ys, 0.16, 0, 208, 4, lambda y: 1.0 if foot < y < lip + 0.2 else 0.8, 0, tint_outer, uvy))
 
     def tint_inner(V, n, s, a):
         t = macro(V, 5)
@@ -409,7 +409,7 @@ def ground(atlas, form):
     line = [(7.95, 14.22), (7.58, 14.34), (7.2, 15.5), (6.4, 15.8), (3.2, 16.2), (2.55, 16.24)]
     p, s = rounded(line, 2000, 0.10)
     ys = np.concatenate([[0, 0.38], np.linspace(0.65, 1.45, 4), np.linspace(1.8, s[-1], 8)])
-    parts.append(band(atlas, form, 'crown', line, ys, 0.10, 0, 96, 1, lambda y: 0.8, 0.2, lambda V, n, s, a: macro(V, 9) * (1 - 0.4 * np.exp(-np.abs(s - 0.35) / 0.4))[..., None], lambda y: y * CROWN / s[-1]))
+    parts.append(band(atlas, form, 'crown', line, ys, 0.10, 0, 72, 1, lambda y: 0.8, 0.2, lambda V, n, s, a: macro(V, 9) * (1 - 0.4 * np.exp(-np.abs(s - 0.35) / 0.4))[..., None], lambda y: y * CROWN / s[-1]))
     return parts
 
 

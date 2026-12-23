@@ -2,13 +2,13 @@
 the crown's petals. Their pictures share the ground's sheet."""
 import numpy as np
 
-from kit import D, Part, blur, cavity, cells, grid_tris, lin, mix, noise, normals, patch, picture, ramp, step, tap, unit
+from kit import D, Part, blur, cavity, cells, grid_tris, lin, mix, noise, normals, patch, picture, ramp, shards, step, tap, unit
 from land import BEACH, CLIFF, ROCK, TURN, MOSS, flat_lum, strip_uv
 import land
 
 BARK = [(0.0, '#4a3a2b'), (0.35, '#84705a'), (0.7, '#b9a68b'), (1.0, '#e0d3bb')]
 WOOD = [(0.0, '#42301f'), (0.35, '#7d6247'), (0.7, '#b39a78'), (1.0, '#dccbaa')]
-PLATE = [(0.0, '#6f6558'), (0.35, '#b5a893'), (0.7, '#e2d8c4'), (1.0, '#fbf6ea')]
+PLATE = [(0.0, '#8d8376'), (0.3, '#cfc5b4'), (0.65, '#f3ecdf'), (1.0, '#ffffff')]
 
 
 def rects(atlas):
@@ -160,7 +160,7 @@ def paint_wood(atlas):
     atlas.paste('wood', np.clip(col, 0, 1).astype(np.float32), n, np.stack([1 - 0.5 * crack, np.full_like(rel, 0.86), 0 * rel], -1))
 
 
-def barnacles(atlas):
+def barnacles(atlas, feet):
     """Shut, gaping and broken: one plated cone, its mouth closed by a beak, held open, or smashed to a ragged hole."""
     _, _, W, H = atlas.at['barnacle']
     th, s = np.meshgrid(np.linspace(0, 2 * np.pi, W), np.linspace(0, 1, H))
@@ -184,30 +184,39 @@ def barnacles(atlas):
         seam = step(0.86, 1.0, six) * step(0.66, 0.5, s)
         grow = np.sin((s * 26 + 1.2 * noise(Q, 0.5, 2, 233)) * 2 * np.pi * 0.5)
         throat = step(0.63, 0.72, s)
-        relief = 0.035 * rib - 0.05 * seam + 0.008 * grow
+        relief = 0.06 * rib - 0.07 * seam + 0.012 * grow
         col = ramp(np.clip(0.66 + 0.26 * rib + 0.05 * grow + 0.12 * noise(Q, 0.5, 3, 234), 0, 1), PLATE)
-        col = mix(col, lin('#c98fa0'), 0.35 * step(0.35, 0.62, s) * (1 - throat))
+        col = mix(col, lin('#e58ea6'), 0.55 * step(0.30, 0.62, s) * (1 - throat) * np.clip(0.7 + rib, 0, 1))
         col = col * (1 - 0.6 * seam)[..., None]
-        green = step(0.1, 0.5, noise(Q, 0.4, 3, 235) + 0.35 - 2.2 * s)
+        green = step(0.1, 0.5, noise(Q, 0.4, 3, 235) + 0.25 - 3.0 * s)
         col = mix(col, ramp(np.clip(0.5 + rib, 0, 1), MOSS), 0.7 * green)
         col = mix(col, lin('#5a1220') * (1 - 0.7 * step(0.72, 1.0, s))[..., None], throat)
         ao = np.clip(0.45 + s * 3, 0, 1) * (1 - 0.6 * throat)
-        p = patch(atlas, 'barnacle', P, np.r_[0, 0.10, 0.28, 0.45, 0.56, 0.62, 0.68, 0.82, 1.0] * (H - 1), np.linspace(0, W - 1, 19).round(), relief, col.astype(np.float32), ao, mix(0.8, 0.3, throat), wrap=True, name=f'barnacle_{name}', mesh='land', bone=f'barnacle_{name}', paste=name == 'shut')
-        up = np.stack([P[..., 0], 0 * P[..., 0] + 0.2, P[..., 2]], -1)
-        rows = np.unique((np.r_[0, 0.10, 0.28, 0.45, 0.56, 0.62, 0.68, 0.82, 1.0] * (H - 1)).astype(int)); cols = np.unique(np.linspace(0, W - 1, 19).round().astype(int))
         base = normals(P)
-        sign = np.sign((base[H // 3, W // 3] * up[H // 3, W // 3]).sum())
-        faced(p, (base * sign)[np.ix_(rows, cols)].reshape(-1, 3))
-        parts.append(p)
+        base = base * np.sign((base[H // 3, W // 3] * np.array([P[H // 3, W // 3, 0], 0.2, P[H // 3, W // 3, 2]])).sum())
+
+        def cut(rows, cols, name, bone, paste):
+            rows, cols = np.unique((np.asarray(rows) * (H - 1)).astype(int)), np.unique(np.linspace(0, W - 1, cols).round().astype(int))
+            p = patch(atlas, 'barnacle', P, rows, cols, relief, col.astype(np.float32), ao, mix(0.8, 0.3, throat), wrap=True, name=name, mesh='land', bone=bone, paste=paste)
+            return faced(p, base[np.ix_(rows, cols)].reshape(-1, 3))
+        parts.append(cut([0, 0.10, 0.28, 0.45, 0.56, 0.62, 0.68, 0.82, 1.0], 15, f'barnacle_{name}', f'barnacle_{name}', name == 'shut'))
+        if name == 'shut':  # and the young ones that crowd round its foot whatever becomes of it
+            few, rng = cut([0, 0.3, 0.58, 0.64, 1.0], 9, 'young', 'body', False), np.random.default_rng(88)
+            few.at = []
+            for foot in feet:
+                for k in range(5):
+                    a, big = k * 1.26 + rng.uniform(-0.35, 0.35), rng.uniform(0.26, 0.46)
+                    few.at.append([*(foot + np.array([np.sin(a) * 0.98, -0.05, np.cos(a) * 0.98])), a, 0.18, 0, big, big, big, 1, 1, 1])
+            parts.append(few)
     # The beak: four plates that meet in a point, or stand apart.
     ax, ay, aw, ah = atlas.at['barnacle']
-    for name, lift, lean in (('shut', 1.05, 0.0), ('open', 0.98, 0.95)):
+    for name, lift, lean in (('shut', 1.02, 0.0), ('open', 0.98, 0.95)):
         v, n, uv, t = [], [], [], []
-        r = 0.27 if name == 'shut' else 0.38
+        r = 0.31 if name == 'shut' else 0.42
         for k in range(4):
             a0, a1 = (k - 0.47) * np.pi / 2, (k + 0.47) * np.pi / 2
             m = k * np.pi / 2
-            tip = np.array([np.sin(m), 0, np.cos(m)]) * (0.02 + lean * 0.42) + [0, 0.42 - 0.10 * lean, 0]
+            tip = np.array([np.sin(m), 0, np.cos(m)]) * (0.02 + lean * 0.42) + [0, 0.62 - 0.12 * lean, 0]
             A, B = np.array([np.sin(a0) * r, 0, np.cos(a0) * r]), np.array([np.sin(a1) * r, 0, np.cos(a1) * r])
             M = np.array([np.sin(m) * r * 1.12, 0.20, np.cos(m) * r * 1.12]) + np.array([np.sin(m), 0, np.cos(m)]) * lean * 0.10
             q = [A, M, B, tip]
@@ -220,7 +229,7 @@ def barnacles(atlas):
                 for i in order:
                     v.append(q[i] + [0, lift, 0]); n.append(f if f @ out > 0 else -f); uv.append([(ax + aw * (0.1 + 0.2 * (i % 3))) / atlas.W, (ay + ah * (0.12 + 0.3 * (i == 3))) / atlas.H])
                 t.append([b, b + 1, b + 2]); t.append([b + 2, b + 1, b])
-        parts.append(Part(f'beak_{name}', 'land', f'barnacle_{name}', np.array(v), np.array(n), np.array(uv), np.array(t), np.full((len(v), 3), 1.1)))
+        parts.append(Part(f'beak_{name}', 'land', f'barnacle_{name}', np.array(v), np.array(n), np.array(uv), np.array(t), np.array([1.25, 1.12, 0.98]) * np.ones((len(v), 1))))
     return parts
 
 
@@ -285,10 +294,11 @@ def petals(atlas):
     P = np.stack([u, v, 0 * u], -1)
     vein = step(0.05, 0.0, np.abs(noise(P, 0.9, 3, 251)))
     col = mix(col, lin('#57d8cf'), vein * 0.7 * step(1.2, 2.6, v))
-    f, f2, k1 = cells(P, 0.13, 252)
-    gem = ramp(np.clip(0.30 + 0.45 * k1 + 0.7 * (0.35 - f), 0, 1), [(0, '#07303c'), (0.4, '#137f88'), (0.75, '#4fd0c8'), (1, '#e6fffa')])
+    fs, fs2, a1, b1, c1, dx, dy = shards(P + 0.02 * noise(P, 0.2, 2, 256)[..., None], (0.17, 0.30, 1), 255, 0.95)
+    face = (dx * (b1 - 0.5) + dy * (c1 - 0.5)) * 2 * 1.3
+    gem = ramp(np.clip(0.42 + 0.55 * face + 0.35 * (a1 - 0.5) + 0.5 * np.exp(-((fs2 - fs) / 0.10) ** 2) * (b1 > 0.4), 0, 1), [(0, '#062a36'), (0.35, '#0f7480'), (0.7, '#45cdc4'), (1, '#e9fffa')])
     inner = step(3.1, 3.14, u)
-    col, h = mix(col, gem, inner), mix(h, 0.16 * (0.5 - f) * (0.4 + k1), inner)
+    col, h = mix(col, gem, inner), mix(h, 0.10 * face + 0.05 * a1, inner)
     px = 5.0 / W
     n = unit(np.stack([-np.gradient(h, axis=1) / px, -np.gradient(h, axis=0) / px, np.ones_like(h)], -1))
     atlas.paste('petal', np.clip(col, 0, 1).astype(np.float32), n, np.stack([np.clip(1 - 0.6 * crease * (1 - inner), 0, 1), mix(0.75, 0.22, inner), 0 * h], -1))
@@ -334,4 +344,7 @@ def petals(atlas):
     w = np.array([[uv(0.66 + 0.32 * (0.5 + 0.5 * np.sin(aa[i, j] * 3)), [0.05, 0.25, 0.5, 0.62, 0.95][i]) for j in range(25)] for i in range(5)])
     p = Part('hollow', 'land', 'body', B.reshape(-1, 3), n.reshape(-1, 3), w.reshape(-1, 2), grid_tris(5, 25))
     parts.append(faced(p, n.reshape(-1, 3)))
+    # Its light, a second skin that wakes as the crown opens.
+    import glow
+    parts.append(Part('hollowlight', 'light', 'hollow', p.v + p.n * 0.02, p.n, glow.light_uv('gem', (aa / (2 * np.pi)).ravel(), np.interp(rr, [0, 1.6, 2.6], [0.95, 0.80, 0.30]).ravel()), p.t))
     return parts

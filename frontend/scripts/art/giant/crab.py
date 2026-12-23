@@ -403,7 +403,7 @@ def rim(atlas, form):
         return push, np.broadcast_to(line, push.shape).copy()
     up = lambda u, s, prof: np.broadcast_to(1 - 1.7 * step(0.6, 3.4, s), (s.shape[0], u.shape[1]))
     cream = lambda u, s, prof: np.broadcast_to(step(2.2, 5.4, s + 0.5 * np.sin(u * 2 * np.pi * N)) * 0.95, (s.shape[0], u.shape[1]))
-    return ring(atlas, 'rim', form, RIM_LINE, RIM_SPAN, RIM_TIMES, RIM_FROM, shape, up, 16, 20, 7, 0.35, (5, 5), cream, lambda u, s: 0, sandy=True)
+    return ring(atlas, 'rim', form, RIM_LINE, RIM_SPAN, RIM_TIMES, RIM_FROM, shape, up, 16, 18, 7, 0.35, (5, 5), cream, lambda u, s: 0, sandy=True)
 
 
 def belly(atlas, form):
