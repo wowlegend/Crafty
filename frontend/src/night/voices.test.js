@@ -8,8 +8,8 @@ import {
 /**
  * The night's voices (W3-A S1), driven through the real event bus: a windup's voice plays at its mob, at most
  * MAX_WINDUP_VOICES at once, nearest the listener first, one voice not again within its cooldown; the kindle, each later
- * wave and the dawn each have their own voice. The buffers are checked on a fake context. The running game (a real windup
- * heard within 100 ms) is tests/e2e/night-voices.spec.js; the mix by ear is Kevin's.
+ * wave and the dawn each have their own voice. The buffers are checked on a fake context. NOT CHECKED: that a
+ * windup in the running game is heard as it starts; the mix by ear is Kevin's.
  */
 
 function fakeCtx(sampleRate = 8000) {

@@ -1,0 +1,68 @@
+name: changed specs
+
+# A BROWSER SPEC IS RUN BEFORE IT LANDS. The whole suite runs on main, after a landing, so a spec that was wrong used to be
+# found there, as a game that broke. A pull request that changes a spec, or a helper that specs import, runs those specs
+# here, on the software renderer. It is information for whoever wrote it, not a landing check.
+on:
+  pull_request:
+    paths: ['frontend/tests/e2e/**', '.github/workflows/specs.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specs-${{ github.head_ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  which:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      machines: ${{ steps.which.outputs.machines }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 } # the merge commit's first parent is main
+      - id: which
+        run: |
+          machines=$(node scripts/ci/changed-specs.mjs HEAD^1)
+          echo "$machines"
+          echo "machines=$machines" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: which
+    if: needs.which.outputs.machines != '[]'
+    name: specs ${{ strategy.job-index }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # what the specs drew goes to refs/specs/<sha>-<machine>, outside refs/heads
+    strategy:
+      fail-fast: false
+      matrix:
+        specs: ${{ fromJSON(needs.which.outputs.machines) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npx playwright test ${{ matrix.specs }} --retries=1
+      # A cloud session cannot download artifacts but can fetch refs: git fetch origin refs/specs/<sha>-<machine>
+      - name: Publish the screens of what failed
+        if: failure()
+        env:
+          REF: refs/specs/${{ github.event.pull_request.head.sha }}-${{ strategy.job-index }}
+        run: |
+          mkdir -p screens && find test-results -name '*.png' | while read -r f; do cp "$f" "screens/$(basename "$(dirname "$f")")-$(basename "$f")"; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/screens-index"
+          cd screens && git read-tree --empty && git --work-tree=. add -A -f .
+          commit=$(git -c user.name='changed specs' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "$REF")
+          git push --quiet --force origin "$commit:$REF"
