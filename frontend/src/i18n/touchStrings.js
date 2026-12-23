@@ -6,6 +6,7 @@
 export const TOUCH_STRINGS = {
   en: {
     'ui.resume_hint': 'Tap to go on.',
+    'set.stats': 'Performance numbers',
     // The roar is held on its ring sector, the other three are tapped (ui/TouchControls.jsx).
     'notice.aspect.roar': 'New power! With a full fire, hold it on the Aspect ring to become a beast.',
     'notice.aspect.grab': 'New power! Look at a monster and tap it on the Aspect ring to lift it. Attack throws it, cast slams it down.',
@@ -33,6 +34,7 @@ export const TOUCH_STRINGS = {
   },
   'zh-CN': {
     'ui.resume_hint': '点一下画面继续。',
+    'set.stats': '性能数据',
     'notice.aspect.roar': '新能力！火焰满时，在化身之力轮盘上按住它，化身野兽。',
     'notice.aspect.grab': '新能力！看着怪物，在化身之力轮盘上点它，把怪物举起来。攻击把它扔出去，施法把它砸下来。',
     'notice.aspect.snare': '新能力！先削弱怪物，再在化身之力轮盘上点它，怪物就会为你而战。',

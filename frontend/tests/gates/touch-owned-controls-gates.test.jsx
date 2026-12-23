@@ -21,6 +21,8 @@ import { getInput, setActive } from '../../src/input/inputState.js';
 // router must still own and cancel.
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
+const reload = vi.hoisted(() => vi.fn());
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: reload }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
@@ -67,8 +69,8 @@ describe('touch on the controls over the live game, through the real App', () =>
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
     const bag = await screen.findByTestId('touch-bag');
-    // The bag acts on the lift and calls its click off itself (input/touchTap.ts), so what is read is the menu opening.
-    // jsdom lays nothing out: every box is the point 0,0.
+    // The bag acts on the lift and calls its click off itself (input/touchTap.ts), as Respawn and the lost-context panel do, so
+    // what is read of each is what it did. jsdom lays nothing out: every box is the point 0,0.
     act(() => {
       tap(bag, 0, 0);
       cancelled.bag = !useGameStore.getState().showInventory;
@@ -86,14 +88,17 @@ describe('touch on the controls over the live game, through the real App', () =>
     // before it asks touchOwnership's selector, and the selector's `[aria-modal]` is its second guard.
     await act(async () => { useGameStore.setState({ isWebGLContextLost: true }); });
     const lostPanel = await screen.findByTestId('context-loss-panel');
-    cancelled.contextLossPanel = tap(lostPanel.querySelector('p') || lostPanel);
+    act(() => { tap(lostPanel.querySelector('p'), 0, 0); });
+    cancelled.contextLossPanel = !reload.mock.calls.length;
     await act(async () => { useGameStore.setState({ isWebGLContextLost: false }); });
 
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);
     // The Player, which drops input at a death, is in the stubbed scene; with it live the router is at its greediest.
     expect(live(), 'SETUP: play went dead at the death, so the router would not route the Respawn touch at all').toBe(true);
-    cancelled.respawn = tap(await screen.findByTestId('death-respawn'));
+    const respawn = await screen.findByTestId('death-respawn');
+    act(() => { tap(respawn, 0, 0); });
+    cancelled.respawn = !useGameStore.getState().isAlive;
 
     expect(Object.keys(cancelled).length, 'controls checked').toBe(4);
     expect(cancelled, 'controls whose touch the game cancelled, so a finger cannot press them').toEqual({

@@ -49,7 +49,6 @@ let savedAt = 0;
 let drifting = false;
 let creakAt = 0;
 let bumpAt = -Infinity;
-const heard = { jump: false, dodge: false };
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _i = new THREE.Quaternion();
 
@@ -172,12 +171,11 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   let keys: HelmKeys | null = null;
   if (rider.steering) {
     // Taken, so that a tap is hers however slow the frame, and the walk's own read of the frame finds none.
-    const jump = takePress('jump') || (input.jump && !heard.jump), dodge = takePress('dodge') || (input.dodge && !heard.dodge);
-    heard.jump = input.jump; heard.dodge = input.dodge;
+    const jump = takePress('jump'), dodge = takePress('dodge');
     keys = live ? { go: input.moveF, back: input.moveB, left: input.moveL, right: input.moveR, gust: dodge, leap: jump } : {};
-    // The wheel has these keys now, and the walk must not hear them too.
+    // The wheel has these keys now, and the walk must not hear them too; nor the kite and the hook, once she is let go.
     setIntent('jump', false); setIntent('dodge', false);
-    if (input.jump === false && jump) heard.jump = true;
+    takePress('kite'); takePress('hook');
   }
   if (dt > 0) {
     const yaw = hull.yaw;

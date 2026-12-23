@@ -92,7 +92,10 @@ export function MenuSystem({
   };
   // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.
   const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
-  const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
+  const openFromTitle = (panel) => {
+    useGameStore.setState({ titleNotice: null });
+    ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
+  };
 
   // A tab in the strip opens its page and closes every other (ui/panelGroups.js).
   const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };

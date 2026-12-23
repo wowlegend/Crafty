@@ -273,14 +273,12 @@ export const useQuestSystem = () => {
         }, TOAST_MS);
     }, []);
     // The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the title or over the
-    // waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once. What went wrong at
-    // the title is said there (ui/title/TitleScreen.jsx).
+    // waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once.
     const begun = useRef(false);
     const waiting = useRef([]);
     const addNotification = useCallback((message, type, opts) => {
         const s = useGameStore.getState();
         if (begun.current || !(s.atTitle || s.gameStarted)) show(message, type, opts);
-        else if (s.atTitle && (type === 'warn' || type === 'warning')) useGameStore.setState({ titleNotice: toNotification(message, type, opts) });
         else waiting.current.push([message, type, opts]);
     }, [show]);
     const active = useActiveInput();
