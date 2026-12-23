@@ -4,6 +4,7 @@
 import { CHUNK_SIZE, voxelIndex } from './chunkLayout.js';
 import { APRON, SPAN, groundHeight } from './smoothMesher.js';
 import { isGround } from './smoothChunk.js';
+import { BIOME_NAMES } from './biomeTable.js';
 import { climateFields } from './heightAt.js';
 import { outpostDistance } from './homeAnchor.js';
 import { SEA_LEVEL } from './oceanProfile.js';
@@ -23,7 +24,7 @@ export const columnHeight = (columns, x, z) => {
   return groundHeight(columns.surface[c], columns.topY[c]);
 };
 
-const shares = new Float32Array(10);
+const shares = new Float32Array(BIOME_NAMES.length);
 const grass = newGrass();
 
 /** Whether a column is as generation left it: its natural top cell is still there and nothing stands on it. */
@@ -36,12 +37,18 @@ function untouched(columns, blocks, ground, x, z) {
  * @returns {{height: Float32Array, shape: Uint8Array, tip: Uint8Array, root: Uint8Array, any: boolean}} per column, x
  *   fastest: `height` the ground's; `shape` its normal's x and z (0.5 is level), the grass height over GRASS_MAX and its
  *   density; `tip` the blade colour and how dry it is; `root` the land's own colour and how far the grass stands in tussocks.
+ *   `site` is what world/coverProps.js places by, and stays in the worker: biome shares, the normal's y, how clear of
+ *   stonework a column is, how dry, and whether it is as generation left it.
  */
 export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const height = new Float32Array(n);
   const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4);
   let any = false;
+  const biomes = BIOME_NAMES.length;
+  const site = {
+    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), whole: new Uint8Array(n),
+  };
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
       const i = z * CHUNK_SIZE + x, o = i * 4;
@@ -62,10 +69,15 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
-      if (h < SEA_LEVEL + 0.9 || !untouched(columns, blocks, ground, x, z)) continue;
+      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * landmarkClear(wx + 0.5, wz + 0.5);
+      site.shares.set(shares, i * biomes);
+      site.ny[i] = ny;
+      site.clear[i] = clear;
+      site.dry[i] = g.dry;
+      site.whole[i] = untouched(columns, blocks, ground, x, z) ? 1 : 0;
+      if (h < SEA_LEVEL + 0.9 || !site.whole[i]) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);
       const stone = columns.top[c] === STONE ? 0.25 : 1;
-      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * landmarkClear(wx + 0.5, wz + 0.5);
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * clear) * (1 - 0.6 * steep);
@@ -75,5 +87,5 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       if (density > 0) any = true;
     }
   }
-  return { height, shape, tip, root, any };
+  return { height, shape, tip, root, any, site };
 }

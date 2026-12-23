@@ -14,6 +14,8 @@ import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { coverTile } from './coverTile.js';
+import { coverProps } from './coverProps.js';
+import { cactusRecord, standingCacti } from './cactusSpots.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
@@ -41,6 +43,8 @@ const biomeChunks = new Map();
 const chunkModifications = new Map();
 // Every chunk's grown trees (world/treeSpots.js records), kept and evicted in lockstep with `chunks`.
 const treeChunks = new Map();
+// And every chunk's cacti (world/cactusSpots.js), the same way.
+const cactusChunks = new Map();
 // The tree the foliage pass is growing: the cells it writes and what it writes there (growCell).
 const treeCells = [];
 const treeVals = [];
@@ -80,6 +84,7 @@ function seedWorld(seed) {
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
+  cactusChunks.clear();
   clearSmooth();
 }
 
@@ -182,6 +187,7 @@ self.onmessage = function(e) {
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
+    cactusChunks.clear();
     clearSmooth();
 
     if (Array.isArray(modifications)) {
@@ -204,6 +210,7 @@ function dropChunk(key) {
   chunks.delete(key);
   biomeChunks.delete(key);
   treeChunks.delete(key);
+  cactusChunks.delete(key);
   groundChunks.delete(key);
   columnChunks.delete(key);
 }
@@ -253,12 +260,14 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 function postChunkMesh(cx, cz, key, chunkBlocksAll) {
   // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
   // cells still collide, as their own trimesh (`treeShape`).
-  const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
+  const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec),
   });
+  // On smooth land a cactus is drawn as its model too.
+  const { spots: cacti, drawn: blocks, shape } = standingCacti(treeless, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
   const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
-  const cover = chunkCover(cx, cz, key, blocks);
+  const cover = chunkCover(cx, cz, key, blocks, trees, cacti);
   self.postMessage({
     type: 'chunk_mesh',
     payload: {
@@ -297,13 +306,16 @@ function treeFootY(cx, cz, key, rec) {
 }
 
 /** What grows and lies on the chunk's ground (world/coverTile.js), for render/GroundCover.jsx. Smooth land only. */
-function chunkCover(cx, cz, key, blocks) {
+function chunkCover(cx, cz, key, blocks, trees, cacti) {
   const ground = groundChunks.get(key);
   if (!smoothGround || !ground) return null;
   const columns = columnsOf(cx, cz, key);
-  return { tile: coverTile({ cx, cz, noise2D, columns, blocks, ground }) };
+  const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground });
+  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti });
+  delete tile.site;
+  return { tile, props };
 }
-const coverBuffers = ({ tile }) => [tile.height.buffer, tile.shape.buffer, tile.tip.buffer, tile.root.buffer];
+const coverBuffers = ({ tile, props }) => [tile.height, tile.shape, tile.tip, tile.root, props.data, props.starts].map((a) => a.buffer);
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */
 function smoothChunkMesh(cx, cz, key, blocks) {
@@ -593,6 +605,7 @@ function generateChunkData(cx, cz) {
   // 5. Foliage Decorators Pass (Trees / Cacti, on top surface solid blocks). Every tree is recorded (world/treeSpots.js):
   //    while its trunk stands it is drawn as its authored model, not as these blocks.
   const trees = [];
+  const cacti = [];
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
       const worldX = startX + x;
@@ -705,6 +718,7 @@ function generateChunkData(cx, cz) {
             }
           }
         } else if (surfaceBlock === 4 && flora === 'cactus') { // Desert cacti only — mesa (flora 'none') stays bare badlands; beaches near non-desert biomes too
+          let grown = 0;
           const cactusHeight = 2 + Math.floor(vegRandom(worldX, worldZ, 3) * 2);
           for (let ty = 1; ty <= cactusHeight; ty++) {
             const ny = surfaceY + ty;
@@ -712,7 +726,9 @@ function generateChunkData(cx, cz) {
             const idx = getIndex(x, ny, z);
             if (blocks[idx] !== 0) break; // don't grow the cactus through rock
             blocks[idx] = 8;
+            grown++;
           }
+          if (grown > 0) cacti.push(cactusRecord(x, surfaceY + 1, z, grown));
         } else if (surfaceBlock === 5) {
           treeKind = TREE_KIND.snowpine; // Snow Pines (M4a — the snow biome's signature flora)
           const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4); // 5-8, deterministic
@@ -780,6 +796,7 @@ function generateChunkData(cx, cz) {
 
   biomeChunks.set(`${cx}_${cz}`, biomeIds);
   treeChunks.set(`${cx}_${cz}`, trees);
+  cactusChunks.set(`${cx}_${cz}`, cacti);
   if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
 }

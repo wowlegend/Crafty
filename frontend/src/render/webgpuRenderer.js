@@ -7,6 +7,7 @@ import { setOceanMaterialFactory } from './Ocean.jsx';
 import { createOceanNodeMaterial } from './oceanNodeMaterial.js';
 import { setCoverMaterials } from './GroundCover.jsx';
 import { createGrassMaterial } from './grassNodeMaterial.js';
+import { createPropMaterial } from './coverPropNodeMaterial.js';
 import { setSkyDomeMaterialFactory } from './skyDome.js';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.js';
 import { setSparkMaterialFactory } from '../world/GPUSparkSystem.jsx';
@@ -43,7 +44,7 @@ export async function createWebGPURenderer(defaults, options) {
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarFieldMaterialFactory(createFarFieldNodeMaterial);
   setOceanMaterialFactory(createOceanNodeMaterial);
-  setCoverMaterials({ grass: createGrassMaterial });
+  setCoverMaterials({ grass: createGrassMaterial, props: createPropMaterial });
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
   setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
