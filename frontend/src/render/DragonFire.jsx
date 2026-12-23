@@ -5,6 +5,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldDelta } from '../game/worldClock.js';
+import { PaintedTexture } from './paintedTexture.ts';
 
 const COUNT = 420;
 /** Each kind's colour as it lives: hot, burning, gone (added to what is behind it, so black is nothing). */
@@ -41,15 +42,15 @@ export function makeFire() {
 }
 
 function softDot() {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
-  const g = c.getContext('2d');
+  const map = new PaintedTexture(64, 64), g = map.ctx;
+  map.colorSpace = THREE.NoColorSpace;
   if (g) {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, '#fff'); r.addColorStop(0.35, 'rgba(255,255,255,0.75)'); r.addColorStop(0.7, 'rgba(255,255,255,0.18)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   }
-  return new THREE.CanvasTexture(c);
+  map.take();
+  return map;
 }
 
 const _m = new THREE.Matrix4();

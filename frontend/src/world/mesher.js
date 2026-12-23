@@ -75,7 +75,7 @@ function readOccupancy(blocks) {
 // The vertices are written into scratch buffers that live as long as the worker and double when a chunk needs more,
 // so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
 // transfers each array's buffer and a view of the scratch would take the scratch with it
-// (tests/gates/mesher-output-pin-gates.test.js holds the output to the byte; scripts/bench/mesher-bench.mjs times it).
+// (scripts/bench/mesher-bench.mjs times it, and prints a digest of the output).
 /** @internal The scratch capacity a worker starts with, and returns to after an outsized chunk (tests read it). */
 export const START_QUADS = 4096;
 // A dense chunk (caves, a player's lattice) can need tens of thousands of quads; past this many the buffers go back to

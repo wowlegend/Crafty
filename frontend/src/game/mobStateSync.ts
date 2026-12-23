@@ -78,6 +78,7 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }:
     prey: e.prey ?? 0,
     standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobMovement.js); 0 for the usual
     reach: Number(e.missionReach) || 0, // and how far it strikes from there
+    windupMs: e.windupMs || 0, // how long its next blow takes to come, where its body says so (render/recorded.ts)
     damage: e.damage,
     type: e.type,
     speed,

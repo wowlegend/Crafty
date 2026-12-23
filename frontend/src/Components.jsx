@@ -44,7 +44,8 @@ import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
 import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
-import { fightLook, seeFight, setView, unseeFight } from './fight/fightView.ts';
+import { eyeIs } from './render/playerEye.ts';
+import { fightLook, otherView, seeFight, unseeFight } from './fight/fightView.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
@@ -536,7 +537,7 @@ export const Player = ({ isWorldBuilt }) => {
 
       // 2026-06-28 (Kevin): magic spells are the marquee feature -> the prime F key CASTS the
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
-      if (e.code === 'KeyK' && !e.repeat && playerFight.ready) setView(fightLook.view === 'eyes' ? 'shoulder' : 'eyes');
+      if ((e.code === 'KeyK' || e.code === 'KeyV' && !(useGameStore.getState().unlockedTalents?.voidhand_grasp > 0)) && !e.repeat && playerFight.ready && isInputLive(useGameStore.getState(), getInput().active)) otherView();
       if (e.code === 'KeyE' && isInputLive(useGameStore.getState(), getInput().active)) playerFight.guard(true);
       const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express && !e.repeat && GameMethods.ship?.verb()) return;
@@ -609,7 +610,9 @@ export const Player = ({ isWorldBuilt }) => {
       const { ctx, hit } = aimContext({
         camera, body: rigidBodyRef.current, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace,
       });
-      const verb = routeMouseVerb(button, ctx);
+      let verb = routeMouseVerb(button, ctx);
+      // With someone at arm's length a click is a blow, wherever the ground is.
+      if (verb === 'mine' && playerFight.ready && playerFight.faces(3.4) && !store.voidhandHeld) verb = 'attack';
       // The second button guards while a foe is near, and is "use" the rest of the time.
       if (button === 2 && verb === 'cast' && playerFight.ready && playerFight.target && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
@@ -622,6 +625,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
       else if (verb === 'interact') GameMethods.terrainVerbs?.open(hit);
+      if (verb === 'mine' || verb === 'place') fightLook.workUntil = performance.now() + 3000;
       return verb;
     };
     // HEAVY MELEE (game/heavyAttack.js): the tap has already swung inside performVerb; HOLDING the primary on an attack
@@ -699,6 +703,7 @@ export const Player = ({ isWorldBuilt }) => {
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
 
   const handsRef = useRef(null);
+  const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (hitstopScale), so the blow lands without the view seizing up.
@@ -706,7 +711,6 @@ export const Player = ({ isWorldBuilt }) => {
     // Cleared every frame, set only where the follow places the camera below (render/followView.js): every other branch
     // that places it, and every early return, leaves the view marked as not the follow.
     markFollowView(false);
-    if (playerFight.ready) unseeFight(camera);
     if (!rigidBodyRef.current) return;
 
     // Dev capture mode: pin the follow-cam to a fixed pose so frames are byte-stable.
@@ -1137,6 +1141,8 @@ export const Player = ({ isWorldBuilt }) => {
           spawnPosSet.current = true;
           return;
         }
+        returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // its ground never came: home, its whole wait again
+        return;
       }
       // The physics raycast over the four columns the spawn stands across, placed blocks and terrain alike: the
       // spawn-ground DECISION (bounded probe wait + y=60 fallback + the physicsY<=15 reject) lives in
@@ -1805,10 +1811,7 @@ export const Player = ({ isWorldBuilt }) => {
       camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
-    if (playerFight.ready) {
-      const unindexed = GameMethods.placedCells?.unindexed();
-      seeFight(camera, fights && !tc.active, delta, store.juiceIntensity ?? 1, (from, dir, far) => sweepCamera(world, rapier, from, dir, far, rigidBodyRef.current, filterPredicate, unindexed));
-    }
+    afootRef.current = fights && !tc.active;
 
     // Sync attackStartTime at-action-time in game loop
     if (attackType !== lastAttackTypeRef.current) {
@@ -1820,12 +1823,22 @@ export const Player = ({ isWorldBuilt }) => {
   };
   // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
   useFrame((state, frameDelta) => {
+    unseeFight();
     titleViewBegin(state.camera);
     shotBegin(state.camera);
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
     stepPlayer(state, frameDelta);
+    const eye = /** @type {THREE.PerspectiveCamera} */ (state.camera);
+    eyeIs(eye);
+    if (playerFight.ready) {
+      const body = rigidBodyRef.current, handle = body?.handle, mine = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
+      seeFight(eye, !!body && afootRef.current && !isCaptureMode() && !lookbookPose() && !titleViewOn(), realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
+        sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
+        ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
+      });
+    }
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
     shotEnd(state.camera);

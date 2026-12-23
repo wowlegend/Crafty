@@ -2,15 +2,13 @@
 // it was a frozen frame in the middle of play. `{ name, sampleRate }` in; `{ name, channels }` out, or `channels: null` for
 // a voice this bundle does not know, which the page then makes itself (audio/voiceBank.js).
 import { VOICES } from './synthVoices.js';
-import { MISSION_VOICES } from '../missions/voices.js';
-import { NIGHT_VOICES } from '../night/voices.js';
-import { TRAVEL_VOICES } from '../travel/voices.js';
 
-/** @type {any[]} */
-const files = Object.values(import.meta.glob('../missions/*/voices.{js,ts}', { eager: true }));
-const missions = files.map((m) => m.VOICES);
-// The first to hold a name keeps it, as in SoundManager's registerVoices.
-const makers = Object.assign({}, ...[VOICES, NIGHT_VOICES, TRAVEL_VOICES, MISSION_VOICES, ...missions].reverse());
+// Every voice file of the game, by its place: a voice the worker does not know is made on the page, as a frozen frame.
+/** @type {Record<string, any>[]} */
+const files = Object.values(import.meta.glob(['../*/voices.{js,ts}', '../missions/*/voices.{js,ts}'], { eager: true }));
+const sets = files.flatMap((m) => Object.entries(m).filter(([name]) => name.endsWith('VOICES')).map(([, voices]) => voices));
+// The shipped bank keeps its names, as in SoundManager's registerVoices.
+const makers = Object.assign({}, ...sets, VOICES);
 
 /** An AudioContext as far as a voice asks for one. */
 const context = (sampleRate) => ({

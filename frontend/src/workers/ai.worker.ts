@@ -239,7 +239,7 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
         // PERFECT DODGE (game/perfectDodge.js): a staggered mob neither strikes nor winds up — the main thread
         // stamps staggerUntil (world clock, the same `now`) when the player dodges into its strike.
         if (staggered) { pendingAttack = null; windupUntil = 0; }
-        const phase = attackPhase(now, windupUntil, !!pendingAttack);
+        const phase = attackPhase(now, windupUntil, !!pendingAttack, entity.windupMs || undefined);
         windupUntil = phase.windupUntil;
         if (phase.action === 'strike' && pendingAttack) { attacks.push({ ...pendingAttack, prey }); lastAttackTime = now; }
         // 'cancel' = dodged during the windup -> whiff. 'charge'/'windup'/'idle' = nothing to emit.

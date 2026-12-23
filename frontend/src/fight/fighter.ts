@@ -2,7 +2,7 @@
 // what its edge meets on the way. Nothing here knows whether it is the hero, a friend or a husk.
 import { sweep, type Capsule, type Meeting, type Stand } from './contact.ts';
 import { readOne } from './track.ts';
-import type { FighterId, Force, Material, Move, Reaction, Vec3 } from './types.ts';
+import type { FighterId, Material, Move, Reaction, Vec3 } from './types.ts';
 
 export interface Fighter extends Stand {
   id: FighterId;
@@ -58,7 +58,7 @@ export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {
 }
 
 /** How long a blow of each force holds the two who meet, ms. */
-export const HOLD_MS: Record<Force, number> = { 1: 45, 2: 70, 3: 105, 4: 140, 5: 170 };
+export { HOLD_MS } from './holds.ts';
 /** Someone held creeps on at this share of their speed: a blade in what it cut, not a stopped film. */
 const CREEP = 0.05;
 /** A blade stops this far in, as a share of the body's own thickness: stopped at the skin it looks as if it had hit a wall. */
@@ -92,10 +92,15 @@ export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
   f.move = m; f.ms = 0; f.met.clear(); f.brushed = null; f.target = target;
 }
 
-/** How near a move likes to have its target when it lands: the middle of its edge well into the near side of it. */
+/** How much longer than it was performed a step may be, and how far the body is carried on top of that before it strikes, m. */
+const STRETCH = 2.6, LUNGE_M = 1.5;
+
+/** How near a move likes to have its target when it lands: where its edge is furthest ahead, well into the near side of them. */
 function reachOf(m: Move, t: Fighter) {
-  const [a, b] = m.live[0] ?? [0, 0], mid = m.path.find((k) => k[0] >= (a + b) / 2);
-  return mid ? Math.hypot(mid[1], mid[3]) + (m.edge[0] + m.edge[1]) * 0.5 + (t.shape[0]?.r ?? 0.3) * 0.7 : 1;
+  let ahead = 0;
+  const from = m.live[0][0], to = m.live[m.live.length - 1][1], on = m.edge[0] + (m.edge[1] - m.edge[0]) * 0.65;
+  for (const k of m.path) if (k[0] >= from && k[0] <= to) ahead = Math.max(ahead, k[3] + k[6] * on);
+  return Math.max(0.55, ahead) + (t.shape[0]?.r ?? 0.3) * 0.45;
 }
 
 const _was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -124,11 +129,13 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
     const want = Math.atan2(t.x - f.x, t.z - f.z), d = wrap(want - f.yaw), most = m.turn * own;
     f.yaw = wrap(f.yaw + Math.max(-most, Math.min(most, d)));
   }
-  // The step: as far as the move goes, but never through the target, and a little further to one just out of reach.
+  // The step: as far as the move goes, but never through the target, and further to one just out of reach.
   let go = readOne(m.step, to) - readOne(m.step, from);
-  if (t && go > 0) {
+  if (t && m.live.length) {
     const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t);
-    go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? 2.6 : 1, want / left)) : want < 0 ? 0 : 1;
+    if (go > 0) go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? STRETCH : 1, want / left)) : want < 0 ? 0 : 1;
+    const short = want - Math.max(0, left) * STRETCH;
+    if (short > 0 && from < live0) go += Math.min(short, LUNGE_M) * Math.min(1, (to - from) / (live0 - from));
   }
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
   f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;

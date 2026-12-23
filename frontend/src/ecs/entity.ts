@@ -61,6 +61,8 @@ interface Body extends Marks {
   hitDirection?: Vector3;
   /** Its blow lands then, world: the tell before it can be dodged. */
   windupUntil?: number;
+  /** How long its next blow takes to come, ms: what its body's own clip needs (render/recorded.ts). */
+  windupMs?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
   /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */

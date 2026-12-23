@@ -21,7 +21,7 @@ import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Effects } from './effects.ts';
-import { fightLook } from './fightView.ts';
+import { fightLook, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { Gait } from './gait.ts';
 import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
@@ -52,7 +52,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), gait: new Gait(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [giant, setGiant] = useState(() => weaponMoves(weaponNow()).giant);
-  const moving = useRef<RecordedBody | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0 });
+  const moving = useRef<RecordedBody | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN });
 
   // The moves of what is in hand.
   useEffect(() => {
@@ -67,7 +67,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     }, (e: unknown) => console.warn('[fight] no moves', e));
     return () => { on = false; };
   }, [gltf, hero, style, giant, body, wallAt]);
-  useEffect(() => () => { playerFight.kit = null; }, []);
+  useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; }; }, []);
 
   // What lands is seen and heard.
   useEffect(() => onBlow((l) => {
@@ -99,7 +99,12 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const vx = (p.x - w.x) / h, vz = (p.z - w.z) / h, k = 1 - Math.exp(-real * 14);
     if (Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.x = p.x; w.z = p.z;
-    const c = Math.cos(me.yaw), s = Math.sin(me.yaw), left = w.vx * c - w.vz * s, ahead = w.vx * s + w.vz * c;
+    // From behind, the body runs the way it goes, faces whom it fights, and stands as it stopped.
+    const speed = Math.hypot(w.vx, w.vz), acts = !!me.move || !!me.reaction || me.guard.up || !!playerFight.target || !outside;
+    const face = acts ? me.yaw : speed > 0.7 ? Math.atan2(w.vx, w.vz) : w.turn;
+    if (Number.isNaN(w.turn)) w.turn = me.yaw;
+    w.turn = outside ? w.turn + wrap(face - w.turn) * (1 - Math.exp(-real * (me.move ? 26 : 13))) : me.yaw;
+    const c = Math.cos(w.turn), s = Math.sin(w.turn), left = w.vx * c - w.vz * s, ahead = w.vx * s + w.vz * c;
 
     // The pose, on its own clock: a hold stops this body and no other.
     const own_dt = me.held > 0 ? real * me.creep : dt, soles = p.y - SOLES_M;
@@ -107,7 +112,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
-    if (outside) { g.position.set(p.x, soles, p.z); g.rotation.set(0, me.yaw, 0); } else {
+    if (outside) { g.position.set(p.x, soles, p.z); g.rotation.set(0, w.turn, 0); } else {
       g.rotation.set(-camera.rotation.x, view + (me.yaw - view) % (2 * Math.PI) * 0.5, 0);
       _e.copy(camera.position);
       g.quaternion.setFromEuler(g.rotation);
@@ -128,6 +133,10 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
     w.yaw = view; w.pitch = camera.rotation.x;
+    g.updateMatrixWorld(true);
+    hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
+    _v.set(0, 1, 0).transformDirection(hero.fistR.matrixWorld);
+    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
 

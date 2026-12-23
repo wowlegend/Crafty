@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { readReticle, subscribeReticle } from '../input/reticle.js';
+import { readReticle, sightIs, subscribeReticle } from '../input/reticle.js';
 import { useGameStore } from '../store/useGameStore';
 
 // How each state draws (input/reticle.js). Shape as well as colour, so the strike reads without telling red from
@@ -30,7 +30,8 @@ export const Crosshair = React.memo(() => {
   useEffect(() => {
     const nodes = { root: rootRef.current, cross: crossRef.current, ring: ringRef.current };
     paintReticle(nodes, readReticle());
-    return subscribeReticle((state) => paintReticle(nodes, state));
+    const off = subscribeReticle((state) => paintReticle(nodes, state)), gone = sightIs(rootRef.current);
+    return () => { off(); gone(); };
   }, []);
   return (
     <div ref={rootRef} data-testid="crosshair" data-reticle="none" className="sight">

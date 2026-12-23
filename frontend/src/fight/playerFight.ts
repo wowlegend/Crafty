@@ -53,6 +53,7 @@ export class PlayerFight {
   clock = 0;
   /** The view's pitch, and how far the swing is tilted to meet a low or a high one. */
   pitch = 0;
+  private look = 0;
   private step_ = 0;
   private stringUntil = 0;
   private want: { act: Act; at: number } | null = null;
@@ -71,6 +72,10 @@ export class PlayerFight {
   foeOf(e: Mob) { return this.foes.get(e.id as number)?.f ?? null; }
   /** The nearest who means harm, for the head to follow. */
   target: Fighter | null = null;
+  /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
+  behind = false;
+  /** The way the player walks, body yaw; null while they stand. */
+  private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
   press(act: Act) { this.want = { act, at: this.clock }; this.busy = this.clock; }
@@ -151,7 +156,7 @@ export class PlayerFight {
   step(dt: number, at: { x: number; y: number; z: number }, yaw: number, pitch: number, vx: number, vz: number, slow = 1) {
     const { me, kit, out } = this;
     this.clock += dt;
-    this.pitch = pitch;
+    this.pitch = pitch; this.look = yaw;
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
     out.x = out.z = 0; out.walk = 1; out.yaw = 0;
@@ -159,15 +164,17 @@ export class PlayerFight {
     this.gather(at);
     this.decide(kit);
     // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's.
-    if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = yaw; else me.yaw = yaw + wrap(me.yaw - yaw);
+    this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
+    const t = this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
     if (!m) { me.vx = me.vz = 0; }
     if (dodge) this.dodging -= dt * 1000;
     stepFighter(me, dt, this.near, this.landed, slow);
-    // No blow turns the player's own view by more than a shoulder's width.
-    me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
+    // Through the player's own eyes no blow turns the body by more than a shoulder's width.
+    if (!this.behind) me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
     if (m && !this.swung && m.live.length && me.ms >= m.live[0][0]) {
       this.swung = true;
       if (this.books?.swung(m, m.clip === 'charged', this.step_)) for (const f of this.near) me.met.add(f.id);
@@ -214,6 +221,8 @@ export class PlayerFight {
     if (!m) return;
     me.guard.up = false;
     this.swung = false;
+    // From behind a blow goes at whom it is for, or the way the player walks.
+    if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.going ?? this.look;
     begin(me, m, who);
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     this.busy = clock;
@@ -233,16 +242,34 @@ export class PlayerFight {
 
   /** Whom a blow is meant for: near, and nearest the middle of the view. */
   private best(): Fighter | null {
-    const { me } = this;
+    const { me } = this, way = this.behind ? this.going ?? this.look : me.yaw, wide = this.behind ? this.going === null ? 3.2 : 1.7 : 0.95;
     let best: Fighter | null = null, least = Infinity;
     for (const f of this.near) {
       if (f.dead) continue;
-      const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - me.yaw));
-      if (d > 4.2 || off > 0.95) continue;
-      const cost = d + off * 2.6;
+      const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
+      if (d > 4.2 || off > wide) continue;
+      const cost = d + off * (this.behind ? 1.5 : 2.6);
       if (cost < least) { least = cost; best = f; }
     }
     return best;
+  }
+
+  /** Whom the picture is about: the one last fought while they stand near, else the nearest, and no quick changes of mind. */
+  focus(): Fighter | null {
+    const { me, looked: was, target: t } = this, far = (f: Fighter) => Math.hypot(f.x - me.x, f.z - me.z);
+    const last = me.target && !me.target.dead && this.clock - this.busy < 2.5 && far(me.target) < 5 ? me.target : null;
+    if (last) this.looked = last;
+    else if (!was || was.dead || !this.near.includes(was) || far(was) > 5.5 || t && t !== was && far(t) < far(was) - 1.2) this.looked = t;
+    return this.looked;
+  }
+  private looked: Fighter | null = null;
+  /** Everyone near but `who`. */
+  *others(who: Fighter | null) { for (const f of this.near) if (f !== who) yield f; }
+
+  /** Someone to fight is within `far` metres, and not behind the eye's back. */
+  faces(far: number): boolean {
+    const { target: t, me } = this;
+    return !!t && !t.dead && Math.hypot(t.x - me.x, t.z - me.z) - t.shape[0].r < far && (this.behind || Math.abs(wrap(Math.atan2(t.x - me.x, t.z - me.z) - this.look)) < 1);
   }
 
   /** The monsters near enough to matter, as fighters. */
