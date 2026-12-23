@@ -45,6 +45,10 @@ export interface Link {
   open: Promise<void>;
   /** The way there and back, ms. */
   rtt: number;
+  /** When it was last sent a state (net/play.ts). */
+  toldAt: number;
+  /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
+  wire?(): Promise<{ ms: number; waiting: number[] }>;
   /** `msg` is whatever the other side sent that has a `t`. */
   onMessage: ((msg: { t: string }) => void) | null;
   onFast: ((buf: ArrayBuffer) => void) | null;
@@ -58,6 +62,9 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
   let parts: string[] = [];
   let size = 0;
   fast.binaryType = 'arraybuffer';
+  // What comes before anyone listens waits: the first word can arrive with the opening itself, ahead of the news of it.
+  const early: { t: string }[] = [];
+  let hear: Link['onMessage'] = null;
   const finish = () => {
     if (closed) return;
     closed = true;
@@ -75,7 +82,12 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
   }, BEAT_MS);
 
   const link: Link = {
-    rtt: 0, onMessage: null, onFast: null, onClose: null,
+    rtt: 0, toldAt: -Infinity, onFast: null, onClose: null,
+    get onMessage() { return hear; },
+    set onMessage(fn) {
+      hear = fn;
+      for (let msg; hear && (msg = early.shift());) hear(msg);
+    },
     send(msg) {
       const text = JSON.stringify(msg);
       for (let i = 0; i < text.length; i += PIECE) raw((i + PIECE < text.length ? '+' : '.') + text.slice(i, i + PIECE));
@@ -116,7 +128,7 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     size = 0;
     let msg = null;
     try { msg = JSON.parse(text); } catch { return; }
-    if (msg && typeof msg === 'object' && typeof msg.t === 'string') link.onMessage?.(msg);
+    if (msg && typeof msg === 'object' && typeof msg.t === 'string') { if (hear) hear(msg); else if (early.length < 100) early.push(msg); }
   };
   fast.onmessage = ({ data }) => {
     heardAt = now();
@@ -133,6 +145,10 @@ function connection(iceServers: RTCIceServer[]) {
   const safe = pc.createDataChannel('safe', { negotiated: true, id: 0 });
   const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
   const link = makeLink({ safe, fast, end: () => pc.close() });
+  link.wire = async () => {
+    const pair = [...(await pc.getStats()).values()].find((r) => r.type === 'candidate-pair' && r.nominated);
+    return { ms: Math.round((pair?.currentRoundTripTime ?? 0) * 1000), waiting: [safe.bufferedAmount, fast.bufferedAmount] };
+  };
   pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') link.close(); });
   return { pc, link };
 }

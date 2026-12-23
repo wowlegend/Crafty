@@ -80,6 +80,7 @@ export const currentPlay = () => play;
 
 // DEV-only: the friends' records and the link's delay, for tests/e2e/coop.spec.js.
 if (import.meta.env.DEV) {
+  registerTestHook('readWire', (id: number) => play?.link(id)?.wire?.());
   registerTestHook('readFriends', () => (play?.friends ?? []).map((f) => ({
     id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, away: f.away, swings: f.swings, emote: f.emote?.kind ?? null, rtt: play?.link(f.id)?.rtt ?? null,
   })));
@@ -194,7 +195,7 @@ export async function letIn(id: string) {
     const to = link = made.link;
     await answerKnock(room, k, made.answer);
     await within(to.open, LINK_MS, 'link');
-    const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = done; }), 10_000, 'link');
+    const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { to.close(); return; }
     if (hello.v !== SPEAKS) { to.send({ t: 'no', why: 'version' }); setTimeout(to.close, 500); return; }
     if (p.friends.length >= MAX_PLAYERS - 1) { to.send({ t: 'no', why: 'full' }); setTimeout(to.close, 500); return; }
@@ -285,8 +286,10 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
     await made.accept(answer);
     await within(made.link.open, LINK_MS, 'link');
     const { link } = made;
-    const early: { t: string }[] = [];
-    const reply = within(new Promise<{ t: string } & Heard<'welcome'> & Heard<'no'>>((done) => { link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = (e) => early.push(e); done(m); } }; }), 120_000, 'link'); // a big world over a slow line
+    const reply = within(new Promise<{ t: string } & Heard<'welcome'> & Heard<'no'>>((done, lost) => {
+      link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
+      link.onClose = () => lost(Object.assign(new Error('link'), { kind: 'link' })); // the host gave up
+    }), 120_000, 'link'); // a big world over a slow line
     link.send({ t: 'hello', v: SPEAKS });
     const w = await reply;
     if (!still()) { link.close(); return null; }
@@ -304,7 +307,6 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
       const p = play = createPlay({ host: false, card: get().card, changed, said: say, ended: end });
       p.enter(link, { id, players, state });
       link.onClose = () => end('lost');
-      for (const m of early) link.onMessage?.(m);
       keepGoing(p);
       window.addEventListener('pagehide', leaveWorld);
     };
