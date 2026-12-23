@@ -25,12 +25,12 @@ export type Told = Fighter & { happyUntil?: number; howlUntil?: number };
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
-  windup: number; hit: number; struck: number; howl: number; reeling: boolean; dead: boolean; ahead: number; carried: boolean;
+  windup: number; hit: number; struck: number; howl: number; stamped: number; reeling: boolean; dead: boolean; ahead: number; carried: boolean;
 }
 
 export function makeRecorded(root: Object3D, motion: Motion): Recorded {
   const body = new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
-  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, reeling: false, dead: false, ahead: 0, carried: false };
+  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, stamped: 0, reeling: false, dead: false, ahead: 0, carried: false };
 }
 
 /** From which of its own sides a blow going (x, z) in the world came to a body facing `turn`, and the way it goes in its space. */
@@ -59,12 +59,12 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
     }
     const reeling = isStaggered(entity, wnow);
     if (reeling && !me.reeling) {
-      const d = entity.hitDirection;
-      body.play(`stagger${d ? sideOf(d.x, d.z, entity.rotation || 0).side : 'F'}`, { blend: 80 });
+      const d = entity.hitDirection, own = ordeal(me, entity, wnow);
+      body.play(own ?? `stagger${d ? sideOf(d.x, d.z, entity.rotation || 0).side : 'F'}`, { blend: own === 'wake' ? 0 : 80 });
     }
     me.reeling = reeling;
     swing(me, entity, wnow);
-    if (!reeling) feel(me, entity, wnow);
+    if (!reeling) { stamp(me, entity, wnow); feel(me, entity, wnow); }
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
   body.step(dt, mps);
@@ -79,6 +79,20 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
 function lunge({ body: { clip, ms }, carried }: Recorded): number {
   if (!clip?.live || carried || ms > clip.live[1] + 60) return 0;
   return stepAt(clip, ms) * Math.min(1, LUNGE_M / Math.max(0.01, stepAt(clip, clip.live[1])));
+}
+
+/** What a mission's guardian is held still by, where it has a move for it: its waking, before the first blow either way, and the
+ *  breaking of what it wears. */
+function ordeal({ body, windup }: Recorded, { crackedAt = 0, lastHit }: Told, wnow: number): string | null {
+  if (crackedAt && wnow - crackedAt < 400) return body.has('crack') ? 'crack' : null;
+  return !lastHit && !windup && body.has('wake') ? 'wake' : null;
+}
+
+/** The stamp a guardian warns of (missions/bell/warden.ts): its feet land as the wave leaves them. */
+function stamp(me: Recorded, { warnAt = 0 }: Told, wnow: number): void {
+  if (!warnAt || warnAt === me.stamped || !me.body.has('stamp')) return;
+  me.stamped = warnAt;
+  if (wnow - warnAt < 400) me.body.play('stamp', { at: wnow - warnAt, blend: 160 });
 }
 
 /** A pet's own feelings (pets/): its joy at a pat for as long as that lasts, and the howl that calls the lightning, once a call. */

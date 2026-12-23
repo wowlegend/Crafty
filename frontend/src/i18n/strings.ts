@@ -292,7 +292,7 @@ const EN = {
     'kite.word.fly': 'Turn by looking. Look down to dive. Press Space to fold the kite.',
     'kite.word.again': 'To fly again, jump from somewhere high and press Space in the air.',
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press Space again to sail. Look down to dive, up to climb.',
-    'controls.dodge': 'Dodge-roll (at a lunge: perfect)',
+    'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.view': 'Look from behind the hero, or through their eyes',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast / place / interact', 'controls.cast': 'Throw the last element again',
     'controls.forcePlace': 'Hold with RMB: place at a chest or a mob',
     'controls.melee': 'Melee (hold: heavy)', 'controls.elements': 'Fire, frost, storm, void (hold: the great one)', 'controls.powers': 'Powers',

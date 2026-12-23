@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { aimFrom, traceBeam } from './beam.js';
-import { DOORS, LENS, MIRRORS, MIRROR_KEYS, mirrorPlan } from './plan.js';
+import { BEACON, DOORS, LENS, MIRRORS, MIRROR_KEYS, SUN_MIRROR, mirrorPlan } from './plan.js';
 import { FRESH, sanitize, step } from './rules.js';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
+import { missionSites, toWorld } from '../sites.ts';
+import { makeWorldNoise } from '../../world/worldNoise.js';
+import { computeHeight, landBeforeMissions } from '../../world/heightAt.js';
 
 const cell = (x, h, z) => planCell(mirrorPlan(), x, h, z);
 const wall = (x, h, z) => { const c = cell(x, h, z); return c !== AIR && c !== UNTOUCHED; };
@@ -66,5 +69,24 @@ describe('the record', () => {
       for (const k of MIRROR_KEYS) expect([0, 1, 2, 3]).toContain(s.turns[k]);
       if (s.done) expect(s).toMatchObject({ first: true, hand: true, power: true, court: true, keeper: true });
     }
+  });
+});
+
+describe('the gold sun over the summit', () => {
+  it('shows from the mountain and its foot, on every side, in most of any world', () => {
+    let seen = 0, asked = 0;
+    for (let i = 1; i <= 20; i++) {
+      const { noise2D } = makeWorldNoise(Math.imul(i, 2654435761) >>> 0), site = missionSites(noise2D, landBeforeMissions(noise2D)).mirror;
+      const sun = toWorld(site, SUN_MIRROR.at.x, SUN_MIRROR.at.z), top = site.floor + BEACON.h;
+      const land = (x, z) => computeHeight(noise2D, Math.floor(x), Math.floor(z)).baseHeight + 1;
+      for (const far of [60, 80, 100, 130]) for (let a = 0; a < 8; a++) {
+        const x = sun.x + far * Math.cos((a * Math.PI) / 4), z = sun.z + far * Math.sin((a * Math.PI) / 4), eye = land(x, z) + 1.6;
+        let clear = true;
+        for (let d = 3; d < far; d += 3) if (land(x + ((sun.x - x) * d) / far, z + ((sun.z - z) * d) / far) > eye + ((top - eye) * d) / far) clear = false;
+        asked++;
+        if (clear) seen++;
+      }
+    }
+    expect(seen / asked).toBeGreaterThan(0.9);
   });
 });
