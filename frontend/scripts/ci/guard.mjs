@@ -203,12 +203,13 @@ async function main(dir) {
   const left = readdirSync(dir, { recursive: true });
   const want = Number(readFileSync(join(dir, left.find((f) => /(^|\/)pieces$/.test(f))), 'utf8'));
   const reports = left.filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
-  const whole = reports.length === want && reports.every((r) => !r.errors?.length);
+  const pieces = new Set(left.filter((f) => f.endsWith('results.json')).map((f) => f.split('/').at(-2))).size; // one can be played twice
+  const whole = pieces === want && reports.every((r) => !r.errors?.length);
   // What stops play first, and no more than the job has time for.
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
   for (const f of all) first.set(f.file, f.first);
-  if (!failed.length) return say('failure', `${reports.length} of ${want} pieces reported, and none named a failed spec`);
+  if (!failed.length) return say('failure', `${pieces} of ${want} pieces reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
   const green = tryGit('rev-parse', '-q', '--verify', GREEN);
@@ -239,7 +240,7 @@ async function main(dir) {
   const bad = unseen.length ? failing(head, unseen) : [];
   const broken = fresh.filter((f) => f.seen || bad.includes(f.file));
   if (!broken.length) {
-    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${want} pieces reported): ${names(all)}`);
+    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${pieces} of ${want} pieces reported): ${names(all)}`);
     if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);

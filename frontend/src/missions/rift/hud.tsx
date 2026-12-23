@@ -2,7 +2,7 @@
 // three stones stand before them, what to do; and the flash of a fall.
 import React, { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.js';
-import { missionRuns } from '../live.js';
+import { missionRuns } from '../live.ts';
 import { BOONS, BOON_IDS, boonWords, held } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import type { RiftRun } from './run.ts';

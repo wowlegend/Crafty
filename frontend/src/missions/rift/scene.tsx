@@ -10,7 +10,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.js';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';

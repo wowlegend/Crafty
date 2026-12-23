@@ -1,4 +1,4 @@
-import { TAU, bell, noise, synth } from '../voices.js';
+import { TAU, bell, noise, synth } from '../voices.ts';
 import type { Voices } from '../types.ts';
 
 /** The Rift's voices, `(ctx) => AudioBuffer`, by name. */
