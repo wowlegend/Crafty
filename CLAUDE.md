@@ -25,6 +25,7 @@ something a player would notice is a cost: delete it.
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
    A rewrite of many files goes with `go --first`: a PR that changes the same lines then waits for it.
+   It loses that place when its check is red or nothing moves on it for ten minutes; `go --first` again gives it back.
 3. Stopped means a conflict or a red check: merge `origin/main` into the branch, fix it, push, `go` again.
 4. After the landing `full.yml` runs every spec on a real GPU. When something broke, the guard finds the landing that did
    it. A game that cannot be played is reverted by itself; anything else is named on main's `full suite` status and the PR

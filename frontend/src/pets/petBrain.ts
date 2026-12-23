@@ -12,6 +12,8 @@ import { me } from '../net/players.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
+import { film } from '../missions/shot.ts';
+import { blockingSurfaceUp } from '../input/inputLive.js';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
@@ -38,10 +40,15 @@ const STUCK_MS = 2500;
 const PET_M = 3;
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
-/** Its body: feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
-export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0 };
+/** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
+export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0 };
 const GREW: Record<number, string> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
+/** What its film is called. */
+const GROWN: Record<number, string> = { 2: 'pup.grew.title.2', 3: 'pup.grew.title.3' };
 let biteAt = 0, howlAt = 0;
+/** It has earned its next age and waits for a quiet moment to be seen growing: since when, and when its body turns. */
+let grows: { since: number; turns: number } | null = null;
+const GROWS_MS = 1500, QUIET_MS = 2200;
 
 /** The player's feet. In the saddle too: only the eye goes up there. */
 export function playerFeet(): Feet {
@@ -76,11 +83,12 @@ export function stepPet(dt: number) {
   const s: PetGame = useGameStore.getState();
   if (!s.pup) { pet.placed = false; return; }
   const p = playerFeet(), now = worldNow(), can = STAGES[s.pup.stage];
-  pet.stage = s.pup.stage;
+  if (!grows) pet.stage = s.pup.stage;
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
   if (!pet.placed || Math.hypot(pet.x - p.x, pet.z - p.z) > LOST_M || Math.abs(pet.y - p.y) > 30) placeBy(s, p);
   if (!(dt > 0)) return;
   const f = p.alive && s.isAlive !== false ? foe(p) : null;
+  if (grows) grow(s, grows, now, !!f || !p.alive);
   let tx = p.x, tz = p.z, stop = FAR, run = 1;
   if (f) {
     tx = f.e.position.x; tz = f.e.position.z; stop = can.reach * 0.8 + (f.e.bodyRadius || 0); run = 1.15;
@@ -115,6 +123,34 @@ export function stepPet(dt: number) {
   pet.mps += (went / dt - pet.mps) * Math.min(1, dt * 12);
 }
 
+/** It grows once nothing is near and nothing else is on the screen: a film of it, and its new body in the middle of the lightning. */
+function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy: boolean) {
+  if (!g.turns) {
+    const quiet = !busy && !s.missionShot && !blockingSurfaceUp(useGameStore.getState());
+    if (!quiet) { g.since = now; return; }
+    if (now - g.since < QUIET_MS) return;
+    g.turns = now + GROWS_MS;
+    const c = Math.cos(pet.yaw), n = Math.sin(pet.yaw), big = s.pup!.stage >= 3 ? 1.5 : 1;
+    // Its own frame: +z the way it faces.
+    const at = (x: number, y: number, z: number) => ({ x: pet.x + c * x + n * z, y: pet.y + y, z: pet.z - n * x + c * z });
+    // Never from under a rise of the ground.
+    const eye = (x: number, y: number, z: number) => { const e = at(x, y, z), land = floorAt(s, e.x, e.z, pet.y + 2); return { ...e, y: Number.isFinite(land) ? Math.max(e.y, land + 0.55) : e.y }; };
+    film([
+      { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS },
+      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage] },
+    ]);
+    return;
+  }
+  if (now < g.turns) return;
+  grows = pet.next = null;
+  pet.stage = s.pup!.stage;
+  pet.happyUntil = now + 2500;
+  if (pet.stage >= 3) { pet.howlUntil = now + 1500; s.playSpatialSound?.('stormHowl', [pet.x, pet.y + 1, pet.z], 1, 60); }
+  s.playSpatialSound?.('pupGrew', [pet.x, pet.y + 1, pet.z], 1, 40);
+  s.addNotification?.(GREW[pet.stage], 'reward', { vars: { name: s.pup!.name || { key: 'pup.unnamed' } } });
+  for (let i = 0; i < 3; i++) s.triggerGPUSparks?.({ x: pet.x + Math.sin(i * 2.1) * 0.5, y: pet.y + 0.5 + i * 0.4, z: pet.z + Math.cos(i * 2.1) * 0.5 }, '#8FD8FF', 50, 'lightning');
+}
+
 /** The full-grown one's own trick: a howl that calls the lightning down on what is round it. */
 function howl(s: PetGame, can: Howler, now: number) {
   howlAt = now + can.howlMs;
@@ -140,11 +176,8 @@ export function growPet(won = false) {
   if (next.stage === s.pup.stage && next.wins === s.pup.wins) return;
   useGameStore.setState({ pup: next });
   if (next.stage === s.pup.stage) return;
-  pet.happyUntil = worldNow() + 2500;
-  const at = pet.placed ? pet : playerFeet();
-  s.playSpatialSound?.('pupGrew', [at.x, at.y + 1, at.z], 1, 40);
-  s.triggerGPUSparks?.({ x: at.x, y: at.y + 1, z: at.z }, '#8FD8FF', 90, 'lightning');
-  s.addNotification?.(GREW[next.stage], 'reward', { vars: { name: s.pup.name || { key: 'pup.unnamed' } } });
+  grows = { since: worldNow(), turns: 0 };
+  pet.next = next.stage;
 }
 
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
@@ -193,4 +226,5 @@ export function resetPet() {
   dismount();
   pet.placed = false;
   biteAt = howlAt = 0;
+  grows = pet.next = null;
 }

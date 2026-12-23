@@ -1,5 +1,5 @@
 // legendCrests.js — a bound legendary's mark on its element's beast form: what burns in the beast burns in that legendary's
-// colour (game/creatureRoster.js palettes). It rides the creature chunk (creatures/creatureChunk.js publishes legendCrest on
+// colour . It rides the creature chunk (creatures/creatureChunk.js publishes legendCrest on
 // the store), since only a world with the roster loaded can bind one; render/BeastBody.tsx draws it.
 const LEGENDS = {
   fire: { legend: 'ashwhale', colour: '#ffd27a' },

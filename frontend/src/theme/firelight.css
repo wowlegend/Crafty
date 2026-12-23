@@ -145,10 +145,16 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 /* The title (ui/title/TitleScreen.jsx). Wide: the mark and the list stand at the left and the world has the rest. Tall: the
    mark stands in the sky and the list at the thumb. */
 .title { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body'); }
-.title-paint { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.1s ease-in-out; }
+.meadow { position: absolute; inset: 0; overflow: hidden; }
+.meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; background: #7FA6C4 center / cover; user-select: none; animation: meadow-settle 6s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
+/* It comes to rest and stays there: a title left open must not keep a phone or a laptop warm. */
+@keyframes meadow-settle { from { transform: scale(1.055); } to { transform: none; } }
+[data-calm] .meadow img, .meadow-rest img { animation: none; }
 .title-shade { position: absolute; inset: 0; background:
-  linear-gradient(90deg, rgb(5 14 20 / 0.8), rgb(5 14 20 / 0.42) 34%, transparent 62%),
-  linear-gradient(0deg, rgb(5 14 20 / 0.55), transparent 30%); }
+  linear-gradient(90deg, rgb(5 14 20 / 0.74), rgb(5 14 20 / 0.5) 20%, transparent 44%),
+  linear-gradient(0deg, rgb(5 14 20 / 0.5), transparent 16%); }
+/* Left alone, the fire holds still too. */
+.title-rests * { animation-play-state: paused !important; }
 .title-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 5vh, 52px);
   padding: 4vh 4vw 6vh max(6vw, env(safe-area-inset-left)); }
 .title-mark { width: min(44vw, 96vh, 660px); margin-left: -1.6%; }
@@ -165,10 +171,11 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 .title-waking { font-size: 16px; text-shadow: 0 1px 6px rgb(5 14 20 / 0.9); }
 
 @media (max-aspect-ratio: 1/1) {
-  .title-shade { background: linear-gradient(0deg, rgb(5 14 20 / 0.88), rgb(5 14 20 / 0.5) 32%, transparent 56%), linear-gradient(180deg, rgb(5 14 20 / 0.6), transparent 34%); }
+  .meadow img { object-position: 50% 34%; }
+  .title-shade { background: linear-gradient(0deg, rgb(5 14 20 / 0.82), rgb(5 14 20 / 0.46) 30%, transparent 46%), linear-gradient(180deg, rgb(5 14 20 / 0.34), transparent 30%); }
   .title-stage { justify-content: space-between; align-items: center; padding: max(7vh, env(safe-area-inset-top)) 5vw max(11vh, calc(env(safe-area-inset-bottom) + 80px)); }
   .title-mark { width: min(92vw, 620px); margin: 0; text-align: center; }
-  .title-tagline { margin-left: 0; }
+  .title-tagline { margin-left: 0; font-size: clamp(16px, 2.5vw, 21px); }
   .title-list { align-items: center; padding: 0; text-align: center; }
   .title-line { margin: 0; padding: 5px 20px; }
   .title-line:hover, .title-line:focus-visible { transform: none; background: radial-gradient(60% 100% at 50% 100%, rgb(var(--ui-ember) / 0.4), transparent); }
@@ -176,11 +183,12 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
   .title-corner { left: 0; right: 0; justify-content: center; }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  .title-stage { flex-direction: row; align-items: center; justify-content: space-between; padding-right: max(5vw, env(safe-area-inset-right)); padding-top: 0; padding-bottom: 0; }
-  .title-mark { width: min(50vw, 420px); }
-  .title-shade { background: linear-gradient(90deg, rgb(5 14 20 / 0.7), rgb(5 14 20 / 0.3) 50%, rgb(5 14 20 / 0.7)); }
+  .title-stage { gap: 10px; padding-top: 0; padding-bottom: 0; }
+  .title-mark { width: min(38vw, 340px); }
+  .title-tagline { font-size: 15px; }
   .title-list { padding: 0; gap: 0; }
-  .title-play { font-size: 23px; padding: 9px 24px; margin-bottom: 2px; }
-  .title-line { font-size: 20px; min-height: 40px; }
-  .title-corner { left: max(20px, env(safe-area-inset-left)); right: auto; bottom: 10px; }
+  .title-play { font-size: 22px; padding: 8px 24px; margin-bottom: 2px; }
+  .title-note { margin: 0 0 4px; }
+  .title-line { font-size: 19px; min-height: 38px; }
+  .title-corner { bottom: 10px; }
 }

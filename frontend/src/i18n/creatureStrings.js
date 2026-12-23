@@ -59,7 +59,7 @@ const ZH = {
   'creature.scorchnewt.blurb': '一只小蝾螈，石质的背脊仍带着孵化地熔岩的余光。它爱在暖石上打盹，受惊时会吱吱地迸出火星。',
   'creature.slagrunner.blurb': '奔跑时背甲裂开，喷出闪烁的热浪。黄昏时它们成群掠过冷却的熔岩流。',
   'creature.calderox.blurb': '一座会走路的熔炉。冲锋时背上的两个排气口轰鸣不止，脚印能闷燃一个小时。',
-  'creature.coalkid.blurb': '一只灰色羊毛的羔羊，两个角芽像炭火一样发光。牧人说羊圈里有一只炭角羔，整群羊都暖和。',
+  'creature.coalkid.blurb': '一只雪白羊毛的羔羊，两个角芽像炭火一样发光。牧人说羊圈里有一只炭角羔，整群羊都暖和。',
   'creature.braziram.blurb': '卷曲的角长成了铁黑色的火盆，每个里面都燃着一块炭。它用头槌解决一切争执。',
   'creature.pyrehorn.blurb': '巨角的碗中立着火焰。羊群跟着最年长的焰冠羊，借它的光度过寒冬。',
   'creature.rimelet.blurb': '一只小乌龟，壳上长冰晶，就像树长新芽。它高兴时会哼歌，冰晶也跟着叮当作响。',
