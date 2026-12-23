@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildCooldownMirror } from '../../src/game/cooldownMirror.ts';
-import { makeVoidhandState, decideVoidhand } from '../../src/game/voidhand.js';
+import { makeVoidhandState, decideVoidhand } from '../../src/game/voidhand.ts';
 import { makeSoulbindState, decideSoulbind } from '../../src/game/soulbind.js';
 import { makeTransformState, decideTransform } from '../../src/game/beastTransform.js';
 

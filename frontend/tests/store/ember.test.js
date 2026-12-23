@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useSurvivalMode } from '../../src/world/survivalSystem.js';
+import { useSurvivalMode } from '../../src/world/survivalSystem.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/game/ember.js';
 

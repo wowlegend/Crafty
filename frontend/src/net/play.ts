@@ -6,7 +6,7 @@
 // `t` to the world (net/worldSync.js), the mobs (net/mobSync.js) or here.
 import { travelPose } from '../travel/travel.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { deeds } from '../game/playerDeeds.js';
+import { deeds } from '../game/playerDeeds.ts';
 import { BEAST_FORMS } from '../game/beasts.js';
 import { getItemSlot } from '../game/equipment.js';
 import type { Triple } from '../types/place.ts';

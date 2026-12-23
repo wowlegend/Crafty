@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT } from '../../src/game/heavyAttack.ts';
 import { COOLDOWN_SEC } from '../../src/game/beastTransform.js';
-import { foldVerbMods } from '../../src/game/verbMods.js';
+import { foldVerbMods } from '../../src/game/verbMods.ts';
 import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 import { TRANSFORM_CAM_SEC, BOOM_DIST_M, BOOM_AIM_Y } from '../../src/game/transformCam.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';

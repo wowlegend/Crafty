@@ -1,4 +1,4 @@
-// meleeString.js — the light attack becomes a three-step string that ends in a finisher (masterpiece Phase 1,
+// meleeString.ts — the light attack becomes a three-step string that ends in a finisher (masterpiece Phase 1,
 // close-quarters combat). Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 8.
 //
 // PURE and module-level, the heavyAttack.js pattern: the controller (src/Components.jsx) presses, takes, cancels and
@@ -13,7 +13,8 @@
 //
 // The weapon in hand sets the numbers (game/weapons.js weaponMoves): how many steps, how long each waits, how wide it
 // sweeps. gateSwing takes them with the press; the exported constants are the plain sword's.
-import { SWORD_MOVES } from './weapons.js';
+import type { meleeRefusal } from './heavyAttack.ts';
+import { SWORD_MOVES, type Moves, type Shape, type Sweep } from './weapons.ts';
 
 /** The string's length: the third swing is the finisher. */
 export const STRING_STEPS = SWORD_MOVES.steps;
@@ -54,9 +55,9 @@ const S = {
 // The moves of the weapon the last press was made with.
 let M = SWORD_MOVES;
 
-const nextStep = (now) => (now <= S.windowEndsAt && S.last < M.steps ? S.last + 1 : 1);
+const nextStep = (now: number) => (now <= S.windowEndsAt && S.last < M.steps ? S.last + 1 : 1);
 
-function fire(now, step = nextStep(now)) {
+function fire(now: number, step = nextStep(now)): number {
   const finisher = step === M.steps;
   S.readyAt = now + (finisher ? M.recoveryMs : M.cooldownMs);
   S.windowEndsAt = now + M.windowMs;
@@ -71,26 +72,26 @@ function fire(now, step = nextStep(now)) {
   return step;
 }
 
+/** What a press did, and the string step it is. */
+export interface Press { readonly action: 'fire' | 'buffer' | 'drop'; readonly step: number }
 // Shared results, so a press allocates nothing.
-const result = (action, step) => Object.freeze({ action, step });
+const result = (action: Press['action'], step: number): Press => Object.freeze({ action, step });
 const STEPS = [1, 2, 3, 4, 5];
-const FIRE = [null, ...STEPS.map((n) => result('fire', n))];
-const BUFFER = [null, ...STEPS.map((n) => result('buffer', n))];
 const DROP = result('drop', 0);
+// by step, from 1
+const FIRE = [DROP, ...STEPS.map((n) => result('fire', n))];
+const BUFFER = [DROP, ...STEPS.map((n) => result('buffer', n))];
 
 /** What a press at `now` does (no side effect): 'fire' now, 'buffer' until readyAt, or 'drop'. */
-function classify(now) {
+function classify(now: number): Press['action'] {
   if (now >= S.readyAt) return 'fire';
   const left = S.readyAt - now;
   if (left > 0 && left <= BUFFER_MS && !S.buffered) return 'buffer';
   return 'drop';
 }
 
-/**
- * The player pressed the light attack at `now`.
- * @returns {{action:'fire'|'buffer'|'drop', step:number}} a shared, frozen-shape result; do not mutate it
- */
-export function pressSwing(now) {
+/** The player pressed the light attack at `now`. */
+export function pressSwing(now: number): Press {
   const kind = classify(now);
   if (kind === 'fire') return FIRE[fire(now)];
   if (kind === 'buffer') {
@@ -103,17 +104,17 @@ export function pressSwing(now) {
 /**
  * Called every frame: a buffered press fires once its cooldown has run, as the step pressSwing promised it, the string's
  * step when the cooldown ran out. A frame that takes it later than that (a long frame, a stall) does not move it: past
- * the window, a step read at the frame's own time would restart a string the press was made inside.
- * @returns the step it fired as, or 0
+ * the window, a step read at the frame's own time would restart a string the press was made inside. Returns the step it
+ * fired as, or 0.
  */
-export function takeBufferedSwing(now) {
+export function takeBufferedSwing(now: number): number {
   if (!S.buffered || now < S.readyAt) return 0;
   S.buffered = false;
   return fire(now, nextStep(S.readyAt));
 }
 
 /** The step a press at `now` WOULD fire or buffer as, with no side effect; 0 for a press that would drop. */
-export function peekStep(now) {
+export function peekStep(now: number): number {
   const kind = classify(now);
   if (kind === 'fire') return nextStep(now);
   if (kind === 'buffer') return nextStep(S.readyAt);
@@ -125,7 +126,7 @@ export function peekStep(now) {
  * so a dodge mid-string keeps it alive. A lapsed window is not revived: a dodge seconds after step 2 must not make the
  * next click a finisher.
  */
-export function cancelIntoDodge(now) {
+export function cancelIntoDodge(now: number) {
   S.buffered = false;
   S.walkUntil = 0;
   S.walkMult = 1;
@@ -153,10 +154,12 @@ export function endString(now = 0) {
  *   refused      heavyAttack.meleeRefusal's verdict for a form's swing, which keeps its own cooldown
  * A heavy or a form's swing ENDS THE STRING AT `now`, holding the next light swing SWING_COOLDOWN_MS, because the light
  * path consults only the string's readyAt: a form's swing that stamped only the controller's lastAttackTime would let
- * the first human light swing after a form ended land inside the 300 ms cooldown.
- * @returns {number} the string step (1 to moves.steps) of a light swing, 0 for a heavy or a form's swing, -1 for no swing
+ * the first human light swing after a form ended land inside the 300 ms cooldown. Returns the string step (1 to
+ * moves.steps) of a light swing, 0 for a heavy or a form's swing, -1 for no swing.
  */
-export function gateSwing(now, { heavy = false, form = false, bufferedStep = 0, heavyHeld = false, refused = null, moves = SWORD_MOVES } = {}) {
+export function gateSwing(now: number, { heavy = false, form = false, bufferedStep = 0, heavyHeld = false, refused = null, moves = SWORD_MOVES }: {
+  heavy?: boolean; form?: boolean; bufferedStep?: number; heavyHeld?: boolean; refused?: ReturnType<typeof meleeRefusal>; moves?: Moves;
+} = {}): number {
   if (moves !== M) {
     M = moves;
     S.last = 0;
@@ -173,19 +176,22 @@ export function gateSwing(now, { heavy = false, form = false, bufferedStep = 0, 
 }
 
 /** The walk multiplier the string applies at `now` (1 when no swing is being thrown). */
-export function stringWalkMult(now) {
+export function stringWalkMult(now: number): number {
   return now < S.walkUntil ? S.walkMult : 1;
 }
 
 /** The swing's cone and weight for string step `step`; step 0 (a beast form's swing) is the light cone. */
-export function swingShape(step, moves = M) {
+export function swingShape(step: number, moves = M): Shape {
   return moves.shapes[step] || moves.shapes[1];
 }
 
 /** The FPV hand's sweep for string step `step`: the arc alternates, and the finisher is wider and longer. */
-export function slashSweep(step, moves = M) {
+export function slashSweep(step: number, moves = M): Sweep {
   return moves.sweeps[step - 1] || moves.sweeps[0];
 }
+
+/** The hand's own record of the swing it plays (render/playerRender.jsx). */
+export interface SwingLatch { startS: number | null; sweep: Sweep; melee: boolean }
 
 /**
  * The FPV hand's swing this frame: the sweep it plays, or null when the hand is not swinging. `latch` is the hand's
@@ -196,7 +202,7 @@ export function slashSweep(step, moves = M) {
  * sweep: read every frame on the press's clock, a step-2 sweep flipped to step 1's in its last frames, and the
  * controller's timer that clears the attack type cut the finisher short.
  */
-export function handSwing(latch, startS, isMelee, nowMs, elapsedS) {
+export function handSwing(latch: SwingLatch, startS: number, isMelee: boolean, nowMs: number, elapsedS: number): Sweep | null {
   if (latch.startS !== startS) {
     latch.startS = startS;
     latch.melee = isMelee;

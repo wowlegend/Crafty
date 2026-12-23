@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops, PICKUP_LIFETIME_S, PICKUP_CULL_RANGE, MAX_XP_ORBS, MAX_LOOT_DROPS } from './xpOrbStepper.js';
+import { stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops, PICKUP_LIFETIME_S, PICKUP_CULL_RANGE, MAX_XP_ORBS, MAX_LOOT_DROPS } from './xpOrbStepper.ts';
 
 const orb = (o = {}) => ({ position: { x: 0, y: 10, z: 0 }, velocity: { x: 0, y: 5, z: 0 }, age: 0, ...o });
 const ctx = (over = {}) => ({ playerPos: { x: 0, y: 1, z: 0 }, groundYAt: () => null, ...over });

@@ -6,7 +6,7 @@ import { EMBER_MAX } from '../game/ember.js';
 import { LEND_NOTICE } from './hearthLend.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { canUnlockTalent, respecTalents } from '../game/talentTree.js';
-import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
+import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.ts';
 
 function store(init = {}) {
   const s = create((set, get) => ({

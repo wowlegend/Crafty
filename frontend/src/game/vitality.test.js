@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isCalm, regenTick, CALM_REGEN_MS, REGEN_HP_PER_S, MAX_SPAN_MS } from './vitality.js';
+import { isCalm, regenTick, CALM_REGEN_MS, REGEN_HP_PER_S, MAX_SPAN_MS } from './vitality.ts';
 
 const calm = { engaged: false };
 const alive = { isAlive: true, playerHealth: 50, maxHealth: 100, stance: calm };

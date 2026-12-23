@@ -2,7 +2,7 @@
 // reads (game/verbMods.js), folded over the relic alone: the words are the relic's own share and follow its tier and
 // modifier. They leave out a talent that moves the same key (Wide Snare adds to snareArc, game/talentTree.js).
 import { relicByName } from '../game/relics.js';
-import { foldVerbMods, VERB_BASE } from '../game/verbMods.js';
+import { foldVerbMods, VERB_BASE } from '../game/verbMods.ts';
 
 /** Roman numerals for the tiers a relic can reach (game/relics.js RELIC_MAX_TIER). */
 export const TIER_NUMERAL = Object.freeze(['', 'I', 'II', 'III']);

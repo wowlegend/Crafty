@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loreQuestIds, loreFor, themedDescription } from '../../src/game/questLore.js';
+import { loreQuestIds, loreFor, themedDescription } from '../../src/game/questLore.ts';
 describe('quest lore wiring', () => {
   // THE DATA IS EXECUTED; ONLY THE CALL SITE IS READ.
   //

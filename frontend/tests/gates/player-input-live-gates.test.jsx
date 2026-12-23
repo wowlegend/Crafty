@@ -55,7 +55,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));

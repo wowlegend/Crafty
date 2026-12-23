@@ -10,7 +10,7 @@ import { BEASTS, ELEMENT_COLOR, EYE_LOCAL_Y, FEET_OFFSET, FIRST_PERSON_M, formLi
 import { followHoldsView } from './followView.js';
 import { elementForSpell } from '../game/beasts.js';
 import { beastAct } from '../game/beastAct.ts';
-import { deeds } from '../game/playerDeeds.js';
+import { deeds } from '../game/playerDeeds.ts';
 import { realDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
 import { ANTICIPATION_SEC } from '../game/beastTransform.js';

@@ -9,7 +9,7 @@ import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js'
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { STRINGS } from '../../src/i18n/strings.js';
-import { BootSettle } from '../../src/systems/BootSettle.jsx';
+import { BootSettle } from '../../src/systems/BootSettle.tsx';
 
 /**
  * A SAVE THE BOOT LOADS CANNOT TRAP THE PLAYER (L2 review round 1: static F1 and F5, dynamic C3 and C4). Every visit now
@@ -77,7 +77,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
 // No save this build reads throws as it loads any more (block edits and chests are read as pairs: saveSchema.js
 // liveBlocks, liveChests; lane L8 swept 147 corruptions of a save and none threw), so the throw is stood in at the worst
 // place left: after the load has applied the save and claimed its slot (store loadWorldData marks the slot active

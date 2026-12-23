@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nametagFor } from '../../src/game/nametagData.js';
-import { VERB_BASE } from '../../src/game/verbMods.js';
+import { VERB_BASE } from '../../src/game/verbMods.ts';
 
 describe('nametagFor', () => {
   it('hostile mob -> name + health bar + danger color, only within range', () => {

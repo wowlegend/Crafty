@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { World } from 'miniplex';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { BASE_SQUAD_CAP } from '../../src/game/soulbind.js';
-import { foldVerbMods } from '../../src/game/verbMods.js';
+import { foldVerbMods } from '../../src/game/verbMods.ts';
 import { releaseOverCap } from '../../src/game/allegiance.js';
 import { makeImbueState, decideImbue } from '../../src/game/elemancer.ts';
 import { SpellUpgradePanel, RESPEC_ARM_MS } from '../../src/ui/SpellUpgradePanel.jsx';

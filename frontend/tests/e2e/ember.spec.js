@@ -5,7 +5,7 @@ import { bankForKill } from '../../src/game/mobBank.js';
 import { EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.js';
 import { ANTICIPATION_SEC } from '../../src/game/beastTransform.js';
 import { FUSE_CHANNEL_SEC } from '../../src/game/soulbind.js';
-import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
+import { MAX_HOLD_SEC } from '../../src/game/voidhand.ts';
 import { KIND_BY_SPELL } from '../../src/game/elemancer.ts';
 import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.js';
 

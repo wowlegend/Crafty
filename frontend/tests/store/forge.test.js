@@ -9,7 +9,7 @@ import { forgeOffers } from '../../src/game/forge.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { solveMeleeDamage } from '../../src/utils/combat.js';
 import { RELICS } from '../../src/game/relics.js';
-import { VERB_BASE } from '../../src/game/verbMods.js';
+import { VERB_BASE } from '../../src/game/verbMods.ts';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

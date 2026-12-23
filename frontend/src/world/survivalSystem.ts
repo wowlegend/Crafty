@@ -1,16 +1,17 @@
-// survivalSystem.js — the day/night survival hook (extracted from AdvancedGameFeatures S3-M4 p2:
+// survivalSystem.ts — the day/night survival hook (extracted from AdvancedGameFeatures S3-M4 p2:
 // same nightCount-single-SoT + dawn-reward behavior; mounted once in App). It deliberately
 // does NOT write dangerLevel (the boss bridge is the sole dangerLevel writer — siege-gates locks this).
 import { useEffect, useRef } from 'react';
-import { useGameStore } from '../store/useGameStore';
-import { siegeWarning } from '../game/dayNight.js';
-import { EVENTS, on } from '../game/eventBus.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { NoticeKind } from '../store/gameState.ts';
+import { siegeWarning } from '../game/dayNight.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
 import { resolveDawn } from './dawnSurvival.js';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
-const notify = (notice, type) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
+const notify = (notice: { key: string; vars?: Record<string, unknown> }, type: NoticeKind) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
 
-export const useSurvivalMode = (isDay) => {
+export const useSurvivalMode = (isDay: boolean) => {
     // nightCount is the STORE's single source of truth (lifted out of local useState in M3b) so the spawn system
     // (SimplifiedNPCSystem -> siegeParams) reads the same value; this hook reads it at the edge only (getState).
     const prevIsDay = useRef(true);

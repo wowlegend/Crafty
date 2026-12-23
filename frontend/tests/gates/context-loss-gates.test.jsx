@@ -5,7 +5,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
-import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored } from '../../src/game/contextRecovery.js';
+import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored } from '../../src/game/contextRecovery.ts';
 import { bootWorld, takeBootNote, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';

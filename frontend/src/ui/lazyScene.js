@@ -6,7 +6,7 @@ import { lazy } from 'react';
 import { rendererChosen } from '../render/rendererBackend.js';
 import { useGameStore } from '../store/useGameStore';
 import { attemptBoot } from '../game/worldBoot.js';
-import { sessionStore } from '../game/worldSwitch.js';
+import { sessionStore } from '../game/worldSwitch.ts';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 const scene = Promise.all([import('../GameScene.jsx'), rendererChosen]).then(([m]) => ({ default: m.GameScene }));

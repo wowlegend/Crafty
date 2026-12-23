@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { playerPoint } from '../game/playerPoint.ts';
 
 // PositionTracker -- throttled (200ms) camera->store playerPosition mirror (returns null, no render ->
 // pixel-irrelevant). Extracted VERBATIM from Components.jsx (v6 de-monolith A3, the first Components

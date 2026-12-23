@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { VERB_BASE, foldVerbMods } from './verbMods.js';
+import { VERB_BASE, foldVerbMods } from './verbMods.ts';
 import { ASPECT_TREES } from './talentTree.js';
 import { RELICS } from './relics.js';
 import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
-import { MAX_HOLD_SEC } from './voidhand.js';
+import { MAX_HOLD_SEC } from './voidhand.ts';
 import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP } from './soulbind.js';
 

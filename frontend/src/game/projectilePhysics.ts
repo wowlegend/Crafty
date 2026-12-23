@@ -1,5 +1,5 @@
 /**
- * projectilePhysics.js — per-type downward acceleration for player spell projectiles.
+ * projectilePhysics.ts — per-type downward acceleration for player spell projectiles.
  *
  * B8 (18-domain review): fireball + iceball — the DEFAULT starting spells — got `velocity.y -= 12 * delta`
  * every frame. They are launched STRAIGHT along the crosshair (camera.getWorldDirection()), exactly like
@@ -11,16 +11,18 @@
  * knob: a deliberate lob-arc (fireball as an over-cover grenade) is a taste choice — bump the value here
  * and add upward aim-compensation — and is queued in KEVIN-REVIEW-BATCH rather than guessed at.
  */
-import { floorUnderPoint } from './mobFloor.js';
+import type { Point } from '../types/place.ts';
+import { floorUnderPoint, type FloorAt, type TopAt } from './mobFloor.ts';
+import type { SpellId } from './spells.ts';
 
-export const PROJECTILE_GRAVITY = { fireball: 0, iceball: 0 };
+export const PROJECTILE_GRAVITY: Readonly<Partial<Record<SpellId, number>>> = { fireball: 0, iceball: 0 };
 
 /**
  * Has a spell at `pos` reached the ground, or flown into solid? Within 0.5 of the floor of the air gap it is IN
  * (game/mobFloor.js) — not of the column top: under a tree or a roof the top is the canopy, and a spell cast
  * there burst 2 m from the caster, at the muzzle (QUEUE R7.9).
  */
-export function projectileGrounded(pos, getFloor, getTop) {
+export function projectileGrounded(pos: Point, getFloor: FloorAt | null | undefined, getTop: TopAt | null | undefined): boolean {
   const g = floorUnderPoint(getFloor, getTop, pos.x, pos.z, pos.y);
   return g !== null && !Number.isNaN(g) && pos.y <= g + 0.5;
 }
@@ -35,7 +37,7 @@ export const PROJECTILE_SUBSTEP = 0.5;
  * looked (found while proving R7.9 in the running game: the frame rate hid the bug from its own test).
  * Mutates `pos`; returns whether it landed (then `pos` is the landing point).
  */
-export function advanceProjectile(pos, vel, delta, grounded) {
+export function advanceProjectile(pos: Point, vel: Point, delta: number, grounded: (pos: Point) => boolean): boolean {
   const n = Math.max(1, Math.ceil((Math.hypot(vel.x, vel.y, vel.z) * delta) / PROJECTILE_SUBSTEP));
   const sx = (vel.x * delta) / n, sy = (vel.y * delta) / n, sz = (vel.z * delta) / n;
   for (let i = 0; i < n; i++) {
@@ -46,6 +48,6 @@ export function advanceProjectile(pos, vel, delta, grounded) {
 }
 
 /** Downward acceleration (units/s^2) for a projectile type. 0 (straight flight) for anything unlisted. */
-export function projectileGravity(type) {
+export function projectileGravity(type: SpellId): number {
   return PROJECTILE_GRAVITY[type] || 0;
 }

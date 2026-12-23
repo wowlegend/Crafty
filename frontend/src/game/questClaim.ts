@@ -1,4 +1,4 @@
-// questClaim.js — the PURE quest-claim reduction (R1).
+// questClaim.ts — the PURE quest-claim reduction (R1).
 //
 // WHY THIS MODULE EXISTS (the bug it kills):
 // `QuestSystem.claimQuest` used to do two things that are unsafe under React batching:
@@ -21,6 +21,9 @@
 /** Max simultaneously-offered quests. Kept identical to the previous inline behavior (balance is Kevin's). */
 export const MAX_ACTIVE_QUESTS = 3;
 
+/** What a claim needs to know of a quest in the feed. */
+export interface FeedQuest { readonly id: string; readonly completed?: boolean; readonly claimed?: boolean }
+
 /**
  * Reduce one quest claim.
  *
@@ -28,16 +31,12 @@ export const MAX_ACTIVE_QUESTS = 3;
  * Idempotent for an unclaimable id: returns the SAME state object identities and `claimed: null`, so a
  * double-dispatch of the same id can never double-pay.
  *
- * @param {{quests: Array<object>, completedQuestIds: Set<string>|Iterable<string>}} state current state
- * @param {string} questId the quest being claimed
- * @param {(claimedIds: Set<string>, active: Array<object>) => (object|null)} [pickNext]
- *        supplies the replacement quest (the QUEST_LIST / bounty logic lives in the component, which owns
- *        the lore + theming); called only when there is room in the feed.
- * @returns {{quests: Array<object>, completedQuestIds: Set<string>, claimed: (object|null)}}
+ * `pickNext` supplies the replacement quest (the QUEST_LIST / bounty logic lives in the component, which owns the lore +
+ * theming); called only when there is room in the feed.
  */
-export function reduceClaim(state, questId, pickNext) {
+export function reduceClaim<Q extends FeedQuest>(state: { quests: Q[]; completedQuestIds: Set<string> | Iterable<string> }, questId: string, pickNext?: (claimedIds: Set<string>, active: Q[]) => Q | null): { quests: Q[]; completedQuestIds: Set<string>; claimed: Q | null } {
   const quests = Array.isArray(state?.quests) ? state.quests : [];
-  const prevCompleted = state?.completedQuestIds instanceof Set
+  const prevCompleted: Set<string> = state?.completedQuestIds instanceof Set
     ? state.completedQuestIds
     : new Set(state?.completedQuestIds || []);
 

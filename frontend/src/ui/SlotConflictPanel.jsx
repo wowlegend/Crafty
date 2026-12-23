@@ -2,7 +2,7 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Button, Icon } from './primitives/index.js';
-import { goToWorld } from '../game/worldSwitch.js';
+import { goToWorld } from '../game/worldSwitch.ts';
 
 // ANOTHER TAB SAVED THIS WORLD. The store's saveActiveWorld refused to write this tab's older state over it and set
 // slotConflict; from then on this tab saves nothing, so playing on here would be play that is never kept. Derived from
