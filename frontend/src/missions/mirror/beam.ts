@@ -1,5 +1,5 @@
 // beam.ts — a beam of light through a mission's rooms, pure: where it runs, what it turns at and what it falls on. Local
-// frame (missions/sites.js); `solid(x, h, z)` says whether a cell stops light, so a block the player puts in its way does.
+// frame (missions/sites.ts); `solid(x, h, z)` says whether a cell stops light, so a block the player puts in its way does.
 
 import type { Local } from '../types.ts';
 

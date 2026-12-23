@@ -26,7 +26,7 @@ const { missionRuns } = await import('../../src/missions/live.js');
 const { growPet } = await import('../../src/pets/petBrain.ts');
 const { sitesHere } = await import('../../src/missions/ward.js');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
-const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.js');
+const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.ts');
 
 
 /**

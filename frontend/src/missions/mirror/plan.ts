@@ -1,4 +1,4 @@
-// plan.ts — the Mirror Shrine's rooms and where its parts stand, in the site's local frame (missions/sites.js): +z is the way
+// plan.ts — the Mirror Shrine's rooms and where its parts stand, in the site's local frame (missions/sites.ts): +z is the way
 // home and the front door, h is metres over the floor. Pure data, as missions/bell/plan.ts is.
 //
 //   the porch (z 14) -> the first room: a lens in the west wall throws a beam east, one mirror stands in it

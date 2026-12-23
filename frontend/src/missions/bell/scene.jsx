@@ -13,7 +13,7 @@ import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGR
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
 import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
 import { bellPlan, LAND_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
 import { TOLL } from './run.js';

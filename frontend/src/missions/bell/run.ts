@@ -15,7 +15,7 @@ import {
 } from './plan.ts';
 import { planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
-import { toWorld } from '../sites.js';
+import { toWorld } from '../sites.ts';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';

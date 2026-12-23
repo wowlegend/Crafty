@@ -7,14 +7,14 @@ import type { GameMethods } from '../GameMethods.ts';
 import type { missionKit } from './kit.ts';
 import type { Sunstone } from './sunstone.ts';
 
-/** A point or a way in a site's own frame (missions/sites.js): h is metres over its rooms' floor. */
+/** A point or a way in a site's own frame (missions/sites.ts): h is metres over its rooms' floor. */
 export interface Local { x: number; h: number; z: number }
 /** Where a mission stands in this world: `y` is the land laid flat round it, `floor` its rooms' own h = 0, `turn` quarter turns. */
 export interface Placed extends Flat { y?: number; floor?: number; turn?: number }
 /** One with rooms built into the land. */
 export type BuiltSite = Required<Placed>;
 
-/** Where a mission built into the land may stand, in its own local frame (missions/sites.js): metres throughout. */
+/** Where a mission built into the land may stand, in its own local frame (missions/sites.ts): metres throughout. */
 export interface SitePlan {
   id: string;
   /** Its number in the story: which bearing a world tries first. Never changed once a player has the mission. */

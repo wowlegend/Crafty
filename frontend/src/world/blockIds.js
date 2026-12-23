@@ -51,7 +51,7 @@ export const BLOCK_ID = Object.freeze({
   // The First Night's light (W3-A L2): bought at Mara's Forge, placed like any block; its cell is its state
   // (world/lanternIndex.js), so a placed lantern wards, lends and anchors a respawn, and a mined one does not.
   lantern: 16,
-  // The missions' stone (missions/stamp.js): old carved stone no pick breaks, and the crust over it that only the bell's
+  // The missions' stone (missions/stamp.ts): old carved stone no pick breaks, and the crust over it that only the bell's
   // toll cracks. Stamped by the worker, never in a hand or a hotbar.
   tidestone: 17,
   crackstone: 18,

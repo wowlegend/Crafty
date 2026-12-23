@@ -5,7 +5,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { BuiltSite, Local, MissionDeps, Placed, Unread } from './types.ts';
-import { toLocal, toWorld } from './sites.js';
+import { toLocal, toWorld } from './sites.ts';
 import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import { dragonFell, dueIn } from './story.ts';

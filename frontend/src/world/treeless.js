@@ -2,7 +2,7 @@
 // (world/treePlanting.js, in the terrain worker) and far (world/farTrees.js) both ask here, so the two never disagree.
 import { hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { landBeforeMissions } from './heightAt.js';
-import { missionTreeless } from '../missions/sites.js';
+import { missionTreeless } from '../missions/sites.ts';
 import { onPupTrail } from '../missions/pup/where.ts';
 import { seaTreeless } from '../sea/seaColumn.js';
 
