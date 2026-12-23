@@ -23,7 +23,7 @@ export const tower = missionLeg('tower', {
     await p.until(() => s.record().seen, 3, 'the tower to be seen from inside');
     await turn('great');
     // The attic's hole, the library, its plate from under the gallery.
-    await go(-3.5, 0.5); await p.seconds(1.5);
+    await go(-3.5, 0.5, { within: 0.35 }); await p.seconds(1.5);
     // A turn in the wrong place comes down in the thorns, and back by the other glass: anyone may need a second go.
     for (let i = 0; i < 4 && !s.record().library; i++) {
       await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4, { within: 0.5 });

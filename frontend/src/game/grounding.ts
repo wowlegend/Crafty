@@ -1,4 +1,4 @@
-// grounding.ts — whether the player stands on ground (Components.jsx's isGrounded, which arms the jump, the coyote time
+// grounding.ts — whether the player stands on ground (player/footing.ts's isGrounded, which arms the jump, the coyote time
 // and the glue; the chaos harness's Player frame reads it too).
 //
 // THE CONTROLLER'S GROUNDED FLAG COUNTS A WALL. rapier3d-compat 0.19.2's character controller reads grounded from any

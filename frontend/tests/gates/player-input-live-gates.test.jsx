@@ -22,7 +22,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  *     have a hybrid.
  * Each verb is first measured with nothing up, in the same harness (PRESENCE), so a dead instrument cannot pass.
  *
- * And Components' keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
+ * And the player's keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
  * key there says it is not had yet only when the press could act. On touch the gate stays up
  * under World Manager (opened from the HUD gear and Settings) and under VICTORY, so the case types into the real World
  * Manager's name field and presses under VICTORY, both on touch, after a press in play shows the toast (the presence).
@@ -57,7 +57,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { WorldManager } = await import('../../src/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -143,7 +143,7 @@ const VERBS = {
   roar: { run: () => { setIntent('roar', true); frames(3); return useGameStore.getState().beastCharging; } },
   snare: {
     run: () => {
-      // A weakened hostile in the aim: under the snare's health share, so it is a target (Components' snare arbiter).
+      // A weakened hostile in the aim: under the snare's health share, so it is a target (the player's snare arbiter).
       const p = at();
       GameMethods.checkMobsInMeleeCone = () => [{ id: 'gate-weak', type: 'zombie', health: 1, maxHealth: 100, position: { x: p.x, y: p.y, z: p.z - 3 } }];
       setIntent('snare', true);

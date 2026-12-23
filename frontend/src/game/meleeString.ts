@@ -1,7 +1,7 @@
 // meleeString.ts — the light attack becomes a three-step string that ends in a finisher (masterpiece Phase 1,
 // close-quarters combat). Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 8.
 //
-// PURE and module-level, the heavyAttack.js pattern: the controller (src/Components.jsx) presses, takes, cancels and
+// PURE and module-level, the heavyAttack.js pattern: the controller (src/player/swing.ts) presses, takes, cancels and
 // ends it from input events and the frame, and the FPV hand reads it transiently. Times are the REAL clock
 // (performance.now), so a hitstop does not stretch a string.
 //
@@ -145,7 +145,7 @@ export function endString(now = 0) {
 }
 
 /**
- * triggerMeleeAttack's gate (Components.jsx): does a press swing now, and as which string step?
+ * triggerMeleeAttack's gate (player/swing.ts): does a press swing now, and as which string step?
  *   heavy        a charged release (the human sword's only)
  *   form         a beast form is active
  *   bufferedStep a press the string buffered earlier: it has been through the string already, so it skips the rest

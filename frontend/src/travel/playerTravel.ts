@@ -1,4 +1,4 @@
-// playerTravel.ts: the Player loop's side of travel (Components.jsx): reads the world for travel.ts and says what the
+// playerTravel.ts: the Player loop's side of travel (player/Player.tsx): reads the world for travel.ts and says what the
 // player should hear.
 import { reshaped } from '../powers/form.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -31,7 +31,7 @@ const HELD: Readonly<Trip> = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: fals
 const HOOK_NEAR_M = 2.5;
 const FALL_CATCH_MPS = -5; // falling this fast past a hold, a hand catches it
 
-/** The frame, as the Player loop has it (Components.jsx). */
+/** The frame, as the Player loop has it (player/Player.tsx). */
 interface Now {
   dt: number;
   grounded: boolean;

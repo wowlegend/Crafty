@@ -113,7 +113,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
       if (j && leaving && now() - j.at > LEAVE_MS) {
         const { yaw, ...at } = leaving;
         leaving = null;
-        // The load's own way to stand a player somewhere far off: held there until its ground has come (Components.jsx).
+        // The load's own way to stand a player somewhere far off: held there until its ground has come (player/place.ts).
         setState({ resumeSpawn: at });
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });

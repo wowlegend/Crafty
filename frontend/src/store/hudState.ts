@@ -6,6 +6,7 @@ import type { GameState } from './gameState.ts';
 
 export const selectHudState = (state: GameState) => ({
   isSpawnChunkLoaded: state.isSpawnChunkLoaded,
+  worldDrawn: state.worldDrawn,
   isDay: state.isDay,
   isAlive: state.isAlive,
   gameStarted: state.gameStarted,

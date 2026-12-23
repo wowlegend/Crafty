@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A WALL IS NOT GROUND (src/Components.jsx, the Player's isGrounded; game/grounding.js).
+ * A WALL IS NOT GROUND (src/player/footing.ts, the Player's isGrounded; game/grounding.js).
  *
  * The Rapier character controller's computedGrounded() reads true for a contact whose normal is anything short of
  * horizontal-facing-down (rapier 0.19.2 counts a manifold whose normal has an up component over 1e-3), and a capsule pressed
@@ -47,7 +47,7 @@ vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
@@ -239,7 +239,7 @@ function depthIn([x, y, z]) {
   return c.radius() - Math.hypot(dx, dy, dz);
 }
 
-// THE PLAYER'S SWEEP IS CUT AT A CELL PLACED SINCE THE LAST STEP (Components.jsx hands moveKinematic
+// THE PLAYER'S SWEEP IS CUT AT A CELL PLACED SINCE THE LAST STEP (player/stride.ts hands moveKinematic
 // GameMethods.placedCells.unindexed(); game/kinematicMove.js). The controller's sweep reads Rapier's broad phase, which only a
 // world step updates, so at 120 Hz a cell placed between a frame that stepped and one that does not is passed through by
 // that frame's sweep unless the move is cut at it (registry REVIEW:fix-invisible-box:cut-argument-ungated).

@@ -1,4 +1,4 @@
-// hearts.ts: what the player becomes when the fire is full, but for the beast (Components.jsx turns into it) and the blade, whose slashes
+// hearts.ts: what the player becomes when the fire is full, but for the beast (player/roar.ts turns into it) and the blade, whose slashes
 // are the crescent every swing throws (moments.ts). Each answers what a rune answers, for as long as it is awake.
 import { GameMethods } from '../GameMethods.ts';
 import { alliesQuery, ecs } from '../ecs/world.ts';
@@ -177,5 +177,5 @@ const pack: Woken = {
 };
 
 export const HEARTS_DO: Partial<Record<Heart, Woken>> = { prism, void: voidHeart, pack, dragon, giant };
-/** The beast is a body of its own, and turning into it is the game's (Components.jsx, on the roar). */
+/** The beast is a body of its own, and turning into it is the game's (player/roar.ts, on the roar). */
 export const becomesBeast = (h: Heart) => h === 'beast' && !!GameMethods.roar;

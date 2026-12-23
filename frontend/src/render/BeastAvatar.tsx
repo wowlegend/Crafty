@@ -1,4 +1,4 @@
-// BeastAvatar.tsx: the beast its player has become, mounted at the player's body (Components.jsx), and the three beats of the
+// BeastAvatar.tsx: the beast its player has become, mounted at the player's body (player/Player.tsx), and the three beats of the
 // change (game/beastMorph.js): a glow that grows while the roar is held, a flash that covers the swap, the beast growing out of
 // it. The body itself is render/BeastBody.tsx. Draws nothing while the player is themselves.
 import { useEffect, useMemo, useRef } from 'react';
