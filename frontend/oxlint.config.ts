@@ -39,23 +39,38 @@ const GAME = [
     selector: "CallExpression[callee.name='isCaptureMode']:not(:function *)",
     message: 'read isCaptureMode() inside the callback: capture turns on after boot',
   },
+  // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
+  // this frame began: with 4 ms of it the whole game ran a quarter slow.
+  {
+    selector: "CallExpression[callee.property.name=/^(getElapsedTime|getDelta)$/]:matches([callee.object.name='clock'], [callee.object.property.name='clock'])",
+    message: "read clock.elapsedTime (the frame has already advanced it): this call takes the time since the frame's start out of the next frame's delta",
+  },
   // Under WebGPU the world draws into several targets at once and three fills them only from colorNode: a fragmentNode
   // material is skipped with a console warning. The sky dome went missing this way.
   {
     selector: "AssignmentExpression[left.property.name='fragmentNode'], Property[key.name='fragmentNode']",
     message: 'set colorNode (and opacityNode): a material with a fragmentNode is not drawn under WebGPU',
   },
+  // To WebGPURenderer this is no hint: it uploads the whole attribute every frame, changed or not. It sent 2.4 MB a frame.
+  {
+    selector: "MemberExpression[property.name='DynamicDrawUsage']",
+    message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
     message: 'write rgb(var(--ui-name) / 0.5): a --ui-* colour is space-separated numbers, which rgba( , ) does not take',
+  },
+  {
+    selector: 'Literal[value=/(^|[^(])var\\(--ui-/]',
+    message: 'write rgb(var(--ui-name)): a --ui-* colour is three bare numbers, no colour until rgb() is round it',
   },
 ];
 
 // Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state
 // (`name: 'Wall'`, `setMessage('Saved')`); keep its key there, or call t() where it is set.
 const COPY = (() => {
-  const message = "say it through t(): a key in src/i18n/strings.js and zhStrings.js, or for a panel in src/ui/panels/panelStrings.js. "
+  const message = "say it through t(): a key in src/i18n/strings.js and zhStrings.js, or for a panel in src/i18n/menuStrings.js. "
     + "A name that is the same in every language goes in as {'Crafty'}";
   const words = '/[A-Za-z]{2}/';
   const said = 'JSXAttribute[name.name=/^(aria-label|label|title|alt|placeholder)$/]';

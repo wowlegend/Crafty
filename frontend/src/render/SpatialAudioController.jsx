@@ -12,6 +12,17 @@ import { wallsBetween } from '../audio/wallsBetween.ts';
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
 // reverb delay-feedback network, the walls between a sound and the ear (audio/wallsBetween.ts) and an underground low-pass
 // muffle. Registers store.playSpatialSound. Draws nothing. _audioDir is the shared zero-alloc scratch (./_sceneScratch).
+
+// Seconds between two readings of how much ground muffles a playing sound: up to five rays each, heard through an 80 ms
+// glide.
+const OCCLUSION_EVERY_SEC = 0.1;
+/** Glide `param` to `target`, once: every call queues an event for the audio thread, and most frames change nothing. */
+const glide = (param, target, time, constant) => {
+  if (param.crTarget === target) return;
+  param.crTarget = target;
+  param.setTargetAtTime(target, time, constant);
+};
+
 const SpatialAudioController = () => {
   const { camera, scene } = useThree();
   const { audioContext, sounds, soundEnabled, volume, getMasterBus } = useSounds();
@@ -120,7 +131,8 @@ const SpatialAudioController = () => {
             sound,
             filterNode,
             soundSource,
-            initialVolume: volume
+            initialVolume: volume,
+            readAgainAt: 0,
           };
           activeSpatialSoundsRef.current.push(activeSoundObj);
         } catch (e) {
@@ -155,14 +167,14 @@ const SpatialAudioController = () => {
         ? THREE.MathUtils.lerp(1000, 20000, Math.max(0, y / undergroundLimit))
         : 20000;
 
-      filterRef.current.frequency.setTargetAtTime(targetFreq, audioContext.currentTime, 0.1);
+      glide(filterRef.current.frequency, targetFreq, audioContext.currentTime, 0.1);
 
       // Dynamically modulate cavern echo reverb wetness based on player depth
       if (wetGainRef.current) {
         const targetWet = y < undergroundLimit
           ? THREE.MathUtils.lerp(0.5, 0.0, Math.max(0, y / undergroundLimit)) * volume
           : 0.0;
-        wetGainRef.current.gain.setTargetAtTime(targetWet, audioContext.currentTime, 0.1);
+        glide(wetGainRef.current.gain, targetWet, audioContext.currentTime, 0.1);
       }
 
       // Dynamic recursive raycasting audio occlusion calculations
@@ -182,7 +194,10 @@ const SpatialAudioController = () => {
       });
 
       // Update spatial filter frequency and gain muffling dynamically based on block intersections
+      const time = audioContext.currentTime;
       for (const item of activeSpatialSoundsRef.current) {
+        if (time < item.readAgainAt) continue;
+        item.readAgainAt = time + OCCLUSION_EVERY_SEC;
         const soundPos = item.soundSource.position;
         const dir = _audioDir.subVectors(listenerPos, soundPos);
         const dist = dir.length();
@@ -207,15 +222,14 @@ const SpatialAudioController = () => {
           targetGainFactor = 0.25;
         }
 
-        const time = audioContext.currentTime;
-        item.filterNode.frequency.setTargetAtTime(targetSoundFreq, time, 0.08);
+        glide(item.filterNode.frequency, targetSoundFreq, time, 0.08);
 
         if (item.sound.gain && item.sound.gain.gain) {
           // W1: per-voice gain carries ONLY the intrinsic loudness x occlusion factor. The master
           // SFX-volume (sfxVolume / Mute-All) is owned by the master-bus input gain this voice routes
           // through (SoundManager:251); re-applying it here would square the slider response.
           const targetVol = item.initialVolume * targetGainFactor;
-          item.sound.gain.gain.setTargetAtTime(targetVol, time, 0.08);
+          glide(item.sound.gain.gain, targetVol, time, 0.08);
         }
       }
     }

@@ -30,7 +30,7 @@ function tilesRound(x, z, reach) {
 
 /** Room for `count` trees in a geometry: one buffer, two attributes. */
 function setRoom(g, count) {
-  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(count * FAR_TREE_STRIDE), FAR_TREE_STRIDE).setUsage(THREE.DynamicDrawUsage);
+  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(count * FAR_TREE_STRIDE), FAR_TREE_STRIDE);
   g.setAttribute('farTree', new THREE.InterleavedBufferAttribute(trees, 4, 0));
   g.setAttribute('farTreeLook', new THREE.InterleavedBufferAttribute(trees, 4, 4));
   g.userData.trees = trees;

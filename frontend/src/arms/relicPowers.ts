@@ -12,13 +12,14 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { playerBlow as blow } from '../utils/combat.js';
 import { freezeMob } from '../game/frost.ts';
-import { slideMob } from '../game/mobSlide.ts';
+import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.js';
 import { t } from '../i18n/i18n.js';
-import { reached, dragonOnLine, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { itemName } from '../ui/menu/names.js';
+import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 const STORM_M = 9;
@@ -29,7 +30,7 @@ const BLADES_RAD_S = 3.1;
 /** What a relic nobody needs any more is worth. */
 export const SPARE_COINS = 60;
 /** The chance that a kill brings a relic, by who fell, and the kill by which one always has. */
-const CHANCE: Record<string, number> = Object.freeze({ captain: 1, ember: 0.4, brute: 0.12, any: 0.02 });
+const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.4, ember: 0.4, brute: 0.12, any: 0.02 });
 const FIRST_BY = 16;
 const NEXT_BY = 35;
 
@@ -54,6 +55,7 @@ function storm(s: GameState, n: number) {
     bolt(e.position);
     GameMethods.damageMob?.(e.id, hurt, 'lightning', 'player-dot', false);
     if (e.health > 0) stagger(e, 450);
+    if (e.health > 0 && s.riftPowers?.blizzard) freezeMob(e, worldNow(), 1500);
   }
   const dragon = near.length < n && dragonOnLine(p.x, p.y, p.z, 0, 0, 0, STORM_M);
   if (dragon) { bolt(bossCombat.position); GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'lightning', 'player-dot', false); }
@@ -90,6 +92,8 @@ function thorns(from: string, amount: number, times: number) {
   GameMethods.damageMob?.(e.id, Math.round(amount * times), 'physical', 'player-dot');
   if (e.health > 0) stagger(e, 700);
   slideMob(e, e.position.x - p.x, e.position.z - p.z, 1.2, worldNow(), 0.3);
+  const s = useGameStore.getState();
+  if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
 
 /** The relics a player can have a use for: every battle relic, and a verb's own once the verb is learned. */
@@ -117,7 +121,7 @@ export function bringsRelic(type: string, entity: Pick<Mob, 'elite'>, since: num
 export function takeRelic(name: string) {
   if (!relicByName(name)) return false;
   const s = useGameStore.getState();
-  const say = (key: string, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: name, does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
+  const say = (key: string, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: itemName(t, name), does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
   if (owns(s, name)) {
     const tier = relicTier(s.relicTiers, name) + 1;
     if (tier > RELIC_MAX_TIER) { s.addCoins?.(SPARE_COINS); say('relic.spare', { n: SPARE_COINS }); return true; }
@@ -168,20 +172,21 @@ export function stepRelics(dt: number) {
   blades.length = 0;
   if (!p) return;
   turn += dt * BLADES_RAD_S;
+  const wide = s.riftPowers?.bladestorm ? BLADES_M * 1.5 : BLADES_M;
   for (let i = 0; i < n; i++) {
     const a = turn + (i / n) * Math.PI * 2;
-    blades.push({ x: p.x + Math.cos(a) * BLADES_M, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * BLADES_M, a });
+    blades.push({ x: p.x + Math.cos(a) * wide, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * wide, a });
   }
   if (dt <= 0) return;
   const now = worldNow();
-  const near = hostile(p, BLADES_M + 0.7, 2.5);
+  const near = hostile(p, wide + 0.7, 2.5);
   if (!near.length) { if (cutAt.size > 40) cutAt.clear(); return; }
   let hurt = 0;
   for (const e of near) {
     if (now - (cutAt.get(e.id) ?? -Infinity) < 320) continue;
     if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < 0.75 + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
-    hurt ||= Math.max(3, Math.round(blow(s) * 0.4));
+    hurt ||= Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
     GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot', false);
   }
 }
