@@ -69,7 +69,8 @@ function entrance(tier) {
     }));
 }
 
-/** The kill on this screen, and this player's share of it: every browser in the world plays it for its own player. */
+/** The kill on this screen, and this player's share of it: every browser in the world plays it for its own player.
+ *  @returns {import('../game/isolatedEffects.ts').Effect[]} */
 function slain(tier) {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();

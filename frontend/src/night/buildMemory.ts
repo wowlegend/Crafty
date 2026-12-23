@@ -2,7 +2,7 @@
 // Walls matter: a night that ignores the player's newest build and walks around it to the Hearth makes building moot.
 // The store's worldBlocks holds every edit in the order it was made (world/blockRecord.js moves a re-placed cell to the
 // end), so the newest placements are the Map's last non-zero entries.
-import { OBJECTIVE_REACH_M } from '../game/lights.js';
+import { OBJECTIVE_REACH_M, type Objective } from '../game/lights.ts';
 
 /** The newest placements read, at most. */
 export const BUILD_KEEP = 48;
@@ -14,13 +14,11 @@ export const BUILD_MIN = 6;
 /**
  * The build anchor, { kind: 'build', x, z } at the centre of the newest build within `radius` of (nearX, nearZ), or null
  * when there is none of BUILD_MIN blocks. One pass over the Map; the siege reads it at the horn and at each wave launch.
- * @param {Map<string, number>} blocks the store's worldBlocks
- * @param {{ nearX: number, nearZ: number, radius?: number }} near
  */
-export function buildAnchor(blocks, { nearX, nearZ, radius = OBJECTIVE_REACH_M }) {
+export function buildAnchor(blocks: ReadonlyMap<string, number> | null | undefined, { nearX, nearZ, radius = OBJECTIVE_REACH_M }: { nearX: number; nearZ: number; radius?: number }): Objective | null {
   if (!blocks || !blocks.size) return null;
   const r2 = radius * radius;
-  const kept = [];
+  const kept: number[] = [];
   for (const [key, block] of blocks) {
     if (!(block > 0)) continue;
     const [x, , z] = key.split('_').map(Number);

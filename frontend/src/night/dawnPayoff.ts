@@ -5,10 +5,14 @@
 // lantern for the next night. Each step is
 // isolated (the bossEntrance pattern), so a failing swell never keeps the rout from running.
 import { Vector3 } from 'three';
-import { runIsolatedEffects } from '../game/isolatedEffects.js';
-import { EVENTS, on } from '../game/eventBus.js';
+import type { StoreApi } from 'zustand';
+import type { Mob } from '../ecs/entity.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+import { runIsolatedEffects } from '../game/isolatedEffects.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
-import { leadsWorld } from '../net/role.js';
+import { leadsWorld } from '../net/role.ts';
 
 /** The swell, ms (longer than the kindle's: the whole night lets go). */
 export const DAWN_SWELL_MS = 900;
@@ -25,11 +29,11 @@ const FLARE = Object.freeze({ color: '#FFB347', count: 40, y: HEARTH_Y + 0.5 + 1
 export const LANTERN_LINE_MS = 2000;
 
 /** The Hearth's line at dawn: held while it burns, out otherwise. The dawn's one notice.dawn* line stays the reward's. */
-export const dawnLine = ({ hearthLit, hearthFlame }) => (hearthLit === true && hearthFlame > 0 ? 'notice.hearthHeld' : 'notice.hearthOut');
+export const dawnLine = ({ hearthLit, hearthFlame }: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (hearthLit === true && hearthFlame > 0 ? 'notice.hearthHeld' : 'notice.hearthOut');
 
 /** PURE. Where a hostile at (x, z) is routed to: ROUT_TO_M from the brazier along its own bearing from it (straight out
  *  past the brazier's far side when it stands on it). */
-export function routPoint(x, z) {
+export function routPoint(x: number, z: number): Flat {
   const dx = x - HEARTH_BRAZIER.x;
   const dz = z - HEARTH_BRAZIER.z;
   const d = Math.hypot(dx, dz);
@@ -39,9 +43,9 @@ export function routPoint(x, z) {
 }
 
 /** Send the hostiles near home outward: each gets a march anchor (workers/ai.worker.js walks to it), taken back after
- *  ROUT_MS unless something else has set a new one. Returns the routed entities. */
-function rout(mobs, later) {
-  const routed = [];
+ *  ROUT_MS unless something else has set a new one. */
+function rout(mobs: Iterable<Mob>, later: Payoff['later']) {
+  const routed: [Mob, Flat][] = [];
   for (const e of mobs) {
     if (!(e.health > 0) || e.passive || e.type === 'villager') continue;
     if (Math.hypot(e.position.x - HEARTH_BRAZIER.x, e.position.z - HEARTH_BRAZIER.z) > ROUT_RADIUS_M) continue;
@@ -59,27 +63,29 @@ function rout(mobs, later) {
       }
     }, ROUT_MS);
   }
-  return routed.map(([e]) => e);
 }
 
-/**
- * The beat, in order. ctx: { store, mobs: iterable of the world's mobs, later(fn, ms) }.
- * @type {ReadonlyArray<readonly [string, (ctx: object) => void]>}
- */
-export const dawnPayoffBeat = Object.freeze([
+export interface Payoff {
+  store: Pick<StoreApi<GameState>, 'getState'>;
+  mobs: () => Iterable<Mob>;
+  later: (fn: () => void, ms: number) => unknown;
+}
+
+/** The beat, in order. */
+export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payoff) => void])[] = [
   ['notice', ({ store }) => { const s = store.getState(); s.addNotification?.(dawnLine(s), 'success'); }],
   ['swell', ({ store }) => store.getState().triggerBloomSpike?.(DAWN_SWELL_MS)],
   ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'physical')],
   ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
-  ['lantern', ({ store, later }) => later(() => store.getState().addNotification?.('notice.lanternHint', 'quest'), LANTERN_LINE_MS)],
-].map((step) => Object.freeze(step)));
+  ['lantern', ({ store, later }) => { later(() => store.getState().addNotification?.('notice.lanternHint', 'quest'), LANTERN_LINE_MS); }],
+];
 
 /** Run the payoff once, at a dawn crossing. */
-export function runDawnPayoff(ctx) {
+export function runDawnPayoff(ctx: Payoff) {
   runIsolatedEffects(dawnPayoffBeat.map(([name, fn]) => [`dawn:${name}`, () => fn(ctx)]));
 }
 
 /** Run the payoff at each dawn crossing the bus carries, from `deps` ({ store, mobs, later }). Returns the stop. */
-export function startDawnPayoff(deps) {
+export function startDawnPayoff(deps: Payoff) {
   return on(EVENTS.dawn, () => runDawnPayoff(deps));
 }
