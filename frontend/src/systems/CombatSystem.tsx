@@ -195,7 +195,10 @@ export const CombatSystem = () => {
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
+      const had = store.bossHealth, own = isPlayersBlow(source);
       store.damageBoss(damage, source);
+      // As strong as the blow was: its hide takes most of it, and its bar says how much is left.
+      if (useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
       const p = bossCombat.position;
       store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);

@@ -120,6 +120,8 @@ export const GATE = Object.freeze({ x: [-1, 2], h: [0, 4], z: HALL_Z - 10.5 });
 /** The bars of the window onto the low bell. They hold a body back by their upper half alone, so a spell sent through the
  *  middle of the window meets nothing: a spell reads what is under it, not what is beside it. */
 export const BARS = Object.freeze({ x: [-17, -13], h: [MID + 1, MID + 3], z: HALL_Z - 4.5, solid: [MID + 2.5, MID + 3] });
+/** Where a player stands to send a spell through them: the barred room. */
+export const BARRED = Object.freeze({ x: [-20.5, -11.5], h: [MID, MID + 5], z: [HALL_Z - 5, HALL_Z + 5] });
 /** The well's grate, under its shaft. */
 export const GRATE = Object.freeze({ x: [-1, 2], h: 6.8, z: [HALL_Z - 22, HALL_Z - 19] });
 /** Every sand cell of the plug: the shaft takes the hall's water once one of them is gone. */
