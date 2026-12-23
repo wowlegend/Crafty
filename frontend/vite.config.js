@@ -25,6 +25,49 @@ function preloadGameIcons() {
     };
 }
 
+// The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
+// it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
+// fill the line behind the title's own files. The WebGPU renderer's chunk is asked for only where the page has WebGPU, by a
+// line of script, since a tag cannot ask that.
+const SCENE_MODULE = '/src/GameScene.jsx';
+const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+export function preloadScene() {
+    let base = '/';
+    return {
+        name: 'crafty:preload-scene',
+        apply: 'build',
+        configResolved(config) { base = config.base; },
+        transformIndexHtml: {
+            order: 'post',
+            handler(html, ctx) {
+                const bundle = ctx.bundle ?? {};
+                const chunkOf = (module) => {
+                    const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(module));
+                    if (!chunk) throw new Error(`crafty:preload-scene: no chunk is built from ${module}, so there is nothing to preload`);
+                    return chunk;
+                };
+                const closure = (chunk, seen = new Set()) => {
+                    if (seen.has(chunk.fileName)) return seen;
+                    seen.add(chunk.fileName);
+                    for (const f of chunk.imports) if (bundle[f]?.type === 'chunk') closure(bundle[f], seen);
+                    return seen;
+                };
+                const inPage = (f) => html.includes(f);
+                const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
+                const webgpu = [...closure(chunkOf(WEBGPU_MODULE))].filter((f) => !inPage(f) && !scene.includes(f));
+                return [
+                    ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
+                    {
+                        tag: 'script',
+                        children: `if(navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search))for(const f of ${JSON.stringify(webgpu.map((f) => `${base}${f}`))})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
+                        injectTo: 'head',
+                    },
+                ];
+            },
+        },
+    };
+}
+
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
 // page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, and the manifest and
@@ -101,6 +144,7 @@ export default defineConfig(({ command }) => ({
     plugins: [
         react(),
         preloadGameIcons(),
+        preloadScene(),
         serviceWorker(),
     ],
     server: {
@@ -130,10 +174,11 @@ export default defineConfig(({ command }) => ({
                 // bytes and the browser fetches them in parallel. Each group names its packages exactly and
                 // carries a priority: Rolldown pulls a matched module's dependencies into its group, so without
                 // priorities three and rapier land inside r3f (measured on Vite 8.4 / Rolldown: one 3.6 MB chunk).
-                // The same pull puts React, react-dom and zustand, which @react-three/* imports, in the r3f chunk: a
-                // React bump moves that chunk's hash, and the r3f budget in scripts/ci/bundle-budget.mjs counts them.
                 codeSplitting: {
                     groups: [
+                        // React, the store library and Vite's own import() helper: the title's, so a chunk of their own. Left to
+                        // the groups below they land in r3f, and the title waits for the scene's libraries.
+                        { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_CSM_NODE.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
