@@ -40,6 +40,7 @@ import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js'
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { createLand } from './land.js';
+import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
@@ -50,6 +51,9 @@ const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
 const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowDriver })));
+
+/** How many chunks each way the player sees now. */
+const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
 
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
@@ -428,7 +432,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
-    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground }), [world, rapier, placedCells, ground]);
+    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius() }), [world, rapier, placedCells, ground]);
     useEffect(() => {
         let wiped = false;
         const leave = terrain.show({
