@@ -13,9 +13,9 @@ const MOUSE = { LMB: 'mouse-left', RMB: 'mouse-right' };
 /** What the touch overlay draws (ui/TouchControlsSurface.jsx), in the same groups. */
 const TOUCH = [
   ['controls.group.move', [['run', 'touch.stick'], ['eye', 'touch.look'], ['jump', 'a11y.jump'], ['dodge', 'controls.dodge'], ['kite', 'controls.glide', 'glider'], ['hook', 'controls.hook', 'hook']]],
-  ['controls.group.combat', [['sword', 'controls.attack'], ['cast', 'controls.cast'], ['fire', 'controls.spell']]],
-  ['controls.group.aspects', [['sparkles', 'touch.aspects']]],
-  ['controls.group.panels', [['menu', 'touch.tray'], ['talk', 'controls.talk'], ['pause', 'controls.pause']]],
+  ['controls.group.combat', [['sword', 'controls.attack'], ['fire', 'controls.cast'], ['book', 'controls.spell']]],
+  ['controls.group.aspects', [['ember', 'touch.aspects']]],
+  ['controls.group.panels', [['backpack', 'touch.tray'], ['talk', 'controls.talk'], ['pause', 'controls.pause']]],
 ];
 
 export const ControlsPanel = ({ onClose, onBack }) => {
