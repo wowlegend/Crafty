@@ -90,8 +90,8 @@ const coralShape = (seed: number) => once(`coral ${seed}`, () => {
 export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
 
 /** Makes the shapes that take milliseconds each, one to an idle moment, so the walk up to a site does not stop for them. */
-export function makeShapesAhead(whenIdle: (work: () => void) => void = (work) => ('requestIdleCallback' in globalThis ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 200))) {
-  const left = [0, 1, 2, 3].flatMap((seed) => [() => rockShape(seed), () => coralShape(seed)]);
+export function makeShapesAhead(more: readonly (() => unknown)[] = [], whenIdle: (work: () => void) => void = (work) => ('requestIdleCallback' in globalThis ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 200))) {
+  const left = [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more);
   const next = () => { left.shift()?.(); if (left.length) whenIdle(next); };
   whenIdle(next);
 }

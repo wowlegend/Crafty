@@ -6,6 +6,7 @@
 // was a commit, four objects in the scene and a body @react-three/rapier copied at every step, for land that never moves.
 import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.js';
 import { loadedTrees } from './loadedTrees.js';
+import { loadedCover } from './loadedCover.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 import { LandMesh, roomForView } from './landMesh.js';
 
@@ -63,7 +64,11 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       if (meshData.trees?.length) loadedTrees.set(key, meshData.trees);
       else loadedTrees.delete(key);
     }
-    if (was?.meshData.positions === meshData.positions) return; // the meadow alone changed
+    if (was?.meshData.cover !== meshData.cover) {
+      if (meshData.cover) loadedCover.set(key, meshData.cover);
+      else loadedCover.delete(key);
+    }
+    if (was?.meshData.positions === meshData.positions) return; // what grows on it alone changed
     const empty = isEmpty(meshData);
     // Out before in: Rapier finds a new collider before its next step only where it takes a removed one's place, and a
     // frame that finds no ground under the player ends in a landing, with its thud and its dip.
@@ -86,6 +91,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     mesh.dropChunk(key);
     markChunkUnloaded(key);
     loadedTrees.delete(key);
+    loadedCover.delete(key);
     ground.dropChunk(cx, cz);
     placedCells.dropChunk(cx, cz);
     markShadowWorldChanged();

@@ -56,11 +56,12 @@ describe('collectBendSources', () => {
     expect(slots[1][1]).toBeGreaterThan(9990);
   });
 
-  it('never overflows the 8 slots the shader declares, however many mobs exist', () => {
+  it('never overflows the 8 slots the shader declares, and gives them to the mobs nearest the player', () => {
     const mobs = Array.from({ length: 50 }, (_, i) => ({ position: new THREE.Vector3(i, i, i) }));
     const slots = collectBendSources(P, mobs);
     expect(slots).toHaveLength(BEND_SLOTS);
-    expect(slots[7]).toEqual([6, 6, 6]); // player took slot 0, so mobs 0..6 fill 1..7
+    // The player stands over (10, 30): of the mobs along the diagonal, those at 17 to 23 are nearest.
+    expect(slots.slice(1).map(([x]) => x).sort((a, b) => a - b)).toEqual([17, 18, 19, 20, 21, 22, 23]);
   });
 
   it('works with no player (pre-spawn) and skips malformed mobs without burning a slot', () => {

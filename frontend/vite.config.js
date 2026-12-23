@@ -84,7 +84,6 @@ export function preloadScene() {
         transformIndexHtml: {
             order: 'post',
             handler(html, ctx) {
-                if (!ctx.path.endsWith('/index.html')) return html; // the e2e build's probe page
                 const bundle = ctx.bundle ?? {};
                 const chunkOf = (module) => {
                     const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(module));
@@ -240,7 +239,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
-            ...(mode === 'e2e' ? { input: ['index.html', 'tests/e2e/_fog-probe.html'] } : {}),
             // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
             // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
             // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
