@@ -43,15 +43,15 @@ const swipeR: Move = {
 const flip = (k: readonly number[], which: readonly number[]) => k.map((v, i) => (which.includes(i) ? -v : v));
 /** The same move by the other hand. */
 export function mirrored(m: Move, id: string, clip: string, ready: { right: readonly number[]; left: readonly number[] }): Move {
-  const other = m.drawn.left as Path;
+  const other = m.drawn!.left as Path;
   const hand = (p: Path) => p.map((k) => flip(k, [1, 4])) as unknown as Path;
   void ready;
   return {
     ...m, id, clip, path: hand(m.path),
     drawn: {
-      hips: m.drawn.hips.map((k) => flip(k, [1, 4, 6])), chest: m.drawn.chest.map((k) => flip(k, [1, 3])),
-      ...(m.drawn.head && { head: m.drawn.head.map((k) => flip(k, [1, 3])) }),
-      left: hand(other), feet: m.drawn.feet.map(([a, b, s, x, z]) => [a, b, s === 'L' ? 'R' : 'L', -x, z] as const),
+      hips: m.drawn!.hips.map((k) => flip(k, [1, 4, 6])), chest: m.drawn!.chest.map((k) => flip(k, [1, 3])),
+      ...(m.drawn!.head && { head: m.drawn!.head.map((k) => flip(k, [1, 3])) }),
+      left: hand(other), feet: m.drawn!.feet.map(([a, b, s, x, z]) => [a, b, s === 'L' ? 'R' : 'L', -x, z] as const),
     },
   };
 }

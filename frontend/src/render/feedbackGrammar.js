@@ -76,7 +76,8 @@ export function squashAmp(seq, now) {
  * how red the edges around it are.
  */
 export function mobLook(entity, now, wnow, juice, seq, out) {
-  out.phase = hitSequence(seq, now, entity.lastHit);
+  // A blow of the player's own blade is told by the body it bends and holds (fight/bend.ts), and needs no edge.
+  out.phase = entity.heldUntil > entity.lastHit ? 'rest' : hitSequence(seq, now, entity.lastHit);
   const flash = out.phase === 'flash';
   // A dying mob threatens nothing: one killed mid-windup keeps its windupUntil, and its edge would stay hot through the
   // dissolve.

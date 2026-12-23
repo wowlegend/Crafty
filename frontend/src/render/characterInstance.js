@@ -1,6 +1,8 @@
 // A loaded character model as a drawable instance (render/CharacterBody.jsx): its own bones, its clips, and how they
 // play by the body's ground speed. Lazy with the body (render/characterModels.js loads both with the first model).
 import * as THREE from 'three';
+import { bonesOf } from '../fight/bend.ts';
+import { Felled } from '../fight/felled.ts';
 import { cloneSkinned } from './cloneSkinned.js';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
@@ -156,12 +158,13 @@ export function makeCharacterInstance(gltf, motion = null) {
   const springs = makeSprings(root, extras.springs);
   const head = root.getObjectByName('head') || null;
   const neck = root.getObjectByName('neck') || null;
-  const moved = [...new Set([head, neck, ...springs.map((s) => s.bone)])].filter(Boolean).map((bone) => ({ bone, q: bone.quaternion.clone() }));
+  const bones = bonesOf(root); // what gives way to a blow (fight/bend.ts)
+  const moved = [...new Set([head, neck, ...springs.map((s) => s.bone), ...Object.values(bones)])].filter(Boolean).map((bone) => ({ bone, q: bone.quaternion.clone() }));
   const ms = (a) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion) : null,
     root, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved,
+    head, neck, springs, moved, bones, felled: Felled.for(root),
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 },

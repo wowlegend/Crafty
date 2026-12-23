@@ -29,7 +29,9 @@ export interface Fighter extends Stand {
   rush: number;
   /** Still to be driven back, metres; it goes fast at first and slower at the end. */
   slide: { x: number; z: number };
-  reaction: { kind: Reaction; ms: number; for: number } | null;
+  reaction: { kind: Reaction; ms: number; for: number; then?: Move } | null;
+  /** How it answers a blow, where its body has a move for it: flinchF, staggerL, knockB... and what comes after: rise, daze. */
+  answers: Readonly<Partial<Record<string, Move>>> | null;
   /** The ground speed it walks at, body space. */
   vx: number; vz: number;
   /** Off the ground: how high, and how fast it rises. */
@@ -51,7 +53,7 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
@@ -90,10 +92,10 @@ export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
   f.move = m; f.ms = 0; f.met.clear(); f.brushed = null; f.target = target;
 }
 
-/** How near a move likes to have its target when it lands: the middle of its edge on the skin. */
-function reachOf(m: Move) {
-  const mid = m.path.find((k) => k[0] >= (m.live[0]?.[0] ?? 0) + 30);
-  return mid ? Math.hypot(mid[1], mid[3]) + (m.edge[0] + m.edge[1]) * 0.5 : 1;
+/** How near a move likes to have its target when it lands: the middle of its edge well into the near side of it. */
+function reachOf(m: Move, t: Fighter) {
+  const [a, b] = m.live[0] ?? [0, 0], mid = m.path.find((k) => k[0] >= (a + b) / 2);
+  return mid ? Math.hypot(mid[1], mid[3]) + (m.edge[0] + m.edge[1]) * 0.5 + (t.shape[0]?.r ?? 0.3) * 0.7 : 1;
 }
 
 const _was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -125,8 +127,8 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   // The step: as far as the move goes, but never through the target, and a little further to one just out of reach.
   let go = readOne(m.step, to) - readOne(m.step, from);
   if (t && go > 0) {
-    const gap = Math.hypot(t.x - f.x, t.z - f.z), left = readOne(m.step, m.end) - readOne(m.step, from), want = gap - reachOf(m);
-    if (left > 1e-3) go *= Math.max(want < 0 ? 0 : 0.15, Math.min(from < (m.live[0]?.[1] ?? 0) ? 2.6 : 1, want / left));
+    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t);
+    go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? 2.6 : 1, want / left)) : want < 0 ? 0 : 1;
   }
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
   f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
@@ -148,12 +150,15 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
       onMeet(f, first.who, first.hit);
     }
   }
-  if (f.ms >= m.end && f.move === m) f.move = null;
+  if (f.ms >= m.end && f.move === m) {
+    const then = f.reaction?.then;
+    if (then) { begin(f, then, null); f.reaction!.then = undefined; } else f.move = null;
+  }
   return own;
 }
 
 /** Two who face each other keep this much between their middles, metres: a blade needs its room, and so does the eye. */
-const ROOM = 0.92;
+const ROOM = 1.02;
 /** Nobody stands in anybody: whoever weighs less gives more way, and one who is held gives none. */
 export function keepApart(all: readonly Fighter[], dt: number) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {

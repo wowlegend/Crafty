@@ -9,9 +9,11 @@ import { OUTLINE } from './characterStyle';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
+import { bendIf } from '../fight/playerFight.ts';
+import { showsAs } from '../fight/seen.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, rankWear } from './RankWear.tsx';
@@ -113,8 +115,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body').mesh;
+    if (entity) showsAs(entity, i.root, () => (i.recorded ? i.recorded.body.clip?.name ?? null : null));
     return i;
-  }, [gltf, motion]);
+  }, [gltf, motion, entity]);
   const rootRef = useRef(null);
   const crustRef = useRef(null);
   const realRef = useRef([]);
@@ -148,6 +151,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.x = _at.x;
       me.z = _at.z;
     }
+    // Held where the player's blade met it, and by nobody else.
+    if (entity?.heldUntil > performance.now()) dt *= 0.03;
     const wnow = worldNow();
     if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
@@ -159,6 +164,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = null, dying = false;
+    const bend = bendIf(entity);
+    if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
+      if (far < NEAR_M) swing(inst, dt, 0.25);
+      return;
+    }
     if (inst.recorded) dying = stepRecordedCharacter(inst, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
@@ -167,6 +177,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
+    if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) return;
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
     lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eye)) : null);

@@ -14,7 +14,7 @@ import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
-export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 type Tint = string | number | Color;
 

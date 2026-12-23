@@ -34,6 +34,7 @@ import { noticeVoice } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { players } from '../net/players.ts';
+import { playerFight } from '../fight/playerFight.ts';
 
 // AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
 // is after), spends the shoves on this thread, and walks the hub's people through their day.
@@ -90,7 +91,10 @@ export const AIWorkerSystem = () => {
             // the lockout key 'melee' and a pack of six was rate-limited as one attacker. The mapping
             // lives in game/mobDamage.js so the producer is testable — inline here, reverting it would
             // leave the whole suite green.
-            store.damagePlayer(...damageArgsForAttack(attack));
+            const args = damageArgsForAttack(attack), from = playerFight.ready ? byId(attack.id) : null;
+            if (from) args[0] *= playerFight.receive(from, args[0], store.maxHealth);
+            if (from && !(args[0] > 0)) continue;
+            store.damagePlayer(...args);
 
             // Phase 11: Spatial Attack Sound
             if (store.playSpatialSound) {
