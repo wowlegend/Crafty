@@ -16,7 +16,8 @@ export function resolveDawn(nightCount, grantDawnReward) {
     reward,
     creditSurvivedNight: !!reward, // fire onNightSurvived IFF the reward actually granted (once-per-night)
     notice: reward
-      ? { key: 'notice.dawnReward', vars: { xp: reward.xp, coins: reward.coins, item: { key: DAWN_LOOT_KEYS[reward.lootRarity] } } }
+      // The morning after a blood moon pays no coins: its monsters carried them (game/dayNight.js dawnReward).
+      ? { key: reward.coins ? 'notice.dawnReward' : 'notice.blood.reward', vars: { xp: reward.xp, coins: reward.coins, item: { key: DAWN_LOOT_KEYS[reward.lootRarity] } } }
       : { key: 'notice.dawn' },
   };
 }

@@ -5,7 +5,8 @@
 // one label over the other. Each label is placed in priority order, and a later one whose box would come within GAP_PX
 // of a placed label yields: its label is hidden, its pip stays, so the direction is still shown. The place followed, and a
 // pinned kind (the siege's bearing, the cold Hearth), is never dropped: out of view it sits at the nearer edge, its side in
-// `pinned`, so what is behind the player still says which way to turn.
+// `pinned`, so what is behind the player still says which way to turn. A pinned kind's label does not yield either: it slides
+// to the nearest clear place, since words elsewhere tell the player to look for it ("follow the scroll").
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
 export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'mission', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
@@ -50,8 +51,14 @@ export function layoutCompass(markers, { heading, fov, stripPx, gap = GAP_PX }) 
   }
   inView.sort((a, b) => a.rank - b.rank || a.order - b.order);
   const placed = [];
+  const free = (m, x) => placed.every((p) => Math.abs(p.labelX - x) >= (p.w + m.w) / 2 + gap - 0.01);
+  /** The clear place nearest a label's own, beside one already placed. */
+  const beside = (m) => placed.flatMap((p) => [-1, 1].map((side) => p.labelX + side * ((p.w + m.w) / 2 + gap)))
+    .filter((x) => x >= m.w / 2 && x <= stripPx - m.w / 2 && free(m, x))
+    .sort((a, b) => Math.abs(a - m.x) - Math.abs(b - m.x))[0];
   return inView.map((m) => {
-    const clear = placed.every((p) => Math.abs(p.labelX - m.labelX) >= (p.w + m.w) / 2 + gap);
+    if (!free(m, m.labelX) && PINNED_KINDS.has(m.kind)) m.labelX = beside(m) ?? m.labelX;
+    const clear = free(m, m.labelX);
     if (clear) placed.push(m);
     return { id: m.id, kind: m.kind, x: m.x, labelX: m.labelX, labelVisible: clear, pinned: m.pinned };
   });
