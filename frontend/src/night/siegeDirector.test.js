@@ -93,7 +93,7 @@ describe('what a night brings', () => {
     }
     expect(toughness(9)).toBeGreaterThan(toughness(1));
     expect(toughness(400)).toBe(toughness(100));
-    expect([fierceness(1), fierceness(5) > 1, fierceness(400) < 3]).toEqual([1, true, true]);
+    expect([fierceness(1), fierceness(5) > 1.5, fierceness(400) < 3]).toEqual([1.5, true, true]);
   });
 });
 
