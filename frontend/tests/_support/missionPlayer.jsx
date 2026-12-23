@@ -89,8 +89,12 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
 
   const look = (p) => { h.camera.lookAt(p); h.camera.updateMatrixWorld(); };
 
+  /** Watch a filmed moment to its end (missions/shot.ts), as a person does: nothing they press moves them. */
+  const watch = () => { for (let i = 0; i < 1200 && S().missionShot; i++) act(frame); };
+
   /** Walk at a local point as a person does: face it, hold forward, and jump when held up. Returns whether it got there. */
   function walkTo(x, z, { within = 0.7, limit = 14, y = null, jump = true } = {}) {
+    watch();
     let ok = false, still = 0, last = null, stuck = 0, aside = 0, side = 'moveR';
     act(() => {
       for (let i = 0; i < limit * 60 && !ok; i++) {
@@ -117,7 +121,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
 
   // The press a mouse and a finger make (input/primaryInput.js): the router decides what it does, so a wall that took it for
   // a pick would fail here.
-  const press = (p, button = 0) => { look(p); let verb; act(() => { verb = S().pressPrimary(button, 'touch', performance.now()); }); return verb; };
+  const press = (p, button = 0) => { watch(); look(p); let verb; act(() => { verb = S().pressPrimary(button, 'touch', performance.now()); }); return verb; };
   const lift = () => act(() => { S().releasePrimary('touch', performance.now()); });
   const swing = (p) => { expect(press(p)).toBe('attack'); frames(2); lift(); seconds(0.5); };
   const heavy = (p) => { expect(press(p)).toBe('attack'); seconds((HEAVY_HOLD_MS + HEAVY_CHARGE_MS + 150) / 1000); look(p); lift(); seconds(0.5); };

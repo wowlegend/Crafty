@@ -70,7 +70,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
 
   function changedTo(before: PupStory, after: PupStory) {
     const won = (f: keyof PupStory) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.pup.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) kit.card('mission.pup.card.seen');
     if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1]}`);
     if (won('found')) kit.card('mission.pup.card.found');
