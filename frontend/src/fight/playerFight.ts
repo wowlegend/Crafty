@@ -1,6 +1,7 @@
 // playerFight.ts: the player in a fight. It turns presses into moves, steps the player's own fighter among the monsters near it, books what
 // its edge meets through the game's one damage path, and answers the blows that come. The controller (Components.jsx) steps it once a
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
+import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
@@ -123,11 +124,14 @@ export class PlayerFight {
   private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
-  press(act: Act) { this.want = { act, at: this.clock }; this.busy = this.clock; }
+  press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, at: this.clock }; this.busy = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
-  letGo() { if (this.me.move?.clip === 'charge') this.press('early'); }
+  letGo() { if (this.meant || this.me.move?.clip === 'charge') this.press('early'); this.meant = false; }
+  /** The great blow is asked for by a button of its own: let go however early, it still swings. */
+  mean() { this.meant = true; }
+  private meant = false;
   guard(on: boolean) {
     if (on === this.guardHeld) return;
     this.guardHeld = on;
@@ -194,6 +198,7 @@ export class PlayerFight {
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {
       through = 0;
+      GameMethods.powers?.parried(e);
       this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);

@@ -1,18 +1,21 @@
-// The vitals: health, mana and the fire carried (the ember meter, game/ember.js) with the verbs it pays for. A number stands
+// The vitals: health, mana and the fire carried (the ember meter, game/ember.js), which wakes the Heart when it is full. A number stands
 // beside a bar only when it says something: the bar is not full, or it has just moved.
 import React, { useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { SPELL as SPELL_OF } from '../../powers/elements.ts';
+import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
+import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
+import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
-import { EMBER_MAX, emberMarks } from '../../game/ember.ts';
-import { KEY_MAP, type AspectVerb } from '../../game/keyMap.ts';
+import { EMBER_MAX } from '../../game/ember.ts';
 import { weaponMoves } from '../../game/weapons.ts';
-import { cooldownFraction } from '../../input/aspectWheel.js';
 import { Icon } from '../primitives/index.ts';
-import type { IconName } from '../primitives/Icon.tsx';
 import { Flame } from '../title/Flame.tsx';
-import { subscribeHudTick } from '../hudTicker.ts';
 import { useHudMode } from '../hudLayout.ts';
 
+/** What each quick spell costs (powers/spells.ts COST). */
+const SPELL_COST = { fire: 10, frost: 8, storm: 12, void: 14 };
 const NUMBER_MS = 2600;
 const LOW = 0.3;
 
@@ -58,39 +61,29 @@ function EmberFire() {
   );
 }
 
-const VERB_ICON: Readonly<Record<AspectVerb, IconName>> = { grab: 'grab', snare: 'tether', imbue: 'imbue', roar: 'paw' };
-
-/** The unlocked verbs on a keyboard: each lit once the fire pays for it, its key at its foot, its cooldown swept off by the
- *  HUD ticker. A thumb screen's Aspect ring says the same on the buttons themselves (ui/TouchControlsSurface.jsx). */
-export const EmberVerbs = React.memo(function EmberVerbs() {
-  const ember = useGameStore((s) => s.ember);
-  const talents = useGameStore((s) => s.unlockedTalents);
+/** The elements on a keyboard: each with its key, the one in hand bright, dark while the mana is short for it. A choice of three that waits stands
+ *  beside them with the key that opens it, and the full fire's key beside the fire. */
+export const Elements = React.memo(function Elements({ keys }: { keys: boolean }) {
+  const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: s.runeBook.owed.length, heart: s.runeBook.heart })));
+  const inHand = useGameStore((s) => s.activeSpell);
+  const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
+  const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
   const t = useT();
-  const sweeps = useRef<Partial<Record<AspectVerb, HTMLSpanElement | null>>>({});
-  useEffect(() => subscribeHudTick(() => {
-    const cds = useGameStore.getState().abilityCooldowns || {};
-    for (const [verb, el] of Object.entries(sweeps.current) as [AspectVerb, HTMLSpanElement | null][]) {
-      if (!el) continue;
-      const frac = cooldownFraction(cds[verb]);
-      const v = frac === null ? '' : frac.toFixed(2);
-      if (el.dataset.sweep === v) continue;
-      el.dataset.sweep = v;
-      el.style.opacity = v ? '1' : '0';
-      if (v) el.style.setProperty('--sweep', v);
-    }
-  }), []);
-  // The fuse rides the snare's key and price, so it has no round of its own.
-  return emberMarks(talents).map(({ verb, cost }) => {
-    const row = KEY_MAP.find((r) => r.verb === verb);
-    if (verb === 'fuse' || !row) return null;
-    return (
-      <span key={verb} className="power" data-testid="ember-verb" data-verb={verb} data-cost={cost} data-lit={ember >= cost} title={t(row.labelKey)}>
-        <Icon name={VERB_ICON[verb]} size={22} />
-        <span className="power-sweep" ref={(el) => { sweeps.current[verb] = el; }} />
-        <b className="power-key halo">{row.key}</b>
-      </span>
-    );
-  });
+  return (
+    <>
+      {keys && ELEMENTS.map((e, i) => open.includes(e) && (
+        <span key={e} className="power element-key" data-testid={`element-${e}`} data-inhand={SPELL_OF[e] === inHand} data-lit={!short.split(',').includes(e)} style={{ '--tone': ELEMENT_LOOK[e].tone } as React.CSSProperties}>
+          <Icon name={ELEMENT_LOOK[e].icon} size={22} /><b className="power-key halo">{i + 1}</b>
+        </span>
+      ))}
+      {full && heart && keys && <span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} /><b className="power-key halo">R</b></span>}
+      {owed > 0 && (
+        <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
+          <Icon name="magic" size={22} />{keys && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}
+        </button>
+      )}
+    </>
+  );
 });
 
 /** Everfrost's gathered cold while it is held (arms/strike.js): a crystal that fills from its foot as the player fights, and
@@ -122,7 +115,7 @@ export const Vitals = ({ gameSystems }: { gameSystems: Record<'playerHealth' | '
     <div data-testid="stat-stack" className="vitals">
       <EmberFire />
       <div className="vitals-bars">
-        <div data-testid="powers" className="powers empty:hidden"><FrostCharge />{keys && <EmberVerbs />}<EarnedPowers /></div>
+        <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
         {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={gameSystems.mana} max={gameSystems.maxMana} />}
         <Vital kind="health" label={t('hud.health')} value={gameSystems.playerHealth} max={gameSystems.maxHealth} />
         {keys ? <Vital kind="mana" label={t('hud.mana')} value={gameSystems.mana} max={gameSystems.maxMana} /> : null}

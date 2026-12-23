@@ -6,6 +6,8 @@
 // React effect it takes the whole app to the root error boundary. The lint bans the bare calls everywhere else in src/.
 import type { GameState } from '../store/gameState.ts';
 import { blockingSurfaceUp } from './inputLive.ts';
+import { setActive } from './inputState.ts';
+import { padHeld } from './pad.ts';
 
 /**
  * Give the pointer back, where the browser has a Pointer Lock API at all. It does not first ask whether the pointer is
@@ -46,6 +48,7 @@ if (typeof window !== 'undefined') {
  */
 export function requestGameLock(state: Partial<GameState> | null | undefined) {
   if (blockingSurfaceUp(state)) return;
+  if (padHeld()) { setActive(true); return; } // a controller has no pointer to lock, and no press of its own that the browser would grant one for
   if (lastPressKind === 'touch') return;
   if (typeof state?.requestPointerLock === 'function') state.requestPointerLock();
 }

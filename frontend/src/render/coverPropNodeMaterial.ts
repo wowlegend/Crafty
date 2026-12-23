@@ -1,12 +1,14 @@
+import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
 } from 'three/tsl';
+import { COVER_KINDS } from '../world/coverKinds.ts';
 import { leafPaint } from './trees/treeNodeMaterial.ts';
 import { windAt, windTime } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
-import type { Vec3 } from '../types/nodes.ts';
+import type { Vec3, Vec4 } from '../types/nodes.ts';
 
 // The one material of everything that stands on the land besides grass (render/coverModels.ts): each thing is turned,
 // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
@@ -15,9 +17,10 @@ import type { Vec3 } from '../types/nodes.ts';
 /** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
 export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
   const read = coverReader(textures);
-  const reach = uniform(60).onObjectUpdate(({ object }) => object?.userData.reach ?? 60);
-  const drape = uniform(0).onObjectUpdate(({ object }) => object?.userData.drape ?? 0);
-  const share = uniform(1).onObjectUpdate(({ object }) => object?.userData.share ?? 1);
+  // Every kind is in one draw: how far it is seen, whether it lies on the ground and how much of it there is, by kind.
+  const kinds = Array.from({ length: COVER_KINDS.length }, () => new THREE.Vector4(60, 0, 1, 0));
+  const kind = uniformArray(kinds, 'vec4').element(int(attribute('aKind', 'float'))) as unknown as Vec4;
+  const reach = kind.x, drape = kind.y, share = kind.z;
 
   const place = Fn(() => {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
@@ -78,6 +81,6 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
 
   const material = new CoverNodeMaterial('cover props', place, paint);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
-  material.userData = { eye, leafy: true };
+  material.userData = { eye, kinds, leafy: true };
   return material;
 }

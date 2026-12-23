@@ -247,8 +247,8 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   settle();
   const s = useGameStore.getState();
-  const input = getInput() as Record<string, boolean>;
-  const live = isInputLive(s, input.active) as boolean;
+  const input = getInput();
+  const live = isInputLive(s, input.active);
   keepWheel();
 
   // A world saved at sea is loaded at sea: whoever stood on her then stands on her now. Her code comes after the world, so by

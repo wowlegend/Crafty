@@ -26,7 +26,7 @@ import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Effects } from './effects.ts';
-import { fightLook, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
+import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
@@ -75,7 +75,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     }, (e: unknown) => console.warn('[fight] no moves', e));
     return () => { on = false; };
   }, [gltf, hero, style, giant, body, wallAt]);
-  useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; }; }, []);
+  useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; grip.R = null; }; }, []);
 
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
@@ -106,6 +106,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     fx.group.visible = shows;
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
+    grip.R = g.visible ? hero.fistR : null;
     if (!g.visible) { fx.update(real, camera, () => -1e3); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
@@ -164,7 +165,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     w.yaw = view; w.pitch = camera.rotation.x;
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
-    _v.set(0, 1, 0).transformDirection(hero.fistR.matrixWorld);
+    _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
