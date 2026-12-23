@@ -19,15 +19,15 @@ const stand = (page, at, yaw) => page.evaluate(([p, y]) => {
 }, [at, yaw]);
 const body = (page) => page.evaluate(() => { const t = window.useGameStore.getState().playerRigidBodyRef.current.translation(); return { x: t.x, y: t.y, z: t.z }; });
 const enter = async (page) => { await startPlay(page); await store(page, (s) => { s.getState().markGameStarted(); }); };
-/** Where the time goes between two games: the wire, bytes waiting to leave, and how long a page keeps a finished timer waiting. */
+/** Where the time goes between two games: the wire, bytes waiting to leave, and how late a busy page comes to what is due. */
 const tellLink = async (host, guest) => {
   for (const [who, p, id] of [['host', host, 1], ['guest', guest, 0]]) {
-    const wait = await p.evaluate(async () => {
-      const waits = [];
-      for (let i = 0; i < 8; i++) waits.push(await new Promise((done) => { const t = performance.now(); setTimeout(() => done(Math.round(performance.now() - t)), 0); }));
-      return waits;
+    const late = await p.evaluate(async () => {
+      const lates = [];
+      for (let i = 0; i < 30; i++) lates.push(await new Promise((done) => { const t = performance.now(); setTimeout(() => done(Math.round(performance.now() - t - 40)), 40); }));
+      return lates.sort((a, b) => a - b);
     });
-    console.log(`[coop] ${who}: there and back`, Math.round((await friends(p))[0].rtt), 'ms, on the wire', JSON.stringify(await hook(p, 'readWire', id)), 'a timer waits', wait.join(' '), 'ms');
+    console.log(`[coop] ${who}: there and back`, Math.round((await friends(p))[0].rtt), 'ms, on the wire', JSON.stringify(await hook(p, 'readWire', id)), 'the page is late by', late[15], 'ms, at worst', late[29]);
   }
 };
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
