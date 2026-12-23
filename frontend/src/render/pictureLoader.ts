@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { askAgain } from '../utils/askAgain.ts';
+import { letGo, pictureCopy } from './letGo.ts';
 
 /**
  * Pictures that are ready before they are wanted. three's TextureLoader hands over an <img>, and the browser unpacks it
@@ -14,11 +15,13 @@ export function installPictureLoader() {
     manager.itemStart(from);
     void (async () => {
       try {
-        texture.image = await askAgain(async () => {
+        const picture = () => askAgain(async () => {
           const answer = await fetch(from);
           if (!answer.ok) throw new Error(`${from}: ${answer.status}`);
           return createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-        }) as never;
+        });
+        texture.image = await picture() as never;
+        letGo(texture, pictureCopy(texture, picture));
         texture.needsUpdate = true;
         onLoad?.(texture);
       } catch (e) {
