@@ -3,7 +3,7 @@
 // a marcher sent straight at the fire from behind the lodge would press on its back wall all night. Pure: laid once from
 // world/hubDressing.js's own walls, on a grid of one-metre cells, and never saved.
 import { HUB_BUILDINGS, HUB_FIRE, standsAt } from './hubLayout.js';
-import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS } from './hubDressing.js';
+import { HUB_LANES, HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS } from './hubDressing.js';
 
 /** Metres from the fire the ways run: past the ring the siege stands up on. */
 export const WAYS_REACH_M = 34;
@@ -44,7 +44,27 @@ export function villageClear(x, z) {
   let d = 2;
   for (const [a, b] of bare.stones) d = Math.min(d, Math.hypot(x - a, z - b) - 0.6);
   for (const f of bare.boxes) d = Math.min(d, footprintDistance(f, x, z) - 0.2);
+  d = Math.min(d, laneDistance(x, z));
   return Math.max(0, Math.min(1, d / 1.4));
+}
+
+/** How trodden the earth is at (x, z), 1 in the middle of a way to 0 a step off it: the land takes the way's colour there. */
+export function trodden(x, z) {
+  if (Math.abs(x) > WAYS_REACH_M || Math.abs(z) > WAYS_REACH_M) return 0;
+  return Math.max(0, Math.min(1, 1.15 - laneDistance(x, z) / 0.9));
+}
+
+/** Metres from (x, z) to the edge of the nearest lane, under 0 on it. */
+function laneDistance(x, z) {
+  let d = Infinity;
+  for (const { way, wide } of HUB_LANES) {
+    for (let i = 1; i < way.length; i++) {
+      const [ax, az] = way[i - 1], bx = way[i][0] - ax, bz = way[i][1] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)));
+      d = Math.min(d, Math.hypot(x - ax - bx * t, z - az - bz * t) - wide * 0.42);
+    }
+  }
+  return d;
 }
 
 /** Metres from (x, z) to a footprint, 0 inside it. */

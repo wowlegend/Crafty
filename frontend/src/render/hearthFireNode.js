@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, attribute, varying, uniform, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, dot, mix, max, clamp, smoothstep, abs, length, normalize,
-  positionGeometry, positionLocal, positionViewDirection, cameraPosition, normalView, modelWorldMatrix, cameraViewMatrix, cameraProjectionMatrix, time,
+  positionGeometry, positionLocal, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, time,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.js';
