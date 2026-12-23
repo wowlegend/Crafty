@@ -61,6 +61,9 @@ export const dragon = {
     await p.tap('victory-keep-exploring');
     await p.play();
     if (byId('victory-overlay')) await p.until(() => !byId('victory-overlay'), 3, 'the win screen to close');
+    await p.seconds(1);
+    const goal = byId('objective-tracker');
+    if (goal && getComputedStyle(goal).visibility !== 'hidden' && goal.textContent.includes('Blight Heart')) p.fail(`the dragon is dead and the goal line still says "${goal.textContent}"`);
     return { tries: falls, level: S().level, weapon: S().equipment.weapon };
   },
 };

@@ -254,12 +254,14 @@ export const ObjectiveTracker = React.memo(() => {
       // had got to. Read every tick: under capture the tracker rests HIDDEN (as when it mounts in capture: null below),
       // and nothing is scanned or written; out of capture it shows again.
       const root = rootRef.current;
-      if (isCaptureMode()) {
+      const state = useGameStore.getState();
+      const reached = state.reachedShrines.length > 0 || !!state.questState?.completedQuestIds?.includes('pilgrim');
+      // The dragon lies dead: nothing is left to point at until it comes back.
+      if (isCaptureMode() || (reached && state.bossDefeated)) {
         if (root && root.style.visibility !== 'hidden') root.style.visibility = 'hidden';
         return;
       }
       if (root && root.style.visibility === 'hidden') root.style.visibility = '';
-      const state = useGameStore.getState();
       const camera = state.gameCamera;
       const playerPos = state.playerPosition;
       if (!camera || !camera.matrixWorld || !playerPos) return;
@@ -275,7 +277,7 @@ export const ObjectiveTracker = React.memo(() => {
       // Objective: the nearest frontier shrine until one is reached, then the Blight Heart climax. A completed Pilgrimage
       // is a shrine reached too: a save from before the shrine record holds none (saveSchema.js liveShrines).
       let targetX, targetZ, label, color;
-      if (!state.reachedShrines.length && !state.questState?.completedQuestIds?.includes('pilgrim')) {
+      if (!reached) {
         const now = performance.now();
         if (now - shrineCache.current.t > 750) {
           shrineCache.current = { t: now, shrine: nearestLandmark(playerPos.x, playerPos.z) };
