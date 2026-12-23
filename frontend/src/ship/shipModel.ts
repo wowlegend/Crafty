@@ -8,7 +8,7 @@ import type { Triple } from '../types/place.ts';
 import { MAST } from './shipShape.ts';
 import { RIG } from './shipRig.ts';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.ts';
-import { ghostSails, sailSuit } from './sailClothPicture.ts';
+import { ghostSails, sailSuit, type Painting } from './sailClothPicture.ts';
 
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry: THREE.BufferGeometry) {
@@ -120,7 +120,7 @@ function stretch(m: THREE.InstancedMesh, i: number, ax: number, ay: number, az: 
 
 /** What of loadShip's a ship is made of. */
 interface Worn { geometry: Parts; solid: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial; canvas: THREE.MeshStandardMaterial }
-type Assets = Worn & { ghost?: Worn & { dispose(): void } };
+type Assets = Worn & { ghost?: Worn & { sails: Painting; dispose(): void } };
 
 const GHOST = { wood: '#74d8bc', light: '#3fe0a8', cloth: '#8dffdc', lamp: '#b8ffe6' };
 /** A ghost of her: the same timbers in the green of deep water, lit from inside themselves, thinning toward the keel and the
@@ -141,8 +141,8 @@ function ghostOf(assets: Assets) {
   const thin = { transparent: true, depthWrite: true };
   const solid = assets.solid.clone(); solid.setValues({ ...thin, color: GHOST.wood, emissive: GHOST.light, emissiveMap: assets.solid.map, metalness: 0.4 });
   const lit = assets.lit.clone(); lit.setValues({ ...thin, opacity: 0.95, color: GHOST.lamp, emissive: GHOST.light, map: null, emissiveMap: null });
-  const map = ghostSails(assets.canvas.map!), canvas = assets.canvas.clone(); canvas.setValues({ ...thin, map, emissiveMap: map, emissive: GHOST.cloth, alphaTest: 0.06 });
-  assets.ghost = { geometry, solid, lit, canvas, dispose: () => { for (const { geometry: g } of Object.values(geometry)) g.dispose(); map.dispose(); } };
+  const sails = ghostSails(assets.canvas.map!), map = sails.cloth, canvas = assets.canvas.clone(); canvas.setValues({ ...thin, map, emissiveMap: map, emissive: GHOST.cloth, alphaTest: 0.06 });
+  assets.ghost = { geometry, solid, lit, canvas, sails, dispose: () => { for (const { geometry: g } of Object.values(geometry)) g.dispose(); map.dispose(); } };
   return assets.ghost;
 }
 
@@ -250,9 +250,11 @@ export function makeShip(assets: Assets, { ghost = false } = {}) {
     canvas.emissiveIntensity = CLOTH_GLOW * (1 - 0.85 * n);
     if (!ghost) {
       const sails = (look.sails ?? 0) | 0;
-      if (sails !== suit) { suit = sails; canvas.map = canvas.emissiveMap = sailSuit(assets.canvas.map!, sails); }
+      const cloth = sails === suit ? null : sailSuit(assets.canvas.map!, sails);
+      if (cloth) { suit = sails; canvas.map = canvas.emissiveMap = cloth; }
       return;
     }
+    assets.ghost!.sails.more();
     // A ghost: her light comes and goes along her like breath, brighter by night, and flares as she goes under.
     const here = look.ghost ?? 1, sink = look.sink ?? 0, breath = 1 + 0.14 * Math.sin(t * 1.1) + 0.06 * Math.sin(t * 3.7), flare = 1 + 2.2 * Math.sin(Math.PI * Math.min(1, sink * 1.15)), left = here * (1 - Math.max(0, sink - 0.55) / 0.45);
     solid.opacity = 0.96 * left; canvas.opacity = 0.9 * left; lit.opacity = left;
