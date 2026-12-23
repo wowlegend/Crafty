@@ -93,7 +93,7 @@ class Tree {
     const first = m.count;
     const girth = Math.max(1, Math.round(TAU * rad(0.3) / bark.tile));
     for (let i = 0; i <= R; i++) {
-      const t = i / R, c = along(pts, t), ahead = along(pts, Math.min(1, t + 0.02)), back = along(pts, Math.max(0, t - 0.02));
+      const t = flare ? Math.pow(i / R, 1.5) : i / R, c = along(pts, t), ahead = along(pts, Math.min(1, t + 0.02)), back = along(pts, Math.max(0, t - 0.02));
       const d = norm(sub(ahead, back));
       side = side ? norm(sub(side, [d[0] * dot(side, d), d[1] * dot(side, d), d[2] * dot(side, d)])) : norm(Math.abs(d[1]) > 0.9 ? cross(d, [0, 0, 1]) : cross(d, [0, 1, 0]));
       const other = cross(d, side);
@@ -244,7 +244,7 @@ class Tree {
     const spread = (t, a) => {
       const y = Math.max(0, along(pts, t)[1]);
       const k = Math.exp(-y / (height * flareH));
-      return 1 + flare * k * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(a * roots + p1), 1.4) + 0.2 * Math.cos(a * 2 + p2)) + 0.05 * Math.cos(a * 3 + p2 + t * 4);
+      return 1 + flare * k * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.cos(a * roots + p1), 2) + 0.2 * Math.cos(a * 2 + p2)) + 0.05 * Math.cos(a * 3 + p2 + t * 4);
     };
     this.tube(pts, (t) => lerp(r0, r1, Math.pow(t, power)), { sides, rings, flare: spread, colour, cap });
     return pts;
@@ -263,34 +263,34 @@ const SKY_RAYS = [[[0, 1, 0], 1.3], ...[0, 1, 2, 3, 4].map((i) => [norm([Math.co
   ...[0, 1, 2, 3].map((i) => [norm([Math.cos(i * TAU / 4 + 0.4), 0.12, Math.sin(i * TAU / 4 + 0.4)]), 0.6])];
 
 const BARK = {
-  oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8A6A4C'), tile: 0.95, stretch: 1.7 },
+  oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C7763'), tile: 0.95, stretch: 1.7 },
   birch: { layer: LAYER.barkBirch, moss: 0.25, colour: hex('#E9E4D6'), tile: 0.7, stretch: 1.3 },
-  maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#7D6656'), tile: 0.7, stretch: 1.8 },
-  pine: { layer: LAYER.barkPine, moss: 0.5, colour: hex('#8E5F45'), tile: 0.95, stretch: 1.1 },
-  jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A08F78'), tile: 1.7, stretch: 1.8 },
-  acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#8B6D50'), tile: 0.6, stretch: 1.8 },
-  willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#75675A'), tile: 0.8, stretch: 1.6 },
-  palm: { layer: LAYER.barkPalm, moss: 0.05, colour: hex('#A48A68'), tile: 0.8, stretch: 1.5 },
+  maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#7F6F64'), tile: 0.7, stretch: 1.8 },
+  pine: { layer: LAYER.barkPine, moss: 0.5, colour: hex('#8D6C5A'), tile: 0.95, stretch: 1.1 },
+  jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A3978A'), tile: 1.7, stretch: 1.8 },
+  acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#8F7A66'), tile: 0.6, stretch: 1.8 },
+  willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#786E66'), tile: 0.8, stretch: 1.6 },
+  palm: { layer: LAYER.barkPalm, moss: 0.05, colour: hex('#A8957C'), tile: 0.8, stretch: 1.5 },
   snag: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#A09687'), tile: 0.8, stretch: 2.2 },
 };
 
 /** Colours are sRGB as painted: deep in the crown, its body, and where the sun lands. */
 const LEAF = {
-  oak: { deep: hex('#2C5B47'), body: hex('#6B9A3C'), tip: hex('#A9C653') },
-  oakWarm: { deep: hex('#33593F'), body: hex('#7F9C3A'), tip: hex('#C0C552') },
-  birch: { deep: hex('#4C7A45'), body: hex('#93B348'), tip: hex('#C9D566') },
-  mapleGreen: { deep: hex('#36603C'), body: hex('#86A23C'), tip: hex('#CDBF4C') },
-  mapleGold: { deep: hex('#8A5A2C'), body: hex('#D79A38'), tip: hex('#F2C657') },
-  mapleRed: { deep: hex('#7A2F33'), body: hex('#CB5836'), tip: hex('#EE9452') },
-  pine: { deep: hex('#1E4A44'), body: hex('#3F7A4E'), tip: hex('#7DA85A') },
-  snow: { deep: hex('#1D4550'), body: hex('#3A6E5A'), tip: hex('#6E9A6E') },
-  jungle: { deep: hex('#1D5341'), body: hex('#4A9038'), tip: hex('#9CC94A') },
-  acacia: { deep: hex('#4B6636'), body: hex('#8D9E42'), tip: hex('#C9C460') },
-  willow: { deep: hex('#3F6240'), body: hex('#86A04C'), tip: hex('#BECB6E') },
-  palm: { deep: hex('#2E6340'), body: hex('#6FA03E'), tip: hex('#B4C858') },
-  sapling: { deep: hex('#4B7F3E'), body: hex('#8DB548'), tip: hex('#C3D862') },
-  great: { deep: hex('#23564A'), body: hex('#5F9742'), tip: hex('#B0CE5A') },
-  moss: { deep: hex('#3C5F34'), body: hex('#6F8C3C'), tip: hex('#9DAE4E') },
+  oak: { deep: hex('#3A6457'), body: hex('#76994F'), tip: hex('#AFC468') },
+  oakWarm: { deep: hex('#42634F'), body: hex('#8A9C50'), tip: hex('#C4C56C') },
+  birch: { deep: hex('#5C8058'), body: hex('#9DB45E'), tip: hex('#CDD580') },
+  mapleGreen: { deep: hex('#456A4C'), body: hex('#92A552'), tip: hex('#CFC26A') },
+  mapleGold: { deep: hex('#8C6644'), body: hex('#CF9C50'), tip: hex('#EBC678') },
+  mapleRed: { deep: hex('#7C4246'), body: hex('#BE6550'), tip: hex('#E49C6E') },
+  pine: { deep: hex('#2C534F'), body: hex('#4C7A5C'), tip: hex('#83A46C') },
+  snow: { deep: hex('#2B4F5A'), body: hex('#4A7468'), tip: hex('#7A9C80') },
+  jungle: { deep: hex('#2A5A4C'), body: hex('#568F4C'), tip: hex('#A0C464') },
+  acacia: { deep: hex('#5A6E4A'), body: hex('#949F58'), tip: hex('#C8C278') },
+  willow: { deep: hex('#4E6C50'), body: hex('#8FA462'), tip: hex('#C2CB84') },
+  palm: { deep: hex('#3C6850'), body: hex('#76A052'), tip: hex('#B4C470') },
+  sapling: { deep: hex('#588250'), body: hex('#97B460'), tip: hex('#C5D57C') },
+  great: { deep: hex('#326056'), body: hex('#6C9754'), tip: hex('#B2C86E') },
+  moss: { deep: hex('#4A6642'), body: hex('#7A9050'), tip: hex('#A4B066') },
 };
 
 const ringed = (r, n, off, f) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
@@ -304,7 +304,7 @@ function carry(t, line, { r = 0.16, from = [0.45, 0.95], twigs = 2, sides = 6, r
     if (at[1] > b.c[1] - 0.2) at[1] = Math.max(0.8, b.c[1] - 0.4 - reach * 0.4);
     const to = [b.c[0], b.c[1] - b.r[1] * 0.3, b.c[2]];
     const rr = r * (0.62 + 0.14 * b.r[0]);
-    t.limb(at, to, rr, rr * 0.28, { sides, rise, phase: b.phase });
+    t.limb(at, to, rr, rr * 0.28, { sides, rings: 7, rise, phase: b.phase });
     if (t.level === 0) for (let k = 0; k < twigs; k++) {
       const a = t.r() * TAU, e = 0.25 + 0.6 * t.r();
       const start = mix3(at, to, 0.7);
@@ -322,11 +322,11 @@ const GROW = {
     const lean = [(r() - 0.5) * 1.1, (r() - 0.5) * 1.1], off = r() * TAU;
     t.mass([lean[0] * 0.9, H - 1.75, lean[1] * 0.9], [2.0, 1.6, 2.0]);
     ringed(r, 3, off, (a) => t.mass([lean[0] * 0.8 + Math.cos(a) * W * 0.52, H - 2.6 + r() * 0.7, lean[1] * 0.8 + Math.sin(a) * W * 0.52], [1.75 + r() * 0.35, 1.35 + r() * 0.2, 1.75 + r() * 0.35]));
-    ringed(r, 5, off + 0.7, (a, i) => t.mass([lean[0] * 0.5 + Math.cos(a) * W * (0.86 + 0.2 * r()), H * 0.52 + (r() - 0.35) * 1.3, lean[1] * 0.5 + Math.sin(a) * W * (0.86 + 0.2 * r())], [1.35 + r() * 0.5, 1.0 + r() * 0.25, 1.35 + r() * 0.5]));
+    ringed(r, 5, off + 0.7, (a) => t.mass([lean[0] * 0.5 + Math.cos(a) * W * (0.86 + 0.2 * r()), H * 0.52 + (r() - 0.35) * 1.3, lean[1] * 0.5 + Math.sin(a) * W * (0.86 + 0.2 * r())], [1.35 + r() * 0.5, 1.0 + r() * 0.25, 1.35 + r() * 0.5]));
     ringed(r, Math.round(3 * low), off + 1.9, (a) => t.mass([Math.cos(a) * W * 1.02, H * 0.4 + r() * 0.5, Math.sin(a) * W * 1.02], [0.95 + r() * 0.3, 0.7 + r() * 0.15, 0.95 + r() * 0.3]));
-    const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.15 });
-    carry(t, line, { r: 0.2, from: [0.36, 0.95] });
-    t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 1.75, size: 1.12 });
+    const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
+    carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
+    t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.5, size: 0.98 });
     return t;
   },
   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
@@ -337,10 +337,10 @@ const GROW = {
     const lines = stems.map(([x, z, H], s) => {
       const a = Math.atan2(z, x || 0.01), out = stems.length > 1 ? 1.5 : (r() - 0.5) * 1.4;
       const line = [[x * 0.5, -0.5, z * 0.5], [x, 0.4, z], [x + Math.cos(a) * out * 0.35, H * 0.4, z + Math.sin(a) * out * 0.35], [x + Math.cos(a) * out * 0.75, H * 0.72, z + Math.sin(a) * out * 0.75], [x + Math.cos(a) * out * 0.9, H * 0.97, z + Math.sin(a) * out * 0.9]];
-      const n = stems.length > 1 ? 5 : 8;
+      const n = stems.length > 1 ? 7 : 11;
       for (let i = 0; i < n; i++) {
-        const k = i / (n - 1), c = along(line, 0.5 + 0.48 * k), b = i * 2.4 + s + r(), w = (1 - k * 0.8) * 1.25 * (i === n - 1 ? 0.1 : 1);
-        t.mass([c[0] + Math.cos(b) * w, c[1] - 0.1, c[2] + Math.sin(b) * w], [1.12 - 0.42 * k + r() * 0.2, 0.95 - 0.15 * k + r() * 0.2, 1.12 - 0.42 * k + r() * 0.2], 0.85);
+        const k = i / (n - 1), c = along(line, 0.42 + 0.56 * k), b = i * 2.4 + s + r(), w = (1 - k * 0.8) * 1.25 * (i === n - 1 ? 0.1 : 1);
+        t.mass([c[0] + Math.cos(b) * w, c[1] - 0.1, c[2] + Math.sin(b) * w], [1.2 - 0.5 * k + r() * 0.25, 1.05 - 0.2 * k + r() * 0.2, 1.2 - 0.5 * k + r() * 0.25], 0.85);
       }
       return line;
     });
@@ -353,7 +353,7 @@ const GROW = {
       const line = lines[Math.floor(i / n)], at = along(line, 0.42 + 0.46 * ((i % n) / (n - 1)));
       t.limb(at, [b.c[0], b.c[1] + 0.1, b.c[2]], 0.055, 0.012, { sides: 4, rings: 3, rise: 0.7, phase: b.phase });
     });
-    t.crown({ layers: [LAYER.birch], ...LEAF.birch, per: 1.55, size: 1.05, tilt: 0.7, inner: 0.4, through: 1.1, swing: 1.4 });
+    t.crown({ layers: [LAYER.birch], ...LEAF.birch, per: 2.1, size: 0.92, tilt: 0.7, inner: 0.4, through: 1.1, swing: 1.4 });
     return t;
   },
   // The maple: forked low, its leaves in wide level shelves with sky between.
@@ -366,7 +366,7 @@ const GROW = {
     shelves.forEach(([y, w, n], s) => ringed(r, n, off + s * 1.1, (a) => t.mass([lean[0] * y + Math.cos(a) * w * (0.75 + 0.35 * r()), H * y + (r() - 0.5) * 0.5, lean[1] * y + Math.sin(a) * w * (0.75 + 0.35 * r())], [1.55 + r() * 0.45, 0.52 + r() * 0.14, 1.55 + r() * 0.45], 1.1)));
     const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
     carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
-    t.crown({ layers: [LAYER.maple, LAYER.maple2], ...[LEAF.mapleGold, LEAF.mapleGreen, LEAF.mapleRed, LEAF.mapleGold][v], per: 1.9, size: 0.98, tilt: 0.45, bendTo: 0.3, through: 1.15 });
+    t.crown({ layers: [LAYER.maple, LAYER.maple2], ...[LEAF.mapleGold, LEAF.mapleGreen, LEAF.mapleRed, LEAF.mapleGold][v], per: 2.5, size: 0.88, tilt: 0.45, bendTo: 0.3, through: 1.15 });
     return t;
   },
   pine: (level, v) => conifer(level, v, false),
@@ -481,7 +481,7 @@ const GROW = {
   },
   // The great tree: one in a valley, seen across it, old as the hills.
   great(level, v) {
-    const t = new Tree(level, 1103 + v * 61, { ...BARK.oak, tile: 2.1, colour: hex('#836850') }), { r } = t;
+    const t = new Tree(level, 1103 + v * 61, { ...BARK.oak, tile: 2.1, colour: hex('#857362') }), { r } = t;
     const [H, W] = [[30, 11.5], [34, 10.5], [27, 13]][v];
     t.H = H;
     const lean = [(r() - 0.5) * 3, (r() - 0.5) * 3], off = r() * TAU;

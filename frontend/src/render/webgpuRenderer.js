@@ -23,6 +23,8 @@ import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
 import { setOutlinesComponent } from './Outlines.jsx';
 import { NodeOutlines } from './outlineNode.jsx';
+import { setTreeMaterials } from './trees/treePainter.js';
+import { TreeNodeMaterial, TreeShadowNodeMaterial } from './trees/treeNodeMaterial.js';
 import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
@@ -52,6 +54,7 @@ export async function createWebGPURenderer(defaults, options) {
   setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
+  setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
