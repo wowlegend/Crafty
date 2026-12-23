@@ -68,6 +68,18 @@ describe('on touch, one tap goes back to where the player was', () => {
     expect(where()).toEqual({ active: true, paused: false, title: false });
   });
 
+  it('Respawn and Resume answer a finger while the other thumb holds the stick, when a browser makes no click', () => {
+    const lift = (id) => act(() => { fireEvent.touchEnd(screen.getByTestId(id), { changedTouches: [{ clientX: 0, clientY: 0 }] }); });
+    render(<Game />);
+    act(() => { useGameStore.setState({ isAlive: false }); resetInput(); });
+    lift('death-respawn');
+    expect(where()).toEqual({ active: true, paused: false, title: false });
+    act(() => { setActive(false); }); // Pause
+    expect(where().paused, 'SETUP: Pause raised no overlay').toBe(true);
+    lift('resume-button');
+    expect(where()).toEqual({ active: true, paused: false, title: false });
+  });
+
   it('Worlds opened from the title: a tap anywhere starts nothing, and its close is the title again', async () => {
     act(() => { useGameStore.setState({ gameStarted: false }); });
     render(<Game />);

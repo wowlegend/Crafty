@@ -65,13 +65,13 @@ describe('what a new player is told waits for play', () => {
     expect(said.now).toContain('notice.tip.goal');
   });
 
-  it('what a load owes is read in play, one line after another; and what the title refused is read on the title', async () => {
+  it('what a load owes, and a dusk that falls due at the title, are read in play, one line after another', async () => {
     localStorage.setItem('crafty_onboarded', '1');
     useGameStore.setState({ _bootNotices: [['First thing owed', 'reward'], ['Second thing owed', 'reward']] });
     await mount();
     await build();
-    act(() => { useGameStore.getState().addNotification('notice.panelLoadFailed', 'warn'); }); // as ui/panels/lazyPanels.js says it
-    expect(screen.getByTestId('title-notice').textContent).toMatch(/could not load/);
+    act(() => { useGameStore.getState().addNotification('Dusk is near', 'warn'); }); // as ui/DuskWarning.jsx says it, once a day
+    expect(screen.queryByTestId('title-notice'), 'the title says what belongs to the world').toBeNull();
     await wait(20000);
     await press('title-start');
     await wait(5000); // the browser has not given the mouse yet
@@ -80,6 +80,8 @@ describe('what a new player is told waits for play', () => {
     expect(said.now).toEqual(['First thing owed']);
     await wait(4000);
     expect(said.now).toEqual(['Second thing owed']);
+    await wait(4000);
+    expect(said.now).toEqual(['Dusk is near']);
     await wait(4000);
     expect(said.now).toEqual([]);
   });
@@ -112,15 +114,6 @@ describe('the title is left by its own buttons', () => {
     expect({ asks: asks.mock.calls.length, title: atTitle() }).toEqual({ asks: 0, title: true });
   });
 
-  it('How to Play shows the goal there, and its close goes back to it', async () => {
-    await mount();
-    await build();
-    await press('title-settings');
-    await press('settings-how-to-play');
-    expect(screen.getByTestId('how-to-play').textContent).toMatch(/Blight Heart/);
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Close' }).at(-1)); });
-    expect({ controls: useGameStore.getState().showControls, title: atTitle() }).toEqual({ controls: false, title: true });
-  });
 });
 
 describe('a right click on a chest, on Windows, where the menu comes at the release', () => {

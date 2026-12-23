@@ -100,7 +100,7 @@ interface Filled {
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
-  titleNotice: { key?: string; text?: string; vars?: Record<string, unknown> } | null;
+  titleNotice: string | null;
   continueWorld: { id: string | null; name: string | null; level: number; savedAt: string | null } | null;
   bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' } | null;
   resumeSpawn: Point | null;

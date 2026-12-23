@@ -81,7 +81,11 @@ export function makeLazyPanels(load, { onChunkFail } = {}) {
 // The player hears why the panel did not open. Offline, or a tab left open across a deploy (its old hashed chunk now
 // 404s on every retry) — the notice names both, since only a reload fixes the second.
 const panels = makeLazyPanels(() => import('./panelBundle.js'), {
-  onChunkFail: () => useGameStore.getState().addNotification?.(t('notice.panelLoadFailed'), 'warn'),
+  // At the title it is said there (ui/title/TitleScreen.jsx): a notice would wait for play.
+  onChunkFail: () => {
+    if (useGameStore.getState().atTitle) useGameStore.setState({ titleNotice: 'notice.panelLoadFailed' });
+    else useGameStore.getState().addNotification?.(t('notice.panelLoadFailed'), 'warn');
+  },
 });
 
 /** The panel chunk, imported once (and again only after a failure). */

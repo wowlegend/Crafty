@@ -8,7 +8,6 @@ import { LocaleToggle } from '../LocaleToggle.jsx';
 import { useT } from '../../i18n/i18n.js';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
-import { notificationText } from '../notifications.js';
 import { goToWorld } from '../../game/worldSwitch.js';
 import { net } from '../../net/role.js';
 import { recoverFromContextLoss } from '../../game/contextRecovery.js';
@@ -26,7 +25,7 @@ function continueCaption(world, t, locale) {
 }
 
 /** Leave for another world, or say why the browser would not. */
-const go = (note) => { if (!goToWorld(note)) useGameStore.setState({ titleNotice: { key: 'save.switchRefused' } }); };
+const go = (note) => { if (!goToWorld(note)) useGameStore.setState({ titleNotice: 'save.switchRefused' }); };
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -108,7 +107,7 @@ export function TitleScreen({ onPlay, onOpen }) {
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
-          {notice && <p role="alert" data-testid="title-notice" className="title-note">{notificationText(notice, t)}</p>}
+          {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
       </div>
       <div className="title-corner">

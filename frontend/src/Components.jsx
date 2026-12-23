@@ -106,7 +106,8 @@ import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter
 import { aimContext } from './input/aimContext.js';
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
-import { isInputLive } from './input/inputLive.js';
+import { blockingSurfaceUp, isInputLive } from './input/inputLive.js';
+import { releasePointerLock } from './input/pointerLock.js';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
@@ -648,6 +649,8 @@ export const Player = ({ isWorldBuilt }) => {
       // Called without an event as the controller mounts. A lock already held then counts; no lock says nothing, since a
       // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.js).
       if (!locked && !e) return;
+      // Asked for before a surface went up, granted after it: with the lock held, nothing on that surface can be clicked.
+      if (locked && blockingSurfaceUp(useGameStore.getState())) { releasePointerLock(); return; }
       setActive(locked);
       // W1: the FIRST real pointer-lock = the player has entered play -> latch the gameStarted flag
       // (the single authoritative writer; the one-way latch makes repeated calls a no-op).
