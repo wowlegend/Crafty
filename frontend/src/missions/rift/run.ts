@@ -215,8 +215,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
-      health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.7 } : {}),
+      health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
+      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
     });
   }
 
