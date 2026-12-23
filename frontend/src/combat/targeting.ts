@@ -26,7 +26,7 @@
  * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
 import { isPointInCone } from './cone.ts';
@@ -52,7 +52,7 @@ export function isHostile(e: Maybe) {
  * `ecs.with('isMob','position','type')`, which carries no health component, so corpses stay in the very
  * list every targeter walks. For most of that window the model is scaled to 0.001, i.e. INVISIBLE.
  */
-export function isDefeated(e: Maybe) {
+export function isDefeated(e: Partial<Pick<Mob, 'health' | 'dyingUntil'>> | null | undefined) {
   return !!(e && ((typeof e.health === 'number' && e.health <= 0) || e.dyingUntil));
 }
 
@@ -101,7 +101,7 @@ export function damageableInCone(entities: readonly Mob[] | null | undefined, pl
  * against the SAME nearest mob every frame — the "pierce 3 targets" arcane spell triple-hit ONE target
  * (3x damage, 3x lifesteal, zero pierces). Absent/empty excludeIds -> unchanged single-hit behaviour.
  */
-export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<number> | null = null): Mob | null {
+export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null): Mob | null {
   let best: Mob | null = null;
   let bestDist = Infinity;
   for (const e of entities || []) {

@@ -23,16 +23,16 @@ const GAME = [
   // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
   {
     selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
-    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.js: iOS has no exitPointerLock',
+    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.ts: iOS has no exitPointerLock',
   },
   {
     selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
-    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
+    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.ts, never document.body',
   },
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
-    message: 'use moveKinematic() (src/game/kinematicMove.js) or supportedGround() (src/game/grounding.js)',
+    message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
   },
   // Capture turns on after boot, so a module-scope read is always false.
   {
@@ -45,7 +45,37 @@ const GAME = [
     selector: "AssignmentExpression[left.property.name='fragmentNode'], Property[key.name='fragmentNode']",
     message: 'set colorNode (and opacityNode): a material with a fragmentNode is not drawn under WebGPU',
   },
+  // To WebGPURenderer this is no hint: it uploads the whole attribute every frame, changed or not. It sent 2.4 MB a frame.
+  {
+    selector: "MemberExpression[property.name='DynamicDrawUsage']",
+    message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
+  },
+  // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
+  {
+    selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
+    message: 'write rgb(var(--ui-name) / 0.5): a --ui-* colour is space-separated numbers, which rgba( , ) does not take',
+  },
+  {
+    selector: 'Literal[value=/(^|[^(])var\\(--ui-/]',
+    message: 'write rgb(var(--ui-name)): a --ui-* colour is three bare numbers, no colour until rgb() is round it',
+  },
 ];
+
+// Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state
+// (`name: 'Wall'`, `setMessage('Saved')`); keep its key there, or call t() where it is set.
+const COPY = (() => {
+  const message = "say it through t(): a key in src/i18n/strings.js and zhStrings.js, or for a panel in src/i18n/menuStrings.js. "
+    + "A name that is the same in every language goes in as {'Crafty'}";
+  const words = '/[A-Za-z]{2}/';
+  const said = 'JSXAttribute[name.name=/^(aria-label|label|title|alt|placeholder)$/]';
+  const shown = `:matches(JSXElement, JSXFragment, ${said}) > JSXExpressionContainer`;
+  return [
+    { selector: `JSXText[value=${words}]`, message },
+    { selector: `${said} > Literal[value=${words}]`, message },
+    { selector: `${shown} > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${words}]`, message },
+    { selector: `${shown} > TemplateLiteral > TemplateElement[value.raw=${words}]`, message },
+  ];
+})();
 
 // Git exports GIT_DIR to every hook, and the commit hook runs tests: a test that shells out to git with it works on the
 // CALLER's repository. One re-initialised the main checkout as bare.
@@ -108,6 +138,12 @@ export default defineConfig({
       files: ['src/**'],
       excludeFiles: ['src/**/*.test.*'],
       rules: { 'crafty/never': ['error', ...GAME], 'crafty/frame-delta': 'error' },
+    },
+    // The debug overlay and the capture tools are never drawn for a player.
+    {
+      files: ['src/**/*.{jsx,tsx}'],
+      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.jsx'],
+      rules: { 'crafty/never': ['error', ...GAME, ...COPY] },
     },
     // The types already say these two of TypeScript, where a type's name is no value.
     { files: ['**/*.{ts,tsx}'], rules: { 'no-undef': 'off', 'no-redeclare': 'off' } },

@@ -13,7 +13,7 @@
 //
 // So the footprint is CELL-CAPPED, and each mode's usable size is derived from the cap rather than from
 // the slider. The panel's slider ends at the picked mode's size and each label says the size its mode
-// builds at (ui/GamePanels.jsx BuildingTools; DECISIONS 2026-10-31 item 273), so no label promises more
+// builds at (ui/menu/BuildPage.jsx; DECISIONS 2026-10-31 item 273), so no label promises more
 // than the cap builds.
 
 /**
@@ -46,7 +46,7 @@ export const MAX_SIZE = {
  * @param {string} mode  single | wall | floor | cube | delete
  * @param {number} size  the slider value, clamped per mode against MAX_SIZE
  * @param {{x:number,y:number,z:number}} cell  the block-space cell the ray resolved to
- * @param {{x:number,y:number,z:number}} [normal]  the hit face's normal
+ * @param {{x:number,y:number,z:number}|null} [normal]  the hit face's normal
  * @returns {{x:number,y:number,z:number}[]} distinct cells, always including `cell`
  */
 export function buildFootprint(mode, size, cell, normal) {

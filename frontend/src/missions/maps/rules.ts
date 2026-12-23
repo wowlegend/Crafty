@@ -1,11 +1,11 @@
 // rules.ts — the Pirate's Three Maps as a record, pure, as missions/pup/rules.ts is: every event may come at any time and in
 // any order, and sets what it proves, so no save can be stuck and nothing won is ever lost.
 //
-// The record: { heard, met, wreck, m1, eyes, m2, ghost, bottle, m3, island, digs, dig, done, hoards, sail }. `m1` to `m3` are the
+// The record: { heard, seen, wreck, m1, eyes, m2, ghost, bottle, m3, island, digs, dig, done, hoards, sail }. `m1` to `m3` are the
 // three pieces of the map: the wreck's, Skull Rock's and the ghost ship's. `eyes` has a bit for each lit eye, `ghost` counts the
 // blows she has taken, `bottle` is where she left hers (in the sea's frame), `hoards` a bit for each secret island's chest.
 
-const FLAGS = ['heard', 'met', 'wreck', 'm1', 'm2', 'm3', 'island', 'dig', 'done'] as const;
+const FLAGS = ['heard', 'seen', 'wreck', 'm1', 'm2', 'm3', 'island', 'dig', 'done'] as const;
 type Flag = typeof FLAGS[number];
 export interface At { readonly x: number; readonly z: number }
 export type MapsStory = Readonly<Record<Flag, boolean> & { eyes: number; ghost: number; bottle: At | null; digs: number; hoards: number; sail: number }>;
@@ -44,8 +44,8 @@ export function sanitize(raw: { readonly [K in keyof MapsStory]?: unknown } | nu
   if (s.m1) s.wreck = true;
   if (s.m2) s.eyes = BOTH_EYES;
   if (s.m3) s.ghost = BLOWS;
-  if (s.wreck || s.eyes || s.ghost) s.met = true;
-  if (s.met) s.heard = true;
+  if (s.wreck || s.eyes || s.ghost) s.seen = true;
+  if (s.seen) s.heard = true;
   return s;
 }
 
@@ -64,17 +64,17 @@ const set = (s: MapsStory, flag: Flag): MapsStory => (s[flag] ? s : { ...s, [fla
 export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
   switch (event) {
     case 'heard': return set(s, 'heard');
-    case 'met': return s.met ? s : { ...s, heard: true, met: true };
-    case 'wreck': return s.wreck ? s : { ...s, heard: true, met: true, wreck: true };
+    case 'seen': return s.seen ? s : { ...s, heard: true, seen: true };
+    case 'wreck': return s.wreck ? s : { ...s, heard: true, seen: true, wreck: true };
     case 'eye': {
       if (arg !== 0 && arg !== 1) return s;
       const eyes = s.eyes | (1 << arg);
-      return eyes === s.eyes ? s : { ...s, heard: true, met: true, eyes };
+      return eyes === s.eyes ? s : { ...s, heard: true, seen: true, eyes };
     }
     case 'blow': {
       if (s.ghost >= BLOWS) return s;
       const ghost = s.ghost + 1;
-      return { ...s, heard: true, met: true, ghost, bottle: ghost >= BLOWS ? afloat(arg) : null };
+      return { ...s, heard: true, seen: true, ghost, bottle: ghost >= BLOWS ? afloat(arg) : null };
     }
     case 'piece': {
       if (arg === 'wreck') return s.wreck ? set(s, 'm1') : s;
@@ -104,7 +104,7 @@ export function objective(s: MapsStory, piece: Piece | null = null, barred = fal
   const go = (key: string) => `mission.maps.go.${key}`;
   if (s.done) return s.hoards === ALL_HOARDS ? null : go('secrets');
   if (joined(s)) return go(!s.island ? 'sleeper' : !s.dig ? (s.digs ? 'deeper' : 'dig') : 'chest');
-  if (!s.met) return go('captain');
+  if (!s.seen) return go('captain');
   switch (piece ?? PIECES.find((p) => !has(s, p))) {
     case 'wreck': return go(!s.wreck ? 'hull' : barred ? 'crew' : 'box');
     case 'skull': return go(!s.eyes ? 'eyes' : s.eyes !== BOTH_EYES ? 'eye' : barred ? 'bones' : 'cave');

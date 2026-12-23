@@ -5,15 +5,31 @@
  */
 import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { EliteRank } from '../game/eliteRank.ts';
+import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
+import type { SpellId } from '../game/spells.ts';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
+import type { LootDrop } from '../ecs/entity.ts';
+import type { RiftPowers } from '../game/relics.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { Shot } from '../game/enemyProjectiles.ts';
+import type { CallStone } from '../missions/rematch.ts';
+import type { SpawnSource } from '../systems/spawnMob.ts';
+import type { Book } from '../fishing/book.ts';
+import type { CatchId } from '../fishing/fish.ts';
+import type { Rarity } from '../game/weapons.ts';
+import type { Gear } from '../travel/gear.ts';
+import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -29,7 +45,10 @@ export interface NoticeOptions {
   vars?: Record<string, unknown>;
   /** Show it even where the same one is still on screen. */
   each?: boolean;
-  [more: string]: unknown;
+  /** One of the dragon's own calls, which a single line shows first. */
+  boss?: boolean;
+  /** What it is a repeat of, where that is not its words. */
+  key?: string;
 }
 /** A dictionary key or plain words, as a toast. */
 export type AddNotification = (message: string, kind?: NoticeKind, options?: NoticeOptions) => void;
@@ -37,18 +56,20 @@ export type AddNotification = (message: string, kind?: NoticeKind, options?: Not
 /** The input a press or a release came from: only the one that pressed can release. */
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
+/** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
+export type Pressed = Verb | 'ship' | 'fish';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
-  source?: string;
+  source?: SpawnSource;
   group?: string | number | null;
   /** Merged onto the mob before it enters the world. */
   tag?: Record<string, unknown>;
-  onAdd?: (mob: any) => void;
+  onAdd?: (mob: Mob) => void;
   creatureOnly?: boolean;
 }
 export interface GroupOptions {
-  source: string;
+  source: SpawnSource;
   /** At most this many members this tick, and never more than the crowd's cap leaves. */
   tickLeft?: number;
   capFree?: number;
@@ -60,9 +81,18 @@ export interface Siege {
   halfAngles: number[];
   wave: number;
   captainId: number | null;
-  members: number[];
+  /** The night's idea (night/siegeDirector.ts NIGHTS), whether a blood moon brought it, its count of waves, and how many of
+   *  those placed still stand. */
+  theme: string;
+  blood: boolean;
+  waves: number;
+  alive: number;
+  /** Everyone placed so far, whom each is after, and where each stood up. */
+  members: { id: number; wave: number; role: 'wave' | 'lord' | 'captain'; hunts: boolean; x: number; z: number }[];
+  /** Till dawn: the night's monsters are its own, and no other comes. */
   placing: boolean;
-  [more: string]: unknown;
+  /** Its captain fell: the rest flee and the night is won. */
+  broken?: boolean;
 }
 export interface ShrineHold {
   key: ShrineKey;
@@ -79,6 +109,9 @@ export interface Chest { inventory: Record<string, number>; name?: string }
 export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
+
+/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (Components.jsx). */
+export type PlayerBody = RapierRigidBody & { applyImpulse(shove: Point): void };
 
 interface Filled {
   // The world's slot, and what the page that loaded it says of it
@@ -102,18 +135,19 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
-  debugChunks: any;
+  /** The loaded chunks by key, for the debug overlay. */
+  debugChunks: Record<string, unknown> | null;
 
   // The player
-  playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
+  playerRigidBodyRef: RefObject<PlayerBody | null> | null;
   playerVisualAnchorRef: RefObject<Object3D | null> | null;
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
-  performVerb: Published<(button: 0 | 2) => Verb | undefined>;
-  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
+  performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
+  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;
@@ -126,42 +160,66 @@ interface Filled {
   /** How far each giant weapon is tempered. */
   weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
-  unlockedTalents: Record<string, any>;
+  /** Ranks taken, by talent (game/talentTree.js). */
+  unlockedTalents: Record<string, number>;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
-  aspectHint: any;
+  aspectHint: ReturnType<typeof aspectUnlockHint>;
   abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   chests: Map<string, Chest>;
-  activeChestCoords: any;
-  selectedVillager: any;
-  treasureChestsList: { id: string; position: Triple | number[]; [more: string]: unknown }[];
+  /** The open chest's key in `chests`, 'x_y_z'. */
+  activeChestCoords: string | null;
+  selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
+  /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
+  treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  questState: any;
+  /** The Journal as it is saved (QuestSystem.jsx). */
+  questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: string; index: number; who?: string; at: number } | null;
-  spineTalk: Published<(...args: any[]) => unknown>;
-  spineViews: any;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
+  /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
+  spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
+  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
   litShrines: ShrineKey[];
   shrineHold: ShrineHold | null;
   holdShrine: Published<() => unknown>;
-  holdViews: any;
+  holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
-  /** The line of what Talk would do for the mission here, or null. */
-  missionOffer: string | null;
-  missionCard: { id: string; at: number } | null;
-  missionViews: any;
+  /** `vars` fill the numbers in its words. */
+  missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
+  missionShot: import('../missions/shot.ts').MissionShot | null;
+  /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
+  havens: readonly { x: number; y: number; z: number }[];
+  riftPowers: RiftPowers | null;
+  /** Three powers stand before the player: the hands are out of the way. */
+  riftChoosing: boolean;
+  /** The place the player is on their way to between mended places (missions/mend/ring.ts), its name and since when. */
+  journey: { to: string; at: number } | null;
+  /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
+  callStone: CallStone | null;
+  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+
+  /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
+  travelGear: Gear;
+  travelHint: LookoutWord | null;
+
+  // Fishing (fishing/fishing.js): the player's catches, and what its chunk shows
+  fishBook: Book;
+  /** What came up, while its card shows: `coins` what it paid, `cm` 0 for what has no length. */
+  fishCard: { id: CatchId; rarity: Rarity; cm: number; coins: number; first: boolean; record: boolean; flotsam: boolean } | null;
+  fishViews: Record<'Air' | 'View' | 'Card' | 'Prompt' | 'Gauge', ComponentType> | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
@@ -176,34 +234,42 @@ interface Filled {
   dawnRush: { night: number; startedAt: number } | null;
   kindleHearth: Published<() => unknown>;
   relightHearth: Published<() => unknown>;
+  /** What the player has won from the blood moon that is up. */
+  bloodTally: Tally;
+  /** Its count on the HUD, and its coins and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
+  bloodViews: { Tally: ComponentType; Coins: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
   ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
 
   // Monsters and the dragon
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
-  recentSpawns: any;
-  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
+  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
-  friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
+  friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
-  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
+  damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
-  getBossPosition: Published<() => any>;
+  getBossPosition: Published<() => Triple | null>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
-  creatureSpawn: Published<(...args: any[]) => any>;
-  creatureSkillStep: Published<(...args: any[]) => any>;
-  legendCrest: any;
+  /** The creature that turns up here now, or null; the roster's chunk brings these three. */
+  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
+  creatureSkillStep: Published<() => void>;
+  /** The colour a form of this element burns with while its legendary is bound. */
+  legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
-  castSpell: Published<(spell?: string) => boolean | undefined>;
+  activeSpell: SpellId;
+  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
+  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind | 'death', dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
@@ -242,6 +308,8 @@ interface Takes {
   setGetMobFloor: [fn: Filled['getMobFloor']];
   setPlayerPosition: [at: Point];
 
+  /** The whole of it; the tier and the night of the kill only when given, so no other write moves them. */
+  setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
   sellToMerchant: [item: string];
@@ -290,8 +358,8 @@ interface Takes {
   setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
-  setActiveSpell: [spell: string];
-  getSpellStats: [spell: string];
+  setActiveSpell: [spell: SpellId];
+  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: string];
   setBuildSize: [size: number];
   setSelectedBlock: [block: string];

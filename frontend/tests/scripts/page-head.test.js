@@ -15,18 +15,28 @@ const opaquePng = (path) => {
   return [png.width, png.height];
 };
 
+/** A JPEG's width and height, from its frame header; it has no see-through pixels to have. */
+const jpegSize = (path) => {
+  const b = readFileSync(resolve(PUBLIC, path.replace(/^\//, '')));
+  expect(b.readUInt16BE(0), `${path} is no JPEG`).toBe(0xffd8);
+  let at = 2;
+  while (b[at + 1] < 0xc0 || b[at + 1] > 0xc2) at += 2 + b.readUInt16BE(at + 2);
+  return [b.readUInt16BE(at + 7), b.readUInt16BE(at + 5)];
+};
+
 describe('the page\'s head', () => {
   it('names only files that ship', () => {
     const local = [...head.values()].filter((v) => /^\/[^/]/.test(v));
     expect(local).toEqual(expect.arrayContaining(['/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest']));
-    expect(local.filter((v) => !existsSync(resolve(PUBLIC, v.slice(1))))).toEqual([]);
+    // A file of src/ is one the build ships under its own name.
+    expect(local.filter((v) => !existsSync(resolve(PUBLIC, v.startsWith('/src/') ? `..${v}` : v.slice(1))))).toEqual([]);
   });
 
   it('the share card is an absolute address of an opaque picture, at the size it claims', () => {
     const card = new URL(head.get('og:image'));
     expect(head.get('twitter:image')).toBe(card.href);
     expect(head.get('twitter:card')).toBe('summary_large_image');
-    expect(opaquePng(card.pathname)).toEqual([Number(head.get('og:image:width')), Number(head.get('og:image:height'))]);
+    expect(jpegSize(card.pathname)).toEqual([Number(head.get('og:image:width')), Number(head.get('og:image:height'))]);
   });
 
   it('the iPad home-screen icon is an opaque 180 px picture', () => {

@@ -1,24 +1,33 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, startPlay, startPlayActive } from './_boot.js';
+import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store and the DOM, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// NO E2E EVER PLACED A BLOCK — in a voxel BUILDING game whose core loop is "build by day, survive by
-// night". That gap is why the Building Tools panel could sit inert, advertised on four entry surfaces,
-// without anything noticing: the verb it modifies was never exercised end to end.
-//
-// This spec drives the REAL placement verb through `GameMethods.terrainVerbs.place`, the same closure the
-// mouse router calls, against a real booted world. It is the reachability proof for the multi-block
-// footprint wiring — a unit test of `buildFootprint` proves the maths, and only this proves Terrain
-// actually consults it.
-test.describe('block placement', () => {
-  test.setTimeout(180000);
+// BUILDING, THROUGH THE VERBS THE MOUSE ROUTER CALLS, against a booted world and its terrain worker. A unit test of
+// buildFootprint proves the maths; only this proves Terrain consults it: the Build panel once sat inert, advertised on four
+// surfaces, and nothing noticed. One boot, each step in its own column of sky.
+//   a build mode places its whole shape; every cell of it is paid for, and what cannot be paid for is not placed;
+//   the Delete Tool takes back only the player's own blocks, each paid back as itself, and leaves the ground;
+//   C held turns a right click that would open a chest into a placement on its face, by a real key and a real click.
+test('a build mode places its whole shape and pays for every block; the Delete Tool gives them back; held C builds on a chest', async ({ page }) => {
+  test.setTimeout(300000);
+  // Headless Chromium holds no pointer lock, so the page stands one in before the app loads (as input-live.spec.js does).
+  await page.addInitScript(() => {
+    let locked = null;
+    Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => locked });
+    Document.prototype.exitPointerLock = function exitPointerLock() {
+      if (!locked) return;
+      locked = null;
+      document.dispatchEvent(new Event('pointerlockchange'));
+    };
+    window.__lockStandIn = { lock: () => { locked = document.body; document.dispatchEvent(new Event('pointerlockchange')); } };
+  });
+  await bootDev(page);
+  await startPlayActive(page);
+  await page.waitForFunction(() => window.GameMethods?.castBuildRay && window.GameMethods?.terrainVerbs?.place && window.GameMethods.terrainVerbs.mine && window.__threeCamera, null, { timeout: 60000 })
+    .catch((e) => { throw new Error(`SETUP: the build ray, the build verbs and the camera never came up — ${e.message}`); });
 
-  test('placing with a multi-block mode writes MORE than one block', async ({ page }) => {
-    await bootDev(page);
-    await startPlay(page);
-    await page.waitForFunction(() => window.GameMethods?.terrainVerbs?.place && window.__threeCamera, null, { timeout: 60000 });
-
+  await test.step('a build mode places its whole shape', async () => {
     const result = await page.evaluate(async () => {
       const store = window.useGameStore.getState();
       // Give the player material and pick a placeable block, so the per-cell debit is not the thing
@@ -26,14 +35,9 @@ test.describe('block placement', () => {
       store.setSelectedBlock('stone');
       store.addToInventory('stone', 200);
 
-      // A SYNTHETIC HIT, not a raycast. `place(h)` only reads h.hitPoint and h.normal, and what is under
-      // test here is whether it consults buildingMode — not whether the physics raycast finds a face.
-      // Three earlier runs of this spec failed inside castBuildRay (window.GameMethods missing, then the
-      // camera aimed at open air, then no collider hit at all), every one of them the TEST being wrong.
-      // Constructing the hit removes that whole class of flake and tests exactly the thing the finding is
-      // about. Vector3 comes from an existing instance, so no THREE import is needed in page context.
-      // The cells are in the sky (y SKY_Y and up), where every cell is air: a placement fills only a cell the worker
-      // holds empty (DECISIONS 2026-10-31 item 230), and `place` resolves once the worker has answered.
+      // A synthetic hit, not a raycast: `place(h)` reads only h.hitPoint and h.normal, and what is judged is whether it
+      // consults the build mode, not whether a ray finds a face. The cells are in the sky, where every cell is air: a
+      // placement fills only a cell the worker holds empty, and `place` resolves once the worker has answered.
       const cam = window.__threeCamera;
       if (!cam) return { ok: false, why: 'no window.__threeCamera — cannot build a Vector3' };
       const V = cam.position.constructor;
@@ -68,20 +72,13 @@ test.describe('block placement', () => {
     ).toBeGreaterThan(1);
   });
 
-  test('the per-cell debit still governs — a multi-block place cannot go free', async ({ page }) => {
-    // The economy guard. Placing was once free while mining granted +1, which gutted the economy
-    // (placementEconomy.js, B3c); a multi-block mode must not reopen that door by debiting once and
-    // placing many. Every placement is costed (DECISIONS 2026-10-28 W1-H item 4): there is no free mode.
-    await bootDev(page);
-    await startPlay(page);
-    await page.waitForFunction(() => window.GameMethods?.terrainVerbs?.place && window.__threeCamera, null, { timeout: 60000 });
-
+  await test.step('every block placed is paid for, and what cannot be paid for is not placed', async () => {
     const result = await page.evaluate(async () => {
       const cam = window.__threeCamera;
       if (!cam) return { ok: false, why: 'no window.__threeCamera — cannot build a Vector3' };
       const V = cam.position.constructor;
       // Well-separated cells: `placed` is measured as a worldBlocks size delta, so overlapping
-      // footprints would silently under-count. In the sky, where every cell is air (the first test's note).
+      // footprints would silently under-count. In the sky, where every cell is air.
       const mkHit = (dx) => ({
         hitPoint: new V(Math.floor(cam.position.x) + 0.5 + dx, 200 + 0.5, Math.floor(cam.position.z) + 0.5),
         normal: { x: 0, y: 1, z: 0 },
@@ -122,14 +119,7 @@ test.describe('block placement', () => {
     expect(result.partial.left, 'inventory did not floor at zero').toBe(0);
   });
 
-  test('the Delete Tool\'s left click takes back the blocks the player placed, each paid as itself, and leaves the ground', async ({ page }) => {
-    // The Delete Tool removes only the player's own blocks (DECISIONS 2026-10-31 item 271), through the same mine closure
-    // the mouse router calls (`GameMethods.terrainVerbs.mine`) and the worker's batched edit: no unit gate reaches
-    // Terrain.jsx's wiring of that closure. Synthetic hits, as above, in the sky where every cell is air.
-    await bootDev(page);
-    await startPlay(page);
-    await page.waitForFunction(() => window.GameMethods?.terrainVerbs?.mine && window.GameMethods?.terrainVerbs?.place && window.__threeCamera, null, { timeout: 60000 });
-
+  await test.step('the Delete Tool takes back the player\'s own blocks, each paid as itself, and leaves the ground', async () => {
     const result = await page.evaluate(async () => {
       const cam = window.__threeCamera;
       if (!cam) return { ok: false, why: 'no window.__threeCamera — cannot build a Vector3' };
@@ -169,38 +159,21 @@ test.describe('block placement', () => {
     expect({ ground: result.ground, recorded: result.groundRecorded }, 'the Delete Tool took generated ground').toEqual({ ground: 0, recorded: false });
     expect(result.again, 'the worker still holds a block where the Delete Tool took the cube').toBe(27);
   });
-});
 
-// HOLD C TO PLACE WHERE THE CLICK WOULD OPEN A CHEST (registry QUEUE:Q26/b; input/verbRouter.js). A right click on a chest
-// interacts with it, and one with a mob in the aim cone casts; held C makes the same click a placement on the face the
-// build ray hit. A real key through the controller's window listener and a real right click through the game's mouse pair
-// (input/compatMouse.js), as input-live.spec.js drives them: headless Chromium holds no pointer lock, so the page stands
-// one in before the app loads. A capture listener turns the camera down at the ground and marks the cell the build ray
-// meets as a chest (a store write: the chest's identity is the `chests` map, world/buildRay.js); a bubble listener after
-// the game's own records what the press became. The control first: the same aimed click without C interacts.
-test.describe('hold C with a right click', () => {
-  test('places a block on a chest the click would open, through a real key and a real click', async ({ page }) => {
-    test.setTimeout(240000);
-    await page.addInitScript(() => {
-      let locked = null;
-      Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => locked });
-      Document.prototype.exitPointerLock = function exitPointerLock() {
-        if (!locked) return;
-        locked = null;
-        document.dispatchEvent(new Event('pointerlockchange'));
-      };
-      window.__lockStandIn = { lock: () => { locked = document.body; document.dispatchEvent(new Event('pointerlockchange')); } };
-    });
-    await bootDev(page);
-    await startPlayActive(page);
-    await page.waitForFunction(() => window.GameMethods?.castBuildRay && window.__threeCamera, null, { timeout: 60000 })
-      .catch((e) => { throw new Error(`SETUP: the build ray and camera never came up — ${e.message}`); });
+  // Through the controller's window listener and the game's mouse pair (input/compatMouse.js). A capture listener turns the
+  // camera down at the ground and marks the cell the build ray meets as a chest (a chest's identity is the `chests` map,
+  // world/buildRay.js); a bubble listener after the game's own records what the press became. The control first: the same
+  // aimed click without C opens the chest.
+  await test.step('C held with a right click builds on a chest the click would open', async () => {
     await page.evaluate(() => {
       window.__lockStandIn.lock();
       const s = window.useGameStore.getState();
+      window.useGameStore.setState({ buildingMode: 'single', buildSize: 1 });
       s.setSelectedBlock('stone');
       s.addToInventory('stone', 20);
     });
+    await expect.poll(() => page.evaluate(() => window.__craftyTest.call('readIntents').active), { timeout: 10000 }).toBe(true)
+      .catch(() => { throw new Error('SETUP: the stand-in lock did not hold the input gate'); });
 
     /** In the page: arm the next mousedown. The capture listener aims at the ground, marks the hit cell a chest and
      *  records the cell a placement on that face fills; the bubble listener records the press's verb. */

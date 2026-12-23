@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BLOWS, FRESH, PIECES, joined, objective, sanitize, step, type MapsStory } from './rules.ts';
 
 const EVENTS: [string, unknown?][] = [
-  ['heard'], ['met'], ['wreck'], ['eye', 0], ['eye', 1], ['blow', { x: -300, z: -60 }], ['piece', 'wreck'], ['piece', 'skull'], ['piece', 'reef'],
+  ['heard'], ['seen'], ['wreck'], ['eye', 0], ['eye', 1], ['blow', { x: -300, z: -60 }], ['piece', 'wreck'], ['piece', 'skull'], ['piece', 'reef'],
   ['island'], ['dig'], ['chest'], ['hoard', 2], ['hoard', 4], ['nonsense'], ['eye', 7], ['hoard', -1], ['piece', 'moon'],
 ];
 
@@ -53,13 +53,13 @@ describe('the Three Maps, as a record', () => {
   });
 
   it('a broken save is mended upward: what it says was won stays won', () => {
-    expect(sanitize({ done: true })).toMatchObject({ met: true, wreck: true, m1: true, eyes: 3, m2: true, ghost: 5, m3: true, island: true, digs: 3, dig: true });
+    expect(sanitize({ done: true })).toMatchObject({ seen: true, wreck: true, m1: true, eyes: 3, m2: true, ghost: 5, m3: true, island: true, digs: 3, dig: true });
     expect(sanitize({ eyes: 'x', ghost: -4, hoards: 1e9, bottle: { x: 1e6, z: 0 }, sail: 99 })).toMatchObject({ eyes: 0, ghost: 0, bottle: null, sail: 5 });
     for (const junk of [null, undefined, 3, 'done', [1]]) expect(sanitize(junk as never)).toEqual(FRESH);
   });
 
   it('the line on screen follows the piece the player is after', () => {
-    const met = step(FRESH, 'met');
+    const met = step(FRESH, 'seen');
     expect(PIECES.map((p) => objective(met, p))).toEqual(['mission.maps.go.hull', 'mission.maps.go.eyes', 'mission.maps.go.ghost']);
     expect(objective(step(met, 'wreck'), 'wreck', true)).toBe('mission.maps.go.crew');
     expect(objective(sanitize({ done: true, hoards: 31 }))).toBe(null);

@@ -7,7 +7,7 @@
  * unreachable on the stated iPad target. Same shape as X1 (the Aspect verbs), not a missing convenience:
  * a voxel action-RPG whose magic system is three-quarters inaccessible on half its platforms.
  *
- * DERIVED FROM `SPELL_TYPES`, NEVER RETYPED. `src/game/spells.js` is the roster of record — the module the
+ * DERIVED FROM `SPELL_TYPES`, NEVER RETYPED. `src/game/spells.ts` is the roster of record — the module the
  * projectile, damage, targeting and VFX paths all read. Ordering off `Object.keys` means a fifth spell
  * appears in the picker the moment it exists, with no second list to forget.
  *
@@ -46,3 +46,6 @@ export function spellLabelKey(id) {
 export function spellAccent(id) {
   return SPELL_TYPES[id]?.color ?? null;
 }
+
+/** The element a spell is drawn as: its glyph's name (ui/primitives/glyphs.js) and its colour token (`--ui-spell-<element>`). */
+export const spellGlyph = (id) => LABEL_SUFFIX[id] ?? (id in SPELL_TYPES ? id : 'arcane');

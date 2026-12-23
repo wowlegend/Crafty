@@ -24,13 +24,11 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
-import { Inventory, MagicSystem, BuildingTools, SettingsPanel } from '../../src/ui/GamePanels.jsx';
-import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
+import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel } from '../../src/ui/panels/panelBundle.js';
+import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
-import { deniedReason } from '../../src/game/deniedReason.js';
+import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
 import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
-import { ASPECT_GUIDE } from '../../src/game/aspectGuide.js';
-import { ASPECT_TREES } from '../../src/game/talentTree.js';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
 
@@ -87,18 +85,17 @@ const strings = (value) => (typeof value === 'string' ? [value]
 
 /** Every source of taught text, in `locale`: [where, text]. */
 function taught(locale) {
-  // The hint shows once the first-run card has folded, until the panel is opened: set that, so it draws.
-  useGameStore.setState({ locale, controlsSeen: false, controlsCardDone: true });
+  useGameStore.setState({ locale });
   const out = [];
   for (const [k, v] of Object.entries(STRINGS[locale])) out.push([`strings ${k}`, typeof v === 'string' ? tIn(locale, k, SAMPLE_VARS) : '']);
   const panels = [
     ['quest log', <QuestLog quests={[]} onClose={() => {}} />],
     ['inventory', <Inventory onClose={() => {}} />],
     ['magic', <MagicSystem onClose={() => {}} />],
+    ['talents', <SpellUpgradePanel onClose={() => {}} />],
     ['build', <BuildingTools onClose={() => {}} />],
     ['settings', <SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} onOpenWorldManager={() => {}} onOpenCredits={() => {}} />],
     ['controls card', <ControlsCard />],
-    ['controls hint', <ControlsHint />],
     ['controls panel', <ControlsPanel onClose={() => {}} />],
   ];
   for (const [where, el] of panels) {
@@ -110,12 +107,10 @@ function taught(locale) {
     out.push([where, parts.join('\n')]);
     unmount();
   }
-  for (const kind of ['no-mana', 'no-ember', 'aspect-locked', 'no-block', 'no-block-forge', 'no-talk', 'unknown']) {
+  for (const kind of Object.keys(DENIED)) {
     out.push([`denied ${kind}`, deniedReason(kind, kind === 'aspect-locked' ? 'WILDHEART' : '')]);
   }
   for (const k of VILLAGER_GREETINGS) out.push([`villager ${k}`, tIn(locale, k)]);
-  for (const s of strings(ASPECT_GUIDE)) out.push(['aspect guide', s]);
-  for (const s of strings(ASPECT_TREES)) out.push(['talent trees', s]);
   return out;
 }
 

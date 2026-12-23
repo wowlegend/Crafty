@@ -2,6 +2,7 @@
 // rings close on the water before they land. The world's leader sails her (helm.ts steers, ship/sail.ts moves her) and shares
 // where she is (net/vessels.ts); every browser works out her shots for itself and judges them on its own player.
 import type { VoiceName } from '../../audio/voiceNames.ts';
+import type { GameState } from '../../store/gameState.ts';
 import type { ShipDoor } from '../../ship/ship.ts';
 import { newHull, stepSail, headway, type HelmKeys, type Hull } from '../../ship/sail.ts';
 import { sailsHere } from '../../ship/crew.ts';
@@ -25,12 +26,7 @@ export const SHOT_DAMAGE = 9;
 export const SINK_S = 8, BOTTLE_S = 5;
 const RAM_MPS = 17, HULL_R = 8.4;
 
-export interface GhostGame {
-  isAlive?: boolean;
-  damagePlayer?(amount: number, source: string, from: Vec, key: string): void;
-  playSpatialSound?(name: VoiceName, at: [number, number, number], rate?: number, reach?: number): void;
-  triggerCameraShake?(weight: number): void;
-}
+export type GhostGame = Partial<Pick<GameState, 'isAlive' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake'>>;
 export interface Ring extends Spot { left: number }
 
 export function makeGhost({ getState, now, reef, ship, blows, blow }: {

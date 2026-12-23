@@ -5,7 +5,7 @@
 // enclosure — the mob walked straight at the player and rose onto the wall top. A player-built wall stopped
 // nothing that was not already pathing around it.
 //
-// Two rules, pure so they are testable outside the worker (workers/ai.worker.js imports them):
+// Two rules, pure so they are testable outside the worker (workers/ai.worker.ts imports them):
 //  - findLocalPath: the local A*, which now returns the path to the reached cell NEAREST the goal when the goal
 //    itself is unreachable, so a blocked mob goes to the wall face rather than beelining at it;
 //  - clampMove: a move may not enter a cell more than STEP_UP above the one it leaves (the same rule A* uses);
@@ -203,6 +203,13 @@ export function sightGridAt(heightGrid: Heights, x: number, z: number, topAt: To
 export function mobGridsAt(x: number, z: number, feet: number, floorAt: FloorAt, topAt: TopAt | null | undefined) {
   const heightGrid = heightGridAt(x, z, feet, floorAt);
   return { heightGrid, sightGrid: sightGridAt(heightGrid, x, z, topAt) };
+}
+
+/** The floors as `e` may walk them: one that keeps to a height of its own (the Ember Rift's) takes a drop for a wall, unless it was thrown. */
+export function floorsFor(e: Mob, floorAt: FloorAt): FloorAt {
+  const low = (e.missionFloor ?? NaN) - 3;
+  if (!Number.isFinite(low) || e.slide) return floorAt;
+  return (...at) => { const y = floorAt(...at); return y !== null && y < low ? Infinity : y; };
 }
 
 /** Is the mob still on the column of its last footing — or has it none yet (a first snap)? */

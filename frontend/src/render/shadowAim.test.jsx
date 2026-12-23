@@ -110,7 +110,7 @@ const WALKS = {
 const CASES = Object.keys(TIERS).flatMap((tier) => Object.keys(WALKS).map((how) => ({ tier, how })));
 
 describe('the shadow map over the world', () => {
-  it.each(CASES)('$tier, $how: a redraw leaves every shadow edge on the texels it had, but for two small turns of the sun a second', async ({ tier, how }) => {
+  it.each(CASES)('$tier, $how: a redraw leaves every shadow edge on the texels it had, but for a few turns of the sun a second, each a fraction of a texel', async ({ tier, how }) => {
     const at = WALKS[how];
     const sun = await sunAt(tier, MORNING, at);
     const drawn = await sun.frames(240);
@@ -123,19 +123,21 @@ describe('the shadow map over the world', () => {
       slides.push(Math.max(...seen));
     }
     const moved = slides.filter((s) => s > 0.001);
-    expect(moved.length, `the edges moved on ${moved.length} of ${slides.length} redraws in 4 s, by up to ${Math.max(...slides).toFixed(2)} texels`).toBeLessThanOrEqual(8);
+    expect(moved.length, `the edges moved on ${moved.length} of ${slides.length} redraws in 4 s, by up to ${Math.max(...slides).toFixed(2)} texels`).toBeLessThanOrEqual(16);
+    // Small turns, and more of them: a shade that creeps inside its own soft edge, where two big ones a second were seen as steps.
+    expect(Math.max(...slides), 'texels an edge by the player moved at a turn').toBeLessThan(0.25);
     expect(moved.length, 'the sun stood still, so its shadows never turn').toBeGreaterThan(0);
     // A turn is about the player: the grid keeps its place at their feet, so an edge moves with the sun and no more.
     const texelMetres = configOf(tier).extent * 2 / TIERS[tier].shadowMapSize;
     expect(Math.max(...slides) * texelMetres, 'metres an edge by the player moved at a turn').toBeLessThan(0.07);
   });
 
-  it('the WebGPU cascades too: the farthest, whose texels are the widest, turns twice a second and not at every redraw', async () => {
+  it('the WebGPU cascades too: the farthest, whose texels are the widest, turns in steps and not at every redraw', async () => {
     const sun = await sunAt('high', MORNING, () => FAR, { cascades: true });
-    const drawn = await sun.frames(240);
-    expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(80);
+    const drawn = await sun.frames(240); // four seconds: the farthest is drawn ten times in each (shadowSchedule.js cascadesDue)
+    expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(30);
     const moved = drawn.slice(1).filter((d, i) => slid(sun.texel(drawn[i].matrix, FAR), sun.texel(d.matrix, FAR)) > 0.001);
-    expect(moved.length, `the edges moved on ${moved.length} of ${drawn.length} redraws`).toBeLessThanOrEqual(8);
+    expect(moved.length, `the edges moved on ${moved.length} of ${drawn.length} redraws`).toBeLessThanOrEqual(16);
     expect(moved.length, 'the sun stood still, so its shadows never turn').toBeGreaterThan(0);
   });
 

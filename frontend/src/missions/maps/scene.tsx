@@ -155,8 +155,8 @@ function Rings({ run }: RunProps) {
   const mesh = useRef<THREE.Mesh>(null), balls = useRef<THREE.InstancedMesh>(null);
   const g = useMemo(() => {
     const quads = MOST * 2 * AROUND, geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quads * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(quads * 2 * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quads * 2 * 3), 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(quads * 2 * 4), 4));
     const index: number[] = [];
     for (let r = 0; r < MOST * 2; r++) for (let i = 0; i < AROUND; i++) { const a = (r * AROUND + i) * 2, b = (r * AROUND + ((i + 1) % AROUND)) * 2; index.push(a, b, a + 1, b, b + 1, a + 1); }
     geometry.setIndex(index);

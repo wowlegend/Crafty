@@ -13,6 +13,8 @@ export const BLOCK_TYPES = Object.freeze({
     iron: Object.freeze({ color: '#D8AF93', name: 'Iron Ore', texture: 'iron' }),
     coal: Object.freeze({ color: '#2F2F2F', name: 'Coal Ore', texture: 'coal' }),
     sand: Object.freeze({ color: '#DBD3A0', name: 'Sand', texture: 'sand' }),
+    snow: Object.freeze({ color: '#ECEFFB', name: 'Snow', texture: 'snow' }),
+    cactus: Object.freeze({ color: '#4C803F', name: 'Cactus', texture: 'cactus' }),
     cobblestone: Object.freeze({ color: '#7F7F7F', name: 'Cobblestone', texture: 'cobblestone' }),
     flower_red: Object.freeze({ color: '#FF3333', name: 'Red Flower', texture: 'flower', transparent: true }),
     flower_yellow: Object.freeze({ color: '#FFD700', name: 'Yellow Flower', texture: 'flower', transparent: true }),
@@ -22,6 +24,6 @@ export const BLOCK_TYPES = Object.freeze({
     crackstone: Object.freeze({ color: '#BC625C', name: 'Crusted Stone', texture: 'crackstone' })
 });
 
-// Nine slots (ui/GameHud.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
+// Nine slots (ui/hud/Belt.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
 // blocks; diamond does not, since placing one spends what the Forge's Diamond Sword and relic tiers take.
 export const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'glass', 'lantern', 'sand', 'cobblestone', 'chest'];

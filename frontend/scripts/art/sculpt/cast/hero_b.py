@@ -1,9 +1,9 @@
-"""Hero B, in ember red: ash-white hair drawn up into a long braid, under a gold circlet with two small swept horns."""
+"""Hero B: ash-white hair drawn up into a long braid, under a gold circlet with two small swept horns."""
 from _hero import *  # noqa: F403
 
 HAIR, HAIR2, HAIR3 = '#E6DCD0', '#B7A9A6', '#F6EFE4'
-PALETTE = dict(cloth='#BF4632', light='#E07A55', deep='#8A2C2C', cape='#A83530', trim='#F0D193', scarf='#EFE3C8', scarf2='#D5C3A0')
 FACE = dict(skin='#8E5A3C', skin2='#6E4230', blush='#B25A42', lip='#5A2226', iris='#D98A32', lash='#22161A', brow='#CFC2B8', jaw=0.92, wide=0.98, nose=0.95, wing=1.0, eye=1.04, smile=0.046, smirk=-0.08)
+MATTER, DYED = matter(FACE, HAIR, HAIR2, HAIR3), DYED  # noqa: F405
 KNOT = V(0, 1.735, -0.110)
 
 
@@ -43,4 +43,4 @@ def hair(r, h, C):
 
 
 def make():
-    return make_hero(PALETTE, dict(name='hero-b', face=FACE, hair=hair))
+    return make_hero({}, dict(name='hero-b', face=FACE, hair=hair))

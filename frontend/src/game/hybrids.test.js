@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { HYBRIDS, lookupHybrid, applyFusion } from './hybrids';
+import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 
 const added = [];
 const addAlly = (id, baseType, x = 0) => {
-  const e = ecs.add({ isAlly: true, position: { x, y: 10, z: 0 }, type: baseType, baseType, id,
+  const e = ecs.add({ isAlly: true, position: new Vector3(x, 10, 0), type: baseType, baseType, id,
     health: 60, maxHealth: 60, color: '#3DFFB0' });
   added.push(e);
   return e;
@@ -49,22 +50,21 @@ describe('S2-B3-M6: the curated hybrid roster', () => {
 });
 
 describe('S2-B3-M7: the hybrid position contract (the iter-57 invisible-hybrid root cause)', () => {
-  it('applyFusion preserves the position CLASS of the consumed ally (Vector3 in -> Vector3 out)', () => {
-    const fakeVec = { x: 0, y: 10, z: 0, clone() { return { ...this, clone: this.clone }; } };
-    const a = ecs.add({ isAlly: true, id: 201, position: fakeVec, type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
-    const b = ecs.add({ isAlly: true, id: 202, position: { x: 4, y: 10, z: 0 }, type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
+  it('applyFusion gives the hybrid a place of its own, not the consumed ally\'s', () => {
+    const a = ecs.add({ isAlly: true, id: 201, position: new Vector3(0, 10, 0), type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
+    const b = ecs.add({ isAlly: true, id: 202, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
     added.push(a, b);
     const hy = applyFusion(ecs, a, b);
-    expect(hy.position.clone).toBeDefined(); // the spawnMob Vector3 contract survives fusion
-    expect(hy.position.x).toBeCloseTo(2);
+    expect(hy.position).toEqual(new Vector3(2, 10, 0));
+    expect(hy.position).not.toBe(a.position);
     added.push(hy);
   });
 });
 
 describe('S2-B3-M7: the MobModel entity contract (the iter-59 NaN-rotation root cause)', () => {
   it('the hybrid carries every renderer-read field (rotation foremost — undefined poisons the Euler)', () => {
-    const a = ecs.add({ isAlly: true, id: 301, position: { x: 0, y: 10, z: 0 }, rotation: 1.2, type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
-    const b = ecs.add({ isAlly: true, id: 302, position: { x: 4, y: 10, z: 0 }, type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
+    const a = ecs.add({ isAlly: true, id: 301, position: new Vector3(0, 10, 0), rotation: 1.2, type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
+    const b = ecs.add({ isAlly: true, id: 302, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
     added.push(a, b);
     const hy = applyFusion(ecs, a, b);
     expect(hy.rotation).toBe(1.2);      // inherited, never undefined

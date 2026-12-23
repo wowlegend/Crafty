@@ -1,24 +1,61 @@
-import { clamp, mix, fog, reference, renderGroup, positionWorld, positionView } from 'three/tsl';
-import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL } from './heightFog.js';
+import {
+  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
+} from 'three/tsl';
+import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.js';
+import { skyFrameRef, moodRef } from './mood.js';
+import { horizonAirNode } from './skyDomeNodeMaterial.js';
 
-/** The height term: 1 at and below FOG_SEA_LEVEL, easing to FOG_RESIDUAL by FOG_SEA_LEVEL + FOG_HEIGHT_FALLOFF. */
-export function heightFogMulNode(worldY) {
-  return mix(1, FOG_RESIDUAL, clamp(worldY.sub(FOG_SEA_LEVEL).div(FOG_HEIGHT_FALLOFF), 0, 1));
+// render/air.js drawn: the scene's fog under WebGPU, so every fogged material (land, trees, water, buildings) stands in
+// the same air. Only the WebGPU path imports this module.
+
+const air = makeAir();
+const each = (value, read) => uniform(value).onRenderUpdate(() => read());
+const u = {
+  clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
+  // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
+  open: each(1, () => 1 - Math.min(1, Math.max(0, moodRef.current - 1))),
+  mist: each(0, () => air.mist),
+  color: each(air.color, () => air.color),
+  leeward: each(air.leeward, () => air.leeward),
+  sunward: each(air.sunward, () => air.sunward),
+  warmth: each(0, () => air.warmth),
+  mistColor: each(air.mistColor, () => air.mistColor),
+  sunDir: each(air.sunDir, () => air.sunDir),
+};
+
+/** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
+export function mistDepthNode(density, y0, y1, d) {
+  const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
+  const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
+  const k = float(1).sub(exp(rise.negate())).div(rise);
+  return density.mul(a).mul(d).mul(max(k, 0));
 }
 
-/** FogExp2's factor at view depth `depth`, times the height term at `worldY`: the patched GLSL fog_fragment's sum. */
-export function heightFogFactorNode(density, depth, worldY) {
-  return density.mul(density, depth, depth).negate().exp().oneMinus().mul(heightFogMulNode(worldY));
-}
+/** `rgb` as it reaches the eye at `eye` from `point` through the hour's air. */
+export const throughAirNode = Fn(([rgb, point, eye]) => {
+  const to = point.sub(eye).toVar();
+  const d = to.length().toVar();
+  const dir = to.div(max(d, 0.001));
+  // The first metres are clear, so what the player stands among keeps its own colour.
+  const clear = max(d.sub(24), 0).div(u.clear);
+  const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
+  const side = dot(dir, u.sunDir).toVar();
+  const toward = max(side, 0);
+  const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
+  const near = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
+  // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
+  const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
+  // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
+  const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
+  const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
+  // The mist lies in banks a few hundred metres across.
+  const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
+  const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, max(d.sub(12), 0)).negate()));
+  return mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94));
+});
 
-/**
- * The scene fog node for a THREE.FogExp2. three's WebGPU renderer would build `sceneFog` as plain distance fog
- * (NodeManager.updateFog, three r187), which fogs every height as hard as the valley floor and washes far ranges out to
- * the fog colour. Colour and density are read from `sceneFog` once per render, as three's own fog node reads them, so the mood
- * that writes them each frame drives this one too.
- */
-export function createHeightFogNode(sceneFog) {
-  const color = reference('color', 'color', sceneFog).setGroup(renderGroup);
-  const density = reference('density', 'float', sceneFog).setGroup(renderGroup);
-  return fog(color, heightFogFactorNode(density, positionView.z.negate(), positionWorld.y));
+/** The scene's fog node. The scene's own FogExp2 still turns fog on in each material; its colour and density are the
+ *  WebGL renderer's. */
+export function createHeightFogNode() {
+  return vec4(throughAirNode(output.rgb, positionWorld, cameraPosition), output.a);
 }

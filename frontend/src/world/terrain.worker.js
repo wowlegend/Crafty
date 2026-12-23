@@ -1,32 +1,34 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
-import { stampHomeAnchor, stampHub, hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
+import { stampHomeAnchor, stampHub } from './homeAnchor.js';
+import { seedClimate } from './climate.js';
+import { forgetBuilt } from './coverClear.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
-import { pickBiome, BIOME_TINT } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
 // at the surface silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
-import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
-import { computeHeight, landBeforeMissions } from './heightAt.js';
-import { stampMissions, wardAt } from '../missions/stamp.js';
-import { missionTreeless } from '../missions/sites.js';
-import { onPupTrail } from '../missions/pup/where.ts';
-import { seaKeepsWhole, seaTreeless } from '../sea/seaColumn.js';
-import { aboveTreeLine } from './columnSurface.js';
+import { plantChunk, treeCells } from './treePlanting.js';
+import { treelessAt } from './treeless.js';
+import { landBeforeMissions } from './heightAt.js';
+import { stampMissions, wardAt } from '../missions/stamp.ts';
+import { seaKeepsWhole } from '../sea/seaColumn.js';
+import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
-import { columnTops, GRASS_CODE } from './grassField.js';
-import { meadowClumps, standingGround, MEADOW_LAYERS } from './meadow.js';
+import { coverTile } from './coverTile.js';
+import { coverProps } from './coverProps.js';
+import { withSolids } from './coverSolids.js';
+import { cactusRecord, standingCacti } from './cactusSpots.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
 import { packMesh, packIndices } from './chunkPayload.js';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.js';
-import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, meadowGround } from './smoothChunk.js';
+import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, layersUsed } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.js's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;
@@ -47,14 +49,8 @@ const biomeChunks = new Map();
 const chunkModifications = new Map();
 // Every chunk's grown trees (world/treeSpots.js records), kept and evicted in lockstep with `chunks`.
 const treeChunks = new Map();
-// The tree the foliage pass is growing: the cells it writes and what it writes there (growCell).
-const treeCells = [];
-const treeVals = [];
-function growCell(blocks, index, block) {
-  blocks[index] = block;
-  treeCells.push(index);
-  treeVals.push(block);
-}
+// And every chunk's cacti (world/cactusSpots.js), the same way.
+const cactusChunks = new Map();
 // Smooth ground (World W2, the default; `?ground=cubes` turns it off, world/groundMode.js). With it on, every chunk
 // also keeps its ground mask (one bit a cell: which cells are natural ground, world/smoothChunk.js) and its apron
 // columns' surface, both evicted in lockstep with `chunks`. A chunk's smooth surface reads one cell into each
@@ -71,13 +67,10 @@ const loadedKeys = new Set();
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
 // retires a placed cell's stand-in collider only on a mesh of its chunk stamped at or past the cell's seq.
 let lastEditSeq = 0;
-// What the game holds of each chunk it was sent: its meadow's digest and layers, and whether its trees are the ones it has. A re-mesh
-// leaves out the meadow and the trees an edit did not touch (world/chunkStreamer.js keepUnchanged puts back the ones
-// that stand), so the game rebuilds no grass, no tree and no tree collider for them.
-const sentMeadow = new Map();
-// How many of the meadow's layers the game's quality tier draws at most (`meadow_layers`), so how many are built and sent:
-// two at low, four at medium, all twelve at high.
-let meadowLayers = MEADOW_LAYERS;
+// What the game holds of each chunk it was sent: its cover's digests, and whether its trees are the ones it has. A re-mesh
+// leaves out what an edit did not touch (world/chunkStreamer.js keepUnchanged puts back the ones that stand), so the game
+// rebuilds no grass, no tree and no tree collider for them.
+const coverHeld = new Map();
 const treesHeld = new Set();
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
@@ -92,16 +85,19 @@ function vegRandom(worldX, worldZ, salt) {
 function seedWorld(seed) {
   worldSeed = resolveWorldSeed(seed);
   ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
+  seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.js)
+  forgetBuilt();
   chunkModifications.clear();
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
+  cactusChunks.clear();
   surfaceChunks.clear();
   clearDerived();
 }
 
 function clearDerived() {
-  sentMeadow.clear();
+  coverHeld.clear();
   treesHeld.clear();
   groundChunks.clear();
   columnChunks.clear();
@@ -116,7 +112,6 @@ self.onmessage = function(e) {
 
   if (type === 'init') {
     smoothGround = !!payload && payload.ground === GROUND_SMOOTH;
-    meadowLayers = payload?.meadowLayers ?? MEADOW_LAYERS;
     loadedKeys.clear(); // a new worker's game has loaded nothing yet
     seedWorld(payload && payload.seed);
     tell({ type: 'init_done' });
@@ -179,12 +174,6 @@ self.onmessage = function(e) {
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
   }
-  // The tier changed. Stepped down, the chunks there keep the layers they have and draw fewer; stepped up, each chunk with
-  // too few is sent its meadow again, one a turn, so an edit waits for one of them at most.
-  else if (type === 'meadow_layers') {
-    meadowLayers = payload.layers;
-    if (!regrowing) regrowNext();
-  }
   // Cells a friend changed (net/worldSync.js), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
   else if (type === 'friend_edits') {
@@ -238,6 +227,7 @@ self.onmessage = function(e) {
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
+    cactusChunks.clear();
     surfaceChunks.clear();
     clearDerived();
 
@@ -261,6 +251,7 @@ function dropChunk(key) {
   chunks.delete(key);
   biomeChunks.delete(key);
   treeChunks.delete(key);
+  cactusChunks.delete(key);
   surfaceChunks.delete(key);
   groundChunks.delete(key);
   columnChunks.delete(key);
@@ -284,7 +275,7 @@ function chunkBlocks(cx, cz, key) {
 
 /** Drops the record of what the game holds of a chunk, so its next mesh carries everything. */
 function forgetSent(key) {
-  sentMeadow.delete(key);
+  coverHeld.delete(key);
   treesHeld.delete(key);
 }
 
@@ -329,54 +320,34 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 /** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
 const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
 
-/** The chunk's ground, cubes, meadow and standing trees, from its blocks as they are now. */
-function buildChunk(cx, cz, key) {
-  // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
-  // cells still collide, as their own trimesh (`treeShape`).
-  const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocks(cx, cz, key), treeChunks.get(key), {
+/** A chunk's mesh, with its ground cover (an edit regrows it as generation grows it) and its trees where the game does not
+ *  hold them already, stamped with the last placement seq applied. */
+function postChunkMesh(cx, cz, key) {
+  // A standing tree is drawn as a grown one (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
+  // cells still collide, as their own trimesh (`treeShape`). On smooth land a cactus does the same.
+  const all = chunkBlocks(cx, cz, key);
+  const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), scratch: treeScratch,
   });
+  const { spots: cacti, drawn: blocks, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
-  const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, layersUsed(blocks));
-  return { meshData, meadow: chunkMeadow(cx, cz, key, blocks, topCodes, topYs, meshData), trees, shape };
-}
-
-/** A chunk's mesh, with its meadow (an edit regrows it as generation grows it) and its trees where the game does not hold
- *  them already, stamped with the last placement seq applied. */
-function postChunkMesh(cx, cz, key) {
-  const { meshData, meadow, trees, shape } = buildChunk(cx, cz, key);
+  const cover = chunkCover(cx, cz, key, blocks, trees, cacti);
   const payload = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [] };
-  const digest = arrayDigest(meadow.origins);
-  if (sentMeadow.get(key)?.digest !== digest) {
-    payload.meadow = meadow;
-    sentMeadow.set(key, { digest, layers: heldLayers(meadow) });
-  } else payload.kept.push('meadow');
-  if (!treesHeld.has(key)) {
-    const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
-    payload.trees = trees;
+  const held = coverHeld.get(key);
+  // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
+  const props = cover ? arraysDigest([cover.props.data]) : 0;
+  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
+  if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
+  if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
+  if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');
+  else {
+    const grown = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
+    const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
-    treesHeld.add(key);
-  } else payload.kept.push('trees', 'treeShape');
-  tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
-}
-
-/** A chunk with no grass has every layer it will ever have. */
-const heldLayers = (meadow) => (meadow.columns > 0 ? meadow.layers : MEADOW_LAYERS);
-
-let regrowing = false;
-/** Sends the first chunk whose meadow has fewer layers than the tier draws its whole one, and comes back for the next. */
-function regrowNext() {
-  regrowing = false;
-  for (const [key, { layers }] of sentMeadow) {
-    if (layers >= meadowLayers) continue;
-    const [cx, cz] = key.split('_').map(Number);
-    const { meadow } = buildChunk(cx, cz, key);
-    sentMeadow.set(key, { digest: arrayDigest(meadow.origins), layers: heldLayers(meadow) });
-    tell({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
-    regrowing = true;
-    setTimeout(regrowNext, 0);
-    return;
   }
+  coverHeld.set(key, { tile, props });
+  treesHeld.add(key);
+  tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
 }
 
 /** Every typed array's buffer in a message, to hand over rather than copy. */
@@ -386,13 +357,16 @@ function arrayBuffers(value, out = []) {
   return out;
 }
 
-/** 53 bits that tell one array of floats from another: two 32-bit hashes of its words, joined. */
-function arrayDigest(floats) {
-  const words = new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
-  let a = 0x811c9dc5 ^ words.length, b = 0x9e3779b9;
-  for (let i = 0; i < words.length; i++) {
-    a = Math.imul(a ^ words[i], 0x01000193); a ^= a >>> 15;
-    b = Math.imul(b ^ words[i], 0x85ebca6b); b ^= b >>> 13;
+/** 53 bits that tell one set of arrays from another: two 32-bit hashes over their bytes, joined. */
+function arraysDigest(arrays) {
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (const arr of arrays) {
+    const words = new Uint32Array(arr.buffer, arr.byteOffset, arr.byteLength >> 2);
+    a ^= words.length;
+    for (let i = 0; i < words.length; i++) {
+      a = Math.imul(a ^ words[i], 0x01000193); a ^= a >>> 15;
+      b = Math.imul(b ^ words[i], 0x85ebca6b); b ^= b >>> 13;
+    }
   }
   return (a >>> 0) * 0x200000 + (b >>> 11);
 }
@@ -406,19 +380,15 @@ function treeFootY(cx, cz, key, rec) {
   return groundHeight(columns.surface[c], columns.topY[c]) - 0.15;
 }
 
-/** The chunk's meadow (world/meadow.js): its clumps on every grass column. On the smooth ground a clump stands on the
- *  chunk's own surface where its mesh lies over the clump, and on the blended column centres along the seam where only
- *  the neighbour's does, keeping off edited columns there; on cubes it stands on its column's top face. */
-function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
-  const grass = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
-  for (let i = 0; i < grass.length; i++) grass[i] = topCodes[i] === GRASS_CODE ? 1 : 0;
-  let groundAt;
-  if (smoothGround) {
-    groundAt = standingGround(mesh, meadowGround({ columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key) }), CHUNK_SIZE);
-  } else {
-    groundAt = (lx, lz) => topYs[Math.floor(lx) + Math.floor(lz) * CHUNK_SIZE] + 1;
-  }
-  return meadowClumps({ grass, size: CHUNK_SIZE, originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, groundAt, biomeIds: biomeChunks.get(key), biomeTint: BIOME_TINT, layers: meadowLayers });
+/** What grows and lies on the chunk's ground (world/coverTile.js), for render/GroundCover.jsx. Smooth land only. */
+function chunkCover(cx, cz, key, blocks, trees, cacti) {
+  const ground = groundChunks.get(key);
+  if (!smoothGround || !ground) return null;
+  const columns = columnsOf(cx, cz, key);
+  const tile = coverTile({ cx, cz, noise2D, columns, blocks, ground });
+  const props = coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti });
+  delete tile.site;
+  return { tile, props };
 }
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */
@@ -707,173 +677,59 @@ function generateChunkData(cx, cz) {
   // 4. Spawn Cavern Wooden Support Arch Beams (inside tunnels)
   spawnSupportBeams(blocks, cx, cz);
 
-  // 5. Foliage Decorators Pass (Trees / Cacti, on top surface solid blocks). Every tree is recorded (world/treeSpots.js):
-  //    while its trunk stands it is drawn as its authored model, not as these blocks.
+  // 5. The trees (world/treePlanting.js) and the desert's cacti. Every tree is recorded (world/treeSpots.js): while its
+  //    trunk stands it is drawn as a grown tree, not as these blocks.
   const trees = [];
-  for (let z = 0; z < CHUNK_SIZE; z++) {
-    for (let x = 0; x < CHUNK_SIZE; x++) {
-      const worldX = startX + x;
-      const worldZ = startZ + z;
-      
-      if (!(vegRandom(worldX, worldZ, 1) < 0.02)) continue;
-      let surfaceY = -1;
-      for (let y = CHUNK_HEIGHT - 1; y >= 0; y--) {
-        const type = blocks[voxelIndex(x, y, z)];
-        if (type > 0 && type !== 9) {
-          surfaceY = y;
-          break;
-        }
+  const tops = new Map();
+  /** The top solid cell of a world column of this chunk, and its block. */
+  const surfaceAt = (worldX, worldZ) => {
+    const x = worldX - startX, z = worldZ - startZ, c = columnIndex(x, z);
+    let top = tops.get(c);
+    if (!top) {
+      let y = CHUNK_HEIGHT - 1, block = 0;
+      for (; y >= 0; y--) {
+        block = blocks[voxelIndex(x, y, z)];
+        if (block > 0 && block !== 9) break;
       }
-
-      const fh = surfaceY > SEA_LEVEL && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
-        && !missionTreeless(noise2D, worldX, worldZ, landAt) && !seaTreeless(noise2D, worldX, worldZ, landAt) && !onPupTrail(noise2D, worldX, worldZ)
-        ? computeHeight(noise2D, worldX, worldZ) : null;
-      treeCells.length = 0;
-      treeVals.length = 0;
-      let treeKind = -1;
-      if (fh && !aboveTreeLine(surfaceY, fh.n)) { // nothing grows above the tree line (world/columnSurface.js)
-        const surfaceBlock = blocks[voxelIndex(x, surfaceY, z)];
-        // M4b biome-flora wiring: branch foliage on the biome's flora KIND (biomeTable), not just the
-        // surface block, so grass biomes diverge (taiga pines vs forest oaks) + mesa stays bare.
-        // pickBiome + computeHeight are PURE -> capture-deterministic, gen-time only (NO-RE-MESH).
-        const { continent: fCont, moisture: fMoist, temperature: fTemp } = fh;
-        const flora = pickBiome(fTemp, fMoist, fCont).flora;
-        if (surfaceBlock === 1 && flora === 'pine') {
-          treeKind = TREE_KIND.pine; // taiga: boreal pines on cool grass (not broadleaf)
-          const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4);
-          const { trunk, leaves } = pineShape(pineH);
-          for (const [, dy] of trunk) {
-            const ny = surfaceY + dy;
-            if (ny >= CHUNK_HEIGHT) break;
-            const idx = getIndex(x, ny, z);
-            if (blocks[idx] !== 0) break;
-            growCell(blocks, idx, 6);
-          }
-          for (const [dx, dy, dz] of leaves) {
-            const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
-            if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
-              const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
-            }
-          }
-        } else if (surfaceBlock === 1 && flora === 'savanna') {
-          treeKind = TREE_KIND.acacia; // savanna: sparse flat-canopy acacias dotting the veld
-          if (vegRandom(worldX, worldZ, 5) < 0.5) {
-            const aH = 5 + Math.floor(vegRandom(worldX, worldZ, 2) * 3);
-            const { trunk, leaves } = acaciaShape(aH);
-            for (const [, dy] of trunk) {
-              const ny = surfaceY + dy;
-              if (ny >= CHUNK_HEIGHT) break;
-              const idx = getIndex(x, ny, z);
-              if (blocks[idx] !== 0) break;
-              growCell(blocks, idx, 6);
-            }
-            for (const [dx, dy, dz] of leaves) {
-              const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
-              if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
-                const leafIdx = getIndex(nx, ny, nz);
-                if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
-              }
-            }
-          }
-        } else if (surfaceBlock === 1 && flora === 'jungle') {
-          treeKind = TREE_KIND.jungle; // jungle: a tall trunk + a BROAD layered VINE-CANOPY (B1 slice 5 — distinct from temperate oak)
-          const jH = 8 + Math.floor(vegRandom(worldX, worldZ, 2) * 3); // tall tropical trunk
-          const { trunk, leaves } = jungleShape(jH);
-          for (const [, dy] of trunk) {
-            const ny = surfaceY + dy;
-            if (ny >= CHUNK_HEIGHT) break;
-            const idx = getIndex(x, ny, z);
-            if (blocks[idx] !== 0) break;
-            growCell(blocks, idx, 6);
-          }
-          for (const [dx, dy, dz] of leaves) {
-            const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
-            if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny >= 0 && ny < CHUNK_HEIGHT) {
-              const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
-            }
-          }
-        } else if (surfaceBlock === 1) {
-          treeKind = TREE_KIND.oak; // grass broadleaf oak — forest/plains/meadow per-biome density (slice 2)
-          // forest reads DENSE (every rolled column); plains/meadow read OPEN (an extra thinning
-          // roll ~halves them). jungle now has its own vine-canopy branch above. Deterministic (vegRandom only).
-          const sparse = flora === 'plains_tree' || flora === 'flowers';
-          if (!sparse || vegRandom(worldX, worldZ, 5) < 0.5) {
-            const treeHeight = 4 + Math.floor(vegRandom(worldX, worldZ, 2) * 3);
-            for (let ty = 1; ty <= treeHeight; ty++) {
-              const ny = surfaceY + ty;
-              if (ny >= CHUNK_HEIGHT) break;
-              const idx = getIndex(x, ny, z);
-              if (blocks[idx] !== 0) break; // don't grow the trunk through rock/overhangs
-              growCell(blocks, idx, 6);
-            }
-            // Leaves
-            for (let lx = -1; lx <= 1; lx++) {
-              for (let lz = -1; lz <= 1; lz++) {
-                for (let ly = 0; ly <= 2; ly++) {
-                  const nx = x + lx;
-                  const nz = z + lz;
-                  const ny = surfaceY + treeHeight + ly;
-                  if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
-                    const leafIdx = getIndex(nx, ny, nz);
-                    if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
-                  }
-                }
-              }
-            }
-          }
-        } else if (surfaceBlock === 4 && flora === 'cactus') { // Desert cacti only — mesa (flora 'none') stays bare badlands; beaches near non-desert biomes too
-          const cactusHeight = 2 + Math.floor(vegRandom(worldX, worldZ, 3) * 2);
-          for (let ty = 1; ty <= cactusHeight; ty++) {
-            const ny = surfaceY + ty;
-            if (ny >= CHUNK_HEIGHT) break;
-            const idx = getIndex(x, ny, z);
-            if (blocks[idx] !== 0) break; // don't grow the cactus through rock
-            blocks[idx] = 8;
-          }
-        } else if (surfaceBlock === 5) {
-          treeKind = TREE_KIND.snowpine; // Snow Pines (M4a — the snow biome's signature flora)
-          const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4); // 5-8, deterministic
-          const { trunk, leaves } = pineShape(pineH);
-          for (const [, dy] of trunk) {
-            const ny = surfaceY + dy;
-            if (ny >= CHUNK_HEIGHT) break;
-            const idx = getIndex(x, ny, z);
-            if (blocks[idx] !== 0) break; // don't grow the trunk through rock/overhangs
-            growCell(blocks, idx, 6); // trunk (in this column)
-          }
-          for (const [dx, dy, dz] of leaves) {
-            const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
-            if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
-              const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7); // needles, air-only (like the tree)
-            }
-          }
-        } else if (surfaceBlock === 2 && flora === 'swamp') {
-          treeKind = TREE_KIND.willow; // swamp: short droopy trees on the murky dirt flats (was barren)
-          const swH = 3 + Math.floor(vegRandom(worldX, worldZ, 4) * 2); // 3-4 short trunk
-          const { trunk, leaves } = swampShape(swH);
-          for (const [, dy] of trunk) {
-            const ny = surfaceY + dy;
-            if (ny >= CHUNK_HEIGHT) break;
-            const idx = getIndex(x, ny, z);
-            if (blocks[idx] !== 0) break;
-            growCell(blocks, idx, 6);
-          }
-          for (const [dx, dy, dz] of leaves) {
-            const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
-            if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
-              const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
-            }
-          }
-        }
-      }
-      if (treeKind >= 0 && treeCells.length > 0) {
-        trees.push(treeRecord(x, surfaceY + 1, z, treeKind, vegRandom(worldX, worldZ, 6), treeCells, treeVals));
-      }
+      tops.set(c, top = { y, block: y < 0 ? 0 : block });
     }
+    return top;
+  };
+  for (const t of plantChunk({ noise2D, hash: vegRandom, cx, cz, surfaceAt })) {
+    const x = t.x - startX, z = t.z - startZ, { y: surfaceY } = surfaceAt(t.x, t.z);
+    const { trunk, leaves } = treeCells(t.kind, vegRandom(t.x, t.z, 2));
+    const cells = [], vals = [];
+    const grow = ([dx, dy, dz], block) => {
+      const nx = x + dx, ny = surfaceY + dy, nz = z + dz;
+      if (nx < 0 || nx >= CHUNK_SIZE || nz < 0 || nz >= CHUNK_SIZE || ny >= CHUNK_HEIGHT) return;
+      const i = voxelIndex(nx, ny, nz);
+      if (blocks[i] !== 0) return; // never through rock, nor another tree
+      blocks[i] = block;
+      cells.push(i);
+      vals.push(block);
+    };
+    for (const c of trunk) grow(c, 6);
+    for (const c of leaves) grow(c, 7);
+    trees.push(treeRecord(x, surfaceY + 1, z, TREE_KIND[t.kind], t.seed, cells, vals));
+  }
+  const cacti = [];
+  // Desert cacti only: mesa (flora 'none') stays bare badlands.
+  for (let z = 0; z < CHUNK_SIZE; z++) for (let x = 0; x < CHUNK_SIZE; x++) {
+    const worldX = startX + x, worldZ = startZ + z;
+    if (vegRandom(worldX, worldZ, 1) >= 0.02 || treelessAt(noise2D, worldX, worldZ)) continue;
+    const { y: surfaceY, block } = surfaceAt(worldX, worldZ);
+    if (block !== 4 || surfaceY <= SEA_LEVEL) continue;
+    const { biome, n } = columnSurface(noise2D, worldX, worldZ);
+    if (biome.flora !== 'cactus' || aboveTreeLine(surfaceY, n)) continue;
+    const height = 2 + Math.floor(vegRandom(worldX, worldZ, 3) * 2);
+    let grown = 0;
+    while (grown < height && surfaceY + grown + 1 < CHUNK_HEIGHT) {
+      const i = voxelIndex(x, surfaceY + grown + 1, z);
+      if (blocks[i] !== 0) break; // don't grow the cactus through rock
+      blocks[i] = 8;
+      grown++;
+    }
+    if (grown > 0) cacti.push(cactusRecord(x, surfaceY + 1, z, grown));
   }
 
   // 5b. Stamp the crafted HOME ANCHOR plinth (origin chunks only). AFTER foliage so it clears any
@@ -883,7 +739,7 @@ function generateChunkData(cx, cz) {
   // 5c. Flatten a small terrace under each frontier-outpost building so they sit flush (M-HUB). Same
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
-  // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
+  // 5d. The missions' places (missions/stamp.ts), over whatever grew there and under the player's own edits.
   stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
@@ -906,6 +762,7 @@ function generateChunkData(cx, cz) {
   // Q14 BIOME TINT: one id per COLUMN (biome is a 2D climate property). The mesher bakes it into a free vertex channel.
   biomeChunks.set(`${cx}_${cz}`, surface.biome);
   treeChunks.set(`${cx}_${cz}`, trees);
+  cactusChunks.set(`${cx}_${cz}`, cacti);
   if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
 }

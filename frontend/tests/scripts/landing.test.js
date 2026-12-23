@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
-import { deal, seconds } from '../../scripts/ci/shards.mjs';
+import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
+import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -29,6 +29,16 @@ describe('the train', () => {
     expect(afterRed([4], [])).toEqual({ stop: [4], seats: 0 });
     expect(afterRed([4, 5, 6], [])).toEqual({ stop: [], seats: 1 });
   });
+
+  it('one that goes first keeps its place while its check runs, and loses it red or idle', () => {
+    const now = Date.parse('2026-12-23T10:00:00Z'), old = now - 60 * 60_000;
+    const run = (status, minutes) => ({ status, updated_at: new Date(now - minutes * 60_000).toISOString() });
+    expect(loses([run('in_progress', 20)], false, old, now)).toBe(null);
+    expect(loses([run('completed', 5)], false, old, now)).toBe(null);
+    expect(loses([run('completed', 11)], false, old, now)).toMatch(/nothing moved/);
+    expect(loses([], false, now, now)).toBe(null);
+    expect(loses([run('completed', 1)], true, now, now)).toMatch(/red/);
+  });
 });
 
 describe('the registry merge', () => {
@@ -45,24 +55,30 @@ describe('the registry merge', () => {
 });
 
 describe('the full suite\'s machines', () => {
-  it('deals the long files first onto the least loaded machine, every file once, the same way each time', () => {
-    const took = new Map([['a', 300], ['b', 100], ['c', 100], ['d', 90]]);
-    expect(deal(['d', 'c', 'b', 'a'], took, 2)).toEqual([['a'], ['b', 'c', 'd']]);
-    expect(deal(['a', 'b', 'new'], took, 2).flat().sort()).toEqual(['a', 'b', 'new']);
-    expect(deal(['a', 'b', 'c'], new Map(), 2)).toEqual([['a', 'c'], ['b']]);
+  it('take the long files first and alone, the short ones together, every file once, the same way each time', () => {
+    const took = new Map([['a', 300], ['b', 40], ['c', 20], ['d', 20], ['e', 4]]);
+    expect(pieces(['e', 'd', 'c', 'b', 'a'], took)).toEqual([['a'], ['b'], ['c', 'd', 'e']]);
+    expect(pieces(['a', 'b', 'new'], took).flat().sort()).toEqual(['a', 'b', 'new']);
+    expect(pieces(['a', 'b'], new Map())).toEqual([['a'], ['b']]);
   });
-  it('counts a retried test once', () => {
-    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(4);
+  it('counts a retried test with its retry', () => {
+    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(13);
   });
 });
 
 describe('the guard', () => {
   it('reads the failed specs and their errors out of a nested report', () => {
-    const report = { suites: [{ file: 'a.spec.js', specs: [], suites: [{ specs: [
+    const report = { suites: [{ file: 'a.spec.js', title: 'a.spec.js', specs: [], suites: [{ title: 'phone', specs: [
       { ok: true, title: 'fine' },
       { ok: false, title: 'bad', tests: [{ results: [{ errors: [{ message: 'pageerror: boom' }] }] }] },
     ] }] }] };
-    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n' }]);
+    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n', first: 'phone bad' }]);
+  });
+  it('counts a test the commit does not have as whole, and a run that died as broken', () => {
+    const ran = { suites: [{ file: 'a', specs: [{ ok: false }] }, { file: 'b', specs: [{ ok: true }] }] };
+    expect(broke(['a', 'b', 'c'], ran)).toEqual(['a']);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
   });
   it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
     const ran = (o) => new Map(Object.entries(o));
@@ -85,6 +101,13 @@ describe('the guard', () => {
     expect(spare(unit, ['x'], 'c', on(['b']))).toMatch(/past it/);
     expect(spare(unit, ['x'], 'c', on(['c']))).toMatch(/unsteady/);
     expect(spare(unit, ['x'], 'c', on(['a', 'b', 'c']))).toMatch(/unsteady/);
+  });
+  it('splits a push into the cars\' PRs, and a landing by hand from the cars it took in', () => {
+    const c = (sha, parent, subject) => ({ sha, parent, subject });
+    const cars = [c('b', 'a', 'Land #1: x'), c('q', 'p', 'a commit of #2'), c('d', 'b', 'Land #2: y')];
+    expect(split({ before: 'a', after: 'd' }, cars)).toEqual([{ before: 'a', after: 'b', pr: 1 }, { before: 'b', after: 'd', pr: 2 }]);
+    const hand = [...cars, c('h', 'g', 'my change'), c('m', 'h', 'Merge')];
+    expect(split({ before: 'a', after: 'm' }, hand).at(-1)).toEqual({ before: 'd', after: 'm', pr: null });
   });
   it('lists main\'s landings from the last good commit to the head, oldest first, and nothing when they do not meet', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];

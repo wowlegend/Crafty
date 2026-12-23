@@ -1,10 +1,11 @@
 // A loaded character model as a drawable instance (render/CharacterBody.jsx): its own bones, its clips, and how they
 // play by the body's ground speed. Lazy with the body (render/characterModels.js loads both with the first model).
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from './cloneSkinned.js';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { makeSprings, stepSprings } from './springBones.js';
+import { makeRecorded, stepRecorded } from './recorded.ts';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
 // and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.
@@ -106,13 +107,14 @@ function guardianPose(e, wnow, clips, out) {
 }
 
 /**
- * One drawable copy of a loaded model: its own bones and skinned meshes (SkeletonUtils.clone, so two characters never
+ * One drawable copy of a loaded model: its own bones and skinned meshes (render/cloneSkinned.js, so two characters never
  * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
  * mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not, nor does the
  * `glow` (`*-glow`, drawn unlit: eyes, embers). A `crust` (`*-crust`) is worn only while its entity is `crusted`. `real`:
- * the mesh has baked maps and wears the realistic material, with no ink.
+ * the mesh has baked maps and wears the realistic material, with no ink. With `motion` (motion/pack.ts) it moves by recorded clips
+ * instead of the model's own.
  */
-export function makeCharacterInstance(gltf) {
+export function makeCharacterInstance(gltf, motion = null) {
   const root = cloneSkinned(gltf.scene);
   const meshes = [];
   root.traverse((o) => {
@@ -154,11 +156,13 @@ export function makeCharacterInstance(gltf) {
   const springs = makeSprings(root, extras.springs);
   const head = root.getObjectByName('head') || null;
   const neck = root.getObjectByName('neck') || null;
+  root.updateMatrixWorld(true);
   const moved = [...new Set([head, neck, ...springs.map((s) => s.bone)])].filter(Boolean).map((bone) => ({ bone, q: bone.quaternion.clone() }));
   const ms = (a) => (a ? a.getClip().duration * 1000 : 0);
   return {
+    recorded: motion ? makeRecorded(root, motion) : null,
     root, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved,
+    head, neck, springs, moved, headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 },
@@ -213,6 +217,14 @@ export function stepCharacter(inst, dt, mps, pose = null) {
   for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
   inst.mixer.update(dt);
   for (let i = 0; i < inst.moved.length; i++) inst.moved[i].q.copy(inst.moved[i].bone.quaternion);
+}
+
+/** The same frame for a body with recorded moves (render/recorded.ts), which reads its fight from the stamps by itself. */
+export function stepRecordedCharacter(inst, entity, dt, mps, now, wnow) {
+  for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
+  const dead = stepRecorded(inst.recorded, entity, dt, mps, now, wnow);
+  inst.takenWeight = toward(inst.takenWeight, inst.recorded.body.clip ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
+  return dead;
 }
 
 const _q = new THREE.Quaternion();
