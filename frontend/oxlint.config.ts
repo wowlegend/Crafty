@@ -1,44 +1,22 @@
-// eslint.config.js: rules that each stop a way this game has broken, and no style.
+// oxlint.config.ts: rules that each stop a way this game has broken, and no style.
 //
 // A rule about how code must be written lives here, not in prose and not in a test that reads source text: it answers at
 // the line, in the commit hook. Add one when a mistake has happened twice and a selector can see it; put the fix in its
-// message. Delete one that has only ever flagged good code.
-import globals from 'globals';
+// message. Delete one that has only ever flagged good code. What a type can say goes in the types instead (npm run types).
+import { defineConfig } from 'oxlint';
 
 // Mistakes that throw or silently do nothing. An undefined name shipped four crashes (a symbol left behind by a file
 // split), and the build does not catch it.
 const BUGS = Object.fromEntries([
   'no-undef', 'no-const-assign', 'no-class-assign', 'no-func-assign', 'no-import-assign', 'no-ex-assign', 'no-this-before-super',
   'constructor-super', 'no-new-native-nonconstructor', 'no-obj-calls', 'no-setter-return', 'no-unsafe-finally',
-  'no-unsafe-optional-chaining', 'no-unsafe-negation', 'no-dupe-args', 'no-dupe-class-members', 'no-dupe-else-if',
+  'no-unsafe-optional-chaining', 'no-unsafe-negation', 'no-dupe-class-members', 'no-dupe-else-if',
   'no-dupe-keys', 'no-duplicate-case', 'no-redeclare', 'no-self-assign', 'no-self-compare', 'no-compare-neg-zero',
   'no-loss-of-precision', 'no-cond-assign', 'no-constant-condition', 'no-unreachable', 'no-unreachable-loop',
   'no-fallthrough', 'no-sparse-arrays', 'no-async-promise-executor', 'no-invalid-regexp', 'no-empty-pattern',
   'no-unused-labels', 'no-unused-private-class-members', 'for-direction', 'getter-return', 'array-callback-return',
   'use-isnan', 'valid-typeof',
 ].map((r) => [r, 'error']));
-
-const language = (extra = {}) => ({
-  ecmaVersion: 2025,
-  sourceType: 'module',
-  parserOptions: { ecmaFeatures: { jsx: true } },
-  globals: { ...globals.browser, ...globals.worker, ...globals.node, ...extra },
-});
-
-// Raw, a frame's delta runs through pauses and hitstops, and a long frame lets one mover outrun the rest. Follows the
-// callback's second parameter, whatever it is called; a callback passed by name is not seen.
-const FRAME_DELTA = {
-  create: (context) => ({
-    'CallExpression[callee.name="useFrame"] > :function.arguments'(fn) {
-      const delta = fn.params[1];
-      if (delta?.type !== 'Identifier') return;
-      for (const { identifier: id } of context.sourceCode.getDeclaredVariables(fn).find((v) => v.name === delta.name).references) {
-        if (id.parent.type === 'CallExpression' && /^(worldDelta|realDelta|step[A-Z]\w*)$/.test(id.parent.callee.name)) continue;
-        context.report({ node: id, message: 'pass the frame delta only to worldDelta() or realDelta() (src/game/worldClock.js), or to a step function that does' });
-      }
-    },
-  }),
-};
 
 // How the game's own code must be written. One array, because a later block's options replace an earlier one's.
 const GAME = [
@@ -115,35 +93,38 @@ const NO_OP_STUB = (() => {
   return [...assigned, ...described];
 })();
 
-export default [
-  {
-    files: ['src/**/*.{js,jsx}'],
-    languageOptions: language(),
-    rules: {
-      ...BUGS,
-      'no-unused-vars': ['error', { varsIgnorePattern: '^(_|React$)', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
+export default defineConfig({
+  plugins: [],
+  categories: { correctness: 'off' },
+  jsPlugins: [{ name: 'crafty', specifier: new URL('./scripts/dev/lintRules.js', import.meta.url).pathname }],
+  env: { builtin: true, browser: true, worker: true, node: true },
+  rules: BUGS,
+  overrides: [
+    {
+      files: ['src/**'],
+      rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(_|React$)', argsIgnorePattern: '^_', ignoreRestSiblings: true }] },
     },
-  },
-  {
-    files: ['src/**/*.{js,jsx}'],
-    ignores: ['src/**/*.test.{js,jsx}'],
-    plugins: { crafty: { rules: { 'frame-delta': FRAME_DELTA } } },
-    rules: { 'no-restricted-syntax': ['error', ...GAME], 'crafty/frame-delta': 'error' },
-  },
-  // A crash in a probe or a CI script gives a false green as readily as one in the game.
-  {
-    files: ['api/**/*.js', 'scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
-    languageOptions: language(Object.fromEntries(
-      ['describe', 'it', 'test', 'expect', 'vi', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'].map((g) => [g, 'readonly']),
-    )),
-    rules: BUGS,
-  },
-  {
-    files: ['tests/**/*.{js,jsx,mjs}', 'src/**/*.test.{js,jsx}'],
-    ignores: ['tests/scripts/_isolatedGit.js'],
-    rules: { 'no-restricted-syntax': ['error', ...RAW_GIT] },
-  },
-  // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
-  { files: ['scripts/visual/**/*.{js,mjs}'], rules: { 'no-restricted-syntax': ['error', ...NO_OP_STUB] } },
-  { files: ['tests/e2e/**/*.{js,mjs}'], rules: { 'no-restricted-syntax': ['error', ...RAW_GIT, ...NO_OP_STUB] } },
-];
+    {
+      files: ['src/**'],
+      excludeFiles: ['src/**/*.test.*'],
+      rules: { 'crafty/never': ['error', ...GAME], 'crafty/frame-delta': 'error' },
+    },
+    // The types already say these two of TypeScript, where a type's name is no value.
+    { files: ['**/*.{ts,tsx}'], rules: { 'no-undef': 'off', 'no-redeclare': 'off' } },
+    // A crash in a probe or a CI script gives a false green as readily as one in the game.
+    {
+      files: ['api/**', 'scripts/**', 'tests/**'],
+      globals: Object.fromEntries(
+        ['describe', 'it', 'test', 'expect', 'vi', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'].map((g) => [g, 'readonly']),
+      ),
+    },
+    {
+      files: ['tests/**', 'src/**/*.test.*'],
+      excludeFiles: ['tests/scripts/_isolatedGit.js'],
+      rules: { 'crafty/never': ['error', ...RAW_GIT] },
+    },
+    // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
+    { files: ['scripts/visual/**'], rules: { 'crafty/never': ['error', ...NO_OP_STUB] } },
+    { files: ['tests/e2e/**'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...NO_OP_STUB] } },
+  ],
+});

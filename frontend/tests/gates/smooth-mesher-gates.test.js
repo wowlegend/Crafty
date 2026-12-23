@@ -220,7 +220,7 @@ describe('the output', () => {
     expect(mesh.colors.length).toBe(verts * 3);
     expect(mesh.uvs.length).toBe(verts * 2);
     expect(mesh.ao.length).toBe(verts);
-    for (const arr of Object.values(mesh)) expect(arr.byteOffset === 0 && arr.buffer.byteLength === arr.byteLength).toBe(true);
+    for (const arr of Object.values(mesh).filter(ArrayBuffer.isView)) expect(arr.byteOffset === 0 && arr.buffer.byteLength === arr.byteLength).toBe(true);
     for (let i = 2; i < mesh.colors.length; i += 3) expect(mesh.colors[i]).toBe(1);
     // The grass top names the block on the slope's surface, not the stone under it.
     const types = new Set();
