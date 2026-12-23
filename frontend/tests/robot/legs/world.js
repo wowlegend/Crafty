@@ -1,7 +1,6 @@
 // The open world: a death and the way back, a shrine held, the dragon and the end of the story.
 import { byId } from '../page/hands.js';
 import { blightHeartSite } from '../../../src/world/blightHeart.js';
-import { closePanels } from './opening.js';
 
 export const death = {
   name: 'death', does: 'the player falls, reads the screen, and stands up with what they had', limit: 90,
@@ -24,7 +23,7 @@ export const death = {
 };
 
 export const shrine = {
-  name: 'shrine', does: 'the nearest shrine is walked to, held against two waves, and lit', limit: 240,
+  name: 'shrine', does: 'the nearest shrine is walked to, held against two waves and lit, and Pike pays for it', limit: 240,
   async play(p, { S, nearestShrine, body, far }) {
     const at = nearestShrine();
     if (!at) p.fail('no shrine within 640 m');
@@ -35,9 +34,10 @@ export const shrine = {
       await p.fight({ m: 16 });
       await p.talk();
       await p.fight({ m: 18, home: at, leash: 13, limit: 60, done: () => (S().litShrines ?? []).includes(at.key) });
-      await closePanels(p, S);
+      await p.close();
     }
     if (!(S().litShrines ?? []).includes(at.key)) p.fail('four holds and the shrine is still dark');
+    if (S().questSpine.index === 3) await p.talkTo('guide', () => S().questSpine.index > 3, 'handing the shrine errand in');
     return { metres: Math.round(far(start, at)), level: S().level };
   },
 };

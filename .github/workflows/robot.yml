@@ -1,16 +1,27 @@
 name: robot player
 
+# A robot plays the build players get, from the title on, by a keyboard and by fingers (frontend/tests/robot/run.mjs).
+#   on a pull request that touches the game: the first minutes, title to watchtower, about two minutes
+#   on main: the whole journey, about ten
+# It is information and not a landing check. When it stops, its log names the leg, what the player could not get past and
+# where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
+# since the last run that got through (`git log <that sha>..<this sha> --first-parent`): tell the thread whose landing
+# touched that leg's ground, or fix the leg when the game changed on purpose.
 on:
   push:
-    branches: [claude/test-rebuild-7uqgd9]
+    branches: [main, claude/test-rebuild-7uqgd9]
+    paths: ['frontend/**', '.github/workflows/robot.yml']
+  pull_request:
+    paths: ['frontend/src/**', 'frontend/tests/robot/**', '.github/workflows/robot.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# On main the newest landing waits for the run under way; on a branch it takes its place.
 concurrency:
-  group: robot-${{ github.ref }}
-  cancel-in-progress: true
+  group: robot-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -37,10 +48,12 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium
-      # A cloud session cannot download artifacts but can fetch refs: git fetch origin refs/robot/<sha>-<hands>
-      - name: Play, and publish the pictures and the log
+      # A cloud session cannot download artifacts but can fetch refs:
+      #   git fetch origin refs/robot/<sha>-<hands> && git show FETCH_HEAD:log.txt    (also while it plays)
+      - name: Play, and publish the log and the pictures
         env:
           REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.hands }}
+          LEGS: ${{ github.event_name == 'pull_request' && 'title,first fight,first errand,mine and forge,watchtower' || '' }}
         run: |
           mkdir -p robot-out
           publish() (
@@ -50,8 +63,8 @@ jobs:
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going > robot-out/log.txt 2>&1 & robot=$!
-          tail -n +1 -f --pid=$robot robot-out/log.txt & 
+          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > robot-out/log.txt 2>&1 & robot=$!
+          tail -n +1 -f --pid=$robot robot-out/log.txt &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?
           publish
