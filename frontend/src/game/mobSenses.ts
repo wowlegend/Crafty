@@ -1,7 +1,7 @@
 /**
  * mobSenses.ts — how far away a mob thinks you are, and whether it can actually reach you (A-bis B4).
  *
- * THE BUG. `workers/ai.worker.js` computed one number, `distToPlayer2D = sqrt(dx*dx + dz*dz)`, and used it
+ * THE BUG. `workers/ai.worker.ts` computed one number, `distToPlayer2D = sqrt(dx*dx + dz*dz)`, and used it
  * for aggro, de-aggro, archery, the leap and the melee strike. Line 119 destructured the player position as
  * `const [playerX, , playerZ] = playerPos` — the Y was being sent from the main thread and thrown away, with
  * a comment explaining that "the mob brain reasons on the XZ plane only".
@@ -35,7 +35,7 @@ import { steadyEye } from '../combat/swingOrigin.ts';
 /** How far above or below itself a mob can land a melee blow or a leap, in blocks. Taste call — see above. */
 export const VERTICAL_REACH = 2.5;
 
-/** How far a leaper (the spider) springs, across AND up — the longest wound-up attack (ai.worker.js, perfectDodge). */
+/** How far a leaper (the spider) springs, across AND up — the longest wound-up attack (ai.worker.ts, perfectDodge). */
 export const LEAP_RANGE = 6;
 
 /** Straight-line distance, all three axes. The honest "how far away is the player" number. */

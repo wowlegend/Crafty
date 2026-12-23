@@ -5,13 +5,20 @@
 // between steps, so until the next step the world's query has no ground in that chunk. The cast here also casts against
 // each collider made since the last step (world/placedCellColliders.js `unindexed`) and takes the nearer hit, as the build
 // ray does (world/buildRay.js).
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Point } from '../types/place.ts';
+
+/** Whether solid ground lies between two points. */
+export type Blocked = (a: Point, b: Point) => boolean;
+/** The colliders made since the last world step (placedCells.unindexed). */
+export type Unindexed = () => Iterable<RAPIER.Collider>;
 
 /**
  * The nearest hit's time of impact along `ray` within `maxToi`, from the world's query or from a collider made since the
  * last step, or null. The colliders listed are terrain (fixed), so the world's flags need not be re-applied to them. A
  * collider removed since it was listed (a chunk re-meshed twice between steps) is skipped.
  */
-function castToi(world, ray, maxToi, solid, flags, unindexed) {
+function castToi(world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, solid: boolean, flags: RAPIER.QueryFilterFlags, unindexed: Unindexed | null | undefined): number | null {
   const hit = world.castRay(ray, maxToi, solid, flags);
   let best = hit ? hit.timeOfImpact : maxToi;
   for (const c of unindexed?.() ?? []) {
@@ -28,7 +35,7 @@ function castToi(world, ray, maxToi, solid, flags, unindexed) {
  * cuboid is blocked at once; a trimesh is hollow, so one starting inside the ground is blocked where it leaves.
  *   unindexed  () => the colliders made since the last step (placedCells.unindexed), or undefined
  */
-export function makeSegmentProbe(rapier, world, unindexed) {
+export function makeSegmentProbe(rapier: typeof RAPIER, world: RAPIER.World, unindexed?: Unindexed | null): Blocked {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
   const onlyFixed = rapier.QueryFilterFlags.ONLY_FIXED | rapier.QueryFilterFlags.EXCLUDE_SENSORS;
   return (a, b) => {

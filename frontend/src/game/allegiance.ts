@@ -7,16 +7,19 @@
  * construction (design §1; the invariant tests pin this construction against future caching).
  * The villager (quest NPC) is blocklisted here — the deepest layer (design §4).
  */
-const UNBINDABLE = new Set(['villager']);
+import type { World } from 'miniplex';
+import type { Ally, Entity, Mob } from '../ecs/entity.ts';
+
+const UNBINDABLE: ReadonlySet<string> = new Set(['villager']);
 
 /** Whether a creature of `type` may be bound: every mob but the blocklisted. */
-export const isBindable = (type) => !UNBINDABLE.has(type);
+export const isBindable = (type: string) => !UNBINDABLE.has(type);
 
 /** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
-export const canBind = (entity) => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
+export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
 
 /** convertMobToAlly(world, entity) -> the same entity (now an ally) or null (refused). */
-export function convertMobToAlly(world, entity) {
+export function convertMobToAlly(world: World<Entity>, entity: Mob | null | undefined): Mob | null {
   if (!entity || !entity.isMob || !canBind(entity)) return null;
   world.removeComponent(entity, 'isMob');
   world.addComponent(entity, 'isAlly', true);
@@ -37,10 +40,10 @@ export function convertMobToAlly(world, entity) {
  * Who leaves is deterministic: plain binds before hybrids (a fusion cost 50 Soul), then the weakest
  * (lowest maxHealth), then by id. `allies` is not mutated by the sort — miniplex re-indexes on remove.
  */
-export function releaseOverCap(world, allies, cap) {
+export function releaseOverCap<A extends Ally>(world: World<Entity>, allies: readonly A[] | null | undefined, cap: number): A[] {
   const excess = (allies?.length || 0) - cap;
   if (excess <= 0) return [];
-  const order = [...allies].sort((a, b) =>
+  const order = [...allies ?? []].sort((a, b) =>
     (Number(!!a.hybridId) - Number(!!b.hybridId)) ||
     ((a.maxHealth || 0) - (b.maxHealth || 0)) ||
     String(a.id).localeCompare(String(b.id)));
