@@ -14,11 +14,10 @@ const world = (page) => page.evaluate(() => {
 const listed = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('crafty_world_saves') || '[]').map((w) => ({ id: w.id, name: w.name })));
 
 /** In the page: end the story as the giant's mission does. */
-const win = (page) => page.evaluate(async () => {
-  const { showEnding } = await import('/src/ui/ending/ending.ts');
+const win = (page) => page.evaluate(() => {
   const s = window.useGameStore.getState();
   window.useGameStore.setState({ missions: { ...s.missions, giant: { done: true } } });
-  showEnding();
+  window.__craftyTest.call('showEnding');
 });
 const awake = (page) => page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 60000 });
 
