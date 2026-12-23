@@ -10,7 +10,7 @@ import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP }
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { FAR_WATER_SINK } from '../../src/world/farField.js';
+import { FAR_WATER_SINK } from '../../src/world/farField.ts';
 import { buildNodeMesh } from './_nodeBuild.js';
 
 /** THE WATER'S SHADERS BUILD, on both of three's backends and for the temporal chain's targets, four with the ambient light and

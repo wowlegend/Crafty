@@ -10,7 +10,8 @@
   dawn it asks about the night just ending, so the tick that turns the day over changes nothing.
 - **The moon is huge and hangs at 17 degrees**, inside a level gaze. Its light stays on the pale moon's higher arc: from the
   disc's own height every tree would lay its shadow across the fight.
-- **The Hearth is the one gold thing.** Green leaves under crimson light turn gold, so the woods take a wine tint that night.
+- **The Hearth is the one gold thing.** Green leaves under crimson light turn gold, so the woods take a wine tint that night, the
+  far ones too (`wine` in `src/world/farGround.ts`): without it every wood past the loaded chunks stood pale gold.
 - **Past red is gold.** Every edge is red that night, so a windup burns on toward gold there, brighter and wider, for every
   monster.
 - **A crest sits on the head it belongs to** (`src/render/RankWear.tsx`), measured on each sculpted body, one draw for all of
