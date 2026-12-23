@@ -138,15 +138,16 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
     // per-frame one.
     const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built; the
-    // box draws until then, and stays if the load fails.
+    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built. Until then only
+    // its eyes are there in the dark; the box is for a load that failed.
     const [model, setModel] = useState(dragonModel);
     const [bodyReady, setBodyReady] = useState(() => !!model && shadersBuiltBefore(model.gltf));
     const markBodyReady = useCallback(() => setBodyReady(true), []);
+    const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (model) return undefined;
         let live = true;
-        loadDragonModel().then((m) => { if (live && m) setModel(m); });
+        loadDragonModel().then((m) => { if (!live) return; if (m) setModel(m); else setFailed(true); });
         return () => { live = false; };
     }, [model]);
 
@@ -669,18 +670,22 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 {model && (
                     <model.Body
                         gltf={model.gltf}
-                        outline={!!charOutline}
                         flashing={isFlashing}
                         edgeColor={edgeColor}
                         bossPhase={bossPhase}
-                        glowColor={BOSS_CONFIG.secondaryColor}
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}
                         holdRamp={HOLD_RAMP}
                         onReady={markBodyReady}
                     />
                 )}
-                {!bodyReady && (
+                {!bodyReady && !failed && [-0.3, 0.3].map((x) => (
+                    <mesh key={x} position={[x, 3.5, 3.1]}>
+                        <sphereGeometry args={[0.11, 10, 8]} />
+                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
+                    </mesh>
+                ))}
+                {!bodyReady && failed && (
                     <>
                     {/* Torso */}
                     <mesh castShadow receiveShadow>
@@ -838,9 +843,9 @@ function burn(fire, rec, now, dt, x, y, z) {
     const mx = x + hx * 3, my = y + 1.3, mz = z + hz * 3;
     if (rec.strike === 'breath') {
         const m = DRAGON_MOVES.breath;
-        for (let n = Math.random() + dt * 130; n >= 1; n--) {
-            const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.62) * (0.75 + Math.random() * 0.35);
-            fire.spark(mx, my, mz, Math.sin(a) * v, -1.6 + spread(1), Math.cos(a) * v, 2.2 + Math.random() * 1.6, 0.75, 'breath', 2);
+        for (let n = Math.random() + dt * 190; n >= 1; n--) {
+            const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.48) * (0.75 + Math.random() * 0.35);
+            fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 0.9 + Math.random() * 1.1, 0.62, 'breath', 3);
         }
     } else if ((rec.move === 'breath' || rec.move === 'fireball' || rec.move === 'barrage') && Math.random() < dt * 40) {
         fire.spark(mx + spread(0.9), my + spread(0.7), mz + spread(0.9), -hx, 0.5, -hz, 1.1, 0.35, 'flame', 0);

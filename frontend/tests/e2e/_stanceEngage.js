@@ -1,5 +1,5 @@
-// HOW LONG combat-stance.spec.js and combat-touch.spec.js WAIT FOR THE STANCE TO ENGAGE, kept out of the specs so a unit
-// gate can drive it (tests/gates/stance-engage-wait-gates.test.js), the same split as _worldHold.js and _floorSamples.js.
+// HOW LONG combat-stance.spec.js and combat-touch.spec.js WAIT FOR THE STANCE TO ENGAGE, one wait for both, the same split
+// as _worldHold.js and _floorSamples.js.
 //
 // The wait is bounded in GAME time, the stance's own clock (readStance().atS + stepS, the sum of the frames' capped
 // steps; src/game/frameStep.js), as combat-stance.spec.js's holds are. A software-rendered frame of several seconds

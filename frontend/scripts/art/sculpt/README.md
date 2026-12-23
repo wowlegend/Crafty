@@ -1,20 +1,29 @@
 # The sculpting bench
 
-Every character in Crafty is clay modelled in code: soft signed-distance primitives melted together, skinned to bones,
-painted with baked light, decimated and written as a small GLB. No textures, no downloads, no licences. One file in
-`cast/` is one character.
+Every character in Crafty is clay modelled in code: soft signed-distance primitives melted together, skinned to bones, and
+baked: a smooth body, with colour, relief and roughness in maps read from the same clay. No downloads. One file in `cast/`
+is one character.
 
-    python3 -m venv bpyenv && bpyenv/bin/pip install bpy==5.3.1 scipy       # once
-    bpyenv/bin/python -I frontend/scripts/art/sculpt/build.py husk /tmp/out/husk.glb        # about 5 s
+    python3 -m venv bpyenv && bpyenv/bin/pip install bpy==5.3.1 scipy pillow xatlas meshoptimizer      # once
+    bpyenv/bin/python frontend/scripts/art/sculpt/build.py husk /tmp/out/husk.glb       # the clay alone, about 5 s: shape and moves
+    bpyenv/bin/python frontend/scripts/art/sculpt/bake.py husk /tmp/out/husk.glb        # the game's own model, about a minute
     node frontend/scripts/art/sculpt/preview.mjs /tmp/out/husk.png --look 0.4 --dist 4.2 \
         /tmp/out/husk.glb "/tmp/out/husk.glb@walk:0.1:60,@walk:0.35:60,@windup:1:40,@strike:0.2:40"
 
-`preview.mjs` draws the GLB in the game's own toon material, rim and ink. A bare file draws four sides; `@clip:t:yaw`
+`preview.mjs` lights a baked GLB with a sun and a sky, and draws the clay alone in the old toon. `--far` is the light copy
+the game draws past 20 m and into the shadow map. A bare file draws four sides; `@clip:t:yaw`
 draws one pose (yaw 0 looks at the face, 90 at its left side). `--night` is midnight's light. `--dist 1.6 --look 1.0`
 is a portrait. Heights in the preview are the game's: feet at `lift` (-0.6 for a mob, -0.5 for a hub NPC).
 
-## The look (the bar: a finished commercial stylised game, Wind Waker / Breath of the Wild / Torchlight in spirit)
+## The look (Kevin, 2026-12-23: no black lines, real materials, smooth bodies, bright and vivid colours)
 
+- **Real stuff.** `MATTER` at the foot of a character's file says what each painted colour is made of: stone, metal, cloth,
+  leather, skin, hair, fur, bone, bark, moss, coral, chitin... (`matter.py`: each is a relief in metres, a tint and a
+  roughness). So paint flat, bright local colour, and give cloth and hide different colours even where they look alike.
+  `grain(p)` says which way a coat lies, `FINE` which shells wear smaller detail (a short-haired face).
+- **Fur is hair**: `fur.py` plants tufts on a skin, combed and cut out by a strand picture, in the body's own mesh.
+  `cast/_wolf.py` is the worked example and the body of every hound.
+- **Round where it is round.** No facets as a style; a crisp edge only where the thing has one (cut stone, a blade).
 - **Silhouette first.** Black out the figure and it must still say who it is. Exaggerate the one or two ideas that make
   the character (a jaw, a hunch, a hat, a tail) and let everything else be quiet. Never symmetrical in pose or detail.
 - **Big shapes, medium shapes, few small ones** (about 70/25/5). Limbs taper; nothing is a plain tube or a plain ball. Curves
@@ -34,9 +43,12 @@ is a portrait. Heights in the preview are the game's: feet at `lift` (-0.6 for a
 
 - Metres, Y up, facing +Z, left hand at +X, feet at y = 0 in the source. `scale` and `lift` place it in the game.
 - One root joint named `root`; the head joint is named `head` (the game turns it to look at things).
-- Shell kinds: `body` (toon and ink), `face` (toon, no ink: eyes, brows, teeth, small paint-like things), `glow` (unlit).
-- Budget: 7,500 triangles for a mob, 9,500 for a hub NPC, 4,500 for a small creature; under 330 KB. Spend them on the head
-  and hands. A shell's `voxel` should be a third of its smallest feature.
+- One body is one mesh, one material, one draw, at most 41 joints: draws, not triangles, are what a night of twenty monsters
+  is short of. bake.py joins every shell (`body`, `face`, and `glow`, which becomes an emissive map); only a guardian's `crust`
+  is apart, because it comes off.
+- Budget: about 16,000 triangles and 1K maps, 0.8 to 1.1 MB, for a monster or a neighbour; 26,000 and 2K for a guardian. The far
+  copy (3,000) shares the vertices. A shell's `tris` is its share, not a count. Its `voxel` should be a third of its smallest
+  feature.
 - Clips (`rig.bake(rig, name, seconds, fn, loop)`); fn gets t from 0 to 1 and returns a Pose:
   - `idle` 3 to 5 s loop. `walk` loop, feet planted at `walkMps`. `run` loop for anything that chases, at `runMps`. Put both
     speeds in `Character.extras`; the game blends idle, walk and run by real ground speed, so a planted foot never slides.

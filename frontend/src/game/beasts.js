@@ -26,10 +26,10 @@ export const BASE_CAPSULE = { halfHeight: 0.5, radius: 0.4 };
 // element -> collider mass-shape (id/halfHeight/radius) + M5 combat (damageMult/cooldownMult) +
 // M5 locomotion (moveMult/gravityMult/jumpMult). Distinct per axis = the two-axis sampler-trap defense.
 export const BEAST_FORMS = {
-  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 0.90, cooldownMult: 0.55, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
-  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 1.60, cooldownMult: 1.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
-  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 0.85, cooldownMult: 0.70, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
-  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 1.55, cooldownMult: 1.60, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
+  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
+  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
+  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
+  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
 };
 
 /** getBeastForm(element) -> the form object, or null for an unknown/missing element. */
@@ -44,6 +44,12 @@ export function getBeastForm(element) {
 /** formDamageMult(element) -> melee damage scalar (1 for human/unknown). */
 export function formDamageMult(element) {
   return BEAST_FORMS[element]?.damageMult ?? 1;
+}
+
+/** formHide(element) -> the share of a blow a form still feels (1 for human/unknown): a beast shrugs off what a player
+ *  would step away from. */
+export function formHide(element) {
+  return BEAST_FORMS[element]?.hide ?? 1;
 }
 
 /** formMeleeCooldownMult(element) -> MELEE_COOLDOWN scalar (1 for human/unknown). >1 = slower swings. */
@@ -113,6 +119,7 @@ export function spellForElement(element) {
  * gated in-form) must not desync the spark from the body. Human (null element) -> the identity:
  * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'. `beastMult` (game/verbMods.js
  * beastMeleeMult, Apex Predator) scales a form's swing on top of its element's multiplier and never a human swing.
+ * @returns {{ dealt: number, sparkType: import('../GameMethods.ts').DamageKind }}
  */
 export function resolveFormMelee(rawDamage, element, beastMult = 1) {
   const extra = getBeastForm(element) && Number.isFinite(beastMult) && beastMult > 0 ? beastMult : 1;

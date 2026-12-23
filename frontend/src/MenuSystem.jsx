@@ -33,6 +33,7 @@ import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
 const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
+/** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function MenuSystem({
   gameState,
   showAchievements,
@@ -75,7 +76,7 @@ export function MenuSystem({
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
   // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
   // menu hides ONLY when active -- so without a direct bridge, tapping "Start Adventure" did nothing and
-  // touch was stuck on the title screen (confirmed by scripts/visual/touch-probe.mjs). On touch we set the
+  // touch was stuck on the title screen. On touch we set the
   // active gate ourselves (single-active-authority still holds -- touch owns setActive on this path).
   // A close control calls this after its own flag write, so the lock request reads the store, not the render's gameState:
   // it is refused while any surface remains (input/pointerLock.js), and the render's copy still shows the panel closing.
@@ -335,8 +336,8 @@ export function MenuSystem({
           aria-label={t('ui.paused')}
           data-testid="resume-overlay"
           onClick={enterPlay}
-          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur,
-          // and static-gates.test.js refuses a blurred backdrop on shipped in-game UI. Same tokens the panels use.
+          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur.
+          // Same tokens the panels use.
           className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer"
         >
           {/* `text-text` (#ECECEF), NOT `text-text-inverse` — the inverse token is '#231708', documented in
