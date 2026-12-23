@@ -47,6 +47,34 @@ export interface MissionRun {
   goal?(): string | null;
 }
 
+/** What the game gives a mission to run on (missions.js installMissions); `Game` is the part of the store it reads. */
+export interface MissionDeps<Game> {
+  getState(): Game;
+  setState(patch: object): void;
+  /** The world clock, in milliseconds. */
+  now(): number;
+  [more: string]: unknown;
+}
+
+/** What missions/kit.js missionKit answers: a mission's `Story` record and its `Site`, and what it may ask of the game. */
+export interface MissionKit<Story, Site> {
+  site(): Site | null;
+  record(): Story;
+  local(x: number, y: number, z: number): { x: number; h: number; z: number };
+  here(): boolean;
+  hearOfIt(ms?: number): void;
+  /** False when the story does not move for it. */
+  ask(event: string, arg?: unknown): boolean;
+  changed(): void;
+  reset(): void;
+  pay(reward: { xp?: number; coins?: number; item?: string }): void;
+  card(name: string): void;
+  say(key: string): void;
+  mine(): object[];
+  sweep(which: (mob: object) => boolean): void;
+  place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;
+}
+
 export interface Mission {
   id: string;
   make(deps: unknown): MissionRun;
