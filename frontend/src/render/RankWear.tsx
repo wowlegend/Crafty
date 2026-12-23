@@ -3,6 +3,7 @@
 // are one mesh, made once a model.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { flatBonesOf } from './flatBones.ts';
 import { STUFFS, rankPieces, type Piece, type Stuff, type WearDims } from './rankPieces.ts';
 
 type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry>;
@@ -88,8 +89,9 @@ function material(stuff: Stuff) {
 
 /** Draws `piece` where `bone` stands. It is no child of the bone's: a body's bones are hidden (CharacterBody.jsx), and so would
  *  be all that hangs from them. The scene's walk reaches it right after the bones, so it is never a frame behind. */
-function ride(piece: THREE.Mesh | null, bone: THREE.Bone) {
-  if (piece) piece.updateMatrixWorld = piece.updateWorldMatrix = () => { piece.matrixWorld.copy(bone.matrixWorld); return true; };
+function ride(piece: THREE.Mesh | null, { skeleton }: Skinned, bone: number) {
+  const flat = flatBonesOf(skeleton);
+  if (piece) piece.updateMatrixWorld = piece.updateWorldMatrix = () => { if (flat) flat.worldOf(skeleton, bone, piece.parent!.matrixWorld, piece.matrixWorld); else piece.matrixWorld.copy(skeleton.bones[bone].matrixWorld); return true; };
 }
 
 /** `worn` (rankWear) on `mesh`, a body's skinned mesh on its own copy of the bones, which come before this in the same group. */
@@ -97,6 +99,6 @@ export function RankWear({ mesh, worn }: { mesh: Skinned; worn: Worn[] }) {
   return worn.map(({ bone: i, stuff, geometry }) => {
     const bone = mesh.skeleton.bones[i];
     // No shadow: each piece is small, and would add a draw to the shadow map.
-    return <mesh key={i + stuff} name={`rank-${bone.name}-${stuff}`} ref={(o) => ride(o, bone)} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />;
+    return <mesh key={i + stuff} name={`rank-${bone.name}-${stuff}`} ref={(o) => ride(o, mesh, i)} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />;
   });
 }
