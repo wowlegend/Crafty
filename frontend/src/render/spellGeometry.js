@@ -36,7 +36,8 @@ export function buildFireTeardrop() {
     const r = 0.46 * Math.sin(Math.PI * Math.min(1, t * 1.12)) * (1 - t * 0.18);
     profile.push(new THREE.Vector2(Math.max(0.001, r), y));
   }
-  const geo = new THREE.LatheGeometry(profile, 18);
+  const SIDES = 18;
+  const geo = new THREE.LatheGeometry(profile, SIDES);
 
   const pos = geo.attributes.position;
   // y-range for the ramp normalization (pre-displacement is fine; displacement is tiny).
@@ -51,8 +52,12 @@ export function buildFireTeardrop() {
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    // small seeded asymmetric wobble so it reads as a living flame, not a lathe-perfect drop.
-    pos.setXYZ(i, x + 0.045 * seededUnit(i + 1), y + 0.03 * seededUnit(i + 50), z + 0.045 * seededUnit(i + 99));
+    // small seeded asymmetric wobble so it reads as a living flame, not a lathe-perfect drop. The lathe draws one point
+    // of the surface as several vertices where it closes (its last column lies on its first) and at its two ends (a
+    // whole ring), and they wobble as one, or the drop opens there.
+    const row = i % (N + 1);
+    const k = row === 0 || row === N ? row : i % (SIDES * (N + 1));
+    pos.setXYZ(i, x + 0.045 * seededUnit(k + 1), y + 0.03 * seededUnit(k + 50), z + 0.045 * seededUnit(k + 99));
     const c = fireRamp((y - minY) / range);
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;

@@ -58,6 +58,7 @@ import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
 import { loadMissionsSurely } from './missions/missionLoader.js';
+import { loadFishingSurely } from './fishing/fishingLoader.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
@@ -90,6 +91,8 @@ function boot(installSeam) {
   loadNightWhenBuilt(useGameStore, loadCreatures);
   // The missions' chunk, the same way (missions/missionLoader.js).
   loadNightWhenBuilt(useGameStore, loadMissionsSurely);
+  // Fishing's (fishing/fishingLoader.js).
+  loadNightWhenBuilt(useGameStore, loadFishingSurely);
 }
 
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only
