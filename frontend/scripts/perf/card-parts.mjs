@@ -18,22 +18,35 @@ const FIELD = { position: [52, 50.02, 88], lookAt: [70, 49, 60] };
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
   'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass, points 0.67': { ...thick, share: 0.67 },
+  // what lights a point, and what paints it
+  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', times = {}, frames = 3, rounds = 6 }) {
+async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
   const sward = scene.getObjectByName('sward')?.userData.sward, usual = { ...sward?.times };
   Object.assign(sward?.times ?? {}, times);
+  // Taken off every surface: the shader is made again without it, and put back after.
+  const back = [], without = (o, key, value) => { const was = o[key]; if (was === undefined || was === value) return false; o[key] = value; back.push(() => { o[key] = was; }); return true; }, touched = new Set();
+  if (less.includes('ambient')) { window.__craftyPasses.add('ambient'); back.push(() => window.__craftyPasses.delete('ambient')); }
+  if (less.length) scene.traverse((o) => {
+    if (!o.isMesh || !o.visible) return;
+    if (less.includes('shadow') && without(o, 'receiveShadow', false)) touched.add(o.material);
+    for (const m of [o.material].flat()) if (!m.isShaderMaterial && !m.transparent) for (const [what, key, value] of [['fog', 'fog', false], ['light', 'lights', false], ['paint', 'colorNode', null]]) if (less.includes(what) && without(m, key, value)) touched.add(m);
+  });
+  const again = () => { for (const m of touched) for (const q of [m].flat()) q.needsUpdate = true; };
+  again();
   let best = Infinity, clock = window.__clock ?? performance.now();
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
   try {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (touched.size ? 40 : 14); i++) {
       step();
+      if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
       if (grass === 'none') scene.traverse((o) => { if (/^(grass-|sward$)/.test(o.name) && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
       await queue.onSubmittedWorkDone();
     }
@@ -49,7 +62,7 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, frames = 3, r
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
 async function on({ share = 1, grass = 'plain', frames = 30 }) {
@@ -83,7 +96,7 @@ try {
         continue;
       }
       const got = {}, whole = [];
-      for (let round = 0; round < 3; round++) for (const [name, how] of cases) {
+      for (let round = 0; round < Number(arg('--rounds', '3')); round++) for (const [name, how] of cases) {
         const was = await p.page.evaluate(cardFrame, how.from ?? {}), now = await p.page.evaluate(cardFrame, how);
         if (!how.from) whole.push(was);
         (got[name] ??= []).push(now - was);
