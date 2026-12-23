@@ -111,8 +111,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
 describe('the HUD\'s ways back ask for the pointer once their screen is gone', () => {
   it('Keep exploring on the ending', async () => {
     act(() => { useGameStore.setState({ endingPending: true }); });
-    render(<Hud isAlive />);
-    const button = await endingChoice('stay');
+    const button = await endingChoice('stay', () => { render(<Hud isAlive />); });
     asks.mockClear();
     act(() => { fireEvent.click(button); });
     expect({ endingPending: useGameStore.getState().endingPending, asks: asks.mock.calls.length },

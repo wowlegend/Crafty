@@ -177,7 +177,7 @@ export default defineConfig({
       excludeFiles: ['tests/scripts/_isolatedGit.js'],
       rules: { 'crafty/never': ['error', ...RAW_GIT] },
     },
-    { files: ['tests/**/*.test.*', 'src/**/*.test.*'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...WALL_CLOCK_WAIT] } },
+    { files: ['tests/**/*.test.*', 'tests/_support/**', 'src/**/*.test.*'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...WALL_CLOCK_WAIT] } },
     // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
     { files: ['scripts/visual/**'], rules: { 'crafty/never': ['error', ...NO_OP_STUB] } },
     { files: ['tests/e2e/**'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...NO_OP_STUB] } },
