@@ -1,7 +1,7 @@
 // LookoutSlot.tsx: watches the player about the watchtower (lookout.js): shows the kite until they have theirs, hands it
 // over, and keeps the word on the screen (`travelHint`, drawn by ui/TravelHint.jsx) true. No frame loop: a clock.
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { useEffect, useState } from 'react';
+import { lazySlot } from '../utils/late.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
 import { me } from '../net/players.ts';
@@ -9,7 +9,7 @@ import { hasPower } from './powers.ts';
 import { travelPose } from './travel.ts';
 import { lookoutWord, reachesKite, takeKite } from './lookout.ts';
 
-const Lookout = lazy(() => import('./LookoutView.tsx'));
+const Lookout = lazySlot(() => import('./LookoutView.tsx'));
 const EYE_M = 1.57; // the eye over the feet
 const GONE_MS = 1500;
 const LOOK_MS = 100;
@@ -49,5 +49,5 @@ export function LookoutSlot() {
     const timer = setInterval(look, LOOK_MS);
     return () => clearInterval(timer);
   }, []);
-  return shown ? <PanelBoundary><Suspense fallback={null}><Lookout taken={mine} /></Suspense></PanelBoundary> : null;
+  return shown ? <Lookout taken={mine} /> : null;
 }

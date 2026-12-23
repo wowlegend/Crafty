@@ -1,6 +1,6 @@
 // TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { useEffect, useState } from 'react';
+import { lazySlot } from '../utils/late.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { t } from '../i18n/i18n.ts';
@@ -8,8 +8,8 @@ import { hasPower, type TravelPower } from './powers.ts';
 
 const load = () => import('./TravelRig.tsx');
 const PARTS = {
-  view: lazy(() => load().then((m) => ({ default: m.TravelView }))),
-  air: lazy(() => load().then((m) => ({ default: m.TravelAir }))),
+  view: lazySlot(() => load().then((m) => ({ default: m.TravelView }))),
+  air: lazySlot(() => load().then((m) => ({ default: m.TravelAir }))),
 };
 
 const TOLD = 'crafty_kite_told';
@@ -50,5 +50,5 @@ export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
     return () => clearInterval(timer);
   }, [owned]);
   const Part = PARTS[part];
-  return owned ? <PanelBoundary><Suspense fallback={null}><Part /></Suspense></PanelBoundary> : null;
+  return owned ? <Part /> : null;
 }

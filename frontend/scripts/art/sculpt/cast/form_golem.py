@@ -1,4 +1,4 @@
-"""What the arcane makes of the player: a mountain of violet stone bound in gold, with amethyst grown out of its back and
+"""What the arcane makes of the player: a mountain of violet stone bound in steel, with amethyst grown out of its back and
 shoulders and the same light running in its cracks. It stands on the Silt Warden's bones and moves as that does; it is seen
 mostly from behind, so that is where the crystals are."""
 import numpy as np
@@ -9,10 +9,10 @@ from rig import bake, ease, ease_in, ease_out, keys, rot, wave
 from sdf import V, ball, box, cone, curve, ell, noise, plane
 from siltwarden import SIDES, Clay, hewn, moves, rubble, skeleton, solid, tone
 
-STONE, LIT, DIM, DEEP = '#6A5AB0', '#9A8BDC', '#47398A', '#1E1642'
-GOLD, GOLD2 = '#F0B63C', '#FFDC7A'
+STONE, LIT, DIM, DEEP = '#6B6286', '#9C93B4', '#4C4464', '#1B1530'
+STEEL, STEEL2 = '#8E969C', '#B9C1C6'
 AMETHYST, AMETHYST2, HOT = '#8E3BE8', '#C98BFF', '#F6E6FF'
-MATTER = {GOLD: 'metal', GOLD2: 'metal', '*': 'stone'}
+MATTER = {STEEL: 'steel', STEEL2: 'steel', '*': 'stone'}
 APART = True
 RUN_MPS, RUN_S, STANCE = 7.0, .64, .36
 vars(gate).update(STONE=STONE, LIT=LIT, DIM=DIM, DEEP=DEEP)     # its helpers paint with these
@@ -88,19 +88,19 @@ def make():
         stone('foot' + side, 300, .016, hewn((x * .405, .135, .02), (.27, .135, .27), 117 + x, rot(0, x * 5, 0), top=.80, chips=3), *toes).keep(plane((0, .003, 0), (0, -1, 0)), .003)
     apron = stone('apron', 180, .016, hewn((0, .90, .31), (.19, .26, .055), 47, top=1.08, bottom=.80, chips=2, bite=.05))
 
-    # --- Gold: a girdle, a band on each forearm and shin.
-    gold = {}
+    # --- Steel: a girdle, a band on each forearm and shin.
+    band_ = {}
     for bone, c, half, R, n in (('hips', (0, 1.33, -.03), (.41, .060, .315), None, 340), ('fore_L', (1.045, 1.50, -.05), (.235, .060, .24), rot(-12, 0, 3), 200), ('fore_R', (-1.045, 1.50, -.05), (.235, .060, .24), rot(-12, 0, -3), 200),
                                 ('fore_L', (.99, .96, .085), (.262, .050, .262), rot(-12, 0, 3), 200), ('fore_R', (-.99, .96, .085), (.262, .050, .262), rot(-12, 0, -3), 200),
                                 ('shin_L', (.385, .27, -.01), (.262, .045, .272), rot(6, 0, 2), 160), ('shin_R', (-.385, .27, -.01), (.262, .045, .272), rot(6, 0, -2), 160)):
-        g = gold.setdefault(bone, Clay('gold_' + bone, .011, 0, soft=.004, edge=.006, light=1.6))
+        g = band_.setdefault(bone, Clay('band_' + bone, .011, 0, soft=.004, edge=.006, light=1.6))
         g.tris += n
-        g.add(hewn(c, half, 0, R, sides=10, chips=0, worn=.010), GOLD, bone, .002)
+        g.add(hewn(c, half, 0, R, sides=10, chips=0, worn=.010), STEEL, bone, .002)
         M = np.eye(3) if R is None else R
         for y in (-1, 1):
-            g.add(hewn(V(c) + M @ V(0, y * half[1] * .8, 0), (half[0] * 1.05, half[1] * .22, half[2] * 1.05), 0, R, sides=10, chips=0, worn=.006), GOLD2, bone, .002)
-    gold['hips'].add(cone((0, 1.33, .28), (0, 1.33, .36), .125, .105), GOLD, 'hips', .004)
-    sh += gold.values()
+            g.add(hewn(V(c) + M @ V(0, y * half[1] * .8, 0), (half[0] * 1.05, half[1] * .22, half[2] * 1.05), 0, R, sides=10, chips=0, worn=.006), STEEL2, bone, .002)
+    band_['hips'].add(cone((0, 1.33, .28), (0, 1.33, .36), .125, .105), STEEL, 'hips', .004)
+    sh += band_.values()
 
     # --- The light: crystals, and what runs in the cracks. Each is a groove in its stone with a bright cord laid along it.
     gem = Gem('crystals', .012, 2600, 'glow', edge=.01)

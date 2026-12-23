@@ -6,6 +6,8 @@ import type { Point } from '../types/place.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { NOTE } from '../powers/notes.ts';
+import { aside } from '../powers/stage.ts';
 
 /** The ice's face stands a little out of the water, over the waves and past where travel/ calls a body wet. */
 export const ICE_TOP = SEA_LEVEL + 0.95;
@@ -74,14 +76,17 @@ function lay({ world, rapier }: Physics, x: number, z: number, r: number, ms: nu
 /** Freeze the water within `r` metres of (x, z) for `ms`. */
 export function freezeSea(x: number, z: number, r: number, ms = FLOE_MS) {
   if (asked.length < 8) asked.push({ x, z, r, ms });
+  aside(() => [NOTE.sea, x, z, r]);
 }
 
-/** One frame. `feet` the player's feet, `holds` whether the frost is in their hand. Returns how many slabs it made. */
-export function stepIce(physics: Physics, feet: Point | null, holds: boolean) {
+/** One frame. `feet` the player's feet, `holds` whether the frost is in their hand, `friends` where those stand who hold it too. Returns how many
+ *  slabs it made. */
+export function stepIce(physics: Physics, feet: Point | null, holds: boolean, friends: readonly Point[] = []) {
   const now = worldNow();
   let made = 0;
   for (const a of asked.splice(0)) made += lay(physics, a.x, a.z, a.r, a.ms, feet);
   if (feet && holds && feet.y > ICE_TOP - 1.8 && feet.y < ICE_TOP + 5) made += lay(physics, feet.x, feet.z, STEP_M, STEP_MS, feet);
+  for (const f of friends) if (f.y > ICE_TOP - 1.8 && f.y < ICE_TOP + 5) made += lay(physics, f.x, f.z, STEP_M, STEP_MS, feet);
   for (const [key, s] of slabs) {
     if (now < s.until && !closesOn(feet, s.x, s.z, 0.3, 0.45)) continue; // one a swimmer is in all the same gives way
     drop(physics, s);

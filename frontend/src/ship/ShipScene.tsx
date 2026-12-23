@@ -1,12 +1,12 @@
 // ShipScene.tsx — the ship in the world: her body where ship.ts has sailed it this frame, whoever has her wheel, the solid
 // of her hull for whoever is not aboard, and the water round her (Wake.tsx).
-import { Suspense, lazy, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { casterMoved } from '../render/shadowSchedule.js';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { lazySlot } from '../utils/late.ts';
 import { ShipBody } from './ShipBody.jsx';
 import { MAST } from './shipShape.js';
 import { look, shipHull, turn } from './ship.ts';
@@ -54,12 +54,12 @@ export function ShipScene() {
   );
 }
 
-const Sailor = lazy(() => import('./Sailor.tsx'));
+const Sailor = lazySlot(() => import('./Sailor.tsx'));
 
 /** The player, seen from outside while they steer. Drawn first when they first take a wheel, and kept. */
 function Helmsman() {
   const steering = useGameStore((s: { shipState?: string | null }) => s.shipState === 'wheel') as boolean;
   const been = useRef(false);
   if (steering) been.current = true;
-  return been.current ? <PanelBoundary><Suspense fallback={null}><Sailor /></Suspense></PanelBoundary> : null;
+  return been.current ? <Sailor /> : null;
 }

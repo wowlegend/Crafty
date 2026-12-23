@@ -81,6 +81,12 @@ export const WORDS = {
     'tale.merchant.found': 'The king has one more thing to say',
     'tale.merchant.found.text': '"Tell the trader I do not pay for glass."',
     'tale.merchant.done': 'Glass? Keep your voice down! Here, forty coins, and we never spoke of it.',
+    'tale.smith.heard': 'Mara has been drawing swords all morning. Ask her why.',
+    'tale.smith.offer': 'The best blade ever made is out there in the hands of a stone knight, and nobody has seen it swung. Bow to him nicely. Then tell me everything.',
+    'tale.smith.wait': 'Watch his feet, not the sword. Well, watch the sword too.',
+    'tale.smith.found': 'There is a tag on the great sword',
+    'tale.smith.found.text': '"Mara\'s Forge. Sharpen by Friday." It is very, very old.',
+    'tale.smith.done': 'By Friday! That is my grandmother\'s grandmother\'s writing. We are a thousand years late. Take this, and if he asks, I never saw you.',
   },
   'zh-CN': {
     'secret.owl.asleep': '石头猫头鹰睡着了。猫头鹰在夜里捕猎。',
@@ -161,6 +167,12 @@ export const WORDS = {
     'tale.merchant.found': '国王还有一句话要说',
     'tale.merchant.found.text': '“告诉那个商人，我不为玻璃付钱。”',
     'tale.merchant.done': '玻璃？小声点！给，四十枚金币，这事我们从没提过。',
+    'tale.smith.heard': '玛拉一早上都在画剑。去问问她为什么。',
+    'tale.smith.offer': '世上最好的剑握在外面那位石头骑士手里，却从没人见他挥过。好好向他鞠个躬，然后回来一五一十地告诉我。',
+    'tale.smith.wait': '盯着他的脚，别光看剑。嗯，剑也要看。',
+    'tale.smith.found': '巨剑上挂着一张标签',
+    'tale.smith.found.text': '“玛拉铁匠铺。星期五前磨好。”这张标签非常非常旧。',
+    'tale.smith.done': '星期五前！这是我奶奶的奶奶的字。我们晚了一千年。这个你拿着，他要是问起来，就说没见过我。',
   },
 };
 export type SecretLine = LinesOf<typeof WORDS>;
