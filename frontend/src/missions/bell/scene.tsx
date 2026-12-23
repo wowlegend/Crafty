@@ -17,7 +17,7 @@ import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterMode
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw } from '../sites.ts';
-import { Stonework } from '../Stonework.tsx';
+import { Stonework } from '../StoneworkView.tsx';
 import { weathered } from '../stonework.ts';
 import { Burst } from '../Burst.tsx';
 import type { Shade } from '../stonework.ts';
