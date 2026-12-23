@@ -9,7 +9,7 @@ import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns }
  *
  * Two producers answer it. The terrain worker fills water into the cells above a column's surface up to SEA_LEVEL,
  * so a column whose surface IS the sea level (surfaceY 28) is dry sand. world/climate.js `surfaceBlockAt` says
- * `isWater`, which the footstep and ambience layer (SoundManager) and the far-field ring (farRings.ts) read from the
+ * `isWater`, which the footstep and ambience layer (SoundManager) and the far-field ring (farField.js) read from the
  * main thread. They disagreed on exactly that column: it sounded underwater, and the distant coastline drew one
  * column inland in ocean colour.
  *

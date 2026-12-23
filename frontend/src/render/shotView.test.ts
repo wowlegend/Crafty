@@ -6,7 +6,7 @@ vi.mock('../game/worldClock.js', async (orig) => ({ ...(await orig<object>()), w
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState.js';
 import { gameIsUp, isInputLive } from '../input/inputLive.js';
-import { film } from '../missions/shotFrames.ts';
+import { film } from '../missions/shot.ts';
 import { shotBegin, shotEnd } from './shotView.ts';
 
 const at = (x: number) => ({ x, y: 2, z: 0 });
