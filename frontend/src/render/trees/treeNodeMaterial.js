@@ -176,7 +176,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       flat.assign(select(dot(flat, positionView).greaterThan(0), flat.negate(), flat));
       const own = sloped(mix(crown, flat, leaf), slopes, uv()).toVar();
       // Near, each leaf has a facing of its own; afar they are one soft mass.
-      return normalize(mix(own, mix(crown, own, mix(0.78, 0.2, smoothstep(5, 45, eye))), leaf));
+      return normalize(mix(own, mix(crown, own, mix(0.75, 0.3, smoothstep(8, 55, eye))), leaf));
     })();
     // A leaf asks for the sun's shadow from a step toward the sun: its own crown's front never speckles it, and the masses
     // between it and the sun still shade it.

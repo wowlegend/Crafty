@@ -15,7 +15,7 @@ import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMate
 /** A blade's half-width at its root, metres. */
 const HALF_WIDTH = 0.0118;
 /** How the blades thin with distance (grassPatch.js bladeShare), and how each widens to cover for the rest. */
-const WIDEN = -0.78;
+const WIDEN = -0.58;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
 
