@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.ts';
 import { makeStuckWatch, stuckInRock, STUCK_CHECK_SEC, STUCK_CONFIRM_SEC } from '../../src/game/stuckInRock.js';
 
 // The stuck-in-rock recovery's reading and its spot (game/stuckInRock.js), against real Rapier: a block of rock as the

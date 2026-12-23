@@ -53,7 +53,7 @@ const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { ROAR_COST } = await import('../../src/game/ember.js');
-const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
+const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 

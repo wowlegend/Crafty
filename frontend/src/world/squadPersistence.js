@@ -1,11 +1,11 @@
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
-import { rosterOf } from '../game/squadRoster.js';
-import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
+import { rosterOf } from '../game/squadRoster.ts';
+import { HYBRIDS, hybridAlly } from '../game/hybrids.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
-import { FOLLOW_RING } from '../game/squadAI.js';
+import { FOLLOW_RING } from '../game/squadAI.ts';
 import { groundForMover } from '../game/mobFloor.js';
-import { BASE_CAPSULE } from '../game/beasts.js';
+import { BASE_CAPSULE } from '../game/beasts.ts';
 
 // Where a rebuilt creature stands: just outside the squad's follow ring around the player, spread by its place in the
 // roster, so the squad's first steps walk it in (world/SquadAISystem.jsx ground-snaps every step it orders), and half a

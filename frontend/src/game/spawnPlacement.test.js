@@ -6,7 +6,7 @@ import {
 } from './spawnPlacement.js';
 import { CONTROLLER_OFFSET } from './kinematicMove.js';
 import { stance } from './stanceState.js';
-import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
 import { DEEP_FLOOR } from '../world/oceanProfile.js';
 
 // Pure spawn-placement branch logic extracted from the Player loop (void-fall reset + ground probe with

@@ -52,7 +52,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
+const { BASE_CAPSULE } = await import('../../src/game/beasts.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
 const { generateMesh } = await import('../../src/world/mesher.js');

@@ -2,7 +2,7 @@
 // comes from the roster itself (game/creatureRoster.js), so a name or blurb is written once; the zh-CN table is by hand.
 // The creature chunk merges them (creatures/creatureChunk.js), so the boot bundle carries none of them; only the Journal's
 // tab label, which shows before the chunk is in, lives in i18n/strings.js.
-import { CREATURE_DEFS } from '../game/creatureRoster.js';
+import { CREATURE_DEFS } from '../game/creatureRoster.ts';
 
 const LINE_KEY = (line) => line.toLowerCase().replace(/ line$/, '');
 

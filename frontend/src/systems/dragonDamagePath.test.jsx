@@ -10,7 +10,7 @@ import { CombatSystem } from './CombatSystem.jsx';
 import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
-import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.js';
+import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.ts';
 import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
 import { makeBurnManager } from '../game/burnManager.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';

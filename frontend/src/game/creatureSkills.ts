@@ -13,10 +13,36 @@
 // What lands on a foe: `damage`; `burn` [seconds, damage a second]; `slow` [speed multiplier, seconds] (0 holds it in
 // place); `stun` milliseconds, in which it neither moves nor strikes. `blink` sets the creature down behind the last foe
 // it struck. `heal` (hit points) and `allyHeal` (a share of each squad member's health) ride a burst or a heal.
-import { ENGAGE_RADIUS } from './squadAI.js';
-import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND } from './bossCombat.js';
+import type { Ally, EntityId, LootDrop, Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
+import type { CreatureId } from './creatureIds.ts';
+import { ENGAGE_RADIUS, type Target } from './squadAI.ts';
+import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.js';
 
-export const CREATURE_SKILLS = Object.freeze({
+type Burn = readonly [seconds: number, damageASecond: number];
+type Slow = readonly [speed: number, seconds: number];
+interface Blow { readonly damage?: number; readonly burn?: Burn; readonly slow?: Slow; readonly stun?: number; readonly blink?: boolean }
+interface Mend { readonly heal?: number; readonly allyHeal?: number }
+type Aim =
+  | { readonly kind: 'strike'; readonly range: number; readonly pick?: undefined }
+  | { readonly kind: 'strike'; readonly range: number; readonly pick: 'weakest'; readonly below: number }
+  | { readonly kind: 'multi'; readonly range: number; readonly n: number }
+  | { readonly kind: 'chain'; readonly range: number; readonly n: number; readonly hop: number; readonly falloff: number }
+  | { readonly kind: 'burst'; readonly at: 'self' | 'player'; readonly radius: number }
+  | { readonly kind: 'line'; readonly range: number; readonly width: number };
+type Attack = Aim & Blow & Mend;
+/** `every` seconds. */
+export type CreatureSkill = { readonly every: number } & (Attack | ({ readonly kind: 'heal' } & Required<Mend>) | { readonly kind: 'fetch'; readonly range: number });
+
+/** What a skill does: the runner reads each by its `type`. */
+export type Effect =
+  | { type: 'hit'; id: EntityId; damage: number; burn: Burn | null; slow: Slow | null; stun: number }
+  | { type: 'heal'; heal: number; allyHeal: number }
+  | { type: 'fetch'; drop: LootDrop; x: number; z: number }
+  | { type: 'blink'; x: number; z: number };
+export interface Cast { ally: Ally; type: CreatureId; effects: Effect[]; readyAt: number }
+
+export const CREATURE_SKILLS: Readonly<Record<CreatureId, CreatureSkill>> = {
   scorchnewt: { kind: 'strike', every: 4, range: 2.6, damage: 8, burn: [3, 3] },
   slagrunner: { kind: 'multi', every: 6, range: 6, n: 3, damage: 8, burn: [3, 4], blink: true },
   calderox: { kind: 'strike', every: 8, range: 5, damage: 24, burn: [3, 5], stun: 900, blink: true },
@@ -45,7 +71,7 @@ export const CREATURE_SKILLS = Object.freeze({
   aurorel: { kind: 'burst', every: 8, at: 'player', radius: 6, slow: [0.6, 3], heal: 10, allyHeal: 0.2 },
   thunderstilt: { kind: 'line', every: 7, range: 14, width: 1.2, damage: 40 },
   orrery: { kind: 'burst', every: 10, at: 'player', radius: 10, slow: [0.3, 4] },
-});
+};
 
 // Where a blink sets the creature down: this far past the foe, on the far side from where it stood.
 const BLINK_PAST_M = 1.2;
@@ -54,27 +80,30 @@ const BLINK_PAST_M = 1.2;
 const PLAYER_MAGNET_M = 7;
 const FETCH_SET_DOWN_M = 1.5;
 
-const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+const dist2 = (a: Flat, b: Flat) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
 /** The foes the squad's skills can reach: alive, fighting and within the squad's engage radius of the player. */
-export function engagedFoes(hostiles, playerPos) {
+export function engagedFoes(hostiles: readonly Target[], playerPos: Flat): Target[] {
   const r2 = ENGAGE_RADIUS * ENGAGE_RADIUS;
   return hostiles.filter((h) => h && !h.passive && h.health > 0 && h.position && dist2(h.position, playerPos) <= r2);
 }
 
-const nearestTo = (from, foes, range) => foes
+const nearestTo = <T extends { position: Flat }>(from: Flat, foes: readonly T[], range: number): T[] => foes
   .map((f) => ({ f, d: dist2(from, f.position) }))
   .filter((x) => x.d <= range * range)
   .sort((a, b) => a.d - b.d)
   .map((x) => x.f);
 
-function pickTargets(skill, self, foes, playerPos) {
+/** The share of its health a foe has left; whole where nobody says how much it had. */
+const left = (f: Target) => (f.maxHealth ? f.health / f.maxHealth : 1);
+
+function pickTargets(skill: Attack, self: Flat, foes: readonly Target[], playerPos: Flat): Target[] {
   switch (skill.kind) {
     case 'strike': {
       const near = nearestTo(self, foes, skill.range);
       if (skill.pick !== 'weakest') return near.slice(0, 1);
-      const weak = near.filter((f) => f.maxHealth > 0 && f.health / f.maxHealth < skill.below);
-      return weak.sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth).slice(0, 1);
+      const weak = near.filter((f) => left(f) < skill.below);
+      return weak.sort((a, b) => left(a) - left(b)).slice(0, 1);
     }
     case 'multi':
       return nearestTo(self, foes, skill.range).slice(0, skill.n);
@@ -108,10 +137,10 @@ function pickTargets(skill, self, foes, playerPos) {
   }
 }
 
-const isBoss = (f) => f.id === BOSS_TARGET_ID;
+const isBoss = (f: Target) => f.id === BOSS_TARGET_ID;
 
 /** What lands on foe `f`, the `i`-th the skill reaches: the dragon takes the damage and the burn, never a hold. */
-function hitOn(skill, f, i) {
+function hitOn(skill: Attack, f: Target, i: number): Effect {
   const damage = skill.damage ? Math.round(skill.damage * (skill.kind === 'chain' ? skill.falloff ** i : 1)) : 0;
   return {
     type: 'hit', id: f.id, damage,
@@ -121,22 +150,30 @@ function hitOn(skill, f, i) {
   };
 }
 
+interface SkillOptions {
+  now: number;
+  playerPos: Flat;
+  playerAlive?: boolean;
+  hurt?: boolean;
+  drops?: readonly LootDrop[];
+  skills?: Readonly<Partial<Record<string, CreatureSkill>>>;
+}
+
 /**
  * The squad creatures whose skill is ready and has something to do at world time `now` (ms), and what each does.
  * `allies` are the squad's ECS entities (a creature's `skillReadyAt` is when its skill is next ready, unset at first);
  * `hostiles` what the squad fights (mobs and the dragon, game/bossCombat.js bossTargets); `drops` the loot drops (each
  * with an id and a position); `hurt` whether the player is under full health. Returns one cast for each skill that
  * fires: the creature, its type, what it does and when it is next ready. Nothing when the player is dead.
- * @returns {{ ally: object, type: string, effects: object[], readyAt: number }[]}
  */
-export function stepCreatureSkills(allies, hostiles, { now, playerPos, playerAlive = true, hurt = false, drops = [], skills = CREATURE_SKILLS }) {
-  const casts = [];
+export function stepCreatureSkills(allies: readonly Ally[], hostiles: readonly Target[], { now, playerPos, playerAlive = true, hurt = false, drops = [], skills = CREATURE_SKILLS }: SkillOptions): Cast[] {
+  const casts: Cast[] = [];
   if (!playerAlive || !playerPos) return casts;
   const foes = engagedFoes(hostiles, playerPos);
   for (const a of allies) {
     const skill = a && a.health > 0 && a.position ? skills[a.type] : null;
     if (!skill || (a.skillReadyAt || 0) > now) continue;
-    const effects = [];
+    const effects: Effect[] = [];
     if (skill.kind === 'heal') {
       const squadHurt = allies.some((o) => o && o.maxHealth > 0 && o.health > 0 && o.health < o.maxHealth);
       if (!hurt && !squadHurt) continue;
@@ -159,13 +196,13 @@ export function stepCreatureSkills(allies, hostiles, { now, playerPos, playerAli
         effects.push({ type: 'blink', x: last.x + dx * k, z: last.z + dz * k });
       }
     }
-    casts.push({ ally: a, type: a.type, effects, readyAt: now + skill.every * 1000 });
+    casts.push({ ally: a, type: a.type as CreatureId, effects, readyAt: now + skill.every * 1000 });
   }
   return casts;
 }
 
 // A creature's skill lands on the dragon only when the dragon is down where the squad fights on foot (bossCombat).
 /** stepCreatureSkills over `mobs` and the dragon's record while it fights on the ground: what the runner calls a tick. */
-export function creatureSkillCasts(allies, mobs, opts, rec) {
+export function creatureSkillCasts(allies: readonly Ally[], mobs: readonly Mob[], opts: SkillOptions, rec?: ReturnType<typeof createBossCombat>): Cast[] {
   return stepCreatureSkills(allies, bossTargets(mobs, rec, ON_THE_GROUND), opts);
 }

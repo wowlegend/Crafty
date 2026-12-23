@@ -57,7 +57,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
+const { BASE_CAPSULE } = await import('../../src/game/beasts.ts');
 const { SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, spawnTargetY } = await import('../../src/game/spawnPlacement.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { resetInput } = await import('../../src/input/inputState.js');

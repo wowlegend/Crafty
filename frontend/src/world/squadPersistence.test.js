@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { ecs, alliesQuery } from '../ecs/world';
-import { registerCreatureTypes } from '../game/creatures.js';
+import { registerCreatureTypes } from '../game/creatures.ts';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { installSquadPersistence, adoptCreature } from './squadPersistence.js';
 

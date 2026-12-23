@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { mobEntity } from '../game/mobTypes.js';
-import { CREATURES, registerCreatureTypes } from '../game/creatures.js';
+import { CREATURES, registerCreatureTypes } from '../game/creatures.ts';
 import { installCreatureEvolution } from './creatureEvolution.js';
 
 registerCreatureTypes();

@@ -44,7 +44,7 @@ import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, CHUNK_HEIGHT, chunkOf } from '../
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from '../../../src/game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../../src/game/grounding.js';
 import { castRayNearest } from '../../../src/world/buildRay.js';
-import { BASE_CAPSULE, BEAST_FORMS, formLocomotion } from '../../../src/game/beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS, formLocomotion } from '../../../src/game/beasts.ts';
 import { moveSpeed, jumpVelocity, GLUE_VELOCITY, VAULT_VELOCITY, applyGravity } from '../../../src/game/locomotion.js';
 import { steadyEye, EYE_HEIGHT_M } from '../../../src/combat/swingOrigin.js';
 import { SEA_LEVEL, DEEP_FLOOR } from '../../../src/world/oceanProfile.js';
