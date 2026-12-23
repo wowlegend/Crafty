@@ -19,7 +19,7 @@ describe("Rapier's WebAssembly streams from its own file", () => {
   const { filter, handler } = streamRapier().transform;
 
   it('the shipped script holds none of the base64, and hands its loader the module compiled from the file', () => {
-    expect(filter.id.test(id)).toBe(true);
+    expect(filter.id.some((re) => re.test(id))).toBe(true);
     const { code } = handler(source, id);
     expect(source.length, 'control: the package as published carries the WebAssembly').toBeGreaterThan(2_000_000);
     expect(code.length).toBeLessThan(200_000);
@@ -31,6 +31,16 @@ describe("Rapier's WebAssembly streams from its own file", () => {
     expect(compiled[2]).toBe(url[1]);
     // The one call that took the decoded bytes takes the compiled module.
     expect(code.split(compiled[1]).length - 1 - code.split(url[1]).length + 1, 'declared, given a catch, and used once').toBe(3);
+  });
+
+  it("starts Rapier as its script runs, under the key <Physics> waits on", async () => {
+    const react = fileURLToPath(new URL('../../node_modules/@react-three/rapier/dist/react-three-rapier.esm.js', import.meta.url));
+    const published = readFileSync(react, 'utf8');
+    expect(filter.id.some((re) => re.test(react))).toBe(true);
+    const { code } = handler(published, react);
+    const asked = /\bsuspend\((.+)\);/.exec(published)[1];
+    expect(code.trimEnd().endsWith(`(${asked});`), `the last line starts ${asked}`).toBe(true);
+    expect(() => handler(published.replace('suspend(importRapier', 'use(importRapier'), react)).toThrow(/stream-rapier/);
   });
 
   it('a Rapier that no longer carries its WebAssembly this way fails the build', () => {
