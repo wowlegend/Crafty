@@ -115,6 +115,17 @@ const SCREENS = {
     return true;
   },
   hud: async (page) => { await store(page, CLOSED); await play(page); await page.waitForTimeout(1500); },
+  // a fight's drops as one line, then the same place once the player has stood and looked
+  'hud-loot': async (page) => {
+    await store(page, CLOSED); await play(page);
+    await page.evaluate(() => { const s = window.useGameStore.getState(); for (const items of [['Iron Nugget'], ['String'], ['Iron Nugget', 'Emerald'], ['String'], ['Bone']]) s.addNotification('notice.mobDropped', 'loot', { vars: { items }, each: true }); });
+    await page.waitForTimeout(500);
+  },
+  'hud-view': async (page) => {
+    await store(page, { ...CLOSED, controlsSeen: true }); await play(page);
+    await page.waitForSelector('[data-hush]', { state: 'attached', timeout: 25000 }).catch(() => console.log('  the screen never cleared'));
+    await page.waitForTimeout(1800);
+  },
   'hud-busy': async (page) => {
     await store(page, CLOSED); await play(page);
     await page.evaluate(() => {

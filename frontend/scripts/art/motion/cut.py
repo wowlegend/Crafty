@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from beast import Beast
 from rig import Pose, rot
 from source import Source
 from wear import Wearer, between, grip_path
@@ -44,12 +45,16 @@ class Cut:
     up: float = 1.0                 # share kept of how far the feet leave the ground (a leap is trimmed)
     then: tuple = None              # (from ms, clip name): eases into another clip's first pose
     lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
+    also: dict = None               # {joint: [(ms, (x, y, z))]}: the same for one joint with keys of its own: an ear, an eyelid
     air: bool = False               # the hips' height is the game's to give: take it out
+    gait: bool = False              # a loop on two feet: it begins as the left one lands, so that every gait keeps step with the others
+    turned: bool = False            # it turns round: the turn goes to the root, which the game turns, and so does all its travel
     aside: bool = False             # keep the sideways travel in the root too
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     stance: float = 1.0
     reach: float = 1.0
-    hand: str = 'R'                 # the hand that strikes
+    give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
+    hand: str = 'R'                 # what strikes: a hand, or 'J', the jaws
     note: str = ''
 
 
@@ -68,7 +73,11 @@ class Made:
         s = Source(cut.src, mirror=cut.mirror)
         if cut.face:
             s.turned(cut.face)
-        w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
+        beast = body.has('hock_L')
+        if beast:
+            w = Beast(body, s, stance=cut.stance, give=cut.give)
+        else:
+            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
@@ -89,22 +98,29 @@ class Made:
             if cut.aside:
                 root[:, 0] = smooth((hip[:, 0] - hip[0, 0])[:, None], max(1, self.n // 14))[:, 0]
             root[:, [0, 2]] += hip[0, [0, 2]] * [1, 1]
+        self.yaw = np.zeros(self.n)
+        if cut.turned:
+            face = np.array([s.at(f).R('Hips')[:, 2] for f in fr])
+            yaw = np.unwrap(np.arctan2(face[:, 0], face[:, 2]))
+            self.yaw = smooth((yaw - yaw[0])[:, None], max(1, self.n // 12))[:, 0]
+            self.yaw -= self.yaw[0]
+            root[:, [0, 2]] = smooth(hip[:, [0, 2]], max(1, self.n // 14))
         if cut.air:
-            base = np.median(hip[:, 1])
             root[:, 1] = hip[:, 1] - s.at(0).P('Hips')[1]
         self.root = (root - root[0]) * k
         rest_y = s.rest[s.ix['Hips']][1]
         poses = []
         for i, f in enumerate(fr):
             fm = s.at(f)
-            if cut.up != 1:
+            if cut.turned:
+                fm.about(-self.yaw[i], root[i][0], root[i][2])
+            if cut.up != 1 and not beast:
                 low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
                 fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
             lean = None
-            if cut.lean:
-                lean = {}
-                for j in {j for _, d in cut.lean for j in d}:
-                    lean[j] = [float(curve([(t, d.get(j, (0, 0, 0))[c]) for t, d in cut.lean], self.ms[i])) for c in range(3)]
+            if cut.lean or cut.also:
+                tracks = {j: [(t, d.get(j, (0, 0, 0))) for t, d in cut.lean or []] for j in {j for _, d in cut.lean or [] for j in d}} | (cut.also or {})
+                lean = {j: [float(curve([(t, v[c]) for t, v in keys], self.ms[i])) for c in range(3)] for j, keys in tracks.items()}
             poses.append(w.pose(fm, away=root[i], lean=lean))
         if cut.then and others:
             t0, name = cut.then
@@ -117,6 +133,9 @@ class Made:
                     mix(p, to, u)
                     w.both(p, held)     # both hands stay on the shaft all the way
         if cut.loop:
+            if cut.gait:
+                k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])
+                poses = poses[k0:-1] + poses[:k0 + 1]
             poses[-1] = poses[0]
         self.poses = poses
         self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
@@ -128,9 +147,9 @@ class Made:
     def path(self, side='R', blade=(0.12, 0.79)):
         return np.array([np.r_[g, t] for g, t in (grip_path(self.body, p, side, blade) for p in self.poses)])
 
-    def steps(self):
-        """The root's way as few points: [ms, metres ahead]."""
-        z = self.root[:, 2]
+    def steps(self, z=None):
+        """The root's way (or its turn) as few points: [ms, metres ahead]."""
+        z = self.root[:, 2] if z is None else z
         keep, stack = {0, self.n - 1}, [(0, self.n - 1)]
         while stack:
             a, b = stack.pop()
@@ -145,6 +164,21 @@ class Made:
         return [[int(round(self.ms[i])), round(float(z[i]), 3)] for i in sorted(keep)]
 
 
+def landing(body, poses, way, foot='foot_L'):
+    """The frame a gait's foot comes down at: from there it is carried back under the body, low and against the way it goes."""
+    at = np.array([p.world(foot)[1] for p in poses])
+    back = -(np.roll(at, -1, 0) - at)[:, [0, 2]] @ (way / np.linalg.norm(way))
+    down = (at[:, 1] < at[:, 1].min() + 0.06) & (back > back.max() * 0.35)
+    n, best = len(down), (0, 0)
+    for i in range(n):
+        if down[i] and not down[i - 1]:
+            k = 0
+            while k < n and down[(i + k) % n]:
+                k += 1
+            best = max(best, (k, i))
+    return best[1]
+
+
 def mix(p, q, u):
     for j in range(len(p.R)):
         p.R[j] = between(p.R[j], q.R[j], u)
@@ -154,7 +188,7 @@ def mix(p, q, u):
 def slide(made):
     """How fast the soles that are down slip over the ground, m/s: the root's way and the feet's together. Median and worst tenth."""
     b, out = made.body, []
-    for f in ('foot_L', 'foot_R'):
+    for f in ('foot_L', 'foot_R', *(('hand_L', 'hand_R') if b.has('hock_L') else ())):
         at = np.array([p.world(f)[1] for p in made.poses]) + made.root
         down = at[:, 1] < b.at(f)[1] + 0.025
         v = np.linalg.norm(np.diff(at[:, [0, 2]], axis=0), axis=1) * made.fps
