@@ -4,6 +4,7 @@
 // (vite.config.js preloadScene), so the world starts no later for it.
 import { createElement, lazy, useEffect, useState } from 'react';
 import { rendererChosen } from '../render/rendererBackend.js';
+import { askDevice } from '../render/askDevice.ts';
 import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore';
 import { attemptBoot } from '../game/worldBoot.js';
@@ -11,7 +12,7 @@ import { sessionStore } from '../game/worldSwitch.js';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 // The post chain waits its turn: the page fetches it beside the scene, and both import three.
-const scene = Promise.all([import('../GameScene.jsx'), rendererChosen, loadBlockTexels()]).then(async ([m, webgpu]) => {
+const scene = Promise.all([import('../GameScene.jsx'), askDevice().then(() => rendererChosen), loadBlockTexels()]).then(async ([m, webgpu]) => {
   if (!webgpu) await import('../render/postChain.jsx');
   return m.GameScene;
 });
