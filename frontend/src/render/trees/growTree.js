@@ -24,8 +24,9 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 /** An sRGB hex as linear light. */
 const hex = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 
-/** How a level thins the crown: the share of the cards it keeps, and how much each grows to cover for the rest. */
-export const LEVELS = Object.freeze([{ keep: 1, grow: 1 }, { keep: 0.36, grow: 1.5 }, { keep: 0.11, grow: 2.35 }]);
+/** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
+ *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
+export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.23, grow: 1.9, across: 2 }]);
 
 // THE ARRAYS. Every vertex: position (metres from the trunk's foot), normal, uv, `tint` its colour (square-rooted, so
 // eight bits hold the darks) with the sky it sees in alpha, `sway` how far wind moves it (the trunk's bend, its limb's
@@ -181,9 +182,11 @@ class Tree {
     }
     // Shuffled once, before any level takes its share, so every level's cards are a sample of the whole crown.
     for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
-    const { keep, grow } = LEVELS[this.level];
+    const { keep, grow, across } = LEVELS[this.level];
+    // From afar a leaf deep in the crown, seen through a gap, is only a dark speck: the far level keeps the outer ones.
+    const pool = this.level < 2 ? cards : cards.filter((c) => c.k > 0.84);
     const n = Math.max(8, Math.round(cards.length * keep));
-    for (const c of cards.slice(0, n)) {
+    for (const c of pool.slice(0, n)) {
       const up0 = Math.abs(c.face[1]) > 0.97 ? [c.out[0] + 0.01, 0, c.out[2]] : [0, 1, 0];
       let right = norm(cross(up0, c.face)), up = cross(c.face, right);
       const cr = Math.cos(c.roll), sr = Math.sin(c.roll);
@@ -200,7 +203,7 @@ class Tree {
         const ao = clamp01(sky * (0.84 + 0.16 * v * -1 * 0.5));
         let col = mix3(deep, body, smooth(0.05, 0.55, ao));
         col = mix3(col, tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.9 + c.hue * 0.35));
-        ids.push(this.m.vert(p, n3, (u + 1) / 2, (v + 1) / 2, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.5 + 0.5 * (v < 0 ? 1 : 0.2), (c.b.phase + c.phase * 0.12) % 1], c.layer, 1, through * lerp(0.35, 1, sky)));
+        ids.push(this.m.vert(p, n3, (u + 1) / 2 * across, (v + 1) / 2 * across, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.5 + 0.5 * (v < 0 ? 1 : 0.2), (c.b.phase + c.phase * 0.12) % 1], c.layer, 1, through * lerp(0.35, 1, sky)));
       }
       this.m.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
     }
@@ -263,10 +266,10 @@ const SKY_RAYS = [[[0, 1, 0], 1.3], ...[0, 1, 2, 3, 4].map((i) => [norm([Math.co
   ...[0, 1, 2, 3].map((i) => [norm([Math.cos(i * TAU / 4 + 0.4), 0.12, Math.sin(i * TAU / 4 + 0.4)]), 0.6])];
 
 const BARK = {
-  oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C7763'), tile: 0.95, stretch: 1.7 },
+  oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8A7D6F'), tile: 0.95, stretch: 1.7 },
   birch: { layer: LAYER.barkBirch, moss: 0.25, colour: hex('#E9E4D6'), tile: 0.7, stretch: 1.3 },
-  maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#7F6F64'), tile: 0.7, stretch: 1.8 },
-  pine: { layer: LAYER.barkPine, moss: 0.5, colour: hex('#8D6C5A'), tile: 0.95, stretch: 1.1 },
+  maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#7C7169'), tile: 0.7, stretch: 1.8 },
+  pine: { layer: LAYER.barkPine, moss: 0.5, colour: hex('#857062'), tile: 0.95, stretch: 1.1 },
   jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A3978A'), tile: 1.7, stretch: 1.8 },
   acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#8F7A66'), tile: 0.6, stretch: 1.8 },
   willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#786E66'), tile: 0.8, stretch: 1.6 },
@@ -276,21 +279,21 @@ const BARK = {
 
 /** Colours are sRGB as painted: deep in the crown, its body, and where the sun lands. */
 const LEAF = {
-  oak: { deep: hex('#3A6457'), body: hex('#76994F'), tip: hex('#AFC468') },
-  oakWarm: { deep: hex('#42634F'), body: hex('#8A9C50'), tip: hex('#C4C56C') },
-  birch: { deep: hex('#5C8058'), body: hex('#9DB45E'), tip: hex('#CDD580') },
-  mapleGreen: { deep: hex('#456A4C'), body: hex('#92A552'), tip: hex('#CFC26A') },
-  mapleGold: { deep: hex('#8C6644'), body: hex('#CF9C50'), tip: hex('#EBC678') },
-  mapleRed: { deep: hex('#7C4246'), body: hex('#BE6550'), tip: hex('#E49C6E') },
-  pine: { deep: hex('#2C534F'), body: hex('#4C7A5C'), tip: hex('#83A46C') },
-  snow: { deep: hex('#2B4F5A'), body: hex('#4A7468'), tip: hex('#7A9C80') },
-  jungle: { deep: hex('#2A5A4C'), body: hex('#568F4C'), tip: hex('#A0C464') },
-  acacia: { deep: hex('#5A6E4A'), body: hex('#949F58'), tip: hex('#C8C278') },
-  willow: { deep: hex('#4E6C50'), body: hex('#8FA462'), tip: hex('#C2CB84') },
-  palm: { deep: hex('#3C6850'), body: hex('#76A052'), tip: hex('#B4C470') },
-  sapling: { deep: hex('#588250'), body: hex('#97B460'), tip: hex('#C5D57C') },
-  great: { deep: hex('#326056'), body: hex('#6C9754'), tip: hex('#B2C86E') },
-  moss: { deep: hex('#4A6642'), body: hex('#7A9050'), tip: hex('#A4B066') },
+  oak: { deep: hex('#4B7165'), body: hex('#8CAB69'), tip: hex('#C7DA88') },
+  oakWarm: { deep: hex('#526F5D'), body: hex('#9EAE6A'), tip: hex('#DADB8C') },
+  birch: { deep: hex('#6F8F6C'), body: hex('#B4C97C'), tip: hex('#E6EDA1') },
+  mapleGreen: { deep: hex('#56775C'), body: hex('#A7B86E'), tip: hex('#E6DB8C') },
+  mapleGold: { deep: hex('#9D7B5C'), body: hex('#E6B975'), tip: hex('#FFDF9B') },
+  mapleRed: { deep: hex('#8B575B'), body: hex('#D48472'), tip: hex('#FDBD94') },
+  pine: { deep: hex('#3B5E5A'), body: hex('#60896E'), tip: hex('#99B785') },
+  snow: { deep: hex('#3B5C66'), body: hex('#5C8277'), tip: hex('#90AE95') },
+  jungle: { deep: hex('#3A6659'), body: hex('#6DA064'), tip: hex('#BADA85') },
+  acacia: { deep: hex('#6A7C5B'), body: hex('#A8B172'), tip: hex('#DFD997') },
+  willow: { deep: hex('#5E7960'), body: hex('#A4B77C'), tip: hex('#DAE2A3') },
+  palm: { deep: hex('#4D755F'), body: hex('#8DB36D'), tip: hex('#CCDA8F') },
+  sapling: { deep: hex('#6C9265'), body: hex('#AFC97E'), tip: hex('#DFED9E') },
+  great: { deep: hex('#436C63'), body: hex('#82A96D'), tip: hex('#CBDF8E') },
+  moss: { deep: hex('#5A7352'), body: hex('#8DA168'), tip: hex('#B9C482') },
 };
 
 const ringed = (r, n, off, f) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
@@ -432,13 +435,13 @@ const GROW = {
     const top = [Math.cos(a) * bow, H, Math.sin(a) * bow];
     const line = [[-Math.cos(a) * 0.1, -0.6, -Math.sin(a) * 0.1], [0, 0, 0], [Math.cos(a) * bow * 0.22, H * 0.34, Math.sin(a) * bow * 0.22], [Math.cos(a) * bow * 0.6, H * 0.7, Math.sin(a) * bow * 0.6], top];
     t.tube(line, (u) => lerp(0.23, 0.13, u) + 0.16 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.4), { sides: 9, rings: 11 });
-    const n = [19, 13, 8][level];
+    const n = [24, 15, 9][level];
     for (let i = 0; i < n; i++) {
-      const b = i * 2.39996 + r() * 0.3, k = i / n, up = lerp(1.5, -0.35, k), L = 3.1 * (0.85 + 0.3 * r());
+      const b = i * 2.39996 + r() * 0.3, k = i / n, up = lerp(2.3, -0.1, k), L = 3.5 * (0.85 + 0.3 * r());
       const o = [Math.cos(b), 0, Math.sin(b)], reach = L * lerp(0.62, 0.86, k);
-      const pts = [top, add(top, [o[0] * reach * 0.36, up * 0.75 + 0.25, o[2] * reach * 0.36]), add(top, [o[0] * reach * 0.74, up * 0.7 - 0.1, o[2] * reach * 0.74]), add(top, [o[0] * reach, up * 0.35 - 1.15, o[2] * reach])];
+      const pts = [top, add(top, [o[0] * reach * 0.36, up * 0.62 + 0.3, o[2] * reach * 0.36]), add(top, [o[0] * reach * 0.76, up * 0.72 + 0.12, o[2] * reach * 0.76]), add(top, [o[0] * reach * 1.06, up * 0.5 - 0.85, o[2] * reach * 1.06])];
       const old = k > 0.86;
-      t.strip(pts, cross(o, [0, 1, 0]), () => (level === 2 ? 1.9 : 1.5), {
+      t.strip(pts, cross(o, [0, 1, 0]), () => (level === 2 ? 1.6 : 1.2), {
         layer: LAYER.frond, rows: 5, fold: 0.42, phase: r(), swing: 1.2, flutter: 1.4,
         colour: (u) => mix3(mix3(LEAF.palm.deep, LEAF.palm.body, smooth(0, 0.35, u)), old ? hex('#B59A4C') : LEAF.palm.tip, old ? 0.7 : 0.55 * u),
         ao: (p, u) => clamp01(lerp(0.35, 1, smooth(0, 0.4, u)) * lerp(1, 0.62, k)), normal: (p, u, s, f) => norm(add([f[0], Math.abs(f[1]) + 0.5, f[2]], o, 0.5 + s * 0.1)),
@@ -527,24 +530,24 @@ function conifer(level, v, snow) {
   const t = new Tree(level, 401 + v * 31, { ...BARK.pine, moss: snow ? 0.15 : 0.5 }), { r } = t;
   const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
   t.H = H;
-  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#F1F5FB'), SB = hex('#C3D3EA');
+  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#EEF3FB'), SB = hex('#B9CBE8');
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
-  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9 });
-  const whorls = Math.round((H - skirt) / [0.62, 0.86, 1.35][level]);
+  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
+  const whorls = Math.round((H - skirt) / [0.52, 0.76, 0.98][level]);
   for (let i = 0; i < whorls; i++) {
-    const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.955, Math.pow(k, 0.94));
+    const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.965, 1 - Math.pow(1 - k, 1.12));
     const c = along(line, 0.2 + 0.8 * (y / (H * 0.97)));
     // Uneven tiers: every few whorls reach further, so the outline steps like layered skirts.
     const tier = 0.86 + 0.2 * Math.sin(i * 1.9 + v * 2) + 0.1 * (r() - 0.5);
     const L = (W * Math.pow(1 - k, 0.82) * tier + 0.34) * (level === 2 ? 1.06 : 1);
-    const n = Math.max(level === 2 ? 4 : 4, Math.round(lerp(8, 4, k) * [1, 0.8, 0.62][level])), off = i * 1.31 + r();
+    const n = Math.max(level === 2 ? 4 : 4, Math.round(lerp(8, 4, k) * [1, 0.8, 0.7][level])), off = i * 1.31 + r();
     for (let j = 0; j < n; j++) {
       const a = off + (j + (r() - 0.5) * 0.4) / n * TAU, o = [Math.cos(a), 0, Math.sin(a)], l = L * (0.84 + 0.3 * r());
       const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0), lift = l * 0.1;
       const from = add(c, o, 0.05);
       const pts = [from, add(from, [o[0] * l * 0.35, lift * 0.5 - drop * 0.18, o[2] * l * 0.35]), add(from, [o[0] * l * 0.7, -drop * 0.62, o[2] * l * 0.7]), add(from, [o[0] * l, -drop + l * 0.05, o[2] * l])];
       const wide = [-o[2], (r() - 0.5) * 0.3, o[0]], ph = r(), shade = 0.86 + 0.14 * r();
-      const width = l * lerp(0.86, 0.72, k) * [1, 1.22, 1.6][level] + 0.16;
+      const width = l * lerp(0.92, 0.95, k) * [1, 1.22, 1.45][level] + 0.16;
       const seen = (p, u) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.7, 1, k) * shade);
       t.strip(pts, wide, () => width, {
         layer: LAYER.spray, rows: 3, fold: 0.34, phase: ph, swing: 0.7, flutter: 0.6, through: 0.45,
@@ -553,8 +556,8 @@ function conifer(level, v, snow) {
       });
       if (snow) {
         const up = 0.05 + 0.03 * l;
-        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.02 : 0), 0])), wide, () => width * 0.8, {
-          layer: LAYER.snow, rows: 3, fold: 0.26, phase: ph, swing: 0.7, flutter: 0, through: 0.35, v0: 0.08, v1: 0.97,
+        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, () => width * 0.74, {
+          layer: LAYER.snow, rows: 3, fold: 0.3, phase: ph, swing: 0.7, flutter: 0, through: 0.35, v0: r() * 0.1, v1: 0.9 + r() * 0.12,
           colour: (u, s) => mix3(SB, S, s === 0 ? 1 : 0.55), ao: (p, u) => lerp(0.62, 1, u) * lerp(0.85, 1, k), normal: (p, u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
         });
       }

@@ -179,21 +179,6 @@ function spray(l) {
   l.twig(c, 0, c, 226, 4, 0.2);
 }
 
-/** Snow lying along a bough: a lumpy pillow, its edge broken into lobes. */
-function snowPad(l) {
-  const c = LAYER_SIZE / 2, lobes = [];
-  for (let i = 0; i < 46; i++) {
-    const k = (i % 23) / 23, w = 62 * Math.pow(1 - k, 0.8) + 6;
-    lobes.push([c + (i < 23 ? 0 : (i % 2 ? 1 : -1) * w * (0.6 + 0.5 * l.r())), 24 + k * 206, i < 23 ? w * 0.72 + 12 : 15 + 17 * l.r() * (1 - k * 0.5)]);
-  }
-  for (let y = 0; y < LAYER_SIZE; y++) for (let x = 0; x < LAYER_SIZE; x++) {
-    let m = 0, sum = 0;
-    for (const [lx, ly, r] of lobes) { const q = 1 - Math.hypot(x - lx, y - ly) / r; m = Math.max(m, q); sum += Math.max(0, q); }
-    const sd = (m - 0.12) * 26 + Math.min(sum, 2) * 2;
-    if (sd > -EDGE) l.put(x, y, sd, 0.5 + 0.12 * m, 0.5, 0.5);
-  }
-}
-
 /** A palm's frond, its stem up the card. */
 function frond(l) {
   const c = LAYER_SIZE / 2;
@@ -229,15 +214,28 @@ function tileNoise(seed) {
   };
 }
 
+/** Snow lying along a bough: a drift with a soft, wandering edge that the needles break through. */
+function snowPad(l) {
+  const c = LAYER_SIZE / 2, n = tileNoise(5171);
+  for (let y = 0; y < LAYER_SIZE; y++) for (let x = 0; x < LAYER_SIZE; x++) {
+    const u = x / LAYER_SIZE, v = y / LAYER_SIZE;
+    const half = 92 * Math.pow(1 - v, 0.6) * (0.35 + 0.65 * smooth(0, 0.25, v)) * (0.55 + 0.75 * n(u > 0.5 ? 0.2 : 0.7, v, 3, 7)) + 5;
+    const holes = (n(u, v, 9, 12) * 0.6 + n(u, v, 21, 25) * 0.4 - 0.3) * 46;
+    const sd = Math.min(half - Math.abs(x - c - 10 * Math.sin(v * 9)), holes + 7 - Math.abs(x - c) * 0.14, y - 6, LAYER_SIZE - 14 - y);
+    if (sd > -EDGE) l.put(x, y, sd, 0.32 + 0.22 * smooth(0, 14, sd) + 0.08 * (n(u, v, 6, 9) - 0.5), 0.36 + 0.14 * smooth(0, 12, sd), 0.5);
+  }
+}
+
 const BARKS = {
   // Long plates between deep, wandering cracks.
   barkOak(n, u, v) {
     const wx = u + (n(u, v, 3, 2) - 0.5) * 0.16 + (n(u, v, 6, 7) - 0.5) * 0.05;
     const ridge = Math.abs(((((wx * 6 + n(wx, v, 6, 2) * 1.1) % 1) + 1) % 1) * 2 - 1);
     const breaks = smooth(0.74, 0.9, n(u, v, 6, 14));
-    const crack = smooth(0.78, 0.98, ridge) + breaks * 0.45;
+    const deep = n(wx, v, 6, 3);
+    const crack = smooth(0.8, 1, ridge) * (0.25 + 0.75 * deep) + breaks * 0.3;
     const brush = n(u, v, 24, 5);
-    return [0.56 - 0.42 * crack + 0.14 * (brush - 0.5) + 0.12 * (1 - ridge), n(u, v, 4, 5) * 0.6 + n(u, v, 11, 9) * 0.4];
+    return [0.54 - 0.36 * crack + 0.22 * (brush - 0.5) + 0.14 * (0.5 - ridge) + 0.14 * (n(u, v, 3, 3) - 0.5), n(u, v, 4, 5) * 0.6 + n(u, v, 11, 9) * 0.4];
   },
   // White paper with dark dashes and a few torn black scars.
   barkBirch(n, u, v) {
