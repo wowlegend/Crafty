@@ -7,6 +7,7 @@ import { isSeaColumn } from './oceanProfile.js';
 import { blightHeartSite } from './blightHeart.js';
 import { missionSites } from '../missions/sites.js';
 import { pupSite } from '../missions/pup/where.ts';
+import { seaAt } from '../sea/seaColumn.js';
 
 const SEEDS = Array.from({ length: 160 }, (_, i) => Math.imul(i + 31, 2654435761) >>> 0);
 
@@ -17,6 +18,7 @@ describe('the world a New World is', () => {
     const { noise2D } = makeWorldNoise(99);
     for (let i = 0; i < 200; i++) {
       const x = (i * 137) % 2000 - 1000, z = (i * 331) % 2000 - 1000;
+      if (seaAt(noise2D, x, z, landBeforeMissions(noise2D))) continue; // the pirates' water is laid over the world's own land
       expect(continentAt(noise2D, x, z)).toBe(computeHeight(noise2D, x, z).continent);
     }
   });
