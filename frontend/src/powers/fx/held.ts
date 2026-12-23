@@ -8,7 +8,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Tint } from '../elements.ts';
 import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
-import { GREAT_M, GREAT_MS, great } from '../moments.ts';
+import { GREAT_M, GREAT_MS, great } from '../runes/steel.ts';
 import { eye, held, playerBody } from '../spells.ts';
 import type { Fx } from './draw.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
@@ -93,7 +93,7 @@ export function useHeldPowers(looks: Looks) {
       if (u >= 1.5) great.el = null;
       else {
         const b = playerBody()?.translation(), c = TINT[great.el];
-        if (b) fx.sweep({ x: b.x, y: b.y - 0.1, z: b.z }, great.dir, great.dirR, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, GREAT_M, great.el, c.glow, c.core, dt);
+        if (b) fx.sweep({ x: b.x, y: b.y - 0.1, z: b.z }, great.dir, great.side, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, GREAT_M, great.el, c.glow, c.core, dt);
       }
     }
   };

@@ -1,9 +1,10 @@
 // build.ts: what this player wears: the family in each place, how great each rune is, and the Heart.
 import { worldNow } from '../game/worldClock.ts';
+import { CAST, type Cast } from './elements.ts';
 import { FAMILIES, HEART_OF, PLACES, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
-export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart }
-export const build: Build = { worn: {}, tier: {}, heart: 'beast' };
+export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[] }
+export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST] };
 
 /** How great the rune of `f` in place `p` is, 1 to 3; 0 when another is worn there or none. */
 export const wears = (f: Family, p: Place) => (build.worn[p] === f ? build.tier[runeOf(f, p)] ?? 1 : 0);

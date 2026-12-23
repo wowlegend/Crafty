@@ -19,7 +19,7 @@ import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
-import { heightOf, nudge } from './bodies.ts';
+import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { grow, lightUp, mayHold, nearest, sound, woundDragon, world } from './deeds.ts';
 import { woken } from './build.ts';
@@ -32,7 +32,7 @@ export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Ob
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || !!S().useMana?.(n);
 /** What the runes make of a spell (moments.ts, which builds on this and so hands itself in). */
-export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void } = { thrown: () => false, arrived: () => {} };
+export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replaces(el: Cast): boolean; sent(el: Cast, on: Mob | null): void; planted(e: Mob, el: Cast, n: number): void } = { thrown: () => false, arrived: () => {}, replaces: () => false, sent: () => {}, planted: () => {} };
 /** Between two quick spells, and how long a press is held before it means the great one. */
 const PACE_MS = 330;
 export const HOLD_MS = 240;
@@ -78,49 +78,52 @@ const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz
   return it;
 };
 
-export const QUICK: Record<Cast, () => void> = {
-  fire() {
-    // From the hand, to where the eye looks.
-    const e = aimed(34, 0.07), to = e ? chest(e) : looksAt(34);
-    _a.set(to.x - eye.hand.x, to.y - eye.hand.y, to.z - eye.hand.z).normalize().multiplyScalar(30);
-    fly({ kind: 'ball', el: 'fire', vx: _a.x, vy: _a.y + 0.6, vz: _a.z, life: 1700, r: 0.55 });
-    sound('ignite', eye.hand, 1.1, 20);
+/**
+ * The quick spells. `k` is how strong this one is, `on` whom it is for (else who is in view), `from` where it leaves from
+ * (else the hand): the runes throw them too.
+ */
+export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => void> = {
+  fire(k = 1, on = null, from = eye.hand) {
+    const e = on ?? aimed(34, 0.07), to = e ? chest(e) : looksAt(34), size = 0.6 + 0.4 * k;
+    _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(30);
+    fly({ kind: 'ball', el: 'fire', vx: _a.x, vy: _a.y + 0.6, vz: _a.z, life: 1700, r: 0.55, worth: k, size }, from);
+    sound('ignite', from, 1.1, 20);
   },
-  frost() {
-    const e = aimed(40, 0.05), to = e ? chest(e) : looksAt(40);
-    _a.set(to.x - eye.hand.x, to.y - eye.hand.y, to.z - eye.hand.z).normalize().multiplyScalar(52);
-    fly({ kind: 'spear', el: 'frost', vx: _a.x, vy: _a.y, vz: _a.z, life: 850, r: 0.75 });
-    sound('hookShot', eye.hand, 1.5, 20);
-    sound('freeze', eye.hand, 2, 14);
+  frost(k = 1, on = null, from = eye.hand) {
+    const e = on ?? aimed(40, 0.05), to = e ? chest(e) : looksAt(40);
+    _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(52);
+    fly({ kind: 'spear', el: 'frost', vx: _a.x, vy: _a.y, vz: _a.z, life: 850, r: 0.75, worth: k, size: 0.6 + 0.4 * k }, from);
+    sound('hookShot', from, 1.5, 20);
+    sound('freeze', from, 2, 14);
   },
-  storm() {
-    const e = aimed(28, 0.13);
+  storm(k = 1, on = null, from = eye.hand) {
+    const e = on ?? aimed(28, 0.13), blow = world.blow('player') * 0.95 * k;
     const to = e ? chest(e) : { ...looksAt(26) };
-    show('bolt', 'storm', { ...eye.hand }, 260, 1.15, to);
-    show('flash', 'storm', { ...eye.hand }, 90, 0.7);
-    sound('zap', eye.hand, 0.8, 30);
-    if (woundDragon(to, 2.2, world.blow('player') * 0.95, 'storm')) return;
+    show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
+    sound('zap', from, 0.8, 30);
+    if (woundDragon(to, 2.2, blow, 'storm')) return;
     show('burst', 'storm', to, 260, 0.9);
     if (!e) return;
-    world.hurt(e, world.blow('player') * 0.95, { el: 'storm', by: 'player', force: 2, stagger: 260 });
+    world.hurt(e, blow, { el: 'storm', by: 'player', force: 2, stagger: 260 });
     const met = lightUp(e, 'storm');
     if (met === 'run' || met === 'blast') return;
     const next = nearest(e.position, 8, e)[0];
     if (next) {
       world.show('bolt', e, { to: next, size: 1 });
-      later(90, () => { world.hurt(next, world.blow('player') * 0.5, { el: 'storm', by: 'player', force: 1 }); lightUp(next, 'storm'); });
+      later(90, () => { world.hurt(next, blow * 0.53, { el: 'storm', by: 'player', force: 1 }); lightUp(next, 'storm'); });
     }
   },
-  void() {
-    fly({ kind: 'star', el: 'void', vx: eye.dir.x * 11, vy: eye.dir.y * 11, vz: eye.dir.z * 11, life: 1500, r: 5 });
-    sound('rune', eye.hand, 0.7, 24);
+  void(k = 1, on = null, from = eye.hand) {
+    if (on) { const c = chest(on); _a.set(c.x - from.x, c.y - from.y, c.z - from.z).normalize(); } else _a.copy(eye.dir);
+    fly({ kind: 'star', el: 'void', vx: _a.x * 11, vy: _a.y * 11, vz: _a.z * 11, life: 1500, r: 2 + 3 * k, worth: k, size: 0.6 + 0.4 * k }, from);
+    sound('rune', from, 0.7, 24);
   },
 };
 
 // ---- the great ones
 
 /** The great spell being held, if one is. `u` runs 0 to 1 as it gathers, for the drawing. */
-export const held: { el: Cast | null; from: number; to: Point | null; reach: number; ready: boolean } = { el: null, from: 0, to: null, reach: 0, ready: false };
+export const held: { el: Cast | null; from: number; to: Point | null; own: boolean } = { el: null, from: 0, to: null, own: true };
 
 const STREAM = { m: 9, arc: 0.36, everyMs: 110, worth: 0.26 };
 let streamed = 0;
@@ -303,26 +306,88 @@ function begin(el: Cast) {
   held.el = el;
   held.from = worldNow();
   held.to = null;
-  held.ready = false;
-  if (el === 'fire') sound('dragonBreath', eye.hand, 1.4, 24);
+  held.own = !(hooks.replaces(el) && aimed(24, 0.45));
+  if (el === 'void' && held.own) takeHold();
+  if (el === 'fire' && held.own) sound('dragonBreath', eye.hand, 1.4, 24);
   else sound('rune', eye.hand, el === 'storm' ? 1.6 : 1, 16);
 }
 function letGo(el: Cast) {
   held.el = null;
-  if (el === 'fire') return;
-  if (el === 'void') { GameMethods.voidGrip?.release(undefined as never); return; }
+  if (el === 'fire' && held.own) return;
+  if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
-  if (el === 'frost') ridge(); else stormStep();
+  if (!held.own) hooks.sent(el, aimed(24, 0.45)); else if (el === 'frost') ridge(); else stormStep();
   cast(el);
+}
+
+// ---- the hand (void, held): it takes whoever is in view, or a stone out of the ground, and throws it when it is let go
+/** What the hand holds: a body (bodies.ts carries it) or a stone. */
+export const hand: { mob: Mob | null; rock: Point | null; since: number } = { mob: null, rock: null, since: 0 };
+const HAND_M = 3.4;
+function takeHold() {
+  const e = aimed(16, 0.4);
+  hand.since = worldNow();
+  if (e && grip(e)) {
+    hand.mob = e;
+    show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 520, 1.8);
+    show('motes', 'void', chest(e), 420, 1.2);
+  } else {
+    const b = playerBody()?.translation();
+    if (!b) return;
+    const x = b.x + eye.dir.x * 2.4, z = b.z + eye.dir.z * 2.4, g = floorAt(x, z, b.y) ?? b.y - 0.9;
+    hand.rock = { x, y: g + 0.1, z };
+    show('burst', 'dust', { x, y: g + 0.2, z }, 420, 2);
+    sound('blockBreak', hand.rock, 0.6, 30);
+  }
+  sound('rune', eye.hand, 0.8, 20);
+}
+/** Throw what the hand holds along `dir`; looking down brings it down. False when it holds nothing. */
+export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
+  const e = hand.mob, k = hand.rock;
+  hand.mob = hand.rock = null;
+  if (held.el === 'void') held.el = null;
+  if (!e && !k) return false;
+  const at = aimedPast(e);
+  const from = e ? e.position : k!, to = at ? chest(at) : { x: eye.at.x + dir.x * 24, y: eye.at.y + dir.y * 24, z: eye.at.z + dir.z * 24 };
+  const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, d = Math.hypot(x, y, z) || 1;
+  sound('hurl', from, 0.9, 40);
+  S().triggerCameraShake?.(0.9);
+  if (e) letFly(e, { x: x / d, y: y / d, z: z / d }, 'player', 2);
+  else flights.push({ kind: 'rock', el: 'dust', x: k!.x, y: k!.y, z: k!.z, vx: (x / d) * 27, vy: (y / d) * 27 + 2, vz: (z / d) * 27, born: worldNow(), life: 1700, r: 0.9, hit: new Set(), worth: 1.8, by: 'player', size: 1.5 });
+  cast('void');
+  return true;
+}
+/** Whoever is in view behind the one that is held. */
+function aimedPast(but: Mob | null) {
+  let best: Mob | null = null, score = 0.22;
+  for (const e of mobsQuery.entities) {
+    if (e === but || !mayHold(e)) continue;
+    const c = chest(e);
+    _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
+    const d = _a.length(), off = _a.angleTo(eye.dir) + d * 0.004;
+    if (d > 4 && d < 30 && off < score) { score = off; best = e; }
+  }
+  return best;
+}
+/** Every frame it holds something: before the eye, and never through the ground. */
+function carryHeld(dt: number) {
+  if (!hand.mob && !hand.rock) return;
+  const far = HAND_M + (hand.mob ? bodyRadius(hand.mob) : 0.3), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
+  const g = floorAt(x, z, eye.at.y) ?? -Infinity, y = Math.max(g + 0.9, eye.at.y + eye.dir.y * far - 0.4 + Math.sin(worldNow() * 0.005) * 0.1), k = 1 - Math.exp(-dt * 12);
+  if (hand.mob) { if (!heldAt(hand.mob, x, y, z, k)) { hand.mob = null; if (held.el === 'void') held.el = null; } return; }
+  const r = hand.rock!;
+  r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k;
 }
 
 const _to = new THREE.Vector3();
 /** One frame of what is held. */
-export function stepHeld() {
+export function stepHeld(dt: number) {
+  carryHeld(dt);
   const now = worldNow();
   if (queued && now >= nextQuick) { const el = queued; queued = null; if (down[el] !== undefined || now - nextQuick < 200) castQuick(el); }
   if (!held.el) for (const k of Object.keys(down) as Cast[]) if (now - down[k]! >= HOLD_MS && now >= nextQuick - 120) { begin(k); break; }
   if (!held.el) return;
+  if (!held.own) return;
   if (held.el === 'fire') stream();
   else if (held.el === 'storm') { stepTo(_to); held.to = { x: _to.x, y: _to.y - 0.9, z: _to.z }; }
 }
@@ -357,7 +422,22 @@ function endStar(f: Flight) {
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
 
+/** A stone, a seed or a running beast comes to its end. */
+function endHeavy(f: Flight) {
+  f.over = true;
+  const at = { x: f.x, y: f.y, z: f.z };
+  if (f.kind === 'seed') { show('motes', f.el, at, 300, 0.6); return; }
+  const el = f.el === 'steel' || f.el === 'dust' ? null : f.el, r = f.kind === 'rock' ? 2.4 : 2.2;
+  show('burst', f.el, at, 420, r);
+  show('burst', 'dust', at, 420, 2);
+  show('ring', f.el === 'dust' ? 'steel' : f.el, { ...at, y: (floorAt(f.x, f.z, f.y + 0.5) ?? f.y) + 0.03 }, 460, r * 1.4);
+  sound('slam', at, f.kind === 'rock' ? 1 : 1.5, 36);
+  S().triggerCameraShake?.(0.9);
+  for (const e of nearest(at, r, undefined, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
+}
+
 const solid = (f: Flight) => {
+  if (f.kind === 'beast') return false;
   const g = floorAt(f.x, f.z, f.y);
   return (g !== null && f.y <= g + 0.15) || !!GameMethods.mission?.struckBySpell?.(new THREE.Vector3(f.x, f.y, f.z));
 };
@@ -368,14 +448,17 @@ export function stepFlights(dt: number) {
   for (let i = flights.length - 1; i >= 0; i--) {
     const f = flights[i];
     const n = Math.max(1, Math.ceil((Math.hypot(f.vx, f.vy, f.vz) * dt) / 0.45));
-    if (f.kind === 'ball') f.vy -= 5 * dt;
+    if (f.kind === 'ball' || f.kind === 'seed') f.vy -= 5 * dt;
+    if (f.kind === 'rock') f.vy -= 13 * dt;
+    if (f.kind === 'beast') { const g = floorAt(f.x + f.vx * 0.06, f.z + f.vz * 0.06, f.y + 1.2); if (g === null || g > f.y + 1.3) { endHeavy(f); flights.splice(i, 1); continue; } f.y += (g + 0.55 - f.y) * Math.min(1, dt * 14); }
     if (f.kind === 'star') { const k = Math.exp(-0.9 * dt); f.vx *= k; f.vy *= k; f.vz *= k; }
     for (let k = 0; k < n && !f.over; k++) {
       f.x += (f.vx * dt) / n; f.y += (f.vy * dt) / n; f.z += (f.vz * dt) / n;
       if (f.kind === 'star') { if (solid(f)) f.y += 0.3; continue; }
       if (solid(f)) {
         if (f.kind === 'ball') endBall(f);
-        else {
+        else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
+        else if (f.kind === 'crescent' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
@@ -388,10 +471,18 @@ export function stepFlights(dt: number) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r) continue;
         f.hit.add(e.id);
         if (f.kind === 'ball') { endBall(f); break; }
+        if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
+        if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
           world.hurt(e, world.blow(f.by) * f.worth, { el: 'frost', by: f.by, force: 2, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz } });
           show('burst', 'frost', chest(e), 300, 0.8);
           lightUp(e, 'frost', f.by, 0.6);
+        } else if (f.kind === 'rock' || f.kind === 'beast') {
+          const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
+          world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 4, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, toss: f.kind === 'beast' ? 1.4 : 0.8, stagger: 800 });
+          if (el) lightUp(e, el, f.by);
+          show('burst', f.el, chest(e), 260, 1);
+          if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; }
         } else if (f.kind === 'crescent') {
           const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 3, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, stagger: 400 });
@@ -407,7 +498,7 @@ export function stepFlights(dt: number) {
         if (d > 0.9) { if (e.gripped) nudge(e, (x / d) * 14 * dt, 0, (z / d) * 14 * dt); else slideMob(e, x, z, Math.min(d, 1.5) * 0.5, now); }
       }
       if (now - f.born > f.life) endStar(f);
-    } else if (!f.over && now - f.born > f.life) { if (f.kind === 'ball') endBall(f); else f.over = true; }
+    } else if (!f.over && now - f.born > f.life) { if (f.kind === 'ball') endBall(f); else if (f.kind === 'rock' || f.kind === 'beast') endHeavy(f); else f.over = true; }
     if (f.over) flights.splice(i, 1);
   }
 }
@@ -429,6 +520,7 @@ export function stepPatches() {
 export function clearSpells() {
   releaseAll();
   held.el = null;
+  hand.mob = hand.rock = null;
   step.on = false;
   spikes.length = 0;
   queued = null;

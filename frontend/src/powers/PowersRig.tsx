@@ -13,15 +13,17 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { useHeldPowers } from './fx/held.ts';
 import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
-import { dropBodies, stepBodies } from './bodies.ts';
+import { stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
-import { awaken, clearMoments, dodging, done, down, floats, killed, meets, met, stepMoments, swingGreat, thrown, type Blow } from './moments.ts';
+import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
+import { plant } from './runes/wild.ts';
+import { stepCarry } from './carry.ts';
+import { stepFields } from './fields.ts';
 import { carryStep, clearSpells, eye, held, hooks, press, readEye, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
-import { wears } from './build.ts';
 import { skyWeather } from '../render/skyWeather.js';
 
 export interface PowersDoor {
@@ -36,6 +38,8 @@ export interface PowersDoor {
   done(landed: boolean): void;
   dodging(on: boolean): void;
   awaken(): boolean;
+  /** A blow of `by` was parried, or dodged at the last moment. */
+  parried(by: Mob | null): void;
   /** The player hangs in the air among those a blow threw up. */
   floats(): boolean;
 }
@@ -58,22 +62,24 @@ export function PowersRig({ looks }: { looks: Looks }) {
 
   useEffect(() => {
     hooks.thrown = thrown;
-    hooks.arrived = (el) => { if (wears('steel', 'great')) swingGreat(el); };
+    Object.assign(hooks, { arrived, replaces, sent, planted: plant });
     let pressed = 0;
     const which = (n?: number) => (n === undefined ? CAST[pressed] : CAST[n]);
     const door: PowersDoor = {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
-      releaseAll, down, meets, met, done, dodging, awaken, floats,
+      releaseAll, down, meets, met, done, dodging, awaken, floats, parried,
     };
     GameMethods.powers = door;
-    const off = on(EVENTS.mobKill, (_type, _at, source) => { if (source === 'player' || source === 'player-dot') killed(); });
+    const offs = [
+      on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
+      on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
+    ];
     return () => {
       if (GameMethods.powers === door) delete GameMethods.powers;
-      off();
-      hooks.thrown = () => false;
-      hooks.arrived = () => {};
-      clearSpells(); clearMoments(); dropBodies(); clearStage();
+      for (const off of offs) off();
+      Object.assign(hooks, { thrown: () => false, arrived() {}, replaces: () => false, sent() {}, planted() {} });
+      clearSpells(); clearMoments(); clearStage();
       fx.dispose();
     };
   }, [fx]);
@@ -85,8 +91,10 @@ export function PowersRig({ looks }: { looks: Looks }) {
     keep.current.wasAlive = s.isAlive !== false;
     if (dt > 0) {
       carryStep();
-      stepHeld();
-      stepMoments();
+      stepCarry();
+      stepHeld(dt);
+      stepMoments(dt);
+      stepFields(dt);
       stepFlights(dt);
       stepPatches();
       stepBodies(dt, world);
@@ -142,10 +150,10 @@ function shine(lights: (Lamp | null)[], now: number) {
   };
   for (let i = pictures.length - 1; i >= 0 && n < LIGHTS; i--) {
     const p = pictures[i], u = (now - p.at) / p.life;
-    if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, 26 * Math.min(3, p.r) * (1 - u) ** 2, 9 + 2 * p.r);
+    if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, 11 * Math.min(2.4, p.r) * (1 - u) ** 2, 8 + 1.5 * p.r);
   }
   for (const f of flights) if (n < LIGHTS && f.el !== 'steel') put(f.x, f.y, f.z, f.el, f.kind === 'ball' ? 22 : 12, 11);
-  if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' ? 26 : 8, 12); }
+  if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' ? 18 : 6, 12); }
   for (const p of patches) if (n < LIGHTS && p.el === 'fire') put(p.x, p.y + 1, p.z, 'fire', 9 + 2 * Math.sin(now * 0.013 + p.seed * 9), 9);
   for (; n < LIGHTS; n++) { const l = lights[n]; if (l) l.intensity = 0; }
 }
