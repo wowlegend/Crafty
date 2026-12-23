@@ -10,13 +10,13 @@
 // return: capture is entered after boot, mid-storm possibly).
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGameStore } from '../store/useGameStore';
-import { realDelta, worldNow } from '../game/worldClock.js';
-import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.js';
-import { lightningFlashRef, moodRef } from './mood';
-import { skyWeather, strikeNow } from './skyWeather.js';
-import { surfaceBlockAt } from '../world/climate.js';
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { realDelta, worldNow } from '../game/worldClock.ts';
+import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
+import { lightningFlashRef, moodRef } from './mood.ts';
+import { skyWeather, strikeNow } from './skyWeather.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
 const STRIKE_NEAR_M = 250;
@@ -29,12 +29,13 @@ const SEEN_HALF_ANGLE = 0.7;
 /** The flicker inside far cloud: its length, its brightest, and the wait between two, ms. */
 const SHEET_MS = 620;
 const SHEET_PEAK = 0.75;
-const SHEET_GAP = [2200, 6500];
+const SHEET_GAP = [2200, 6500] as const;
 
 export function LightningDriver() {
   const camera = useThree((s) => s.camera);
-  const nextAt = useRef(null); // world ms of the next strike (null: none scheduled)
-  const thunder = useRef([]); // [{ at, dir: [x, z], rate }] — cracks in flight
+  const nextAt = useRef<number | null>(null); // world ms of the next strike (null: none scheduled)
+  /** Cracks in flight: when each arrives, from which way, how low. */
+  const thunder = useRef<{ at: number; dir: [x: number, z: number]; rate: number }[]>([]);
   const nextSheet = useRef(0);
   const lit = useRef({ strike: Infinity, sheet: Infinity }); // ms each light has been running
 

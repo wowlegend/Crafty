@@ -4,21 +4,22 @@
 // stand between the eye and the key light (HAND_SHADE), and the world's point lights that put the most light on the eye
 // (render/lightPool.jsx worldPointLights): transient reads (skyFrameRef, lightningFlashRef, the frame state), so nothing
 // here re-renders React per frame. It reads the physics world, so it mounts inside <Physics> (the Player is its parent).
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import type { Ray } from '@dimforge/rapier3d-compat';
 import { createPortal, useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAND_SHADE } from './viewmodel.js';
-import { worldPointLights } from './lightPool.jsx';
-import { skyFrameRef, lightningFlashRef } from './mood.js';
-import { heldSky } from './heldLook.js';
-import { registerTestHook } from '../devtest/testBridge.js';
-import { worldDelta } from '../game/worldClock.js';
+import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAND_SHADE } from './viewmodel.ts';
+import { worldPointLights } from './lightPool.tsx';
+import { skyFrameRef, lightningFlashRef } from './mood.ts';
+import { heldSky } from './heldLook.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import { worldDelta } from '../game/worldClock.ts';
 
 // Of the 64 rows of the sky a weapon mirrors, how many a frame repaints.
 const SKY_ROWS = 8;
 
-export function ViewmodelLayer({ children }) {
+export function ViewmodelLayer({ children }: { children: ReactNode }) {
   const vm = getViewmodel();
   const { rapier, world } = useRapier();
   const q = useMemo(() => new THREE.Quaternion(), []);
@@ -29,14 +30,14 @@ export function ViewmodelLayer({ children }) {
     vm.scene.environment = sky.texture;
     return () => { vm.scene.environment = null; sky.texture.dispose(); };
   }, [vm, sky]);
-  const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null, eye: new THREE.Vector3() }), []);
+  const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null as Ray | null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only (the bridge is tree-shaken in prod): tests/e2e/smoke.spec.js reads the live viewmodel in the page.
     registerTestHook('viewmodel', getViewmodel);
   }, []);
   useFrame((state, delta) => {
-    const cam = state.camera;
+    const cam = state.camera as THREE.PerspectiveCamera;
     if (cam.aspect && vm.camera.aspect !== cam.aspect) {
       vm.camera.aspect = cam.aspect;
       vm.camera.updateProjectionMatrix();
