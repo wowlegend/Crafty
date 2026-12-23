@@ -50,8 +50,8 @@ function carved(x: number, y: number, R: number) {
   return (0.075 * groove(0.86, 0.022) + 0.06 * groove(0.36, 0.022) + 0.07 * stroke * worn) * Math.min(1.4, R / 2) - 0.012 * Math.sin(x * 3.1 + 1) * Math.sin(y * 2.7);
 }
 
-/** Break a disc `R` metres round and `thick` deep into about `n` pieces. */
-export function breakDisc(R: number, thick: number, n: number, seed: number): Broken {
+/** Break a disc `R` metres round and `thick` deep into about `n` pieces, each face carved in `rings` rings of corners. */
+export function breakDisc(R: number, thick: number, n: number, seed: number, rings = 19): Broken {
   // Seeds on a jittered sunflower: pieces of a size, none a sliver.
   const seeds: P2[] = Array.from({ length: n }, (_, i) => {
     const r = R * 0.94 * Math.sqrt((i + 0.45) / n), a = i * 2.39996 + roll(seed, i) * 0.55;
@@ -73,15 +73,15 @@ export function breakDisc(R: number, thick: number, n: number, seed: number): Br
       if (a.by >= 0 && long > 1e-4) { const key = i < a.by ? `${i} ${a.by}` : `${a.by} ${i}`; if (!seams.has(key)) seams.set(key, side); }
     });
     const mid: P2 = [line.reduce((s, p) => s + p[0], 0) / line.length, line.reduce((s, p) => s + p[1], 0) / line.length];
-    return { geometry: slab(line, mid, R, half, bevel, seed + i), at: new THREE.Vector3(mid[0], mid[1], 0), order: (mid[1] / R + 1) / 2 };
+    return { geometry: slab(line, mid, R, half, bevel, seed + i, rings), at: new THREE.Vector3(mid[0], mid[1], 0), order: (mid[1] / R + 1) / 2 };
   });
   return { shards, seams: beads([...seams.values()], R, half) };
 }
 
 /** One piece: its two worn faces and the rough break round it, about its own middle. */
-function slab(line: P2[], mid: P2, R: number, half: number, bevel: number, seed: number) {
+function slab(line: P2[], mid: P2, R: number, half: number, bevel: number, seed: number, many: number) {
   const p: number[] = [], index: number[] = [], n = line.length;
-  const rings = Array.from({ length: 19 }, (_, i) => (i / 18) ** 0.8);
+  const rings = Array.from({ length: many }, (_, i) => (i / (many - 1)) ** 0.8);
   const face = (side: 1 | -1) => {
     const base = p.length / 3;
     rings.forEach((t, r) => line.forEach(([x, y]) => {

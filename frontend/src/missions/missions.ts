@@ -26,6 +26,7 @@ import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
+import { sealShapes } from './mend/Seal.tsx';
 import { hasPower } from './powers.ts';
 import { MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
@@ -169,7 +170,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
-  makeShapesAhead();
+  makeShapesAhead(sealShapes);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {
