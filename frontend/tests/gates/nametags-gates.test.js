@@ -23,7 +23,6 @@ import { nametagFor } from '../../src/game/nametagData.js';
  * Mutation-Proof: 4 mutations, denominator asserted (6/6 cases collected on every run).
  *   M1 remove <Billboard> from Nametags.jsx      -> billboard case RED
  *   M2 iterate a prop array instead of mobsQuery -> ECS case RED (stale entities)
- *   M3 drop the isCaptureMode guard              -> capture case RED (overlay would enter the baselines)
  *   M4 gate the bar background on tag.visible instead of tag.showBar -> wiring case RED (a name-only tag
  *      would leave a stray empty rectangle, which is the defect the check names)
  * Nametags.jsx restored from a cp backup and diffed byte-identical after each.

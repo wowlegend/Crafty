@@ -8,7 +8,7 @@ import { render, cleanup, act } from '@testing-library/react';
  * The HUD's moving pieces each ran their own requestAnimationFrame loop at the DISPLAY
  * rate — 120 Hz on ProMotion — outside the 60 fps cap, re-deriving and re-writing styles every vsync. They now
  * subscribe to ui/hudTicker.js: while the game canvas is capped, FrameCap claims the ticker and ticks it once per
- * RENDERED frame; otherwise (Unlimited, capture, the perf probe) the ticker runs its own rAF. F10 is the trap this
+ * RENDERED frame; otherwise (Unlimited, the perf probe) the ticker runs its own rAF. F10 is the trap this
  * guards: a HUD driven only by FrameCap's loop freezes under Unlimited, where that loop does not run.
  * This drives the real ticker, the real FrameCap pacing loop (R3F's hooks stubbed), over a hand-cranked requestAnimationFrame.
  * BLIND SPOT: the compass needs the full in-game HUD; it is the e2e's
@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe('the ticker: rAF unless the capped canvas claims it', () => {
-  it('unclaimed (Unlimited, capture) it ticks on its own rAF — the HUD never freezes (F10)', async () => {
+  it('unclaimed (Unlimited) it ticks on its own rAF — the HUD never freezes (F10)', async () => {
     const { subscribeHudTick } = await import('../../src/ui/hudTicker.js');
     const fn = vi.fn();
     subscribeHudTick(fn);

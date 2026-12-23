@@ -1,0 +1,207 @@
+// bag.ts: what the player owns: the bag, the chests, the coins, what they wear, and what the forge, the merchant and the crates do to it.
+import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
+import { copiesOf, CRATE, CRATE_PRICE, EMPTY_CRATES, forgeCopies, rollCrate, sellSpare, type Crates } from '../game/crates.ts';
+import { statsWith } from '../game/equipment.ts';
+import { emit, EVENTS } from '../game/eventBus.ts';
+import { buy as forgeBuy } from '../game/forge.ts';
+import { sellLoot } from '../game/merchant.ts';
+import { deriveMaxStats } from '../game/progression.ts';
+import type { RelicName } from '../game/relics.ts';
+import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
+import { giantOf, type GiantName, type WeaponName } from '../game/weapons.ts';
+import { resolvePlacement } from '../world/placementEconomy.ts';
+import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot } from './gameState.ts';
+
+/** One of `item` out of the first bag that has any, in the bags it is given. */
+const takeOne = ({ blocks, tools, magic }: GameState['inventory'], item: ItemName) => {
+  const bag = [blocks, tools, magic].find((b) => (b[item] ?? 0) > 0);
+  if (bag) bag[item] = (bag[item] ?? 0) - 1;
+  return !!bag;
+};
+/** What follows from a change of gear: the caps, and the health and the mana held under them. */
+const worn = (state: GameState, equipment: GameState['equipment']) => {
+  const { maxHealth, maxMana } = deriveMaxStats(state.level, statsWith(state.level, equipment));
+  return { maxHealth, maxMana, playerHealth: Math.min(state.playerHealth, maxHealth), mana: Math.min(state.mana, maxMana) };
+};
+
+export interface BagFields {
+  equipment: Record<Slot, ItemName | null>;
+  relicTiers: Partial<Record<RelicName, number>>;
+  crates: Crates;
+  /** How far each giant weapon is tempered. */
+  weaponTemper: Partial<Record<GiantName, number>>;
+  inventory: { blocks: Counts; tools: Counts; magic: Counts };
+  chests: Map<string, Chest>;
+}
+export interface BagTakes {
+  addCoins: [coins: number];
+  spendCoins: [coins: number];
+  sellToMerchant: [item: ItemName];
+  buyForgeOffer: [offer: { id: string }];
+  setFrostCharge: [charge: number];
+  forgeGiant: [weapon: WeaponName];
+  sellSpareWeapon: [weapon: string];
+  equipItem: [slot: Slot, item: ItemName];
+  unequipItem: [slot: Slot];
+  addToInventory: [item: BagKey, quantity?: number];
+  removeFromInventory: [item: BagKey, quantity?: number];
+  consumeForPlacement: [block: BlockKey];
+  transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+}
+
+export const bag = (set: SetState, get: GetState) => ({
+  // A humble start, so that the first finds and the forge matter (game/startingBag.ts).
+  inventory: {
+    blocks: { ...STARTING_BAG },
+    tools: { shovel: 1, axe: 1, sword: 1 },
+    magic: {}
+  },
+  addToInventory: (item, quantity = 1) => set((state) => ({
+    inventory: {
+      ...state.inventory,
+      blocks: { ...state.inventory.blocks, [item]: (state.inventory.blocks[item] || 0) + quantity }
+    }
+  })),
+  removeFromInventory: (item, quantity = 1) => set((state) => ({
+    inventory: {
+      ...state.inventory,
+      blocks: { ...state.inventory.blocks, [item]: Math.max(0, (state.inventory.blocks[item] || 0) - quantity) }
+    }
+  })),
+  // Whether a block may be placed and what it costs, asked once a cell (world/placeAtHit.ts): false where there is none to spend.
+  consumeForPlacement: (blockName) => {
+    const { inventory, removeFromInventory } = get();
+    const { allowed, consume } = resolvePlacement(inventory.blocks[blockName]);
+    if (!allowed) return false;
+    removeFromInventory(blockName, consume);
+    return true;
+  },
+  chests: new Map(),
+  transferItem: (coords, item, quantity = 1, direction) => set((state) => {
+    const chest = state.chests.get(coords);
+    if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
+    const chestInv = { ...chest.inventory };
+    const playerBlocks = { ...state.inventory.blocks };
+
+    if (direction === 'to_chest') {
+      const playerQty = playerBlocks[item] || 0;
+      if (playerQty < quantity) return {};
+      playerBlocks[item] = playerQty - quantity;
+      chestInv[item] = (chestInv[item] || 0) + quantity;
+    } else {
+      const chestQty = chestInv[item] || 0;
+      if (chestQty < quantity) return {};
+      chestInv[item] = chestQty - quantity;
+      playerBlocks[item] = (playerBlocks[item] || 0) + quantity;
+    }
+
+    const newChests = new Map(state.chests);
+    newChests.set(coords, { ...chest, inventory: chestInv });
+
+    return {
+      inventory: { ...state.inventory, blocks: playerBlocks },
+      chests: newChests
+    };
+  }),
+
+  coins: 0,
+  addCoins: (n) => set((state) => ({ coins: Math.max(0, state.coins + (Number(n) || 0)) })),
+  // False, and nothing taken, where there are not enough.
+  spendCoins: (n) => {
+    const amt = Math.max(0, Math.floor(Number(n) || 0));
+    const have = get().coins;
+    if (have < amt) return false;
+    set({ coins: have - amt });
+    return true;
+  },
+
+  equipment: {
+    head: null,
+    chest: null,
+    boots: null,
+    weapon: STARTING_BLADE,
+    offhand: null,
+    relic: null
+  },
+  equipItem: (slot, itemName) => set((state) => {
+    const was = state.equipment[slot], equipment = { ...state.equipment, [slot]: itemName };
+    const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
+    if (!takeOne(inventory, itemName)) return {};
+    // To the bag the Gear panel and a chest show, whichever bag it came from.
+    if (was) inventory.blocks[was] = (inventory.blocks[was] ?? 0) + 1;
+    return { equipment, inventory: { ...state.inventory, ...inventory }, ...worn(state, equipment) };
+  }),
+  unequipItem: (slot) => set((state) => {
+    const was = state.equipment[slot];
+    if (!was) return {};
+    const equipment = { ...state.equipment, [slot]: null };
+    const blocks = { ...state.inventory.blocks, [was]: (state.inventory.blocks[was] || 0) + 1 };
+    return { equipment, inventory: { ...state.inventory, blocks }, ...worn(state, equipment) };
+  }),
+
+  // The tier each relic was tempered to at the forge, 2 or 3; one with no line is at 1 (game/relics.ts).
+  relicTiers: {},
+  // Buy what the forge offers (game/forge.ts): its price is spent, or nothing changes and the answer says what is short.
+  buyForgeOffer: (offer) => {
+    const state = get();
+    const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, chests: state.chests }, offer);
+    if (!r.ok) return r;
+    const { inventory, coins, equipment, relicTiers } = r.state;
+    set({ inventory, coins, equipment, relicTiers, ...(equipment !== state.equipment ? worn(state, equipment) : null) });
+    emit(EVENTS.forgeBought);
+    return r;
+  },
+  // One drop to the merchant (game/merchant.ts): it leaves the bag and is paid for, or nothing changes.
+  sellToMerchant: (item) => {
+    const state = get();
+    const r = sellLoot({ inventory: state.inventory, coins: state.coins }, item);
+    if (r.ok) set({ inventory: r.state.inventory, coins: r.state.coins });
+    return r.ok;
+  },
+
+  // The weapon crates (game/crates.ts): what this player has opened, and how far each giant weapon is tempered.
+  crates: EMPTY_CRATES,
+  weaponTemper: {},
+  // The merchant's first is a present. True when one went in the bag.
+  buyCrate: () => {
+    const { crates, coins } = get();
+    const price = crates.gift ? 0 : CRATE_PRICE;
+    if (coins < price) return false;
+    set((s) => ({ crates: { ...s.crates, gift: false }, coins: s.coins - price }));
+    get().addToInventory(CRATE);
+    return true;
+  },
+  // The weapon is in the bag before the reel turns, so nothing that stops the reel loses it. `copies` counts this one; null with no crate.
+  openCrate: () => {
+    const s = get();
+    const have = Math.floor(s.inventory.blocks[CRATE] || 0);
+    if (have < 1) return null;
+    const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
+    const had = copiesOf(s, weapon.name);
+    const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
+    const blocks = { ...s.inventory.blocks };
+    delete blocks[CRATE];
+    if (have > 1) blocks[CRATE] = have - 1;
+    set({ crates, inventory: { ...s.inventory, blocks } });
+    get().addToInventory(weapon.name);
+    emit(EVENTS.crateOpened, weapon.name, weapon.rarity);
+    return { weapon, isNew, copies: had + 1 };
+  },
+  // Two of `name` into its giant, or a spare into the giant already owned. Answers what was made, or null.
+  forgeGiant: (name) => {
+    const state = get();
+    const r = forgeCopies(state, name);
+    if (!r) return null;
+    set({ inventory: r.inventory, equipment: r.equipment, weaponTemper: r.weaponTemper, ...(r.equipment !== state.equipment ? worn(state, r.equipment) : null) });
+    emit(EVENTS.forgeBought);
+    return r.offer;
+  },
+  sellSpareWeapon: (name) => {
+    const r = sellSpare(get(), name);
+    if (r) set(r);
+    return !!r;
+  },
+  // Everfrost's charge, 0 to 1 (arms/strike.ts). Not saved.
+  frostCharge: 0,
+  setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
+}) satisfies Slice;

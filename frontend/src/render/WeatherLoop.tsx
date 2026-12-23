@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { TIERS } from './quality.js';
-import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.ts';
+import { makeSeededRandom } from '../game/seededRandom.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
@@ -19,10 +19,6 @@ import type { WeatherKind } from '../game/weather.ts';
 // THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
 // render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
 // sound and its notice. What falls is drawn by render/SkyLife.jsx under WebGPU and by PlainFall under WebGL.
-//
-// Under capture the weather is fair, snapped to, so a captured frame never depends on when it was taken.
-
-const FAIR = { cold: 0, dry: 0 };
 
 export default function WeatherLoop() {
   const Sky = skyLife();
@@ -41,13 +37,6 @@ export default function WeatherLoop() {
     const pos = st.playerPosition;
     if (!pos) return;
     const delta = realDelta(frameDelta); // the sky does not stop for a hitstop
-    if (isCaptureMode()) {
-      const held = skyWeather.held;
-      holdWeather('fair');
-      advanceWeather({ gameTime: 0, seed: 0, delta: 0, country: FAIR, snap: true });
-      holdWeather(held);
-      return;
-    }
     country.due -= delta;
     if (country.due <= 0) {
       country.due = 0.7;

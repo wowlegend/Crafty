@@ -1,6 +1,5 @@
 // lowHealth.js — pure critical-health intensity for the danger vignette (survival legibility).
-// Returns 0 while health is SAFE (>= threshold of max) so the cue never fires at normal HP (and is
-// null in capture, where the player is full HP -> the gated frames stay byte-identical). Below the
+// Returns 0 while health is SAFE (>= threshold of max) so the cue never fires at normal HP. Below the
 // threshold it ramps 0->1 as health falls to 0, driving the red edge-vignette's opacity + pulse rate.
 
 import type { GameState } from '../store/gameState.ts';

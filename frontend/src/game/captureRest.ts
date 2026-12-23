@@ -1,54 +1,18 @@
-// Declared REST POSES for capture, and the resets that restore them.
-//
-// A capture guard must RESET to a declared value, never early-`return`. Stopping an animation leaves it
-// wherever it happened to get to, and capture is enabled AFTER a boot whose length varies 1.68-10.43 s
-// between processes — so a freeze is itself run-dependent. The value must be DECLARED (and the markup must
-// read the same constant) or the rest pose and the seam drift apart silently, which is the failure the
-// mascot's `MASCOT_REST` was introduced to end.
+// The dragon's rest pose, the shove a blow gives a mob, and the heights chests settle at.
 //
 // Pure functions, no React and no THREE import: they take the objects and mutate them, so a unit test can
-// drive them with real `THREE.Object3D`s — or plain stubs — and assert the resulting numbers.
+// drive them with plain stubs and assert the resulting numbers.
 
-import type { Object3D } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { STEP_UP, CLIMBERS, walkAgainstWalls } from './localPath.ts';
 import type { FloorAt } from './mobFloor.ts';
 
-/**
- * The dragon's declared rest pose. `rotation` is the part that was MISSING: the old capture branch reset
- * the wings and the position and left `rotation` alone, while the flight loop writes `rotation.y` (turn)
- * and `rotation.x` (pitch) every frame. So the captured dragon held whatever heading it happened to have
- * when the flag flipped — a different one per run, which is exactly what the guard existed to prevent.
- */
+/** The dragon's rest pose: how it mounts, and where its left wing hangs when nothing moves it (the right mirrors it). */
 export const BOSS_REST = Object.freeze({
   rotation: Object.freeze([0, 0, 0] as const),
   leftWingZ: 0.2,
-  rightWingZ: -0.2,
 });
-
-/**
- * Put the boss into its declared rest pose. Returns the number of objects it actually reset, so a caller
- * or a test can assert it saw something — a reset that silently found every ref null is indistinguishable
- * from a reset that worked.
- * `spawnPos` null leaves the position alone.
- */
-export function bossCaptureReset(refs: { mesh?: Object3D | null; leftWing?: Object3D | null; rightWing?: Object3D | null } | null, spawnPos: readonly number[] | null): number {
-  let n = 0;
-  const { mesh, leftWing, rightWing } = refs || {};
-  if (leftWing && rightWing) {
-    leftWing.rotation.z = BOSS_REST.leftWingZ;
-    rightWing.rotation.z = BOSS_REST.rightWingZ;
-    n += 2;
-  }
-  if (mesh) {
-    if (spawnPos) mesh.position.set(spawnPos[0], spawnPos[1], spawnPos[2]);
-    // The line the old guard did not have. Without it the frame samples a run-dependent heading.
-    mesh.rotation.set(BOSS_REST.rotation[0], BOSS_REST.rotation[1], BOSS_REST.rotation[2]);
-    n += 1;
-  }
-  return n;
-}
 
 /**
  * How far a knockback impulse carries, per unit of impulse: the displacement the old `impulse * delta * 4` gave at
@@ -98,12 +62,6 @@ export function shoveAgainstWalls(pos: Point, tx: number, tz: number, floorAt: F
 /**
  * Drain pending knockback impulses.
  *
- * Under capture the impulse is CLEARED WITHOUT DISPLACING — that is the declared reset. The old code
- * returned before this loop entirely, so an impulse stamped in the instant before the flag flipped was
- * never cleared: this loop is its only reader, so it sat on the entity for the whole capture session and
- * then fired on the way out. Whether any entity carries one at capture time is a race, which is precisely
- * the run-dependence the guard was meant to remove.
- *
  * A SHOVE RESPECTS WALLS (review #5, R6.2/R6.8). A long frame makes one shove several blocks long, and it used to
  * land wherever it pointed — through a one-block wall onto the ground beyond, which the 15 Hz ground snap accepts
  * because it compares only where the mob ENDS. So when a ground probe is given, the shove is walked in sub-steps
@@ -114,17 +72,15 @@ export function shoveAgainstWalls(pos: Point, tx: number, tz: number, floorAt: F
  * There is no frame delta: the shove is a fixed distance, KNOCKBACK_SHOVE_S per unit of impulse (R7.4). Returns how
  * many it drained, so "nothing moved" can be told apart from "nothing was looked at".
  */
-export function drainKnockback(entities: Iterable<Mob> | null | undefined, capture: boolean, floorAt: FloorAt | null = null) {
+export function drainKnockback(entities: Iterable<Mob> | null | undefined, floorAt: FloorAt | null = null) {
   let drained = 0;
   for (const e of entities || []) {
     if (!e || e.health <= 0 || e.isStatic || e.remote || !e.knockback) continue; // a remote mob's shove is its own browser's
-    if (!capture) {
-      const tx = e.position.x + e.knockback[0] * KNOCKBACK_SHOVE_S;
-      const tz = e.position.z + e.knockback[2] * KNOCKBACK_SHOVE_S;
-      if (floorAt && !CLIMBERS.has(e.type)) shoveAgainstWalls(e.position, tx, tz, floorAt);
-      else { e.position.x = tx; e.position.z = tz; }
-      e.snapSync = true; // MobModel exact-copies this frame so the shove reads instant, not damped
-    }
+    const tx = e.position.x + e.knockback[0] * KNOCKBACK_SHOVE_S;
+    const tz = e.position.z + e.knockback[2] * KNOCKBACK_SHOVE_S;
+    if (floorAt && !CLIMBERS.has(e.type)) shoveAgainstWalls(e.position, tx, tz, floorAt);
+    else { e.position.x = tx; e.position.z = tz; }
+    e.snapSync = true; // MobModel exact-copies this frame so the shove reads instant, not damped
     e.knockback = null;
     drained++;
   }

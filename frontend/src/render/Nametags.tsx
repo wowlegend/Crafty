@@ -9,7 +9,6 @@ import { nametagY } from '../night/eliteLook.ts';
 import { useEntities } from '../systems/_npcShared.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { titleViewOn } from './titleView.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { skipWhileHidden } from './matrixWalk.ts';
 import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
@@ -48,9 +47,8 @@ const _eye = new THREE.Vector3();
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
 // render layer. Each tag takes the camera's own turn, so it faces it; <Text> is a canvas on a plane
 // (render/canvasText.jsx). LOD-culled by nametagFor's range gate (transient store read of the player pos in
-// useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop). Capture-
-// SUPPRESSED so the 20 visual baselines stay byte-identical. Text and bars are written
-// each frame; the React tree re-renders only on entity membership change (spawn/despawn)
+// useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop).
+// Text and bars are written each frame; the React tree re-renders only on entity membership change (spawn/despawn)
 // via the same onEntityAdded/onEntityRemoved bridge the NPCSystem mob list uses.
 
 // Membership-reactive subscription (systems/_npcShared.ts useEntities, SimplifiedNPCSystem's too): re-render only when
@@ -68,7 +66,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const g = groupRef.current;
     if (!g) return;
     const st = useGameStore.getState();
-    if (titleViewOn() || isCaptureMode() || st.missionShot) { g.visible = false; return; } // the title, a captured frame and a filmed moment name no one
+    if (titleViewOn() || st.missionShot) { g.visible = false; return; } // the title and a filmed moment name no one
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;

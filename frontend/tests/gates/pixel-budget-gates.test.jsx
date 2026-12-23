@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { TIERS } from '../../src/render/quality.js';
 import {
-  pixelBudgetDpr, usePixelBudgetDpr, CAPTURE_DPR_CAP, upscaledDpr, renderScaleFor, shadedShare, UPSCALE, UPSCALE_DPR_CAP,
+  pixelBudgetDpr, usePixelBudgetDpr, upscaledDpr, renderScaleFor, shadedShare, UPSCALE, UPSCALE_DPR_CAP,
 } from '../../src/render/pixelBudget.js';
 
 /**
@@ -87,10 +87,6 @@ describe('pixelBudgetDpr — the dpr that spends the tier budget on this window'
     expect(pixelBudgetDpr({ tier: 'ultra', ...IPAD_PRO_11 })).toBe(1.25);
     expect(pixelBudgetDpr({ tier: 'high', cssWidth: 1194, cssHeight: 834 })).toBe(1);
   });
-
-  it('capture keeps the cap its baselines were shot under', () => {
-    expect(CAPTURE_DPR_CAP).toBe(2);
-  });
 });
 
 // UPSCALING (WebGPU's temporal chain, render/nodePostFx.jsx): the world is shaded at the budget's pixels, and three's
@@ -148,7 +144,7 @@ describe('upscaledDpr and renderScaleFor — a sharper canvas, the same shaded p
     expect(shadedShare(0)).toBe(1);
   });
 
-  it('renderScaleFor never upscales past 1: a canvas below the budget (capture, the perf probe) shades it all', () => {
+  it('renderScaleFor never upscales past 1: a canvas below the budget (the perf probe) shades it all', () => {
     expect(renderScaleFor(1.5, 1)).toBe(1);
     expect(renderScaleFor(1.5, 2)).toBe(0.75);
     expect(renderScaleFor(1, 0)).toBe(1);

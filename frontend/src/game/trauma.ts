@@ -1,8 +1,8 @@
-// trauma.js -- the pure game-feel core (no React/Three; node-testable + capture-deterministic).
+// trauma.js -- the pure game-feel core (no React/Three; node-testable).
 // The "trauma" screenshake model (Squirrel Eiserloh / the 2026 SOTA standard): a single 0..1 trauma value
 // is ADDED to per impactful event and DECAYED every frame; the actual shake magnitude scales with
 // trauma^2, so a light tick barely shakes while a heavy/crit hit PUNCHES. Uses SEEDED value-noise (NOT
-// Math.random) so the shake is deterministic -> identical capture frames + unit-testable. Also the source
+// Math.random) so the shake is deterministic -> unit-testable. Also the source
 // of the weight-tiered HITSTOP table that replaces the old flat 28ms freeze.
 
 // Hitstop (freeze-frame) duration in ms, keyed by hit weight. Tiered so heavier/crit/boss hits read with
@@ -58,7 +58,7 @@ export function decayTrauma(trauma: number, dt: number, k = SHAKE_DECAY_K, floor
   return next < floor ? 0 : next;
 }
 
-// Seeded value-noise in [-1, 1] (deterministic; replaces Math.random so capture frames + tests are stable).
+// Seeded value-noise in [-1, 1] (deterministic; replaces Math.random so tests are stable).
 function noise1(n: number) {
   const s = Math.sin(n * 12.9898) * 43758.5453;
   return (s - Math.floor(s)) * 2 - 1;

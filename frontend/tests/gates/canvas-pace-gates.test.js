@@ -7,18 +7,16 @@ import { useWindowFocused } from '../../src/render/useWindowFocused.js';
 /**
  * WHO DECIDES HOW OFTEN THE GAME CANVAS DRAWS (plan 2026-09-23-crafty-perf-heat-ipad, Task 3). Behind the opaque title
  * screen the game canvas drew the whole world at the display rate while nobody could see it. paceFor is the one
- * decision; this drives every combination of its three inputs.
+ * decision; this drives every combination of its inputs.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
  *   P1 the title case removed -> "the covered canvas drew at the setting's rate"
  *   P2 plausible-wrong: the title case STOPS the canvas (fps 0 on demand) -> "the covered canvas never draws"
- *   P3 plausible-wrong: the harness check after the title check -> "the harness was paced"
  *   P4 plausible-wrong: Unlimited paced at 60 -> "Unlimited is capped"
  *   and P0, an identity mutant (a comment edit in canvasPace.js, same harness and batch), SURVIVED.
  * The governor (review 2026-10-27: behind the title it read 10 fps as a slow machine and stepped every desktop down
  * to `low` before play), same harness, each observed RED:
  *   V1 the title case leaves the governor on -> "the governor samples the title's pace"
- *   V2 the harness case leaves it on -> "the governor samples a harness"
  *   V3 plausible-wrong: Unlimited play ungoverned -> "play is ungoverned"
  *   and V0, an identity mutant (a comment edit in canvasPace.js), SURVIVED.
  *
@@ -28,24 +26,17 @@ import { useWindowFocused } from '../../src/render/useWindowFocused.js';
  */
 describe('paceFor', () => {
   it('in play, the setting decides: 60 -> paced at 60, Unlimited -> the display rate', () => {
-    expect(paceFor({ frameCap: 60, titleCovering: false, harness: false })).toMatchObject({ loop: 'demand', fps: 60 });
-    expect(paceFor({ frameCap: 0, titleCovering: false, harness: false }), 'Unlimited is capped').toMatchObject({ loop: 'always', fps: 0 });
+    expect(paceFor({ frameCap: 60, titleCovering: false })).toMatchObject({ loop: 'demand', fps: 60 });
+    expect(paceFor({ frameCap: 0, titleCovering: false }), 'Unlimited is capped').toMatchObject({ loop: 'always', fps: 0 });
   });
   it('behind the title, the covered canvas draws slowly whatever the setting — never at the display rate, never not at all', () => {
     for (const frameCap of [60, 0]) {
-      const p = paceFor({ frameCap, titleCovering: true, harness: false });
+      const p = paceFor({ frameCap, titleCovering: true });
       expect(p.loop, 'the covered canvas drew at the setting\'s rate').toBe('demand');
       expect(p.fps, 'the covered canvas drew at the setting\'s rate').toBe(TITLE_FPS);
       expect(p.fps, 'the covered canvas never draws — Start would pay for every shader compile at once').toBeGreaterThan(0);
     }
     expect(TITLE_FPS, 'a title pace at or above the cap saves nothing').toBeLessThan(60);
-  });
-  it('the capture harness and the perf probe are never paced, title or not', () => {
-    for (const titleCovering of [false, true]) {
-      for (const frameCap of [60, 0]) {
-        expect(paceFor({ frameCap, titleCovering, harness: true }), 'the harness was paced').toMatchObject({ loop: 'always', fps: 0 });
-      }
-    }
   });
 });
 
@@ -53,7 +44,7 @@ describe('paceFor', () => {
  * PACING BEYOND THE TITLE (plan 2026-10-27-crafty-steady-cool, item g; masterpiece 0g). A panel covers the canvas with
  * a full-screen bg-ink/75 scrim (ui/GamePanels.jsx), and an unfocused desktop window is not being looked at; both drew
  * the world at the full rate. Behind a panel: 30 fps (still alive behind the scrim); unfocused: 10. Never ABOVE the
- * player's cap, never under the harness.
+ * player's cap.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/render/canvasPace.js and src/render/useWindowFocused.js, receipts in
  * the commit:
@@ -62,10 +53,9 @@ describe('paceFor', () => {
  *   P7 plausible-wrong: the panel pace ignores a lower cap      -> RED expected (a 1 fps cap is exceeded)
  *   P8 plausible-wrong: the panel case checked before unfocused -> RED expected (a blurred window with a panel draws 30)
  *   P9 the window blur listener removed                        -> RED expected (the hook never sees the blur)
- *   P10 plausible-wrong: the harness check after the new cases  -> RED expected
  */
 describe('paceFor — behind a panel and in an unfocused window', () => {
-  const pace = (o) => paceFor({ frameCap: 60, titleCovering: false, panelCovering: false, unfocused: false, harness: false, ...o });
+  const pace = (o) => paceFor({ frameCap: 60, titleCovering: false, panelCovering: false, unfocused: false, ...o });
   it('a panel over the canvas: 30 fps under the cap and under Unlimited', () => {
     expect(PANEL_FPS).toBe(30);
     expect(pace({ panelCovering: true })).toEqual({ loop: 'demand', fps: PANEL_FPS, governor: true });
@@ -81,9 +71,8 @@ describe('paceFor — behind a panel and in an unfocused window', () => {
     expect(pace({ panelCovering: true, frameCap: 1 })).toEqual({ loop: 'demand', fps: 1, governor: true });
     expect(pace({ unfocused: true, frameCap: 1 })).toEqual({ loop: 'demand', fps: 1, governor: true });
   });
-  it('the title still wins, and the harness wins over everything', () => {
+  it('the title still wins', () => {
     expect(pace({ titleCovering: true, panelCovering: true, unfocused: true })).toEqual({ loop: 'demand', fps: TITLE_FPS, governor: false });
-    expect(pace({ harness: true, panelCovering: true, unfocused: true }), 'the harness was paced').toEqual({ loop: 'always', fps: 0, governor: false });
   });
   it('nothing covering, focused: the setting decides, as before', () => {
     expect(pace({})).toEqual({ loop: 'demand', fps: 60, governor: true });
@@ -152,26 +141,24 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
     expect(published({ showStats: true, showAchievements: true }), 'Show Stats masked the achievements scrim').toBe(true);
     // The pace and the governor, fed what MenuSystem published with the readout up: the 60 cap holds and the monitor stays.
     const withStats = published({ showStats: true });
-    const pace = paceFor({ frameCap: 60, titleCovering: false, panelCovering: withStats, unfocused: false, harness: false });
+    const pace = paceFor({ frameCap: 60, titleCovering: false, panelCovering: withStats, unfocused: false });
     expect(pace, 'Show Stats paced the canvas it is measuring').toEqual({ loop: 'demand', fps: 60, governor: true });
     expect(governorSamples(pace, 60), 'Show Stats unmounted the tier governor\'s monitor').toBe(true);
   });
 });
 
 describe('the tier governor judges only a rate the machine set', () => {
-  // All eight combinations, each with its own answer: the governor runs exactly in play without a harness.
-  it('off behind the title and under either harness; on in play, capped or Unlimited', () => {
+  // All four combinations, each with its own answer: the governor runs exactly in play.
+  it('off behind the title; on in play, capped or Unlimited', () => {
     let checked = 0;
-    for (const harness of [false, true]) {
-      for (const titleCovering of [false, true]) {
-        for (const frameCap of [60, 0]) {
-          const { governor } = paceFor({ frameCap, titleCovering, harness });
-          const why = harness ? 'the governor samples a harness' : titleCovering ? 'the governor samples the title\'s pace' : 'play is ungoverned';
-          expect(governor, `${why} (${JSON.stringify({ frameCap, titleCovering, harness })})`).toBe(!harness && !titleCovering);
-          checked += 1;
-        }
+    for (const titleCovering of [false, true]) {
+      for (const frameCap of [60, 0]) {
+        const { governor } = paceFor({ frameCap, titleCovering });
+        const why = titleCovering ? 'the governor samples the title\'s pace' : 'play is ungoverned';
+        expect(governor, `${why} (${JSON.stringify({ frameCap, titleCovering })})`).toBe(!titleCovering);
+        checked += 1;
       }
     }
-    expect(checked, 'the combinations checked').toBe(8);
+    expect(checked, 'the combinations checked').toBe(4);
   });
 });

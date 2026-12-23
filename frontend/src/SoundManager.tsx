@@ -14,7 +14,6 @@ import { subscribeEventSounds } from './audio/soundEvents.ts';
 import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.ts';
 import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './audio/voicePick.ts';
 import type { PlaySpatial, VoiceName } from './audio/voiceNames.ts';
-import { isCaptureMode } from './devtest/captureMode.ts';
 
 type Place = Parameters<PlaySpatial>[1];
 type Make = Parameters<typeof holdVoice>[2];
@@ -289,14 +288,13 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   // SFX overhaul Slice 3: resume the AudioContext on the entry gesture, INDEPENDENT of music. Browsers
   // suspend a fresh ctx until a user gesture; the music-start paths resume it but early-return when music
   // is off -- so without this a music-off player kept a suspended ctx and ALL SFX were silently dropped.
-  // Idempotent (acts only on a context that is not running) -> safe to call on every gesture; capture-safe (no ctx
-  // in capture -> no-op).
+  // Idempotent (acts only on a context that is not running) -> safe to call on every gesture.
   const resumeAudio = () => {
     wakeContext(audioContext.current);
     primeRecordedVoices();
     openFight();
   };
-  const wantsRecorded = () => !isCaptureMode() && !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
+  const wantsRecorded = () => !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
 
   // The recorded bank comes with the first gesture, so boot and the title carry none of its half megabyte. `?sfx=synth`
   // keeps the synth voices, to hear one against the other. Without it no creature cries out, so it is asked for until it comes.

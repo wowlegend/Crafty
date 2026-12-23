@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type WebGPURenderer } from 'three/webgpu';
 import { materialColor, positionWorld, cameraPosition, normalize, vec4, float } from 'three/tsl';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.ts';
-import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.ts';
-import { skyFrameRef, moodRef, liveCycle, captureCycle } from './mood.ts';
+import { makeSkyClock, followSkyClock } from './skyClock.ts';
+import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 import { SkyDriver } from './skyDriver.ts';
 import { cloudMap } from './cloudMapNode.ts';
@@ -32,18 +31,14 @@ export function SkyLife() {
   useFrame(({ gl, camera }, frameDelta) => {
     const delta = Math.min(realDelta(frameDelta), 0.25);
     const st = useGameStore.getState();
-    const cap = isCaptureMode();
-    if (cap) resetSkyClock(clock);
-    const t = cap ? null : followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
+    const t = followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
     const sky = skyFrameRef.current;
     driver.update({
-      renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: cap ? captureCycle(st) : liveCycle(t),
-      day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta, moving: !cap,
+      renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: liveCycle(t),
+      day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta,
       // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
       tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,
     });
-    air.group.visible = !cap && !st.captureStudio;
-    if (!air.group.visible) return;
     place.due -= delta;
     if (place.due <= 0) {
       place.due = 1.2;
