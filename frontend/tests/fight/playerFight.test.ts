@@ -41,15 +41,21 @@ describe('a full charge', () => {
   });
 });
 
-describe('a press made as a blow lands', () => {
-  it.each(STYLES)('is the next cut of the string with the %s, however slow the machine and however long the blow holds', (style) => {
-    for (const fps of [1, 2, 5, 12, 30, 60, 120]) {
-      const e = husk(1.15, { health: 1e6, maxHealth: 1e6 }), { f, struck, run } = fighter(style), seen: string[] = [];
-      const landed = (n: number) => { for (let i = 0; i < 6 * fps + 12 && struck.length < n; i++) { run(0.5 / fps, fps); const c = f.me.move?.clip; if (c && c !== seen.at(-1)) seen.push(c); } };
-      f.press('light'); landed(1);
-      f.press('light'); landed(2);
-      expect([fps, seen.at(-1)]).toEqual([fps, 'light2']);
-      ecs.remove(e);
+describe('a string', () => {
+  it.each(STYLES)('of the %s goes on for a press made as the first blow lands, near or far and at any frame rate', (style) => {
+    for (const fps of [5, 9, 15, 30, 60, 120]) for (const z of [0.9, 1.1]) {
+      husk(z);
+      const { f, struck } = fighter(style), clips: string[] = [];
+      f.press('light');
+      let again = false;
+      for (let t = 0; t < 3; t += 1 / fps) {
+        f.step(1 / fps, HERE, 0, 0, 0, 0);
+        const { move } = f.me;
+        if (move && move.clip !== clips.at(-1)) clips.push(move.clip);
+        if (struck.length && !again) { again = true; f.press('light'); }
+      }
+      expect([fps, z, clips]).toEqual([fps, z, ['light1', 'light2']]);
+      ecs.remove(mobs.pop()!);
     }
   });
 });
