@@ -10,6 +10,7 @@ import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
+import { VERB_LEVELS } from '../../src/arms/verbGifts.ts';
 import { CRATE } from '../../src/game/crates.ts';
 
 const clock = window.__clock;
@@ -94,6 +95,9 @@ async function freshDuel(seed, stepMs) {
 function outfit({ level, weapon }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
+  const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
+  if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
@@ -104,6 +108,7 @@ const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', ar
 async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
   outfit({ level, weapon });
+  useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
   if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
   const p = body();
   const ids = [];
