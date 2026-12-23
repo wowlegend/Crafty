@@ -66,7 +66,7 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
   const k = 1 - Math.exp(-RATE * dt);
   for (const e of entities) {
     const s = e?.slide;
-    if (!s) continue;
+    if (!s || (e.heldUntil ?? 0) > performance.now()) continue; // held where it was struck, then thrown
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     const tx = e.position.x + mx, tz = e.position.z + mz;
