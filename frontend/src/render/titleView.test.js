@@ -54,6 +54,20 @@ describe('the title borrows the player\'s camera and gives it back', () => {
     }
   });
 
+  it('stands still for a player who asked for less motion, and cuts to their eyes when they press Play', () => {
+    useGameStore.setState({ atTitle: true });
+    const travel = () => { step(); const from = camera.position.clone(); for (let i = 0; i < 200; i++) step(); return camera.position.distanceTo(from); };
+    expect(travel(), 'SETUP: the shot does not sway').toBeGreaterThan(0.5);
+    useGameStore.setState({ reducedMotion: true });
+    expect(travel()).toBe(0);
+    useGameStore.setState({ atTitle: false, gameStarted: true });
+    setActive(true);
+    step();
+    expect(titleViewOn()).toBe(false);
+    setActive(false);
+    useGameStore.setState({ reducedMotion: false });
+  });
+
   it('a game that begins comes down to the eyes within the descent; a harness that opens the gate gets them at once', () => {
     useGameStore.setState({ atTitle: true });
     step();
