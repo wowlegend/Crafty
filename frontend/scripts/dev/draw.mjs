@@ -4,6 +4,7 @@
  * WebGPU renderer (render/webgpuRenderer.js), its materials, its photographed surfaces, its models and its scenes.
  *
  *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--finish] [--wgsl]
+ *   npm run draw -- scene.tsx --film 8 [--fps 30] --out fight.mp4        a clip: 8 seconds of the scene's own frames, by ffmpeg
  *
  * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day, world }, which
  * fills the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
@@ -18,12 +19,16 @@
  *
  *   export default ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 });
  *
+ * A clip runs the scene at 60 frames a second and draws every one, or every second one at --fps 30, however long each takes: what
+ * moves on the frame's own delta moves as it would on a fast machine. Half a second to two seconds a frame. `scene.userData.filming`
+ * turns true at the first frame of the clip.
+ *
  * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
  * shader beside the picture. A shader that does not compile says so and exits 1.
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -117,7 +122,14 @@ async function page({ webgpu, sharp }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false } = {}) {
+/** Hands every frame's pixels to ffmpeg, in order. */
+function filmTo(out, width, height, fps) {
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const over = new Promise((done, no) => { ff.on('close', (c) => (c ? no(new Error(`ffmpeg: ${c}`)) : done())); ff.on('error', no); });
+  return { add: (px) => new Promise((done) => { ff.stdin.write(px, done); }), end: () => { ff.stdin.end(); return over; } };
+}
+
+export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = 0, fps = 60, out = '' } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
@@ -240,6 +252,19 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     renderer.render = onScreen;
     // Twice: what looks at the last frame has one to look at.
     for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
+    if (film) {
+      scene.userData.filming = true; // a scene that must start with the clip waits for this
+      const reel = filmTo(out, width, height, fps), every = Math.max(1, Math.round(60 / fps)), frames = Math.round(film * 60);
+      for (let k = 0; k < frames; k++) {
+        const shown = k % every === 0;
+        renderer.render = shown ? onScreen : () => {};
+        shoot(t); t += 1 / 60;
+        await wait(0);
+        if (shown) await reel.add(await read());
+        if (k % 60 === 0) console.log(`draw: ${k} of ${frames}`);
+      }
+      await reel.end();
+    }
     const px = await read();
     const shaders = [];
     if (wgsl) {
@@ -260,10 +285,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 && !!args.splice(i, 1); };
   const wgsl = flag('wgsl'), finish = flag('finish');
   const [width, height] = opt('size', '960x540').split('x').map(Number);
-  const out = opt('out', 'draw.png'), time = Number(opt('time', 0));
+  const film = Number(opt('film', 0)), fps = Number(opt('fps', 60));
+  const out = opt('out', film ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0));
   if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--finish] [--wgsl]'); process.exit(2); }
-  const pic = await draw(args[0], { width, height, time, wgsl, finish });
-  writeFileSync(out, await pic.png());
+  const pic = await draw(args[0], { width, height, time, wgsl, finish, film, fps, out });
+  if (!film) writeFileSync(out, await pic.png());
   if (wgsl) writeFileSync(`${out}.wgsl`, pic.shaders.join('\n\n'));
   console.log(`draw: ${out}${pic.broken.length ? `, but ${pic.broken.length} thing(s) went wrong on the way` : ''}`);
   process.exit(pic.broken.length ? 1 : 0); // the card's own threads would keep Node up
