@@ -103,6 +103,14 @@ export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
       chunks.delete(`${cx}_${cz}`);
       for (let i = cells.length - 1; i >= 0; i--) if (cells[i].cx === cx && cells[i].cz === cz) drop(i);
     },
+    /**
+     * A mission's shut door fills these cells ([x, y, z]) of the ground index until the call it answers with is made. Its own
+     * collider stops the player (missions/ShutDoor.tsx), so none is made here.
+     */
+    shut(filled) {
+      for (const [x, y, z] of filled) ground?.addCell(x, y, z);
+      return () => { for (const [x, y, z] of filled) ground?.removeCell(x, y, z); };
+    },
     /** The terrain was wiped (a world load) or unmounted. */
     clear() {
       for (let i = cells.length - 1; i >= 0; i--) drop(i);

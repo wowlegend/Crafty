@@ -1,7 +1,8 @@
 // hurl.js — S2-B2-M3: the PURE hurl/slam core (twin of enemyProjectiles.js — no React/Three/
 // Rapier/store, node-testable, gate-clean). Mobs are COLLIDER-LESS, so impact is proximity math
 // over the caller's mob snapshot, never physics contacts. The hit event carries pos + normalized
-// flight dir — the seam M4's base-as-anvil wall ray consumes (this module stays wall-agnostic).
+// flight dir — the seam M4's base-as-anvil wall ray consumes. The ground ends a flight too, by the caller's `solid`.
+import { canPlayerDamage } from '../combat/targeting.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
 import { bossTargets } from './bossCombat.js';
 
@@ -23,8 +24,12 @@ export function makeHurl(origin, dir) {
   };
 }
 
-/** Advance one frame. Returns { done, hit: { id, pos, dir } | null }. Mutates h in place (GLI). */
-export function stepHurl(h, dt, mobs) {
+/** A block thrown with the player's nose at a doorpost clears it: the ground is not asked before this far out, metres. */
+const HURL_CLEAR_M = 0.5;
+
+/** Advance one frame. Returns { done, hit: { id, pos, dir } | null }: something it can hurt, then `solid(pos)`, ends the
+ *  flight. Mutates h in place (GLI). */
+export function stepHurl(h, dt, mobs, solid = null) {
   h.velocity.y -= HURL_GRAVITY * dt;
   h.position.x += h.velocity.x * dt;
   h.position.y += h.velocity.y * dt;
@@ -35,6 +40,7 @@ export function stepHurl(h, dt, mobs) {
   let nearest = null;
   let nearestD = HURL_HIT_RADIUS;
   for (const m of mobs) {
+    if (!canPlayerDamage(m)) continue; // a corpse or a neighbour is flown past
     const dx = m.position.x - h.position.x;
     const dy = m.position.y - h.position.y;
     const dz = m.position.z - h.position.z;
@@ -52,10 +58,10 @@ export function stepHurl(h, dt, mobs) {
       },
     };
   }
-  return { done: h.age >= HURL_TTL_SEC, hit: null };
+  return { done: h.age >= HURL_TTL_SEC || (!!solid && h.age * HURL_SPEED > HURL_CLEAR_M && solid(h.position)), hit: null };
 }
 
-const HURL_MAX_STEP_SEC = 0.05;  // 1.1m/substep at HURL_SPEED < HIT_RADIUS -> no tunneling (module-internal)
+const HURL_MAX_STEP_SEC = 0.025;  // 0.55 m a substep at HURL_SPEED: past no mob, and past no wall one block thick
 const HURL_FRAME_CAP_SEC = MAX_FRAME_STEP_SEC; // the world's one frame step (game/frameStep.js)
 
 /**
@@ -64,12 +70,12 @@ const HURL_FRAME_CAP_SEC = MAX_FRAME_STEP_SEC; // the world's one frame step (ga
  * can never skip past a mob. The frame's dt is capped at HURL_FRAME_CAP_SEC (the flight slows
  * under a multi-second stall instead of teleporting). Returns the first terminal result.
  */
-export function stepHurlChunked(h, dt, mobs) {
+export function stepHurlChunked(h, dt, mobs, solid = null) {
   let remaining = Math.min(dt, HURL_FRAME_CAP_SEC);
   let r = { done: false, hit: null };
   while (remaining > 1e-9 && !r.done) {
     const step = Math.min(remaining, HURL_MAX_STEP_SEC);
-    r = stepHurl(h, step, mobs);
+    r = stepHurl(h, step, mobs, solid);
     remaining -= step;
   }
   return r;
@@ -89,6 +95,7 @@ export function resolveAnvil(castRay, hit) {
 export function resolveSlam(center, mobs, radius = SLAM_RADIUS) {
   const events = [];
   for (const m of mobs) {
+    if (!canPlayerDamage(m)) continue;
     const dx = m.position.x - center.x;
     const dy = m.position.y - center.y;
     const dz = m.position.z - center.z;
@@ -109,7 +116,8 @@ export function resolveSlam(center, mobs, radius = SLAM_RADIUS) {
 export function applySlam(slam, mobs, { radius = SLAM_RADIUS, element, damageMob, rec } = {}) {
   const hits = resolveSlam(slam.center, bossTargets(mobs, rec), radius);
   for (const ev of hits) {
-    if (damageMob) damageMob(ev.id, Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT), element);
+    // What slides off a guardian's crust moves it no more than it hurts it.
+    if (damageMob?.(ev.id, Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT), element) === null) continue;
     const entity = mobs.find((e) => e.id === ev.id);
     if (entity) entity.knockback = [ev.dir.x * HURL_KNOCK, 2, ev.dir.z * HURL_KNOCK];
   }

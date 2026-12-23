@@ -136,13 +136,13 @@ describe('the worker\'s strikes during the reveal', () => {
     added.push(ecs.add({ isMob: true, id: 'archer', type: 'skeleton', position: { x: BODY.x - 8, y: BODY.y, z: BODY.z + 3 }, health: 50 }));
     worker.live.onmessage({ data: { type: 'TICK_RESULT', updates: [], attacks: [
       { type: 'projectile', id: 'archer', damage: 21, position: [BODY.x - 8, BODY.y, BODY.z + 3] },
-      { type: 'leap', id: 'leaper' },
+      { type: 'leap', id: 'leaper', damage: 8, position: [BODY.x + 3, BODY.y - 0.45, BODY.z] },
     ] } });
     expect(aimed.length, 'SETUP: the archer\'s strike spawned no arrow').toBe(1);
     expect(aimed[0].target, 'the arrow is aimed somewhere other than the body\'s eye').toEqual(EYE);
     expect(aimed[0].shot, 'the arrow does not carry its archer\'s own blow').toEqual({ damage: 21, key: 'mob:archer' });
-    expect(spider.knockback, 'SETUP: the leap set no impulse').toBeTruthy();
-    const [kx, , kz] = spider.knockback;
+    expect(spider.slide, 'SETUP: it did not spring').toBeTruthy();
+    const { x: kx, z: kz } = spider.slide;
     const toBody = [BODY.x - spider.position.x, BODY.z - spider.position.z];
     const toCam = [REVEAL[0] - spider.position.x, REVEAL[2] - spider.position.z];
     const cos = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b));

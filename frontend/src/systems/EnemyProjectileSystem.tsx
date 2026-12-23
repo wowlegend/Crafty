@@ -7,6 +7,7 @@ import { stepEnemyProjectiles, arrowLaunch, type Arrow } from '../game/enemyProj
 import { worldDelta } from '../game/worldClock.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 import { makeSegmentProbe, type Blocked } from '../world/segmentProbe.ts';
+import type { Triple } from '../types/place.ts';
 
 const _hitPoint = new THREE.Vector3();
 
@@ -25,7 +26,8 @@ export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | 
   const { camera } = useThree();
 
   useEffect(() => {
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target, { damage, key }) => {
+    const arrowFlies = (pos: Triple, target: Triple) => arrowLaunch(pos, target, blocked) !== null;
+    useGameStore.setState({ arrowFlies, spawnEnemyProjectile: (pos, target, { damage, key }) => {
         const shot = arrowLaunch(pos, target, blocked);
         if (!shot) return false;
         liveRef.current.push({

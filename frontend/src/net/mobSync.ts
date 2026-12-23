@@ -495,7 +495,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (blow.a) e.isAggro = true;
       if (l) {
         e.spellSlowMult = l[0];
-        e.spellSlowUntil = performance.now() + l[1];
+        e.spellSlowUntil = worldNow() + l[1];
       }
       if (d > 0) {
         e.hitBy = by;
@@ -567,14 +567,14 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   };
 
   /** What this browser's verbs left on the copy of a mob that its runner has not heard of. */
-  function untold(r: Known, e: Mob, now: number, wall: number) {
+  function untold(r: Known, e: Mob, now: number) {
     const { spellSlowUntil = 0, spellSlowMult = 1, staggerUntil = 0 } = e;
-    const l: [number, number] | null = spellSlowUntil > wall && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - wall] : null;
+    const l: [number, number] | null = spellSlowUntil > now && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - now] : null;
     if (l) r.seenSlow = spellSlowUntil;
     const s = staggerUntil > now && staggerUntil !== r.seenStagger ? staggerUntil - now : 0;
     if (s) r.seenStagger = staggerUntil;
-    const a = e.isAggro && !(r.flags & M.aggro) && wall - (r.roused ?? -Infinity) > 500;
-    if (a) r.roused = wall;
+    const a = e.isAggro && !(r.flags & M.aggro) && now - (r.roused ?? -Infinity) > 500;
+    if (a) r.roused = now;
     return { s, w: s > 0, l, a };
   }
 
@@ -632,19 +632,19 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     leaderClock(t: number) { const d = Math.round(t - worldNow()); if (Math.abs(d - leaderAhead()) > 60) setLeaderAhead(d); },
     /** Every frame, before the mobs' own systems: send the blows landed since, with what the verb that struck them left on the mob. */
     flush() {
-      const now = worldNow(), wall = performance.now();
+      const now = worldNow();
       for (const { e, d, y, own } of blows) {
         const r = known.get(e.id);
         if (!r) continue;
         const k = e.knockback;
-        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, ...untold(r, e, now, wall) });
+        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, ...untold(r, e, now) });
         e.knockback = null;
       }
       blows.length = 0;
       // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
       for (const r of known.values()) {
         const e = drawn(r);
-        const mark = e && untold(r, e, now, wall);
+        const mark = e && untold(r, e, now);
         if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
       }
       show();

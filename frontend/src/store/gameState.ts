@@ -228,7 +228,10 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
+  /** Looses an arrow; false when something solid stands in its way, and then none flies. */
   spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
+  /** Whether an arrow from there would get to there. */
+  arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */

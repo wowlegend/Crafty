@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeHurl, stepHurl, stepHurlChunked, resolveSlam, resolveAnvil, ANVIL_RANGE, ANVIL_MULT, HURL_SPEED, HURL_TTL_SEC, HURL_HIT_RADIUS, HURL_KNOCK, SLAM_RADIUS, SLAM_DAMAGE_MULT, HURL_DAMAGE, adoptHurlRequest, flightSlot, MAX_FLIGHTS } from './hurl';
+import { makeHurl, stepHurl, stepHurlChunked, resolveSlam, resolveAnvil, ANVIL_RANGE, ANVIL_MULT, HURL_SPEED, HURL_TTL_SEC, HURL_HIT_RADIUS, HURL_KNOCK, SLAM_RADIUS, SLAM_DAMAGE_MULT, HURL_DAMAGE, adoptHurlRequest, flightSlot, MAX_FLIGHTS, applySlam } from './hurl';
 import { requestHurl, consumeHurlRequest } from './hurlChannel.js';
 import { GRAB_COOLDOWN_SEC, GRAB_CHARGE_SEC } from './voidhand.js';
 import { VERB_BASE } from './verbMods.js';
@@ -209,5 +209,36 @@ describe('a big body is hit at its surface (row 25)', () => {
     const out = SLAM_RADIUS + 1;
     expect(resolveSlam(c, [{ id: 'shadow-dragon', bodyRadius: 1.6, position: { x: out, y: 0, z: 0 } }]).map((e) => e.id)).toEqual(['shadow-dragon']);
     expect(resolveSlam(c, [mob(8, out, 0, 0)])).toEqual([]);
+  });
+});
+
+describe('a thrown block and what stands in its way', () => {
+  const at = (id, x, more) => ({ id, health: 50, position: { x, y: 10, z: 0 }, ...more });
+  const throwAt = (mobs, wallX = Infinity) => {
+    const h = makeHurl({ x: 0, y: 10, z: 0 }, { x: 1, y: 0, z: 0 });
+    let r = { done: false, hit: null };
+    for (let i = 0; i < 200 && !r.done; i++) r = stepHurlChunked(h, 1 / 7, mobs, (p) => p.x >= wallX && p.x <= wallX + 1);
+    return { hit: r.hit?.id ?? null, x: h.position.x };
+  };
+  it('it flies past a corpse and a neighbour to the foe behind, and a slam leaves them be', () => {
+    for (const first of [{ dyingUntil: 9, health: 0 }, { isNPC: true }]) {
+      const mobs = [at('first', 4, first), at('foe', 8)];
+      expect(throwAt(mobs).hit).toBe('foe');
+      expect(resolveSlam({ x: 4, y: 10, z: 0 }, mobs)).toEqual([]);
+    }
+    expect(throwAt([at('pig', 4, { passive: true }), at('foe', 8)]).hit).toBe('pig');
+  });
+  it('a wall stops it, and a foe against the wall is hit first', () => {
+    expect(throwAt([at('foe', 7)])).toMatchObject({ hit: 'foe' });
+    const stopped = throwAt([at('foe', 7)], 4);
+    expect(stopped.hit).toBe(null);
+    expect(stopped.x).toBeLessThan(5);
+    expect(throwAt([at('foe', 3.4)], 4).hit).toBe('foe');
+  });
+  it('what slides off a crust does not move it', () => {
+    const boss = at('boss', 1), husk = at('husk', -1);
+    applySlam({ center: { x: 0, y: 10, z: 0 } }, [boss, husk], { damageMob: (id) => (id === 'boss' ? null : {}), rec: { active: false } });
+    expect(boss.knockback).toBe(undefined);
+    expect(husk.knockback).toHaveLength(3);
   });
 });

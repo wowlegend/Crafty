@@ -5,6 +5,7 @@
  */
 import type { Vector3 } from 'three';
 import type { EliteRank } from '../game/eliteRank.ts';
+import type { MobAttack } from '../game/mobStateSync.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
@@ -71,6 +72,10 @@ interface Body extends Marks {
   spellSlowUntil?: number;
   zoneSlowMult?: number;
   isCoverSeeking?: boolean;
+  /** A wall last stood between it and its prey then, world. */
+  walledAt?: number;
+  /** The leap it is in the air of: the blow it lands with (systems/AIWorkerSystem.tsx). */
+  pounce?: MobAttack | null;
   /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
   chargeX?: number;
   chargeZ?: number;

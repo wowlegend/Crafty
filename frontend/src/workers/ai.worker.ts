@@ -31,6 +31,7 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
     // mob loop below. The defaults in that table are these exact numbers, so an undesigned type plays
     // byte-identically to before and only moss_brute / skitterling / duskhound change.
     const ARCHERY_RANGE = 12;
+    const ROUND_A_WALL_MS = 3000;
     const PACK_ALERT_RADIUS_SQ = 144; // 12 units squared
     
     const updates: MindReply['updates'] = [];
@@ -61,7 +62,7 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
       let {
         id, passive, x, y, z, targetX, targetZ, isMoving, isAggro,
         lastAttackTime, windupUntil, damage, type, moveTimer, speed, rotation, health, maxHealth, heightGrid, sightGrid,
-        wanderRoll,
+        wanderRoll, walled = false, walledAt = 0,
         chargeX = 0, chargeZ = 0, chargeAt = 0, chargeReadyAt = 0,
       } = entity;
       let charging = false; // the shoulder charge is under way this tick (game/mobMovement.js)
@@ -113,7 +114,7 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
       let isCoverSeeking = false;
       if (isAggro) {
         // AI State Tree - Cover seeking behavior tree selection
-        if (health < maxHealth * 0.25 && heightGrid && heightGrid.length === 81) {
+        if (!entity.stands && health < maxHealth * 0.25 && heightGrid && heightGrid.length === 81) {
           // The one grid framing (game/localPath.js, review #4 R5.1): cells are the columns the snap probes.
           const startXGrid = gridOrigin(x);
           const startZGrid = gridOrigin(z);
@@ -176,15 +177,16 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
           // Archery Logic: Maintain tactical range. B4: engagement distance is 3D — an archer forty blocks
           // below you is not "in range", and kiting away from a player it cannot reach is pointless.
           // Shooting UP or DOWN within range stays legal; that is a fair ranged threat against a wall.
-          if (distToPlayer3D < 8) {
-            // Retreat: Walk away from player
-            targetX = x - dx;
-            targetZ = z - dz;
-            isMoving = true;
-          } else if (distToPlayer3D > ARCHERY_RANGE) {
-            // Close in
+          if (walled || distToPlayer3D > ARCHERY_RANGE) {
+            // Close in, and come round what stands in an arrow's way.
             targetX = playerX;
             targetZ = playerZ;
+            isMoving = true;
+          } else if (distToPlayer3D < 8 && now - walledAt > ROUND_A_WALL_MS) {
+            // Retreat: Walk away from player. One just come round a wall looses from there first, or it would back off
+            // behind it again, for ever.
+            targetX = x - dx;
+            targetZ = z - dz;
             isMoving = true;
           } else {
             // Stop and shoot arrows
@@ -194,15 +196,15 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
             }
           }
         } else if (type === 'spider') {
-          // Leaping / Charging Logic
+          // Leaping / Charging Logic. A wall between them stops the leap and the bite (combat/blowPath.ts): it climbs over.
           isMoving = true;
           targetX = playerX;
           targetZ = playerZ;
           // B4: a leap may cover as much height as it does ground — a spider springing up a 6-block face is
           // a fair threat and keeps a low wall from being an auto-win. A swing may not.
-          if (canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
+          if (!walled && canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
             pendingAttack = { id, type: 'leap', damage, position: [x, y, z] };
-          } else if (canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
+          } else if (!walled && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }
         } else {
@@ -228,7 +230,7 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
           isMoving = goal.phase !== 'brace' && !winded;
           // The brace is the TELL: plant and face the committed line, so a player reads where it will run.
           if (goal.phase === 'brace') rotation = Math.atan2(chargeX - x, chargeZ - z);
-          if (!winded && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
+          if (!winded && !walled && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }
         }
@@ -306,8 +308,9 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
       }
       
       if (staggered) isMoving = false; // reeling: it does not advance while staggered
-      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js).
-      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging, entity.standoff)) isMoving = false;
+      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js), and one with a
+      // wall in the way walks on round it.
+      if (isAggro && !walled && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging, entity.standoff)) isMoving = false;
 
       // --- Step 4: Velocity Interpolation & Angle Rotation System ---
       if (isMoving) {

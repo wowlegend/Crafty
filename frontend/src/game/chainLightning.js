@@ -4,15 +4,18 @@
  * `mobs` are live ECS entities (`mobsQuery.entities`, positions as {x, y, z}). The allegiance filter drops the
  * dead and the dissolving as well as the passive and the protected, so a hop is never spent on a corpse.
  * The first hop deals baseDamage * damageReduction, not baseDamage minus a reduction: the arcs are weak echoes
- * of the direct hit, and each further hop falls off by (1 - damageReduction).
+ * of the direct hit, and each further hop falls off by (1 - damageReduction). `floorAt` is the ground whose walls stop a hop
+ * (the store's getMobFloor).
  */
 import { isAutoTargetable } from '../combat/targeting.js';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 
-export function solveChainTargets(mobs, startPos, { excludeId, baseDamage, maxChains, range, damageReduction }) {
+export function solveChainTargets(mobs, startPos, { excludeId, baseDamage, maxChains, range, damageReduction, floorAt = null }) {
   if (!mobs || mobs.length === 0) return [];
 
   let currentDamage = baseDamage * damageReduction;
   let last = { x: startPos.x, y: startPos.y, z: startPos.z };
+  let feet = startPos.y - 0.6; // the spell burst at a body's hip or higher
   const hit = new Set([excludeId]);
   const out = [];
 
@@ -33,7 +36,7 @@ export function solveChainTargets(mobs, startPos, { excludeId, baseDamage, maxCh
     for (const mob of nearby) {
       if (hit.has(mob.id)) continue;
       const distSq = distSqFrom(last, mob);
-      if (distSq < nearestDistSq) {
+      if (distSq < nearestDistSq && blowLands(floorAt, last, feet, mob.position, feetOf(mob))) {
         nearestDistSq = distSq;
         nearest = mob;
       }
@@ -42,6 +45,7 @@ export function solveChainTargets(mobs, startPos, { excludeId, baseDamage, maxCh
     hit.add(nearest.id);
     out.push({ id: nearest.id, position: nearest.position, damage: Math.floor(currentDamage) });
     last = { x: nearest.position.x, y: nearest.position.y, z: nearest.position.z };
+    feet = feetOf(nearest);
     currentDamage *= (1 - damageReduction);
   }
   return out;
