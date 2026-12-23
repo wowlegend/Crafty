@@ -204,6 +204,7 @@ export function makeMirror(deps) {
       const k = MIRROR_KEYS.find((m) => Math.hypot(MIRRORS[m].at.x - at.x, MIRRORS[m].at.h - at.h, MIRRORS[m].at.z - at.z) < 0.9);
       return !!k && turn(k);
     },
+    offer: () => (chestNear() ? 'act.chest' : near(me(), REACH_M) && mirrorBy(kit.me(), USE_M) ? 'act.mirror' : null),
     bellAhead: ahead,
     swing(at, dir) { const k = ahead(at, dir); return !!k && turn(k); },
     clang(mob, source) {

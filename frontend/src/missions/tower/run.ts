@@ -374,6 +374,12 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       if (glass) return strike(glass, m.copy);
       return room === 'works' && push(m.at, m.copy);
     },
+    offer() {
+      if (!near(me(), REACH_M)) return null;
+      const m = mine();
+      if (chestNear(m)) return 'act.chest';
+      return roomAt(m.at) && glassBy(m.at, USE_M - 0.6) ? 'act.glass' : null;
+    },
     /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
     sheds(x: number, y: number, z: number) {
       if (!near({ x, z }, REACH_M)) return false;

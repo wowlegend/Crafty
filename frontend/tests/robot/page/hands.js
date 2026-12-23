@@ -143,7 +143,8 @@ function touch() {
       if (!on) lift(HOLD);
     },
     hook: (on) => button(HOLD, 'touch-hook', on),
-    async talk(step) { if (!byId('touch-tray-talk')) { tap(byId('touch-panels'), 'touch-panels'); await step(2); } tap(byId('touch-tray-talk'), 'touch-tray-talk'); },
+    /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
+    async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },
     key: () => { throw new Error('a tablet has no keys'); },
     escape: () => tap(byId('touch-pause'), 'touch-pause'),
     tap,

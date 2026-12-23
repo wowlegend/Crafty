@@ -43,6 +43,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (p) {
         const until = clock.realNow() + 8000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
+        if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
         if (last) { const d = far(p, last); if (d < 3) tally.metres += d; }
         last = { x: p.x, z: p.z };
       }

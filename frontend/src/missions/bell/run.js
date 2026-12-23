@@ -403,6 +403,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       const event = chestNear();
       return !!event && ask(event);
     },
+    offer: () => (chestNear() ? 'act.chest' : null),
 
     riseAt(fell) {
       const s = site();
