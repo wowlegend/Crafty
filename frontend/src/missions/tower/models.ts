@@ -26,12 +26,16 @@ export type Models = { [K in keyof Makers]?: ReturnType<Makers[K]> };
 const NAMES = Object.keys(MAKERS) as (keyof Makers)[];
 
 const built: Models = {};
+let pieces = 0;
 export const models = (): Models => built;
+/** How many of them there are yet: a scene that has stood fewer has some to stand. */
+export const builtSoFar = () => pieces;
 /** Build the next piece there is not yet, up to `last` in the order above. False when there is none. */
 export function buildNext(last: keyof Makers = 'tortoise'): boolean {
   const name = NAMES.slice(0, NAMES.indexOf(last) + 1).find((k) => !built[k]);
   if (!name) return false;
   (built as Record<string, unknown>)[name] = MAKERS[name]();
+  pieces++;
   return true;
 }
 /** Every part's own group, for the scene to stand in its place. */
