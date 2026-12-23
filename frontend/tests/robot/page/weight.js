@@ -50,9 +50,9 @@ export function weighTheCard() {
 /** Megabytes on the card now and at the most, and what holds them, largest first. */
 export function cardWeight(top = 8) {
   const gpu = gpuMemory(top);
-  if (gpu && !held.size) return gpu;
   const by = new Map();
   for (const [thing, bytes] of held) { const what = of.get(thing), e = by.get(what) ?? [0, 0]; e[0] += bytes; e[1] += 1; by.set(what, e); }
   const MB = (n) => n / 1048576;
+  if (gpu && gpu.now > MB(now)) return gpu; // the title's picture has a small WebGL of its own beside a game drawn by WebGPU
   return { now: Math.round(MB(now)), most: Math.round(MB(most)), things: held.size, list: [...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, top).map(([what, [n, count]]) => `${MB(n).toFixed(1)} MB in ${count} of ${what}`) };
 }

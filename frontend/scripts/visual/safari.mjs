@@ -175,9 +175,9 @@ const simulator = (family, wanted) => async (say) => {
     /** On its side, as it is held to play. Only the Simulator's own menu can turn it. */
     async sideways(way = 'sideways') {
       window_ ||= !(await running('Simulator'));
-      await run('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid]);
+      await patiently(() => run('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid], 120000)); // half a minute is not enough beside a game
       await delay(8000);
-      await run('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', `tell application "System Events" to key code ${way === 'upright' ? 124 : 123} using {command down}`], 20000);
+      await run('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', `tell application "System Events" to key code ${way === 'upright' ? 124 : 123} using {command down}`], 90000);
     },
   };
 };

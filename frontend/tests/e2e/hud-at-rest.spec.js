@@ -38,6 +38,7 @@ const read = (page, ids) => page.evaluate(({ ids, centre }) => {
   const add = (id, el) => {
     const r = el?.getBoundingClientRect();
     if (!r || !(r.width > 0 && r.height > 0)) missing.push(id);
+    else if (el.getAnimations().some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < 5000)) missing.push(`${id}, still sliding in`);
     else seen.push({ id, el, x: r.x, y: r.y, right: r.right, bottom: r.bottom });
   };
   for (const id of ids) add(id, document.querySelector(`[data-testid="${id}"]`));
