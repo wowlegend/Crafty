@@ -16,9 +16,10 @@ export const TINT = {
 } satisfies Record<string, Rgb>;
 type Tint = keyof typeof TINT;
 
-/** A fleck: a billboard, or one with a foot on the ground (`plume`), or drawn out along its flight (`streak`). */
+/** A fleck: a billboard, or one with a foot on the ground (`plume`), drawn out along its flight (`streak`), or a
+ *  light at the ground that lights the ground too (`flash`). */
 export interface Fleck {
-  how: 'ball' | 'plume' | 'streak'; glows: boolean; cell: Cell; tint: Tint;
+  how: 'ball' | 'plume' | 'streak' | 'flash'; glows: boolean; cell: Cell; tint: Tint;
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   drag: number; fall: number; at: number; life: number; from: number; to: number; alpha: number; spin: number; turn: number; floor: number;
 }
@@ -74,8 +75,8 @@ export function makeDust() {
         break;
       }
       case 'wave':
-        round(5, (c, s) => { cloud(x + c * r * 0.4, y + 0.8, z + s * r * 0.4, c * 6, between(1.5, 5), s * 6, 1.6, between(3, 4.8), between(1.2, 2.2), 0.75); });
-        round(4, (c, s) => { plume(x + c * r * 0.4, y - 0.3, z + s * r * 0.4, c * 1.6, s * 1.6, between(3, 6), between(1.6, 2.6), between(0.7, 1.1)); });
+        round(6, (c, s) => { cloud(x + c * r * 0.5, y + 1, z + s * r * 0.5, c * 8, between(2, 8), s * 8, 2.0, between(4.2, 6.8), between(1.3, 2.5), 0.8); });
+        round(5, (c, s) => { plume(x + c * r * 0.4, y - 0.3, z + s * r * 0.4, c * 2.4, s * 2.4, between(4.5, 9), between(2, 3.4), between(0.8, 1.25)); });
         grains(x, y + 1, z, 0, between(8, 12), 0, 1.6, 3.2, 1.2);
         break;
       case 'dust': {
@@ -101,8 +102,8 @@ export function makeDust() {
         break;
       case 'burst':
         scuff(x, z, r, 5);
-        add({ glows: true, cell: CELL.star, tint: 'white', x, y: y + 0.8, z, from: r * 1.9, to: r * 0.8, life: 0.28, alpha: 1, spin: 0.3 });
-        add({ glows: true, cell: CELL.glow, tint: 'crystal', x, y: y + 0.6, z, from: r * 1.4, to: r * 2.2, life: 0.4, alpha: 0.9 });
+        add({ how: 'flash', glows: true, cell: CELL.star, tint: 'white', x, y: y + 0.8, z, from: r * 1.9, to: r * 0.8, life: 0.28, alpha: 1, spin: 0.3 });
+        add({ how: 'flash', glows: true, cell: CELL.glow, tint: 'crystal', x, y: y + 0.6, z, from: r * 1.4, to: r * 2.2, life: 0.4, alpha: 0.9 });
         for (let i = 0; i < 6; i++) lump('splinter', x, y + 0.4, z, 9, 9, 0.38, 1.2, ground);
         round(9, (c, s) => { add({ how: 'streak', glows: true, cell: CELL.glow, tint: 'crystal', x, y: y + 0.3, z, vx: c * between(5, 13), vy: between(4, 13), vz: s * between(5, 13), fall: 16, from: 0.13, to: 0.04, life: between(0.4, 0.8), alpha: 1 }); });
         round(8, (c, s) => { plume(x + c * r * 0.3, y - 0.3, z + s * r * 0.3, c * 1.5, s * 1.5, between(2.4, 4.4), between(0.9, 1.5), between(0.5, 0.9)); });
@@ -122,25 +123,30 @@ export function makeDust() {
     /** Sand that runs off its edges, and what it raises where it falls. */
     const pour = (rate: number): void => {
       for (let i = count('pour', rate, dt); i > 0; i--) { const p = rim(27.1, -0.5), h = Math.max(0.3, p.y - floor), life = Math.sqrt((2 * h) / 9) + 0.25; add({ how: 'streak', cell: CELL.spray, tint: 'sand', x: p.x, y: p.y, z: p.z, vx: p.ox * 0.8, vy: -0.8, vz: p.oz * 0.8, fall: 9, from: 0.9, to: 1.5, life, alpha: 0.95, floor }); }
-      for (let i = count('foot', rate * 0.55, dt); i > 0; i--) { const p = rim(between(26, 30), -1); cloud(p.x, floor + 0.7, p.z, p.ox * between(3, 7), between(0.6, 2), p.oz * between(3, 7), 1.2, between(2.6, 4.2), between(1.2, 2.1), 0.66); }
+      for (let i = count('foot', rate * 0.55, dt); i > 0; i--) { const p = rim(between(26, 30), -1); cloud(p.x, floor + 0.7, p.z, p.ox * between(3, 7), between(0.6, 2), p.oz * between(3, 8), 1.8, between(3.8, 6.2), between(1.3, 2.4), 0.72); }
     };
     switch (f.act) {
       case 'rise': {
         if (s > B.rise.shake && s < 2.0) {
-          for (let i = count('spurt', 34, dt); i > 0; i--) { const p = rim(between(27.2, 30.5), 0); plume(p.x, floor - 0.2, p.z, p.ox * 0.9, p.oz * 0.9, between(1.4, 4.4), between(0.8, 1.8), between(0.5, 0.9)); }
-          for (let i = count('shake', 24, dt); i > 0; i--) { const p = rim(between(27.5, 30), 0); cloud(p.x, floor + 0.5, p.z, p.ox * 3, between(0.5, 2), p.oz * 3, 0.9, between(2, 3.6), between(1, 1.8), 0.6); }
+          for (let i = count('spurt', 46, dt); i > 0; i--) { const p = rim(between(27.2, 30.5), 0); plume(p.x, floor - 0.2, p.z, p.ox * 0.9, p.oz * 0.9, between(2, 7) * (0.5 + s / 2.6), between(1.2, 2.6), between(0.5, 0.95)); }
+          for (let i = count('shake', 24, dt); i > 0; i--) { const p = rim(between(27.5, 30), 0); cloud(p.x, floor + 0.5, p.z, p.ox * 3, between(0.5, 2), p.oz * 3, 1.4, between(3, 5.6), between(1.1, 2.1), 0.7); }
         }
         // Its legs and claws come up through the beach.
         if (s > 1.4 && s < 3.4) for (let i = count('limbs', 70, dt); i > 0; i--) {
           const foot = run.rig.feet[Math.floor(rnd() * 8)], a = 0.55 * (rnd() < 0.5 ? 1 : -1);
           const x = foot ? site.x + foot.x : gx + Math.sin(a) * between(27, 38), z = foot ? site.z + foot.z : gz + Math.cos(a) * between(27, 38), c = rnd() * 6.283, d = between(0, 3.5);
-          if (rnd() < 0.45) plume(x + Math.cos(c) * d, floor - 0.2, z + Math.sin(c) * d, Math.cos(c) * 1.4, Math.sin(c) * 1.4, between(2.5, 6.5), between(1.2, 2.4), between(0.6, 1.1));
-          else cloud(x + Math.cos(c) * d, floor + 0.8, z + Math.sin(c) * d, Math.cos(c) * 5, between(1, 4), Math.sin(c) * 5, 1.2, between(2.6, 4.4), between(1.2, 2.2), 0.75);
+          if (rnd() < 0.45) plume(x + Math.cos(c) * d, floor - 0.2, z + Math.sin(c) * d, Math.cos(c) * 1.4, Math.sin(c) * 1.8, between(4, 9.5), between(1.8, 3.4), between(0.7, 1.2));
+          else cloud(x + Math.cos(c) * d, floor + 0.8, z + Math.sin(c) * d, Math.cos(c) * 5, between(1, 4), Math.sin(c) * 5, 2.0, between(4, 6.6), between(1.3, 2.5), 0.8);
         }
         if (s > B.rise.up && s < B.rise.stood + 1.6) pour(120 * (1 - rise(s, B.rise.stood, B.rise.stood + 1.6)));
         break;
       }
       case 'stomp': if (s < B.stomp.hit) pour(36); break;
+      // Its belly comes down all at once, and the sand goes out from under it.
+      case 'topple': if (s > B.topple.down - 0.04 && s < B.topple.down + 0.42) for (let i = count('drop', 260, dt); i > 0; i--) {
+        const p = rim(between(27, 31), -1);
+        if (rnd() < 0.3) plume(p.x, floor - 0.2, p.z, p.ox * 2.4, p.oz * 2.4, between(3, 7.5), between(1.6, 3), between(0.7, 1.2)); else cloud(p.x, floor + 0.9, p.z, p.ox * between(6, 14), between(1, 5), p.oz * between(6, 14), 1.8, between(4, 6.4), between(1.3, 2.4), 0.78);
+      } break;
       case 'reel': {
         if (s < B.reel.throw + 0.4) pour(30);
         const c = run.bodyWorld({ x: 0, y: 17.5, z: 0 });
