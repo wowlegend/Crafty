@@ -6,6 +6,7 @@ import { ecs } from '../../src/ecs/world.ts';
 import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight, type Room } from '../../src/fight/fightView.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
+import { eyeIs, gazeOf } from '../../src/render/playerEye.ts';
 import { KITS } from './kits.ts';
 
 const EYE = 1.62, BALL = 0.25, DT = 1 / 60;
@@ -116,4 +117,17 @@ describe('in the water', () => {
       expect([down, fightLook.out, picture.y < EYE + 1.6 - 0.25]).toEqual([down, 1, true]);
     }
   });
+});
+
+it('what the hero looks at is asked of their own eye, in a frame and between two', () => {
+  camera.aspect = 0.46; // upright, the picture nods down over the head
+  husk(0, -2.4);
+  see(2);
+  eyeIs(camera);
+  seeFight(camera, true, DT, 1, rock());
+  camera.updateMatrixWorld(); // the picture is drawn
+  const way = () => { const w = gazeOf(camera, new Vector3()); return [w.x, w.y, w.z].map((n) => Math.round(n * 1e6) / 1e6 + 0); };
+  expect(way()).toEqual([0, 0, -1]);
+  unseeFight();
+  expect(way()).toEqual([0, 0, -1]);
 });
