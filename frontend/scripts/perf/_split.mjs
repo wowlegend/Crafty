@@ -58,6 +58,12 @@ export function splitter() {
   scene.updateMatrixWorld = timed(() => 'draw: where everything stands', scene.updateMatrixWorld);
   gl.compute = timed(() => 'draw: compute', gl.compute);
 
+  const things = new WeakMap(), pathOf = (o) => { let n = things.get(o); if (!n) { let at = o; const path = []; while (at && at !== scene && path.length < 2) { if (at.name) path.unshift(at.name); at = at.parent; } things.set(o, n = `${path.join('/') || o.geometry?.type || o.type}${o.isSkinnedMesh ? ' (skinned)' : ''} ${o.material?.name || o.material?.type || ''}`); } return n; };
+  const { _renderObjectDirect: drawOne } = gl;
+  const each = timed((g, [o, , , c]) => `${c.isOrthographicCamera ? 'shade' : 'thing'}: ${pathOf(o)}`, drawOne);
+  /** The script of every single draw, by what is drawn. */
+  const draws = (frames) => { gl._renderObjectDirect = each; try { return script(frames).rows.filter(([n]) => /^(thing|shade): /.test(n)); } finally { gl._renderObjectDirect = drawOne; } };
+
   const script = (frames) => {
     watchCalls();
     T.by.clear(); T.on = true;
@@ -80,9 +86,11 @@ export function splitter() {
     try { for (let i = 0; i < frames; i++) step(); } finally { queue.submit = submit; }
     return held;
   };
-  const done = async (list) => { const from = performance.now(); submit.call(queue, list); await queue.onSubmittedWorkDone(); return performance.now() - from; };
+  let handing = 0;
+  const done = async (list) => { const from = performance.now(); submit.call(queue, list); handing = performance.now() - from; await queue.onSubmittedWorkDone(); return performance.now() - from; };
   /** The card alone, ms a frame: the quickest of `rounds`. */
   const card = async (frames, rounds) => {
+    if (!frames) return 0;
     let best = Infinity;
     for (let k = 0; k < rounds; k++) { const held = record(frames); best = Math.min(best, await done(held) / frames); await nap(10); }
     return best;
@@ -135,5 +143,5 @@ export function splitter() {
     go(scene, '', deep);
     return out;
   };
-  window.__split = { script, plain, card, passes, part, tree, step };
+  window.__split = { draws, handing: () => handing, script, plain, card, passes, part, tree, step };
 }
