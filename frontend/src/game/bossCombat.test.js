@@ -10,7 +10,7 @@ import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.js';
 // machine (game/dragonMoves.js) writes it, a perfect dodge zeroes its windup, the heavy chains its stagger, and
 // bossTargets hands it to hurl, the squad and the element zones beside the mobs.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   K1 withBossTarget hands the mobs back unchanged -> "a perfect dodge in the dive-bite windup staggers the dragon"
 //   K2 registerBossHeavy without the stagger refresh -> "three heavies at a 1.0 s cadence"
 //   K3 the immunity after a knockdown removed -> "no stunlock"

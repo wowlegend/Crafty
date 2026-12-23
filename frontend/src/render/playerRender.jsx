@@ -4,22 +4,21 @@
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { lineHand, travelPose } from '../travel/travel.js';
+import { fishPose } from '../fishing/fishPose.js';
 import { useFrame } from '@react-three/fiber';
-import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
 import { SPELL_COLORS } from '../GameSystems';
 import { fillRibbonIndices } from '../combat/ribbonIndices.js';
 import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
-import { OUTLINE } from './characterStyle';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
-import { GAUNTLET, HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
+import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
 import { WAND, heldBlade } from './heldItems.js';
 import { makeSway, stepSway } from './handSway.js';
 import handRightUrl from './models/hand-right.glb?url';
@@ -30,8 +29,6 @@ const _line = new THREE.Vector3();
 const _ribbonTip = new THREE.Vector3();
 const _ribbonBase = new THREE.Vector3();
 
-// The ink outline of the character render language, at the props tier: the gauntlets sit close to the camera.
-const GLOVE_OUTLINE_T = OUTLINE.prop.thickness;
 
 /**
  * The AUTHORED rest pose of the held item, by which group is mounted, in the fist's frame. The mounted group carries its
@@ -183,7 +180,6 @@ const HeldBlock = ({ blockId }) => {
     <group position={[0, 0.14, -0.06]} scale={[0.13, 0.13, 0.13]}>
       <mesh material={material}>
         <boxGeometry args={[1, 1, 1]} />
-        <Outlines thickness={GLOVE_OUTLINE_T} color={GAUNTLET.ink} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -260,14 +256,14 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   // Each hand's own bones and clips (render/handModel.jsx), stepped below.
   const fingers = useRef({ right: null, left: null }).current;
   // The beast form's colour on the hands (render/viewmodel.js stepFormTint), eased per frame: the stones' material and
-  // the hands' own outlines, found as each hand mounts (what they hold keeps its ink).
+  // the hands' own edge light, found as each hand mounts (what they hold keeps its own).
   const formTint = useMemo(() => ({ w: 0, el: null }), []);
   const rims = useRef([]);
   const onHand = useCallback((side, hand) => {
     fingers[side] = hand;
     const found = [];
     for (const group of [rightHandRef.current, leftHandRef.current]) {
-      group?.getObjectByName('hand-model')?.traverse((o) => { if (o.isMesh && o.material?.uniforms?.color) found.push(o.material); });
+      group?.getObjectByName('hand-model')?.traverse((o) => { if (o.isMesh && o.material?.userData?.rim) found.push(o.material.userData.rim); });
     }
     rims.current = found;
   }, [fingers]);
@@ -458,6 +454,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
+      if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.jsx)
       if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
         fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);

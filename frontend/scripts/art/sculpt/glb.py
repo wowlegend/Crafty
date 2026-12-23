@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 COMP = {np.dtype('float32'): 5126, np.dtype('uint16'): 5123, np.dtype('uint8'): 5121, np.dtype('int8'): 5120, np.dtype('uint32'): 5125}
-KIND = {1: 'SCALAR', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
+KIND = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
 
 
 class Writer:
@@ -37,6 +37,45 @@ class Writer:
             acc['min'], acc['max'] = [float(x) for x in a.min(0)], [float(x) for x in a.max(0)]
         self.accessors.append(acc)
         return len(self.accessors) - 1
+
+
+def grid(a, step):
+    """Floats on a binary grid: their low bits are then zero, and the packer below has less to write."""
+    return (np.round(np.asarray(a, float) / step) * step).astype(np.float32)
+
+
+def pack(w):
+    """The bin with every view meshopt makes smaller packed by it (EXT_meshopt_compression, undone by three's own decoder):
+    vertices, triangles and keys to about a third."""
+    import meshoptimizer as mo
+    mo.encode_vertex_version(0)
+    raw, out, packed = bytes(w.bin), bytearray(), False
+    acc = {a['bufferView']: a for a in w.accessors}
+    for i, view in enumerate(w.views):
+        b = raw[view['byteOffset']:view['byteOffset'] + view['byteLength']]
+        a = acc.get(i)
+        best = None
+        if a and view['byteLength'] > 400:
+            n = a['count']
+            stride = len(b) // n
+            if view.get('target') == 34963:
+                idx = np.frombuffer(b, np.uint16 if stride == 2 else np.uint32).astype(np.uint32)
+                best = (bytes(mo.encode_index_buffer(idx, n, int(idx.max()) + 1)), 'TRIANGLES', stride)
+            elif stride % 4 == 0:
+                best = (bytes(mo.encode_vertex_buffer(np.frombuffer(b, np.uint8).copy(), n, stride)), 'ATTRIBUTES', stride)
+        while len(out) % 4:
+            out.append(0)
+        if best and len(best[0]) + 160 < len(b):
+            data, mode, stride = best
+            view['extensions'] = {'EXT_meshopt_compression': {'buffer': 0, 'byteOffset': len(out), 'byteLength': len(data), 'byteStride': stride, 'count': a['count'], 'mode': mode}}
+            view['buffer'], b, packed = 1, data, True
+        else:
+            view['byteOffset'] = len(out)
+        out += b
+    while len(out) % 4:
+        out.append(0)
+    w.bin = out
+    return len(raw) if packed else 0
 
 
 def quat(R):
@@ -72,9 +111,10 @@ def _thin(times, vals, tol):
     return np.array(sorted(keep))
 
 
-def write(path, name, joints, meshes, clips, extras=None):
+def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=False):
     """joints: [(name, parent index or -1, world position)] at rest with no rotation. meshes: [(name, dict of arrays)].
-    clips: [(name, times, {joint index: (N, 3, 3) rotations}, {joint index: (N, 3) local translations})]."""
+    clips: [(name, times, {joint index: (N, 3, 3) rotations}, {joint index: (N, 3) local translations})]. textures: webp bytes
+    for 'albedo', 'normal', 'orm' and perhaps 'glow', worn by every mesh that has a 'uv'."""
     w = Writer()
     nodes, kids = [], {i: [] for i in range(-1, len(joints))}
     for i, (jn, par, pos) in enumerate(joints):
@@ -89,15 +129,25 @@ def write(path, name, joints, meshes, clips, extras=None):
     gl_meshes, tops = [], list(kids[-1])
     for mname, m in meshes:
         at = {
-            'POSITION': w.add(m['v'].astype(np.float32), target=34962, minmax=True),
+            'POSITION': w.add(grid(m['v'], 2 ** -12), target=34962, minmax=True),
             'NORMAL': w.add(np.round(np.clip(m['n'], -1, 1) * 127).astype(np.int8), True, 34962),
-            'COLOR_0': w.add(np.round(np.clip(m['c'], 0, 1) * 65535).astype(np.uint16), True, 34962),
             'JOINTS_0': w.add(m['j'].astype(np.uint8), target=34962),
             'WEIGHTS_0': w.add(m['w'].astype(np.uint8), True, 34962),
         }
-        gl_meshes.append({'name': mname, 'primitives': [{'attributes': at, 'indices': w.add(m['t'].reshape(-1).astype(np.uint16), target=34963)}]})
-        nodes.append({'name': mname, 'mesh': len(gl_meshes) - 1, 'skin': 0})
-        tops.append(len(nodes) - 1)
+        if 'c' in m:
+            at['COLOR_0'] = w.add(np.round(np.clip(m['c'], 0, 1) * 65535).astype(np.uint16), True, 34962)
+        if 'uv' in m:
+            at['TEXCOORD_0'] = w.add(np.round(np.clip(m['uv'], 0, 1) * 65535).astype(np.uint16), True, 34962)
+        wide = np.uint16 if len(m['v']) < 65536 else np.uint32
+        prim = {'attributes': at, 'indices': w.add(m['t'].reshape(-1).astype(wide), target=34963)}
+        if 'uv' in m and textures:
+            prim['material'] = 0
+        gl_meshes.append({'name': mname, 'primitives': [prim]})
+        if 'far' in m:  # the same vertices under fewer triangles (render/characterInstance.js draws it from afar)
+            gl_meshes.append({'name': mname + '-far', 'primitives': [{**prim, 'indices': w.add(m['far'].reshape(-1).astype(wide), target=34963)}]})
+        for i in range(len(nodes) - len(joints), len(gl_meshes)):
+            nodes.append({'name': gl_meshes[i]['name'], 'mesh': i, 'skin': 0})
+            tops.append(len(nodes) - 1)
     skin = {'joints': list(range(len(joints))), 'inverseBindMatrices': w.add(inv.reshape(-1, 16)), 'skeleton': 0}
     anims, stamps = [], {}
     for cname, times, rots, moves in clips:
@@ -115,7 +165,7 @@ def write(path, name, joints, meshes, clips, extras=None):
             if tk not in stamps:
                 stamps[tk] = w.add(times[keep].astype(np.float32), minmax=True)
             v = vals[keep]
-            out = w.add(np.round(v * 32767).astype('<i2'), True) if False else w.add(v.astype(np.float32))
+            out = w.add(grid(v, 2 ** (-17 if path == 'rotation' else -13)))
             sa.append({'input': stamps[tk], 'output': out, 'interpolation': 'LINEAR'})
             ch.append({'sampler': len(sa) - 1, 'target': {'node': node, 'path': path}})
         for j, R in sorted(rots.items()):
@@ -135,10 +185,35 @@ def write(path, name, joints, meshes, clips, extras=None):
         'nodes': nodes, 'meshes': gl_meshes, 'skins': [skin], 'buffers': [{'byteLength': len(w.bin)}],
         'bufferViews': w.views, 'accessors': w.accessors,
     }
+    if textures:
+        doc['extensionsUsed'].append('EXT_texture_webp')
+        doc['extensionsRequired'].append('EXT_texture_webp')
+        doc['images'], doc['textures'], doc['samplers'] = [], [], [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}]
+        for i, tname in enumerate(textures):
+            while len(w.bin) % 4:
+                w.bin.append(0)
+            w.views.append({'buffer': 0, 'byteOffset': len(w.bin), 'byteLength': len(textures[tname])})
+            w.bin += textures[tname]
+            doc['images'].append({'name': tname, 'bufferView': len(w.views) - 1, 'mimeType': 'image/webp'})
+            doc['textures'].append({'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': i}}})
+        while len(w.bin) % 4:
+            w.bin.append(0)
+        doc['buffers'][0]['byteLength'] = len(w.bin)
+        doc['materials'] = [{'name': name, 'normalTexture': {'index': 1}, 'occlusionTexture': {'index': 2}, 'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 2}}}]
+        if cut:
+            doc['materials'][0].update(alphaMode='MASK', alphaCutoff=0.45, doubleSided=True)
+        if 'glow' in textures:
+            doc['materials'][0].update(emissiveTexture={'index': 3}, emissiveFactor=[1, 1, 1])
     if anims:
         doc['animations'] = anims
     if extras:
         doc['scenes'][0]['extras'] = extras
+    was = pack(w) if textures else 0
+    if was:
+        doc['buffers'] = [{'byteLength': len(w.bin)}, {'byteLength': was, 'extensions': {'EXT_meshopt_compression': {'fallback': True}}}]
+        for key in ('extensionsUsed', 'extensionsRequired'):
+            doc[key].append('EXT_meshopt_compression')
     js = json.dumps(doc, separators=(',', ':')).encode()
     js += b' ' * (-len(js) % 4)
     with open(path, 'wb') as f:

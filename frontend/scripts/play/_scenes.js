@@ -1,17 +1,16 @@
 // _scenes.js: what the playtester plays, in the page (scripts/play/playtest.mjs loads it). Each scene sets the game up
 // through its own doors, plays it with _bot.js on the stepped clock (_steppedClock.js) and returns plain numbers.
 import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } from './_bot.js';
-import { ecs } from '../../src/ecs/world.js';
+import { ecs, lootDropsQuery, xpOrbsQuery } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { on, EVENTS } from '../../src/game/eventBus.js';
+import { on, EVENTS } from '../../src/game/eventBus.ts';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
-import { CRATE } from '../../src/game/crates.js';
-import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
+import { CRATE } from '../../src/game/crates.ts';
 
 const clock = window.__clock;
 const now = () => performance.now();
@@ -99,10 +98,13 @@ function outfit({ level, weapon }) {
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
+const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
+
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60 }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
   outfit({ level, weapon });
+  if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
   const p = body();
   const ids = [];
   group.forEach((type, i) => {
@@ -114,8 +116,10 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
       if (e) ecs.remove(e);
     }
   });
+  const bot = makeBot({ skill, seed, tune });
+  bot.mind.eager = !!form;
   const left = () => mobsQuery.entities.filter((e) => ids.includes(e.id) && e.health > 0).length;
-  const out = await run({ bot: makeBot({ skill, seed, tune }), seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
+  const out = await run({ bot, seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
   return { placed: ids.length, left: left(), ...out };
 }
 

@@ -69,6 +69,7 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     },
     card(name) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     say(key) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
+    /** @param {import('../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
     sound(name, p, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
 
     mine: () => mobs().filter((e) => e.mission === id && e.health > 0 && !e.dyingUntil),

@@ -31,7 +31,7 @@ vi.mock('./skyDomeNodeMaterial.js', () => ({ createSkyDomeNodeMaterial: () => no
 const createSparkNode = () => ({ name: 'sparks (node)' });
 vi.mock('../world/sparkNodeMaterial.js', () => ({ createSparkNodeMaterial: createSparkNode }));
 class NodeMobToon {}
-vi.mock('./mobToonNodeMaterial.js', () => ({ MobToonNodeMaterial: NodeMobToon }));
+vi.mock('./mobToonNodeMaterial.js', () => ({ MobToonNodeMaterial: NodeMobToon, MobRealNodeMaterial: class MobRealNodeMaterial {} }));
 const createRibbonNode = () => ({ name: 'sword ribbon (node)' });
 vi.mock('./ribbonNodeMaterial.js', () => ({ createRibbonNodeMaterial: createRibbonNode }));
 const createMoteNode = () => ({ name: 'light motes (node)' });

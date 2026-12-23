@@ -325,7 +325,7 @@ self.onmessage = function(e) {
       
       if (staggered) isMoving = false; // reeling: it does not advance while staggered
       // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js).
-      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging)) isMoving = false;
+      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging, entity.standoff)) isMoving = false;
 
       // --- Step 4: Velocity Interpolation & Angle Rotation System ---
       if (isMoving) {

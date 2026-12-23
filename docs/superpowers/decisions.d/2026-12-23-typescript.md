@@ -16,6 +16,23 @@ those out (`JS_GUESSES`, each with its reason) gave 16, and kept the mistake. Wh
   throw for a yes: flying rubble counted as walls and muffled what was behind it.
 - `wardAt()` had stopped returning an object, so the bell cave's walls no longer won over what an old save had dug there.
 - the store has no `playUISound`, so a friend knocking or joining made no sound.
+- `tMission` is not in the store, so the storm pup's growth notice called an unnamed pup "Pup" in every language.
+
+And while files moved, from writing down what a thing can be:
+- a weapon's heavy is one of six kinds, each with its own measures (`game/weapons.ts` `Heavy`). A spear's and a hammer's were
+  read as a cone with an arc of 0, so neither could land on a friend in a friendly battle, and a thrown axe left before a
+  mission's power was asked, so the bell's Toll and the shrine's flash never came with an axe in hand.
+
+- the dragon's fall asked for `hurt:dragon`, which no bank holds, so it fell without a sound; and the crate panel handed its
+  volume to a parameter that is the speed, so a legendary's fanfare played slow and low.
+
+**A name that finds nothing fails in silence, so the names are types read off the thing they name.** `audio/voiceNames.ts` takes
+every sound from the banks themselves, the recorded bank's JSON included; a missing one fails where it is asked for. The
+dragon's voices are a `Record` of its moves, so a new move without a voice does not compile, and the test that looked is gone.
+Notices got the same (`NoticeKind`). Worth the same treatment next: items, talents, spells.
+
+**How a move is checked:** strip the types from the new file and compare it with the old one, line by line. What is left is
+what changed, and it fits on a page for thirty files.
 
 **Types that arrive with a name are what make this worth having.** `useGameStore` was `any` to the checker; the store, the event
 bus and `GameMethods` come first for that reason.
@@ -24,5 +41,18 @@ bus and `GameMethods` come first for that reason.
 languages by itself, has every rule we used but `no-restricted-syntax`, which is seven lines in `scripts/dev/lintRules.js`,
 and takes 1.0 s where ESLint took 8.5. The findings on the whole repo were identical. 70 packages went.
 
+**A file that moves is missed in two places**, and `tests/scripts/source-addresses.test.ts` names both: a spec that loads
+`/src/x.js` by address gets a second copy of the module, and a tool that plain Node runs does not find `x.ts` behind
+`./x.js`. The specs' own build serves `/src/x.ts` as JavaScript (`vite.config.js` specModules).
+
+**A type is only as true as what is behind it.** The bus hands every subscriber four arguments; the type says a kindling carries
+none. Moving `worldSync` on the type's word dropped the filter that took the empty ones out, and a guest would have heard no
+dragon fall. A second reader who stripped the types and compared the code found it, no test did; `net/play.test.js` holds it now.
+
+**What a friend's browser sends is `unknown` until it is checked** (`net/messages.ts` `Heard`), and a save as it comes back
+from storage may lack any field (`game/saveSchema.ts` `Stored`). `buildSaveData` can read only the store's own keys that also
+cause a save, which a test used to trace.
+
 **Tried and not taken:** strict settings for the JavaScript (6,000 reports, nearly all "this parameter has no type"); renaming
-everything in one go (thirteen sessions have files open).
+everything in one go (thirteen sessions have files open); `noUncheckedIndexedAccess` (53 reports, none a mistake);
+`strictNullChecks` on the JavaScript (1,444 more, 244 of them read through, none a mistake). A file gets both when it moves.
