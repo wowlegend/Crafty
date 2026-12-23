@@ -16,6 +16,7 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
+import type { VoiceName } from '../audio/voiceNames.ts';
 import { leadsWorld } from '../net/role.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
@@ -104,7 +105,7 @@ function save() {
 }
 const round = (v: number) => Math.round(v * 100) / 100;
 
-const sound = (name: string, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
+const sound = (name: VoiceName, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
 const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
 
 function takeWheel() {

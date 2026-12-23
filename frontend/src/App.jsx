@@ -37,7 +37,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock, notePress } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.js';
 import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
@@ -57,16 +57,6 @@ function App() {
     const ric = window.requestIdleCallback;
     const id = ric ? ric(prefetchPanels, { timeout: 8000 }) : setTimeout(prefetchPanels, 4000);
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, []);
-  // The latest press, finger, mouse, pen or key, decides whether a lock may be asked (input/pointerLock.js notePress).
-  useEffect(() => {
-    const opts = { capture: true, passive: true };
-    window.addEventListener('pointerdown', notePress, opts);
-    window.addEventListener('keydown', notePress, opts);
-    return () => {
-      window.removeEventListener('pointerdown', notePress, opts);
-      window.removeEventListener('keydown', notePress, opts);
-    };
   }, []);
   return (
     <MotionProvider>

@@ -1,10 +1,9 @@
 import { TAU, bell, noise, synth } from '../missions/voices.js';
-import type { Voices } from '../missions/types.ts';
 
-/** The ship's own voices, `(ctx) => AudioBuffer`, by name. Her creak and the water's splash are recorded ones. */
-export const VOICES: Voices = {
+/** The ship's own voices, `(ctx: BaseAudioContext) => AudioBuffer`, by name. Her creak and the water's splash are recorded ones. */
+export const VOICES = {
   // The bow gun: a crack, then the weight of it, rolling away over the water.
-  shipGun: (ctx) => {
+  shipGun: (ctx: BaseAudioContext) => {
     let lp = 0, roll = 0;
     return synth(ctx, 2.2, (t, k) => {
       const n = noise();
@@ -14,7 +13,7 @@ export const VOICES: Voices = {
     });
   },
   // A gust taken: the sails crack full, and the wind goes by.
-  shipGust: (ctx) => {
+  shipGust: (ctx: BaseAudioContext) => {
     let lp = 0, hp = 0;
     return synth(ctx, 1.7, (t, k) => {
       const n = noise();
@@ -25,10 +24,10 @@ export const VOICES: Voices = {
     });
   },
   // Her keel or her side against the ground: timber, low.
-  shipBump: (ctx) => {
+  shipBump: (ctx: BaseAudioContext) => {
     let lp = 0;
     return synth(ctx, 0.8, (t, k) => { lp += (noise() - lp) * 0.06; return (lp * 3 * Math.exp(-t * 6) + 0.6 * Math.sin(TAU * (70 - 22 * k) * t) * Math.exp(-t * 9)) * (1 - k); });
   },
   // The ship's bell, two strokes: someone has the wheel.
-  shipBell: (ctx) => synth(ctx, 1.9, (t, k) => (bell(1318, t, 3.4) * 0.26 + (t > 0.24 ? bell(1318, t - 0.24, 2.6) * 0.32 : 0)) * (1 - k)),
+  shipBell: (ctx: BaseAudioContext) => synth(ctx, 1.9, (t, k) => (bell(1318, t, 3.4) * 0.26 + (t > 0.24 ? bell(1318, t - 0.24, 2.6) * 0.32 : 0)) * (1 - k)),
 };

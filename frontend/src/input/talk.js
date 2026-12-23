@@ -86,10 +86,11 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard)  | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
- * beat, night/questSpineRun.js) | null (nothing near).
+ * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
+ * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
  */
 export function talkToNearest(store) {
+  if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   if (kindleIfNear(store)) return 'kindle';
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
@@ -99,7 +100,8 @@ export function talkToNearest(store) {
   const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
-    return holdIfNear(store) ? 'hold' : null;
+    if (holdIfNear(store)) return 'hold';
+    return GameMethods.fishing?.use() ? 'fish' : null;
   }
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
@@ -133,6 +135,15 @@ export function talkToNearest(store) {
   }
   store.setShowTradingInterface(true);
   return 'trade';
+}
+
+/** Whether a press of the talk verb here is already somebody's: a villager's, the cold Hearth's, an unlit shrine's. */
+export function talkIsTaken(store) {
+  const p = playerPoint(store.gameCamera?.position);
+  if (!p) return true;
+  const cold = !store.hearthLit || !(store.hearthFlame > 0);
+  return (cold && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE)
+    || !!nearestVillager(p.x, p.z) || !!unlitShrineNear(p.x, p.z, store.litShrines);
 }
 
 /** Did talking open a panel (so the caller yields input to it)? */
