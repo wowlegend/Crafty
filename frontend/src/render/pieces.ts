@@ -12,7 +12,7 @@ export interface VertexRun { of: Float32ArrayConstructor | Uint8ArrayConstructor
 export interface Shape { first: number; count: number; base: number }
 /** What a mesh draws: five whole numbers a piece, as drawIndexed takes them. */
 export interface Pieces { count: number; list: Uint32Array }
-export type PiecedMesh = THREE.Mesh<THREE.InstancedBufferGeometry> & { pieces: Pieces };
+export type PiecedMesh = THREE.Mesh<THREE.InstancedBufferGeometry> & { pieces: Pieces; /** There for its shadow alone. */ castsOnly?: boolean };
 
 type Numbers = Float32Array | Uint8Array;
 

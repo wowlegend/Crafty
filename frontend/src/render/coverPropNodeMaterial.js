@@ -1,6 +1,8 @@
+import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, varying, texture, int,
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, varying, texture, int,
 } from 'three/tsl';
+import { COVER_KINDS } from '../world/coverKinds.js';
 import { leafPaint } from './trees/treeNodeMaterial.js';
 import { windAt, windTime } from './windNode.js';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.js';
@@ -12,9 +14,10 @@ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from '
 /** `textures` the ground's (render/coverMap.js), `leaves` the twigs' (render/trees/foliage.ts). */
 export function createCoverPropNodeMaterial(textures, leaves) {
   const read = coverReader(textures);
-  const reach = uniform(60).onObjectUpdate(({ object }) => object.userData.reach);
-  const drape = uniform(0).onObjectUpdate(({ object }) => object.userData.drape);
-  const share = uniform(1).onObjectUpdate(({ object }) => object.userData.share);
+  // Every kind is in one draw: how far it is seen, whether it lies on the ground and how much of it there is, by kind.
+  const kinds = Array.from({ length: COVER_KINDS.length }, () => new THREE.Vector4(60, 0, 1, 0));
+  const kind = uniformArray(kinds, 'vec4').element(int(attribute('aKind', 'float')));
+  const reach = kind.x, drape = kind.y, share = kind.z;
 
   const place = Fn(() => {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
@@ -74,6 +77,6 @@ export function createCoverPropNodeMaterial(textures, leaves) {
 
   const material = new CoverNodeMaterial('cover props', place, paint);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
-  material.userData = { eye };
+  material.userData = { eye, kinds };
   return material;
 }
