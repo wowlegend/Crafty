@@ -1,0 +1,87 @@
+// guestSave.js — a friend plays their own character in someone else's world, and takes the character home.
+//
+// A save holds both: `player_data`, `progression` and the quest log (their story with it) are the player's; `world_data`,
+// `chests` and `game_state` are the world's. Three keys of `progression` count the world's nights, and two of `game_state` are what is
+// in the player's hands. Joining plays the friend's own save with the host's world in place of theirs (joinedSave);
+// every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
+// touches. Pure.
+import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
+import { resolveWorldSeed } from '../world/worldSeed.js';
+import type { Point } from '../types/place.ts';
+import { isInt, isObject } from './messages.ts';
+
+const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay'];
+const IN_HAND = ['selectedBlock', 'activeSpell'];
+const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines'];
+const MAX_BLOCKS = 200000;
+
+type Obj = Record<string, any>;
+export interface WorldPart {
+  world_data: { blocks: [string, number][] };
+  chests: unknown[];
+  game_state: Obj;
+  nightCount: number;
+}
+const obj = (v: unknown): Obj => (isObject(v) ? v : {});
+const pick = (from: Obj, keys: readonly string[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+const num = (v: unknown, d: number) => (Number.isFinite(v) ? v as number : d);
+
+/** What a host sends of its world: its save (game/saveSchema.js buildSaveData) with nothing of its player in it. */
+export function worldPart(save: Obj) {
+  return {
+    version: SAVE_VERSION,
+    world_data: { blocks: save.world_data.blocks },
+    chests: save.chests,
+    game_state: Object.fromEntries(Object.entries(save.game_state).filter(([k]) => !IN_HAND.includes(k))),
+    nightCount: save.progression.nightCount,
+  };
+}
+
+/** A world part as it arrived, with everything a save cannot hold dropped, or null when it is not one. `extra` names the
+ *  game_state keys shared since (net/shared.js), which come through as they are. */
+export function readWorldPart(raw: unknown, extra: readonly string[] = []): WorldPart | null {
+  if (!isObject(raw) || !isObject(raw.game_state)) return null;
+  const blocks = liveBlocks(obj(raw.world_data).blocks).slice(0, MAX_BLOCKS).filter(([, b]) => isInt(b) && b >= 0 && b < 256);
+  return {
+    world_data: { blocks },
+    chests: liveChests(raw.chests),
+    game_state: { ...pick(raw.game_state, [...HOST_STATE, ...extra]), worldSeed: resolveWorldSeed(raw.game_state.worldSeed), gameTime: Math.max(0, num(raw.game_state.gameTime, 0)) },
+    nightCount: Math.max(0, Math.floor(num(raw.nightCount, 0))),
+  };
+}
+
+/**
+ * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
+ * (readWorldPart), standing at `position`.
+ */
+export function joinedSave(home: Obj, world: WorldPart, position: Point) {
+  const night = world.game_state.isDay === false;
+  return {
+    ...home,
+    id: undefined,
+    world_data: world.world_data,
+    chests: world.chests,
+    game_state: { ...world.game_state, ...pick(obj(home.game_state), IN_HAND) },
+    player_data: { ...obj(home.player_data), position },
+    // The night in progress still pays at its dawn; the nights before the visit were not this player's.
+    progression: { ...obj(home.progression), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
+  };
+}
+
+/** `live` (the save the visiting page would write) with `home`'s world under the character: what goes in their own slot. */
+export function homeSave(home: Obj, live: Obj) {
+  const h = obj(home.progression);
+  const progression = { ...live.progression };
+  for (const k of WORLD_NIGHTS) {
+    if (h[k] === undefined) delete progression[k];
+    else progression[k] = h[k];
+  }
+  return {
+    ...live,
+    world_data: obj(home.world_data),
+    chests: Array.isArray(home.chests) ? home.chests : [],
+    game_state: { ...obj(home.game_state), ...pick(live.game_state, IN_HAND) },
+    player_data: { ...live.player_data, position: obj(home.player_data).position ?? live.player_data.position },
+    progression,
+  };
+}

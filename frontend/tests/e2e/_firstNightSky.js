@@ -1,6 +1,6 @@
 // _firstNightSky.js — what beat (e) of tests/e2e/first-night.spec.js counts as a cut in the sky during the dawn rush
 // (the task script's N6a: the rush steps the clock 60 units a 1 s tick, and the sky must follow it, not cut; DECISIONS
-// 2026-11-01 (W3-A PR C) item 492). Pure, so tests/gates/first-night-sky-gates.test.js drives it on logs whose answer is
+// 2026-11-01 (W3-A PR C) item 492). Pure, so tests/gates/spec-verdicts.test.js drives it on logs whose answer is
 // known by construction.
 //
 // A log is the sky's own clock read every drawn frame: `{ at }` in ms, the time the GAME drew the frame (render/

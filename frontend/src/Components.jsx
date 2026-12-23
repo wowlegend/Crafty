@@ -112,7 +112,6 @@ import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
-import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
 import { installPrimaryMouse } from './input/compatMouse.js';
@@ -125,6 +124,7 @@ import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ri
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
+import { FishingSlot } from './fishing/FishingSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 
@@ -621,6 +621,7 @@ export const Player = ({ isWorldBuilt }) => {
       getState: useGameStore.getState,
       isInputLive: () => isInputLive(useGameStore.getState(), getInput().active),
       throwHeavy: () => triggerMeleeAttack({ heavy: true }),
+      rod: () => GameMethods.fishing,
       now: () => performance.now(),
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
@@ -813,10 +814,7 @@ export const Player = ({ isWorldBuilt }) => {
     // (Game-Loop-Isolation). A grab is ALWAYS a phantom (never a voxel edit -> no re-mesh). canGrab is the
     // voidhand_grasp talent and canPay the ember bar; release is a hurl or slam (the attack/cast edges), a re-press, or
     // the max-hold timer.
-    // S2-B2-M2: under perf-probe mode the runner writes `voidhandHeld` directly (no real grab happened,
-    // so the SM's hold timer never started and would auto-drop it) — the probe's store-driven
-    // held state is authoritative, so the SM tick is skipped. isPerfProbe() is constant-false in prod.
-    if (!isPerfProbe()) {
+    {
       const vin = getInput();
       const grab = vin.grab;
       const grabEdge = grab && !prevGrabRef.current;
@@ -1735,8 +1733,9 @@ export const Player = ({ isWorldBuilt }) => {
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
+    // While a mission turns the view over (missions/tower/run.ts) the roll is its own.
     const roll = viewRoll(store.juiceIntensity ?? 1);
-    if (roll !== 0 || camera.rotation.z !== 0) {
+    if (!camera.userData.rolling && (roll !== 0 || camera.rotation.z !== 0)) {
       camera.rotation.z += (roll - camera.rotation.z) * (1 - Math.exp(-7 * delta));
       if (roll === 0 && Math.abs(camera.rotation.z) < 1e-3) camera.rotation.z = 0;
     }
@@ -1809,6 +1808,7 @@ export const Player = ({ isWorldBuilt }) => {
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
       <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
       <TravelSlot part="air" />
+      <FishingSlot part="Air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
@@ -1821,6 +1821,7 @@ export const Player = ({ isWorldBuilt }) => {
           </group>
         )}
         <TravelSlot part="view" />
+        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );

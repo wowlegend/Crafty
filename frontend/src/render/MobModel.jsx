@@ -304,11 +304,11 @@ const MobModel = React.memo(({ entity }) => {
   );
 
   return (
-    // name and userData.entity: what the lookbook's frame() counts as a mob drawn in view, and the live mob it draws
-    // (render/lookbookSeam.js), matched by identity, not by where the two stand.
+    // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}>
-        {creature ? (
+        {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
+        {entity.missionBody ? null : creature ? (
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>

@@ -54,8 +54,9 @@ const countLanding = (projectile) => {
 };
 
 export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender() {
-  const playSpatialSound = useGameStore(state => state.playSpatialSound);
-  const { playMagicCast, playMagicHit, playMagicExplosion } = useGameSounds();
+  // New functions every render: read through a ref, or each render would install the casts below in the store again.
+  const sounds = useRef(null);
+  sounds.current = useGameSounds();
   const [projectiles, setProjectiles] = useState([]);
   const [spellImpacts, setSpellImpacts] = useState([]);
   const [chainArcs, setChainArcs] = useState([]); // chain-lightning inter-target bolts (transient)
@@ -214,14 +215,14 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     setSpellImpacts(prev => (prev.length > 24 ? [...prev.slice(prev.length - 24), newImpact] : [...prev, newImpact]));
 
     // Phase 11: Spatial Impact Sound (unchanged — gameplay/audio preserved).
-    if (playSpatialSound) {
-      playSpatialSound('magicHit', position, 1.0, 30);
-      if (spellType === 'fireball') playSpatialSound('magicExplosion', position, 0.8, 50);
+    if (store.playSpatialSound) {
+      store.playSpatialSound('magicHit', position, 1.0, 30);
+      if (spellType === 'fireball') store.playSpatialSound('magicExplosion', position, 0.8, 50);
     } else {
-      playMagicHit();
-      if (spellType === 'fireball') playMagicExplosion();
+      sounds.current.playMagicHit();
+      if (spellType === 'fireball') sounds.current.playMagicExplosion();
     }
-  }, [playSpatialSound, playMagicHit, playMagicExplosion]);
+  }, []);
 
   useEffect(() => {
     useGameStore.setState({ castSpell: (spellType = 'fireball') => {
@@ -240,11 +241,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
 
       // Phase 11: Spatial Cast Sound
-      if (playSpatialSound && camera) {
-        playSpatialSound('magicCast', camera.position, 1.0, 10);
-      } else {
-        playMagicCast();
-      }
+      const { playSpatialSound } = useGameStore.getState();
+      if (playSpatialSound) playSpatialSound('magicCast', camera.position, 1.0, 10);
+      else sounds.current.playMagicCast();
 
       const direction = new THREE.Vector3();
       camera.getWorldDirection(direction);
@@ -295,64 +294,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       if (!(way.lengthSq() > 0.5)) return;
       way.normalize();
       spawnTelegraph(position, way, type);
-      playSpatialSound?.('magicCast', position, 1.0, 20);
+      useGameStore.getState().playSpatialSound?.('magicCast', position, 1.0, 20);
       projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
-    }});
-
-    // S1-D-M2: deterministic cast injector for the `spell-cast` visual-regression state.
-    // DEV/capture-only path (driven by the spawnSpellCast test hook). It bypasses the
-    // camera/mana/cooldown gates of the gameplay castSpell so the cast can be placed at
-    // FIXED world coordinates and held: it (1) telegraphs a rune-circle at a fixed muzzle,
-    // (2) injects a projectile frozen at a fixed mid-flight point (the capture clock-freeze
-    // in useFrame keeps it there), and (3) fires a seeded GPU spark burst at the impact
-    // point so the frame shows the real spray (the GPUSparkSystem capture-phase fix makes
-    // it visible at uTime=0). Fully deterministic: fixed inputs + seeded RNG + frozen clock.
-    // v7-S3.5a: isolate each deterministic cast so the capture's per-element frames don't accumulate
-    // (capture casts fireball, then ice/lightning/arcane in sequence; without this clear each later
-    // frame would also show every prior cast). Capture-only path; harmless in the single-cast case.
-    const endCast = () => {
-      projectilesRef.current = [];
-      setProjectiles([]);
-      setTelegraphs([]);
-      setSpellImpacts([]);
-      setChainArcs([]);
-    };
-    // The lookbook's unstage() (render/lookbookSeam.js) ends a staged cast before the world is let go: a projectile left
-    // flying would strike the next mobs staged in front of the eye.
-    useGameStore.setState({ endDeterministicCast: endCast, spawnDeterministicCast: (opts = {}) => {
-      const spellType = opts.spellType || 'fireball';
-      const spell = SPELL_TYPES[spellType];
-      if (!spell) return;
-      endCast();
-      const muzzle = new THREE.Vector3(...(opts.muzzle || [0, 141.4, -4.2]));
-      const projPos = new THREE.Vector3(...(opts.projectile || [0, 141.0, -8.5]));
-      const impactPos = new THREE.Vector3(...(opts.impact || [0, 140.6, -12.5]));
-      const dir = new THREE.Vector3(...(opts.direction || [0, -0.12, -1])).normalize();
-
-      // (1) cast-start telegraph rune-circle at the muzzle
-      spawnTelegraph(muzzle, dir, spellType);
-
-      // (2) projectile frozen at a fixed mid-flight point (velocity drives the trail
-      //     stretch-billboard orientation; the clock-freeze keeps the head in place)
-      projectilesRef.current.push({
-        id: projectileId.current++,
-        type: spellType,
-        position: projPos.clone(),
-        velocity: dir.clone().multiplyScalar(spell.speed),
-        ...spell,
-        damage: spell.damage,
-        age: 0,
-        maxAge: 3000
-      });
-      projectilesDirty.current = true;
-      setProjectiles([...projectilesRef.current]);
-
-      // (3) impact spray at the strike point — seeded GPU sparks + shockwave ring + light
-      //     pop (camera-shake + bloom-spike are inert in capture by design).
-      createSpellImpact(impactPos, spellType, true);
-      // The capture clock is frozen, so the impact's marks and debris are shown part way into their life.
-      spellVfx?.advanceImpactPools(spellVfx.STAGED_IMPACT_AGE_MS);
     }});
   }, [spawnTelegraph, createSpellImpact]);
 
@@ -515,9 +459,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
             createSpellImpact(projectile.position, projectile.type);
-            if (playSpatialSound) {
-              playSpatialSound('magicHit', projectile.position, 1.2, 30);
-            }
+            store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;
             spentBy = 'boss';
           }
@@ -537,10 +479,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
     }
 
+    const ended = survivingProjectiles.length < projectilesRef.current.length;
     projectilesRef.current = survivingProjectiles;
-
-    const lengthChanged = survivingProjectiles.length !== projectiles.length;
-    if (projectilesDirty.current || lengthChanged) {
+    if (projectilesDirty.current || ended) {
       setProjectiles([...survivingProjectiles]);
       projectilesDirty.current = false;
     }

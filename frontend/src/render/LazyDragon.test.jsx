@@ -11,7 +11,7 @@ import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } fro
 // the whole world would vanish and stop while the chunk loads. Each case renders a sibling that logs its layout effect
 // beside the dragon, and turns the dragon on from a setTimeout, as the poll does.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, with an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, with an identity mutant (a comment edit) GREEN:
 //   L5 the inner <Suspense> removed from the lazy dragon -> "a pending dragon hides no sibling"
 //   L6 DragonBoundary never calls onGiveUp -> "after the last retry it gives up, once"
 //   L7 the remount reuses the failed lazy -> "a retry after a failure renders the dragon"

@@ -31,17 +31,25 @@ try {
   const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/live-${name}.png` }); } };
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
-  // Every link the game makes, kept to be asked how it went.
+  // How every link the game makes is getting on, once a second: a link that failed is closed, and has nothing left to tell.
   await page.addInitScript(() => {
     const Real = window.RTCPeerConnection;
     window.__links = [];
-    window.RTCPeerConnection = class extends Real { constructor(...a) { super(...a); window.__links.push(this); } };
+    window.RTCPeerConnection = class extends Real {
+      constructor(...a) {
+        super(...a);
+        const told = window.__links[window.__links.length] = { state: 'new' };
+        setInterval(async () => {
+          if (this.connectionState === 'closed') return;
+          const all = [...(await this.getStats()).values()];
+          const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
+          told.state = this.connectionState;
+          told.pairs = all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`);
+        }, 1000);
+      }
+    };
   });
-  const told = async () => console.log(`[${side}] links:`, await page.evaluate(async () => JSON.stringify(await Promise.all(window.__links.map(async (pc) => {
-    const all = [...(await pc.getStats()).values()];
-    const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
-    return { state: pc.connectionState, ice: pc.iceConnectionState, pairs: all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`) };
-  })))).catch(String));
+  const told = async () => console.log(`[${side}] links:`, await page.evaluate(() => JSON.stringify(window.__links)).catch(String));
 
   // What the network outside makes of this machine: one port for every server lets friends in, a new one for each does not.
   await page.goto(`${SITE}/api/coop`);
@@ -75,7 +83,7 @@ try {
     await page.keyboard.press('KeyO'); // the mouse is the game's while it plays
   } else {
     let code = null;
-    for (let i = 0; i < 120 && !code; i++) {
+    for (let i = 0; i < 300 && !code; i++) {
       try { git('fetch', '-q', 'origin', REF); code = git('cat-file', '-p', 'FETCH_HEAD'); } catch { await sleep(5000); }
     }
     if (!code) throw new Error('no world was opened');
@@ -83,14 +91,17 @@ try {
     await page.getByTestId('join-knock').click({ timeout: 60000 });
     await play().catch(async (e) => { await told(); await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
   }
-  const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 90000 });
+  const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 150000 });
+  beside.catch(() => {}); // awaited below, after the links have told
   await sleep(15000);
   await told();
   await beside;
   await sleep(6000);
   await shot(side);
   console.log(`[${side}] beside: ${await page.getByTestId('coop-party').innerText()}`);
-  await sleep(side === 'host' ? 25000 : 5000);
+  // The friend sees the host before their own world is built, and the host sees them after: they stay until it is over.
+  if (side === 'host') await sleep(8000);
+  else await see('coop-ended', 120000);
 } finally {
   await browser.close();
   if (side === 'host') try { git('push', 'origin', `:${REF}`); } catch { /* never put there */ }
