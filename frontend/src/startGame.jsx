@@ -20,7 +20,7 @@ export function startGame(root) {
     </ErrorBoundary>
   );
   const own = () => {
-    if (invitedTo !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
+    if (invitedTo !== null) history.replaceState(null, '', `${location.pathname}?coop`); // a refresh stays with it
     loadOwn();
     play();
   };
