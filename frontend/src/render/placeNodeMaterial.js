@@ -28,8 +28,8 @@ const noise3 = Fn(([p]) => {
 const COLD = new THREE.Color('#A9C4E4');
 const SNOW = new THREE.Color('#E9EFF7');
 const SAND = new THREE.Color('#E2C48C');
-const LAMP = new THREE.Color('#FFA24A');
-const FIRE = new THREE.Color('#FF8A34');
+const LAMP = new THREE.Color('#FFB052');
+const FIRE = new THREE.Color('#FFA23C');
 
 const skyHorizon = uniform(new THREE.Color()).onFrameUpdate((_, n) => { n.value.copy(skyFrameRef.current.skyHorizon); });
 const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
@@ -166,7 +166,7 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
   material.colorNode = vec4(surface, 1);
   material.emissiveNode = glowing;
   material.normalNode = bumped;
-  material.aoNode = mix(float(0.55), float(1), paint.a);
+  material.aoNode = mix(float(0.78), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir, time, cover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
   if (fading) {

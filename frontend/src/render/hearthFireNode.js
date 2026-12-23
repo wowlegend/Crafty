@@ -23,11 +23,12 @@ const n2 = Fn(([p]) => {
   return mix(mix(h2(i), h2(i.add(vec2(1, 0))), w.x), mix(h2(i.add(vec2(0, 1))), h2(i.add(vec2(1, 1))), w.x), w.y);
 });
 
-/** The flame's material, for a teardrop 1 high and about 0.5 across (HubModels flameGeometry). `shell` 0 is the outer
- *  tongue and 1 the hot heart inside it. */
+/** The flame's material, for HubModels flameGeometry: tongues, each a teardrop 1 high and about 0.5 across, with where
+ *  it stands, how big it is and its own time in `tongue`. `shell` 0 is the outer flame and 1 the hot heart inside it. */
 function flameMaterial(shell = 0) {
   const p = positionGeometry;
-  const t = time.mul(1.35).add(shell * 3.1);
+  const tongue = attribute('tongue', 'vec4'); // x, z, size, time
+  const t = time.mul(1.35).add(shell * 3.1).add(tongue.w);
   const y = p.y;
   const place = modelWorldMatrix.element(3).xz;
   const w = windAt(place);
@@ -38,13 +39,17 @@ function flameMaterial(shell = 0) {
   const lobes = sin(around.mul(3).add(t.mul(1.7)).add(y.mul(3))).mul(0.13).add(sin(around.mul(5).sub(t.mul(2.6)).add(y.mul(6))).mul(0.08)).mul(smoothstep(0.02, 0.5, y));
   const tall = sin(t.mul(3.1)).mul(0.05).add(sin(t.mul(5.3)).mul(0.03)).add(1);
   const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: true });
+  const size = tongue.z;
+  // The small tongues lean in to the tall one, and each leaps in its own time.
+  const leap = sin(t.mul(2.7)).mul(0.16).add(sin(t.mul(4.9)).mul(0.08)).mul(float(1.15).sub(size)).mul(1.6).add(1);
   m.positionNode = vec3(
-    p.x.mul(lobes.add(1)).add(bendX.add(w.x.mul(w.z).mul(0.35)).mul(y)),
-    y.mul(tall).mul(mix(float(0.35), float(1), flame)),
-    p.z.mul(lobes.add(1)).add(bendZ.add(w.y.mul(w.z).mul(0.35)).mul(y)),
+    p.x.mul(lobes.add(1)).add(bendX.add(w.x.mul(w.z).mul(0.35)).mul(y)).mul(size).add(tongue.x.mul(float(1).sub(y.mul(0.55)))),
+    y.mul(tall).mul(leap).mul(size).mul(mix(float(0.35), float(1), flame)),
+    p.z.mul(lobes.add(1)).add(bendZ.add(w.y.mul(w.z).mul(0.35)).mul(y)).mul(size).add(tongue.y.mul(float(1).sub(y.mul(0.55)))),
   );
   const vUv = varying(uv(), 'vFlameUv');
-  const lick = n2(vec2(vUv.x.mul(7), vUv.y.mul(2.6).sub(t.mul(1.9)))).mul(0.6).add(n2(vec2(vUv.x.mul(15), vUv.y.mul(5).sub(t.mul(3.1)))).mul(0.38));
+  const seed = varying(tongue.w, 'vTongue');
+  const lick = n2(vec2(vUv.x.mul(7).add(seed), vUv.y.mul(2.6).sub(t.mul(1.9)))).mul(0.6).add(n2(vec2(vUv.x.mul(15), vUv.y.mul(5).sub(t.mul(3.1)))).mul(0.38));
   const facing = abs(dot(normalize(normalView), positionViewDirection));
   const heat = facing.mul(0.75).add(0.25).mul(float(1.12).sub(vUv.y)).add(lick.sub(0.5).mul(0.85)).add(shell ? 0.28 : 0);
   const red = vec3(1.15, 0.16, 0.03), orange = vec3(1.5, 0.42, 0.05), gold = vec3(1.85, 0.95, 0.16), white = vec3(2.2, 1.65, 0.62);
@@ -82,7 +87,7 @@ function smokeMaterial() {
     w.y.mul(w.z.mul(1.6).add(0.35)).mul(drift).add(cos(life.mul(7).add(puff.z.mul(9))).mul(0.32).mul(life)),
   ));
   const m = new Billboard({ transparent: true, depthWrite: false, fog: true });
-  m.vertexNode = billboard(centre, life.mul(2.6).add(0.55).mul(puff.y), puff.z.mul(6.28).add(life.mul(1.4)));
+  m.vertexNode = billboard(centre, life.mul(2.9).add(0.95).mul(puff.y), puff.z.mul(6.28).add(life.mul(1.4)));
   const vLife = varying(life, 'vSmokeLife');
   const q = uv().sub(0.5).mul(2);
   const d = length(q);
@@ -91,7 +96,7 @@ function smokeMaterial() {
   const day = smoothstep(-0.05, 0.25, sunY);
   const tone = mix(vec3(0.10, 0.12, 0.2), mix(vec3(0.62, 0.63, 0.68), vec3(1.0, 0.96, 0.9), uv().y), day).mul(mix(vec3(1), skyTone.mul(1.5), 0.35));
   m.colorNode = vec4(tone, 1);
-  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).pow(1.5)).mul(0.5);
+  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).pow(1.4)).mul(0.36);
   m.name = 'smoke (node)';
   return m;
 }
