@@ -211,10 +211,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     captureStudio: false,
     setCaptureStudio: (on) => set({ captureStudio: !!on }),
 
-    // Device-gated render quality tier (spec §8). Default 'low' = conservative;
-    // App.jsx selects up at startup via selectTier(readDeviceSignals()).
+    // The quality tier in force, and the best one this device's card holds with room to spare (render/deviceTier.ts): the
+    // governor never climbs past that. App sets both at startup.
     qualityTier: 'low',
     setQualityTier: (tier) => set({ qualityTier: tier }),
+    qualityCeiling: 'high',
     // The boot tier on a coarse pointer (phone, iPad), else null: a runtime tier step never moves the render distance
     // there (render/tierGovernor.js renderDistanceFor). Written once at boot by App.
     renderDistancePin: null,

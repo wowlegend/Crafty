@@ -115,7 +115,8 @@ export function trackedRenderer() {
   // device's adapter names the GPU (GPUDevice.adapterInfo; three r187's backend keeps the device, not the adapter).
   if (_gl.isWebGPURenderer) return _gl.backend?.isWebGPUBackend ? webgpuName(_gl.backend.device?.adapterInfo) : 'WebGPU renderer (WebGL 2 backend)';
   if (_renderer === null || _renderer === 'unknown') _renderer = rendererString(_gl.getContext());
-  return _renderer;
+  // Named as plainly as WebGPU is above: a Safari with neither word shows "Apple GPU" on both.
+  return _renderer === 'unknown' ? _renderer : `WebGL (${_renderer})`;
 }
 
 /** The tracked renderer's string, the pixel ratio IN FORCE now, and the canvas size in device pixels; null before the

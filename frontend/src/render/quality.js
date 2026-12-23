@@ -56,8 +56,8 @@ export const TIERS = {
 };
 
 /**
- * Pure device->tier selection. Touch/coarse-pointer devices START conservative
- * (PerformanceMonitor, wired in S1-B, can later incline them up).
+ * The guess a device opens on before its card has been measured (render/deviceTier.ts), and for good where there is no
+ * WebGPU to measure it with. Nothing a phone says tells a new one from an old one, so a touch screen starts at low.
  * @param {{coarsePointer?:boolean, deviceMemory?:number, cores?:number}} signals
  * @returns {'low'|'med'|'high'}
  */
@@ -65,6 +65,8 @@ export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0 
   if (coarsePointer) return 'low';
   if (deviceMemory >= 12 && cores >= 8) return 'high';
   if (deviceMemory >= 6 && cores >= 4) return 'med';
+  // Safari and Firefox give no memory: eight cores is a Mac or a decent PC.
+  if (!deviceMemory && cores >= 8) return 'med';
   return 'low';
 }
 

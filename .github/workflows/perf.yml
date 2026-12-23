@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [start, passes]
+        what: [card, busy]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,7 +52,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: matrix.what == 'passes' || matrix.what == 'profile'
+        if: contains(fromJSON('["passes","profile","card","busy"]'), matrix.what)
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: npm run build
@@ -76,6 +76,28 @@ jobs:
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
+      # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
+      # given out by the two together (src/render/deviceTier.ts).
+      - name: What the card scores and what each tier asks of it
+        if: matrix.what == 'card'
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 20; node scripts/perf/device-test.mjs --times 5
+          for tier in high med low; do
+            node scripts/perf/play-perf.mjs --tier $tier --only walk --passes --seconds 4 --size 1280x800 --label $tier
+            node scripts/perf/play-perf.mjs --tier $tier --only walk --passes --seconds 4 --size 1920x1200 --label $tier-large
+          done
+          node scripts/perf/play-perf.mjs --tier high --only walk --passes --seconds 4 --size 956x440 --dpr 3 --label high-phone
+          node scripts/perf/device-test.mjs --times 5
+      - name: How busy the machine is each second, at 60 and at 120 frames
+        if: matrix.what == 'busy'
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 20
+          node scripts/perf/play-perf.mjs --tier high --only walk,night --busy --seconds 4 --label m1-high
+          node scripts/perf/play-perf.mjs --tier med --only walk,night --busy --seconds 4 --label m1-med
+          node scripts/perf/play-perf.mjs --tier med --only walk,night --busy --seconds 4 --size 956x440 --dpr 3 --slow 2 --label phone-med
+          node scripts/perf/play-perf.mjs --tier low --only walk,night --busy --seconds 4 --size 956x440 --dpr 3 --slow 2 --label phone-low
       - name: Build this commit and the base
         if: matrix.what == 'numbers'
         run: |
