@@ -9,7 +9,7 @@ export const RIG = Object.freeze({
   /** The square topsail before the mast: the height of its foot's corners and its head, half its width at each. */
   top: Object.freeze({ z: -2.02, y0: 11.55, y1: 14.15, w0: 2.6, w1: 1.95, roach: 1.05 }),
   /** The jib: its three corners. */
-  jib: Object.freeze({ tack: Object.freeze([0, 4.32, -12.1]), head: Object.freeze([0, 10.7, -2.35]), clew: Object.freeze([0, 4.95, -2.95]), sheet: Object.freeze([2.5, 2.4, -1.15]) }),
+  jib: Object.freeze({ tack: Object.freeze([0, 4.12, -12.1]), head: Object.freeze([0, 10.7, -2.35]), clew: Object.freeze([0, 4.95, -2.95]), sheet: Object.freeze([2.5, 2.4, -1.15]) }),
   sprit: Object.freeze({ root: Object.freeze([0, 2.68, -8.5]), tip: Object.freeze([0, 4.05, -12.75]) }),
   flag: Object.freeze({ top: 16.55, height: 0.95, length: 3.1 }),
   /** Where the shrouds come down to her side, along her. */
@@ -35,3 +35,5 @@ export const SOLIDS = Object.freeze([
   solid('stair-rail-starboard', [1.08, 1.22], [1.15, 3.2], 0.9),
   solid('stair-rail-port', [-1.22, -1.08], [1.15, 3.2], 0.9),
 ]);
+/** Coils of rope lying on the planks, low enough to step over: x, z, how far they spread. */
+export const COILS = Object.freeze([[-1.3, -7.2, 0.24], [2.18, 5.2, 0.2], [-2.2, 0.95, 0.19]]);

@@ -40,6 +40,8 @@ function skyMirror() {
   return t;
 }
 const MIRROR = 0.55;
+/** The daylight that comes through a sail, on whichever side is in shade. */
+const CLOTH_GLOW = 0.21;
 
 /** Load everything she is made of. `urls`: { glb, color, normal, orm, sails, cloth, glass }. */
 export async function loadShip(urls) {
@@ -73,7 +75,7 @@ export async function loadShip(urls) {
   const solid = new THREE.MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, vertexColors: true, envMap: sky, envMapIntensity: MIRROR });
   solid.normalScale.set(0.9, 0.9);
   const lit = new THREE.MeshStandardMaterial({ map: glass, emissiveMap: glass, emissive: '#ffffff', emissiveIntensity: 0.6, roughness: 0.25, metalness: 0, envMap: sky, envMapIntensity: MIRROR });
-  const canvas = new THREE.MeshStandardMaterial({ map: sails, normalMap: cloth, emissiveMap: sails, emissive: '#fff1d8', emissiveIntensity: 0.16, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  const canvas = new THREE.MeshStandardMaterial({ map: sails, normalMap: cloth, emissiveMap: sails, emissive: '#fff1d8', emissiveIntensity: CLOTH_GLOW, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   canvas.normalScale.set(0.55, 0.55);
   const dispose = () => {
     for (const { geometry: g } of Object.values(geometry)) g.dispose();
@@ -196,7 +198,7 @@ export function makeShip(assets) {
     const n = look.night;
     lit.emissiveIntensity = 0.6 + n * (1.15 + 0.14 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1));
     solid.envMapIntensity = lit.envMapIntensity = MIRROR * (1 - 0.86 * n);
-    canvas.emissiveIntensity = 0.16 * (1 - 0.85 * n);
+    canvas.emissiveIntensity = CLOTH_GLOW * (1 - 0.85 * n);
   }
   const dispose = () => { for (const o of own) o.dispose(); };
   return { group, pose, dispose };

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.js';
-import { RIG, SOLIDS } from '../../../src/ship/shipRig.js';
+import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.js';
 import { Mesh, along, box, clamp, clay, curve, lathe, mirrored, mix, move, plank, plate, rnd, slack, smooth, stuff, sweep, tube, v3 } from './kit.mjs';
 import { KEEL_Y, bowStations, deckOf, hull, hullNormal, railTop, sheer, stations, sternHalf, sternZ, transom } from './hull.mjs';
 
@@ -47,7 +47,8 @@ function row(m, zs, lo, hi, bands, { off = 0, inside = false, spread = 0.09, k0 
           const p = hull(z, y).clone(), nn = hullNormal(z, y, v3());
           p.addScaledVector(inside ? n : nn, off);
           if (p.x < 0) p.x = 0;
-          return m.vert(p, inside ? nn.negate() : nn, s, u, clamp((y - (k0 ? k0(z) : y0)) / Math.max(0.03, k0 ? PLANK : y1 - y0)));
+          const wet = colour === 'honey' && !inside ? mix(0.7, 1, smooth(0.2, 1.05, y - (sheer(z) - 1.3) * 0.6)) : 1;
+          return m.vert(p, inside ? nn.negate() : nn, s, u, clamp((y - (k0 ? k0(z) : y0)) / Math.max(0.03, k0 ? PLANK : y1 - y0)), wet);
         });
         if (prev) m.quad(prev[0], prev[1], pair[1], pair[0]);
         prev = pair;
@@ -155,7 +156,7 @@ function rail(m) {
   const post = (x, z, y0, y1, w = 0.2) => {
     m.add(box(w, y1 - y0, w, stuff('beam', 'beam', 0.95), { bevel: 0.02 }), move(x, (y0 + y1) / 2, z));
     m.add(box(w + 0.07, 0.055, w + 0.07, stuff('gold', 'gold'), { bevel: 0.018 }), move(x, y1 + 0.02, z));
-    m.add(lathe([[0, 0.17], [0.05, 0.158], [0.082, 0.12], [0.088, 0.085], [0.07, 0.04], [0.045, 0.02], [0.06, 0]], stuff('gold', 'gold'), { sides: 12 }), move(x, y1 + 0.045, z));
+    m.add(lathe([[0, 0.175], [0.038, 0.167], [0.068, 0.143], [0.085, 0.108], [0.085, 0.07], [0.066, 0.036], [0.045, 0.02], [0.06, 0]], stuff('gold', 'gold'), { sides: 12 }), move(x, y1 + 0.045, z));
   };
   for (const s of [-1, 1]) {
     for (const z of [GAP[0] - 0.02, GAP[1] + 0.02]) post(s * (hull(z, 2).x - RAIL.thick / 2), z, DECK.waist - 0.05, DECK.waist + RAIL.height + 0.06);
@@ -281,7 +282,7 @@ function decks(m) {
       const x0 = c * W, x1 = x0 + W;
       let n = Math.max(2, Math.round((z1 - z0) / 0.42));
       const zs = Array.from({ length: n + 1 }, (_, i) => mix(z0, z1, i / n));
-      const edge = (z) => (z <= BOW_Z + 0.09 || z >= STERN_Z + 0.02 ? 0 : Math.max(0, halfBeam(clamp(z, BOW_Z + 0.02, STERN_Z - 0.001)) - 0.06));
+      const edge = (z) => (z <= BOW_Z + 0.09 ? 0 : Math.max(0, halfBeam(clamp(z, BOW_Z + 0.02, STERN_Z - 0.001)) - 0.06));
       const runs = skip && x1 > skip.x[0] + 0.01 && x0 < skip.x[1] - 0.01 ? [zs.filter((z) => z < skip.z[0]).concat(skip.z[0]), [skip.z[1], ...zs.filter((z) => z > skip.z[1])]] : [zs];
       for (const run of runs) for (const pl of planksAlong(run, (z) => v3(0, 0, z))) {
         const s = plank('deck', 0.1); let prev = null;
@@ -296,7 +297,7 @@ function decks(m) {
   const hatch = { x: [-0.6, 0.6], z: [0.4, 1.8] };
   lay(BOW_Z, DECK.foreZ + 0.03, DECK.fore);
   lay(DECK.foreZ, DECK.quarterZ, DECK.waist, hatch);
-  lay(DECK.quarterZ - 0.03, STERN_Z + 0.05, DECK.quarter);
+  lay(DECK.quarterZ - 0.03, STERN_Z - 0.01, DECK.quarter);
   // the grating, flush
   const dark = stuff('beam', 'beam', 0.9), g = stuff('beam', 'deckEdge', 0.95);
   const [hx, hz] = [hatch.x[1], (hatch.z[1] - hatch.z[0]) / 2], cz = (hatch.z[0] + hatch.z[1]) / 2, y = DECK.waist;
@@ -306,7 +307,7 @@ function decks(m) {
   }
   for (let i = 1; i < 10; i++) m.add(box(0.05, 0.05, hz * 2, g, { bevel: 0 }), move(mix(-hx, hx, i / 10), y - 0.018, cz));
   for (let i = 1; i < 12; i++) m.add(box(hx * 2, 0.042, 0.045, g, { bevel: 0 }), move(0, y - 0.022, cz - hz + i / 12 * hz * 2));
-  m.add(box(hx * 2, 0.02, hz * 2, stuff('paint', 'soot')), move(0, y - 0.2, cz));
+  m.add(box(hx * 2, 0.02, hz * 2, stuff('paint', 'soot')), move(0, y - 0.062, cz));
   // the waterway: a dark plank round the edge of every deck, easing deck into bulwark
   const way = [[-0.2, 0], [-0.2, 0.018], [-0.19, 0.028], [-0.06, 0.034], [0, 0.07], [0.03, 0.12], [0.05, 0]];
   const run = (zs, y0) => {
@@ -318,6 +319,10 @@ function decks(m) {
   run([DECK.foreZ, -4, -3.3, -2.5, -1.7, GAP[0] + 0.1], DECK.waist);
   run([GAP[1] - 0.1, 1.4, 2, 2.6, DECK.quarterZ], DECK.waist);
   run(stations(DECK.quarterZ, STERN_Z - 0.1, 0.6), DECK.quarter);
+  { // and along the stern
+    const y0 = DECK.quarter, b = sternHalf(y0) - 0.12, path = Array.from({ length: 9 }, (_, i) => { const t = mix(-1, 1, i / 8), p = transom(t * b / sternHalf(y0), y0, v3()); p.z -= RAIL.thick + 0.01; return { p, x: v3(0, 0, 1), y: v3(0, 1, 0) }; });
+    m.add(sweep(way, path, stuff('beam', 'beam', 1.0), { hard: 50 }));
+  }
   // the sill at the gangway
   for (const s of [-1, 1]) m.add(box(0.26, 0.06, GAP[1] - GAP[0], dark, { bevel: 0.015 }), move(s * (halfBeam(0) - 0.08), y + 0.012, (GAP[0] + GAP[1]) / 2));
   for (const s of [-1, 1]) for (const up of [0.42, 0.78, 1.12]) {   // the steps up her side
@@ -346,7 +351,7 @@ function balustrade(m, x0, x1, z, y) {
 function newel(m, x, z, y, h = 0.98) {
   m.add(box(0.13, h, 0.13, stuff('beam', 'beam', 0.9), { bevel: 0.02 }), move(x, y + h / 2, z));
   m.add(box(0.17, 0.035, 0.17, stuff('gold', 'gold'), { bevel: 0.012 }), move(x, y + h + 0.01, z));
-  m.add(lathe([[0, 0.13], [0.04, 0.122], [0.063, 0.09], [0.066, 0.062], [0.05, 0.025], [0.035, 0.012], [0.045, 0]], stuff('gold', 'gold'), { sides: 10 }), move(x, y + h + 0.025, z));
+  m.add(lathe([[0, 0.134], [0.032, 0.126], [0.056, 0.104], [0.066, 0.074], [0.058, 0.042], [0.035, 0.014], [0.045, 0]], stuff('gold', 'gold'), { sides: 12, hard: 60 }), move(x, y + h + 0.025, z));
 }
 
 function breaks(m, glow) {
@@ -431,11 +436,11 @@ function mast(m, glow) {
   const wood = stuff('beam', 'mast'), dark = stuff('beam', 'beamDark', 1.1), iron = stuff('iron', 'iron'), gold = stuff('gold', 'gold'), rope = stuff('rope', 'rope');
   const x = MAST.x, z = MAST.z, r = (y) => (y < MAST.nest ? mix(MAST.r, 0.19, (y - 1.4) / (MAST.nest - 1.4)) : mix(0.15, 0.085, (y - MAST.nest) / (MAST.top - MAST.nest)));
   const ys = [1.4, 3, 5, 7, 9, 10.6, 11.6];
-  m.add(tube(ys.map((y) => v3(x, y, z)), (k) => r(mix(1.4, 11.6, k)), wood, { sides: 14, wraps: 4 }));
+  m.add(tube(ys.map((y) => v3(x, y, z)), (k) => r(mix(1.4, 11.6, k)), wood, { sides: 20, wraps: 4 }));
   m.add(tube([11.4, 13, 14.4, MAST.top].map((y) => v3(x, y, z)), (k) => r(mix(11.6, MAST.top, k)), wood, { sides: 10, wraps: 2 }));
-  const band = (y, h, s, out = 0.012) => m.add(lathe([[r(y) - 0.01, 0], [r(y) + out, 0.004], [r(y) + out, h - 0.004], [r(y) - 0.01, h]], s, { sides: 14, hard: 60 }), move(x, y, z));
-  m.add(lathe([[0.44, 0], [0.45, 0.03], [0.42, 0.07], [0.34, 0.09], [0.3, 0.16], [0.27, 0.17]], dark, { sides: 16 }), move(x, 1.45, z));
-  for (const y of [3.1, 6.9, 9.4]) m.add(lathe(Array.from({ length: 13 }, (_, i) => [r(y) + (i % 2 ? 0.034 : 0.012), i * 0.018]), rope, { sides: 14, hard: 100 }), move(x, y, z));
+  const band = (y, h, s, out = 0.012) => m.add(lathe([[r(y) - 0.01, 0], [r(y) + out, 0.004], [r(y) + out, h - 0.004], [r(y) - 0.01, h]], s, { sides: 20, hard: 60 }), move(x, y, z));
+  m.add(lathe([[0.44, 0], [0.45, 0.03], [0.42, 0.07], [0.34, 0.09], [0.3, 0.16], [0.27, 0.17]], dark, { sides: 22 }), move(x, 1.45, z));
+  for (const y of [3.1, 6.9, 9.4]) m.add(lathe(Array.from({ length: 13 }, (_, i) => [r(y) + (i % 2 ? 0.034 : 0.012), i * 0.018]), rope, { sides: 18, hard: 100 }), move(x, y, z));
   for (const y of [2.5, 5.15, 6.3, 10.05]) band(y, 0.1, iron);
   // the crow's nest: staves, hoops, a gilt rim
   const N = 18, y0 = MAST.nest, R0 = 0.56, R1 = 0.68, H = 0.86;
@@ -504,7 +509,7 @@ function bowsprit(m) {
   m.add(tube([tip, v3(0, 1.55, -9.35)], 0.018, stuff('iron', 'iron', 0.8), { sides: 5 }));        // the bobstay
   for (const s of [-1, 1]) m.add(tube(slack(tip, v3(s * 1.75, 2.35, -7.78), 0.05), 0.014, stuff('rope', 'ropeTar'), { sides: 5 }));
   // where it comes through the bow
-  m.add(lathe([[0.2, -0.05], [0.27, -0.02], [0.27, 0.05], [0.2, 0.08]], stuff('beam', 'beamDark', 1.2), { sides: 14 }), along(a.clone().lerp(b, 0.105), b));
+  m.add(lathe([[0.2, -0.05], [0.27, -0.02], [0.27, 0.05], [0.2, 0.08]], stuff('beam', 'beamDark', 1.2), { sides: 14 }), along(a.clone().lerp(b, 0.163), b));
 }
 
 // ---- the figure at her bow: a leaping wolf pup in gold -----------------------------------------------------------------
@@ -525,8 +530,8 @@ function figurehead(m) {
     [ell([0.12, -0.06, 0.36], [0.115, 0.18, 0.19]), 0.07], [cap([0.15, -0.18, 0.36], [0.145, -0.25, 0.62], 0.092, 0.055), 0.05], [cap([0.145, -0.25, 0.62], [0.14, -0.37, 0.76], 0.054, 0.05), 0.03], [ell([0.14, -0.39, 0.74], [0.072, 0.052, 0.1]), 0.03], // hind leg
     [ell([0.125, 0.475, -0.42], [0.105, 0.1, 0.1]), 0.06], [cap([0.17, 0.42, -0.36], [0.215, 0.33, -0.29], 0.055, 0.012), 0.05], [ell([0.082, 0.628, -0.53], [0.055, 0.026, 0.04]), 0.035], // cheek, ruff, brow
   ];
-  const ear = (x, y, z) => { const c = [0.115, 0.66, -0.36], t = clamp((y - c[1]) / 0.25), w = mix(0.088, 0.006, t ** 0.9), dx = x - (c[0] + t * 0.05), dz = z - (c[2] + t * 0.02); return Math.max(Math.hypot(dx, dz * 1.9) - w, c[1] - 0.06 - y, y - c[1] - 0.26) * 0.75; };
-  const tail = (() => { const T = [[0, 0.0, 0.46], [0, 0.1, 0.64], [0, 0.3, 0.77], [0, 0.52, 0.77], [0, 0.66, 0.69]], R = [0.07, 0.115, 0.14, 0.1, 0.012], c = T.slice(1).map((b, i) => cap(T[i], b, R[i], R[i + 1])); return (x, y, z) => c.reduce((d, f) => melt(d, f(x, y, z), 0.06), 9); })();
+  const ear = (x, y, z) => { const c = [0.115, 0.66, -0.36], t = clamp((y - c[1]) / 0.2), w = mix(0.09, 0.006, t ** 0.9), dx = x - (c[0] + t * 0.05), dz = z - (c[2] + t * 0.02); return Math.max(Math.hypot(dx, dz * 1.9) - w, c[1] - 0.06 - y, y - c[1] - 0.21) * 0.75; };
+  const tail = (() => { const T = [[0, 0.02, 0.46], [0, 0.07, 0.64], [0, 0.18, 0.8], [0, 0.33, 0.93], [0, 0.44, 1.0]], R = [0.065, 0.105, 0.125, 0.085, 0.01], c = T.slice(1).map((b, i) => cap(T[i], b, R[i], R[i + 1])); return (x, y, z) => c.reduce((d, f) => melt(d, f(x, y, z), 0.06), 9); })();
   const f = (x0, y, z) => {
     const x = Math.abs(x0);
     let d = 9;
@@ -535,17 +540,17 @@ function figurehead(m) {
     const tl = tail(x, y, z), bushy = smooth(0.12, 0, tl);
     d = melt(d, tl, 0.07);
     d = melt(d, ear(x, y, z), 0.035);
-    d = carve(d, ell([0.125, 0.71, -0.425], [0.036, 0.1, 0.036])(x, y, z), 0.014);          // the ear's hollow
+    d = carve(d, ell([0.125, 0.71, -0.425], [0.036, 0.085, 0.036])(x, y, z), 0.014);          // the ear's hollow
     d = carve(d, ell([0.088, 0.57, -0.6], [0.036, 0.03, 0.03])(x, y, z), 0.016);           // the eye's socket
     d = Math.min(d, ell([0.088, 0.57, -0.578], [0.03, 0.028, 0.03])(x, y, z));             // the eye
     // carved fur: long grooves down the bib, the ruff and the tail
     const ruff = smooth(0.24, 0.05, Math.hypot(y - 0.2, (z + 0.24) * 0.9));
-    const g = Math.sin(x * 58 + y * 14 + z * 6) * ruff + Math.sin(Math.atan2(x, 0.75 - z + (y - 0.3) * 0.2) * 8 + y * 26 + z * 22) * bushy;
+    const g = Math.sin(x * 58 + y * 14 + z * 6) * ruff + Math.sin(x * 60 + (y - 0.6 * z) * 34) * bushy;
     return d + 0.0075 * g;
   };
   const gold = stuff('gold', 'gold'), dark = stuff('iron', 'soot');
   const eye = (p) => { const x = Math.abs(p.x); return Math.hypot(x - 0.088, p.y - 0.57, p.z + 0.598) < 0.034 || Math.hypot(p.x, p.y - 0.505, p.z + 0.75) < 0.034 ? dark : gold; };
-  const pup = clay(f, [-0.34, -0.5, -0.98], [0.34, 1.0, 1.0], 0.024, gold, { tint: eye, keep: 0.24 });
+  const pup = clay(f, [-0.34, -0.5, -0.98], [0.34, 0.96, 1.08], 0.024, gold, { tint: eye, keep: 0.24 });
   pup.whole = true;
   m.add(pup, new THREE.Matrix4().multiplyMatrices(move(0, 2.33, -10.2, 0, 0, 0, 0.86), move(0, 0, 0, 0.2, 0, 0)));
 }
@@ -679,12 +684,17 @@ function gear(m, glow) {
   // the gun's post
   m.add(lathe([[0.3, 0], [0.3, 0.05], [0.24, 0.09], [0.14, 0.16], [0.11, 0.3], [0.13, 0.42], [0.105, 0.52], [0.13, 0.6], [0.155, 0.63], [0.155, 0.68], [0, 0.68]], stuff('beam', 'beam', 0.95), { sides: 14 }), move(GUN.x, DECK.fore, GUN.z));
   m.add(lathe([[0.118, 0.27], [0.126, 0.3], [0.118, 0.33]], stuff('gold', 'gold'), { sides: 14 }), move(GUN.x, DECK.fore, GUN.z));
+  { // the ring and block that hold the mainsheet down
+    const [x, y, z] = RIG.sheetRing;
+    m.add(tube(ring(10, (a) => v3(x + Math.sin(a) * 0.05, y - 0.02 + Math.cos(a) * 0.05, z)), 0.014, iron, { sides: 5, closed: true }));
+    m.add(lathe([[0.08, 0], [0.08, 0.012], [0.03, 0.018]].reverse(), iron, { sides: 12 }), move(x, DECK.quarter, z));
+    m.add(box(0.075, 0.17, 0.12, stuff('beam', 'beam'), { bevel: 0.03 }), move(x, y + 0.12, z, 0.1, 0, 0));
+  }
   // shot in a rack by the bow, cannonballs like fruit
   { const s = at('shot'), [x, z] = mid(s); const w = s.x[1] - s.x[0], d = s.z[1] - s.z[0]; m.add(box(w, 0.09, d, dark, { bevel: 0.02 }), move(x, DECK.fore + 0.045, z));
     const B = lathe(Array.from({ length: 7 }, (_, i) => [Math.sin(i / 6 * Math.PI) * 0.085, -Math.cos(i / 6 * Math.PI) * 0.085]), stuff('iron', 'iron', 0.75), { sides: 9, hard: 90 });
     for (const [a, b, c] of [[-0.09, 0.15, -0.18], [-0.09, 0.15, 0], [-0.09, 0.15, 0.18], [0.09, 0.15, -0.18], [0.09, 0.15, 0], [0.09, 0.15, 0.18], [0, 0.28, -0.09], [0, 0.28, 0.09]]) m.add(B, move(x + a, DECK.fore + b, z + c)); }
-  coil(m, move(-1.25, DECK.fore, -7.1), 0.24, 4);
-  coil(m, move(2.12, DECK.quarter, 5.2), 0.2, 3);
+  for (const [x, z, r] of COILS) coil(m, move(x, deckOf(z), z, 0, x, 0), r);
 }
 
 // ---- what moves ------------------------------------------------------------------------------------------------------

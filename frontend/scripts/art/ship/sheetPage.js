@@ -62,14 +62,24 @@ export async function draw({ w, h, shots, time, look, cols, eye, at, fov, t, ren
   cols = Math.min(cols, list.length);
   const out = document.createElement('canvas');
   out.width = w * cols; out.height = h * Math.ceil(list.length / cols);
-  const g = out.getContext('2d');
+  const g = out.getContext('2d', { willReadFrequently: true });
+  let target = null;
   for (const [i, s] of list.entries()) {
     const cam = new THREE.PerspectiveCamera(fov || s.fov, w / h, 0.1, 900);
     cam.position.fromArray(s.eye); cam.lookAt(...s.at);
     ship.pose({ ...LOOK, night, ...look, ...s.look }, t);
-    if (gpu) { r.render(scene, cam); await new Promise((q) => requestAnimationFrame(q)); }
-    r.render(scene, cam);
-    g.drawImage(r.domElement, w * (i % cols), h * Math.floor(i / cols));
+    if (gpu) {   // a WebGPU canvas is empty by the time it can be copied: draw into a picture and read that
+      target ??= new THREE.RenderTarget(w, h, { samples: 4, colorSpace: THREE.SRGBColorSpace, type: THREE.UnsignedByteType });
+      r.setRenderTarget(target);
+      for (let k = 0; k < 2; k++) { r.render(scene, cam); await new Promise((q) => setTimeout(q, 60)); }
+      const px = await r.readRenderTargetPixelsAsync(target, 0, 0, w, h), im = g.createImageData(w, h), line = px.length >= Math.ceil(w / 64) * 256 * (h - 1) + w * 4 ? Math.ceil(w / 64) * 256 : w * 4;
+      for (let y = 0; y < h; y++) im.data.set(px.subarray(y * line, y * line + w * 4), y * w * 4);
+      for (let k = 3; k < im.data.length; k += 4) im.data[k] = 255;
+      g.putImageData(im, w * (i % cols), h * Math.floor(i / cols));
+    } else {
+      r.render(scene, cam);
+      g.drawImage(r.domElement, w * (i % cols), h * Math.floor(i / cols));
+    }
     grade(g, w * (i % cols), h * Math.floor(i / cols), w, h, f.grade);
   }
   return out.toDataURL('image/png');
