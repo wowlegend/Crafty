@@ -16,6 +16,7 @@ import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './w
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
+import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, setMissionRuns } from './live.js';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
@@ -36,12 +37,12 @@ export function makeMissions(deps) {
     const p = getState().playerPosition;
     if (!p) return null;
     const was = getState().missionHere;
-    // A mission that has the player wherever they go (a ride home, a giant that walks) says so with holds().
-    for (const run of all) if (run.holds?.()) return run.id;
     for (const run of all) {
       const c = run.middle(), wake = run.wake ?? WAKE_M;
       if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
     }
+    // A mission that has the player wherever they go, past the others' ground (a ride home, a giant that walks) says so with holds().
+    for (const run of all) if (run.holds?.()) return run.id;
     return null;
   };
 
@@ -60,7 +61,7 @@ export function makeMissions(deps) {
       return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
-    use: () => all.some((run) => run.use?.()),
+    use: () => all.some((run) => run.use?.()) || touchPet(),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
     mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
@@ -85,7 +86,7 @@ export function makeMissions(deps) {
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
   };
-  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { all.forEach((run) => run.reset?.()); freeChests(); } };
+  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); all.forEach((run) => run.reset?.()); freeChests(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
@@ -114,9 +115,12 @@ export function installMissions() {
   reset();
   store.subscribe((s, prev) => {
     if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; reset(); return; }
-    if (s.missions !== prev.missions) changed();
+    if (s.missions !== prev.missions) { changed(); growPet(); }
   });
-  on(EVENTS.mobKill, (_type, _at, _source, entity) => { for (const run of Object.values(missionRuns())) run.killed?.(entity); });
+  on(EVENTS.mobKill, (_type, _at, source, entity) => {
+    for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (source === 'player' || source === 'ally') growPet(true);
+  });
   setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };

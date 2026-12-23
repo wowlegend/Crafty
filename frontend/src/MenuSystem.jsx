@@ -6,6 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import {
   Inventory,
   ForgePanel,
+  CratePanel,
   BuildingTools,
   SettingsPanel,
   MagicSystem,
@@ -17,7 +18,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel,
+  FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
 import { COOP } from './net/coopFlag.js';
 import { Icon, Button } from './ui/primitives/index.js';
@@ -176,6 +177,16 @@ export function MenuSystem({
             />
           </Suspense>
         )}
+        {gameState.showPupName && (
+          <Suspense key="PupNamePanel" fallback={null}>
+            <PupNamePanel
+              onClose={() => {
+                gameState.setShowPupName(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
         {gameState.showQuestLog && (
           <Suspense key="QuestLog" fallback={null}>
             <QuestLog
@@ -194,6 +205,16 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowForge(false);
                 gameState.setSelectedVillager(null);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showCrates && (
+          <Suspense key="CratePanel" fallback={null}>
+            <CratePanel
+              onClose={() => {
+                gameState.setShowCrates(false);
                 leavePanel();
               }}
             />

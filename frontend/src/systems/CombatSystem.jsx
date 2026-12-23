@@ -10,6 +10,9 @@ import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/
 import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { killXP } from '../game/killReward.js';
+import { killCoins } from '../game/killCoins.js';
+import { isFrozen, shatter } from '../game/frost.js';
+import { throwShards } from '../arms/armsWorld.js';
 import { provokeCreature } from '../game/mobTypes.js';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { hitstopForHit } from '../game/hitstop.js';
@@ -21,6 +24,8 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.js';
 import { net } from '../net/role.js';
 import { hitVoice, painVoice } from '../audio/voicePick.js';
+import { pressPoise } from '../game/poise.js';
+import { HITSTOP } from '../game/trauma.js';
 
 const DROP_POP = simStream('drop-pop');
 
@@ -74,6 +79,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
+      const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
+      if (purse > 0) {
+        store.addCoins(purse);
+        setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: purse, type: 'coin', position: [entity.position.x, entity.position.y + 0.5, entity.position.z] }]);
+      }
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
       // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
@@ -102,7 +112,13 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // THE RIPOSTE (game/perfectDodge.js): a mob a perfect dodge staggered takes 1.5x from the PLAYER's damage —
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
-      if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
+      const broken = isDirectPlayerHit(source) && isFrozen(entity, worldNow());
+      if (broken) {
+        damage = shatter(entity, damage);
+        type = 'iceball';
+        throwShards(entity.position, entity.maxHealth || 60);
+      } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
@@ -118,9 +134,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // scale by the global juiceIntensity dial.
       // isDirectPlayerHit, not isPlayerSource: a burn TICK is the player's damage but not the player's
       // input, and clamping their motion four times after the cast is a bug wearing feel's clothes.
+      // How hard it lands is what it takes out of this one: thirty is a third of a husk and a scratch on a brute.
+      const force = Math.min(damage, (damage * 100) / (entity.maxHealth || 100));
       if (isDirectPlayerHit(source)) {
         const ji = useGameStore.getState().juiceIntensity ?? 1;
-        useGameStore.getState().triggerHitstop(hitstopForHit(damage, ji));
+        useGameStore.getState().triggerHitstop(hitstopForHit(force, ji));
       }
 
       const store = useGameStore.getState();
@@ -138,7 +156,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
       // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
       // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
-      const isCrit = damage >= 40;
+      const isCrit = force >= 40;
       // S2-B3-M1: camera shake is PLAYER feel — 3 allies on attack cooldowns would judder it continuously.
       if (isDirectPlayerHit(source) && store.triggerCameraShake) {
         store.triggerCameraShake(isCrit ? 1.6 : 1.0, hitDir[0], hitDir[2]);
@@ -146,7 +164,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // Phase 11: Spatial Hit Sound
       if (store.playSpatialSound) {
-        store.playSpatialSound(hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
+        store.playSpatialSound(broken ? 'freeze' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
       }
@@ -164,6 +182,17 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         );
       }
 
+      // Its poise wears down with every blow, and breaks (game/poise.js).
+      if (isDirectPlayerHit(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
+        const reels = pressPoise(entity, damage, worldNow());
+        if (reels) {
+          const at = [entity.position.x, entity.position.y + 0.6, entity.position.z];
+          store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
+          store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
+          if (reels === 'counter') setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+        }
+      }
+
       // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
       if (entity.remote) {
         entity.health = Math.max(1, entity.health - damage);
@@ -179,6 +208,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         id: damageId.current++,
         damage,
         type,
+        big: isCrit,
         position: [entity.position.x, entity.position.y, entity.position.z]
       }]);
 
@@ -188,9 +218,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (spawnRing && isDirectPlayerHit(source)) setShockwaves(waves => [...waves, {
         id: damageId.current++,
         type,
+        big: isCrit,
         position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
       }]);
 
+      if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
       return entity;
     };
