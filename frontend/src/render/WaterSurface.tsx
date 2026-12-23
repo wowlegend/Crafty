@@ -8,6 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { NodeMaterial, UniformNode, WebGPURenderer } from 'three/webgpu';
 import WaterMapWorker from '../world/waterMap.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
 import { getClimateSeed } from '../world/climate.ts';
@@ -75,7 +76,7 @@ interface MapState { at: { seed: number; x: number; z: number } | null; asked: b
 /** Keeps the two maps round the eye. A build is asked of the worker; the one on screen stays until the new one is whole. */
 function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
   if (typeof Worker === 'undefined') return { follow() {}, dispose() {} };
-  const worker = new WaterMapWorker();
+  const worker = sureWorker(() => new WaterMapWorker());
   const levels: Record<Level, MapLevel> = {
     near: { step: WATER_NEAR_STEP, shape: water.nearShape, origin: water.nearOrigin, ready: water.nearReady },
     far: { step: WATER_FAR_STEP, shape: water.farShape, kind: water.farKind, origin: water.farOrigin, ready: water.farReady },
