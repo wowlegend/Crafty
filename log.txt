@@ -1,0 +1,7 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (41 s played in 10 s) {"weapon":"Twin Knives"} {"steps":1237,"swings":24,"casts":7,"dodges":1,"roars":1,"jumps":2,"metres":209}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":66,"at":"9","left":17} {"steps":39,"metres":9}
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":294,"metres":51}
+ok   watchtower (7 s played in 1 s) {"metres":31,"steps":61,"health":215} {"steps":213,"metres":66}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.3 min
