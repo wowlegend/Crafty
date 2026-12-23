@@ -121,7 +121,7 @@ export function splitter() {
   };
   const hide = (like) => {
     const undo = [], re = new RegExp(like);
-    scene.traverse((o) => { if (re.test(o.name) || (like === 'skinned' && o.isSkinnedMesh)) o.traverse((c) => { if (!c.isLight && c.layers.mask) { const m = c.layers.mask; c.layers.mask = 0; undo.push(() => { c.layers.mask = m; }); } }); });
+    scene.traverse((o) => { if (re.test(o.name) || (like === 'skinned' && (o.isSkinnedMesh || /^crowd /.test(o.name)))) o.traverse((c) => { if (!c.isLight && c.layers.mask) { const m = c.layers.mask; c.layers.mask = 0; undo.push(() => { c.layers.mask = m; }); } }); });
     return () => { for (const f of undo.reverse()) f(); };
   };
   /** What a part costs to draw: a frame with it less a frame without it, in turns. */

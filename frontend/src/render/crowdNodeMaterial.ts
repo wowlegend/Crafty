@@ -1,0 +1,57 @@
+// The realistic body's surface for a whole crowd at once (crowd.ts): the same light, edge and flash as MobRealNodeMaterial,
+// with every number that differs from one body to the next, and every bone, read from one buffer on the card.
+import { StorageBufferAttribute, type NodeBuilder } from 'three/webgpu';
+import {
+  Fn, attribute, dot, instanceIndex, int, materialColor, materialEmissive, normalGeometry, normalLocal, positionGeometry, positionPrevious, storage, varying, vec3, vec4,
+} from 'three/tsl';
+import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+import { MobRealNodeMaterial, type Edge } from './mobToonNodeMaterial.ts';
+
+/** Bodies in a crowd, and the bones they may have between them: more than either are drawn one by one. */
+export const BODIES = 192, BONES = 7168;
+/** Four numbers each: where its bones lie and lay a frame ago, its flash; its edge's colour and strength; its coat's wash and
+ *  the edge's width; its glow and how much of the edge is its own colour. */
+export const BODY = 4;
+/** Where the bones of an even frame lie, and of an odd one: three rows of four numbers each. */
+export const BONES_AT = [BODIES * BODY, BODIES * BODY + BONES * 3] as const;
+
+export const crowdNumbers = new StorageBufferAttribute(new Float32Array((BONES_AT[1] + BONES * 3) * 4), 4);
+const numbers = storage(crowdNumbers, 'vec4').toReadOnly();
+const mine = (k: number) => numbers.element(instanceIndex.mul(BODY).add(k)) as unknown as Vec4;
+const passed = (k: number, name: string) => (varying as (v: Vec4, name: string) => unknown)(mine(k), name) as Vec4;
+const look = passed(0, 'vBodyLook'), rim = passed(1, 'vBodyRim'), coat = passed(2, 'vBodyCoat'), glow = passed(3, 'vBodyGlow');
+
+const joint = attribute('skinIndex', 'uvec4') as unknown as Vec4, weight = attribute('skinWeight', 'vec4') as unknown as Vec4;
+/** The three rows of the matrix that takes this vertex from its bind to the world, by the bones that lie from `at` on. */
+function skin(at: Float) {
+  const row = (r: number) => (['x', 'y', 'z', 'w'] as const)
+    .map((c) => (numbers.element(int(at).add(int(joint[c]).mul(3)).add(r)) as unknown as Vec4).mul(weight[c]))
+    .reduce((a, b) => a.add(b)).toVar() as unknown as Vec4;
+  return [row(0), row(1), row(2)] as const;
+}
+type Rows = ReturnType<typeof skin>;
+const placed = (m: Rows, p: Vec4) => vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p));
+
+/** Stands the body in the world: the mesh it is drawn by has no place of its own. */
+const STAND = Fn((_: [], builder: NodeBuilder) => {
+  const at = mine(0).toVar(), p = vec4(positionGeometry, 1), m = skin(at.x);
+  normalLocal.assign(placed(m, vec4(normalGeometry, 0)));
+  // The temporal filter asks where it stood a frame ago.
+  if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(placed(skin(at.y), p));
+  return placed(m, p);
+}) as unknown as () => Vec3;
+const POSITION = STAND(), COLOUR = vec4((materialColor as unknown as Vec4).rgb.mul(coat.xyz), 1), EMISSIVE = (materialEmissive as unknown as Vec3).mul(glow.xyz);
+
+export class CrowdNodeMaterial extends MobRealNodeMaterial {
+  constructor() {
+    super();
+    this.name = 'crowd';
+    this.positionNode = POSITION;
+    this.colorNode = COLOUR;
+    this.emissiveNode = EMISSIVE;
+  }
+
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|crowd`; }
+
+  override edge(): Edge { return { color: rim.xyz, power: coat.w, strength: rim.w, own: glow.w, flash: look.z }; }
+}
