@@ -8,7 +8,8 @@ import { createForest, LEVEL_AT } from './trees/forest.js';
 import { treePainter } from './trees/treePainter.js';
 import { TREE_KIND } from '../world/treeKinds.js';
 import { loadedTrees } from '../world/loadedTrees.js';
-import { greatTreesAround, getClimateSeed } from '../world/climate.js';
+import { getClimateSeed } from '../world/climate.js';
+import { greatTreesAround } from './trees/greatTrees.js';
 import { useGameStore } from '../store/useGameStore';
 import { skyFrameRef } from './mood.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
@@ -58,7 +59,7 @@ export function createTreeStage({ group, webgpu, grow }) {
       const { x, z } = camera.position, seed = getClimateSeed();
       if (changed || !looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) {
         looked = { x, z, seed };
-        forest.setGreats(greatTreesAround(x, z, GREAT_SIGHT), TREE_KIND.great);
+        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT), TREE_KIND.great);
       }
       const cast = forest.deal(camera, key, LEVEL_AT[tier] ?? LEVEL_AT.low, now);
       let grew = false;

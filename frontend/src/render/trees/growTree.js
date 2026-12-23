@@ -26,7 +26,7 @@ const hex = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 
 
 /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
-export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.23, grow: 1.9, across: 2 }]);
+export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.32, grow: 1.62, across: 2 }]);
 
 // THE ARRAYS. Every vertex: position (metres from the trunk's foot), normal, uv, `tint` its colour (square-rooted, so
 // eight bits hold the darks) with the sky it sees in alpha, `sway` how far wind moves it (the trunk's bend, its limb's
@@ -534,9 +534,9 @@ function conifer(level, v, snow) {
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
-  const heart = [0.34, 0.5, 0.66][level];
+  const heart = [0.34, 0.4, 0.43][level];
   t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
-    (u) => W * heart * Math.pow(1 - u, 0.9) + 0.02, { sides: 9, rings: 6, colour: (p, u) => mix3(leaf.deep, leaf.body, 0.25 + 0.45 * u) });
+    (u) => W * heart * Math.pow(1 - u, 0.9) + 0.02, { sides: 9, rings: 6, colour: (p, u) => mix3(leaf.deep, leaf.body, 0.4 + 0.5 * u) });
   const whorls = Math.round((H - skirt) / [0.52, 0.76, 0.98][level]);
   for (let i = 0; i < whorls; i++) {
     const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.965, 1 - Math.pow(1 - k, 1.12));

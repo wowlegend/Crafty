@@ -36,7 +36,7 @@ export function makeTree(x, y, z, kindNo, seed) {
 }
 
 /** Where a tree of a hero's ten metres crosses from near to mid and from mid to far, metres from the eye, by tier. */
-export const LEVEL_AT = { low: [9, 24], med: [15, 36], high: [21, 48] };
+export const LEVEL_AT = { low: [9, 24], med: [16, 42], high: [23, 60] };
 /** The span a crossing takes, as a share of its distance. */
 const CROSSING = 0.15;
 /** Seconds a newly loaded tree takes to grow in. By size and not by dither: the temporal filter locks onto the sky it saw
