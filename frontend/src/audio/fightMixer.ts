@@ -29,13 +29,36 @@ function take(grains: Grains, grain: Grain, random: () => number): AudioBuffer |
 }
 
 /** A sound under way. `hush` ends it early: the air of a swing stops on the body it meets. */
-export interface Playing { hush(ms?: number): void; readonly since: number }
+export interface Playing {
+  /** Down to `to` (0 is gone) within about `ms`. */
+  hush(ms?: number, to?: number): void;
+  readonly since: number;
+}
 const NOTHING: Playing = { hush() {}, since: 0 };
+
+/**
+ * The fight's own ceiling, just under where the master limiter wakes: that one takes 250 ms to let go, and a hit pushed into it
+ * is pressed flat with everything after it. A soft knee keeps the first milliseconds of a hit and makes the rest denser.
+ */
+function presser(ctx: BaseAudioContext, out: AudioNode): AudioNode {
+  const shape = ctx.createWaveShaper();
+  const n = 1025, top = 0.7;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) curve[i] = top * Math.tanh((((i * 2) / (n - 1) - 1) * 2.4) / top);
+  shape.curve = curve;
+  shape.oversample = '2x';
+  const lift = ctx.createGain();
+  lift.gain.value = 1 / 2.4;
+  lift.connect(shape); shape.connect(out);
+  return lift;
+}
 
 export function createFightMixer(desk: Desk, { random = Math.random, ear = () => null as Triple | null } = {}) {
   const { ctx, out, grains } = desk;
   let live = 0;
   let lastBlow = -1;
+  let tail: Playing | null = null;
+  const press = presser(ctx, out);
   let dippedUntil = 0;
   let dippedBy = 0;
 
@@ -55,19 +78,29 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
 
   /**
    * `at` is where it happens; none means in the player's own head. `blow` marks a contact, so that the third body a swing
-   * meets is quieter than the first and the low end is not piled three deep.
+   * meets is quieter than the first and the low end is not piled three deep. `gapAt` is when a swing's edge arrives, in ms.
    */
-  function play(sound: Sound, at: Triple | null = null, { db = 0, blow = false } = {}): Playing {
+  function play(sound: Sound, at: Triple | null = null, { db = 0, blow = false, gapAt = null as number | null } = {}): Playing {
     if (!sound.layers.length) return NOTHING;
     const t = ctx.currentTime;
     const e = at && ear();
     const away = at && e ? Math.hypot(at[0] - e[0], at[1] - e[1], at[2] - e[2]) : 0;
     if (away > FAR) return NOTHING;
     const crowded = blow && t - lastBlow < CROWD_MS / 1000;
-    if (blow && !crowded) lastBlow = t;
+    if (blow && !crowded) {
+      lastBlow = t;
+      tail?.hush(45, 0.2); // what is left of the last blow makes way for this one
+    }
 
     const mix = ctx.createGain();
-    mix.gain.value = gainOf(db + (crowded ? -5 : 0));
+    const level = gainOf(db + (crowded ? -5 : 0));
+    mix.gain.value = level;
+    // The breath before the hit: the air drops out just as the edge arrives, and comes back if it met nobody.
+    if (gapAt !== null) {
+      const g = t + gapAt / 1000;
+      mix.gain.setTargetAtTime(level * 0.03, Math.max(t, g - 0.045), 0.008);
+      mix.gain.setTargetAtTime(level, g + 0.05, 0.02);
+    }
     let head: AudioNode = mix;
     if (at) {
       if (away > 8) { // air takes the top off first
@@ -82,7 +115,7 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
       pan.positionX.value = at[0]; pan.positionY.value = at[1]; pan.positionZ.value = at[2];
       head.connect(pan); head = pan;
     }
-    head.connect(out);
+    head.connect(press);
 
     // One pitch for the whole blow, so its layers stay one thing, and a little of their own on each.
     const pitch = 0.95 + random() * 0.1;
@@ -108,15 +141,17 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
     }
     if (playing === 0) { mix.disconnect(); head.disconnect(); return NOTHING; }
     if (sound.dip && away < 14) dip(sound.dip);
-    return {
+    const playingNow: Playing = {
       since: t,
-      hush(ms = 25) {
+      hush(ms = 12, to = 0) {
         const n = ctx.currentTime;
         mix.gain.cancelScheduledValues(n);
-        mix.gain.setTargetAtTime(0, n, ms / 3000);
-        for (const s of sources) try { s.stop(n + (ms * 2) / 1000); } catch { /* it had ended */ }
+        mix.gain.setTargetAtTime(level * to, n, ms / 3000);
+        if (to === 0) for (const s of sources) try { s.stop(n + (ms * 2) / 1000); } catch { /* it had ended */ }
       },
     };
+    if (blow && !crowded) tail = playingNow;
+    return playingNow;
   }
 
   return { play, dip, get live() { return live; } };

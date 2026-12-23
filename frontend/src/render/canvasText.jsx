@@ -1,6 +1,7 @@
 import React, { forwardRef, useState, useLayoutEffect, useEffect } from 'react';
 import * as THREE from 'three';
 import { UI } from '../theme/tokens.js';
+import { PaintedTexture } from './paintedTexture.ts';
 
 // The game's nametags. drei's <Text> (troika) asks cdn.jsdelivr.net which font holds each letter before it draws one, and
 // suspends until it is answered: a player whose network refuses that host never got any ground, because the terrain waits
@@ -20,12 +21,10 @@ const ANCHOR_Y = { bottom: 0.5, middle: 0, top: -0.5 };
  */
 export class CanvasText extends THREE.Mesh {
   constructor() {
-    const canvas = document.createElement('canvas');
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
+    const map = new PaintedTexture(1, 1);
     // White, both sides, blended, and the same words in mist, at noon and at night.
     super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-    this.canvas = canvas;
+    this.canvas = map.canvas;
     this.fontSize = 0.1;
     this.anchorX = 'center';
     this.anchorY = 'middle';
@@ -54,7 +53,7 @@ export class CanvasText extends THREE.Mesh {
     const o = new THREE.Color(this.outlineColor).getStyle();
     const key = [this._text, c, o, this.fontSize, this.outlineWidth, this.anchorX, this.anchorY].join('\u0001');
     if (key === this._drawn) return;
-    const ctx = this.canvas.getContext('2d');
+    const { map } = this.material, { ctx } = map;
     if (!ctx) return;
     this._drawn = key;
     const outlinePx = (this.outlineWidth / this.fontSize) * FONT_PX;
@@ -65,8 +64,6 @@ export class CanvasText extends THREE.Mesh {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
-      // A texture keeps the size it was first uploaded at; a new size needs a new upload.
-      this.material.map.dispose();
     }
     ctx.clearRect(0, 0, w, h);
     ctx.font = FONT;
@@ -80,7 +77,7 @@ export class CanvasText extends THREE.Mesh {
     }
     ctx.fillStyle = c;
     ctx.fillText(this._text, w / 2, h / 2);
-    this.material.map.needsUpdate = true;
+    map.take();
     const s = this.fontSize / FONT_PX;
     const geometry = new THREE.PlaneGeometry(w * s, h * s);
     geometry.translate((ANCHOR_X[this.anchorX] ?? 0) * w * s, (ANCHOR_Y[this.anchorY] ?? 0) * h * s, 0);
