@@ -3,7 +3,7 @@
 // mode (camera pinned, lock suppressed) and no e2e spec moves the mouse under lock and reads the camera,
 // so ONLY this exercises live pointer-lock look.
 // Run: `npm run test:look`. Exit 0: a real lock was granted and the mouse turned the camera. Exit 2: eight clicks got no
-// lock (one click did not, on a loaded Mac, 2026-10-29; pov-probe's eight did), so the lock is stood in (_probe.mjs) and
+// lock (one click did not, on a loaded Mac), so the lock is stood in (_probe.mjs) and
 // only "a mouse moved while a lock is held turns the camera" is checked; acquiring the lock on the canvas is NOT.
 // Exit 1: the camera did not turn.
 import { chromium } from '@playwright/test';

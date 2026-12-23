@@ -3,7 +3,7 @@
 // midnight at the bottom, so the night's distance is read without a clock.
 //
 // Drawn four times a second off an interval, on a canvas and through refs: no React state per draw.
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { blightHeartSite } from '../world/blightHeart.js';
@@ -31,7 +31,8 @@ const DayRim = React.memo(() => {
   const root = useRef(null);
   const orbit = useRef(null);
   const orb = useRef(null);
-  useEffect(() => {
+  // Layout: its cleanup stops the clock in the same step that takes the nodes away.
+  useLayoutEffect(() => {
     const apply = () => {
       const s = useGameStore.getState();
       const p = dayPhase(isCaptureMode() ? 0 : s.gameTime, s.isDay);

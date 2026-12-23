@@ -7,7 +7,6 @@ import { installStanceEngage } from './_stanceEngage.js';
 //
 // Chromium with devices['iPad Pro 11 landscape'] (deviceScaleFactor 1), as tests/e2e/touch-hold.spec.js runs: real
 // CDP touches through the overlay's own listeners. THIS IS NOT WEBKIT, and not iPadOS: real Safari is Kevin's device.
-// The WebKit look at the chevrons is tests/e2e/combat-touch-webkit.spec.js (@local-only, excluded from CI).
 //
 //   1  JOYSTICK BACKPEDAL IS CAUGHT. A zombie 5 m ahead, the stick pushed 60 px DOWN (moveB) and held: the stance
 //      engages, and on every frame at full weight the controller's move target leaves the husk at most 2.0 m/s

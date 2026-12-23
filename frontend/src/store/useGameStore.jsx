@@ -5,7 +5,7 @@ import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '.
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers } from '../game/relics.js';
+import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
@@ -18,7 +18,7 @@ import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
-import { getBeastForm } from '../game/beasts.js';
+import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
@@ -648,8 +648,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
-    spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
-    endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -1233,7 +1231,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount);
+        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1268,6 +1266,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
         set({ playerHealth: newHealth });
+        emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
             // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with

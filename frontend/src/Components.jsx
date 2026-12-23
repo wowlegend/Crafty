@@ -112,7 +112,6 @@ import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
-import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
 import { installPrimaryMouse } from './input/compatMouse.js';
@@ -327,6 +326,7 @@ export const Player = ({ isWorldBuilt }) => {
 
   // Blows on their way down: each lands when its weapon does, aimed where the player looks then.
   const blowsRef = useRef([]);
+  const asBeastRef = useRef(false);
   const landBlow = useCallback((s) => {
     const body = rigidBodyRef.current;
     if (!body) return;
@@ -347,8 +347,14 @@ export const Player = ({ isWorldBuilt }) => {
     // M5: in a beast form the melee re-skins — per-form cooldown, scaled damage, element spark. Read
     // the form once (transient getState); human (null element) = the identity (cooldown/damage x1).
     const beastEl = store.beastFormActive ? store.activeBeastForm : null;
-    // HEAVY (game/heavyAttack.js): a charged release — the human sword's, not a beast form's (v1).
-    const heavy = !!opts?.heavy && !beastEl;
+    if (opts?.heavy && beastEl) {
+      const { damage: raw } = solveMeleeDamage(store.getEffectiveAttributes(), getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
+      const dealt = resolveFormMelee(raw, beastEl, store.getVerbMods?.().beastMeleeMult).dealt;
+      if (GameMethods.beastPower?.(beastEl, dealt, camera)) { lastAttackTime.current = now; setAttackType('melee'); endAttackAfter(400); }
+      return;
+    }
+    // HEAVY (game/heavyAttack.js): a charged release, the human sword's.
+    const heavy = !!opts?.heavy;
     // While a heavy is CHARGING the arm is drawn back: no light swing (T tapped during a mouse hold, or LMB during a
     // T hold). It used to swing — and start the 300 ms cooldown that then silently ate the charged release (the T
     // tapped late in the hold, as it lands under load: release 0).
@@ -607,8 +613,7 @@ export const Player = ({ isWorldBuilt }) => {
     // to call performVerb with no release event at all — which is why it could never charge, and why a press it never
     // released would have slowed the walk forever; its button now releases on up, cancel, lost capture and leave.
     // `source` names the input holding the charge, so another input's release cannot end it (R9.3).
-    // A beast form's hold charges nothing (R9.2): triggerMeleeAttack drops `heavy` in a form, so a charge there only
-    // slowed the walk, ticked "ready" and threw a free extra light swing on release.
+    // A beast form's hold lets its own power go (arms/beastPower.ts).
     // input/primaryInput.js owns the press, the release and their publication to the store (review round 3: inline here,
     // a store wrapper that dropped the lift's time stayed green across the suite; tests/gates/primary-input-gates.test.jsx
     // drives the published seams). Each takes `at`, the event's own time, so the hold is read on the input and not on a
@@ -815,10 +820,7 @@ export const Player = ({ isWorldBuilt }) => {
     // (Game-Loop-Isolation). A grab is ALWAYS a phantom (never a voxel edit -> no re-mesh). canGrab is the
     // voidhand_grasp talent and canPay the ember bar; release is a hurl or slam (the attack/cast edges), a re-press, or
     // the max-hold timer.
-    // S2-B2-M2: under perf-probe mode the runner writes `voidhandHeld` directly (no real grab happened,
-    // so the SM's hold timer never started and would auto-drop it) — the probe's store-driven
-    // held state is authoritative, so the SM tick is skipped. isPerfProbe() is constant-false in prod.
-    if (!isPerfProbe()) {
+    {
       const vin = getInput();
       const grab = vin.grab;
       const grabEdge = grab && !prevGrabRef.current;
@@ -850,7 +852,8 @@ export const Player = ({ isWorldBuilt }) => {
         const gHit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
         const known = gHit ? stv.worldBlocks?.get(gHit.targetCoords) : undefined;
         stv.setVoidhandHeld(true);
-        stv.setHeldPhantom({ color: PHANTOM_BLOCK_COLORS[known] || '#A9966E' });
+        // A monster in view is what it takes; with none, a boulder.
+        stv.setHeldPhantom(GameMethods.voidGrip?.seize(camera) ? null : { color: PHANTOM_BLOCK_COLORS[known] || '#A9966E' });
         const gp = stv.playerPosition; // AUDIO: the grab chirp carries the whole-tone Aspect motif
         if (stv.playSpatialSound && gp) stv.playSpatialSound('grab', [gp.x, gp.y, gp.z], 1, 20);
       } else if (vaction === 'hurl') {
@@ -858,14 +861,18 @@ export const Player = ({ isWorldBuilt }) => {
         const hd = new THREE.Vector3();
         camera.getWorldDirection(hd);
         const ho = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3()).add(hd.clone().multiplyScalar(1.2));
-        requestHurl({ x: ho.x, y: ho.y, z: ho.z }, { x: hd.x, y: hd.y, z: hd.z }, stv.heldPhantom && stv.heldPhantom.color);
-        if (stv.playSpatialSound) stv.playSpatialSound('hurl', [ho.x, ho.y, ho.z], 1, 25); // AUDIO: launch whoosh
+        if (GameMethods.voidGrip?.release(camera)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
+        else {
+          requestHurl({ x: ho.x, y: ho.y, z: ho.z }, { x: hd.x, y: hd.y, z: hd.z }, stv.heldPhantom && stv.heldPhantom.color);
+          if (stv.playSpatialSound) stv.playSpatialSound('hurl', [ho.x, ho.y, ho.z], 1, 25); // AUDIO: launch whoosh
+        }
         if (!vkeep) { // a grab that held another block keeps it in hand
           stv.setVoidhandHeld(false);
           stv.setHeldPhantom(null);
         }
       } else if (vaction === 'slam') {
-        requestSlam({ x: phantomWorldPos.x, y: phantomWorldPos.y, z: phantomWorldPos.z }, stv.heldPhantom && stv.heldPhantom.color);
+        if (GameMethods.voidGrip?.release(camera, true)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
+        else requestSlam({ x: phantomWorldPos.x, y: phantomWorldPos.y, z: phantomWorldPos.z }, stv.heldPhantom && stv.heldPhantom.color);
         if (stv.playSpatialSound) stv.playSpatialSound('slam', [phantomWorldPos.x, phantomWorldPos.y, phantomWorldPos.z], 1, 30); // AUDIO: the heavy thump
         { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.slam)); } // game-feel: slam recoil (hard down + forward)
         // music-motif v2: the VOIDHAND stinger on the slam (gravity's signature), 10s-guarded
@@ -881,6 +888,7 @@ export const Player = ({ isWorldBuilt }) => {
           stv.setHeldPhantom(null);
         }
       } else if (vaction === 'drop' || vaction === 'cancel' || vaction === 'unpaid') {
+        GameMethods.voidGrip?.drop();
         stv.setVoidhandHeld(false);
         stv.setHeldPhantom(null);
       }
@@ -1192,8 +1200,10 @@ export const Player = ({ isWorldBuilt }) => {
     // Aspects' run on the world's: a dodge pressed inside a freeze (a perfect dodge's own, the dragon's tell) still rolls.
     const nowTime = state.clock.getElapsedTime();
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
-    if (!isLocked || locoState.beastFormActive) {
-      cancelHeavy(); // a form entered mid-charge drops it too (R9.2)
+    const asBeast = !!locoState.beastFormActive;
+    if (!isLocked || asBeast !== asBeastRef.current) cancelHeavy(); // so does a form put on or off mid-charge
+    asBeastRef.current = asBeast;
+    if (!isLocked || asBeast) {
       endString(); // the light string is the human sword's: lost input or a form ends it, buffered press and all
     }
     const heavyReady = isHeavyReady(performance.now());

@@ -22,6 +22,8 @@ import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
+import { isPlayerSource } from '../combat/damageSource.js';
+import { glassDealt } from '../game/relics.js';
 import { requestZone } from '../game/elemancerChannel.js';
 import { requestHurl } from '../game/hurlChannel.js';
 
@@ -90,7 +92,7 @@ function slain(tier) {
 // The leader hears the blows and the staggers its friends land.
 const nearDragon = (by) => Math.hypot(by.x - bossCombat.position.x, by.z - bossCombat.position.z) < 120;
 onAct('dragon.hit', (a, by) => {
-    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally');
+    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally', false);
 });
 let staggeredFrom = -Infinity;
 onAct('dragon.stagger', (a, by) => {
@@ -262,9 +264,10 @@ export const useBossSystem = (playerLevel) => {
     // (combat/damageSource.js): the player's hits take the riposte while the dragon is staggered (game/bossCombat.js
     // bossDamage), an ally's or a hazard's never do. The phase a hit crosses into is announced here, where the player
     // caused it, read off the same phaseForHealth the bar uses.
-    const damageBoss = useCallback((amount, source = 'player') => {
+    const damageBoss = useCallback((amount, source = 'player', mine = true) => {
         const s = useGameStore.getState();
         if (!s.bossActive || !(s.bossHealth > 0)) return;
+        if (mine && isPlayerSource(source)) amount *= glassDealt(s);
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
         if (!leadsWorld()) { act('dragon.hit', { d: amount, s: source === 'player' || source === 'player-dot' ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;

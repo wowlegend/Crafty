@@ -36,7 +36,6 @@
     "knip:production": "knip --production",
     "orient": "node scripts/dev/orient.mjs",
     "land": "node scripts/dev/land.mjs",
-    "perf:m2": "node scripts/perf/run-scenarios.mjs",
     "test:look": "node scripts/visual/look-e2e.mjs",
     "test:e2e": "playwright test"
   },
