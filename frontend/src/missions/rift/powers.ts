@@ -28,6 +28,12 @@ export function powersOf(b: Boons): RiftPowers {
 const flat = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const foes = (p: Point, r: number) => [...reached(p.x, p.y, p.z, r, 6)].filter((e) => isHostile(e));
 
+/** Held up in the middle of a fight: everything near is thrown off its feet. */
+export function risen(p: Point) {
+  startCataclysm('burning', { x: p.x, y: p.y - 0.8, z: p.z });
+  for (const e of foes(p, 8)) stagger(e, 1600);
+}
+
 export function makeRiftPowers() {
   let meteorAt = 0, frostAt = 0, kills = 0, blows = 0;
   const state = (): GameState => useGameStore.getState();
@@ -72,10 +78,6 @@ export function makeRiftPowers() {
       if (!held(b, 'hole') || ++kills % holeKills(held(b, 'hole'))) return;
       startCataclysm('resonant', { x: e.position.x, y: e.position.y, z: e.position.z });
     },
-    /** Risen in the middle of a fight: everything near is thrown off its feet. */
-    rise(p: Point) {
-      startCataclysm('burning', { x: p.x, y: p.y - 0.8, z: p.z });
-      for (const e of foes(p, 8)) stagger(e, 1600);
-    },
+    rise: risen,
   };
 }
