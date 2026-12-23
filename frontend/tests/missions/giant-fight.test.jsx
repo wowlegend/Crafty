@@ -191,6 +191,12 @@ describe('the giant', () => {
       expect(out(), 'out from where it presses').toBeGreaterThan(16);
       expect(out(), 'and no further').toBeLessThan(42);
     }
+    p.place({ x: 70, y: GROUND, z: 0 });
+    hold('stand', 99);
+    p.seconds(2);
+    p.place({ x: 10, y: GROUND + 6, z: 0 });
+    p.seconds(1.5);
+    expect(out(), 'whoever is in the shell itself is set outside it').toBeGreaterThan(30);
   });
   it('lets the pup at their heels climb it with them while it sleeps', () => {
     // The floor as world/Terrain.tsx gives it: the sand's, and what a mission has laid on it.
