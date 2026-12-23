@@ -12,6 +12,32 @@ import { coopApi } from './scripts/dev/coopApi.mjs';
 // a build takes the text out and compiles that file as it streams in, on another thread, from the moment the script runs:
 // a quarter fewer bytes on the line and nothing for the main thread to decode. The dev server and the tests keep the
 // package as published. A Rapier whose text no longer reads this way fails the build here rather than shipping both copies.
+// A script of the game's own that is lost on the way (a phone changes network while it loads) is asked for again. Chrome
+// and Firefox keep the loss for as long as the page is open, so the same name would fail at once: it is asked for as
+// `x.js#1`, the same file to the network. Everyone who wants it shares the one ask, so it runs once.
+function __again(url) {
+    const asks = (self.__asks ??= {});
+    const get = (name) => import(/* @vite-ignore */ name);
+    const anew = () => get(`${url}#${(asks.n = (asks.n ?? 0) + 1)}`);
+    const after = (ms) => (e) => new Promise((go) => { setTimeout(go, ms, e); });
+    return (asks[url] ??= get(url).catch((e) => after(500)(e).then(anew)).catch((e) => after(1500)(e).then(anew))
+        .catch((e) => after(4000)(e).then(anew)).catch((e) => { delete asks[url]; throw e; }));
+}
+const askAgain = () => ({
+    name: 'crafty:ask-again',
+    apply: 'build',
+    // Once Vite has read each chunk's own imports, and before the service worker names the build by its content.
+    generateBundle: { order: 'post', handler(_options, bundle) {
+        let sites = 0;
+        for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue;
+            const code = chunk.code.replace(/\bimport\(([`'"])\.\/([\w.-]+\.js)\1\)/g, (_, _quote, file) => { sites += 1; return `__again("/assets/${file}")`; });
+            if (code !== chunk.code) chunk.code = `${code}\n${__again}\n`;
+        }
+        if (!sites) throw new Error('crafty:ask-again: no import() was found in the bundle');
+    } },
+});
+
 const RAPIER_SCRIPT = /[\\/]@dimforge[\\/]rapier3d-compat[\\/]rapier\.mjs$/;
 const RAPIER_WASM = 'rapier_wasm3d_bg.wasm';
 // @react-three/rapier starts Rapier when <Physics> first renders, and suspends the world on it: the scene is drawn
@@ -237,6 +263,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         bakeBlockTexels(),
         preloadScene(),
         buildMark(),
+        askAgain(),
         serviceWorker(),
         coopApi(),
         ...(mode === 'e2e' && (command === 'build' || isPreview) ? [specModules()] : []),
