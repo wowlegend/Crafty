@@ -10,7 +10,7 @@ import { CombatSystem } from './CombatSystem.jsx';
 import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
-import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.js';
+import { stepSquad } from '../game/squadAI.js';
 import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
 import { makeBurnManager } from '../game/burnManager.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';
@@ -53,6 +53,8 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); resetBossCombat(bossCombat); useGameStore.setState({ hitstopUntil: 0 }); });
 
+const ALLY_HIT = 12; // what an ally's blow takes, any number
+
 describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   it('PRESENCE: the probe reads the hook\'s HP, and a direct damageBoss moves it', () => {
     expect(hp()).toBe(300);
@@ -74,9 +76,9 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     const ally = { id: 1, position: { x: AT.x + 3, y: AT.y, z: AT.z }, lastAllyAttack: 0 };
     const { attacks } = stepSquad([ally], bossTargets([], bossCombat, GROUND_ONLY), { x: AT.x + 6, y: AT.y, z: AT.z }, 10, true);
     expect(attacks).toEqual([{ id: 1, targetId: BOSS_TARGET_ID }]);
-    act(() => { for (const at of attacks) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally'); });
+    act(() => { for (const at of attacks) GameMethods.damageMob(at.targetId, ALLY_HIT, 'physical', 'ally'); });
     settle();
-    expect(hp()).toBeCloseTo(300 - ALLY_DPS_HIT / BOSS_HIDE, 1);
+    expect(hp()).toBeCloseTo(300 - ALLY_HIT / BOSS_HIDE, 1);
   });
 
   it('an ally\'s killing blow wins the fight for the player: the XP and the defeat', () => {
@@ -87,9 +89,9 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     GameMethods.grantXP = grantXP;
     useGameStore.setState({ addToInventory: vi.fn() });
     try {
-      act(() => { useGameStore.setState({ bossHealth: ALLY_DPS_HIT / BOSS_HIDE }); });
+      act(() => { useGameStore.setState({ bossHealth: ALLY_HIT / BOSS_HIDE }); });
       settle();
-      act(() => { GameMethods.damageMob(BOSS_TARGET_ID, ALLY_DPS_HIT, 'physical', 'ally'); });
+      act(() => { GameMethods.damageMob(BOSS_TARGET_ID, ALLY_HIT, 'physical', 'ally'); });
       settle();
       expect(hp(), 'SETUP: the ally\'s blow did not bring the dragon to 0').toBe(0);
       expect(grantXP, 'an ally\'s killing blow paid the player no XP').toHaveBeenCalledTimes(1);

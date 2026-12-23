@@ -25,21 +25,25 @@ describe('a blow throws a monster', () => {
     expect(heft(mob('zombie', { elite: 'captain' }))).toBeLessThan(heft(mob('zombie')) * 0.5);
   });
 
-  it('never through a wall', () => {
-    const e = mob('zombie');
-    slideMob(e, 0, -1, 3, 0);
-    run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
-    expect(e.position.z).toBeGreaterThan(-1.2);
+  it('never through a wall, not even one that climbs', () => {
+    for (const type of ['zombie', 'spider']) {
+      const e = mob(type);
+      slideMob(e, 0, -1, 3, 0);
+      run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
+      expect([type, e.position.z > -1.2]).toEqual([type, true]);
+    }
   });
 
   it('against a wall once, with what it had left to go, and never for a nudge', () => {
     const heard = [], floor = (_x, z) => (z < -1 ? 6 : 0.5);
     slams.hear = (e, left, way) => { heard.push([e.id, left > 0.55, Math.round(way.z)]); };
     const e = mob('zombie');
-    slideMob(e, 0, -1, 3, 0); run(e, 1 / 60, floor);
+    slideMob(e, 0, -1, 3, 0, 1); run(e, 1 / 60, floor);
     expect(heard).toEqual([[1, true, -1]]);
-    slideMob(e, 0, -1, 0.3, 0); run(e, 1 / 60, floor);
-    slideMob(mob('zombie'), 0, 1, 3, 0);
+    slideMob(e, 0, -1, 0.3, 0, 1); run(e, 1 / 60, floor);
+    slideMob(mob('zombie'), 0, 1, 3, 0, 1);
+    // A hole behind the wall draws it along every frame: that is no throw.
+    for (let i = 0; i < 60; i++) { slideMob(e, 0, -1, 1.4, 0); stepSlides([e], 1 / 60, floor); }
     expect(heard).toHaveLength(1);
     slams.hear = null;
   });

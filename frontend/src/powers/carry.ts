@@ -7,7 +7,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { floorAt, playerBody } from './spells.ts';
+import { STEP_UP, floorAt, playerBody, setDown } from './spells.ts';
 
 interface Carry { from: THREE.Vector3; to: THREE.Vector3; at: number; ms: number; high: number; end(): void }
 let going: Carry | null = null;
@@ -24,9 +24,9 @@ export function carryTo(on: Mob | Point, ms: number, high: number, end: () => vo
   if (far < 0.4) { end(); return true; }
   _way.divideScalar(d);
   for (const dy of [-0.4, 0.4]) { const hit = GameMethods.castWorldRay?.({ x: b.x, y: b.y + dy + high * 0.3, z: b.z }, _way, far); if (hit && hit.toi < far - 0.8) return false; }
-  const to = new THREE.Vector3(b.x, b.y, b.z).addScaledVector(_way, far), g = floorAt(to.x, to.z, to.y + 0.5);
-  if (g !== null) to.y = Math.max(to.y, g + 0.95);
-  going = { from: new THREE.Vector3(b.x, b.y, b.z), to, at: worldNow(), ms, high, end };
+  const from = new THREE.Vector3(b.x, b.y, b.z), to = new THREE.Vector3();
+  setDown(to, from, _way, far);
+  going = { from, to, at: worldNow(), ms, high, end };
   return true;
 }
 export function stepCarry() {
@@ -37,7 +37,7 @@ export function stepCarry() {
   _p.lerpVectors(c.from, c.to, 1 - (1 - u) ** 1.6);
   _p.y += Math.sin(u * Math.PI) * c.high;
   const g = floorAt(_p.x, _p.z, _p.y);
-  if (g !== null && _p.y < g + 0.95) _p.y = g + 0.95;
+  if (g !== null && _p.y < g + 0.95 && g + 0.95 - _p.y < STEP_UP) _p.y = g + 0.95;
   GameMethods.carry?.({ x: _p.x, y: _p.y, z: _p.z });
   if (u >= 1) { going = null; c.end(); }
 }

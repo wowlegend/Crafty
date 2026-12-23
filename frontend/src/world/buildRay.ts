@@ -13,6 +13,7 @@
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
 import { LAND_ONLY } from './structureColliders.ts';
+import { movesAbout } from '../game/movingGround.ts';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
@@ -21,6 +22,9 @@ import { chestHasItems } from '../game/chestState.ts';
 import { mineTarget, placeTarget } from './buildTarget.ts';
 
 const BUILD_REACH = 8.0;
+
+/** What a ray met; `collider` when the world's query found it. */
+interface RayMet { timeOfImpact: number; normal: Point; collider?: RAPIER.Collider }
 
 /**
  * The nearest solid hit along `ray` within `maxToi`: the world's query (the BVH), or a collider made since the last step,
@@ -32,8 +36,8 @@ const BUILD_REACH = 8.0;
 export function castRayNearest(
   world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, flags?: RAPIER.QueryFilterFlags, excludeBody?: RAPIER.RigidBody | null,
   filter?: (collider: RAPIER.Collider) => boolean, unindexed?: Iterable<RAPIER.Collider> | null, groups?: number,
-): { timeOfImpact: number; normal: Point } | null {
-  let best: { timeOfImpact: number; normal: Point } | null = world.castRayAndGetNormal(ray, maxToi, true, flags, groups, undefined, excludeBody ?? undefined, filter);
+): RayMet | null {
+  let best: RayMet | null = world.castRayAndGetNormal(ray, maxToi, true, flags, groups, undefined, excludeBody ?? undefined, filter);
   if (!unindexed) return best;
   for (const c of unindexed) {
     // A collider removed since it was listed (a chunk re-meshed twice between steps) has no shape left to cast against.
@@ -93,7 +97,7 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
 
   // EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris (world/BlockParticleSystem.jsx).
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
-  if (!hit) return null;
+  if (!hit || movesAbout(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
   const toi = hit.timeOfImpact;

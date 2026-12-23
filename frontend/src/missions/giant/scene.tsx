@@ -10,13 +10,13 @@ import { skyFrameRef } from '../../render/mood.js';
 import { stepCarriers } from '../../game/movingGround.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 import { Chest } from '../props.jsx';
-import { GILT, Post, type Look } from '../pieces.tsx';
+import { Jewel } from './treasure.tsx';
 import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
 import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
 import type { GiantRun } from './run.ts';
 import { GiantFx } from './fx.tsx';
-import { CELL, fightSheet, onCell } from './fxArt.ts';
+import { CELL, fightSheet, onCell, paintAhead } from './fxArt.ts';
 
 interface RunProps { run: GiantRun }
 /** How far off its body is fetched and drawn, metres: the whole of the sea it lies in. */
@@ -31,12 +31,15 @@ let body: Promise<GiantBody> | null = null;
 
 export function GiantFar({ run }: RunProps) {
   const [near, setNear] = useState(false), [close, setClose] = useState(false);
-  const wait = useRef(0);
+  const wait = useRef(0), painting = useRef(false);
+  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   useFrame(({ camera }) => {
+    if (painting.current) painting.current = !paintAhead();
     if (wait.current-- > 0) return;
     wait.current = 30;
     const s = run.site();
     const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
+    if (d < SEEN_M + 300 && !near) painting.current = true;
     if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) setNear(false);
     if (d < SOLID_M) setClose(true); else if (d > SOLID_M + 40) setClose(false);
   });
@@ -82,14 +85,14 @@ function Body({ run }: RunProps) {
     giant.eyes(pose.eyes * blink, pose.heat, pose.look, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
     giant.mouth(pose.mouth * 0.9 + (f ? 0.08 + 0.07 * Math.sin(t * 9) : 0));
     giant.crown(pose.crown);
-    const broken = f ? f.crystal : r.open ? ALL_CRYSTALS : r.broken, beam = f?.act === 'beam' || f?.act === 'storm';
+    const broken = run.broken(), beam = f?.act === 'beam' || f?.act === 'storm';
     for (const i of CROWN) {
       const next = i === broken, bare = next && !!f && f.crust <= 0;
       const pulse = 1 + 0.25 * Math.sin(t * (bare ? 6 : 2) + i);
       giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) + (bare ? 2.4 * run.jolt() : 0) : 0.6);
     }
     for (let i = 0; i < BARNACLES.length; i++) giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut');
-    giant.tier(f?.tier ?? r.beaten);
+    giant.tier(run.tier());
     giant.sky(skyFrameRef.current);
     // Asleep in peace it is mended whole; woken for a rematch, only as far as this fight has got.
     giant.gold.run(f ? f.crystal : r.done ? ALL_CRYSTALS : broken, worldDelta(delta));
@@ -106,20 +109,13 @@ function Body({ run }: RunProps) {
   );
 }
 
-// The treasure: a stone as big as a head, cut like a jewel, with the gold that mends the world inside it.
-const HEART: Look = { ...GILT, glow: '#FFC24A', glowing: 1.6 };
-const TREASURE = (
-  <group>
-    <Post r={0.02} r1={0.36} h={0.42} look={HEART} position={[0, 0, 0]} sides={8} />
-    <Post r={0.36} r1={0.2} h={0.16} look={HEART} position={[0, 0.29, 0]} sides={8} />
-  </group>
-);
+const TREASURE = <Jewel />;
 /** The chest on its crown while it sleeps, and in the hollow of its shell once it is won. */
 function Treasure({ run }: RunProps) {
   const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);
   const open = useGameStore((s) => (s.missions?.giant as { open?: boolean } | undefined)?.open === true);
   // Lifted out while its crown is still open round whoever took it, and shut on top again once that has closed.
-  const [lifted, setLifted] = useState(false);
+  const [lifted, setLifted] = useState(false), [painted, setPainted] = useState(false);
   const taken = useRef(0), stroke = useMemo(() => onCell(new THREE.PlaneGeometry(0.78, 4.3), CELL.paint), []);
   useFrame((_, delta) => {
     if (!group.current || !mark.current) return;
@@ -132,12 +128,13 @@ function Treasure({ run }: RunProps) {
     group.current.visible = sink < 1 && !mapped;
     mark.current.visible = !f && !won && !mapped;
     if (out !== lifted) setLifted(out);
+    if (!painted && paintAhead()) setPainted(true);
   });
   return (
     <>
       <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={lifted} glow="#FFD36B" prize={TREASURE} /></group>
       <group ref={mark} position={[3.1, 16.25, 0]}>
-        {[0.78, -0.72].map((a, i) => (
+        {painted && [0.78, -0.72].map((a, i) => (
           <mesh key={a} geometry={stroke} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06 + i * 0.012, 0]} receiveShadow>
             <meshStandardMaterial map={fightSheet()} color="#D93421" roughness={0.85} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2 - i} />
           </mesh>
@@ -148,7 +145,6 @@ function Treasure({ run }: RunProps) {
 }
 
 export function GiantScene({ run }: RunProps) {
-  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   const awake = useGameStore((s) => !!s.giantFight);
   useEffect(() => { if (awake && !run.record().done) preloadEnding(); }, [awake, run]);
   return <GiantFx run={run} />;

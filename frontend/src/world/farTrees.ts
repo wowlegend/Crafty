@@ -7,6 +7,7 @@ import { columnSurface } from './columnSurface.ts';
 import { vegRandom, type Noise } from './worldNoise.ts';
 import { TREE_KIND } from './treeKinds.ts';
 import { plantChunk } from './treePlanting.ts';
+import { treeFelled, type FarEdits } from './farEdits.ts';
 import { makeTree } from '../render/trees/forest.js';
 
 /** Metres a side of a tile of far trees. */
@@ -21,8 +22,11 @@ export const FAR_SHAPES = 2;
 const FOOT = 0.15;
 
 /** Every tree of chunk (cx, cz): `emit(x, y, z, kind number, seed)`, x and z the trunk's middle. The great trees are the
- *  near forest's to draw at every distance (render/TreeField.jsx). */
-export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number, emit: (x: number, y: number, z: number, kind: number, seed: number) => void) {
+ *  near forest's to draw at every distance (render/TreeField.jsx), and those `edits` says were felled are left out. Returns how
+ *  many it left out, and of how many. */
+export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number, emit: (x: number, y: number, z: number, kind: number, seed: number) => void, edits: FarEdits | null = null) {
+  const touched = !!edits?.touched(cx, cz);
+  let felled = 0, rooted = 0;
   const tops = new Map<number, { y: number; block: BlockId; groundY: number }>();
   const surfaceAt = (x: number, z: number) => {
     const key = x * 65536 + z;
@@ -31,8 +35,13 @@ export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number,
     return top;
   };
   for (const t of plantChunk({ noise2D, hash: (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), cx, cz, surfaceAt })) {
-    if (t.kind !== 'great') emit(t.x + 0.5, surfaceAt(t.x, t.z).groundY + 0.5 - FOOT, t.z + 0.5, TREE_KIND[t.kind], t.seed);
+    if (t.kind === 'great') continue;
+    const top = surfaceAt(t.x, t.z);
+    rooted += 1;
+    if (edits && touched && treeFelled(edits.at, t.kind, vegRandom(seed, t.x, t.z, 2), t.x, top.y, t.z)) { felled += 1; continue; }
+    emit(t.x + 0.5, top.groundY + 0.5 - FOOT, t.z + 0.5, TREE_KIND[t.kind], t.seed);
   }
+  return { felled, rooted };
 }
 
 /** Which picture (kind and shape) and whether the tree survives thinning, in the whole part, and a phase in the fraction. */
@@ -41,7 +50,7 @@ export const packTree = (kind: number, shape: number, kept: boolean, phase: numb
 /** `data` holds FAR_TREE_STRIDE numbers a tree. */
 export interface TreeTile { data: Float32Array<ArrayBuffer>; count: number; kept: number }
 /** One tile's trees, the ones that survive thinning first. */
-export function tileTrees(noise2D: Noise, seed: number, tx: number, tz: number): TreeTile {
+export function tileTrees(noise2D: Noise, seed: number, tx: number, tz: number, edits: FarEdits | null = null): TreeTile {
   const kept: number[] = [], rest: number[] = [];
   const n = TREE_TILE / CHUNK_SIZE;
   for (let cz = tz * n; cz < (tz + 1) * n; cz++) {
@@ -53,7 +62,7 @@ export function tileTrees(noise2D: Noise, seed: number, tx: number, tz: number):
         const [, , , size, c, sn, , , hue, value, phase] = t.data;
         const shape = Number(t.shape.slice(t.shape.indexOf('-') + 1)) % FAR_SHAPES;
         (keep ? kept : rest).push(x, y, z, size, Math.atan2(sn, c), hue, value, packTree(kind, shape, keep, phase));
-      });
+      }, edits);
     }
   }
   return { data: Float32Array.from([...kept, ...rest]), count: (kept.length + rest.length) / FAR_TREE_STRIDE, kept: kept.length / FAR_TREE_STRIDE };

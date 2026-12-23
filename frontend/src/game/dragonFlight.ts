@@ -25,7 +25,12 @@ export function flyDragon(rec: BossCombat, at: Flier, { prey, speed, groundY, no
   const floor = groundY + LANDED_Y;
   if (rec.pinned) { turn(at, dragonYaw(rec, prey.x - at.x, prey.z - at.z, 0, 0), Infinity, dt); return null; }
   if (down) {
-    if (at.y <= floor + 0.05) { at.y += (floor - at.y) * Math.min(1, dt * 8); at.vy = 0; return null; }
+    if (at.y <= floor + 0.05) {
+      const landed = at.vy < 0; // its last step down ended just short of the ground
+      at.y += (floor - at.y) * Math.min(1, dt * 8);
+      at.vy = 0;
+      return landed ? 'landed' : null;
+    }
     at.vy = (at.vy || 0) - FALL_MPS2 * dt;
     at.y = Math.max(floor, at.y + at.vy * dt);
     const landed = at.y <= floor;
