@@ -21,17 +21,17 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
         <Modal
             testId="achievements-panel"
             label="Achievements"
-            className="absolute inset-0 z-50 grid place-items-center bg-ink/75 animate-fade-in"
+            className="absolute inset-0 z-50 under-tabs grid place-items-center bg-ink/75 animate-fade-in"
             onClose={onClose}
         >
             <m.div
                 initial={{ scale: 0.8, y: 30 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.8, y: 30 }}
-                className="max-w-lg w-full mx-4 max-h-[80vh]"
+                className="max-w-lg w-full mx-4 max-h-full flex flex-col"
                 onClick={e => e.stopPropagation()}
             >
-                <Panel variant="raise" className="overflow-hidden p-0 max-h-[80vh] flex flex-col">
+                <Panel variant="raise" className="overflow-hidden p-0 min-h-0 flex flex-col">
                     {/* Header bar */}
                     <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
                         <span className="flex items-center gap-2 font-display text-xl uppercase tracking-wide text-accent">

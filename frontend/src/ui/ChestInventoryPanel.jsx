@@ -43,7 +43,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
             tabIndex={-1}
             className="absolute inset-0 z-50 overflow-y-auto bg-ink/75"
         >
-            {/* The outer element scrolls and this wrapper centres (SpellUpgradePanel's pattern): centring on the scroll
+            {/* The outer element scrolls and this wrapper centres: centring on the scroll
                 element itself put the stacked card's top, and its only close, above a landscape phone's screen, where
                 no scroll reaches. The wrapper is the backdrop: a press that begins and ends on it closes the panel,
                 the one close a touch player has besides the X (Esc is the keyboard's; the tray sits under the scrim). */}

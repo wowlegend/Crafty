@@ -117,13 +117,13 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
     <Modal
       testId="field-guide-panel"
       label="Field Guide"
-      className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in"
+      className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in"
       onClose={onClose}
     >
       <Panel
         variant="raise"
         shadow="shadow-elev-xl"
-        className="w-[600px] max-w-[95vw] max-h-[85vh] overflow-hidden p-0 flex flex-col"
+        className="w-[600px] max-w-[95vw] max-h-full overflow-hidden p-0 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">

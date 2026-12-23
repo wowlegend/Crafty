@@ -42,41 +42,30 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
             {...surface}
             aria-label={t('a11y.progression')}
             tabIndex={-1}
-            className="absolute inset-0 z-50 overflow-y-auto bg-ink/75"
+            className="absolute inset-0 z-50 under-tabs grid place-items-center bg-ink/75"
         >
-            {/* B5: the OUTER element is the scroll container; this inner min-h-full flex wrapper centers the
-                panel when it fits AND keeps its top (header + close X) reachable when it overflows. The
-                4-column panel is ~1962px tall at 1280x800, and items-center on the scroll element itself
-                clipped the header 556px above the viewport (the close X was unreachable). */}
-            <div className="flex min-h-full items-center justify-center p-4">
             <m.div
                 initial={{ scale: 0.9, y: 30 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.9, y: 30 }}
-                className="max-w-5xl w-full"
+                className="max-w-5xl w-[95vw] max-h-full flex flex-col"
             >
-                <Panel variant="raise" data-testid="progression-panel" className="p-6 flex flex-col">
-                    {/* Header */}
-                    <div data-testid="progression-header" className="flex items-center justify-between mb-6 pb-4 border-b-chrome border-ink">
-                        <div>
-                            <h2 className="flex items-center gap-2 font-display text-3xl uppercase tracking-wide text-accent">
-                                <Icon name="sparkles" size={28} className="flex-none" /> Talents
-                            </h2>
-                            <p className="text-text-muted text-xs mt-1">{t('talent.intro')}</p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <Panel variant="inset" bg="bg-slot" className="px-4 py-2 text-center">
-                                <div className="text-xs text-text-muted font-bold uppercase tracking-wider">{t('talent.points')}</div>
-                                <div className="font-display text-2xl text-accent tabular-nums">{talentPoints}</div>
+                <Panel variant="raise" data-testid="progression-panel" className="min-h-0 p-0 flex flex-col overflow-hidden">
+                    {/* The four trees are far taller than any screen, so they scroll under a header that stays: the points
+                        and the close are in reach from every node. On a phone the numbers take a line of their own. */}
+                    <div data-testid="progression-header" className="flex-none flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-6 py-3 bg-panel-raise border-b-chrome border-ink">
+                        <h2 className="flex flex-1 items-center gap-2 font-display text-xxl tracking-wide text-accent">
+                            <Icon name="sparkles" size={26} className="flex-none" /> Talents
+                        </h2>
+                        <div className="order-last sm:order-none w-full sm:w-auto flex items-center gap-2">
+                            <Panel variant="inset" bg="bg-slot" className="px-3 py-1.5 flex items-baseline gap-2">
+                                <span className="text-[11px] text-text-muted font-bold">{t('talent.points')}</span>
+                                <span className="font-display text-lg leading-none text-accent tabular-nums">{talentPoints}</span>
                             </Panel>
-                            <Panel variant="inset" bg="bg-slot" className="px-4 py-2 text-center">
-                                <div className="text-xs text-text-muted font-bold uppercase tracking-wider">{t('talent.playerLevel')}</div>
-                                <div className="font-display text-2xl text-spell-arcane tabular-nums">{playerLevel}</div>
+                            <Panel variant="inset" bg="bg-slot" className="px-3 py-1.5 flex items-baseline gap-2">
+                                <span className="text-[11px] text-text-muted font-bold">{t('talent.playerLevel')}</span>
+                                <span className="font-display text-lg leading-none text-spell-arcane tabular-nums">{playerLevel}</span>
                             </Panel>
-                            {/* C4/Q24: the respec. Without a caller the store action is dead config —
-                                a table entry nothing reads, which is the mistake this session already
-                                shipped twice. Disabled rather than hidden when there is nothing to
-                                refund, so the affordance is discoverable before you have spent. */}
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -91,18 +80,18 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
                                     if (respecTalentPoints) respecTalentPoints();
                                 }}
                                 text={respecArmed ? 'text-spell-fire' : 'text-text-muted'}
-                                className="px-3"
+                                className="px-3 ml-auto"
                             >
                                 {respecArmed ? t('talent.respecConfirm') : t('talent.respec')}
                             </Button>
-                            <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10">
-                                <Icon name="close" size={18} />
-                            </Button>
                         </div>
+                        <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10">
+                            <Icon name="close" size={18} />
+                        </Button>
                     </div>
 
-                    {/* Branches Columns Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div data-testid="progression-body" className="min-h-0 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                        <p className="col-span-full text-text-muted text-xs max-w-[80ch]">{t('talent.intro')}</p>
                         {ASPECT_TREES.map((branch, index) => (
                             <Panel key={index} variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-4">
                                 <h3 className={`flex items-center justify-center gap-2 font-display text-lg text-center border-b-chrome border-ink pb-2 ${branch.accent}`}>
@@ -214,10 +203,8 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
                             </Panel>
                         ))}
                     </div>
-
                 </Panel>
             </m.div>
-            </div>
         </m.div>
     );
 });
