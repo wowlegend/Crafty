@@ -2,10 +2,11 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, uniform, varying, vec2, vec3, vec4, float, cos, sin, inversesqrt, min, max, pow, dot, mix, clamp, smoothstep,
   normalize, reflect, positionGeometry, normalLocal, normalView, positionViewDirection, cameraViewMatrix,
-  materialColor, materialEmissive,
+  materialColor, materialEmissive, attribute,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { WAVES, STEEPNESS } from '../world/oceanProfile.js';
+import { WAVES, STEEPNESS, CELL_KEEP, CELL_LOSE } from '../world/oceanProfile.js';
+import { CALM_WAVES } from '../world/seaFace.ts';
 import {
   OCEAN_SURFACE, FOAM_HEX, FOAM_WEIGHT, FRESNEL_WEIGHT, FRESNEL_POWER, GLINT_LOBE, NIGHT_DESAT, NIGHT_EMISSIVE_DIM,
 } from './oceanLook.js';
@@ -24,7 +25,7 @@ const TSL_OPS = { float, vec3, cos, sin, inversesqrt };
  * at time `t`. `ops` supplies the arithmetic: three's TSL by default, or plain numbers for the parity test, which holds
  * these terms against gerstnerDisplace and gerstnerNormal.
  */
-export function gerstnerNode(p, t, { waves = WAVES, q = STEEPNESS, ops = TSL_OPS } = {}) {
+export function gerstnerNode(p, t, { waves = WAVES, q = STEEPNESS, ops = TSL_OPS, cell = null, swell = null } = {}) {
   let dx = ops.float(0); let dz = ops.float(0); let h = ops.float(0);
   let nx = ops.float(0); let nz = ops.float(0); let ny = ops.float(1);
   for (const [dirX, dirZ, wl, amp, spd] of waves) {
@@ -33,7 +34,9 @@ export function gerstnerNode(p, t, { waves = WAVES, q = STEEPNESS, ops = TSL_OPS
     const k = (Math.PI * 2) / wl;
     const wa = k * amp;
     const ph = p.x.mul(wx).add(p.y.mul(wz)).mul(k).add(t.mul(spd * k));
-    const c = ops.cos(ph).toVar(); const s = ops.sin(ph).toVar();
+    // `cell`, the width of the sheet's cells there, leaves out the waves it is too wide for; `swell` is how high the sea runs.
+    const a = cell ? clamp(float(CELL_KEEP).sub(cell.mul(CELL_LOSE / wl)), 0, 1).mul(swell).toVar() : null;
+    const c = (a ? ops.cos(ph).mul(a) : ops.cos(ph)).toVar(); const s = (a ? ops.sin(ph).mul(a) : ops.sin(ph)).toVar();
     dx = dx.add(c.mul(q * amp * wx)); dz = dz.add(c.mul(q * amp * wz)); h = h.add(s.mul(amp));
     nx = nx.sub(c.mul(wx * wa)); nz = nz.sub(c.mul(wz * wa)); ny = ny.sub(s.mul(q * wa));
   }
@@ -75,6 +78,7 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
   const u = {
     uTime: uniform(time),
     uCenter: uniform(new THREE.Vector2()),
+    uCalm: uniform(new THREE.Vector4(1e6, 1e6, 0, 1)),
     skyHorizon: uniform(new THREE.Color(0.6, 0.75, 0.9)),
     uKeyDir: uniform(new THREE.Vector3(0, 1, 0)),
     uKeyLight: uniform(new THREE.Color(0, 0, 0)),
@@ -84,7 +88,9 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
   // The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample at the world point, then map the
   // displacement and the normal back into plane-local axes. The waves read the undisplaced grid point, so nothing
   // compounds frame to frame.
-  const g = gerstnerNode(u.uCenter.add(vec2(positionGeometry.x, positionGeometry.y.negate())), u.uTime);
+  const at = u.uCenter.add(vec2(positionGeometry.x, positionGeometry.y.negate()));
+  const swell = mix(float(CALM_WAVES), 1, smoothstep(u.uCalm.z, u.uCalm.w, at.sub(u.uCalm.xy).length()));
+  const g = gerstnerNode(at, u.uTime, { cell: attribute('aCell', 'float'), swell });
   // Foam where real foam is: on the crests and on the steep faces, where the water actually breaks.
   const crest = smoothstep(0.85, 1.75, g.disp.y);
   const slope = smoothstep(0.05, 0.22, float(1).sub(g.nrm.y));

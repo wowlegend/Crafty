@@ -304,7 +304,7 @@ export const PERSISTED_KEYS = Object.freeze([
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
-  'questSpine', 'missions', 'travelGear',
+  'questSpine', 'missions', 'travelGear', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -415,6 +415,8 @@ export function buildSaveData(state, { position } = {}) {
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       // Each mission's record (missions/): its puzzles, and the power it gave.
       missions: state.missions,
+      // Where the ship was left (ship/ship.ts checks it when it reads it).
+      ship: state.ship,
       // A-bis B2g: the boss FIGHT survives a reload too, not just the win. gameWon alone only stopped a
       // slain dragon respawning; a fight in progress was hook-local React state, so a refresh at 5% HP
       // restored the dragon to all 700. Phase is not stored — it re-derives from health on load.

@@ -59,6 +59,7 @@ describe('the ocean node material\'s waves', () => {
 
 const planeMesh = (material) => {
   const mesh = new W.Mesh(new W.PlaneGeometry(220, 220, 8, 8), material);
+  mesh.geometry.setAttribute('aCell', new W.BufferAttribute(new Float32Array(81).fill(1), 1));
   mesh.rotation.x = -Math.PI / 2;
   return mesh;
 };
@@ -88,7 +89,7 @@ describe('the ocean node material', () => {
     expect(material.isMeshStandardNodeMaterial).toBe(true);
     expect([material.roughness, material.metalness, material.transparent, material.opacity]).toEqual([OCEAN_SURFACE.roughness, OCEAN_SURFACE.metalness, true, 0.93]);
     const u = material.userData.shader?.uniforms;
-    expect(Object.keys(u ?? {}).sort()).toEqual(['uCenter', 'uTime', ...Object.keys(oceanLookUniforms())].sort());
+    expect(Object.keys(u ?? {}).sort()).toEqual(['uCalm', 'uCenter', 'uTime', ...Object.keys(oceanLookUniforms())].sort());
     expect(u.uTime.value).toBe(4);
     // Ocean.jsx's frame loop writes the hour's light through writeOceanLight, which must reach these nodes' values.
     writeOceanLight(u, { skyHorizon: new W.Color(0.1, 0.2, 0.3), keyDir: [0, 0, 1], keyColor: new W.Color(1, 1, 1), keyIntensity: 2, sunDir: [0, -1, 0] });
