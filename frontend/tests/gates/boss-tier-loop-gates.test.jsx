@@ -124,6 +124,19 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(useGameStore.getState().bossActive).toBe(false);
   });
 
+  it('its stone calls it at once, neither night nor level due, and it comes a tier stronger', () => {
+    const hook = fightAndKill(BOSS_BASE_LEVEL);
+    act(() => useGameStore.setState({ dragonCalled: true }));
+    poll();
+    const s = useGameStore.getState();
+    expect(s).toMatchObject({ bossActive: true, bossDefeated: false, bossTier: 1 });
+    expect(hook.result.current.bossHealth).toBe(bossTierStats(1).health);
+    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    hook.rerender({ l: BOSS_BASE_LEVEL });
+    poll(); poll();
+    expect(useGameStore.getState(), 'one call is one fight').toMatchObject({ bossActive: false, dragonCalled: false, bossTier: 2 });
+  });
+
   it('when both are due, arriving at the lair wakes it — at TIER 1\'s health, with its name', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
     act(() => useGameStore.setState({ nightCount: 5 + RETURN_NIGHTS }));
