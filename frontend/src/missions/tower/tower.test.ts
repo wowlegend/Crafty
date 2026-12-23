@@ -79,7 +79,7 @@ describe('the tower with friends in it', () => {
     inHall({ works: true });
     expect(run.keeper()).toBe(mobs[0]);
     const { x, y, z } = mobs[0].position;
-    mobs[0] = unpackMob(JSON.parse(JSON.stringify(packMob(mobs[0]))), x, y, z) as never;
+    mobs[0] = unpackMob(JSON.parse(JSON.stringify(packMob(mobs[0] as never))), x, y, z) as never;
     expect(run.body()).toBe(mobs[0]);
   });
 
