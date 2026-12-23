@@ -304,7 +304,7 @@ export const PERSISTED_KEYS = Object.freeze([
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
-  'questSpine', 'missions', 'travelGear',
+  'questSpine', 'missions', 'travelGear', 'fishBook',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -367,6 +367,8 @@ export function buildSaveData(state, { position } = {}) {
       ...tomb.progression,
       // What the player found to travel with (travel/gear.js).
       travelGear: state.travelGear,
+      // Their catches (fishing/book.js).
+      fishBook: state.fishBook,
       level: state.level,
       currentXP: state.currentXP,
       totalXP: state.totalXP,

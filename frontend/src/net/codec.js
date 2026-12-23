@@ -15,7 +15,7 @@ const ANGLE = 65536 / (Math.PI * 2);
 /** Mobs a packet can carry beside `n` players. */
 export const mobRoom = (n) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
 
-export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64 });
+export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64, gliding: 128 });
 export const M = Object.freeze({ aggro: 1, moving: 2, cover: 4 });
 
 const clamp = (v, lo, hi) => (v > lo ? (v < hi ? v : hi) : lo);

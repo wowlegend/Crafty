@@ -101,6 +101,14 @@ function TravelHint({ live }) {
   ) : null;
 }
 
+// Fishing's words (fishing/hud.jsx): the offer to cast, the line's gauge, the catch.
+function FishingHudSlot() {
+  const views = useGameStore((s) => s.fishViews);
+  const near = useGameStore((s) => s.fishPrompt), out = useGameStore((s) => s.fishing), caught = useGameStore((s) => !!s.fishCard);
+  if (!views) return null;
+  return <PanelBoundary>{near && !out && <views.Prompt />}{out && <views.Gauge />}{caught && <views.Card />}</PanelBoundary>;
+}
+
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
@@ -466,6 +474,7 @@ export function HUD({
       <SpineCardSlot />
       <MissionCardSlot />
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
+      <FishingHudSlot />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

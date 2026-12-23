@@ -121,6 +121,7 @@ import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
+import { FishingSlot } from './fishing/FishingSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 
@@ -676,6 +677,7 @@ export const Player = ({ isWorldBuilt }) => {
       getState: useGameStore.getState,
       isInputLive: () => isInputLive(useGameStore.getState(), getInput().active),
       throwHeavy: () => triggerMeleeAttack({ heavy: true }),
+      rod: () => GameMethods.fishing,
       now: () => performance.now(),
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
@@ -1847,6 +1849,7 @@ export const Player = ({ isWorldBuilt }) => {
       <HurlSystem />
       <SnareTetherSystem />
       <TravelSlot part="air" />
+      <FishingSlot part="Air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
@@ -1859,6 +1862,7 @@ export const Player = ({ isWorldBuilt }) => {
           </group>
         )}
         <TravelSlot part="view" />
+        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );
