@@ -22,6 +22,8 @@ import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { eyeOf } from '../render/playerEye.ts';
 import type { DeckPlace } from '../net/codec.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
@@ -564,7 +566,14 @@ export const shipDoor = Object.freeze({
   deckPlace(): DeckPlace | null {
     if (!rider.on) return null;
     const { x, y, z } = rider.at;
-    return { x, y, z, yaw: (useGameStore.getState().gameCamera?.rotation.y ?? hull.yaw) - hull.yaw };
+    const camera = useGameStore.getState().gameCamera;
+    return { x, y, z, yaw: camera ? playerFight.facing(eyeOf(camera).rotation.y) - hull.yaw : 0 };
+  },
+  /** How high her planks stand under a place in the world that is over them, or null beside her: no ray of the world's meets them. */
+  planksUnder(p: Vec): number | null {
+    fromShip(p, _d);
+    const y = floorAt(_d.x, _d.z, _d.y);
+    return Number.isFinite(y) ? onShip({ x: _d.x, y, z: _d.z }, _d).y : null;
   },
   /** Her turn in the world. */
   turn,

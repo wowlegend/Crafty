@@ -3,6 +3,7 @@
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
+import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -60,7 +61,7 @@ const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Shadow Dragon Fire', 'Thorns
 const LIGHT = new Set(['projectile', 'lob']);
 
 export interface Deed { name: string; at: number; until: number; rate?: number }
-interface Foe { f: Fighter; e: Mob; seen: number; /** The toss whose end was told. */ fell?: Mob['toss']; /** It means harm: only such a one is fought unasked. */ harm: boolean }
+interface Foe { f: Fighter; e: Mob; seen: number; /** The toss whose end was told. */ fell?: Mob['toss']; /** It means harm: only such a one is fought unasked. */ harm: boolean; /** When a way to it was last looked for, and last found, on the fight's clock. */ asked: number; open: number }
 
 export class PlayerFight {
   readonly me = makeFighter('me', 0, { shape: person(1.65, 0.5), mass: 0.85 });
@@ -128,6 +129,8 @@ export class PlayerFight {
   /** The height of the water it swims in where that is no open sea: a flooded room's. */
   pool: number | null = null;
   grounded = true;
+  /** The moving body that carries it, a giant's shell. */
+  shell: RigidBody | null = null;
   /** How fast it rises, m/s. */
   rises = 0;
   /** On its own feet, or off them: whatever it was about is let go. */
@@ -137,7 +140,7 @@ export class PlayerFight {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
-    this.want = null; this.target = null; this.open = null;
+    this.want = null; this.target = me.target = this.looked = null; this.open = null;
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
@@ -147,6 +150,8 @@ export class PlayerFight {
   target: Fighter | null = null;
   /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
   behind = false;
+  /** The way the body faces for whoever watches it, as a camera's yaw: at whom it fights, from behind; else where its player looks. */
+  facing(look: number) { return this.ready && this.behind ? wrap(this.me.yaw - Math.PI) : look; }
   /** The way the player walks, body yaw; null while they stand. */
   private going: number | null = null;
 
@@ -378,7 +383,8 @@ export class PlayerFight {
       if (f.dead) continue;
       const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
       // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
-      const { harm, e } = this.foes.get(f.id as number)!;
+      const k = this.foes.get(f.id as number)!, { harm, e } = k;
+      if (harm && !this.within(k)) continue;
       if (d > 4.2 || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - this.look)) > 0.35)) continue;
       const cost = d + off * (this.behind ? 1.5 : 2.6) + (harm ? 0 : 100);
       if (cost < least && this.reaches(e)) { least = cost; best = f; }
@@ -391,12 +397,19 @@ export class PlayerFight {
     const { me, looked: was, target: t } = this, far = (f: Fighter) => Math.hypot(f.x - me.x, f.z - me.z);
     const last = me.target && !me.target.dead && this.clock - this.busy < 2.5 && far(me.target) < 5 ? me.target : null;
     if (last) this.looked = last;
-    else if (!was || was.dead || !this.near.includes(was) || far(was) > 5.5 || t && t !== was && far(t) < far(was) - 1.2) this.looked = t;
+    else if (!was || was.dead || !this.near.includes(was) || !this.within(this.foes.get(was.id as number)) || far(was) > 5.5 || t && t !== was && far(t) < far(was) - 1.2) this.looked = t;
     return this.looked;
   }
   private looked: Fighter | null = null;
-  /** Everyone near but `who`. */
-  *others(who: Fighter | null) { for (const f of this.near) if (f !== who) yield f; }
+  /** No floor and no wall parts the hero from this one. Asked four times a second, and a tree that passes between them for a moment is no wall. */
+  private within(k: Foe | undefined): boolean {
+    const { clock } = this;
+    if (!k) return false;
+    if (clock - k.asked > 0.25) { k.asked = clock; if (this.reaches(k.e)) k.open = clock; }
+    return clock - k.open < 0.8;
+  }
+  /** Everyone near but `who`, on the hero's own floor. */
+  *others(who: Fighter | null) { for (const f of this.near) if (f !== who && Math.abs(f.y - this.me.y) < 2.2) yield f; }
 
   /** Someone to fight is within `far` metres, before the eye and not behind a wall. */
   faces(far: number): boolean {
@@ -417,10 +430,9 @@ export class PlayerFight {
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - at.x, dz = e.position.z - at.z;
       if (Math.abs(dx) > REACH_M || Math.abs(dz) > REACH_M || Math.abs(e.position.y - at.y) > 5) continue;
-      const { f } = this.known(e);
+      const k = this.known(e), { f } = k, d = Math.hypot(dx, dz);
       if (!f.dead) near.push(f);
-      const d = Math.hypot(dx, dz);
-      if (!f.dead && this.foes.get(e.id as number)!.harm && d < close) { close = d; this.target = f; }
+      if (!f.dead && k.harm && d < close && this.within(k)) { close = d; this.target = f; }
     }
     if (this.target && close < 6 && (this.target.move || close < 4)) this.busy = Math.max(this.busy, clock - 2.5);
     for (const [id, k] of foes) {
@@ -434,7 +446,7 @@ export class PlayerFight {
     let k = this.foes.get(e.id as number);
     if (!k) {
       const [w, h, d] = bodySizeOf(e), wide = Math.min(w, d) * 0.5 + Math.max(w, d) * 0.5, tall = h * (h > 1.2 ? 1.2 : 1.5);
-      k = { f: makeFighter(e.id as number, 1, { shape: person(tall, wide), material: materialOf(e.type), mass: 1 }), e, seen: 0, harm: false };
+      k = { f: makeFighter(e.id as number, 1, { shape: person(tall, wide), material: materialOf(e.type), mass: 1 }), e, seen: 0, harm: false, asked: -1e9, open: -1e9 };
       this.foes.set(e.id as number, k);
     }
     const { f } = k;

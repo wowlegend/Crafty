@@ -50,7 +50,7 @@ import { Follow } from './fight/follow.ts';
 import { padPlay } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
-import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
 import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.ts';
@@ -103,6 +103,9 @@ function sweepCamera(world: Rapier.World, rapier: typeof Rapier, from: Point, di
   }
   return toi;
 }
+/** The height of the water in the column at `p`: a mission room's, or the sea's and the rivers' where no rock roofs them; null for none. */
+const waterAt = (world: Rapier.World, rapier: typeof Rapier, p: Point, body: RapierRigidBody | undefined, filter: Sees) => GameMethods.mission?.waterFace(p.x, p.y, p.z) ?? openWaterFace(p.x, p.y, p.z,
+  (up) => !!world.castRay(new rapier.Ray(p, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, body, filter));
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world.ts';
@@ -756,6 +759,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const followRef = useRef(new Follow());
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
+  const steppedRef = useRef(false); // this frame's step went all the way: nobody died, and no world is waited for
   const stepPlayer = (state: RootState, frameDelta: number) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (bodyDt), so the blow lands without the view seizing up.
@@ -1305,7 +1309,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         // Dodge direction (pure — game/dodge.js): planar basis from the camera + the move intents,
         // forward when no directional input. Byte-equivalent to the prior inline THREE math.
         const cameraDir = new THREE.Vector3();
-        camera.getWorldDirection(cameraDir);
+        aheadOnScreen(camera.getWorldDirection(cameraDir));
         const dodgeDir = dodgeDirection(cameraDir.x, cameraDir.z, {
           moveF: isLocked && input.moveF,
           moveB: isLocked && input.moveB,
@@ -1492,7 +1496,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // Phase 23: Ledge Parkour Climb/Vault System
     if (!isGrounded && !aboard && isLocked && input.moveF && velocityY.current <= 2.0 && controllerRef.current) {
       const cameraDir = new THREE.Vector3();
-      camera.getWorldDirection(cameraDir);
+      aheadOnScreen(camera.getWorldDirection(cameraDir));
       const lookDir = new THREE.Vector3(cameraDir.x, 0, cameraDir.z).normalize();
       
       const chestRayStart = { x: currentTrans.x, y: currentTrans.y - 0.2, z: currentTrans.z };
@@ -1637,7 +1641,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       camera.getWorldDirection(cameraDir);
       // A diver's stroke goes the way they look, so straight down leaves little of it along the ground.
       const along = diving && input.moveF ? Math.max(0.3, Math.hypot(cameraDir.x, cameraDir.z)) : 1;
-      if (fightLook.round) cameraDir.applyAxisAngle(camera.up, fightLook.round); // ahead is ahead on the screen
+      aheadOnScreen(cameraDir);
       const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED * along : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
@@ -1666,7 +1670,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering && !GameMethods.fishing?.out();
     playerFight.afoot(fights);
-    playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.grounded = isGrounded; playerFight.shell = ride.on; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
     playerFight.doing = swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
     if (fights) {
@@ -1938,6 +1942,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       cameraInitialized.current = true;
     }
     // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
+    steppedRef.current = true;
+    fightLook.staged = tc.active;
     afootRef.current = playerFight.able && !asBeast && !aboard?.steering && !tc.active && !GameMethods.fishing?.out();
 
     // Sync attackStartTime at-action-time in game loop
@@ -1956,6 +1962,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
+    steppedRef.current = false;
     stepPlayer(state, frameDelta);
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
@@ -1965,11 +1972,15 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     eyeIs(eye);
     if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine: Sees = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
+      const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(world, rapier, at, body, mine));
       if (filmed || !body) skipFight(eye);
       else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
         ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
+        face,
       });
+      // Under water is where the picture is taken, which may be over a diver's head.
+      if (steppedRef.current && !filmed && fightLook.out) underRef.current = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
     }
     // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) go by
     // it. The title's and a film's are not, wherever the player's own eye is.

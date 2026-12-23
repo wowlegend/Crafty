@@ -30,6 +30,8 @@ import { createDuelRun } from './duelRun.ts';
 import { createWorldSync } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
+import { playerFight } from '../fight/playerFight.ts';
+import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 
 export const MAX_PLAYERS = 4;
@@ -183,9 +185,9 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const m = me();
     const t = s.lastHitDir?.t ?? null;
     if (t !== hurtT) { hurtT = t; if (t !== null) hurts += 1; }
-    const r = s.gameCamera?.rotation;
+    const r = s.gameCamera && eyeOf(s.gameCamera).rotation; // the picture's own turn round the hero is no turn of theirs
     return {
-      id, x: m.x, y: m.y, z: m.z, yaw: r?.y ?? 0, pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
+      id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
       swings: deeds.swings, step: deeds.step, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
       deck: GameMethods.ship?.deckPlace() ?? null,
     };
