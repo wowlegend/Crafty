@@ -13,15 +13,22 @@ function note() {
   wrap(GPUDevice.prototype, 'createBuffer', (own) => function createBuffer(d) { return own.call(this, d.usage & 1 ? d : { ...d, usage: d.usage | 4 }); });
   const entries = new WeakMap(), state = new WeakMap(), of = (p) => state.get(p) ?? state.set(p, { groups: [], vertex: [], index: null, pipe: null }).get(p);
   wrap(GPUDevice.prototype, 'createBindGroup', (own) => function createBindGroup(d) { const g = own.call(this, d); entries.set(g, [...d.entries]); return g; });
-  wrap(GPUDevice.prototype, 'createRenderPipeline', (own) => function createRenderPipeline(d) { const p = own.call(this, d); p.__name = d.label; return p; });
-  wrap(GPUDevice.prototype, 'createRenderPipelineAsync', (own) => async function createRenderPipelineAsync(d) { const p = await own.call(this, d); p.__name = d.label; return p; });
-  const R = GPURenderPassEncoder.prototype;
+  wrap(GPUDevice.prototype, 'createRenderPipeline', (own) => function createRenderPipeline(d) { const { label } = d, p = own.call(this, d); p.__name = label; return p; });
+  wrap(GPUDevice.prototype, 'createRenderPipelineAsync', (own) => async function createRenderPipelineAsync(d) { const { label } = d, p = await own.call(this, d); p.__name = label; return p; });
+  const R = GPURenderPassEncoder.prototype, setVertex = R.setVertexBuffer;
   wrap(R, 'setPipeline', (own) => function setPipeline(p) { of(this).pipe = p; return own.call(this, p); });
   wrap(R, 'setBindGroup', (own) => function setBindGroup(i, g, ...a) { of(this).groups[i] = g; return own.call(this, i, g, ...a); });
   wrap(R, 'setVertexBuffer', (own) => function setVertexBuffer(i, b, ...a) { of(this).vertex[i] = [b, a[0] ?? 0]; return own.call(this, i, b, ...a); });
   wrap(R, 'setIndexBuffer', (own) => function setIndexBuffer(b, f, ...a) { of(this).index = [b, f]; return own.call(this, b, f, ...a); });
   wrap(R, 'drawIndexed', (own) => function drawIndexed(...a) {
-    const s = of(this);
+    const s = of(this), trees = /trees/.test(s.pipe?.__name ?? '');
+    if (T.offsets && trees && a[3]) { // the same draw with its vertices found by where the buffers start, and not by a base
+      const { gl, scene } = window.__craftyLookbook.three(), { attributes } = scene.getObjectByName('trees').geometry, [, , , base] = a;
+      for (const [name, stride] of [['position', 20], ['facing', 16]]) { const { buffer } = gl.backend.get(attributes[name].data), i = s.vertex.findIndex((v) => v?.[0] === buffer); if (i >= 0) { setVertex.call(this, i, buffer, base * stride); T.moved = (T.moved ?? 0) + 1; } else T.missed = (T.missed ?? 0) + 1; }
+      const r = own.call(this, a[0], a[1], a[2], 0, a[4]);
+      for (const name of ['position', 'facing']) { const { buffer } = gl.backend.get(attributes[name].data), i = s.vertex.findIndex((v) => v?.[0] === buffer); if (i >= 0) setVertex.call(this, i, buffer, 0); }
+      return r;
+    }
     if (T.on && /trees \(node\)/.test(s.pipe?.__name ?? '')) T.draws.push({ a, name: s.pipe.__name, groups: s.groups.map((g) => (entries.get(g) ?? []).filter((e) => e.resource?.buffer).map((e) => ({ binding: e.binding, buffer: e.resource.buffer, offset: e.resource.offset ?? 0, size: e.resource.size }))), vertex: [...s.vertex], index: s.index });
     return own.apply(this, a);
   });
@@ -72,6 +79,10 @@ try {
     writeFileSync(join(out, `${name}.json`), JSON.stringify(said));
     console.log('TREES', name, JSON.stringify({ ...said, pieces: said.pieces.length / 5, draws: said.draws.slice(0, 12) }).slice(0, 6000));
     await p.page.screenshot({ path: join(out, `${name}.png`) });
+    await p.page.evaluate(() => { window.__trees.offsets = true; });
+    await delay(2500);
+    await p.page.screenshot({ path: join(out, `${name}-by-offset.png`) });
+    console.log('MOVED', name, JSON.stringify(await p.page.evaluate(() => { const t = window.__trees; t.offsets = false; const n = [t.moved, t.missed]; t.moved = t.missed = 0; return n; })));
   }
   console.log('errors', JSON.stringify(p.errors));
 } finally { await browser?.close(); server.close(); }
