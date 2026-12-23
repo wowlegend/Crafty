@@ -6,23 +6,29 @@
 // marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
 // siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
 // loadWorldData nulls it), and the director drops its plan when it sees that.
+import type { StoreApi } from 'zustand';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { GameState, Siege } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+import type { Rng } from '../game/simRandom.ts';
 import { useGameStore } from '../store/useGameStore';
-import { mobsQuery } from '../ecs/world';
-import { EVENTS, on, emit } from '../game/eventBus.js';
-import { siegeParams } from '../game/dayNight.js';
-import { retireMob } from '../game/retireMob.js';
-import { litLights, objectiveFor } from '../game/lights.js';
-import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
+import { mobsQuery } from '../ecs/world.ts';
+import { EVENTS, on, emit } from '../game/eventBus.ts';
+import { siegeParams } from '../game/dayNight.ts';
+import { retireMob } from '../game/retireMob.ts';
+import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { surfaceBlockAt } from '../world/climate.js';
-import { zoneTier } from '../world/zoneTier.js';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint } from './siegeDirector.js';
-import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
-import { buildAnchor } from './buildMemory.js';
-import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
+import { zoneTier } from '../world/zoneTier.ts';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint,
+  type HornRow, type March, type Member, type NightPlan, type Sector, type Wave } from './siegeDirector.ts';
+import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
+import { buildAnchor } from './buildMemory.ts';
+import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { simStream } from '../game/simRandom.js';
-import { leadsWorld, net } from '../net/role.js';
-import { nearestPlayer } from '../net/players.js';
+import { simStream } from '../game/simRandom.ts';
+import { leadsWorld, net } from '../net/role.ts';
+import { nearestPlayer } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -38,7 +44,7 @@ const HOME = Object.freeze({ x: 0, z: 0 });
  * pair's second member stands as far out as its first (`radius`), so the two flanks reach the Hearth together and a
  * player who goes out to meet one leaves the other the fire. Drawn apart, the band's 10 m let them arrive one at a time.
  */
-function placeIn(sector, rng, tryAt, radius = null) {
+function placeIn(sector: Sector, rng: Rng, tryAt: (x: number, z: number) => Mob | null, radius: number | null = null): Mob | null {
   for (let k = 0; k < TRIES; k++) {
     const angle = sector.bearing + (rng() * 2 - 1) * sector.halfAngle;
     const drawn = RING_M.near + rng() * (RING_M.far - RING_M.near);
@@ -51,25 +57,34 @@ function placeIn(sector, rng, tryAt, radius = null) {
   return null;
 }
 
-/**
- * A siege director over `deps` (the game's own by default; tests pass theirs): { getState, setState, mobs, spawn(x, z,
- * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit, lend(night), flameDrain? (the
- * Hearth's drain per marcher-second, night/hearthFlame.js FLAME_DRAIN when absent) }. Returns { nightfall(night),
- * dawn(), tick(), kill(entity) }, each idempotent where the clock can repeat it.
- */
-export function createSiegeDirector(deps) {
+/** What a siege director runs over: the game's own, or a test's. */
+export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
+  mobs: () => Iterable<Mob>;
+  spawn: (x: number, z: number, type: string, tag: Pick<Mob, 'siegeRole' | 'siegeWave' | 'elite'>) => Mob | null;
+  player: () => Flat;
+  now: () => number;
+  rng: Rng;
+  landScore: (bearing: number) => number;
+  emit: typeof emit;
+  lend?: (night: number) => void;
+  /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
+  flameDrain?: number;
+}
+
+/** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
+export function createSiegeDirector(deps: SiegeDeps) {
   const { getState, setState, mobs, spawn, player, now, rng, emit: send, lend = () => {} } = deps;
-  let plan = null;
+  let plan: NightPlan | null = null;
   let lendAsked = false;
   let prevUnits = -1;
-  let queue = []; // { wave, member, due } awaiting a place, in plan order; `due` the unit the member arrives on
-  const pairRadii = new Map(); // `${wave}:${delayUnits}` -> the radius its pair's first member stood at
-  let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
-  let flame = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
-  let flameAt = null; // the world time of the last drain
-  const tracks = new Map(); // id -> marchStep track
+  let queue: { wave: Wave; member: Member; due: number }[] = []; // awaiting a place, in plan order; `due` the unit the member arrives on
+  const pairRadii = new Map<string, number>(); // `${wave}:${delayUnits}` -> the radius its pair's first member stood at
+  let build: Objective | null = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
+  let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
+  let flameAt: number | null = null; // the world time of the last drain
+  const tracks = new Map<EntityId, March | null>();
 
-  const unrout = (e) => {
+  const unrout = (e: Mob) => {
     delete e.routed;
     delete e.routUntil;
     delete e.routFrom;
@@ -116,36 +131,39 @@ export function createSiegeDirector(deps) {
     return siegeParams(s.nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
 
-  const asRows = () => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
+  const asRows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
     isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
   /** Retire these mobs through the death dissolve. */
-  const retire = (ids) => {
+  const retire = (ids: ReadonlySet<EntityId>) => {
     if (!ids.size) return;
     for (const e of [...mobs()]) if (ids.has(e.id)) retireMob(e);
   };
   /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
-  const clearRoom = (need) => {
+  const clearRoom = (need: number) => {
     const p = player();
     retire(new Set(hornClearance(asRows(), { px: p.x, pz: p.z, free: cap() - alive(), need })));
   };
 
-  const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
+  const writeSiege = (patch: Partial<Siege>) => {
+    const { siege } = getState();
+    if (siege) setState({ siege: { ...siege, ...patch } });
+  };
 
-  const place = (units) => {
+  const place = (plan: NightPlan, units: number) => {
     const room = Math.min(PLACE_PER_TICK, queue.filter((q) => q.due <= units).length);
     if (room > 0 && cap() - alive() < room) clearRoom(room);
     let budget = Math.min(room, cap() - alive());
-    const placed = [];
-    const waiting = [];
+    const placed: Siege['members'] = [];
+    const waiting: typeof queue = [];
     for (const item of queue) {
       if (budget <= 0 || item.due > units) { waiting.push(item); continue; }
       const { wave, member } = item;
       const own = plan.sectors[member.bearingIndex];
       const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
-      const tryAt = (x, z) => spawn(x, z, member.type, tag);
+      const tryAt = (x: number, z: number) => spawn(x, z, member.type, tag);
       // Members due on one unit are a pair (siegeDirector.js planNight): the second takes the first's radius, and only
       // if that ring refuses it in every try is it placed anywhere on the band.
-      const pairKey = `${wave.index}:${member.delayUnits ?? 0}`;
+      const pairKey = `${wave.index}:${member.delayUnits}`;
       const pairRadius = pairRadii.get(pairKey) ?? null;
       let mob = placeIn(own, rng, tryAt, pairRadius) || (pairRadius !== null ? placeIn(own, rng, tryAt) : null);
       let fallback = own.fallback;
@@ -176,7 +194,7 @@ export function createSiegeDirector(deps) {
       captainId: captain ? captain.id : s?.captainId ?? null,
       placing,
     });
-    const byWave = new Map();
+    const byWave = new Map<number, number[]>();
     for (const m of placed) byWave.set(m.wave, [...(byWave.get(m.wave) || []), m.id]);
     for (const [w, ids] of byWave) send(EVENTS.siegeWave, plan.night, w + 1, ids);
     // The Hearth's lend (night/hearthLend.js) is asked once a night, on the first placement of its wave.
@@ -212,7 +230,7 @@ export function createSiegeDirector(deps) {
     const t = now();
     for (const e of mobs()) {
       if (!e.routed || !tracks.has(e.id)) continue;
-      if (t < e.routUntil) {
+      if (e.routFrom && t < (e.routUntil ?? 0)) {
         const r = routPoint(e.position.x, e.position.z, e.routFrom);
         e.marchX = r.x;
         e.marchZ = r.z;
@@ -247,7 +265,7 @@ export function createSiegeDirector(deps) {
   };
 
   return {
-    nightfall(night) {
+    nightfall(night: number) {
       release();
       lendAsked = false;
       const s = getState();
@@ -278,13 +296,13 @@ export function createSiegeDirector(deps) {
       prevUnits = Math.max(prevUnits, units);
       for (const i of launched) {
         const wave = plan.waves[i];
-        for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + (member.delayUnits ?? 0) });
+        for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + member.delayUnits });
       }
       if (launched.length) {
         writeSiege({ wave: Math.max(...launched) + 1, placing: true });
         readBuild();
       }
-      place(units);
+      place(plan, units);
       march();
       drain();
     },
@@ -293,7 +311,7 @@ export function createSiegeDirector(deps) {
      * hitstop, which holds the 1 Hz timer, and the dawn rush should start on the blow (W3-A N6a). The marchers lose
      * their anchors and go back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
      */
-    kill(entity) {
+    kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
       if (!plan || !s.siege || s.siege.broken || entity?.id == null || entity.id !== s.siege.captainId) return;
       release();
@@ -306,7 +324,7 @@ export function createSiegeDirector(deps) {
      * The player rose at the light at (x, z) (EVENTS.risen): every live marcher within ROUT.radiusM of it runs from it
      * for ROUT.ms (siegeDirector's rout). Returns how many were routed.
      */
-    rout(x, z) {
+    rout(x: number, z: number) {
       if (!plan) return 0;
       const t = now();
       let n = 0;
@@ -336,7 +354,7 @@ export function startSiegeDirector() {
     setState: store.setState,
     mobs: () => mobsQuery.entities,
     spawn: (x, z, type, tag) => {
-      let added = null;
+      let added = null as Mob | null;
       store.getState().spawnMob?.(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },

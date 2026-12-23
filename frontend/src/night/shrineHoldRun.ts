@@ -7,31 +7,45 @@
 // refuses waits, in order, for a later step. They march on the crystal, aggroed. The live hold is the store's
 // shrineHold ({ key, x, z, startedAt, durationMs, outsideSince }), written only when it starts, when the player
 // crosses the ring and when it ends: the HUD bar and the ring read it (night/shrineHoldViews.jsx).
-import { shrineWaves, waveSpawnPoints, canStartHold, createHold, stepHold } from './shrineHold.js';
-import { hornClearance } from './siegeDirector.js';
-import { siegeParams } from '../game/dayNight.js';
-import { retireMob } from '../game/retireMob.js';
-import { net } from '../net/role.js';
-import { zoneTier } from '../world/zoneTier.js';
+import type { StoreApi } from 'zustand';
+import type { Mob } from '../ecs/entity.ts';
+import type { GameState, NoticeKind } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+import type { Spawn } from './groupPlacement.ts';
+import { shrineWaves, waveSpawnPoints, canStartHold, createHold, stepHold, type Hold, type ShrineSite } from './shrineHold.ts';
+import { hornClearance } from './siegeDirector.ts';
+import { siegeParams } from '../game/dayNight.ts';
+import { retireMob } from '../game/retireMob.ts';
+import { net } from '../net/role.ts';
+import { zoneTier } from '../world/zoneTier.ts';
 
 export const HOLD_NOTICE = Object.freeze({
   dragon: 'notice.holdDragon', begun: 'notice.holdBegun', wave: 'notice.holdWave', lit: 'notice.shrineLit', left: 'notice.holdLeft', fell: 'notice.holdFell',
 });
 
+export interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
+  spawn: Spawn;
+  mobs: () => Iterable<Mob>;
+  /** World ms, and performance ms. */
+  now: () => number;
+  wallNow?: () => number;
+  /** Whoever holds the light at (x, z). */
+  holder?: ((x: number, z: number) => (Flat & { alive: boolean }) | null | undefined) | null;
+}
+
 /**
- * The runner over `deps`: { getState, setState, spawn(x, z, type, y, opts) -> id | null (the door), mobs() -> live
- * mobs, now() -> world ms, wallNow() -> performance ms }. `begin(site)` starts a hold at { key, x, y, z } (y the ground
+ * The runner. `begin(site)` starts a hold at { key, x, y, z } (y the ground
  * the ring lies on) and returns
  * canStartHold's verdict; `tick()` steps it.
  */
-export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now(), holder = null }) {
+export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now(), holder = null }: HoldDeps) {
   /** Whoever holds the light: with friends, the one nearest it, so any of them inside the ring keeps it. */
-  const near = (site) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
-  let ev = null;
-  let queue = []; // { x, z, type, wave }, wave by wave, leader first
-  const placedIn = new Set(); // the waves at least one member of which stands
+  const near = (site: Flat) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
+  let ev: Hold | null = null;
+  let queue: (Flat & { type: string; wave: number })[] = []; // wave by wave, leader first
+  const placedIn = new Set<number>(); // the waves at least one member of which stands
 
-  const notify = (key, kind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
+  const notify = (key: string, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
 
   const end = () => {
     ev = null;
@@ -40,7 +54,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     setState({ shrineHold: null });
   };
 
-  const room = (need) => {
+  const room = (ev: Hold, need: number) => {
     const s = getState();
     const p = near(ev);
     const list = [...mobs()];
@@ -53,7 +67,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     for (const e of list) if (ids.has(e.id)) retireMob(e, wallNow());
   };
 
-  const place = () => {
+  const place = (ev: Hold) => {
     while (queue.length) {
       const { x, z, type, wave } = queue[0];
       const id = spawn(x, z, type, null, {
@@ -70,7 +84,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     }
   };
 
-  function begin(site) {
+  function begin(site: ShrineSite & { y?: number | null }) {
     const s = getState();
     const p = near(site);
     const verdict = canStartHold(s, site, p.x, p.z);
@@ -83,7 +97,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     ev = createHold({ ...site, tier }, now());
     queue = [];
     placedIn.clear();
-    room(shrineWaves(tier).reduce((n, w) => n + w.length, 0));
+    room(ev, shrineWaves(tier).reduce((n, w) => n + w.length, 0));
     setState({ shrineHold: { key: ev.key, x: ev.x, y: site.y ?? null, z: ev.z, startedAt: ev.startedAt, durationMs: ev.durationMs, outsideSince: null } });
     notify(HOLD_NOTICE.begun, 'quest');
     tick();
@@ -106,19 +120,20 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
       return 'lit';
     }
     if (r.outcome === 'failed') {
-      notify(HOLD_NOTICE[r.reason], 'warning');
+      notify(HOLD_NOTICE[r.reason!], 'warning');
       end();
       return 'failed';
     }
     if ((r.ev.outsideSince === null) !== (ev.outsideSince === null)) {
       setState({ shrineHold: { ...s.shrineHold, outsideSince: r.ev.outsideSince } });
     }
-    ev = r.ev;
+    const hold = r.ev;
+    ev = hold;
     for (const w of r.waves) {
-      const types = shrineWaves(ev.tier)[w];
-      waveSpawnPoints(ev.key, w, types.length, ev.x, ev.z).forEach((pt, i) => queue.push({ ...pt, type: types[i], wave: w }));
+      const types = shrineWaves(hold.tier)[w];
+      waveSpawnPoints(hold.key, w, types.length, hold.x, hold.z).forEach((pt, i) => queue.push({ ...pt, type: types[i], wave: w }));
     }
-    place();
+    place(hold);
     return null;
   }
 
