@@ -9,6 +9,7 @@
 // which is a world switch to the world the tab holds (game/worldBoot.js).
 import type { GameState } from '../store/gameState.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
+import { noteGraphicsLost } from '../render/quality.js';
 import { switchWorld, tabNote } from './worldBoot.js';
 
 /** What the recovery reads of three's renderer. */
@@ -47,9 +48,10 @@ export function onContextRestored(gl: Renderer, { setLost, raf }: { setLost(lost
  * tab back to what its title showed: its loaded world, or a fresh one. A refused note still reloads, since the lost
  * context leaves nothing to stay in, as a plain visit: that continues the newest world earned in or named, which is the
  * world just saved unless it is an empty placeholder, and then an older world that holds something (worldBoot.js
- * latestOwnedWorld). Returns the world id the note names.
+ * latestOwnedWorld). The graphics come back a step lighter than what was lost. Returns the world id the note names.
  */
 export function recoverFromContextLoss({ getState, storage, reload }: { getState: () => GameState; storage: Storage | null; reload: () => void }): string | null {
+  noteGraphicsLost(getState().qualityTier);
   return switchWorld(tabNote, { getState, storage, reload, orPlainVisit: true })?.world || null;
 }
 

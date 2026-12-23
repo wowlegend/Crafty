@@ -7,7 +7,7 @@
 // interpolation). Every gate in this repo is RED-first and mutation-proven, and the ANALYSIS that
 // authorized an IRREVERSIBLE change was the one thing that was not.
 //
-// So the judgment moved into `src/i18n/keyReachability.js`, which is pure and carries those four
+// So the judgment moved into `src/i18n/keyReachability.ts`, which is pure and carries those four
 // near-misses as regression fixtures, and this is its command-line face. Reachability is reported by
 // KIND, because "not found by a grep of src/" silently merges five different states and three of them
 // are alive.
@@ -17,13 +17,13 @@
 import { readFileSync, globSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STRINGS } from '../../src/i18n/strings.js';
-import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { STRINGS } from '../../src/i18n/strings.ts';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
-import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
-import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.ts';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
-import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
+import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, '../..');
@@ -48,9 +48,9 @@ export function tableKeys() {
   return Object.keys(STRINGS.en);
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
-export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
+export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.ts'
   : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts'
-  : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.js' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
+  : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.ts' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.ts' : 'src/i18n/strings.ts and src/i18n/zhStrings.ts');
 
 export function report() {
   const keys = tableKeys();

@@ -69,7 +69,7 @@ export interface Messages {
   retire: { id: number };
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
    *  `a` when it was made to turn on someone. */
-  hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */

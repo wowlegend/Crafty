@@ -37,3 +37,8 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - What goes on six or eight legs (spider, skitterling) has no recording and plays no clip: `src/motion/crawl.ts` gives each foot a place on the ground that it
   keeps until the body has left it behind and its turn in the stride has come, so it scuttles, sidles, turns and climbs without a sliding foot. What it does
   with that body (rear, slam, crouch, spring, reel, die on its back) is `src/render/crawling.ts`. The clips in its model are no longer played.
+- A limb is laid by its hinge, and the hinge's side at rest is said (`bends` in `sculpt/rig.py`), not guessed from where the knee or elbow points in that
+  frame. Guessed, nearly every move had a frame where an arm or a leg spun half round about itself, and where a blow settled into the guard the blade
+  whipped round at up to 100 m/s. `livingBody.test.js` reads every pack for it.
+- The great sword, the hammer and the spear are carried in two hands all day (`moves/_two.py`); the axe is swung in one and stays so. The second fist slides
+  along the shaft to where that arm reaches, so it never hovers beside it. Stops, turns and leaps are recorded with one hand: the two-handed rest is worn over them.

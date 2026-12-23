@@ -26,7 +26,7 @@ export function WeaponLines({ name, temper = 0, className = 'text-sm' }: { name:
   if (!w) return null;
   return (
     <div className={className}>
-      <p className="text-text"><b className="font-display">{t(`arms.style.${w.style}`)}.</b> {t(`arms.how.${w.style}`)}</p>
+      <p className="text-text"><b className="font-display">{t(`arms.style.${w.style}`)}</b> {t(`arms.how.${w.style}`)}</p>
       {w.art && <p className="text-accent-raise mt-1">{t(`arms.art.${w.art}`)}</p>}
       {w.giant && <p className="text-text-muted mt-1">{t('arms.giant')}</p>}
       {w.giant && temper > 0 && <p className="text-text-muted mt-1">{t('arms.temper', { n: temper, max: TEMPER_MAX, pct: Math.round(temper * TEMPER_STEP * 100) })}</p>}

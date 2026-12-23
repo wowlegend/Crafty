@@ -1,9 +1,11 @@
 """The great sword: both hands, the whole back in it. Its times are the sword's, half as long again."""
+from _two import carried
 from cut import Cut
 
 BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-great', 'arm-gravecleaver', (0.14, 0.96)
 TWO = (-0.17, 0.42)
 CUTS = [
+    *carried(TWO),
     Cut('ready', 'Great_Sword_Idle', [(0, 0), (2000, 60)], loop=True, fps=30, second=TWO),
     Cut('light1', 'Great_Sword_Slash_5', [(0, 9), (175, 15.4), (300, 21), (440, 25), (810, 38)], second=TWO, live=[[175, 300]], next=450, out=370, ahead=(0.6, 60, 320), then=(560, 'ready')),
     Cut('light2', 'Great_Sword_Slash', [(0, 15), (165, 21.5), (305, 30.5), (460, 36), (810, 52)], second=TWO, live=[[165, 305]], next=450, out=370, ahead=(0.5, 40, 300), then=(600, 'ready')),

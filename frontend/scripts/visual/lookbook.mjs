@@ -32,6 +32,7 @@
  *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--renderer webgl|webgpu]
  *           [--build-dir <dir>] [--allow-software] [--headed]
  */
+import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
 import { chromium, webkit } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -206,6 +207,7 @@ async function shootTarget(target, launchOpts, launchId) {
       log.push({ t: Date.now(), type: 'pageerror', text });
       report.pageErrors.push(text);
     });
+    await page.addInitScript(trackGpuMemory);
     await page.addInitScript(initScript, initArgs({ touch: target.touch }));
     await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const hasSeam = await page.waitForFunction(() => !!window.__craftyLookbook, null, { timeout: 30000 }).then(() => true, () => false);
@@ -237,6 +239,7 @@ async function shootTarget(target, launchOpts, launchId) {
       return report;
     }
     await delay(WARMUP_MS);
+    report.held = await page.evaluate(gpuMemory);
 
     /** What every shot records, read from the seam's info() just after it. */
     const facts = (after, t0) => {
@@ -323,6 +326,7 @@ async function shootTarget(target, launchOpts, launchId) {
       }
     }
     if (SETS.includes('dragon')) await shootDragon(page, report, dir, facts);
+    report.heldLast = await page.evaluate(gpuMemory);
     await page.evaluate(() => window.__craftyLookbook.clear());
     report.gpu = classifyRenderer(report.renderer);
     if (/^apple gpu$/i.test(String(report.renderer).trim())) {
@@ -404,6 +408,7 @@ try {
     const tiers = [...new Set(r.shots.map((s) => `${s.tier}@${s.dpr}`))];
     console.log(`  tier@dpr      ${tiers.join(', ') || '-'}`);
     console.log(`  page errors   ${r.pageErrors?.length ?? 0}`);
+    if (r.held) console.log(`  on the card   ${r.held.now} MB in play, ${r.heldLast?.most} at the most${r.heldLast?.lost ? `; LOST ${r.heldLast.lost}` : ''}\n    ${r.held.list.join('\n    ')}`);
     const msgs = Object.entries(r.console || {}).sort((a, b) => b[1] - a[1]);
     console.log(`  console       ${msgs.length} distinct error/warning message(s)`);
     for (const [m, n] of msgs.slice(0, 8)) console.log(`    ${String(n).padStart(4)}x  ${m}`);
