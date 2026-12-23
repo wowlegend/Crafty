@@ -229,6 +229,7 @@ const EN = {
     'a11y.tapToPlay': 'Tap to play',
     'a11y.action': 'Action',
     'a11y.cast': 'Cast',
+    'a11y.awaken': 'Awaken',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll',
     'combat.wallHit': 'Wall slam!',
