@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { MAST } from './shipShape.js';
 import { RIG } from './shipRig.js';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.js';
+import { ghostSails, sailSuit } from './sailClothPicture.ts';
 
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry) {
@@ -43,6 +44,26 @@ const MIRROR = 0.55;
 /** The daylight that comes through a sail, on whichever side is in shade. */
 const CLOTH_GLOW = 0.21;
 
+/** A file of parts written by scripts/art/ship/pack.mjs: { name: { geometry, at } }, in metres. */
+export async function loadParts(url) {
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  /** @type {Record<string, { geometry: THREE.BufferGeometry, at: number[] }>} */
+  const geometry = {};
+  gltf.scene.traverse((/** @type {any} */ o) => {
+    if (!o.isMesh) return;
+    // Out of the file's whole steps into metres: every part then takes a plain pivot.
+    const p = o.geometry.getAttribute('position'), q = new Float32Array(p.count * 3), s = o.scale.x;
+    for (let i = 0; i < p.count; i++) { q[i * 3] = p.getX(i) * s; q[i * 3 + 1] = p.getY(i) * s; q[i * 3 + 2] = p.getZ(i) * s; }
+    o.geometry.setAttribute('position', new THREE.BufferAttribute(q, 3));
+    const uv = o.geometry.getAttribute('uv');
+    if (uv?.array instanceof Int16Array) o.geometry.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: uv.count * 2 }, (_, i) => (i % 2 ? uv.getY(i >> 1) / 8192 : uv.getX(i >> 1) / 1024)), 2));
+    o.geometry.boundingBox = null; o.geometry.computeBoundingSphere();
+    straightColour(o.geometry);
+    geometry[o.name] = { geometry: o.geometry, at: o.position.toArray() };
+  });
+  return geometry;
+}
+
 /** Load everything she is made of. `urls`: { glb, color, normal, orm, sails, cloth, glass }. */
 export async function loadShip(urls) {
   const tl = new THREE.TextureLoader();
@@ -55,21 +76,9 @@ export async function loadShip(urls) {
     t.anisotropy = 8;
     return t;
   };
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, color, normal, orm, sails, cloth, glass] = await Promise.all([
-    loader.loadAsync(urls.glb), picture(urls.color, true), picture(urls.normal), picture(urls.orm), picture(urls.sails, true), picture(urls.cloth, false, true), picture(urls.glass, true),
+  const [geometry, color, normal, orm, sails, cloth, glass] = await Promise.all([
+    loadParts(urls.glb), picture(urls.color, true), picture(urls.normal), picture(urls.orm), picture(urls.sails, true), picture(urls.cloth, false, true), picture(urls.glass, true),
   ]);
-  const geometry = {};
-  gltf.scene.traverse((/** @type {any} */ o) => {
-    if (!o.isMesh) return;
-    // Out of the file's whole steps into metres: every part then takes a plain pivot.
-    const p = o.geometry.getAttribute('position'), q = new Float32Array(p.count * 3), s = o.scale.x;
-    for (let i = 0; i < p.count; i++) { q[i * 3] = p.getX(i) * s; q[i * 3 + 1] = p.getY(i) * s; q[i * 3 + 2] = p.getZ(i) * s; }
-    o.geometry.setAttribute('position', new THREE.BufferAttribute(q, 3));
-    o.geometry.boundingBox = null; o.geometry.computeBoundingSphere();
-    straightColour(o.geometry);
-    geometry[o.name] = { geometry: o.geometry, at: o.position.toArray() };
-  });
   cloth.channel = 1;
   const sky = skyMirror();
   const solid = new THREE.MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, vertexColors: true, envMap: sky, envMapIntensity: MIRROR });
@@ -78,11 +87,13 @@ export async function loadShip(urls) {
   const canvas = new THREE.MeshStandardMaterial({ map: sails, normalMap: cloth, emissiveMap: sails, emissive: '#fff1d8', emissiveIntensity: CLOTH_GLOW, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   canvas.normalScale.set(0.55, 0.55);
   const dispose = () => {
+    made.ghost?.dispose();
     for (const { geometry: g } of Object.values(geometry)) g.dispose();
     for (const m of [solid, lit, canvas]) m.dispose();
     for (const t of [color, normal, orm, sails, cloth, glass, sky]) t.dispose();
   };
-  return { geometry, solid, lit, canvas, dispose };
+  const made = { geometry, solid, lit, canvas, dispose, /** @type {ReturnType<typeof ghostOf> | null} */ ghost: null };
+  return made;
 }
 
 const LINES = 5, HOOPS = 6;
@@ -102,17 +113,44 @@ function stretch(m, i, ax, ay, az, bx, by, bz, r) {
   e[o + 12] = ax; e[o + 13] = ay; e[o + 14] = az; e[o + 15] = 1;
 }
 
-/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. */
-export function makeShip(assets) {
-  const { geometry: G, solid, lit, canvas } = assets;
+const GHOST = { wood: '#9fe6d0', light: '#46e0ae', cloth: '#8dffdc', lamp: '#b8ffe6' };
+/** A ghost of her: the same timbers in the green of deep water, lit from inside themselves, thinning toward the keel and the
+ *  mastheads. How much of her there is lies in each corner's alpha, so both renderers draw it with no shader of their own. */
+function ghostOf(assets) {
+  if (assets.ghost) return assets.ghost;
+  const geometry = {}, ease = THREE.MathUtils.smoothstep;
+  for (const [name, { geometry: g, at }] of Object.entries(assets.geometry)) {
+    const own = g.clone(), p = g.getAttribute('position'), c = g.getAttribute('color'), out = new Uint16Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) + at[1], z = p.getZ(i) + at[2], grey = 0.3 * c.getX(i) + 0.55 * c.getY(i) + 0.15 * c.getZ(i);
+      for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.min(65535, (grey * 0.75 + c.getComponent(i, k) * 0.25) * 1.5 * 65535);
+      out[i * 4 + 3] = 65535 * (0.12 + 0.8 * ease(y, -1, 2.2)) * (1 - 0.45 * ease(y, 9, 16)) * (1 - 0.35 * ease(Math.abs(z), 6.5, 12));
+    }
+    own.setAttribute('color', new THREE.BufferAttribute(out, 4, true));
+    geometry[name] = { geometry: own, at };
+  }
+  const thin = { transparent: true, depthWrite: true };
+  const solid = assets.solid.clone(); solid.setValues({ ...thin, color: GHOST.wood, emissive: GHOST.light, emissiveMap: assets.solid.map, metalness: 0.4 });
+  const lit = assets.lit.clone(); lit.setValues({ ...thin, opacity: 0.95, color: GHOST.lamp, emissive: GHOST.light, map: null, emissiveMap: null });
+  const map = ghostSails(assets.canvas.map), canvas = assets.canvas.clone(); canvas.setValues({ ...thin, map, emissiveMap: map, emissive: GHOST.cloth, alphaTest: 0.06 });
+  assets.ghost = { geometry, solid, lit, canvas, dispose: () => { for (const { geometry: g } of Object.values(geometry)) g.dispose(); map.dispose(); } };
+  return assets.ghost;
+}
+
+/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. `ghost`: a ghost of her. */
+export function makeShip(assets, { ghost = false } = {}) {
+  const { geometry: G, ...worn } = ghost ? ghostOf(assets) : assets;
+  // A ghost fades by herself, and each ship wears her own sails: those materials are hers alone.
+  const canvas = worn.canvas.clone(), solid = ghost ? worn.solid.clone() : worn.solid, lit = ghost ? worn.lit.clone() : worn.lit;
   const group = new THREE.Group();
   group.name = 'pirate-ship';
-  const own = [];
+  const own = ghost ? [canvas, solid, lit] : [canvas];
+  let suit = 0;
   const mesh = (name, material = solid, parent = group, at = G[name].at) => {
     const m = new THREE.Mesh(G[name].geometry, material);
     m.name = `ship-${name}`;
     m.position.fromArray(at);
-    m.castShadow = material === solid;
+    m.castShadow = material === solid && !ghost;
     m.receiveShadow = true;
     parent.add(m);
     return m;
@@ -132,14 +170,14 @@ export function makeShip(assets) {
   const lines = new THREE.InstancedMesh(G.line.geometry, solid, LINES);
   lines.name = 'ship-lines';
   lines.frustumCulled = false;
-  lines.castShadow = true;
+  lines.castShadow = !ghost;
   group.add(lines);
   own.push(lines);
 
   const hoops = new THREE.InstancedMesh(G.hoop.geometry, solid, HOOPS);
   hoops.name = 'ship-hoops';
   hoops.frustumCulled = false;
-  hoops.castShadow = hoops.receiveShadow = true;
+  hoops.castShadow = hoops.receiveShadow = !ghost;
   for (let i = 0; i < HOOPS; i++) hoops.setMatrixAt(i, new THREE.Matrix4());
   swing.add(hoops);
   own.push(hoops);
@@ -154,7 +192,7 @@ export function makeShip(assets) {
     const m = new THREE.Mesh(g, canvas);
     m.name = `ship-${kind}`;
     // It takes no shadow: a sheet lit from both sides would stripe itself with its own.
-    m.castShadow = true;
+    m.castShadow = !ghost;
     (kind === 'main' ? swing : group).add(m);
     own.push(g);
     return { c, position, normal };
@@ -199,6 +237,17 @@ export function makeShip(assets) {
     lit.emissiveIntensity = 0.6 + n * (1.15 + 0.14 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1));
     solid.envMapIntensity = lit.envMapIntensity = MIRROR * (1 - 0.86 * n);
     canvas.emissiveIntensity = CLOTH_GLOW * (1 - 0.85 * n);
+    if (!ghost) {
+      const sails = look.sails | 0;
+      if (sails !== suit) { suit = sails; canvas.map = canvas.emissiveMap = sailSuit(assets.canvas.map, sails); }
+      return;
+    }
+    // A ghost: her light comes and goes along her like breath, brighter by night, and flares as she goes under.
+    const here = look.ghost ?? 1, sink = look.sink ?? 0, breath = 1 + 0.14 * Math.sin(t * 1.1) + 0.06 * Math.sin(t * 3.7), flare = 1 + 2.2 * Math.sin(Math.PI * Math.min(1, sink * 1.15)), left = here * (1 - Math.max(0, sink - 0.55) / 0.45);
+    solid.opacity = 0.96 * left; canvas.opacity = 0.9 * left; lit.opacity = left;
+    solid.emissiveIntensity = (0.32 + 0.42 * n) * breath * flare; canvas.emissiveIntensity = (0.42 + 0.55 * n) * breath * flare; lit.emissiveIntensity = (1.6 + 1.6 * n) * breath * flare;
+    solid.envMapIntensity = MIRROR * 0.5 * (1 - 0.8 * n);
+    group.visible = left > 0.004;
   }
   const dispose = () => { for (const o of own) o.dispose(); };
   return { group, pose, dispose };
