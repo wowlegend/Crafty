@@ -2,8 +2,10 @@
 import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { damageBy } from '../../src/arms/bladeBooks.ts';
 import { ecs } from '../../src/ecs/world.ts';
-import { PlayerFight } from '../../src/fight/playerFight.ts';
+import { PlayerFight, onBlow } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
@@ -126,6 +128,15 @@ describe('a blade', () => {
     f.books = { ...f.books!, reaches: () => false };
     f.press('light'); run(1);
     expect([struck, f.faces(3)]).toEqual([[], false]);
+  });
+  it('comes back off a crust: no hold, no push, and it is told as what it is', () => {
+    const e = husk(1.4, { crusted: true }), { f, run } = fighter('hammer'), told: string[] = [];
+    f.books = damageBy({ current: null }, () => 0);
+    GameMethods.damageMob = () => null; // as the game answers for a keeper in its crust
+    const off = onBlow((l) => { told.push(l.answer); expect(l.hold).toBeLessThan(100); });
+    f.press('light'); run(1);
+    off(); delete GameMethods.damageMob;
+    expect([told, e.slide]).toEqual([['immune'], undefined]);
   });
   it('is wanted only for a foe before the eye, on the same floor', () => {
     const e = husk(1.6), { f, run } = fighter();

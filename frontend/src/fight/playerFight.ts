@@ -27,8 +27,8 @@ export const FIGHT_ON = typeof location !== 'undefined' && !/[?&]fight=off\b/.te
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
 export interface Books {
-  /** `share` of the weapon's own damage, on this one. Says whether that killed it or broke its footing. */
-  hurt(e: Mob, share: number, blow: Blow, move: Move): 'killed' | 'broke' | null;
+  /** `share` of the weapon's own damage, on this one. Says whether that killed it, broke its footing or slid off it. */
+  hurt(e: Mob, share: number, blow: Blow, move: Move): 'killed' | 'broke' | 'immune' | null;
   /** Would `share` of it be the end of this one? */
   ends?(e: Mob, share: number): boolean;
   /** Whether a blow gets from `from`, the soles, to this one, or a wall stops it. */
@@ -410,7 +410,7 @@ export class PlayerFight {
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
     this.spend(e, foe);
-    this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.blow.force);
+    this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.answer === 'immune' ? 1 : l.blow.force);
     this.busy = this.clock;
   };
 
