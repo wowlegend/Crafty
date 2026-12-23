@@ -171,7 +171,10 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: any;
-  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  /** Looses the arrow of mob `id`; false when something solid stands in its way, and then none flies. */
+  spawnEnemyProjectile: Published<(from: any, at: Place, arrow: { damage: number; id: number }) => boolean>;
+  /** Whether an arrow from there would get to there. */
+  arrowFlies: Published<(from: any, at: Place) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;

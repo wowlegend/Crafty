@@ -45,6 +45,8 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null, walled
     marchZ: Number.isFinite(e.marchZ) ? e.marchZ : null,
     // A siege member keeps to the brazier and senses the player only up close (game/mobArchetypes.js senseFor).
     siege: e.siegeRole != null,
+    // Whoever a fight is about does not go and hide when it goes badly: a mission's guardian, a siege's captain.
+    stands: !!e.keeper || !!e.warden || e.siegeRole === 'captain',
     // MAIN-thread-owned: a marcher routed from the light the player rose at turns on nobody (night/siegeRun.js rout).
     routed: e.routed === true,
     moveTimer: e.moveTimer,
@@ -65,6 +67,7 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null, walled
     heightGrid,
     sightGrid,
     walled,
+    walledAt: e.walledAt || 0, // MAIN-thread-owned: when a wall last stood in its way (systems/AIWorkerSystem.jsx)
   };
 }
 

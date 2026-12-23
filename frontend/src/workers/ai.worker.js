@@ -50,6 +50,7 @@ self.onmessage = function(e) {
     // mob loop below. The defaults in that table are these exact numbers, so an undesigned type plays
     // byte-identically to before and only moss_brute / skitterling / duskhound change.
     const ARCHERY_RANGE = 12;
+    const ROUND_A_WALL_MS = 3000;
     const PACK_ALERT_RADIUS_SQ = 144; // 12 units squared
     
     const updates = [];
@@ -80,7 +81,7 @@ self.onmessage = function(e) {
       let {
         id, passive, x, y, z, targetX, targetZ, isMoving, isAggro,
         lastAttackTime, windupUntil, damage, type, moveTimer, speed, rotation, health, maxHealth, heightGrid, sightGrid,
-        wanderRoll, walled = false,
+        wanderRoll, walled = false, walledAt = 0,
         chargeX = 0, chargeZ = 0, chargeAt = 0, chargeReadyAt = 0,
       } = entity;
       let charging = false; // the shoulder charge is under way this tick (game/mobMovement.js)
@@ -131,7 +132,7 @@ self.onmessage = function(e) {
       let isCoverSeeking = false;
       if (isAggro) {
         // AI State Tree - Cover seeking behavior tree selection
-        if (health < maxHealth * 0.25 && heightGrid && heightGrid.length === 81) {
+        if (!entity.stands && health < maxHealth * 0.25 && heightGrid && heightGrid.length === 81) {
           // The one grid framing (game/localPath.js, review #4 R5.1): cells are the columns the snap probes.
           const startXGrid = gridOrigin(x);
           const startZGrid = gridOrigin(z);
@@ -194,21 +195,22 @@ self.onmessage = function(e) {
           // Archery Logic: Maintain tactical range. B4: engagement distance is 3D — an archer forty blocks
           // below you is not "in range", and kiting away from a player it cannot reach is pointless.
           // Shooting UP or DOWN within range stays legal; that is a fair ranged threat against a wall.
-          if (distToPlayer3D < 8) {
-            // Retreat: Walk away from player
-            targetX = x - dx;
-            targetZ = z - dz;
-            isMoving = true;
-          } else if (distToPlayer3D > ARCHERY_RANGE) {
-            // Close in
+          if (walled || distToPlayer3D > ARCHERY_RANGE) {
+            // Close in, and come round what stands in an arrow's way.
             targetX = playerX;
             targetZ = playerZ;
+            isMoving = true;
+          } else if (distToPlayer3D < 8 && now - walledAt > ROUND_A_WALL_MS) {
+            // Retreat: Walk away from player. One just come round a wall looses from there first, or it would back off
+            // behind it again, for ever.
+            targetX = x - dx;
+            targetZ = z - dz;
             isMoving = true;
           } else {
             // Stop and shoot arrows
             isMoving = false;
             if (now - lastAttackTime > ATTACK_COOLDOWN + 500) {
-              pendingAttack = { id, type: 'projectile', damage: 15, position: [x, y, z] };
+              pendingAttack = { id, type: 'projectile', damage, position: [x, y, z] };
             }
           }
         } else if (type === 'spider') {
@@ -219,7 +221,7 @@ self.onmessage = function(e) {
           // B4: a leap may cover as much height as it does ground — a spider springing up a 6-block face is
           // a fair threat and keeps a low wall from being an auto-win. A swing may not.
           if (!walled && canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
-            pendingAttack = { id, type: 'leap', damage: 8, position: [x, y, z] };
+            pendingAttack = { id, type: 'leap', damage, position: [x, y, z] };
           } else if (!walled && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }

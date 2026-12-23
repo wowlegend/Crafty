@@ -63,6 +63,10 @@ interface Body extends Marks {
   spellSlowUntil?: number;
   zoneSlowMult?: number;
   isCoverSeeking?: boolean;
+  /** A wall last stood between it and its prey then, world. */
+  walledAt?: number;
+  /** The leap it is in the air of: the blow it lands with (systems/AIWorkerSystem.jsx). */
+  pounce?: { id: number; type: string; damage: number; position: Triple; prey?: number } | null;
   chargeReadyAt?: number;
   wanderRoll?: number;
 

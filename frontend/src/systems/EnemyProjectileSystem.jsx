@@ -4,6 +4,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { stepEnemyProjectiles, arrowLaunch } from '../game/enemyProjectiles.js';
+import { mobLockoutKey } from '../game/mobDamage.js';
 import { worldDelta } from '../game/worldClock.js';
 import { playerSensePoint } from './playerSensePoint.js';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
@@ -30,11 +31,14 @@ export const EnemyProjectileSystem = ({ blocked = null }) => {
   const { camera } = useThree();
 
   useEffect(() => {
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target) => {
+    const arrowFlies = (pos, target) => arrowLaunch(pos, target, blocked) !== null;
+    useGameStore.setState({ arrowFlies, spawnEnemyProjectile: (pos, target, { damage, id }) => {
         const shot = arrowLaunch(pos, target, blocked);
         if (!shot) return false;
         liveRef.current.push({
             id: projectileId.current++,
+            damage,
+            archer: mobLockoutKey({ id }),
             position: new THREE.Vector3(shot.origin.x, shot.origin.y, shot.origin.z),
             velocity: new THREE.Vector3(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(0.4),
             age: 0
@@ -53,7 +57,7 @@ export const EnemyProjectileSystem = ({ blocked = null }) => {
     const { survivors, landed } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
     if (landed.length > 0) {
       const damagePlayer = useGameStore.getState().damagePlayer;
-      if (damagePlayer) for (const from of landed) damagePlayer(15, 'projectile', from);
+      if (damagePlayer) for (const { arrow, from } of landed) damagePlayer(arrow.damage, 'projectile', from, arrow.archer);
     }
     if (survivors.length !== list.length) {
       liveRef.current = survivors;

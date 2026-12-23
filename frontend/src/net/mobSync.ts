@@ -457,7 +457,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (blow.w) e.windupUntil = 0;
       if (l) {
         e.spellSlowMult = l[0];
-        e.spellSlowUntil = performance.now() + l[1];
+        e.spellSlowUntil = worldNow() + l[1];
       }
       if (d > 0) {
         e.hitBy = by;
@@ -502,11 +502,13 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q }) {
+    arrow(from, { p, q, d, id }) {
       if (!isPlace(p) || !isPlace(q) || !may(from)) return;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q });
+      // A friend's tab from before arrows said whose they are and how hard they hit sends neither.
+      const damage = isNumber(d) ? Math.min(Math.max(d, 0), 500) : 15, archer = isNumber(id) ? id : -1;
+      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, d: damage, id: archer });
       const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q);
+      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage, id: archer });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
@@ -544,7 +546,10 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q }); else send(0, { t: 'arrow', p, q }); };
+  net.arrow = (p, q, a) => {
+    const msg = { t: 'arrow', p, q, d: a.damage, id: a.id } as const;
+    if (host) for (const f of friends()) send(f.id, msg); else send(0, msg);
+  };
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
@@ -577,13 +582,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     flush() {
       if (blows.length) {
         const now = worldNow();
-        const wall = performance.now();
         for (const { e, d, y, own } of blows) {
           const r = known.get(e.id);
           if (!r) continue;
           const k = e.knockback;
           const { spellSlowUntil = 0, spellSlowMult = 1, staggerUntil = 0 } = e;
-          const slow: [number, number] | null = spellSlowUntil > wall && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - wall] : null;
+          const slow: [number, number] | null = spellSlowUntil > now && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - now] : null;
           if (slow) r.seenSlow = spellSlowUntil;
           const stagger = staggerUntil > now && staggerUntil !== r.seenStagger ? staggerUntil - now : 0;
           if (stagger) r.seenStagger = staggerUntil;

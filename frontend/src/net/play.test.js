@@ -181,6 +181,14 @@ describe('two browsers in one world', () => {
     expect(kills).toEqual([[7, 'player']]);
   });
 
+  it('an arrow flies on the friend\'s screen as hard as it was loosed, and as its own archer\'s', () => {
+    const arrows = [];
+    guest.store.setState({ spawnEnemyProjectile: (from, at, arrow) => { arrows.push([from, at, arrow]); return true; } });
+    host.role.net.arrow([2, 40, 0], [5, 41, 0], { damage: 21, id: 8 });
+    run(300);
+    expect(arrows).toEqual([[[2, 40, 0], [5, 41, 0], { damage: 21, id: 8 }]]);
+  });
+
   it('a strike on the friend lands there', () => {
     host.mob('zombie', 8, 2, 0);
     run(600);

@@ -59,9 +59,10 @@ export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wa
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
-  if ((e.spellSlowUntil ?? 0) > performance.now() && (e.spellSlowMult ?? 1) < mult) return;
+  const now = worldNow();
+  if ((e.spellSlowUntil ?? 0) > now && (e.spellSlowMult ?? 1) < mult) return;
   e.spellSlowMult = mult;
-  e.spellSlowUntil = performance.now() + ms;
+  e.spellSlowUntil = now + ms;
 };
 const stagger = (e: Mob, ms: number) => {
   e.staggerUntil = Math.max(e.staggerUntil || 0, worldNow() + ms);

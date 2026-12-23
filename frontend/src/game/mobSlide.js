@@ -1,9 +1,9 @@
 // mobSlide.js — a struck monster thrown back over a few frames, and tossed off its feet by the blows that lift.
 //
-// The knockback field (game/captureRest.js drainKnockback) moves a mob in one frame, which is right for a leap and for a
-// nudge and wrong for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at
-// first and slower at the end, through the same wall rule. While it lasts, the main thread owns the position
-// (systems/AIWorkerSystem.jsx keeps a worker's older one out).
+// The knockback field (game/captureRest.js drainKnockback) moves a mob in one frame, which is right for a nudge and wrong
+// for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at first and slower
+// at the end, through the same wall rule. While it lasts, the main thread owns the position (systems/AIWorkerSystem.jsx
+// keeps a worker's older one out). A spider's leap is one too.
 import { shoveAgainstWalls } from './captureRest.js';
 import { CLIMBERS } from './localPath.js';
 import { isFrozen } from './frost.js';
@@ -32,6 +32,14 @@ export function slideMob(e, dx, dz, metres, now, toss = 0) {
   e.slide = { x: (dx / d) * m, z: (dz / d) * m };
   e.knockback = null;
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
+}
+
+/** A mob springs at (x, z) under its own power, off the ground, to come down `short` metres before it. */
+export function leapAt(e, x, z, short, now) {
+  const dx = x - e.position.x, dz = z - e.position.z, d = Math.hypot(dx, dz), m = d - short;
+  e.slide = m > 0 ? { x: (dx / d) * m, z: (dz / d) * m } : null;
+  e.toss = { at: now, h: 0.9, ms: 420 };
+  e.knockback = null;
 }
 
 export const isSliding = (e) => !!e.slide;
