@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { LOOT_TABLES, CHEST_LOOT, creatureLoot } from '../../src/data/lootTables.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { CREATURES } from '../../src/game/creatures.js';
 import { NAME_TO_ID } from '../../src/data/items.js';
 
 // Loot-coverage gate (content-coherence, 2026-06-14). The kill -> loot -> reward loop is
@@ -24,6 +25,16 @@ describe('loot-coverage gate: every hostile mob drops something real', () => {
         expect(table, `LOOT_TABLES["${key}"] is missing — add a drop table for this hostile`).toBeDefined();
         expect(Array.isArray(table)).toBe(true);
         expect(table.length).toBeGreaterThan(0);
+    });
+
+    it('every wild creature leaves something, and a legendary far more than a first stage', () => {
+        const worth = (table) => table.reduce((s, r) => s + r.chance * r.xp, 0);
+        const kinds = Object.values(CREATURES);
+        expect(kinds.length).toBeGreaterThan(20);
+        for (const c of kinds) for (const row of creatureLoot(c.xp)) expect(NAME_TO_ID[row.item], `${c.id} drops "${row.item}"`).toBeDefined();
+        const [first, last, legend] = [1, 3, 0].map((stage) => worth(creatureLoot(kinds.find((c) => c.stage === stage).xp)));
+        expect(last).toBeGreaterThan(first * 4);
+        expect(legend).toBeGreaterThan(last * 4);
     });
 
     it('every loot row across ALL tables is a valid registry item with a sane chance + xp', () => {

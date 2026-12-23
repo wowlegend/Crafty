@@ -2,9 +2,7 @@ import { vec3, float, dot, mix, clamp, select } from 'three/tsl';
 import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloudShadowNode } from './cloudFieldNode.ts';
-
-/** How much of the sun's light the heart of a cloud takes from the ground under it. The sky's own light is untouched. */
-const CLOUD_SHADOW_STRENGTH = 0.6;
+import { CLOUD_SHADOW_STRENGTH } from './cloudField.ts';
 
 // The land's shared shading terms as TSL, for the node materials WebGPURenderer draws under `?renderer=webgpu`
 // (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). Each is the node twin of the GLSL its own module
