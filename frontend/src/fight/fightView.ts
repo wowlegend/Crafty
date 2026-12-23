@@ -74,6 +74,8 @@ function pick(which: number, aspect: number): Stand {
 let narrow = 0;
 /** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
 const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
+/** The end of a foe: in close and low, from the side. */
+const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
@@ -104,8 +106,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
   if (behind || k > 0) {
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
-    const ease = 1 - Math.exp(-dt * 5);
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;

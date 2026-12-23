@@ -28,6 +28,8 @@ export const FIGHT_ON = typeof location !== 'undefined' && !/[?&]fight=off\b/.te
 export interface Books {
   /** `share` of the weapon's own damage, on this one. Says whether that killed it or broke its footing. */
   hurt(e: Mob, share: number, blow: Blow, move: Move): 'killed' | 'broke' | null;
+  /** Would `share` of it be the end of this one? */
+  ends?(e: Mob, share: number): boolean;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
   swung(move: Move): boolean;
 }
@@ -81,6 +83,8 @@ export class PlayerFight {
   /** It has all it needs to fight, on its own feet or not. */
   get able() { return !!this.kit; }
   get ready() { return this.feet && this.able; }
+  /** It ends someone: how far through, 0 to 1 at the blow and on to 2 at the end; 0 while it does not. */
+  get ending() { const { move: m, ms } = this.me; return m?.clip !== 'finish' ? 0 : ms < m.live[0][0] ? Math.max(0.01, ms / m.live[0][0]) : 1 + (ms - m.live[0][0]) / (m.end - m.live[0][0]); }
   /** What its hands are at that is no blow of the new fight: a spell, a dig, a throw, a swing from the saddle. */
   deed: Deed | null = null;
   /** The body does `name`, a clip of the hero's (motion/packs/hero-life, hero-cast), once, or for `ms` where it is a loop. */
@@ -152,6 +156,7 @@ export class PlayerFight {
   /** A blow reaches the player at last (store damagePlayer), from whomever. Says how much of it gets through, 0 to 1; null for what is no blow. */
   readonly receive = (damage: number, source: string, from: Place | null, key: string | number, full: number): number | null => {
     if (!this.ready || !from || SEEPS.has(source)) return null;
+    if (this.me.move?.clip === 'finish') return 0;
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
     for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, this.meet(e), damage, full);
     const { stranger: f, me } = this, p = 'x' in from ? from : { x: from[0], z: from[2] };
@@ -201,7 +206,9 @@ export class PlayerFight {
 
   /** One frame. (x, y, z) is where the soles are, `yaw` the way the view looks, (vx, vz) how the player walks; it answers how far the fight takes them. */
   step(dt: number, at: { x: number; y: number; z: number }, yaw: number, pitch: number, vx: number, vz: number, slow = 1) {
-    const { me, kit, out } = this;
+    const { me, kit, out } = this, end = this.ending;
+    // The last blow of a fight is seen: time drags as it comes, and longer once it has gone through.
+    if (end) slow *= end < 0.55 ? 1 : end < 1 ? 0.6 : end < 1.45 ? 0.32 : 0.8;
     this.clock += dt;
     this.pitch = pitch; this.look = yaw;
     me.x = at.x; me.y = at.y; me.z = at.z;
@@ -265,6 +272,13 @@ export class PlayerFight {
       name = `light${this.step_}`;
     }
     this.open = null;
+    // One who reels and has little left is ended there and then.
+    const last = who && act !== 'heavy' ? this.foes.get(who.id as number)?.e : null, end = kit.moves.finish;
+    if (last && end && who && (worldNow() < (last.staggerUntil ?? 0)) && who.shape[1].b[1] < 2.6 && Math.hypot(who.x - me.x, who.z - me.z) < 3.2 && this.books?.ends?.(last, end.blow.damage)) {
+      name = 'finish'; this.step_ = 0;
+      last.staggerUntil = Math.max(last.staggerUntil ?? 0, worldNow() + end.live[0][0] + 700);
+      if (who.reaction) who.reaction.for = 1e4;
+    }
     const m = kit.moves[name];
     if (!m) return;
     me.guard.up = false;

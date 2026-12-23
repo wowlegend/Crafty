@@ -34,6 +34,10 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
     },
+    ends(e, share) {
+      const st = useGameStore.getState(), m = weaponMoves(st.equipment?.weapon);
+      return e.health > 0 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
+    },
     swung(move) {
       const st = useGameStore.getState(), camera = st.gameCamera, s = strikeOf(move);
       fresh = true;
