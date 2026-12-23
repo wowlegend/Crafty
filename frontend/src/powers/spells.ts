@@ -339,6 +339,7 @@ function cast(el: Cast) {
   S().onSpellCast?.();
   deeds.casts += 1; // a friend's screen moves the hand by it
   GameMethods.castPose?.(el);
+  GameMethods.mission?.cast?.(el, eye.hand, eye.dir);
 }
 
 export function press(el: Cast) {
