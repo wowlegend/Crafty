@@ -626,7 +626,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     arrowFlies: null, // the same
     friendSpell: null, // powers/PowersRig.tsx
-    triggerGPUSparks: null, // world/GPUSparkSystem.jsx
+    triggerGPUSparks: null, // scatter/ScatterView.tsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.

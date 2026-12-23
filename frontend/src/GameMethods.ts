@@ -7,6 +7,7 @@ import type { EntityId, Mob } from './ecs/entity.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
+import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
@@ -48,6 +49,9 @@ interface Methods {
   spawnLootPop(position: Point, color: Tint): void;
   spawnWispPop(position: Point): void;
   spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+
+  // scatter/ScatterView.tsx: dust, and what a block falls into
+  scatter: Pick<Scatter, 'dust' | 'breakUp' | 'settle'>;
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */

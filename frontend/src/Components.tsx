@@ -19,12 +19,12 @@ import { PanelBoundary } from './ui/panels/lazyPanels.ts';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
 // The snare's flight: a power a player earns, so it comes behind the first frame.
-const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.tsx').then((m) => ({ default: m.SnareTetherSystem })));
 const FightHero = lazy(() => import('./fight/FightHero.tsx'));
 const BeastAvatar = lazy(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender.tsx';
 import { ViewmodelLayer } from './render/ViewmodelLayer.tsx';
 import { footstepTypeAt } from './world/climate.ts';
+import { kickUp } from './scatter/kickUp.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.ts';
 import { litLights } from './game/lights.ts';
@@ -101,7 +101,7 @@ const waterAt = (world: Rapier.World, rapier: typeof Rapier, p: Point, body: Rap
   (up) => !!world.castRay(new rapier.Ray(p, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, body, filter));
 let _lastWildheartMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world.ts';
-import { writeSnareState, clearSnareState, fireBindCeremony } from './game/snareChannel.ts';
+import { writeSnareState, clearSnareState, fireBindCeremony, SOULBIND_JADE } from './game/snareChannel.ts';
 import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.ts';
 import { SquadAISystem } from './world/SquadAISystem.tsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.tsx';
@@ -182,6 +182,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const prevJumpIntentRef = useRef(false); // edge-detect the jump intent so a held key only stamps the buffer once
   const lastStepRef = useRef(0);        // locomotion-audio: stride throttle (footstep cadence)
   const prevGroundedRef = useRef(true); // locomotion-audio: landing-edge detection
+  const airTopRef = useRef(-Infinity); // how high the feet have been since they left the ground
   const kickRef = useRef(makeKick());   // game-feel: per-verb camera-kick impulse (decays in the follow-cam)
   const seenHitRef = useRef(0);         // E-ter: last consumed `lastHitDir.t`, so one hit = one hurt-kick
   const controllerRef = useRef<Rapier.KinematicCharacterController | null>(null);
@@ -831,7 +832,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       // S2-B3-M4: the SOULBIND snare SM. Target validity is computed
       // PER FRAME (the mob keeps moving; holding aim IS the skill — design §2).
       const SNARE_RANGE = 12;
-      const SOULBIND_JADE = '#3DFFB0';
       const snareIn = input.snare;
       const snareEdge = snareIn && !prevSnareRef.current;
       prevSnareRef.current = snareIn;
@@ -1306,7 +1306,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         chestRay,
         0.8,
         true,
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, // the debris is no ledge (see the controller's sweep below)
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, // what moves by itself is no ledge
         undefined,
         undefined,
         rigidBodyRef.current,
@@ -1533,8 +1533,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // The Rapier KCC sweep and the frame's one kinematic write (game/kinematicMove.js: it also sweeps a move given on a
     // frame that took no world step, which a plain write would lose). The colliders made since the last world step (a
     // placed cell's stand-in, a rebuilt chunk) are ones the KCC's sweep cannot see yet, so the move is cut at them
-    // (world/placedCellColliders.js). The block-break debris, the only dynamic bodies, is swept through: seen, a pile of
-    // it is ground the capsule stands and stalls on for its 2 s.
+    // (world/placedCellColliders.js).
     const collider = rigidBodyRef.current.collider(0);
     if (aboard) {
       const off = GameMethods.ship?.move(displacement, world, rigidBodyRef.current);
@@ -1583,14 +1582,17 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           lastStepRef.current = time;
           const t = aboard ? 'wood' : footstepTypeAt(px, pz);
           sStore.playSpatialSound?.(`footstep:${t}`, [px, camera.position.y, pz], 1, 5);
+          if (horizontalSpeed > 5) kickUp(currentTrans.x, feetY, currentTrans.z, t);
         }
       }
       if (walks && !prevGroundedRef.current) { // landing edge -> a firmer footstep
         const t = aboard ? 'wood' : footstepTypeAt(px, pz);
         sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
+        kickUp(currentTrans.x, feetY, currentTrans.z, t, Math.max(0, airTopRef.current - feetY));
         addKick(kickRef.current, KICK_PROFILES.land); // game-feel: landing dip (vertical; capture-immune via the follow-cam early-return)
       }
+      airTopRef.current = isGrounded ? feetY : Math.max(airTopRef.current, feetY);
       prevGroundedRef.current = isGrounded;
     }
 
@@ -1820,10 +1822,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         <SquadAISystem />
         <ElementZoneSystem />
       </RigidBody>
-      {/* WORLD-SPACE, mounted at the scene root — NOT inside the RigidBody, which rapier drives to the player's world
-          translation every step: a child of it given a world position renders at both added together. It asserts an
-          untransformed parent at dev time (sceneSpace.js). */}
-      <PanelBoundary><Suspense fallback={null}><SnareTetherSystem /></Suspense></PanelBoundary>
       {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />

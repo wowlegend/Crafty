@@ -12,7 +12,7 @@ import { t } from '../i18n/i18n.ts';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).
 export const ELEMENT_SPARK: Readonly<Record<Element, string>> = { fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' };
-/** What a creature of an element deals, which is also how its sparks fly (world/GPUSparkSystem.jsx). */
+/** What a creature of an element deals, which is also how its sparks fly (scatter/scatter.ts). */
 export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /**

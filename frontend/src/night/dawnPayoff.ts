@@ -82,7 +82,7 @@ export interface Payoff {
 export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payoff) => void])[] = [
   ['notice', ({ store }) => { const s = store.getState(); s.addNotification?.(dawnLine(s), 'success'); }],
   ['swell', ({ store }) => store.getState().triggerBloomSpike?.(DAWN_SWELL_MS)],
-  ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'physical')],
+  ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'fireball')],
   ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
   ['lastWord', ({ store, later }) => {
     const { key, type = 'quest', vars } = lastWord(store.getState());
