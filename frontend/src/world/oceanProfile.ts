@@ -74,6 +74,16 @@ export function oceanGroundY(baseHeight: number, n: number, continent: number) {
   return edge + (seabed - edge) * ease((t - b) / (1 - b));
 }
 
+/** The baseHeight whose oceanGroundY is `ground`, or null out where the shelf has taken the land over. */
+export function baseForGround(ground: number, n: number, continent: number) {
+  const t = oceanBlend(continent);
+  if (t === 0) return ground;
+  const e = ease(t / SHELF[0]);
+  if (t >= SHELF[0] || e > 0.9) return null;
+  const top = SEA_LEVEL + SHELF_RISE + (Math.min(1, Math.max(0, n)) - 0.5) * 1.6;
+  return ground <= top ? ground : (ground - top * e) / (1 - e);
+}
+
 const ease = (s: number) => s * s * (3 - 2 * s);
 
 // --- W2 stylized-toon ocean SURFACE (summed Gerstner) ---

@@ -1,22 +1,12 @@
-// structureColliders.ts: what makes a tower, an arch or an outpost building solid.
+// structureColliders.js: what makes a landmark or a house of the village solid.
 //
-// They are drawn models, not terrain, and were drawn only: a player walked through the cabin's wall and fell through the
-// top of an arch. These colliders are the player's (and the hook's, an arrow's, a sound's): they stand in their own
-// Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So rain, loot, chests,
-// spawns and a mob's footing keep to the land under a building, and the pick and the block in hand reach past it.
-//
-// A shrine's stepped plinth stays open: its steps are two metres high, which nobody walks up, and the shrine's trial is
-// fought by standing in it.
-import { landmarkAt } from './shrines.js';
-import { archBoxes, shrineBoxes } from './landmarkShapes.js';
-import { chunkOf } from './chunkLayout.ts';
+// They are drawn models, not terrain. These colliders are the player's (and the hook's, an arrow's, a sound's): they
+// stand in their own Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So
+// rain, loot, chests, spawns and a mob's footing keep to the land under a building, and the pick and the block in hand
+// reach past it. render/LandmarkModels.jsx and render/HubModels.jsx stand them up beside the models they draw.
 import type RAPIER from '@dimforge/rapier3d-compat';
-import type { BufferGeometry } from 'three';
-import type { LandmarkType } from './landmarks.ts';
-import type { Point } from '../types/place.ts';
-
-/** A box in the world by its middle and its half sizes. */
-interface SolidBox extends Point { hx: number; hy: number; hz: number }
+import type { BufferGeometry, Quaternion } from 'three';
+import type { Point, Triple } from '../types/place.ts';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -24,63 +14,48 @@ const ALL = 0xffff;
 export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
 
-const PLINTH_M = 4;
-/** The boxes of a landmark a body meets, in the world. */
-export function solidBoxes(site: { type: LandmarkType; surfaceY: number; worldX: number; worldZ: number }): SolidBox[] {
-  const boxes = site.type === 0 ? shrineBoxes(site.surfaceY) : archBoxes(site.surfaceY);
-  return boxes
-    .filter((b) => !b.glow && (site.type !== 0 || b.position[1] + b.size[1] / 2 > site.surfaceY + PLINTH_M + 0.01))
-    .map((b) => ({ x: site.worldX + b.position[0], y: b.position[1], z: site.worldZ + b.position[2], hx: b.size[0] / 2, hy: b.size[1] / 2, hz: b.size[2] / 2 }));
-}
+const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
 
-const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
-
-const BODY_M = 1;
-const within = (b: SolidBox, p: Point) => Math.abs(p.x - b.x) < b.hx + BODY_M && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + BODY_M;
-
-/** Keeps the landmarks round a player solid. Cheap to call again from the same chunk. */
-export function createLandmarkColliders(world: RAPIER.World, rapier: typeof RAPIER) {
-  const standing = new Map<string, RAPIER.Collider[]>(); // by `${cx}_${cz}`
-  let here: string | null = null;
-  const drop = (list: readonly RAPIER.Collider[]) => { for (const c of list) if (world.getCollider(c.handle)) world.removeCollider(c, false); };
-  return {
-    at(p: Point) {
-      const cx = chunkOf(p.x), cz = chunkOf(p.z), key = `${cx}_${cz}`;
-      if (key === here) return;
-      here = key;
-      const keep = new Set<string>();
-      for (let i = cx - REACH_CHUNKS; i <= cx + REACH_CHUNKS; i++) {
-        for (let j = cz - REACH_CHUNKS; j <= cz + REACH_CHUNKS; j++) {
-          const site = landmarkAt(i, j);
-          if (!site) continue;
-          const k = `${i}_${j}`;
-          keep.add(k);
-          if (standing.has(k)) continue;
-          const boxes = solidBoxes(site);
-          // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
-          if (boxes.some((b) => within(b, p))) { here = null; continue; }
-          standing.set(k, boxes.map((b) => world.createCollider(
-            rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS))));
-        }
-      }
-      for (const [k, list] of standing) if (!keep.has(k)) { drop(list); standing.delete(k); }
-    },
-    /** The world's seed changed, or it is going away. */
-    clear() {
-      for (const list of standing.values()) drop(list);
-      standing.clear();
-      here = null;
-    },
-    size: () => standing.size,
-  };
-}
-
-/** A building's own model as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
-export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: readonly [x: number, y: number, z: number], rot: number) {
+/** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number) {
   const p = geometry.getAttribute('position');
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
   return world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
-    .setTranslation(pos[0], pos[1], pos[2])
-    .setRotation({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) })
-    .setCollisionGroups(STRUCTURE_GROUPS));
+    .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
+}
+
+/** A wall as a box (render/villageGeometry.js villageWalls): its middle, how it is turned and its half sizes. */
+export interface Wall { p: Point; q: Quaternion; half: Triple }
+export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
+  return world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+}
+
+const BODY_M = 0.5;
+/** Whether a body at `p` stands in the wall `w`: a save, or a friend's call, can stand a player there, and it closes once
+ *  they are out. */
+export function inWall(w: Wall, p: Point) {
+  const c = 1 - 2 * w.q.y * w.q.y, s = 2 * w.q.y * w.q.w; // walls turn about the vertical alone
+  const dx = p.x - w.p.x, dz = p.z - w.p.z;
+  return Math.abs(dx * c - dz * s) < w.half[0] + BODY_M && Math.abs(p.y - w.p.y) < w.half[1] + 1.5 && Math.abs(dx * s + dz * c) < w.half[2] + BODY_M;
+}
+
+/** Whether a body at `p` stands inside the stone of a closed model standing at `pos`, turned by `rot`: what lies over it
+ *  has been entered more often than left. */
+export function inStone(geometry: BufferGeometry, pos: Triple, rot: number, p: Point) {
+  const c = Math.cos(rot), s = Math.sin(rot), dx = p.x - pos[0], dz = p.z - pos[2];
+  const x = dx * c - dz * s, z = dx * s + dz * c, y = p.y - pos[1];
+  const a = geometry.getAttribute('position').array, ix = geometry.index?.array;
+  if (!ix) return false; // every model has one
+  let over = 0;
+  for (let t = 0; t < ix.length; t += 3) {
+    const i = ix[t] * 3, j = ix[t + 1] * 3, k = ix[t + 2] * 3;
+    const ux = a[j] - a[i], uz = a[j + 2] - a[i + 2], vx = a[k] - a[i], vz = a[k + 2] - a[i + 2];
+    const area = uz * vx - ux * vz; // twice the area seen from above, positive for a top
+    if (Math.abs(area) < 1e-9) continue;
+    const px = x - a[i], pz = z - a[i + 2];
+    const u = (pz * vx - px * vz) / area, v = (uz * px - ux * pz) / area;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    if (a[i + 1] + (a[j + 1] - a[i + 1]) * u + (a[k + 1] - a[i + 1]) * v > y) over += Math.sign(area);
+  }
+  return over > 0;
 }

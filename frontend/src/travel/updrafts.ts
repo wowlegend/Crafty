@@ -4,10 +4,11 @@
 // where the whole land shows. A pure function of the place and the relit list, the same on every friend's screen.
 import type { ShrineKey } from '../store/gameState.ts';
 import { landmarkAt } from '../world/shrines.js';
-import { landmarkTop } from '../world/landmarkShapes.js';
-import { WATCHTOWER } from '../world/hubLayout.ts';
+import { WATCHTOWER } from '../world/hubLayout.js';
 
 export const UPDRAFT = { radius: 13, climb: 11, over: 16 } as const; // metres, m/s, metres past the crown
+/** The height a relit shrine's air is good for, over ground at `surfaceY`: past its crown, and clear of the valley's mist. */
+export const liftTop = (surfaceY: number) => Math.max(surfaceY + 58, 104);
 
 /** The watchtower's wind: `x`, `z`, `radius` its column before the board, clear of anyone hopping under it; west of that to `far`, `half` a side, from `low` up. */
 export const HILL_WIND = {
@@ -20,7 +21,7 @@ const smooth = (t: number) => { const x = t < 0 ? 0 : t > 1 ? 1 : t; return x * 
 /** The rising air of one relit shrine at height `y`, `d` metres from its middle, m/s: soft at its edge and its top. */
 export function updraftOf(site: { surfaceY: number }, d: number, y: number) {
   if (d >= UPDRAFT.radius) return 0;
-  const ceiling = landmarkTop(site.surfaceY) + UPDRAFT.over;
+  const ceiling = liftTop(site.surfaceY) + UPDRAFT.over;
   return UPDRAFT.climb * smooth((UPDRAFT.radius - d) / 4) * smooth((ceiling - y) / 12);
 }
 

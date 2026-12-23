@@ -16,7 +16,7 @@ export const HUB_NPCS: readonly Neighbour[] = [
   { role: 'healer', name: 'Sister Wren', color: '#9A6A4A', glyph: '+' },
 ];
 
-export function anchorFor(role: string): { pos: readonly number[]; facing: number } {
+export function anchorFor(role: string): { pos: readonly number[]; facing: number; roam?: number } {
   return HUB_NPC_ANCHORS.find((a) => a.role === role) || { pos: [0, 6], facing: 0 };
 }
 
@@ -37,7 +37,7 @@ export function makeNpcEntity(npc: Neighbour, id: number, groundY: number): Mob 
     speed: 0, passive: true, damage: 0,
     rotation: a.facing, facing: a.facing, // facing: the way it works at its post
     targetX: a.pos[0], targetZ: a.pos[1], // shape parity with spawnMob (unused while isStatic)
-    homeX: a.pos[0], homeZ: a.pos[1],
+    homeX: a.pos[0], homeZ: a.pos[1], roam: a.roam,
     moveTimer: 0, isMoving: false, isAggro: false, lastAttackTime: 0, knockback: null, lastHit: 0,
   };
 }

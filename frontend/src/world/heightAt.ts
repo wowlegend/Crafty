@@ -12,10 +12,11 @@
 // world's seed through worldNoise.ts.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.ts';
+import { landmarkGrade } from './landmarkGrade.js';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
-import { keepOffSea, missionGrade } from '../missions/sites.ts';
-import { climateFields, smooth01, wildness } from './wilds.ts';
-import { SEA_APART, seaAt, seaColumn, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.ts';
+import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
+import { climateFields, smooth01, wildness, LAIR_SITE } from './wilds.ts';
+import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 
@@ -67,6 +68,35 @@ export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): L
   const landAt = landBeforeMissions(noise2D);
   const sea = seaAt(noise2D, worldX, worldZ, landAt); // the pirate sea's column, or null (nearly everywhere)
   if (sea !== null && sea.open) return seaColumn(sea, heightNoise(noise2D, worldX, worldZ));
+  const c = naturalHeight(noise2D, worldX, worldZ, landAt, sea);
+  c.baseHeight = landmarkGrade(noise2D, c, worldX, worldZ, naturalsOf(noise2D), LAIR_SITE);
+  return c;
+}
+
+// What the landmarks ask of the land to stand on it, one set a noise: a column without them, whether the pirate sea keeps
+// it clear, and how firmly a mission's own ground holds there (it has the last word).
+interface Asker {
+  raw(x: number, z: number): LandColumn;
+  sea(x: number, z: number): boolean;
+  held(x: number, z: number): number;
+}
+const askers = new WeakMap<Noise, Asker>();
+function naturalsOf(noise2D: Noise): Asker {
+  let a = askers.get(noise2D);
+  if (!a) {
+    const landAt = landBeforeMissions(noise2D);
+    a = {
+      raw: (x, z) => naturalHeight(noise2D, x, z, landAt, seaAt(noise2D, x, z, landAt)),
+      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt),
+      held: (x, z) => missionHold(noise2D, x, z, landAt),
+    };
+    askers.set(noise2D, a);
+  }
+  return a;
+}
+
+/** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
+function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
   // (lower freq = broader continents), paired with OCEAN_CONTINENT_THRESHOLD -0.15 -> -0.35 in
   // oceanProfile.ts. This only enlarges the continent footprint; the base SURFACE height uses the
