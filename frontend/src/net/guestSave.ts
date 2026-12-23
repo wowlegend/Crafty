@@ -81,7 +81,7 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
     id: undefined,
     world_data: world.world_data,
     chests: world.chests,
-    game_state: { ...world.game_state, shrines: { ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
+    game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
     progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
