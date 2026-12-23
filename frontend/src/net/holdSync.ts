@@ -6,10 +6,11 @@ import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { isNumber, type Heard, type Message, type PlayerId } from './messages.ts';
+import { players } from './players.ts';
 import { net } from './role.ts';
 
-const HELD = ['burnUntil', 'chargedUntil', 'wetUntil', 'frozenUntil', 'liftedUntil'] as const satisfies (keyof Mob)[];
-const FROZEN = 3, LIFTED = 4;
+const HELD = ['burnUntil', 'chargedUntil', 'wetUntil', 'frozenUntil', 'liftedUntil', 'lureUntil'] as const satisfies (keyof Mob)[];
+const FROZEN = 3, LIFTED = 4, LURED = 5;
 const LONGEST_MS = 30000;
 /** A state that only lasts longer than was said is told again past this. */
 const DRIFT_MS = 900;
@@ -54,6 +55,8 @@ export function createHoldSync({ find, hearers, send }: Deps) {
       // Whose fire it is burns it on their screen; here it only shows.
       if (h[0] > 0 && !had[0]) e.burnBy = 'friend';
       if (h[FROZEN] > 0) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.frozenUntil!); e.windupUntil = 0; }
+      // Their shade stands where they stood when they rolled.
+      if (h[LURED] > 0 && !had[LURED]) { const p = players().find((q) => q.id === from); e.lureAt = p && { x: p.x, y: p.y, z: p.z }; }
       if (!e.remote) {
         const way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? f : null;
         if (way) GameMethods.powers?.flung(e, { x: way[0], z: way[1] }, Math.min(3, Math.max(1, way[2])));
