@@ -1,0 +1,96 @@
+// landmarkDesigns.js: every landmark the world can stand up, in one table, and the rule for which one stands where. Pure
+// (no Three, no store). The models are scripts/art/build-landmark.py's; render/placeModels.js loads them and
+// world/LandmarkField.jsx draws them.
+//
+// To put one somewhere yourself (a quest's place, a dungeon's door), give LandmarkField a site of your own:
+//   placeLandmark({ key: 'sunken-bell', kind: 'head', x: 200, z: -340 })
+// and it is drawn near and far, lit, given its colliders and faded like the rest. `removeLandmark(key)` takes it away.
+//
+// Every design keeps its middle open (2.5 m round the origin, 6 m up) for a chest and for the player.
+
+/**
+ * kind: {
+ *   top     metres from the ground to its highest point
+ *   reach   metres from its middle to its furthest wall: what must be clear of trees
+ *   floor   metres from its middle its laid stones run: no grass grows through them
+ *   light   metres up, where its own light hangs (a relit shrine's column stands on it), or null
+ *   near    the full model is drawn within this many metres, the simple one past it
+ *   great   may stand as the one great landmark of its 768 m square, seen from 2.4 km
+ * }
+ */
+export const LANDMARK_DESIGNS = Object.freeze({
+  shrine: { top: 26, reach: 15, floor: 5.5, light: 12.6, near: 130, great: false },
+  gate: { top: 11, reach: 9, floor: 1.2, light: null, near: 100, great: false },
+  head: { top: 10, reach: 14, floor: 3.3, light: null, near: 100, great: false },
+  waypost: { top: 13, reach: 6, floor: 2.6, light: 5.8, near: 90, great: false },
+  spire: { top: 75, reach: 26, floor: 6.1, light: 62.5, near: 260, great: true },
+  circle: { top: 38, reach: 24, floor: 7.1, light: 21, near: 220, great: true },
+  eldertree: { top: 60, reach: 26, floor: 4.5, light: 8.8, near: 260, great: true },
+  beacon: { top: 66, reach: 15, floor: 5.5, light: 55.4, near: 260, great: true },
+  bridge: { top: 45, reach: 46, floor: 5.1, light: null, near: 260, great: true },
+  guardian: { top: 49, reach: 32, floor: 3.3, light: 9.6, near: 240, great: true },
+  temple: { top: 50, reach: 36, floor: 5.5, light: null, near: 240, great: true },
+  lair: { top: 95, reach: 56, floor: 24, light: 80, near: 320, great: true },
+});
+
+// Which great designs suit which land, for a shrine's site (type 0, it can be relit) and a ruin's (type 1).
+const GREAT_SHRINES = {
+  forest: ['eldertree', 'spire'], jungle: ['eldertree', 'circle'], swamp: ['eldertree', 'spire'],
+  plains: ['circle', 'beacon', 'spire'], meadow: ['circle', 'beacon'], savanna: ['circle', 'beacon'],
+  snow: ['spire', 'beacon', 'circle', 'eldertree'], taiga: ['beacon', 'spire', 'eldertree'], desert: ['spire', 'beacon'], mesa: ['spire', 'circle'],
+};
+const GREAT_RUINS = {
+  forest: ['temple', 'guardian'], jungle: ['temple', 'guardian'], swamp: ['temple', 'bridge'],
+  plains: ['bridge', 'guardian'], meadow: ['guardian', 'bridge'], savanna: ['bridge', 'guardian'],
+  snow: ['guardian', 'bridge', 'temple'], taiga: ['guardian', 'temple'], desert: ['guardian', 'bridge'], mesa: ['bridge', 'guardian'],
+};
+const SMALL_RUINS = ['gate', 'head', 'waypost'];
+
+/** What the ground of a biome lays on old stone: `moss` its colour and how much of it there is, `snow` and `sand` the
+ *  shares of each on what faces up. */
+export const LANDMARK_WEAR = Object.freeze({
+  forest: { moss: '#7F9E45', amount: 1, snow: 0, sand: 0 }, jungle: { moss: '#6F9C3E', amount: 1.15, snow: 0, sand: 0 },
+  swamp: { moss: '#7C8B45', amount: 1.15, snow: 0, sand: 0 }, plains: { moss: '#93A94F', amount: 0.8, snow: 0, sand: 0 },
+  meadow: { moss: '#93AF50', amount: 0.85, snow: 0, sand: 0 }, savanna: { moss: '#A9A152', amount: 0.55, snow: 0, sand: 0.35 },
+  taiga: { moss: '#76904F', amount: 0.9, snow: 0.15, sand: 0 }, snow: { moss: '#8C9A6C', amount: 0.3, snow: 1, sand: 0 },
+  desert: { moss: '#C9A768', amount: 0.15, snow: 0, sand: 1 }, mesa: { moss: '#B98A55', amount: 0.2, snow: 0, sand: 0.8 },
+});
+
+/** A repeatable 0 to 1 from a chunk and a salt. */
+export function siteHash(cx, cz, salt) {
+  let h = (0x9e3779b9 ^ Math.imul(cx | 0, 0x85ebca6b) ^ Math.imul(cz | 0, 0xc2b2ae35) ^ Math.imul(salt | 0, 0x27d4eb2d)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2545f491);
+  h = Math.imul(h ^ (h >>> 13), 0x3ad8eb39);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** The design a landmark site is built to: by its type (0 a shrine, 1 a ruin), whether it is its square's great one, and
+ *  the land it stands on; a small ruin close before a shrine (`guards`) is the gate to it. */
+export function landmarkKind({ cx, cz, type }, great, biome, guards = false) {
+  const pick = (list) => list[Math.floor(siteHash(cx, cz, 31) * list.length)];
+  if (great) return pick((type === 0 ? GREAT_SHRINES : GREAT_RUINS)[biome] || (type === 0 ? GREAT_SHRINES : GREAT_RUINS).plains);
+  return type === 0 ? 'shrine' : guards ? 'gate' : pick(SMALL_RUINS);
+}
+
+/**
+ * The turn (about Y, radians) of a landmark at (x, z): its front looks toward the Hearth, where the road to it comes
+ * from. A great one turns off that line by up to 40 degrees, so no two on a skyline show the same side.
+ */
+export function landmarkYaw(x, z, wander = 0) {
+  return Math.atan2(-x, -z) + (wander - 0.5) * 2 * (40 * Math.PI) / 180;
+}
+
+const placed = new Map();
+let placedVersion = 0;
+/** Stand a landmark of `kind` at (x, z), beside the ones the world's seed stands: { key, kind, x, z, yaw?, lit?, far? }.
+ *  `far` true carries it to the horizon as a great one. */
+export function placeLandmark(site) {
+  if (!LANDMARK_DESIGNS[site.kind]) throw new RangeError(`placeLandmark: no design "${site.kind}"`);
+  placed.set(site.key, { yaw: landmarkYaw(site.x, site.z), lit: false, far: false, ...site });
+  placedVersion += 1;
+}
+export function removeLandmark(key) {
+  if (placed.delete(key)) placedVersion += 1;
+}
+export const placedLandmarks = () => placed.values();
+export const placedLandmarksVersion = () => placedVersion;

@@ -1,0 +1,135 @@
+// LandmarkModels.jsx: the landmarks, drawn. One mesh to a landmark in sight, all of them on two shared materials (one
+// solid, one that dithers out at the edge of a landmark's reach), so three culls each against the view and a turn of the
+// camera costs what it shows. A model's file loads the first time a landmark of its kind comes into sight; the full
+// model is drawn near and the simple one far (world/landmarkDesigns.js `near`), and the near ones are walls.
+//
+// COST: about 40 in sight all round, a dozen of them in view: 12 draws and some 15,000 triangles for the horizon, and
+// 4,000 to 19,000 more for each one near. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
+import * as THREE from 'three';
+import { useGameStore } from '../store/useGameStore';
+import { getClimateSeed } from '../world/climate.js';
+import { landmarksInSight } from '../world/landmarkField.js';
+import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
+import { loadPlace, colliderArrays } from './placeModels.js';
+import { makePlaceMaterial } from './placeMaterial.js';
+import { markShadowWorldChanged } from './shadowSchedule.js';
+
+const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default' });
+
+const REBUILD_M = 8;
+/** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
+const SOLID_M = 60;
+/** Past this a landmark's shadow falls nowhere the sun's maps cover. */
+const SHADOW_M = 170;
+
+/** One kind's geometries, asked for once: { near, far, solid } or null while they load or if they failed. */
+function createLibrary(prepare, onLoad) {
+  const kinds = new Map();
+  return {
+    get(kind) {
+      let k = kinds.get(kind);
+      if (!k) {
+        k = { parts: null };
+        kinds.set(kind, k);
+        const file = FILES[`./models/landmark-${kind}.glb`];
+        Promise.resolve(file ? file() : Promise.reject(new Error('no model file')))
+          .then((url) => loadPlace(url))
+          .then((parts) => {
+            prepare(parts.near); prepare(parts.far);
+            k.parts = { ...parts, collider: colliderArrays(parts.solid) };
+            onLoad();
+          })
+          .catch((err) => console.warn(`[landmarks] ${kind} did not load`, err));
+      }
+      return k.parts;
+    },
+    dispose() {
+      for (const { parts } of kinds.values()) if (parts) { parts.near.dispose(); parts.far.dispose(); parts.solid.dispose(); }
+      kinds.clear();
+    },
+  };
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const turn = new THREE.Quaternion();
+
+export default function LandmarkModels() {
+  const group = useRef(null);
+  const { world, rapier } = useRapier();
+  const state = useMemo(() => {
+    const solid = makePlaceMaterial();
+    const fading = makePlaceMaterial({ fading: true });
+    const s = { solid: solid.material, fading: fading.material, drawn: new Map(), walls: new Map(), key: '', stale: true };
+    s.library = createLibrary(solid.prepare, () => { s.stale = true; });
+    return s;
+  }, []);
+  useEffect(() => () => {
+    for (const c of state.walls.values()) if (c.isValid()) world.removeCollider(c, false);
+    state.walls.clear();
+    state.library.dispose();
+    state.solid.dispose();
+    state.fading.dispose();
+  }, [state, world]);
+
+  useFrame(() => {
+    const g = group.current;
+    const { playerPosition: p, litShrines } = useGameStore.getState();
+    if (!g || !p) return;
+    const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
+    if (!state.stale && state.key === key && state.lit === litShrines) return;
+    state.key = key; state.lit = litShrines; state.stale = false;
+    const seen = new Set();
+    let casters = false;
+    for (const m of landmarksInSight(p.x, p.z, litShrines || [])) {
+      const parts = state.library.get(m.kind);
+      if (!parts) continue;
+      const design = LANDMARK_DESIGNS[m.kind];
+      const dist = Math.hypot(m.x - p.x, m.z - p.z);
+      seen.add(m.key);
+      let mesh = state.drawn.get(m.key);
+      if (!mesh) {
+        const wear = LANDMARK_WEAR[m.biome] || LANDMARK_WEAR.plains;
+        mesh = new THREE.Mesh(parts.far, state.solid);
+        mesh.name = `landmark-${m.kind}`;
+        mesh.position.set(m.x, m.y, m.z);
+        mesh.rotation.y = m.yaw;
+        mesh.receiveShadow = true;
+        Object.assign(mesh.userData, { moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand });
+        mesh.updateMatrixWorld();
+        mesh.matrixAutoUpdate = false;
+        state.drawn.set(m.key, mesh);
+        g.add(mesh);
+      }
+      mesh.geometry = dist < design.near ? parts.near : parts.far;
+      mesh.material = m.fade < 1 ? state.fading : state.solid;
+      mesh.userData.fade = m.fade;
+      mesh.userData.lit = m.lit ? 1 : 0;
+      const casts = dist < SHADOW_M + design.reach;
+      if (casts !== mesh.castShadow || casts) casters = true;
+      mesh.castShadow = casts;
+      const near = dist < SOLID_M + design.reach;
+      const wall = state.walls.get(m.key);
+      if (near && !wall) {
+        turn.setFromAxisAngle(UP, m.yaw);
+        state.walls.set(m.key, world.createCollider(rapier.ColliderDesc.trimesh(parts.collider.positions, parts.collider.indices)
+          .setTranslation(m.x, m.y, m.z).setRotation(turn)));
+      } else if (!near && wall) {
+        if (wall.isValid()) world.removeCollider(wall, false);
+        state.walls.delete(m.key);
+      }
+    }
+    for (const [k, mesh] of state.drawn) {
+      if (seen.has(k)) continue;
+      g.remove(mesh);
+      state.drawn.delete(k);
+      const wall = state.walls.get(k);
+      if (wall?.isValid()) world.removeCollider(wall, false);
+      state.walls.delete(k);
+    }
+    if (casters) markShadowWorldChanged();
+  });
+  return <group ref={group} />;
+}
