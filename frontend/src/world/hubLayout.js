@@ -12,9 +12,12 @@ export const HUB_BUILDINGS = [
   { kind: 'watchtower', pos: [-9, 12], rot: 0 },     // the guide's watchtower over the frontier (SW)
   { kind: 'cabin', pos: [12, 9], rot: -0.3 },        // the healer's herb cabin (SE)
 ];
-/** The great broken ring before the pad, straight ahead of where a player starts (missions/mend/ring.ts): its middle and foot,
- *  and how far out from it the ground is level and is bare earth. */
-export const HOME_RING = Object.freeze({ x: 0, y: HUB_FOOT_Y + 0.55, z: -17, level: 8.5, bare: 7.6 });
+/** The great broken ring (missions/mend/ring.ts) before the pad, straight ahead of where a player starts: its middle and
+ *  foot, the foot `over` the level ground it stands on. */
+export const RING_AHEAD = Object.freeze({ x: 0, y: HUB_FOOT_Y + 0.55, z: -17, over: 0.55 });
+/** Where it stands in this world, and how far out from it the ground is level and is bare earth. Moved only by
+ *  world/ringSpot.ts standRing, as a world loads; `yaw` turns its front to the Hearth. */
+export const HOME_RING = Object.seal({ x: RING_AHEAD.x, y: RING_AHEAD.y, z: RING_AHEAD.z, yaw: 0, level: 8.5, bare: 7.6 });
 /**
  * The watchtower as it is climbed (scripts/art/build-building.py watchtower builds it to these measures), in the world:
  * the building's foot `y`, its floor's height over it, the ladder up the side the Hearth sees, and the board out over the
