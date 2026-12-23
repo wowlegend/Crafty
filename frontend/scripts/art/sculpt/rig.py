@@ -89,9 +89,10 @@ class Pose:
             R = R @ self.R[i]
         return R, p
 
-    def reach(self, upper, lower, end, target, pole, end_rot=None, soft=0.985):
+    def reach(self, upper, lower, end, target, pole, end_rot=None, soft=0.985, bends=None):
         """Bend upper and lower so `end` stands at target, the elbow or knee toward pole. end_rot: the end's own world
-        rotation (a planted sole stays flat however the leg swings)."""
+        rotation (a planted sole stays flat however the leg swings). bends: which way the joint points at rest, 1 ahead or -1 back;
+        without it that is guessed from where it points now, and a limb that swings past the side turns half round about itself."""
         rig, target, pole = self.rig, V(target), V(pole)
         iu, il, ie = rig.i(upper), rig.i(lower), rig.i(end)
         PR = self.world(rig.names[rig.parent[iu]])[0] if rig.parent[iu] >= 0 else np.eye(3)
@@ -111,10 +112,11 @@ class Pose:
         up = frame(x, pole)[:, 1]
         knee = root + x * (a * ca) + up * (a * np.sqrt(1 - ca * ca))
         foot = root + x * L
-        rest_pole = V(0, 0, 1) if abs(V(0, 0, 1) @ pole) >= 0.3 or pole @ V(0, 0, 1) != 0 else pole
-        rest_pole = V(0, 0, np.sign(pole[2]) or 1)
-        Ru = frame(knee - root, pole) @ frame(d1, rest_pole).T
-        Rl = frame(foot - knee, pole) @ frame(d2, rest_pole).T
+        rest_pole = V(0, 0, bends or np.sign(pole[2]) or 1)
+        hinge = np.cross(x, up)     # each half's outer side by the hinge itself, so a limb folded shut does not turn over
+        out = (lambda d: np.cross(hinge, d)) if bends else (lambda d: pole)
+        Ru = frame(knee - root, out(knee - root)) @ frame(d1, rest_pole).T
+        Rl = frame(foot - knee, out(foot - knee)) @ frame(d2, rest_pole).T
         self.R[iu] = PR.T @ Ru
         self.R[il] = Ru.T @ Rl
         if end_rot is not None:
