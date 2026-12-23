@@ -4,7 +4,7 @@ import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './grounding.js';
 import { moveKinematic } from './kinematicMove.js';
 import { GLUE_VELOCITY, applyGravity } from './locomotion.js';
 import { BASE_CAPSULE } from './beasts.js';
-import { generateMesh } from '../world/mesher.js';
+import { generateMesh } from '../world/mesher.ts';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } from '../world/chunkLayout.ts';
 
 // supportedGround against real Rapier (rapier3d-compat 0.19.2) and the real mesher's trimesh, with the controller made as

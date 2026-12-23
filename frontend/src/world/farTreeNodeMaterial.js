@@ -6,7 +6,7 @@ import {
 import * as THREE from 'three';
 import { TREE_KIND } from './treeKinds.js';
 import { FAR_SHAPES } from './farTrees.js';
-import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.js';
+import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS } from './farTreeAtlas.js';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.js';
 import { TreeLighting } from '../render/trees/treeNodeMaterial.js';

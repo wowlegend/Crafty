@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
 import { projectileGrounded, advanceProjectile, PROJECTILE_SUBSTEP } from '../../src/game/projectilePhysics.js';

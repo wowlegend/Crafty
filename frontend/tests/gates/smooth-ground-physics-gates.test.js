@@ -5,7 +5,7 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { mineTarget } from '../../src/world/buildTarget.js';
-import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.js';
+import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.ts';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { createGroundIndex } from '../../src/world/groundIndex.js';

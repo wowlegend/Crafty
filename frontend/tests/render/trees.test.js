@@ -9,7 +9,7 @@ import { plantChunk } from '../../src/world/treePlanting.ts';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
-import { createLoadedTrees } from '../../src/world/loadedTrees.js';
+import { createLoadedTrees } from '../../src/world/loadedTrees.ts';
 import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
 
 // What one tree may cost at each level: a wood holds some 15 near, 60 mid and 200 far in view, each drawn again for its

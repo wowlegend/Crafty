@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { faceRoleOfNormal, FACE_ROLE } from '../../src/world/materialGrammar.js';
 
 // The FIRST behavioural gate on the greedy mesher. Until `generateMesh` was extracted from

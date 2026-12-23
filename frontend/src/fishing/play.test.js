@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PerspectiveCamera } from 'three';
 
-vi.mock('../world/loadedChunks.js', () => ({ loadedChunkSet: () => ({ has: () => true }), chunkOf: (v) => Math.floor(v / 16) }));
+vi.mock('../world/loadedChunks.ts', () => ({ loadedChunkSet: () => ({ has: () => true }), chunkOf: (v) => Math.floor(v / 16) }));
 vi.mock('../world/climate.ts', async (real) => ({ ...(await real()), surfaceBlockAt: () => ({ isWater: true, surfaceY: 20 }) }));
 vi.mock('./scene.jsx', () => ({ FishingAir: () => null, FishingView: () => null }));
 vi.mock('../SoundManager.jsx', () => ({ registerVoices: () => {} }));

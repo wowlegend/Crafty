@@ -4,6 +4,7 @@
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { seanessAt } from './waterSwell.ts';
+import type { Noise } from './worldNoise.ts';
 
 /** Texels a side of either map. */
 export const WATER_MAP_SIZE = 256;
@@ -14,20 +15,20 @@ export const WATER_FAR_STEP = 12;
 export const SHORE_REACH = 60;
 
 /** The running water's speed, metres a second: a narrow source hurries, a wide mouth hardly moves. */
-export const RIVER_SPEED = Object.freeze([2.6, 0.7]);
+export const RIVER_SPEED = [2.6, 0.7] as const;
 
-const smooth01 = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const smooth01 = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /** The drawn ground's height at a column (the smooth surface passes through groundY + 0.5). */
-const groundTop = (c) => c.groundY + 0.5;
+const groundTop = (c: { groundY: number }) => c.groundY + 0.5;
 
 const Half = globalThis.Float16Array;
 const half = Half
-  ? (n) => { const f = new Half(n); return { write: f, bits: new Uint16Array(f.buffer) }; }
+  ? (n: number) => { const f = new Half(n); return { write: f, bits: new Uint16Array(f.buffer) }; }
   : null;
 const _f = new Float32Array(1), _u = new Uint32Array(_f.buffer);
 /** A number as half-float bits, for an engine without Float16Array. */
-export function toHalf(v) {
+export function toHalf(v: number) {
   _f[0] = v;
   const x = _u[0], sign = (x >>> 16) & 0x8000, e = ((x >>> 23) & 0xff) - 112;
   if (e <= 0) return sign;
@@ -39,7 +40,7 @@ export function toHalf(v) {
  * Signed metres to the waterline from `depth` (positive under water), by sweeping |grad d| = 1 out from the cells the
  * line crosses. Positive in the water, negative on land, capped at SHORE_REACH.
  */
-export function shoreDistance(depth, size, step, out = new Float32Array(depth.length)) {
+export function shoreDistance(depth: Float32Array, size: number, step: number, out = new Float32Array(depth.length)) {
   const far = SHORE_REACH;
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -52,7 +53,7 @@ export function shoreDistance(depth, size, step, out = new Float32Array(depth.le
       } else out[k] = far;
     }
   }
-  const relax = (i, j) => {
+  const relax = (i: number, j: number) => {
     const k = j * size + i;
     const a = Math.min(i > 0 ? out[k - 1] : far, i < size - 1 ? out[k + 1] : far);
     const b = Math.min(j > 0 ? out[k - size] : far, j < size - 1 ? out[k + size] : far);
@@ -70,7 +71,7 @@ export function shoreDistance(depth, size, step, out = new Float32Array(depth.le
 }
 
 /** The corner (world metres of texel 0,0) of a map centred on (x, z), on the map's own lattice so a rebuild moves nothing. */
-export function waterMapOrigin(x, z, step, size = WATER_MAP_SIZE) {
+export function waterMapOrigin(x: number, z: number, step: number, size = WATER_MAP_SIZE) {
   return { x: (Math.round(x / step) - size / 2) * step, z: (Math.round(z / step) - size / 2) * step };
 }
 
@@ -78,7 +79,7 @@ export function waterMapOrigin(x, z, step, size = WATER_MAP_SIZE) {
  * One map. `shape` is RGBA half floats: the ground's depth under SEA_LEVEL, the signed metres to the shore, and the
  * current (x, z) in metres a second. `kind` is RGBA bytes: seaness, cold, swamp, and how dry the land about it is.
  */
-export function buildWaterMap(noise2D, originX, originZ, step, size = WATER_MAP_SIZE) {
+export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, step: number, size = WATER_MAP_SIZE) {
   const n = size * size;
   const depth = new Float32Array(n);
   const flow = new Float32Array(n * 2);
@@ -104,7 +105,7 @@ export function buildWaterMap(noise2D, originX, originZ, step, size = WATER_MAP_
   const dist = shoreDistance(depth, size, step);
   const made = half ? half(n * 4) : null;
   const shape = made ? made.bits : new Uint16Array(n * 4);
-  const put = made ? (k, v) => { made.write[k] = v; } : (k, v) => { shape[k] = toHalf(v); };
+  const put = made ? (k: number, v: number) => { made.write[k] = v; } : (k: number, v: number) => { shape[k] = toHalf(v); };
   for (let k = 0; k < n; k++) {
     put(k * 4, depth[k]); put(k * 4 + 1, dist[k]); put(k * 4 + 2, flow[k * 2]); put(k * 4 + 3, flow[k * 2 + 1]);
   }

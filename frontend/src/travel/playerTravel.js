@@ -4,7 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
-import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
+import { loadedChunkSet, chunkOf } from '../world/loadedChunks.ts';
 import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.ts';
 import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';

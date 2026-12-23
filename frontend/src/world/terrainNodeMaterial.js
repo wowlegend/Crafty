@@ -16,7 +16,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } fro
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
-} from './smoothSurface.js';
+} from './smoothSurface.ts';
 
 // The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's

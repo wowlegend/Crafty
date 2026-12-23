@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { placeTarget } from '../../src/world/buildTarget.js';
-import { setSmoothGround } from '../../src/world/smoothHit.js';
+import { setSmoothGround } from '../../src/world/smoothHit.ts';
 import { surfaceBlockAt } from '../../src/world/climate.ts';
 
 // ONE PLACE CELL. The cell a right click fills is world/buildTarget.js placeTarget, and the build ray hands the same cell

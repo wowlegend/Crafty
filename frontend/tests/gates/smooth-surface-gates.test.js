@@ -5,7 +5,7 @@ import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,
-} from '../../src/world/smoothSurface.js';
+} from '../../src/world/smoothSurface.ts';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { TILE_TEXELS } from '../../src/world/materialGrammar.js';
 import { terrainMaterial } from '../../src/world/terrainMaterial.js';

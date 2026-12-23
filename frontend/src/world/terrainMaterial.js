@@ -17,7 +17,7 @@ import { landGradeGlsl } from '../render/landGrade.js';
 import { oreGlowTable, oreGlowGlsl, oreGlowTexture } from './oreGlow.js';
 import { leafFeelGlsl } from './leafFeel.js';
 import { faceLayerGlsl, TEXTURE_LAYER_COUNT } from './materialGrammar.js';
-import { smoothSurfaceGlsl } from './smoothSurface.js';
+import { smoothSurfaceGlsl } from './smoothSurface.ts';
 
 // The textures are baked on the first compile, not at import: Terrain.jsx imports this module before it spawns the
 // terrain worker, so a bake here would hold the main thread ahead of the worker instead of running beside it.

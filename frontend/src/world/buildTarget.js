@@ -1,7 +1,7 @@
 // The cell a left click mines and the build outline frames, from the build ray's hit (world/buildRay.js castBuildRay and
 // Terrain.jsx's TargetOutline share it, so the outline always frames the cell the click takes).
 import { steadyEye } from '../combat/swingOrigin.js';
-import { smoothHitCell } from './smoothHit.js';
+import { smoothHitCell } from './smoothHit.ts';
 
 const _eye = { x: 0, y: 0, z: 0 };
 

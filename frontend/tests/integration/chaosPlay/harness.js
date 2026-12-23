@@ -39,7 +39,7 @@ import { createCellEdits } from '../../../src/world/cellEdits.js';
 import { mineTarget } from '../../../src/world/buildTarget.js';
 import { buildFootprint } from '../../../src/game/buildFootprint.js';
 import { createPlacedCellColliders, createEditSeq } from '../../../src/world/placedCellColliders.js';
-import { generateMesh } from '../../../src/world/mesher.js';
+import { generateMesh } from '../../../src/world/mesher.ts';
 import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, CHUNK_HEIGHT, chunkOf } from '../../../src/world/chunkLayout.ts';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from '../../../src/game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../../src/game/grounding.js';

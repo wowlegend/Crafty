@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildField, smoothMesh, fieldIndex, fieldScale, SPAN, APRON, SMOOTH, AIR } from '../../src/world/smoothMesher.js';
+import { buildField, smoothMesh, fieldIndex, fieldScale, SPAN, APRON, SMOOTH, AIR } from '../../src/world/smoothMesher.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 
 // SMOOTH AO (World W2; REVIEW:world-w2:smooth-ao). The smooth ground's vertices carry the cube mesher's 0..3 occlusion

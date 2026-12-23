@@ -1,4 +1,4 @@
-// smoothMesher.js — the smooth ground's mesh (World W2; Kevin chose "Smooth land": smooth ground he can still dig and
+// smoothMesher.ts — the smooth ground's mesh (World W2; Kevin chose "Smooth land": smooth ground he can still dig and
 // shape, with blocks only for what players build). The voxels stay the truth; this draws the cells that hold natural
 // ground as one continuous surface instead of cubes. Pure: the worker builds the field and posts the arrays.
 //
@@ -25,7 +25,8 @@
 // chunks never draw one quad and never leave one out; the apron on every side lets the cells on the border, and their
 // occlusion, be computed the same by both chunks, which is what keeps the seam closed.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
-import { skyReach } from './caveCull.js';
+import { skyReach } from './caveCull.ts';
+import type { LandMesh } from './mesher.ts';
 
 /**
  * Cells of apron read on each side of the chunk: one for the surface (a border cell's 2x2x2 samples), and one more for
@@ -53,14 +54,14 @@ const CUBE_FIELD = 0.05;
 const EPS = 1e-3;
 
 /** A column's ground height as the field draws it: H kept inside its top cell and the one above (see EPS). */
-export const groundHeight = (surface, top) => Math.min(top + 1.5 - EPS, Math.max(top + 0.5 + EPS, surface));
+export const groundHeight = (surface: number, top: number) => Math.min(top + 1.5 - EPS, Math.max(top + 0.5 + EPS, surface));
 
 /**
  * The divisor's inverse at a column of height `h` whose neighbours along x are `xl` and `xr` and along z `zl` and `zr`
  * (see THE FIELD). Each axis takes the steeper of its two sides, not their mean: on a crest or along a trough the two
  * sides cancel in a mean, and a column read as flat between two slopes would stand proud of them as a seam of light.
  */
-export function fieldScale(h, xl, xr, zl, zr) {
+export function fieldScale(h: number, xl: number, xr: number, zl: number, zr: number) {
   const gx = Math.max(Math.abs(xr - h), Math.abs(h - xl)), gz = Math.max(Math.abs(zr - h), Math.abs(h - zl));
   return 1 / Math.sqrt(1 + gx * gx + gz * gz);
 }
@@ -70,9 +71,9 @@ export function fieldScale(h, xl, xr, zl, zr) {
  * side. A chunk passes the exact scale instead (smoothChunk.js chunkColumns), so two chunks that share a column give it
  * the same scale and the seam stays closed.
  */
-export function surfaceScale(surface) {
+export function surfaceScale(surface: Float32Array) {
   const out = new Float32Array(SPAN * SPAN);
-  const at = (x, z) => surface[Math.min(SPAN - 1, Math.max(0, z)) * SPAN + Math.min(SPAN - 1, Math.max(0, x))];
+  const at = (x: number, z: number) => surface[Math.min(SPAN - 1, Math.max(0, z)) * SPAN + Math.min(SPAN - 1, Math.max(0, x))];
   for (let z = 0; z < SPAN; z++) {
     for (let x = 0; x < SPAN; x++) {
       out[z * SPAN + x] = fieldScale(at(x, z), at(x - 1, z), at(x + 1, z), at(x, z - 1), at(x, z + 1));
@@ -82,23 +83,26 @@ export function surfaceScale(surface) {
 }
 
 /** The index of sample (x, y, z), x and z from -APRON to CHUNK_SIZE - 1 + APRON. */
-export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + APRON);
+export const fieldIndex = (x: number, y: number, z: number) => (y * SPAN + (z + APRON)) * SPAN + (x + APRON);
 
-/**
- * The field over the chunk and its apron.
- *
- * @param {object} a
- * @param {Uint8Array} a.kind   AIR, SMOOTH or CUBE per sample (fieldIndex layout). Water is air to the ground, and so is a
- *   cube over its column's natural top or GROUND_CUBE_DEPTH or more under it; a cube nearer the top is ground, at most
- *   CUBE_FIELD.
- * @param {Float32Array} a.surface  per apron column (index (z + APRON) * SPAN + (x + APRON)): the continuous ground
- *   height H the surface should pass through, in world y (the column's baseHeight + 0.5)
- * @param {Int16Array} a.topY   per apron column: the natural top cell's y (the column's surfaceY)
- * @param {Float32Array} [a.scale] per apron column: fieldScale at the column (surfaceScale when absent)
- * @param {Float32Array} [a.out] reused field storage
- * @returns {Float32Array} s per sample
- */
-export function buildField({ kind, surface, topY, scale = surfaceScale(surface), out, height = CHUNK_HEIGHT }) {
+/** What the field is built from. `surface`, `topY` and `scale` are per apron column: index (z + APRON) * SPAN + (x + APRON). */
+export interface FieldInputs {
+  /** AIR, SMOOTH or CUBE per sample (fieldIndex layout). Water is air to the ground, and so is a cube over its column's
+   *  natural top or GROUND_CUBE_DEPTH or more under it; a cube nearer the top is ground, at most CUBE_FIELD. */
+  kind: Uint8Array;
+  /** The continuous ground height H the surface should pass through, in world y (the column's baseHeight + 0.5). */
+  surface: Float32Array;
+  /** The natural top cell's y (the column's surfaceY). */
+  topY: Int16Array;
+  /** fieldScale at the column; surfaceScale when absent. */
+  scale?: Float32Array;
+  /** Reused field storage. */
+  out?: Float32Array;
+  /** Layers of the field. */
+  height?: number;
+}
+/** The field over the chunk and its apron: s per sample. */
+export function buildField({ kind, surface, topY, scale = surfaceScale(surface), out, height = CHUNK_HEIGHT }: FieldInputs) {
   const layer = SPAN * SPAN;
   const n = layer * height;
   const s = out && out.length >= n ? out : new Float32Array(n);
@@ -122,7 +126,7 @@ const COLUMN_H = new Float64Array(SPAN * SPAN);
 
 /** Whether block `b` at height `y`, not natural ground, is ground to the field: a cube in place of the ground near its
  *  column's natural top (see THE FIELD). */
-export const cubeIsGround = (b, y, top) => b !== 0 && b !== WATER && y <= top && y > top - GROUND_CUBE_DEPTH;
+export const cubeIsGround = (b: number, y: number, top: number) => b !== 0 && b !== WATER && y <= top && y > top - GROUND_CUBE_DEPTH;
 
 // OCCLUSION. A vertex is shaded by how much more ground lies within AO_REACH of it than a plane through it would put
 // there. The field near the vertex is weighed against the field a plane with the vertex's own normal gives at the same
@@ -137,7 +141,7 @@ export const AO_FULL = 0.12;
 const AO_R2 = AO_REACH * AO_REACH;
 
 /** The occlusion level (0..3, 3 open) of the vertex at sample-space (vx, vy, vz) in cell (i, j, k), normal n. */
-function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
+function occlusion(s: Float32Array, height: number, i: number, j: number, k: number, vx: number, vy: number, vz: number, nx: number, ny: number, nz: number) {
   let wsum = 0, excess = 0;
   for (let y = j - 1; y <= j + 2; y++) {
     const dy = y - vy, ry = AO_R2 - dy * dy;
@@ -179,7 +183,7 @@ const SKY_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
 let fieldHeight = 0;
 /** What the last field meshed holds at sample (x, y, z), apron included: ground, air joined to the sky, or a cave's air. */
 export const GROUND = 0, SKY = 1, CAVE = 2;
-export function sampleAir(x, y, z) {
+export function sampleAir(x: number, y: number, z: number) {
   if (y < 0) return GROUND;
   if (y >= fieldHeight) return SKY;
   const w = ((z + APRON) * SPAN + x + APRON) * COLUMN_WORDS + (y >> 5), bit = 1 << (y & 31);
@@ -195,7 +199,8 @@ let named = new Uint8Array(vertexCap * 2), keep = new Int32Array(vertexCap);
 let own = new Int32Array(quadCap * 6), ring = new Int32Array(quadCap * 6), inCave = new Uint8Array(quadCap);
 let vertices = 0;
 
-const doubled = (buf) => { const out = new buf.constructor(buf.length * 2); out.set(buf); return out; };
+type Scratch = Float64Array<ArrayBuffer> | Float32Array<ArrayBuffer> | Int32Array<ArrayBuffer> | Int16Array<ArrayBuffer> | Uint8Array<ArrayBuffer>;
+const doubled = <T extends Scratch>(buf: T) => { const out = new (buf.constructor as new (length: number) => T)(buf.length * 2); out.set(buf); return out; };
 function growVertices() {
   pos = doubled(pos); acc = doubled(acc); cell = doubled(cell); named = doubled(named); keep = doubled(keep);
   vertexCap *= 2;
@@ -203,7 +208,7 @@ function growVertices() {
 function growQuads() { own = doubled(own); ring = doubled(ring); inCave = doubled(inCave); quadCap *= 2; }
 
 /** Adds the area-weighted normals of the triangles in `list` to `acc`. */
-function addNormals(list, length) {
+function addNormals(list: Int32Array, length: number) {
   for (let t = 0; t < length; t += 3) {
     const a = list[t] * 3, b = list[t + 1] * 3, c = list[t + 2] * 3;
     const ax = pos[a], ay = pos[a + 1], az = pos[a + 2];
@@ -217,17 +222,10 @@ function addNormals(list, length) {
 }
 
 /**
- * The smooth ground's mesh for one chunk, in chunk-local coordinates (a cell's centre is at x + 0.5).
- *
- * @param {Float32Array} s   the field (buildField)
- * @param {Uint8Array} type  the block id per sample
- * @param {Uint8Array} [biome] per apron column, the biome id
- * @returns {{positions: Float32Array, normals: Float32Array, colors: Float32Array, uvs: Float32Array,
- *   ao: Float32Array, indices: Uint32Array, surfaceIndexCount: number}} exact-length arrays, safe to transfer. color.r is the block id, color.g
- *   the biome and color.b 1, which marks the vertex as smooth ground to the terrain material. `surfaceIndexCount`: the
- *   indices before it draw the ground on air joined to the sky, the rest the caves' (caveCull.js).
+ * The smooth ground's mesh for one chunk (a cell's centre is at x + 0.5), from the field `s` (buildField), the block id per
+ * sample `type`, and per apron column the biome id.
  */
-export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
+export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array | null = null, height = CHUNK_HEIGHT): Required<LandMesh> {
   const words = (height + 31) >> 5;
   for (let c = 0; c < LAYER; c++) GROUND_BITS.fill(0, c * COLUMN_WORDS, c * COLUMN_WORDS + words);
   for (let y = 0; y < height; y++) {
@@ -316,7 +314,7 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
   }
   const indices = new Uint32Array(owned);
   let n = 0;
-  const list = (cave) => { for (let q = 0; q < owned; q += 6) if (inCave[q / 6] === cave) for (let t = q; t < q + 6; t++) indices[n++] = keep[own[t]]; };
+  const list = (cave: 0 | 1) => { for (let q = 0; q < owned; q += 6) if (inCave[q / 6] === cave) for (let t = q; t < q + 6; t++) indices[n++] = keep[own[t]]; };
   list(0);
   const surfaceIndexCount = n;
   list(1);
@@ -331,11 +329,11 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
   };
 }
 
-const cellIndex = (i, j, k) => (j * CELLS + (k + APRON)) * CELLS + (i + APRON);
+const cellIndex = (i: number, j: number, k: number) => (j * CELLS + (k + APRON)) * CELLS + (i + APRON);
 
 /** The vertex of cell (i, j, k), made the first time it is asked for: the mean of the cell's edge crossings, named after
  *  its topmost solid corner's block, so a slope shows its top block and not what lies under it. */
-function vertexAt(s, type, biome, i, j, k) {
+function vertexAt(s: Float32Array, type: Uint8Array, biome: Uint8Array | null, i: number, j: number, k: number) {
   const ci = cellIndex(i, j, k);
   if (VERTEX_OF[ci] >= 0) return VERTEX_OF[ci];
   // The corners, by which of +x, +y and +z they are at.
