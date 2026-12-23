@@ -13,12 +13,12 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { requestZone } from '../game/elemancerChannel.js';
+import { requestZone } from '../game/elemancerChannel.ts';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { HITSTOP } from '../game/trauma.js';
-import { bossCombat } from '../game/bossCombat.js';
-import { sparkFor } from '../game/mobHitFx.js';
+import { HITSTOP } from '../game/trauma.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { sparkFor } from '../game/mobHitFx.ts';
 import { reached, dragonOnLine, show } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 

@@ -12,11 +12,15 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { isFrozen } from '../game/frost.ts';
 import { heldByIce } from '../game/freeze.ts';
 import { groundAt } from '../motion/ground.ts';
+import { bendIf } from '../fight/playerFight.ts';
+import { fightLook } from '../fight/fightView.ts';
+import { eyeOf } from './playerEye.ts';
+import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
@@ -131,8 +135,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
+    if (entity) showsAs(entity, i.root, () => i.recorded?.body.clip?.name ?? null);
     return i;
-  }, [gltf, motion]);
+  }, [gltf, motion, entity]);
   const rootRef = useRef<THREE.Group>(null);
   const crustRef = useRef<THREE.SkinnedMesh>(null);
   const realRef = useRef<(Skinned | null)[]>([]);
@@ -154,6 +159,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    // One who stands in the picture's own eye, behind the hero, is not drawn.
+    if (built) root.visible = !(fightLook.out > 0.5 && far < 1.25);
     if (far > FAR_M) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -168,6 +175,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.x = _at.x;
       me.z = _at.z;
     }
+    // Held where the player's blade met it, and by nobody else.
+    if ((entity?.heldUntil ?? 0) > performance.now()) dt *= 0.03;
     const wnow = worldNow();
     if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
@@ -179,6 +188,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = null, dying = false;
+    const bend = bendIf(entity);
+    if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
+      if (far < NEAR_M) swing(inst, dt, 0.25);
+      return;
+    }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     else {
@@ -188,9 +202,10 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
+    if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) return;
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
-    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eye)) : null, inst.headY);
+    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 

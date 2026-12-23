@@ -1,5 +1,6 @@
 // HookLine.tsx: the hook as a player sees it: a glowing line from the off hand, a claw at its end, a flash where it
 // bites, and before a throw a mark on what it would bite.
+import { castPoint } from '../fight/fightView.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -48,8 +49,9 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _z = new THREE.Vector3(0, 0, 1), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 
-/** Where the off hand is in the world: the hands are drawn by their own lens, so its place is carried across to the world's. */
+/** Where the off hand is in the world: the hero's, where their body is drawn; else the hands are drawn by their own lens, so its place is carried across to the world's. */
 function handInWorld(camera: THREE.PerspectiveCamera, out: THREE.Vector3) {
+  if (castPoint('L', out)) return out;
   const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(VIEWMODEL.fov) / 2);
   return out.set(lineHand.x * k, lineHand.y * k, lineHand.z).applyMatrix4(camera.matrixWorld);
 }
