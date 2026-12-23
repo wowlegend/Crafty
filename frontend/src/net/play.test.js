@@ -9,14 +9,14 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus, hazards] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
-    import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'),
+    import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'), import('../game/mobHazards.js'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });
-  const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed, bus };
+  const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed, bus, hazards };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
@@ -190,6 +190,34 @@ describe('two browsers in one world', () => {
     run(200);
     expect(hurt).toHaveLength(1);
     expect(hurt[0][0]).toBe(9);
+  });
+
+  it('an archer\'s arrow flies on the friend\'s screen with its own damage and its archer\'s name', () => {
+    const shot = [];
+    guest.store.setState({ spawnEnemyProjectile: (...a) => shot.push(a) });
+    host.role.net.arrow([5, 40, 0], [0, 41, 0], { damage: 21, owner: 8, speed: 15 });
+    run(200);
+    expect(shot).toEqual([[[5, 40, 0], [0, 41, 0], { damage: 21, owner: 8, speed: 15 }]]);
+  });
+
+  it('a slam a mob run here raises is on the friend\'s ground too, with the time it has left, and a far one or nonsense is not', async () => {
+    const [h, g] = [host.hazards, guest.hazards];
+    h.castHazard({ kind: 'slam', x: 3, y: 30, z: 1, r: 4, warnMs: 900, damage: 25, owner: 8 });
+    run(200);
+    expect(g.hazards).toMatchObject([{ kind: 'slam', x: 3, z: 1, r: 4, warnMs: 900, damage: 25, owner: 8, age: 0 }]);
+    // The friend's own mobs' come the other way.
+    g.castHazard({ kind: 'lob', x: 2, y: 30, z: 0, from: [9, 32, 0], warnMs: 700, damage: 12, owner: 9, ttlMs: 1500 });
+    run(200);
+    expect(h.hazards.map((x) => [x.kind, x.fx, x.ttlMs])).toEqual([['slam', 3, 0], ['lob', 9, 1500]]);
+    g.clearHazards();
+    h.castHazard({ kind: 'slam', x: 400, y: 30, z: 0 });
+    host.play.link(1).send({ t: 'hazard', k: 'valueOf', p: [0, 30, 0] });
+    host.play.link(1).send({ t: 'hazard', k: 'slam', p: [0, null, 0] });
+    host.play.link(1).send({ t: 'hazard', k: 'slam', p: [0, 30, 0], d: 1e9, r: 1e9 });
+    run(200);
+    expect(g.hazards).toHaveLength(1);
+    expect(g.hazards[0].damage).toBeLessThanOrEqual(500);
+    expect(g.hazards[0].r).toBeLessThanOrEqual(14);
   });
 
   it('when the friend leaves, their mobs are the host\'s again and they are gone', () => {
