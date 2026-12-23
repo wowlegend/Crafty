@@ -10,6 +10,10 @@ import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
 export const WARD_RADIUS_M = 16;
 /** How near the player a lit light must be for the siege to march on it rather than on the player, metres. */
 export const OBJECTIVE_REACH_M = 32;
+/** How far from the Hearth a player is still at home, metres: the night's siege is fought for them, its marchers standing up
+ *  20 to 30 m out (night/siegeRun.js). Further off that ground is not loaded on every quality tier, and the night's
+ *  monsters are the ones that come up round the player (systems/SpawnerSystem.jsx). */
+export const AT_HOME_M = 50;
 
 /**
  * The lit lights, [{ kind, x, z, r? }]: the Hearth at its brazier while it is lit with flame above 0, each placed lantern

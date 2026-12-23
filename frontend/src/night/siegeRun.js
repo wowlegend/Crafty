@@ -11,11 +11,11 @@ import { mobsQuery } from '../ecs/world';
 import { EVENTS, on, emit } from '../game/eventBus.js';
 import { siegeParams } from '../game/dayNight.js';
 import { retireMob } from '../game/retireMob.js';
-import { litLights, objectiveFor } from '../game/lights.js';
+import { AT_HOME_M, litLights, objectiveFor } from '../game/lights.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint } from './siegeDirector.js';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, memberGapUnits, hornClearance, hornSweep, marchStep, ROUT, routPoint } from './siegeDirector.js';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
@@ -32,6 +32,10 @@ export const RING_M = Object.freeze({ near: 20, far: 30 });
 const TRIES = 8;
 /** The Hearth's pad is stamped about the world's origin (world/homeAnchor.js): the siege's centre and its compass. */
 const HOME = Object.freeze({ x: 0, z: 0 });
+
+/** The siege's own ground: a mob further from the Hearth than anyone at home keeps one (systems/SpawnerSystem.jsx) is with a
+ *  friend elsewhere, and is not counted against the night's cap or sent off to make room. */
+const OURS_M = AT_HOME_M + 100;
 
 /**
  * Where a member of a wave stands: a point in `sector` on the ring about the Hearth, or null after TRIES refusals. A
@@ -104,10 +108,17 @@ export function createSiegeDirector(deps) {
     build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
   };
 
+  const ours = (e) => Math.hypot(e.position.x - HOME.x, e.position.z - HOME.z) <= OURS_M;
   const alive = () => {
     let n = 0;
-    for (const e of mobs()) if (e.health > 0) n++;
+    for (const e of mobs()) if (e.health > 0 && ours(e)) n++;
     return n;
+  };
+  /** Nobody is home (`player` is whoever stands nearest the Hearth): a night on the road has no siege, and its monsters are
+   *  the ambient refill's, which `placing` holds back. */
+  const nobodyHome = () => {
+    const p = player();
+    return Math.hypot(p.x - HOME.x, p.z - HOME.z) > AT_HOME_M;
   };
 
   const cap = () => {
@@ -116,7 +127,7 @@ export function createSiegeDirector(deps) {
     return siegeParams(s.nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
 
-  const asRows = () => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
+  const asRows = () => [...mobs()].filter(ours).map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
     isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
   /** Retire these mobs through the death dissolve. */
   const retire = (ids) => {
@@ -132,6 +143,12 @@ export function createSiegeDirector(deps) {
   const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
 
   const place = (units) => {
+    if (nobodyHome()) {
+      // What came due is spent; a later wave still comes for a player who is back by then.
+      queue = queue.filter((q) => q.due > units);
+      if (getState().siege.placing) writeSiege({ placing: false });
+      return;
+    }
     const room = Math.min(PLACE_PER_TICK, queue.filter((q) => q.due <= units).length);
     if (room > 0 && cap() - alive() < room) clearRoom(room);
     let budget = Math.min(room, cap() - alive());
@@ -155,7 +172,14 @@ export function createSiegeDirector(deps) {
         if (land) mob = placeIn(land, rng, tryAt);
         fallback = true;
       }
-      if (!mob) { waiting.push(item); continue; }
+      if (!mob) {
+        // Its ground may still be streaming in. After a pair's gap it comes from any side that has some, or not at all: a
+        // side that never loads must not hold the night.
+        item.refusedAt ??= units;
+        if (units - item.refusedAt <= memberGapUnits(plan.night)) { waiting.push(item); continue; }
+        for (const side of plan.sectors) mob ||= placeIn(side, rng, tryAt);
+        if (!mob) continue;
+      }
       budget -= 1;
       if (member.scale !== 1) {
         mob.maxHealth = Math.round(mob.maxHealth * member.scale);
@@ -253,11 +277,12 @@ export function createSiegeDirector(deps) {
       const s = getState();
       plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
       setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
-        wave: 0, captainId: null, members: [], placing: true } });
+        wave: 0, captainId: null, members: [], placing: !nobodyHome() } });
+      readBuild();
+      if (nobodyHome()) return;
       const p = player();
       retire(new Set(hornSweep(asRows(), { px: p.x, pz: p.z })));
       clearRoom(plan.waves[0].members.length);
-      readBuild();
     },
     dawn() {
       release();
@@ -281,7 +306,7 @@ export function createSiegeDirector(deps) {
         for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + (member.delayUnits ?? 0) });
       }
       if (launched.length) {
-        writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+        writeSiege({ wave: Math.max(...launched) + 1 });
         readBuild();
       }
       place(units);

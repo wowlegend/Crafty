@@ -8,6 +8,7 @@ import { countLiveHostiles } from './hostileCount.js';
 import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
+import { AT_HOME_M } from '../game/lights.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
@@ -144,9 +145,9 @@ export const SpawnerSystem = () => {
       // byte-stable (otherwise mobs pop in at random chunk positions during the
       // capture settle window -> run-to-run jitter). Companion to the setInterval
       // spawner gate above. No-op in normal gameplay.
-      // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js), and a shrine hold for
+      // The siege holds this refill at home from its horn until its last wave stands (night/siegeRun.js), and a shrine hold for
       // its whole length (night/shrineHoldRun.js): the room each cleared for its waves stays theirs.
-      if (!isCaptureMode() && (net.spawnsHere?.() ?? true) && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
+      if (!isCaptureMode() && (net.spawnsHere?.() ?? true) && !(store.siege?.placing && Math.hypot(playerX, playerZ) <= AT_HOME_M) && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
         const activeMobs = countLiving(mobsQuery.entities);
         // M3b: the night siege raises the max-mob cap with nightCount (siegeParams);
         // day holds the calm baseline (siegeParams(0).maxMobs === DAY_MAX_MOBS).
