@@ -1,11 +1,11 @@
 import React, { forwardRef, useState, useLayoutEffect, useEffect } from 'react';
 import * as THREE from 'three';
 
-// Text for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md,
-// step 2). drei's <Text> is troika's SDF glyphs, drawn by an onBeforeCompile patch that renderer does not run, so every
-// nametag would be a blank quad. This draws the same label into a canvas on a plane, with no shader of its own: the
-// props the game passes (font size in metres, the anchor, the outline) mean what they mean to troika, the face is the
-// browser's sans-serif where troika's is Roboto. Only the WebGPU path imports this module (render/webgpuRenderer.js).
+// The game's nametags. drei's <Text> (troika) asks cdn.jsdelivr.net which font holds each letter before it draws one, and
+// suspends until it is answered: a player whose network refuses that host never got any ground, because the terrain waits
+// under the same Suspense. It also draws through onBeforeCompile, which three's WebGPURenderer does not run. This draws
+// the label into a canvas on a plane, with the browser's own sans-serif and nothing fetched. The props (font size in
+// metres, the anchor, the outline) mean what they mean to troika.
 
 // Canvas pixels per em: sharp at a nametag's size on screen, small enough to redraw when a label changes.
 const FONT_PX = 64;
