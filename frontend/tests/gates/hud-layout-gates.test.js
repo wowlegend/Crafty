@@ -3,6 +3,7 @@ import {
   hudMode, tallTouchFits, encounterTop, bossWidth, bossWidthPx, bossBelowCentre, toastsInEncounter, compactBoss,
   bossCallLines, tallToastPlace, toastMaxWidth, TOUCH_TOAST_TOP, TOAST_LINES,
   FULL_HOTBAR_MIN_W, VITALS_MAX_H, TOUCH_VITALS_TOP, TOUCH_COINS_TOP, COINS_H, HUD_GAP, BOSS_MIN_W,
+  SHORT_VITALS_TOP, PHONE_VITALS_TOP, friendButtonsPlace, partyPlace, PARTY_ROW,
 } from '../../src/ui/hudLayout.js';
 import { FAN_ROW_ANCHOR_PCT, FAN_ANCHOR_RIGHT, SPELL_ROW_BOTTOM, ASPECT_ROW_BOTTOM, TOUCH_BTN } from '../../src/input/aspectWheel.js';
 
@@ -183,5 +184,38 @@ describe('the keyboard\'s toast stack beside the boss bar', () => {
     console.log(`keyboard toast stack: ${checked} widths with the bar up; meets the bar at ${met.length}; narrowest ${narrowest} px; 1024 px: ${at1024} px wide`);
     expect(checked).toBe(1281);
     expect(met.length, `the stack meets the boss bar at ${met.length} of ${checked} widths: ${met.slice(0, 2).join('; ')} ... ${met.slice(-1)}`).toBe(0);
+  });
+});
+
+describe('friends on a touch screen', () => {
+  // Every touch screen above, and Safari's own on an iPhone 15 Pro and an iPad Mini, each way up.
+  const SCREENS = [...VIEWPORTS.filter((v) => v.touch), { name: '734x343', w: 734, h: 343 }, { name: '393x659', w: 393, h: 659 }, { name: '768x1024', w: 768, h: 1024 }, { name: '1024x768', w: 1024, h: 768 }];
+  /** A length of these styles in px: a number, or 'calc(50% - 12px)' with the notch's inset, none here. */
+  const px = (v, whole) => (typeof v === 'number' ? v : [...v.replace('env(safe-area-inset-left,0px)', '0px').matchAll(/([+-]?)\s*(\d+(?:\.\d+)?)(px|%)/g)]
+    .reduce((n, [, sign, d, unit]) => n + (sign === '-' ? -1 : 1) * (unit === '%' ? (Number(d) / 100) * whole : Number(d)), 0));
+
+  it.each(SCREENS)('the two buttons and three friends stand clear of each other and of what is there already: $name', ({ w, h }) => {
+    const m = hudMode(w, h, true);
+    const box = (name, place, width, height) => ({ name, l: px(place.left, w), t: px(place.top, h), w: width, h: height });
+    const row = m.short || m.phone ? PARTY_ROW.small : PARTY_ROW.full;
+    const buttons = friendButtonsPlace(m);
+    const across = buttons.flexDirection === 'row' ? [100, 46] : [46, 100]; // two of 46 px, 8 apart
+    const pieces = [
+      box('buttons', buttons, ...across),
+      box('friends', partyPlace(m), row.w, 3 * row.h + 2 * row.gap),
+      box('vitals', { left: 16, top: m.short ? SHORT_VITALS_TOP : m.phone ? PHONE_VITALS_TOP : TOUCH_VITALS_TOP }, m.phone ? 128 : 176, VITALS_MAX_H),
+      box('the tray', { left: 10, top: 'calc(50% - 140px)' }, 46, 46),
+      box('the joystick', { left: '7%', top: h * 0.87 - 148 }, 148, 148),
+      box('the crosshair', { left: w / 2 - 24, top: h / 2 - 24 }, 48, 48),
+      ...(h / 2 - 140 >= 46 ? [box('the quest line', { left: 16, top: 16 }, 236, 30)] : []), // lower, and the tray's own opener is on it
+      ...(m.short ? [box('a target\'s nameplate', { left: w / 2 - 90, top: encounterTop(m) }, 180, 20)] : []),
+    ];
+    for (const a of pieces.slice(0, 2)) {
+      for (const b of pieces) {
+        if (a === b) continue;
+        const apart = a.l + a.w <= b.l || b.l + b.w <= a.l || a.t + a.h <= b.t || b.t + b.h <= a.t;
+        expect(apart, `${a.name} ${JSON.stringify(a)} on ${b.name} ${JSON.stringify(b)}`).toBe(true);
+      }
+    }
   });
 });

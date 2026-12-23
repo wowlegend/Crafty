@@ -83,6 +83,24 @@ const UNDER_OBJECTIVE_TOP = 144;
  *  clear the CENTRE_BOX and the gap on any screen 352 px wide or more. */
 export const PHONE_VITALS_TOP = `calc(50% - ${VITALS_MAX_H / 2}px)`;
 
+// Friends on a touch screen (net/ui/CoopLayer.jsx): two buttons the size of the tray's opener, and who is here.
+const ABOVE_TRAY = 2 * (TRAY_OPENER_H + HUD_GAP);
+/** PURE. Where the two buttons stand: beside the tray's opener; on a phone held upright, whose encounter column reaches that
+ *  far down, over it. */
+export const friendButtonsPlace = (mode) => (mode.phone
+  ? { left: 'calc(env(safe-area-inset-left,0px) + 10px)', top: `calc(50% - ${TRAY_OPENER_ABOVE_MID + ABOVE_TRAY}px)`, flexDirection: 'column' }
+  : { left: `calc(env(safe-area-inset-left,0px) + ${10 + TRAY_OPENER_H + HUD_GAP}px)`, top: `calc(50% - ${TRAY_OPENER_ABOVE_MID}px)`, flexDirection: 'row' });
+/** PURE. Where the friends' names and health stand: right of the open tray on a tall screen, right of the vitals on a phone on
+ *  its side, under them on one held upright. */
+export function partyPlace(mode) {
+  if (mode.short) return { left: 16 + 176 + HUD_GAP, top: SHORT_VITALS_TOP };
+  if (mode.phone) return { left: 16, top: `calc(50% + ${VITALS_MAX_H / 2 + HUD_GAP}px)` };
+  return { left: 72, top: 'calc(50% - 84px)' };
+}
+/** A friend's row, px. The small one: three between the vitals and the joystick, and as wide as the vitals leave beside a
+ *  target's nameplate on a phone on its side. */
+export const PARTY_ROW = Object.freeze({ small: { w: 76, h: 17, gap: 3 }, full: { w: 144, h: 34, gap: 12 } });
+
 /** The full touch hotbar (nine 48 px slots, 6 px apart), centred, clears the joystick (left 7%, 148 px wide:
  *  ui/TouchControlsSurface.jsx) at this width and wider, and the cast button (right 124 px, 64 px wide) from 872 px; a
  *  short screen narrower than this scales it as a phone does. */

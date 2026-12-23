@@ -71,3 +71,8 @@ export function resetInput() {
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
 }
+
+/** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.jsx), so that a digit chooses there and picks no spell. */
+let digits = false;
+export const takeDigits = (taken: boolean) => { digits = taken; };
+export const digitsTaken = () => digits;
