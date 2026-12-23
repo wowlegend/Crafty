@@ -30,7 +30,9 @@ import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
-import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
+import { FrameStats } from './ui/panels/lazyPanels.js';
+import { lazySlot } from './utils/late.ts';
+import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -52,9 +54,8 @@ import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRe
 import type { Triple } from './types/place.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
-const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
+const ElementZoneRenderSystem = lazySlot(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -412,7 +413,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
+        <WeatherSystem />
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -429,7 +430,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
+          <ElementZoneRenderSystem />
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             <SpatialAudioController />
             <MinecraftWorld />
@@ -444,7 +445,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <NPCSystem />
 
-            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <CoopScene />}
 
             <Nametags />
 

@@ -67,6 +67,7 @@ import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.ts';
 import { loadCreatures } from './creatures/creatureLoader.ts';
 import { robotEyes } from './robotEyes.ts';
+import { surely } from './utils/late.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -97,7 +98,7 @@ function boot(installSeam: (() => void) | null) {
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
-  loadNightWhenBuilt(useGameStore, loadCreatures);
+  loadNightWhenBuilt(useGameStore, surely(loadCreatures));
   // The missions' chunk, the same way (missions/missionLoader.js).
   loadNightWhenBuilt(useGameStore, loadMissionsSurely);
   // The ship's, the same way (ship/loader.ts).
