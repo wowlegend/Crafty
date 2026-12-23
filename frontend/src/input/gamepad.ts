@@ -2,7 +2,7 @@
 // by the very events those send, so nothing downstream knows the difference; the sticks walk and look by themselves. In a menu the
 // D-pad and the left stick move from control to control, A presses, B goes back. It is asked once a frame, and only once one is plugged in.
 import type { GameState } from '../store/gameState.ts';
-import { playerFight } from '../fight/playerFight.ts';
+import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
@@ -13,8 +13,13 @@ import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 export const B = { south: 0, east: 1, west: 2, north: 3, l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
 const COUNT = 16;
 
-/** What the scene lends the controller while it is up. */
-export const padPlay: { look: ((px: number, py: number) => void) | null; heavy: ((at: number) => void) | null } = { look: null, heavy: null };
+/** What the scene lends the controller while it is up. The controller works the title, which comes before any of that code: it only
+ *  knows what it is lent. */
+export const padPlay: {
+  look: ((px: number, py: number) => void) | null;
+  heavy: ((at: number) => void) | null;
+  fight: Pick<typeof playerFight, 'ready' | 'target' | 'me'> | null;
+} = { look: null, heavy: null, fight: null };
 
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
@@ -88,19 +93,19 @@ export class PadReader {
   private hold(i: number, code: string) { key('keydown', code); this.ends.set(i, () => key('keyup', code)); }
 
   private press(i: number, at: number, now: readonly boolean[]) {
-    const store = useGameStore.getState();
+    const store = useGameStore.getState(), { fight } = padPlay;
     if (now[B.l2] && ELEMENT[i]) { this.cast = true; this.hold(i, ELEMENT[i]); return; }
     if (i === B.r1) { mouse('mousedown', 0); this.ends.set(i, () => mouse('mouseup', 0)); return; }
     if (i === B.r2) {
       // The trigger is the great blow by itself: no light one first, and let go early it still comes round.
-      if (!playerFight.ready || !padPlay.heavy) { this.hold(i, 'KeyT'); return; }
+      if (!fight?.ready || !padPlay.heavy) { this.hold(i, 'KeyT'); return; }
       padPlay.heavy(at);
       this.ends.set(i, () => useGameStore.getState().releasePrimary?.('key', performance.now()));
       return;
     }
     if (i === B.l1) {
-      const t = playerFight.ready && !store.beastFormActive ? playerFight.target : null;
-      if (t && Math.hypot(t.x - playerFight.me.x, t.z - playerFight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
+      const t = fight?.ready && !store.beastFormActive ? fight.target : null;
+      if (fight && t && Math.hypot(t.x - fight.me.x, t.z - fight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;
     }
@@ -221,7 +226,6 @@ export function startPads(): () => void {
   window.addEventListener('blur', rest);
   window.addEventListener('keydown', other, opts);
   window.addEventListener('pointerdown', other, opts);
-  playerFight.shake.felt = rumble;
   if (navigator.getGamepads().some(Boolean)) begin();
   return () => {
     cancelAnimationFrame(raf);
@@ -230,6 +234,5 @@ export function startPads(): () => void {
     window.removeEventListener('blur', rest);
     window.removeEventListener('keydown', other, opts);
     window.removeEventListener('pointerdown', other, opts);
-    playerFight.shake.felt = null;
   };
 }

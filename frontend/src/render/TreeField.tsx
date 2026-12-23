@@ -18,7 +18,7 @@ import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { crowns, thickGrass } from './sward/crowns.ts';
 import { useWebGPUCanvas } from './webgpuCanvas.ts';
-import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.ts';
+import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
 const GREAT_SIGHT = 1100;
