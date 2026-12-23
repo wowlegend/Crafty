@@ -181,3 +181,16 @@ it('the player\'s fire on one the world had lit makes it theirs, so the kill is 
   smoulder(e, told, 0.2);
   expect(by).toEqual(['world', 'player']);
 });
+
+it('what burns lights whom it brushes against, and with a friend in the world only where it is run', () => {
+  const a = husk(0), b = husk(1);
+  touch(a, 'fire', world);
+  touch(b, 'storm', world);
+  const before = b.health;
+  a.remote = true;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect([charged(b, now), b.health]).toEqual([true, before]);
+  a.remote = undefined;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect(seen('blast')).toBe(1);
+});

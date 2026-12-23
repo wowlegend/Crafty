@@ -5,7 +5,7 @@ import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { isTouchDevice } from '../../input/touchDevice';
-import { Drawn, Icon, Key } from '../primitives/index.ts';
+import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
 import { MenuPage, Heading } from '../menu/MenuPage.jsx';
 import { ELEMENTS, ELEMENT_LOOK, FAMILIES, FAMILY_TONE, HEARTS, HEART_OF, HEART_TONE, PLACES, TIERS, TO_WAKE, familyGlyph, familyOf, heartGlyph, runeGlyph, runeId, worn,
   type ElementId, type Family, type HeartId, type Place, type PowersActs, type PowersView, type RuneId } from './roster.ts';
@@ -145,8 +145,9 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
   );
 }
 
-/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. */
-export function RuneChoice({ offer, owned, onTake }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void }) {
+/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page and its close
+ *  button, so it has a way out of its own: the same three wait. */
+export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void; onLater: () => void }) {
   const t: T = useT();
   const keys = !isTouchDevice();
   return (
@@ -166,6 +167,7 @@ export function RuneChoice({ offer, owned, onTake }: { offer: readonly RuneId[];
           </button>
         ))}
       </div>
+      <Button variant="ghost" className="choice-later" data-testid="choice-later" onClick={onLater}>{t('powers.later')}</Button>
     </div>
   );
 }
