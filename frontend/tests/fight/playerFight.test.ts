@@ -41,6 +41,24 @@ describe('a full charge', () => {
   });
 });
 
+describe('a great blow of a monster', () => {
+  const brute = () => husk(2, { type: 'moss_brute', act: 'charge', actPhase: 'go' } as Partial<Mob>);
+  it('bowls the hero over, nobody strikes them while they lie, and a roll gets them up', () => {
+    const e = brute(), { f, run } = fighter();
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(1);
+    expect(f.me.reaction?.kind).toBe('knockdown');
+    run(0.4);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, 'mob:7', 100)).toBe(0);
+    f.dodge(1, 0);
+    expect(f.me.reaction).toBeNull();
+  });
+  it('is no more than a sting where the move is a quick one', () => {
+    const e = husk(1.5, { act: 'swing' } as Partial<Mob>), { f } = fighter();
+    f.receive(6, 'melee', { x: 0, y: 1, z: 1.5 }, `mob:${e.id}`, 100);
+    expect(f.me.reaction?.kind).toBe('flinch');
+  });
+});
+
 describe('a guard', () => {
   const blow = (f: PlayerFight, source: string, key: string, from = { x: 0, y: 1, z: 2 }, damage = 6) => f.receive(damage, source, from, key, 100);
   const guarding = (since: number) => { const all = fighter(); all.f.guard(true); all.run(since); return all; };
