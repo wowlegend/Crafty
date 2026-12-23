@@ -35,6 +35,10 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const plan = await import('../../src/missions/bell/plan.js');
 const { WARDEN } = await import('../../src/missions/bell/warden.js');
+const { setPlayerPoint } = await import('../../src/game/playerPoint.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
+const { columnSurface } = await import('../../src/world/columnSurface.js');
+const { climateNoise } = await import('../../src/world/climate.js');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 
 const mid = (v) => (v[0] + v[1]) / 2;
@@ -49,11 +53,45 @@ const p = makeMissionPlayer(h, {
   ],
 });
 const { at, bodyAt, frames, seconds, walkTo, goTo, swing, heavy, dig, shoot, record, goal, S } = p;
+const eyeAt = (...l) => { const e = at(...l); setPlayerPoint({ x: e.x, y: e.y - EYE_HEIGHT_M, z: e.z }); };
 const bell = (name) => { const b = plan.BELLS[name].at; return at(b.x, b.h, b.z); };
 beforeAll(p.begin, 60000);
 afterAll(p.end);
 
 describe('the Sunken Bell, start to finish', () => {
+  it('low ground beside the temple is not the temple: nobody walking there has entered it or rises in it', () => {
+    for (const [wx, wz] of [[148, -2], [166, 93]]) {
+      const y = columnSurface(climateNoise(), wx, wz).groundY + 0.9;
+      expect(y, 'lower than the temple is deep').toBeLessThan(p.site().floor + plan.LAND_H - 7);
+      setPlayerPoint({ x: wx, y, z: wz });
+      p.act(() => p.tick());
+      const spot = `on the grass at ${wx}, ${wz}`;
+      expect(record().seen, spot).toBe(false);
+      expect(goal(), spot).toBe('mission.bell.go.dig');
+      expect(p.run().inside({ x: wx, y, z: wz }), spot).toBe(false);
+      p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
+      expect(p.methods.mission.riseAt({ x: wx, y, z: wz }), spot).toBe(null);
+      p.act(() => p.store.setState({ missions: {} }));
+    }
+    const hall = at(0.5, 11, -13);
+    p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
+    expect(p.methods.mission.riseAt(hall), 'a fall in the hall').toMatchObject({ kind: 'mission' });
+    expect(p.run().inside(hall)).toBe(true);
+    p.act(() => p.store.setState({ missions: {} }));
+    frames(2);
+  });
+
+  it('the chest at the shaft is not opened through the rock round it', () => {
+    for (const from of [[17.5, 11.6, -17.55], [17.5, 8.5, -20.5]]) {
+      eyeAt(...from);
+      expect(goal(), `${from}`).toBe('mission.bell.go.dig');
+      expect(p.methods.mission.use(), `${from}`).toBe(false);
+    }
+    eyeAt(16.2, 11.7, -20.5);
+    expect(goal()).toBe('mission.open');
+    frames(2);
+  });
+
   it('the stair under the bowl is dug out in under a minute of clicks, and leads to the flooded hall', () => {
     expect(goal()).toBe('mission.bell.go.dig');
     let clicks = 0;
@@ -121,6 +159,25 @@ describe('the Sunken Bell, start to finish', () => {
     goTo(-7.8, -17, { y: 5, limit: 8 });
     goTo(-1.5, -16.5, { y: 10, limit: 8 });
     goTo(0.5, -13.5, { y: 10 });
+  });
+
+  it('a swing that wakes the high bell floods the floor again, and the steps lead back to a dry one', () => {
+    goTo(-7.5, -20.5, { y: 5 });
+    swing(at(-7.8, 6, -23));
+    expect(record()).toMatchObject({ tide: 2, low: true });
+    expect(goal()).toBe('mission.bell.go.ring');
+    seconds(5);
+    goTo(2.5, -13.6, { limit: 10, y: 10 });
+    swing(bell('mid'));
+    expect(goal()).toBe('mission.bell.go.bars');
+    seconds(3);
+    goTo(-4, -20);
+    goTo(-7.6, -20.5, { limit: 10, y: 5 });
+    goTo(-15, -21, { y: 5 });
+    shoot(bell('low'));
+    seconds(5);
+    expect(goal()).toBe('mission.bell.go.plug');
+    goTo(-8, -20.5, { y: 5 });
   });
 
   it('digs the east sand, shoots the high bell from the shaft, and rides the water up to the Toll', () => {

@@ -175,6 +175,15 @@ export function clearZones(reg) {
 export const BURN_TICK = 4;   // burning DoT per FX tick (~13 dps in-zone at ~3.3Hz)
 export const SHOCK_TICK = 6;  // conductive pulse per FX tick
 export const SLOW_MULT = 0.4; // frozen: mobs crawl at 40% (the mobsData speed line consumes)
+const TOLD_SLOW_MS = 900, RETELL_MS = 350;
+/** The browser that runs a friend's mob hears of a slow, not of a zone (net/mobSync.ts): one it holds a while, told again
+ *  before it ends, and never in place of a colder one. */
+function tellSlow(e, now) {
+  const left = (e.spellSlowUntil || 0) - now;
+  if (left > RETELL_MS || (left > 0 && e.spellSlowMult < SLOW_MULT)) return;
+  e.spellSlowMult = SLOW_MULT;
+  e.spellSlowUntil = now + TOLD_SLOW_MS;
+}
 
 /**
  * applyZoneEffects(zones, mobs, damageFn) — one FX tick of chemistry-on-combat.
@@ -198,7 +207,7 @@ export function applyZoneEffects(zones, mobs, damageFn) {
   }
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (frozenIds.has(e.id)) e.zoneSlowMult = SLOW_MULT;
+    if (frozenIds.has(e.id)) { e.zoneSlowMult = SLOW_MULT; if (e.remote) tellSlow(e, performance.now()); }
     else if (e.zoneSlowMult !== undefined && e.zoneSlowMult !== 1) e.zoneSlowMult = 1;
   }
   for (const e of mobs) {

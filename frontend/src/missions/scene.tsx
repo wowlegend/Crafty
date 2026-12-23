@@ -8,6 +8,7 @@ import { CallStones } from './CallStones.tsx';
 import { Shot } from './Shot.tsx';
 import { Seals } from './mend/Seal.tsx';
 import { missionRuns } from './live.ts';
+import { hasPower } from './powers.ts';
 import { MISSIONS } from './list.ts';
 import type { MissionRun } from './types.ts';
 
@@ -16,7 +17,7 @@ const runOf = (id: string) => missionRuns()[id] as MissionRun as never;
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
-  const sun = useGameStore((s) => s.missions?.mirror?.done === true);
+  const sun = useGameStore((s) => hasPower('sunstone', s));
   const won = useGameStore((s) => s.gameWon);
   const at = MISSIONS.find((m) => m.id === id);
   const site = at && missionRuns()[at.id]?.site();

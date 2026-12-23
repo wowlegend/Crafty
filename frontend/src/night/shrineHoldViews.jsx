@@ -3,10 +3,10 @@
 // render them only while a hold is live (world/Terrain.jsx HoldRingSlot, HUD.jsx HoldBarSlot).
 //
 // Both read the store's shrineHold, which changes only when the hold starts, when the player crosses the ring and when
-// it ends; the bar's fill is written in a rAF from the world clock, a transform only, so nothing re-renders per frame.
+// it ends; the bar's fill is written in a rAF from the leader's world clock, a transform only, so nothing re-renders per frame.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.js';
+import { leaderNow } from '../game/worldClock.js';
 import { useT } from '../i18n/i18n.js';
 import { HOLD, holdProgress } from './shrineHold.js';
 
@@ -36,7 +36,7 @@ export function HoldBar() {
     if (!hold) return undefined;
     let raf = 0;
     const draw = () => {
-      const now = worldNow();
+      const now = leaderNow();
       if (fill.current) fill.current.style.transform = `scaleX(${holdProgress(hold, now)})`;
       if (left.current && hold.outsideSince !== null) {
         left.current.textContent = String(Math.max(0, Math.ceil((HOLD.graceMs - (now - hold.outsideSince)) / 1000)));

@@ -20,7 +20,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { frameStep } from './frameStep.js';
 import { slowMoScale, slowMoLost } from './slowMo.js';
-import { inSession } from '../net/role.ts';
+import { inSession, leaderAhead } from '../net/role.ts';
 
 let scale = 1;
 let worldMs: number | null = null;
@@ -100,6 +100,10 @@ export function isWorldFrozenNow(now = performance.now()) {
 export function worldNow() {
   return worldMs === null ? performance.now() : worldMs;
 }
+
+/** The world clock of whoever leads this world, the same moment on every friend's screen: a time in shared state (a shrine's
+ *  hold) is read against it, and what must look alike to all runs on it. Alone it is worldNow. */
+export const leaderNow = () => worldNow() + leaderAhead();
 
 /**
  * The PLAY clock, ms, in performance.now()'s units: a pause holds it, a hitstop does not. The Aspect verbs read it (the

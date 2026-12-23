@@ -15,6 +15,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
+import { SHRINE_RISE_M } from '../game/frontier.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -28,7 +29,7 @@ import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { simStream } from '../game/simRandom.ts';
-import { leadsWorld, net } from '../net/role.ts';
+import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
@@ -418,7 +419,12 @@ export function startSiegeDirector() {
     on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
     on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
-    on(EVENTS.risen, (kind, x, z) => director.rout(x, z)),
+    on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),
+    // The siege is the leader's, and so is its word on where a light burns: a friend who fell is still seen where they lay.
+    onAct('night.risen', (at) => {
+      if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) return;
+      if (litLights(store.getState()).some((l) => Math.hypot(l.x - at.x, l.z - at.z) < SHRINE_RISE_M + 2)) director.rout(at.x, at.z);
+    }),
   ];
   const timer = setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;

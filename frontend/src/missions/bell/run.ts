@@ -13,8 +13,9 @@ import { FRESH, objective, sanitize, step, type BellEvent, type BellStory } from
 import {
   BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan, type BellKey,
 } from './plan.ts';
-import { planCell } from '../blueprint.ts';
+import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { hasPower } from '../powers.ts';
 import { toWorld } from '../sites.ts';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
@@ -40,6 +41,8 @@ const GUARD = Object.freeze([['zombie', 4.5, -25.5], ['zombie', -3.5, -14.5], ['
 export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
 export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } });
 
+/** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
+const inRooms = (p: Local) => cellAt(bellPlan(), p) !== UNTOUCHED;
 const inBox = (v: { readonly x: readonly number[]; readonly z: readonly number[] }, p: Flat) => p.x >= v.x[0] && p.x < v.x[1] && p.z >= v.z[0] && p.z < v.z[1];
 const BELL_KEYS = Object.keys(BELLS) as BellKey[];
 
@@ -50,7 +53,7 @@ export type BellRun = ReturnType<typeof makeBell>;
 export function makeBell(deps: MissionDeps<Game>) {
   const { getState, methods, mobs, now, deny } = deps;
   const id = 'bell';
-  const kit: MissionKit<BellStory, BuiltSite, BellEvent> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  const kit: MissionKit<BellStory, BuiltSite, BellEvent> = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'warden'] }, deps, changedTo);
   const { site, record, local, world, near, ask, sound, say, card, pay, mine, sweep } = kit;
   let face: number | null = null; // the water's face now, metres over the floor: on its way to the tide's mark
   let guarded = false;
@@ -111,8 +114,8 @@ export function makeBell(deps: MissionDeps<Game>) {
     s.playSpatialSound?.('greatBell', [p.x + (c.x - p.x) * k, p.y - 6, p.z + (c.z - p.z) * k], 0.8, 60);
   };
 
-  /** Whether this browser's player is down in the rooms. */
-  const inHall = (m: Point = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
+  /** Whether a player at `m`, this browser's own when none is given, is down in the rooms. */
+  const inHall = (m: Point = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8 && inRooms(p); };
 
   function happened(event: 'seen' | 'power' | 'tolled' | 'warden' | 'done') {
     if (event === 'seen') card('mission.bell.card.seen');
@@ -121,12 +124,12 @@ export function makeBell(deps: MissionDeps<Game>) {
       rungAt.great = now();
       sound('greatBell', GREAT_BELL.at, 1, 120);
       sound('tideTurn', { x: 0, h: 4, z: HALL_Z }, 0.7, 80);
-      getState().triggerCameraShake?.(2.4);
+      if (kit.here()) getState().triggerCameraShake?.(2.4);
       card('mission.bell.card.warden');
       wardenAt = now() + WARDEN.wakeMs;
       fx.shed = now();
       fx.rise = wardenAt - 250;
-      riseHeard = false;
+      riseHeard = !kit.here();
       // The bell from under it as its shell breaks, then the floor it woke.
       if (inHall()) {
         kit.film([
@@ -138,6 +141,8 @@ export function makeBell(deps: MissionDeps<Game>) {
     if (event === 'warden') { pay(REWARD.warden); sound('gateOpen', { x: 0.5, h: 2, z: HALL_Z - 10 }, 1, 60); say('mission.bell.said.gate'); }
     if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); if (inHall()) kit.unveil(TREASURE, 'mission.bell.card.done'); }
   }
+
+  const warden = () => mine().find((e) => e.warden) ?? null;
 
   /** Ring the tide bell `key`, struck now. */
   const ring = (key: BellKey) => {
@@ -158,7 +163,14 @@ export function makeBell(deps: MissionDeps<Game>) {
     const s = getState();
     s.playSpatialSound?.('toll', [at.x, at.y, at.z], 1, 40);
     s.triggerCameraShake?.(1.2);
-    request('missions.toll', { x: at.x, y: at.y, z: at.z });
+    for (const e of [...mobs()]) {
+      if (!(e.health > 0) || e.passive || e.isAlly || e.type === 'villager') continue;
+      if (Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z) > TOLL.reach) continue;
+      if (e.crusted) { if (e.mission === id) request('missions.bell.crack'); continue; } // another mission's keeper only its own trick opens
+      methods.damageMob?.(e.id, TOLL.damage, 'arcane', 'player');
+      e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
+      e.windupUntil = 0;
+    }
     if (!site() || !near(at, 60)) return true;
     const p = local(at.x, at.y, at.z);
     const reach = (b: Local, more = 0) => Math.hypot(b.x - p.x, b.h - p.h, b.z - p.z) <= TOLL.reach + more;
@@ -171,19 +183,13 @@ export function makeBell(deps: MissionDeps<Game>) {
     return true;
   };
 
-  /** What a Toll does to the creatures round it, on the world's leader. */
-  onAct('missions.toll', (at) => {
-    if (![at?.x, at?.y, at?.z].every(Number.isFinite)) return;
-    const t = now(), s = getState();
-    for (const e of [...mobs()]) {
-      if (!(e.health > 0) || e.passive || e.isAlly || e.type === 'villager') continue;
-      if (Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z) > TOLL.reach) continue;
-      if (e.crusted && !e.warden) continue; // another mission's keeper, which only its own trick opens
-      if (e.crusted) { crackCrust(e, t); s.playSpatialSound?.('crustCrack', [e.position.x, e.position.y, e.position.z], 1, 40); }
-      else methods.damageMob?.(e.id, TOLL.damage, 'arcane', 'player');
-      e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
-      e.windupUntil = 0;
-    }
+  /** A Toll rang by the Warden: its crust is the leader's to crack, and to grow back. */
+  onAct('missions.bell.crack', (_, by) => {
+    const e = warden(), t = now();
+    // The ring reached it on the screen of whoever rang it; here either may stand a stride from where they did.
+    if (!e || Math.hypot(e.position.x - by.x, e.position.z - by.z) > TOLL.reach + 4 || !crackCrust(e, t)) return;
+    e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
+    e.windupUntil = 0;
   });
 
   /** Break the crusted stone round a local point, by the same edit a pick makes, so the save holds the hole. */
@@ -233,6 +239,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     const at = me();
     if (!near(at, 60)) return null;
     const p = local(at.x, at.y, at.z), r = record();
+    if (cellAt(bellPlan(), p) !== AIR) return null; // in the rock beside the room: the wall is between
     const by = (c: Local) => Math.hypot(c.x - p.x, c.h + 0.6 - p.h, c.z - p.z) < USE_M;
     if (!r.power && by(POWER_CHEST)) return 'power';
     return r.warden && !r.done && by(TREASURE) ? 'treasure' : null;
@@ -271,7 +278,7 @@ export function makeBell(deps: MissionDeps<Game>) {
   const rematch: Rematch = {
     name: 'rematch.bell',
     at: () => (site() ? world({ x: 3.5, h: 0, z: HALL_Z + 4.5 }) : null),
-    live: () => mine().some((e) => e.warden),
+    live: () => !!warden(),
     start: (tier) => {
       kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(getState().level || 1, now(), tier));
       sound('greatBell', GREAT_BELL.at, 1, 120);
@@ -285,7 +292,11 @@ export function makeBell(deps: MissionDeps<Game>) {
     inside: inHall,
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
-    goal: () => (chestNear() ? 'mission.open' : objective(record(), dug())),
+    goal(): string | null {
+      if (chestNear()) return 'mission.open';
+      const at = me(), p = near(at, 60) ? local(at.x, at.y, at.z) : null;
+      return objective(record(), dug(), !!p && (inBox(WATER.shaft, p) || inBox(WATER.shelf, p)));
+    },
 
     waterFace(x: number, y: number, z: number) {
       if (!near({ x, z }, 60)) return null;
@@ -312,7 +323,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     bellAhead,
 
     swing(at: Point, dir: Point, heavy?: boolean) {
-      if (heavy && record().power && toll(at)) return true;
+      if (heavy && hasPower('toll', getState()) && toll(at)) return true;
       if (!near(at, 60)) return false;
       const key = bellAhead(at, dir);
       if (key) return ring(key);
@@ -351,7 +362,7 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     riseAt(fell: Point) {
       const s = site();
-      if (!s || !record().seen || record().done || !near(fell, 60) || fell.y > s.y - 2) return null;
+      if (!s || !record().seen || record().done || !near(fell, 60) || fell.y > s.y - 2 || !inRooms(local(fell.x, fell.y, fell.z))) return null;
       const w = toWorld(s, 0.5, 5.5);
       return { kind: 'mission', x: w.x, z: w.z, y: s.y - 3 };
     },
@@ -385,7 +396,7 @@ export function makeBell(deps: MissionDeps<Game>) {
         guarded = false;
         return;
       }
-      const inside = all.filter((p) => p.alive && near(p, 60)).map((p) => local(p.x, p.y, p.z)).filter((p) => p.h < LAND_H - 6 && p.h > -2 && p.z < -8);
+      const inside = all.filter((p) => p.alive && inHall(p)).map((p) => local(p.x, p.y, p.z));
       if (inside.length && !r.seen) ask('seen');
       if (r.tide > 0 && !r.tolled) guarded = false;
       const dry = face === null || face < 0.4;
@@ -393,11 +404,11 @@ export function makeBell(deps: MissionDeps<Game>) {
         guarded = true;
         for (const [type, x, z] of GUARD) kit.place(type, { x, z }, {});
       }
-      const warden = mine().find((e) => e.warden);
-      if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !warden) {
+      const e = warden();
+      if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !e) {
         kit.place('moss_brute', RISE, { ...wardenTag(s.level || 1, now()), staggerUntil: now() + 2600 });
       }
-      if (warden) wardenFrame(warden, { now: now(), targets: all });
+      if (e) wardenFrame(e, { now: now(), targets: all });
     },
 
     /** The water's own frame, `dt` world seconds; and the Warden's wave, which this browser's player must be off the ground
@@ -405,6 +416,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     frame(dt: number, feet: Point | null = null) {
       framedAt = now();
       flow(dt);
+      kit.hearCrack(warden(), 'crustCrack');
       if (fx.rise > 0 && !riseHeard && now() > fx.rise) {
         riseHeard = true;
         sound('roar', { ...RISE, h: 2 }, 0.62, 90);
