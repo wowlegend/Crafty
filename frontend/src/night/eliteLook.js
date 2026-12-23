@@ -72,7 +72,7 @@ export function rankFeatures(rank, d, seat = {}) {
     });
     for (const side of [-1, 1]) {
       out.push(
-        shard('chest', [side * chestW * 0.42, chestTop, chestBack * 0.2], [0.2 * k, 0.6 * k, 0.2 * k], [-0.2, 0, -side * 0.6]),
+        shard('chest', [side * chestW * 0.36, chestTop - 0.1 * k, chestBack * 0.2], [0.2 * k, 0.6 * k, 0.2 * k], [-0.2, 0, -side * 0.6]),
         shard('chest', [side * chestW * 0.2, chestTop - 0.2 * k, chestBack * 0.9], [0.18 * k, 0.52 * k, 0.18 * k], [-0.85, 0, -side * 0.3]),
       );
     }
