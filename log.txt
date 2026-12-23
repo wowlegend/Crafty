@@ -1,0 +1,2 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (66 s played in 13 s) {"weapon":"Watchman's Pike"} {"steps":2007,"swings":22,"casts":13,"dodges":6,"roars":1,"jumps":2,"metres":411}
