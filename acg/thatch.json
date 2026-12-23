@@ -1,0 +1,21 @@
+{
+    "searchQuery": {
+        "forceSpecificAssetId": false,
+        "category": [],
+        "assetId": [],
+        "dataType": [
+            "Material"
+        ],
+        "creationMethod": null,
+        "queryString": "thatch",
+        "sort": "Popular",
+        "createdUsingAssetId": null,
+        "basedOnAssetId": null,
+        "variationsOfAssetId": null,
+        "limit": 16,
+        "offset": 0
+    },
+    "numberOfResults": 0,
+    "currentPageHttp": "https://ambientcg.com/api/v2/full_json?type=material&q=thatch&sort=popular&limit=16&include=statisticsData%2ClabelData%2CpreviewData%2CtechnicalData",
+    "foundAssets": []
+}

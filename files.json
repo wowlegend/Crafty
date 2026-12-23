@@ -1,0 +1,317 @@
+{
+ "files": [
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=ice",
+   "to": "acg/ice.json",
+   "sha256": "21075c4dbf9cd3bb438c61ef3b47b66f10ef97d3219c0ffb03c9d05464c8b0d6",
+   "bytes": 50131
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=ivory",
+   "to": "acg/ivory.json",
+   "sha256": "7518d4531ebf6d70bfd010f93d3dda258bf97d9f19a3a1709db386e9042dc3c0",
+   "bytes": 28229
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=lava",
+   "to": "acg/lava.json",
+   "sha256": "16f6a7f67d9c83c1a52e7a878c4834de5d1d8c091a0af0f7a240782901e45ad0",
+   "bytes": 36261
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=marble",
+   "to": "acg/marble.json",
+   "sha256": "c05281c11cb56966121765ffa17e83297dcba0a01b3a34f1a6904f7a6b76907f",
+   "bytes": 113301
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=plaster",
+   "to": "acg/plaster.json",
+   "sha256": "44a2bcfa11bdada39e27a4af3103ff351b007b1fed7118195e465b4dd8c8d39b",
+   "bytes": 116333
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=thatch",
+   "to": "acg/thatch.json",
+   "sha256": "c31f0011677024fb325202966da18ea29b15ebe51e178cfb4e1b160f402e5f44",
+   "bytes": 635
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=wood",
+   "to": "acg/wood.json",
+   "sha256": "275290fa2cf674540129ee7e2d11fa9829226f33275d13abc5c90adbf48ac428",
+   "bytes": 114656
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
+   "to": "Bark007.zip",
+   "sha256": "a376a5208e7e9cb20475805042aee6c7d9fd1d5bcd8f80f38f75bea6e063c6f4",
+   "bytes": 10003533
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bark012_1K-JPG.zip",
+   "to": "Bark012.zip",
+   "sha256": "6e26e4c24fe53cf564909b371afbfc84041d9077f39bf8eb4ae16951df1c4763",
+   "bytes": 10336310
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bark014_1K-JPG.zip",
+   "to": "Bark014.zip",
+   "sha256": "c73728c32d6f0f3610f9db204448eff7e3acc74da0f8c1878920419772397670",
+   "bytes": 8700607
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bricks066_1K-JPG.zip",
+   "to": "Bricks066.zip",
+   "sha256": "88d35b7a9cd0e2085918e68a31e79a0a71420749bf1bde07a7ede001f6572cdb",
+   "bytes": 7227168
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bricks089_1K-JPG.zip",
+   "to": "Bricks089.zip",
+   "sha256": "54b2d7bfcd51f36b638a86738b23cb65db7c44304bc1eec23dbbb2989088fd87",
+   "bytes": 5317280
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bricks097_1K-JPG.zip",
+   "to": "Bricks097.zip",
+   "sha256": "97b5df360161e48bcfed609aef361e8115b680ddc0aea4ad9321d4b00e222ad0",
+   "bytes": 5172084
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bricks100_1K-JPG.zip",
+   "to": "Bricks100.zip",
+   "sha256": "46551bf55181bce3ed0d5c56757ed9d89bbf9960d4f22efef18e090b072f6df4",
+   "bytes": 4827385
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Bricks112B_1K-JPG.zip",
+   "to": "Bricks112B.zip",
+   "sha256": "eedd06224809a90e326cace28651410880637be7c00a2e5d85146c90cb4b3e5a",
+   "bytes": 7985590
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Carpet016_1K-JPG.zip",
+   "to": "Carpet016.zip",
+   "sha256": "b9e67b5d42cb47cead082dedae3767ae228175c857b6b3af6fe7bd4e69237b81",
+   "bytes": 9371762
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Fabric061_1K-JPG.zip",
+   "to": "Fabric061.zip",
+   "sha256": "537a84d3a91d50bc907d2e86f4f024041643eb6a04c10b115cdf308f29508eb2",
+   "bytes": 8984802
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Fabric085_1K-JPG.zip",
+   "to": "Fabric085.zip",
+   "sha256": "64506b02652cd240eb0dbaf9014195f240918048bc1a0b3becf28deffa9e3476",
+   "bytes": 9642154
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Grass005_1K-JPG.zip",
+   "to": "Grass005.zip",
+   "sha256": "58a7fb7f32c44a86879483325b62781d04e0ab8f70b0f70ede36c8f1726f8a22",
+   "bytes": 10442657
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Grass008_1K-JPG.zip",
+   "to": "Grass008.zip",
+   "sha256": "9239813af20889949b6d0f50245fd0dab9f43b8ae627b1f07c6e327509e71403",
+   "bytes": 10048006
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+   "to": "Ground037.zip",
+   "sha256": "4e69db2b7251b1736fa70fe6fe4ab80d64bd220117dd5dd4c7caaead51c2574e",
+   "bytes": 10574958
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground067_1K-JPG.zip",
+   "to": "Ground067.zip",
+   "sha256": "5889987a3acef3c3f639337ff5b60e585bbb72fb34e4e332b54fbeb7a9aa2142",
+   "bytes": 9919959
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground080_1K-JPG.zip",
+   "to": "Ground080.zip",
+   "sha256": "2a615944f0fe8ca943da459c362fff57f7065526f931d610b19026e49f0a7589",
+   "bytes": 6928242
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground085_1K-JPG.zip",
+   "to": "Ground085.zip",
+   "sha256": "7231c8f00f706a125bdf02d76ddaa56a3d5c27ccd2a8f41e9b7e3682b6cf0a97",
+   "bytes": 10359404
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground093C_1K-JPG.zip",
+   "to": "Ground093C.zip",
+   "sha256": "5f1a1ec87a6d51e7a0391928a6ee9bb862b7e41524c36e0964eaa15c83630dd2",
+   "bytes": 5088593
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground106_1K-JPG.zip",
+   "to": "Ground106.zip",
+   "sha256": "0402076d64f7e8802ef9a84b88aa87a8cdc0633adcaa0911f6c9568e4bfeff12",
+   "bytes": 9709840
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ground108_1K-JPG.zip",
+   "to": "Ground108.zip",
+   "sha256": "eeb4312e1b8d88f65e880723339e7a6fafd4fb112aca7af7c6cdbe15456209a9",
+   "bytes": 9835610
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Leather030_1K-JPG.zip",
+   "to": "Leather030.zip",
+   "sha256": "0cdd772843bcaefb15fcec99b49c8d6436ab2f1535f39bf3a00ae65bc1e2aa06",
+   "bytes": 7526716
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Leather033A_1K-JPG.zip",
+   "to": "Leather033A.zip",
+   "sha256": "b3efcf926d9ac25c3fc0b50c7c9076a12a746657830d4f9876222566c16bb401",
+   "bytes": 7520216
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Leather037_1K-JPG.zip",
+   "to": "Leather037.zip",
+   "sha256": "7ec86a1e5e4a1a8ddf1db9bf999dd3f495eaa109b72406d7ff2eb65f1b6775fc",
+   "bytes": 7323418
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Metal048C_1K-JPG.zip",
+   "to": "Metal048C.zip",
+   "sha256": "c24d2f8b82d1ed5e876d6ceae4bedff76f32a5d565ecf21e2b370e56df61fb14",
+   "bytes": 4470410
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Metal053B_1K-JPG.zip",
+   "to": "Metal053B.zip",
+   "sha256": "7f992f1000ff2b0db8a574b24fa077e0d76a393d8d09385111965296c50db9f6",
+   "bytes": 4916714
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Metal055A_1K-JPG.zip",
+   "to": "Metal055A.zip",
+   "sha256": "cb15430e4177d8d77a1ad47e9ab2e3f97f11a4d6991d41e350b8148b16e014df",
+   "bytes": 4280189
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Moss002_1K-JPG.zip",
+   "to": "Moss002.zip",
+   "sha256": "727d4e3134f604837c2e11aa3bf12417a022d3c668a6d7339efa572fdbb056bb",
+   "bytes": 10391949
+  },
+  {
+   "url": "https://ambientcg.com/get?file=PavingStones138_1K-JPG.zip",
+   "to": "PavingStones138.zip",
+   "sha256": "5e2aee8fde52a9f2799ff2f5036522d2d25673d235e1c42f86144bc5a8d83fdd",
+   "bytes": 4905149
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Planks023A_1K-JPG.zip",
+   "to": "Planks023A.zip",
+   "sha256": "0d3e5649dcfd41239c9d34c3214c410faec32175d7d77e7de53fba450e33f669",
+   "bytes": 6793089
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Planks037A_1K-JPG.zip",
+   "to": "Planks037A.zip",
+   "sha256": "df255df16475bad251f194eb173017c46d5354d572348d435808717c478cf144",
+   "bytes": 5823702
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
+   "to": "Rock030.zip",
+   "sha256": "2fd0bc2d214e2487c19062ed0798a85dd135b41cfc12bbaed42d5acae238f989",
+   "bytes": 9677446
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock051_1K-JPG.zip",
+   "to": "Rock051.zip",
+   "sha256": "036c5c18beb3c63cca9411c898d3a42a6a0dd923b5672ee35b021cd81b888aa9",
+   "bytes": 8993166
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock058_1K-JPG.zip",
+   "to": "Rock058.zip",
+   "sha256": "4d47ea9579507e4a410d87a78037d0b9c1fb5ecb6cbeba073f5ea0e13b95aa22",
+   "bytes": 8109936
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock061_1K-JPG.zip",
+   "to": "Rock061.zip",
+   "sha256": "97cb3bc4ad521355fccc4145241b318e38f5f3c66cd287591dbe5d0b9591886e",
+   "bytes": 7385919
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock062_1K-JPG.zip",
+   "to": "Rock062.zip",
+   "sha256": "7a98f755a040bfbdae634b2b610f0d91cbb243e8e961e6eb3340b6b96ee1887c",
+   "bytes": 8175836
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Rock063_1K-JPG.zip",
+   "to": "Rock063.zip",
+   "sha256": "e2974a91631ea872cf0ecfc3755650c970ef0e6bf4fed5777847e63884319656",
+   "bytes": 4979523
+  },
+  {
+   "url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
+   "to": "RoofingTiles014A.zip",
+   "sha256": "b928f75b476df36417e01b6ab60057cb94f65abd035d7a1eaf7ea884ee0f1521",
+   "bytes": 5001373
+  },
+  {
+   "url": "https://ambientcg.com/get?file=RoofingTiles015A_1K-JPG.zip",
+   "to": "RoofingTiles015A.zip",
+   "sha256": "5bb040c4c08592b607bba47cbf7384c2769bea1b49d088c463fa296708c0f743",
+   "bytes": 4222671
+  },
+  {
+   "url": "https://ambientcg.com/get?file=ScatteredLeaves009_1K-JPG.zip",
+   "to": "ScatteredLeaves009.zip",
+   "sha256": "204e8832ec987fbc26f1a62053444a4df4f2ca7eb4dd8ed91e1ed03ab361be87",
+   "bytes": 10947905
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip",
+   "to": "Snow010A.zip",
+   "sha256": "06852017cc69c885b4ee375f4dc8cf16184456b7f6f02de821fb7d2f3cbe8768",
+   "bytes": 6581401
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Snow014_1K-JPG.zip",
+   "to": "Snow014.zip",
+   "sha256": "d8cb2f5ff980eab8a87d7c86d026f76660e7d30b7d3ec6e9492343d25f07e036",
+   "bytes": 7108779
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Tiles143_1K-JPG.zip",
+   "to": "Tiles143.zip",
+   "sha256": "afbda7adaf4c0048a9224a09ab326fe0f8313e9add1343ad8c09c157a98d881f",
+   "bytes": 5102319
+  },
+  {
+   "url": "https://ambientcg.com/get?file=WoodFloor040_1K-JPG.zip",
+   "to": "WoodFloor040.zip",
+   "sha256": "c83a01f1733f2a1f6e95ad6703689eb12fe259e77245d4c0a5652728d07c87cb",
+   "bytes": 5913872
+  },
+  {
+   "url": "https://ambientcg.com/get?file=WoodFloor041_1K-JPG.zip",
+   "to": "WoodFloor041.zip",
+   "sha256": "e7364ef32a8db269b2475e76a7e1832eca82bdf6574191cd96b1cdb2b362cdc6",
+   "bytes": 6395278
+  },
+  {
+   "url": "https://ambientcg.com/get?file=WoodFloor043_1K-JPG.zip",
+   "to": "WoodFloor043.zip",
+   "sha256": "0bd1309b36c9a0add6fd9b4108f8cba73ba475afb6fb824c42bb05080c01403b",
+   "bytes": 3438476
+  }
+ ],
+ "failed": []
+}
