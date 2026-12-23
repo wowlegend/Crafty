@@ -12,9 +12,15 @@ export const THUMB_CLUSTER = Object.freeze({
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';
-/** The buttons of the top right corner, out of the thumbs' way: the bag, the pause and the fight's view. */
+/** The buttons of the top right corner, out of the thumbs' way: the bag and the pause. */
 export const TOP_CLUSTER = Object.freeze({
   pause: Object.freeze({ right: fromRight(12), top: TOP, width: 46, height: 46 }),
   bag: Object.freeze({ right: fromRight(68), top: TOP, width: 46, height: 46 }),
-  view: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
 });
+/** The fight's view: under the pause on a phone held sideways, and under the map wherever the map is under the pause (theme/hud.css .minimap). */
+const VIEW = Object.freeze({
+  short: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
+  phone: Object.freeze({ right: fromRight(26), top: 'calc(env(safe-area-inset-top,0px) + 154px)', width: 46, height: 46 }),
+  tall: Object.freeze({ right: fromRight(60), top: 'calc(max(env(safe-area-inset-top,0px), 16px) + 206px)', width: 46, height: 46 }),
+});
+export const viewButtonAt = (mode: string) => VIEW[mode as keyof typeof VIEW] ?? VIEW.tall;

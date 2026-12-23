@@ -13,7 +13,8 @@ import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandle
 import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
-import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
+import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.js';
+import { useHudMode } from './hudLayout.js';
 import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
@@ -208,6 +209,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
   }, []);
 
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
+  const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
@@ -299,7 +301,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
       {/* The fight's view: behind the hero, or their own eyes. */}
       {active && (
         <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
-          style={{ ...hit, ...TOP_CLUSTER.view }} />
+          style={{ ...hit, ...viewAt }} />
       )}
 
       {active && binds && (
