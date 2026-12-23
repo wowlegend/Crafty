@@ -1,4 +1,4 @@
-# Browser specs: 19 files, one a theme (2026-12-23)
+# Browser specs: 18 files, one a theme (2026-12-23)
 
 79 spec files booted the world 150 times and took an hour of three Macs after every landing, while some 200 real faults
 were live with every one of them green. Most asked the running game what a logic test asks in milliseconds, or booted it
@@ -16,3 +16,5 @@ again to look from another size.
   game is not. A gate's comment that still names a spec outside `tests/e2e/` means the same.
 - The test bridge lost the 34 hooks only those specs called, and the title window of `frame-cap` grew from 60 frames to
   200: at the title's 30 frames a second the governor had not yet decided at 60, so that check could not fail.
+- **A changed spec runs on its own pull request** (`.github/workflows/specs.yml`), on the software renderer: a wrong spec
+  used to be found on main, as a game that broke.
