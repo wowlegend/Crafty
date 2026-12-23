@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider, BallCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
+import { GameMethods } from '../../GameMethods.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { TIERS } from '../../render/quality.js';
@@ -201,29 +202,23 @@ function HollowLog({ at, yaw }: { at: At; yaw: number }) {
 const SPARKS = 7;
 /** Blue sparks that fly from the player toward the whimper, so a player with the sound off can follow it too. */
 function Sparks({ run }: RunProps) {
-  const mesh = useRef<Flecks>(null);
-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), from: new THREE.Vector3(), of: -1 }), []);
-  useFrame(({ camera }) => {
-    if (!mesh.current) return;
-    const c = run.cry(), t = (worldNow() - c.at) / 1000;
-    mesh.current.visible = t >= 0 && t < 3.4;
-    if (!mesh.current.visible) return;
+  const tmp = useMemo(() => ({ from: new THREE.Vector3(), of: -1, due: 0 }), []);
+  useFrame(({ camera }, delta) => {
+    const c = run.cry(), t = (worldNow() - c.at) / 1000, air = GameMethods.scatter;
+    if (!air || t < 0 || t >= 3.4) return;
     if (tmp.of !== c.at) { tmp.of = c.at; tmp.from.copy(camera.position); }
+    if ((tmp.due += worldDelta(delta) * 40) < 1) return;
+    tmp.due %= 1;
     const dx = c.x - tmp.from.x, dz = c.z - tmp.from.z, d = Math.hypot(dx, dz) || 1, reach = Math.min(d, 15);
     for (let i = 0; i < SPARKS; i++) {
-      const u = Math.min(1, Math.max(0, (t - i * 0.16) / 2.1)), life = Math.sin(Math.PI * u);
+      const u = (t - i * 0.16) / 2.1;
+      if (u <= 0 || u >= 1) continue;
       const x = tmp.from.x + (dx / d) * (2 + reach * u) + Math.sin(t * 5 + i * 2) * 0.35, z = tmp.from.z + (dz / d) * (2 + reach * u) + Math.cos(t * 4 + i) * 0.35;
-      tmp.p.set(x, Math.max(run.site()!.ground(x, z) + 0.7, tmp.from.y - 0.5 - u * 0.5) + Math.sin(t * 6 + i) * 0.2, z);
-      mesh.current.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s.setScalar(0.001 + life * (0.13 - i * 0.008))));
+      const y = Math.max(run.site()!.ground(x, z) + 0.7, tmp.from.y - 0.5 - u * 0.5) + Math.sin(t * 6 + i) * 0.2;
+      air.glint(x, y, z, '#4FC8FF', Math.sin(Math.PI * u) * (0.075 - i * 0.005), 0.42);
     }
-    mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, SPARKS]} frustumCulled={false} renderOrder={46} visible={false}>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshBasicMaterial color="#7FE3FF" toneMapped={false} fog={false} />
-    </instancedMesh>
-  );
+  return null;
 }
 
 export function PupScene({ run }: RunProps) {
