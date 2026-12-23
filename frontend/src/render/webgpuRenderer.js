@@ -9,6 +9,8 @@ import { setMeadowMaterial } from './Meadow.jsx';
 import { createMeadowNodeMaterial } from './meadowNodeMaterial.js';
 import { setSkyDomeMaterialFactory } from './skyDome.js';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.js';
+import { setSkyLife } from './skyLifeSlot.js';
+import { SkyLife, createSunNodeMaterial } from './SkyLife.jsx';
 import { setSparkMaterialFactory } from '../world/GPUSparkSystem.jsx';
 import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.js';
 import { setMobToonMaterialClass } from './MobToonMaterial.jsx';
@@ -49,6 +51,7 @@ export async function createWebGPURenderer(defaults, options) {
   setWaterSurface(WaterSurface);
   setMeadowMaterial(createMeadowNodeMaterial());
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
+  setSkyLife(SkyLife, createSunNodeMaterial);
   setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
