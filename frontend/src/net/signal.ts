@@ -21,8 +21,9 @@ export interface Room {
   secret: string;
 }
 /** A friend at the door: their name as list indexes, and a WebRTC offer. */
-export interface Knock { id: string; slot: number; name: { first: number; second: number; colour: number }; offer: string }
-type Ticket = object;
+export interface Knock { again?: string | null; id: string; slot: number; name: { first: number; second: number; colour: number }; offer: string }
+/** `id` names the knock to the service, and to nobody else but the host. */
+export interface Ticket { code: string; slot: number; id: string; at: number }
 
 export class SignalError extends Error {
   kind: Why;
@@ -76,21 +77,24 @@ export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, s
 /** Close the room. Never throws, and outlives the page: a room nobody closes runs out by itself. */
 export const closeRoom = ({ code, secret }: Room): Promise<void> => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
 
-/** Ask to be let in; the ticket is what waitAnswer takes. */
-export async function knock(code: string, { name, offer }: Pick<Knock, 'name' | 'offer'>): Promise<Ticket> {
-  return (await call('knock', { code: normalizeCode(code), name, offer })).ticket;
+/** Ask to be let in; the ticket is what waitAnswer takes. `again` is the knock that was let in and could not connect. */
+export async function knock(code: string, { name, offer, again }: Pick<Knock, 'name' | 'offer' | 'again'>): Promise<Ticket> {
+  return (await call('knock', { code: normalizeCode(code), name, offer, again: again ?? undefined })).ticket;
 }
 
 /** What became of a knock. On `gone`, knock again. */
 export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'refused' | 'gone' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
 
-/** What to give RTCPeerConnection. Inside a live room it may hold a relay; it never fails, STUN alone is the least. */
-export async function iceServers(code: string | null): Promise<RTCIceServer[]> {
-  if (!code) return STUN_SERVERS;
+/** What to give RTCPeerConnection for a straight link. */
+export const STRAIGHT: RTCIceServer[] = STUN_SERVERS;
+
+/** A relay for the pair whose straight link failed after the host let knock `id` in. `spent`: today's are all lent. */
+export async function lendRelay(code: string, id: string): Promise<{ servers: RTCIceServer[] | null; spent: boolean }> {
   try {
-    return (await call('ice', { code: normalizeCode(code) })).iceServers;
+    const { iceServers, relay } = await call('ice', { code: normalizeCode(code), id });
+    return { servers: relay === 'lent' ? iceServers : null, spent: relay === 'spent' };
   } catch {
-    return STUN_SERVERS;
+    return { servers: null, spent: false };
   }
 }
 
