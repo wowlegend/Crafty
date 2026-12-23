@@ -1,0 +1,7 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (31 s played in 7 s) {"weapon":"Bramble Blade"} {"steps":946,"swings":19,"casts":11,"dodges":6,"roars":1,"metres":189}
+ok   first errand (3 s played in 1 s) {"level":3,"coins":66,"at":"9","left":17} {"steps":94,"metres":31}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":269,"metres":51}
+ok   watchtower (9 s played in 2 s) {"metres":65,"steps":135,"health":225} {"steps":287,"metres":100}
+
+robot (touch): 5 of 5 legs, 1 min of play in 0.3 min
