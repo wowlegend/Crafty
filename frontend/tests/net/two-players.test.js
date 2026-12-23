@@ -163,7 +163,7 @@ describe('nothing is made or lost', () => {
   });
 
   known('what one keeps in a chest does not change what Mara offers the other (P3-7, P8-24)', /Mara offers/, async () => {
-    const { forgeOffers } = await w.friend.page.load('/src/game/forge.js');
+    const { forgeOffers } = await w.friend.page.load('/src/game/forge.ts');
     const offers = () => forgeOffers(w.friend.S()).map((o) => o.give);
     w.friend.store.setState({ inventory: { blocks: {}, tools: {}, magic: {} }, equipment: { ...w.friend.S().equipment, weapon: null } });
     await chests(w, CHEST);
@@ -663,7 +663,7 @@ describe('one crowd of monsters', () => {
     await w.seconds(0.5);
     const id = friend.spawn('zombie', 80, 3);
     await w.seconds(1.5);
-    const { retireMob } = await host.page.load('/src/game/retireMob.js');
+    const { retireMob } = await host.page.load('/src/game/retireMob.ts');
     retireMob(host.mob(id));
     await w.seconds(1);
     expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
