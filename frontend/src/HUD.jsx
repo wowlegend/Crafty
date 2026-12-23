@@ -5,6 +5,7 @@ import { nearestLandmark } from './world/shrines.js';
 import { blightHeartSite } from './world/blightHeart.js';
 import { weaponMoves } from './game/weapons.js';
 import { dayPhase } from './game/dayPhase.js';
+import { bloodMoonUp } from './game/bloodMoon.js';
 import { useT } from './i18n/i18n.js';
 import React, { useRef, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -96,6 +97,13 @@ function SpineCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The blood moon's count (night/bloodViews.jsx), while one is up. A phone's top is full: its player reads it at dawn.
+function BloodTallySlot() {
+  const mode = useHudMode();
+  const Tally = useGameStore((s) => (s.bloodViews && bloodMoonUp(s) ? s.bloodViews.Tally : null));
+  return Tally && !mode.phone && !mode.short ? <Tally /> : null;
+}
+
 // The coin count: the coin and the number on the world, no panel (DECISIONS 2026-10-29 item 99). A store subscription
 // is Game-Loop-Isolation-safe here (HUD is declarative, not a useFrame system). Gated on coins > 0 so the default-zero
 // wallet renders NOTHING. On desktop it sits left of the Settings gear; on touch the Pause button takes that place
@@ -178,7 +186,7 @@ export const DayPhaseDial = React.memo(() => {
             <div className="absolute left-1/2 top-0.5 -translate-x-1/2">
               {isDay
                 ? <Icon name="sun" size={14} className="text-accent" />
-                : <Icon name="moon" size={14} className="text-info" />}
+                : <Icon name="moon" size={14} className={bloodMoonUp(useGameStore.getState()) ? 'text-danger' : 'text-info'} />}
             </div>
           </div>
         </div>
@@ -419,6 +427,7 @@ export function HUD({
 
             <FrostCharge />
             <CoinReadout />
+            <BloodTallySlot />
 
             <DayPhaseDial />
 

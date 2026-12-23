@@ -9,6 +9,7 @@ import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
+import { CRATE } from './crates.js';
 
 export const SAVE_VERSION = 2; // 1 = pre-A3 (no progression); 2 = A3 progression slice
 
@@ -301,7 +302,7 @@ export function splitTombstone(saveData, paidQuestIds = []) {
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions',
@@ -343,6 +344,12 @@ export function savePosition(state) {
   return { x: t.x, y: t.y + lift, z: t.z };
 }
 
+/** The bag as a save records it: a crate that has dropped and lies in the world is the player's already. */
+function withCratesOut({ inventory, cratesOut }) {
+  if (!(cratesOut > 0)) return inventory;
+  return { ...inventory, blocks: { ...inventory.blocks, [CRATE]: (inventory.blocks?.[CRATE] || 0) + cratesOut } };
+}
+
 export function buildSaveData(state, { position } = {}) {
   const tomb = isPlainObject(state._tombstone) ? state._tombstone : {};
   return {
@@ -353,7 +360,7 @@ export function buildSaveData(state, { position } = {}) {
     chests: withHeldChests(mapEntries(state.chests), tomb.chests),
     player_data: {
       position: position || { x: 0, y: 18, z: 0 },
-      inventory: withHeldInventory(state.inventory, tomb.inventory),
+      inventory: withHeldInventory(withCratesOut(state), tomb.inventory),
       health: wound(state.playerHealth, state.maxHealth),
       mana: wound(state.mana, state.maxMana),
       // `stats` DELETED 2026-08-11: setPlayerStats had zero callers, so this wrote four zeros into every
@@ -376,6 +383,7 @@ export function buildSaveData(state, { position } = {}) {
       // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
       crates: state.crates,
       weaponTemper: state.weaponTemper,
+      bloodTally: state.bloodTally,
       talentPoints: state.talentPoints,
       unlockedTalents: state.unlockedTalents,
       coins: state.coins,

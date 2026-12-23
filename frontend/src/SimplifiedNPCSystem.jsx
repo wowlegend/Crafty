@@ -3,6 +3,7 @@ import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
 import { DamageNumber, ImpactShockwave } from './render/combatVfx';
 import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
+import { CoinField, CrateDropRender } from './render/bloodSpoils.jsx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
@@ -76,6 +77,10 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         position: [position.x, position.y, position.z]
       }]);
     };
+    // The purse a blood monster drops (night/bloodPay.js), over where it stood; an ordinary kill's comes with the kill.
+    GameMethods.spawnCoinText = (coins, [x, y, z]) => {
+      setDamageNumbers(prev => [...prev, { id: damageId.current++, damage: coins, type: 'coin', position: [x, y + 0.5, z] }]);
+    };
     // M7-T3: the gold WALL HIT! label — fired by HurlSystem when the anvil 3x lands.
     GameMethods.spawnAnvilText = (position) => {
       setDamageNumbers(prev => [...prev, {
@@ -133,13 +138,12 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         <MobModel key={'ally-' + entity.id} entity={entity} />
       ))}
 
-      {xpOrbs.map(orb => (
-        <XPOrbRender key={orb.id} entity={orb} />
-      ))}
+      {xpOrbs.map(orb => (orb.coin ? null : <XPOrbRender key={orb.id} entity={orb} />))}
+      <CoinField />
 
-      {lootDrops.map(loot => (
-        <LootDropRender key={loot.id} entity={loot} />
-      ))}
+      {lootDrops.map(loot => (loot.crate
+        ? <CrateDropRender key={loot.id} entity={loot} />
+        : <LootDropRender key={loot.id} entity={loot} />))}
 
       {damageNumbers.map(dmg => (
         <DamageNumber

@@ -4,7 +4,7 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
-import { NIGHT_VOICES, installNightVoices } from './voices.js';
+import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
@@ -15,6 +15,10 @@ import { me, nearestPlayer, players } from '../net/players.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
 import { startDawnPayoff } from './dawnPayoff.js';
+import { startBloodPay } from './bloodPay.js';
+import { BloodTally } from './bloodViews.jsx';
+import { spillCoins, dropCrate } from '../systems/_npcShared.js';
+import { GameMethods } from '../GameMethods';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
@@ -31,6 +35,8 @@ import { simStream } from '../game/simRandom.js';
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
+  const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000));
+  for (const [name, make] of Object.entries(BLOOD_VOICES)) idle(() => registerVoices({ [name]: make }));
   installNightVoices({
     on,
     play: (voice, at, distance, jitter) => useGameStore.getState().playSpatialSound?.(voice, at, 1, distance, jitter),
@@ -40,6 +46,17 @@ export function installNight() {
   startSiegeDirector();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
+  startBloodPay({
+    on,
+    added: (cb) => mobsQuery.onEntityAdded.subscribe(cb),
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    spill: spillCoins,
+    dropCrate,
+    showCoins: (coins, at) => GameMethods.spawnCoinText?.(coins, at),
+    play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
+  });
+  useGameStore.setState({ bloodViews: { Tally: BloodTally } });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
   // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
   useGameStore.setState({

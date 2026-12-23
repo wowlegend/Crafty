@@ -5,7 +5,7 @@ import { MOB_TYPES } from '../game/mobTypes.js';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
-// nouns below are written by hand and the nametag stays English in every locale, so they can differ from it.
+// nouns are written by hand, and a nametag reads the same keys (game/mobName.js).
 const IRREGULAR_PLURAL = Object.freeze({ Ox: 'Oxen' });
 const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap(([type, { displayName }]) => [
   [`mob.${type}.one`, displayName],
@@ -50,6 +50,15 @@ export const STRINGS = {
     'notice.siege.relentless': 'Night {n} — a relentless siege howls. Hold until dawn!',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
+    // The blood moon (game/bloodMoon.js): its dusk, its nightfall, and what its dawn says of the player's own night.
+    'notice.blood.dusk': 'The moon is rising red. Tonight\'s monsters are tougher, and they carry coins and crates.',
+    'notice.blood.night': 'Night {n}: the blood moon! Beat its monsters for coins, and its lords for weapon crates.',
+    'notice.blood.reward': 'Dawn! +{xp} XP, {item}!',
+    'notice.blood.dawn': 'The blood moon sets. You felled {felled}, for {coins} coins and {crates}.',
+    'notice.blood.dawnNoCrate': 'The blood moon sets. You felled {felled}, for {coins} coins. Its lords carry the crates: beat one next time!',
+    'notice.blood.dawnNone': 'The blood moon sets. Its monsters carry the coins and the crates: beat one next time and they are yours.',
+    'blood.crates.one': '{n} crate',
+    'blood.crates.other': '{n} crates',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
     // it was authored with in every language, as the inventory shows it.
     'notice.listSep': ', ',
