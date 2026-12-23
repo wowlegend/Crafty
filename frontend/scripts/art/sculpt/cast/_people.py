@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree
 
 from _folk import arms
 from human import Cloud, Human, Worn, catmull, normals  # noqa: F401
-from merchant import Made
+from _made import Made
 from sdf import V, srgb, torus, Prim
 
 
