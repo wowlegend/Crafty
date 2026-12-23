@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
+import { THE_END } from '../missions/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';
 import { shrineWard } from '../game/frontier.js';
@@ -22,6 +23,8 @@ import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
+import { isPlayerSource } from '../combat/damageSource.js';
+import { glassDealt } from '../game/relics.js';
 import { requestZone } from '../game/elemancerChannel.js';
 import { requestHurl } from '../game/hurlChannel.js';
 
@@ -66,7 +69,8 @@ function entrance(tier) {
     }));
 }
 
-/** The kill on this screen, and this player's share of it: every browser in the world plays it for its own player. */
+/** The kill on this screen, and this player's share of it: every browser in the world plays it for its own player.
+ *  @returns {import('../game/isolatedEffects.ts').Effect[]} */
 function slain(tier) {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();
@@ -82,15 +86,15 @@ function slain(tier) {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // VICTORY for the FIRST dragon only, by the tier it had when it fell.
-        ['victory', () => { if (tier === 0) useGameStore.setState({ victoryPending: true }); }],
+        // VICTORY for the FIRST dragon only, by the tier it had when it fell, while the story ends with it (missions/story.ts).
+        ['victory', () => { if (tier === 0 && THE_END === 'dragon') useGameStore.setState({ victoryPending: true }); }],
     ];
 }
 
 // The leader hears the blows and the staggers its friends land.
 const nearDragon = (by) => Math.hypot(by.x - bossCombat.position.x, by.z - bossCombat.position.z) < 120;
 onAct('dragon.hit', (a, by) => {
-    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally');
+    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally', false);
 });
 let staggeredFrom = -Infinity;
 onAct('dragon.stagger', (a, by) => {
@@ -196,8 +200,9 @@ export const useBossSystem = (playerLevel) => {
             if (bossSpawned.current || isWorldFrozenNow() || !leadsWorld()) return;
             if (bossTier > 0 && bossDefeated) {
                 const s = useGameStore.getState();
-                if (!bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;
-                if (!returnAnnounced.current) {
+                // Its stone calls it at once (missions/rematch.ts); on its own it comes when its nights and levels are due.
+                if (!s.dragonCalled && !bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;
+                if (!returnAnnounced.current && !s.dragonCalled) {
                     returnAnnounced.current = true;
                     preloadDragon();
                     bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
@@ -262,9 +267,10 @@ export const useBossSystem = (playerLevel) => {
     // (combat/damageSource.js): the player's hits take the riposte while the dragon is staggered (game/bossCombat.js
     // bossDamage), an ally's or a hazard's never do. The phase a hit crosses into is announced here, where the player
     // caused it, read off the same phaseForHealth the bar uses.
-    const damageBoss = useCallback((amount, source = 'player') => {
+    const damageBoss = useCallback((amount, source = 'player', mine = true) => {
         const s = useGameStore.getState();
         if (!s.bossActive || !(s.bossHealth > 0)) return;
+        if (mine && isPlayerSource(source)) amount *= glassDealt(s);
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
         if (!leadsWorld()) { act('dragon.hit', { d: amount, s: source === 'player' || source === 'player-dot' ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
@@ -298,7 +304,7 @@ export const useBossSystem = (playerLevel) => {
                 dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), HITSTOP.boss + SLOWMO.ms + 100);
             }],
             ['deactivate', () => writeEncounter({ active: false })],
-            ['defeated', () => writeEncounter({ defeated: true })],
+            ['defeated', () => { useGameStore.setState({ dragonCalled: false }); writeEncounter({ defeated: true }); }],
             ...slain(bossTier),
             // C3: the next dragon is a tier stronger, and its return is counted from TONIGHT. Before the win
             // latch, isolated like every effect here, so a throwing reward cannot strand the tier either.
@@ -310,7 +316,7 @@ export const useBossSystem = (playerLevel) => {
                 bossSpawned.current = false;
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
-            ['win', () => store.markGameWon && store.markGameWon()], // S9c: the persisted win — LAST + idempotent
+            ['win', () => { if (THE_END === 'dragon') store.markGameWon?.(); }], // S9c: the persisted win, LAST and idempotent
         ]);
     }, [bossActive, bossHealth, stats, bossTier]);
 

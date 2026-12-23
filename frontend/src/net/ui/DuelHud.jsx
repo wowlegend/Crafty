@@ -7,7 +7,7 @@ import { Button } from '../../ui/primitives/index.js';
 import { Icon } from '../../ui/primitives/Icon.jsx';
 import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
 import { isTouchDevice } from '../../input/touchDevice';
-import { colourHex, nameText } from '../names.js';
+import { colourHex, nameText } from '../names.ts';
 import { act } from '../role.js';
 import { me } from '../players.js';
 import { currentPlay, useCoop } from '../session.js';

@@ -6,7 +6,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button } from '../primitives/index.js';
 import { ItemIcon } from '../panels/itemUi';
 import { useT } from '../../i18n/i18n.js';
-import { itemName } from '../../i18n/names.js';
+import { itemName } from '../../i18n/names.ts';
 import { forgeable } from '../../game/crates.js';
 import { TEMPER_MAX, weaponByName } from '../../game/weapons.js';
 import { RarityMark } from './weaponText.jsx';

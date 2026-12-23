@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameSounds } from '../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
-import { itemName } from '../i18n/names.js';
+import { itemName } from '../i18n/names.ts';
 import { entityName } from '../game/creatureName.js';
 import { sellable } from '../game/merchant.js';
 import { spares } from '../game/crates.js';

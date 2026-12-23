@@ -4,7 +4,7 @@
 import { MOB_TYPES } from './mobTypes.js';
 import { HYBRIDS } from './hybrids.js';
 import { t } from '../i18n/i18n.js';
-import { named } from '../i18n/names.js';
+import { named } from '../i18n/names.ts';
 
 const KEY = {}; // type -> its noun's key, made once: the nametags ask every frame
 const OWN = {}; // a name of its own -> its key, the same

@@ -127,7 +127,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
   });
 });
 
-// Mutation-Proof (2026-10-27, the Show Stats stranding): via scripts/dev/mutate.sh on src/ui/panelState.js, one batch,
+// Mutation-Proof (2026-10-27, the Show Stats stranding): on src/ui/panelState.js, one batch,
 // receipts in the commit:
 //   A1 'showStats' re-added to PANEL_FLAGS                     -> RED expected: the close sweep, the INVARIANT, F3 + ESC
 //   A2 shouldOpenPauseOnUnlock ignores an open panel            -> RED expected ("an open panel was replaced")

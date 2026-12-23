@@ -30,8 +30,7 @@ import { STEP_FRAMES, WAKE_MS, WALK_CAP_MS, TEST_TIMEOUT_MS, TIER_CYCLE, postFxP
 // for step) and walkPostFx, which the page runs: each step waits until the game canvas has drawn STEP_FRAMES frames
 // since it AND its old floor (700-2500 ms) has passed, so a step is read only once it has been drawn, on any runner. The
 // walk stops at its own cap and says how far it got; the cap fits the test timeout, and three attempts fit the e2e
-// job's 35 minutes (tests/gates/post-fx-walk-gates, which also shows E1 fails the spec's assertions through this walk
-// on a CI-slow page and a fast one). Every assertion below is unchanged; one SETUP check is new, that the walk drew
+// job's 35 minutes. Every assertion below is unchanged; one SETUP check is new, that the walk drew
 // every step of its plan, so a runner too slow for the plan fails naming how far it got.
 
 test('after a warm-up, 20 tier steps and 4 horizon flips construct no effect and grow no GPU textures', async ({ page }) => {

@@ -5,7 +5,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { useGameSounds } from '../../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
-import { itemName } from '../../i18n/names.js';
+import { itemName } from '../../i18n/names.ts';
 import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
 import { ItemIcon } from './itemUi';

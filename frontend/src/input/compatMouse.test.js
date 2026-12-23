@@ -6,7 +6,7 @@ import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, ins
 // pressed the primary a second time (one tap on the action button swung twice; a tap on any touch control swung, mined
 // or placed). The filter tells the echo from a real mouse. The clock is injected, so every window edge is exact.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh against src/input/compatMouse.js, each observed RED unless marked (each run is
+// Mutation-Proof: against src/input/compatMouse.js, each observed RED unless marked (each run is
 // in the commit that added it). F2 (8 tests then):
 //   C1 isCompat always false (no dedupe)   C2 plausible-wrong: `<=` -> a window that never closes (`< Infinity`)
 //   C3 plausible-wrong: the window timed from the FIRST touch, not the last (noteTouch only when never set)

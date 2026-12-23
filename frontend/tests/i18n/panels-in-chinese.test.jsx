@@ -26,7 +26,7 @@ mergeStrings(NIGHT_STRINGS); // the story's own words, as night/night.js merges 
 // A PLAYER WHO CHOSE CHINESE ON THE TITLE READS NO ENGLISH IN A PANEL. The linter sees a word written into the markup
 // (oxlint.config.ts COPY); a word that reaches the screen from a table or a message it does not, so each panel is mounted
 // in Chinese and every word it shows or speaks is read. The bag and the chest hold one of everything, and the Journal
-// lists every quest and every feat, so a new one with no Chinese name (i18n/zhNames.js) fails here. The Aspects keep their
+// lists every quest and every feat, so a new one with no Chinese name (i18n/zhNames.ts) fails here. The Aspects keep their
 // own names in every language.
 const NAMES = /VOIDHAND|WILDHEART|SOULBIND|ELEMANCER|English|\b(Tab|Esc)\b/gi;
 const EVERYTHING = Object.fromEntries([...Object.values(ITEMS).map((d) => d.name), ...Object.keys(BLOCK_TYPES)].map((k) => [k, 2]));

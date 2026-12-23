@@ -1,7 +1,7 @@
 import { BLOCK_TYPES } from '../../world/Blocks';
 import { Icon } from '../primitives/index.js';
 import { getItemIcon } from '../../data/items.js';
-import { itemName as nameOf } from '../../i18n/names.js';
+import { itemName as nameOf } from '../../i18n/names.ts';
 import { useT } from '../../i18n/i18n.js';
 import { itemPicture } from './itemPictures.ts';
 

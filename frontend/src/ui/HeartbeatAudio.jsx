@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameSounds } from '../SoundManager';
 import { heartbeatPeriod } from '../game/lowHealth';
-import { useDanger } from './useDanger.js';
+import { useDanger } from './useDanger.ts';
 
 /**
  * HeartbeatAudio — the AUDIO half of the low-health danger cue (pairs with LowHealthVignette). While the

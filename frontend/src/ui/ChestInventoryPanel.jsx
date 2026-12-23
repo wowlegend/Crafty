@@ -3,7 +3,7 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { itemName } from '../i18n/names.js';
+import { itemName } from '../i18n/names.ts';
 import { ItemIcon } from './panels/itemUi';
 import { Panel, Button, Icon, Slot } from './primitives/index.js';
 import { useSurfaceProps } from './primitives/Modal.jsx';

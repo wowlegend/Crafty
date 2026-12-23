@@ -3,12 +3,12 @@
 // MOB_TYPES[type].displayName, the word on the creature's nametag; every other locale's nouns are written by hand in
 // src/i18n/strings.js and the nametag shows the English word in every locale, so they can differ from it. Its title is
 // `quest.<id>.title`.
-// Every other quest is authored in English where it is defined, and translated by its id (i18n/names.js). A hunt's text is built from its id and mob key alone, never
+// Every other quest is authored in English where it is defined, and translated by its id (i18n/names.ts). A hunt's text is built from its id and mob key alone, never
 // from the words a save carried, so a hunt saved under an older name reads the current one.
 // Pure: `t(key, vars)` translates in `locale`, the caller's pairing (useT() and the store's locale, or i18n's tIn).
 import { MOB_TYPES } from './mobTypes.js';
 import { STRINGS } from '../i18n/strings.js';
-import { named } from '../i18n/names.js';
+import { named } from '../i18n/names.ts';
 
 /** The plural form `count` takes in `locale`: 'one' or 'other' (a locale's other categories read as 'other'). */
 export function pluralForm(locale, count) {

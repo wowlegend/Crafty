@@ -1,7 +1,7 @@
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { useDanger } from './useDanger.js';
+import { useDanger } from './useDanger.ts';
 
 /**
  * LowHealthVignette — the survival-legibility DANGER cue: a red edge vignette that fades IN + PULSES as

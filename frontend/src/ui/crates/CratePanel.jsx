@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button, Icon, Modal, Slot } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
-import { itemName } from '../../i18n/names.js';
+import { itemName } from '../../i18n/names.ts';
 import { ItemIcon } from '../panels/itemUi';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { RARITY_FILL } from '../../theme/tokens.js';
@@ -41,10 +41,11 @@ function tick(rate = 1) {
   o.start();
   o.stop(ctx.currentTime + 0.06);
 }
-const sound = (name, volume = 1) => {
+/** @param {import('../../audio/voiceNames.ts').VoiceName} name */
+const sound = (name) => {
   const s = useGameStore.getState();
   const p = s.gameCamera?.position;
-  s.playSpatialSound?.(name, p ? [p.x, p.y, p.z] : [0, 0, 0], volume, 30);
+  s.playSpatialSound?.(name, p ? [p.x, p.y, p.z] : [0, 0, 0], 1, 30);
 };
 /** The slowing of a wheel that nearly stops, then does. */
 const slowing = (u) => 1 - (1 - u) ** 4.2;
@@ -61,7 +62,7 @@ function LidUp({ quick, onDone }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const rattle = quick ? 90 : 420;
-    const up = setTimeout(() => { setOpen(true); sound('crate', 0.9); }, rattle);
+    const up = setTimeout(() => { setOpen(true); sound('crate'); }, rattle);
     const done = setTimeout(onDone, rattle + LID_MS + (quick ? 40 : 320));
     return () => { clearTimeout(up); clearTimeout(done); };
   }, [quick, onDone]);
@@ -193,7 +194,7 @@ export const CratePanel = React.memo(({ onClose }) => {
   const landed = useCallback(() => {
     setTurning(false);
     const tier = won ? CRATE_RARITIES.indexOf(won.weapon.rarity) : 0;
-    sound(tier >= 3 ? 'victory' : tier === 2 ? 'fanfare' : 'pickup', tier >= 3 ? 0.9 : 0.7);
+    sound(tier >= 3 ? 'victory' : tier === 2 ? 'fanfare' : 'pickup');
   }, [won]);
   const price = s.crates.gift ? 0 : CRATE_PRICE;
   const short = Math.max(0, price - s.coins);
@@ -225,7 +226,7 @@ export const CratePanel = React.memo(({ onClose }) => {
                 {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
               </Button>
               {won && !turning && !held && weaponByName(won.weapon.name) && (
-                <Button variant="secondary" size="lg" onClick={() => { s.equipItem('weapon', won.weapon.name); sound('grab', 0.8); }} data-testid="crate-equip">{t('crate.equip')}</Button>
+                <Button variant="secondary" size="lg" onClick={() => { s.equipItem('weapon', won.weapon.name); sound('grab'); }} data-testid="crate-equip">{t('crate.equip')}</Button>
               )}
               {s.have > 0 && <span className="text-sm text-text-muted" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
               {short > 0 && s.have < 1 && <span className="text-sm text-danger basis-full" data-testid="crate-short">{t('crate.short', { n: short })}</span>}

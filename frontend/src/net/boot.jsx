@@ -8,7 +8,7 @@ import { latestOwnedWorld } from '../game/worldBoot.js';
 import { readPrologueEligible } from '../game/prologueFlags.js';
 import { joinedSave, homeSave } from './guestSave.js';
 import { net, setNetRole } from './role.js';
-import { nameText } from './names.js';
+import { nameText } from './names.ts';
 import { joinWorld, failJoin } from './session.js';
 import { JoinScreen } from './ui/JoinScreen.jsx';
 
