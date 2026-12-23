@@ -68,6 +68,7 @@ export const works = {
       const at = body(), base = { x: at.x + 2.6, y: at.feet, z: at.z };
       placed = [];
       for (const [dz, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) {
+        if (see.foes(8).length) await p.fight({ m: 10 }); // beside one the block's button is the shield's
         const was = solid();
         await p.put({ x: base.x, y: base.y + dy, z: base.z + dz });
         const cell = [...solid().keys()].find((k) => !was.has(k));
