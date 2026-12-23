@@ -6,10 +6,10 @@
 export const TOUCH_STRINGS = {
   en: {
     // The roar is held on its ring sector, the other three are tapped (ui/TouchControls.jsx).
-    'notice.aspect.roar': 'Wildheart: hold it on the Aspect ring to roar',
-    'notice.aspect.grab': 'Voidhand: tap it on the Aspect ring to grab and throw',
-    'notice.aspect.snare': 'Soulbind: tap it on the Aspect ring to snare and fuse',
-    'notice.aspect.imbue': 'Elemancer: tap it on the Aspect ring to imbue a cast',
+    'notice.aspect.roar': 'New power! With a full fire, hold it on the Aspect ring to become a beast.',
+    'notice.aspect.grab': 'New power! Look at a monster and tap it on the Aspect ring to lift it. Attack throws it, cast slams it down.',
+    'notice.aspect.snare': 'New power! Weaken a monster, then tap it on the Aspect ring and it fights for you.',
+    'notice.aspect.imbue': 'New power! Tap it on the Aspect ring, then cast: fire calls a meteor, ice a freeze, lightning a storm, arcane a black hole.',
     'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and tap to open!',
     'panel.footer.gear': 'Tap gear to equip • Tap equipped gear to unequip',
     'panel.footer.spells': 'The Cast button casts the selected spell',
@@ -24,10 +24,10 @@ export const TOUCH_STRINGS = {
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   },
   'zh-CN': {
-    'notice.aspect.roar': '狂野之心已解锁：在化身之力轮盘上按住它来咆哮',
-    'notice.aspect.grab': '虚空之手已解锁：在化身之力轮盘上点它来抓取并投掷',
-    'notice.aspect.snare': '灵缚已解锁：在化身之力轮盘上点它来束缚与融合',
-    'notice.aspect.imbue': '元素使已解锁：在化身之力轮盘上点它来为法术灌注',
+    'notice.aspect.roar': '新能力！火焰满时，在化身之力轮盘上按住它，化身野兽。',
+    'notice.aspect.grab': '新能力！看着怪物，在化身之力轮盘上点它，把怪物举起来。攻击把它扔出去，施法把它砸下来。',
+    'notice.aspect.snare': '新能力！先削弱怪物，再在化身之力轮盘上点它，怪物就会为你而战。',
+    'notice.aspect.imbue': '新能力！在化身之力轮盘上点它再施法：火焰召来陨石，冰召来冻结，闪电召来风暴，奥术召来黑洞。',
     'villager.greet.chests': '未开启的宝箱里藏着丰厚的战利品。靠近后点一下就能打开！',
     'panel.footer.gear': '点击装备以穿戴 • 点击已穿戴的装备以卸下',
     'panel.footer.spells': '“施法”按钮施放所选法术',

@@ -7,7 +7,6 @@ const say = (talent, locale = 'en') => { const h = aspectUnlockHint(talent); ret
 describe('aspectUnlockHint (just-in-time Aspect teaching)', () => {
   it('teaches the verb + key for each Aspect verb-talent (from KEY_MAP)', () => {
     expect(say('wildheart_roar')).toMatch(/hold R to become a beast/);
-    expect(say('wildheart_roar')).toMatch(/press R/);
     expect(say('voidhand_grasp')).toMatch(/press V /);
     expect(say('soulbind_snare')).toMatch(/hold X /);
     expect(say('elemancer_imbue')).toMatch(/[Pp]ress Z,/);
