@@ -103,11 +103,11 @@ export const BIOME_TINT_RGB = new Float32Array(
  * unreachable by every gate this repo has, so the only safe place for the maths is somewhere a node test
  * can drive it.
  */
-export function tintPreservingLuminance(rgb, strength) {
+export function tintPreservingLuminance(rgb, strength, out = [0, 0, 0]) {
   const L = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  if (!(L > 0)) return [1, 1, 1];
-  const s = Math.min(1, Math.max(0, Number(strength) || 0));
-  return rgb.map((c) => 1 + ((c / L) - 1) * s);
+  const s = L > 0 ? Math.min(1, Math.max(0, Number(strength) || 0)) : 0;
+  for (let i = 0; i < 3; i++) out[i] = s > 0 ? 1 + ((rgb[i] / L) - 1) * s : 1;
+  return out;
 }
 
 export function pickBiome(temperature, moisture, continent) {
@@ -214,12 +214,15 @@ export const BIOME_TINT = biomeTintTable();
  *
  * @param {[number,number,number]} skyRgb the mood's skyMid, 0..1 per channel
  * @param {number} strength 0 = neutral grey (exactly the old behaviour), 1 = full sky hue
+ * @param {number} floor
+ * @param {[number,number,number]} [out] written and returned; `skyRgb` itself will do
  * @returns {[number,number,number]} the AO floor colour to mix toward at vAO = 0
  */
 export const AO_FLOOR = 0.55;
 export const AO_SKY_STRENGTH = 0.6;
 
-export function aoFloorColor(skyRgb, strength = AO_SKY_STRENGTH, floor = AO_FLOOR) {
-  const m = tintPreservingLuminance(skyRgb, strength);
-  return [floor * m[0], floor * m[1], floor * m[2]];
+export function aoFloorColor(skyRgb, strength = AO_SKY_STRENGTH, floor = AO_FLOOR, out = [0, 0, 0]) {
+  tintPreservingLuminance(skyRgb, strength, out);
+  for (let i = 0; i < 3; i++) out[i] *= floor;
+  return out;
 }

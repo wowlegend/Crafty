@@ -1,9 +1,9 @@
 // The atmosphere: one component owns the gradient skydome, fog, the light rig (ambient, the one directional KEY light,
 // fill, hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
-// danger overlays) and publishes a copy of it (publishSkyFrame -> skyFrameRef) for every other reader: the sun
-// billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (the sky-readers gate in
-// tests/gates/atmosphere-isolation-gates.test.js). In capture mode the mood SNAPS to target and the cycle is DECLARED
+// danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
+// billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
+// In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isCaptureMode } from '../devtest/captureMode.js';
 import {
-  moodRef, moodTarget, sampleMood, publishSkyFrame, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
+  moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
   lightningFlashRef,
 } from './mood.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
@@ -392,8 +392,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
-    const m = sampleMood(moodRef.current, cycle);
-    publishSkyFrame(m); // THE copy every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
     drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
