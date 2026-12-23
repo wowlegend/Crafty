@@ -132,3 +132,4 @@
   .guide-elements .aspect-tab > span { display: none; } .guide-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .creature-look .look-art { width: 100px; height: 90px; } .creature-look .look-art svg { width: 100px; height: 100px; }
   .story { padding: 14px 16px; } .story h4 { font-size: 24px; }
 }
+.mission[data-done='true'] > svg, .mission[data-done='true'] b { color: rgb(var(--ui-mended)); }
