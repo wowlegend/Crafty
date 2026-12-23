@@ -4,6 +4,7 @@
 //
 // Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
 // vertex colour, black being nothing, so one basic material reads the same on both renderers.
+import { eyeOf } from '../render/playerEye.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -342,7 +343,7 @@ export function ArmsVfx() {
     stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
-    stepGrip(dt, state.camera);
+    stepGrip(dt, eyeOf(state.camera));
     stepCataclysms(dt);
     const held = useGameStore.getState();
     const body = held.playerRigidBodyRef?.current?.translation?.();
