@@ -29,7 +29,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
  *  else must agree is worked out from the game itself (net/sameGame.ts). */
-export const SPEAKS = 4;
+export const SPEAKS = 5;
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed

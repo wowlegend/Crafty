@@ -826,16 +826,20 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     host.store.setState({ bossActive: false, bossHealth: 0 });
   });
 
-  it('a spell flies for the other, and a flood of them does not', async () => {
+  it('what the powers put on stage reaches the other, and a flood of it does not', async () => {
     for (const me of w.both) {
-      const flown = [], other = me.other;
-      other.store.setState({ friendSpell: (...a) => flown.push(a) });
-      me.game.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
-      await w.seconds(0.2);
-      expect(flown).toEqual([['iceball', [1, 40, 2], [0, 0, -1]]]);
-      for (let i = 0; i < 50; i++) me.game.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
-      await w.seconds(0.2);
-      expect(flown.length).toBeLessThan(14);
+      const seen = [], other = me.other, note = [3, 0, 10, 0, -5, 50, 1];
+      let told = { o: [1, 40, 2], a: [note] };
+      const quiet = { tells: () => null, tellAgain() {}, shows() {}, forget() {}, body: () => null, releaseAll() {} };
+      other.game.methods.GameMethods.powers = { ...quiet, shows: (id, t) => seen.push([id, t]) };
+      me.game.methods.GameMethods.powers = { ...quiet, tells: () => { const t = told; told = null; return t; } };
+      await w.seconds(0.3);
+      expect(seen).toEqual([[me.at().id, { o: [1, 40, 2], a: [note] }]]);
+      seen.length = 0;
+      told = { o: [1, 40, 2], a: [['x', 2], [1], ...Array.from({ length: 900 }, () => note)] };
+      await w.seconds(0.3);
+      expect(seen[0][1].a.length).toBeLessThanOrEqual(300);
+      for (const p of w.both) delete p.game.methods.GameMethods.powers;
     }
   });
 

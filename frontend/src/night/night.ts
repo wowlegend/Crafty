@@ -100,7 +100,7 @@ export function installNight() {
       const s = useGameStore.getState();
       light(); // the husk's own fire does it, however far off the player felled it
       const { x, z } = HEARTH_BRAZIER, y = HEARTH_Y + 1.4;
-      show('quake', 1100, { x, y: HEARTH_Y + 0.15, z, r: 13, color: '#FFB050', seed: 0.4 });
+      show('quake', 1100, { x, y: HEARTH_Y + 0.15, z, r: 13, color: '#FFB050', seed: 0.4, told: true });
       s.triggerGPUSparks?.(new Vector3(x, y, z), '#FFB050', 90, 'fireball');
       s.playSpatialSound?.('ignite', [x, y, z], 0.7, 40);
       s.triggerCameraShake?.(1);
