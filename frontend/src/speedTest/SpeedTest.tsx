@@ -3,7 +3,7 @@ import { useT, type Say } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { Button, Icon } from '../ui/primitives/index.ts';
 import { TitleBackdrop } from '../ui/title/TitleBackdrop.tsx';
-import { asText, hardest, limitOf, slowed, spare, sure, type Scene, type SpeedResult } from './result.ts';
+import { asText, GONE, hardest, limitOf, slowed, spare, sure, type Scene, type SpeedResult } from './result.ts';
 import type { Range } from './card.ts';
 import { FRAME_MS } from './frames.ts';
 import { STEPS, type Step } from './run.ts';
@@ -98,9 +98,12 @@ function Result({ result: r, again, onLeave, onAgain }: { result: SpeedResult | 
     <div className="speed-page scroll" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
       <header>
         <h1>{verdict(t, r)}</h1>
-        <p>{[r.stoppedAt ? t('speed.stopped') : heat(t, r), r.lost.length > 0 && t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length })].filter(Boolean).join(' ')}</p>
+        <p>{[r.stoppedAt ? t('speed.stopped') : heat(t, r), r.lost.length > 0 && (r.stoppedAt?.endsWith(GONE) ? t('speed.lost.gone') : t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length }))].filter(Boolean).join(' ')}</p>
       </header>
-      <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
+      <div>
+        <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
+        {!!r.opening?.stutters && <p className="speed-opening">{t(r.opening.stutters === 1 ? 'speed.opening.one' : 'speed.opening.many', { s: r.opening.seconds, n: r.opening.stutters, ms: r.opening.longest })}</p>}
+      </div>
       <section className="speed-parts">
         {r.parts.length > 0 && <>
           <h2>{t('speed.parts')}<small>{r.whole ? t('speed.parts.note', { lo: r.whole[0].toFixed(1), hi: r.whole[1].toFixed(1) }) : ''}</small></h2>

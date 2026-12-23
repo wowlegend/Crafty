@@ -1,7 +1,7 @@
 # How fast Crafty runs on a real phone, tablet or laptop
 
 No machine of ours is a phone. So the game tests itself: **crafty-game.vercel.app/?speed**, or Settings, Picture, Speed test.
-One press, and it plays by itself for about two minutes: a walk out of the village, a fight, a crowded night, the parts of the
+One press, and it plays by itself for about two minutes: the first seconds after Start, a walk out of the village, a fight, a crowded night, the parts of the
 picture one by one, the walk again, the three picture settings. Then one screen with the result and a button that copies it as
 text. It plays a world that nobody keeps, touches no save, and sends nothing anywhere. The code is `frontend/src/speedTest/`.
 
@@ -13,6 +13,7 @@ text. It plays a world that nobody keeps, touches no save, and sends nothing any
 | code + page | What the game's own code took for a frame, and what the browser then took to lay out and hand over the page. |
 | code alone | The code for one frame at its quickest, stepped by hand with nothing else going on. |
 | graphics | What the graphics chip takes for one frame at full speed: frames are held back, sent at once and waited for; the time of one is taken from that of thirteen. In brackets, from each of four tries. |
+| first seconds after Start | Told apart from the scenes: a page gets ready what it draws for the first time, and stops for it. |
 | spare at 60 | What is left of a sixtieth of a second when the busier of the two is done. More left is a cooler device. |
 | held back by | `card`, `script`, `beat` (the browser itself gives fewer frames: Low Power Mode), `other` (neither explains it). |
 | by part | What a frame gains with that part off. `finish` is what is left with nothing in the world drawn. Less than the whole view's own range is a guess. |
