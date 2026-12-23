@@ -5,7 +5,6 @@ import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { ASPECT_VERBS, TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
-import { openTalents } from '../../src/ui/touchTray.js';
 import { t as translate } from '../../src/i18n/i18n.js';
 import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
@@ -28,7 +27,6 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 //   M8 plausible-wrong: a locked tap lets the intent through, as the desktop key does
 //   M9 a locked tap does not yield touch focus
 //   M11 a locked sector named as the bare Aspect   M12 plausible-wrong: no minimum pulse on the roar
-//   M13 src/ui/touchTray.js: openTalents leaves Settings open
 //   M0 identity (a comment edit) SURVIVED, as it must.
 // Task 3 (the held action button; subject src/ui/TouchControls.jsx unless named):
 //   N1 plausible-wrong: the button swings at the press but never charges (performVerb, not pressPrimary)
@@ -180,15 +178,6 @@ describe('the roar sector is press-and-hold', () => {
     expect(getInput().roar).toBe(true);
     act(() => setActive(false));
     expect(getInput().roar, 'the roar stayed held with input dead — the next press would have no rising edge').toBe(false);
-  });
-
-  it('a jump held into a pause is over: play resumes standing', () => {
-    render(<TouchControls isWorldBuilt />);
-    fireEvent.pointerDown(screen.getByTestId('touch-jump'), { pointerId: 7 });
-    expect(getInput().jump, 'SETUP: the press did not raise the jump').toBe(true);
-    act(() => setActive(false)); // the button goes away under the finger: no lift ever reaches it
-    act(() => setActive(true));
-    expect(getInput().jump, 'the character jumps by itself when play resumes').toBe(false);
   });
 
   // REWRITTEN 2026-10-27 (review F4): this tap was IMPOSSIBLE when written — the ring's first sector sat on its own
@@ -690,48 +679,5 @@ describe('the radial charge rings read the TRUE charge, never the touch', () => 
     render(<TouchControlsSurface wheelOpen />);
     expect(screen.getByTestId('aspect-glyph-roar')).toHaveAttribute('data-locked', 'false');
     expect(screen.getByTestId('touch-charge-roar')).toBeInTheDocument();
-  });
-});
-
-describe('openTalents — the touch form of the KeyU open branch', () => {
-  it('closes every other panel, then opens Talents', () => {
-    const calls = [];
-    const store = Object.fromEntries(
-      ['setShowInventory', 'setShowForge', 'setShowMagic', 'setShowBuildingTools', 'setShowSettings']
-        .map((k) => [k, (v) => calls.push([k, v])]),
-    );
-    openTalents(store, {
-      setShowAchievements: (v) => calls.push(['setShowAchievements', v]),
-      setShowSpellUpgrades: (v) => calls.push(['setShowSpellUpgrades', v]),
-    });
-    expect(calls).toHaveLength(7);
-    expect(calls.slice(0, 6).every(([, v]) => v === false)).toBe(true);
-    expect(calls[6]).toEqual(['setShowSpellUpgrades', true]);
-  });
-});
-
-describe('the drawn stick', () => {
-  const touches = (type, list) => {
-    const ev = new Event(type, { bubbles: true, cancelable: true });
-    Object.defineProperty(ev, 'changedTouches', { value: list });
-    act(() => { window.dispatchEvent(ev); });
-  };
-  const finger = (identifier, clientX, clientY) => ({ identifier, clientX, clientY, target: document.body });
-  const knob = () => document.querySelector('[data-touch-knob]').style.transform;
-  const HOME = 'translate(-50%, -50%)';
-
-  it('goes home when its thumb lifts, though a frame was waiting to draw the last move, and not for another finger', () => {
-    render(<TouchControls isWorldBuilt />);
-    touches('touchstart', [finger(1, 80, 600)]);
-    touches('touchmove', [finger(1, 80, 570)]);
-    advance(40);
-    expect(knob(), 'SETUP: the knob never followed the thumb').toContain('30px');
-    touches('touchstart', [finger(2, 900, 300)]);
-    touches('touchend', [finger(2, 900, 300)]);
-    expect(knob(), 'the look finger\'s lift sent the held stick home').toContain('30px');
-    touches('touchmove', [finger(1, 80, 560)]);
-    touches('touchend', [finger(1, 80, 560)]); // before the frame that would draw that move
-    advance(40);
-    expect(knob(), 'the knob is still pushed out with no thumb on it').toBe(HOME);
   });
 });

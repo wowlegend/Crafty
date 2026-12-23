@@ -77,7 +77,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         position: [position.x, position.y, position.z]
       }]);
     };
-    // M7-T3: the gold WALL HIT! label — fired by HurlSystem when the anvil 3x lands.
+    // M7-T3: the wall slam's label — fired by HurlSystem when the anvil 3x lands.
     GameMethods.spawnAnvilText = (position) => {
       setDamageNumbers(prev => [...prev, {
         id: damageId.current++,
@@ -86,7 +86,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         position: [position.x, position.y + 0.6, position.z]
       }]);
     };
-    // The perfect dodge's PERFECT! banner (Components.jsx dodge start, game/perfectDodge.js).
+    // The perfect dodge's label (Components.jsx dodge start, game/perfectDodge.js).
     GameMethods.spawnPerfectText = (position) => {
       setDamageNumbers(prev => [...prev, {
         id: damageId.current++,

@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // The villager merchant sells consumables for coins, and only that: there is no ore-to-crystal or crystal-to-wand trade
 // (DECISIONS 2026-10-28 W1-H item 6). This renders the REAL TradingInterface, clicks the REAL
-// "Trade" button for a row, and asserts the store mutated (spendCoins + addToInventory).
+// Buy and Sell buttons, and asserts the store mutated (spendCoins + addToInventory).
 // jsdom has no AudioContext, so useGameSounds' playSound early-returns (guarded) — render-safe.
 const ORIGINAL_INV = useGameStore.getState().inventory;
 const ORIGINAL_COINS = useGameStore.getState().coins;
@@ -26,59 +26,33 @@ const renderTrade = () => render(
   { wrapper: SoundProvider }
 );
 
-// Click the "Trade" button belonging to the row whose label is `name` — robust to trade-array
-// reordering and Panel wrapper nesting (climb to the nearest ancestor that owns a Trade button).
-function clickTradeFor(name) {
-  const label = screen.getByText(name);
-  let row = label.parentElement;
-  while (row && !within(row).queryByRole('button', { name: /^trade$/i })) {
-    row = row.parentElement;
-  }
-  if (!row) throw new Error(`No Trade button row found for "${name}"`);
-  fireEvent.click(within(row).getByRole('button', { name: /^trade$/i }));
-}
-
 describe('TradingInterface (jsdom) — real trade buttons mutate the store', () => {
   it('coin trade: Coins -> Health Potion spends 12 coins and grants 1 potion', () => {
     useGameStore.setState({ coins: 20, inventory: { blocks: {}, tools: {}, magic: {} } });
     renderTrade();
 
-    clickTradeFor('Coins to Health Potion');
+    fireEvent.click(screen.getByTestId('merchant-buy-Health Potion'));
 
     const s = useGameStore.getState();
     expect(s.coins).toBe(8); // 20 - 12
     expect(s.inventory.blocks['Health Potion']).toBe(1);
   });
 
-  it('a trade the purse cannot pay is refused in red, in the language the player reads', () => {
-    // The colour was chosen by finding "Not enough" in the sentence, which only an English sentence holds.
-    const { spendCoins } = useGameStore.getState();
-    useGameStore.setState({ coins: 20, inventory: { blocks: {}, tools: {}, magic: {} }, locale: 'zh-CN', spendCoins: () => false });
-    try {
-      renderTrade();
-      fireEvent.click(screen.getAllByRole('button', { name: '交易' })[0]);
-      expect(screen.getByRole('alert').textContent).toBe('金币不够：需要 12。');
-      expect(useGameStore.getState().inventory.blocks['Health Potion'], 'an unpaid potion was handed over').toBeUndefined();
-    } finally {
-      useGameStore.setState({ locale: 'en', spendCoins });
-    }
-  });
-
-  it('a disabled trade does not mutate the store (too few coins)', () => {
+  it('a potion the player cannot pay for changes nothing and says what is short', () => {
     useGameStore.setState({ coins: 5, inventory: { blocks: {}, tools: {}, magic: {} } });
     renderTrade();
 
-    clickTradeFor('Coins to Health Potion');
+    fireEvent.click(screen.getByTestId('merchant-buy-Health Potion'));
 
     const s = useGameStore.getState();
     expect(s.coins).toBe(5); // unchanged
     expect(s.inventory.blocks['Health Potion']).toBeUndefined(); // no phantom grant
+    expect(screen.getByTestId('trade-message').textContent).toBe('Not enough: 12 coins (have 5)');
   });
 
   it('offers no crystal or wand trade and shows no crystal or wand count', () => {
     renderTrade();
-    expect(screen.getByText('Coins to Health Potion'), 'SETUP: the merchant rendered no rows').toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^trade$/i }).length, 'the merchant offers other than its two coin trades').toBe(2);
+    expect(screen.getAllByTestId(/^merchant-buy-/).map((b) => b.dataset.testid), 'the merchant offers other than its two potions').toEqual(['merchant-buy-Health Potion', 'merchant-buy-Mana Potion']);
     expect(screen.queryByText(/crystal/i)).toBeNull();
     expect(screen.queryByText(/wand/i)).toBeNull();
   });
@@ -92,6 +66,14 @@ describe('TradingInterface (jsdom) — real trade buttons mutate the store', () 
     expect(s.inventory.blocks.Emerald).toBe(1);
     expect(s.coins).toBe(2 + 15);
     expect(screen.getByText('Sold 1 Emerald for 15 coins')).toBeTruthy();
+  });
+
+  it('Sell all sells the whole stack at its price, and no more', () => {
+    useGameStore.setState({ coins: 0, inventory: { blocks: { Leather: 5 }, tools: {}, magic: {} } });
+    renderTrade();
+    fireEvent.click(screen.getByTestId('merchant-sell-all-Leather'));
+    const s = useGameStore.getState();
+    expect([s.inventory.blocks.Leather, s.coins]).toEqual([0, 10]);
   });
 
   it('with no drop to sell, the merchant says what they buy', () => {

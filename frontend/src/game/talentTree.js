@@ -7,49 +7,49 @@
  * rank), the same one relics use. No node adds a stat: damage, health and mana come from the level.
  *
  * Shape per tree: a root with no prerequisite (a level-2 player can take one), modifier nodes behind it, and two
- * capstones behind one of those that exclude each other.
+ * capstones behind one of those that exclude each other. Its words are `talent.<id>` and `talent.<id>.what`
+ * (i18n/menuStrings.js), `{n}` in them the mod's `add`; its picture is the page's (ui/SpellUpgradePanel.jsx).
  */
-import { GRAB_COST } from './ember.js';
 import { ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
 import { SNARE_ARC } from './soulbind.js';
 
 export const ASPECT_TREES = [
   {
-    aspect: 'voidhand', title: 'Voidhand', icon: 'force', accent: 'text-stat-atk', dot: 'bg-stat-atk',
+    aspect: 'voidhand',
     nodes: [
-      { id: 'voidhand_grasp', name: 'Kinetic Grasp', desc: `Lift the monster you look at with V (costs ${GRAB_COST} ember): attack throws it through the others, cast slams it down. With none in view, a boulder.`, limit: 1, prereq: null },
-      { id: 'voidhand_twin', name: 'Twin Grasp', desc: 'A grab holds two blocks: the first hurl or slam leaves the second in hand.', limit: 1, prereq: 'voidhand_grasp', mod: { key: 'grabThrows', add: 1 } },
-      { id: 'voidhand_reach', name: 'Long Hold', desc: 'A grabbed block stays in hand 4 s longer per rank.', limit: 2, prereq: 'voidhand_grasp', mod: { key: 'holdSec', add: 4 } },
-      { id: 'voidhand_singularity', name: 'Singularity', desc: 'A slam lands 1.5 m wider. Excludes Event Horizon.', limit: 1, prereq: 'voidhand_twin', excludes: 'voidhand_horizon', mod: { key: 'slamRadius', add: 1.5 } },
-      { id: 'voidhand_horizon', name: 'Event Horizon', desc: 'A grabbed block stays in hand 8 s longer. Excludes Singularity.', limit: 1, prereq: 'voidhand_twin', excludes: 'voidhand_singularity', mod: { key: 'holdSec', add: 8 } },
+      { id: 'voidhand_grasp', limit: 1, prereq: null },
+      { id: 'voidhand_twin', limit: 1, prereq: 'voidhand_grasp', mod: { key: 'grabThrows', add: 1 } },
+      { id: 'voidhand_reach', limit: 2, prereq: 'voidhand_grasp', mod: { key: 'holdSec', add: 4 } },
+      { id: 'voidhand_singularity', limit: 1, prereq: 'voidhand_twin', excludes: 'voidhand_horizon', mod: { key: 'slamRadius', add: 1.5 } },
+      { id: 'voidhand_horizon', limit: 1, prereq: 'voidhand_twin', excludes: 'voidhand_singularity', mod: { key: 'holdSec', add: 8 } },
     ],
   },
   {
-    aspect: 'wildheart', title: 'Wildheart', icon: 'run', accent: 'text-stat-spd', dot: 'bg-stat-spd',
+    aspect: 'wildheart',
     nodes: [
-      { id: 'wildheart_roar', name: 'Primal Roar', desc: 'Unlocks the WILDHEART transformation: hold R with a full ember bar to become an element-beast (your loaded spell picks the form).', limit: 1, prereq: null },
-      { id: 'wildheart_endurance', name: 'Primal Endurance', desc: `The roar's beast form lasts ${ENDURANCE_SEC_PER_RANK} s longer per rank.`, limit: 3, prereq: 'wildheart_roar', mod: { key: 'roarSec', add: ENDURANCE_SEC_PER_RANK } },
-      { id: 'wildheart_apex', name: 'Apex Predator', desc: 'The beast\'s strikes hit 25% harder. Excludes Untamed.', limit: 1, prereq: 'wildheart_endurance', excludes: 'wildheart_untamed', mod: { key: 'beastMeleeMult', add: 0.25 } },
-      { id: 'wildheart_untamed', name: 'Untamed', desc: 'The beast form lasts 8 s longer. Excludes Apex Predator.', limit: 1, prereq: 'wildheart_endurance', excludes: 'wildheart_apex', mod: { key: 'roarSec', add: 8 } },
+      { id: 'wildheart_roar', limit: 1, prereq: null },
+      { id: 'wildheart_endurance', limit: 3, prereq: 'wildheart_roar', mod: { key: 'roarSec', add: ENDURANCE_SEC_PER_RANK } },
+      { id: 'wildheart_apex', limit: 1, prereq: 'wildheart_endurance', excludes: 'wildheart_untamed', mod: { key: 'beastMeleeMult', add: 0.25 } },
+      { id: 'wildheart_untamed', limit: 1, prereq: 'wildheart_endurance', excludes: 'wildheart_apex', mod: { key: 'roarSec', add: 8 } },
     ],
   },
   {
-    aspect: 'soulbind', title: 'Soulbind', icon: 'shield', accent: 'text-stat-def', dot: 'bg-stat-def',
+    aspect: 'soulbind',
     nodes: [
-      { id: 'soulbind_snare', name: 'Soul Snare', desc: 'Unlocks the SNARE verb: bind a weakened creature to your squad (X).', limit: 1, prereq: null },
-      { id: 'soulbind_wide', name: 'Wide Snare', desc: 'The snare\'s aim is twice as wide.', limit: 1, prereq: 'soulbind_snare', mod: { key: 'snareArc', add: SNARE_ARC } },
-      { id: 'soulbind_pack', name: 'Pack Warden', desc: '+1 squad slot: a third creature may walk beside you.', limit: 1, prereq: 'soulbind_snare', mod: { key: 'squadCap', add: 1 } },
-      { id: 'soulbind_communion', name: 'Communion', desc: 'The snare binds a creature at half health, not a third. Excludes Warden Bulwark.', limit: 1, prereq: 'soulbind_wide', excludes: 'soulbind_bulwark', mod: { key: 'snareHpFrac', add: 0.2 } },
-      { id: 'soulbind_bulwark', name: 'Warden Bulwark', desc: '+1 more squad slot. Excludes Communion.', limit: 1, prereq: 'soulbind_wide', excludes: 'soulbind_communion', mod: { key: 'squadCap', add: 1 } },
+      { id: 'soulbind_snare', limit: 1, prereq: null },
+      { id: 'soulbind_wide', limit: 1, prereq: 'soulbind_snare', mod: { key: 'snareArc', add: SNARE_ARC } },
+      { id: 'soulbind_pack', limit: 1, prereq: 'soulbind_snare', mod: { key: 'squadCap', add: 1 } },
+      { id: 'soulbind_communion', limit: 1, prereq: 'soulbind_wide', excludes: 'soulbind_bulwark', mod: { key: 'snareHpFrac', add: 0.2 } },
+      { id: 'soulbind_bulwark', limit: 1, prereq: 'soulbind_wide', excludes: 'soulbind_communion', mod: { key: 'squadCap', add: 1 } },
     ],
   },
   {
-    aspect: 'elemancer', title: 'Elemancer', icon: 'magic', accent: 'text-spell-arcane', dot: 'bg-spell-arcane',
+    aspect: 'elemancer',
     nodes: [
-      { id: 'elemancer_imbue', name: 'Elemental Imbue', desc: 'Press Z, then cast: fire calls down a meteor, ice freezes everything, lightning brings a storm, arcane opens a black hole.', limit: 1, prereq: null },
-      { id: 'elemancer_chain', name: 'Chain Imbue', desc: 'An imbued zone leaps to one more hostile within 8 m per rank.', limit: 2, prereq: 'elemancer_imbue', mod: { key: 'imbueChain', add: 1 } },
-      { id: 'elemancer_conflux', name: 'Conflux', desc: 'Imbued zones are 50% wider. Excludes Wildfire.', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_wildfire', mod: { key: 'zoneRadiusMult', add: 0.5 } },
-      { id: 'elemancer_wildfire', name: 'Wildfire', desc: 'An imbued zone leaps to two more hostiles. Excludes Conflux.', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_conflux', mod: { key: 'imbueChain', add: 2 } },
+      { id: 'elemancer_imbue', limit: 1, prereq: null },
+      { id: 'elemancer_chain', limit: 2, prereq: 'elemancer_imbue', mod: { key: 'imbueChain', add: 1 } },
+      { id: 'elemancer_conflux', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_wildfire', mod: { key: 'zoneRadiusMult', add: 0.5 } },
+      { id: 'elemancer_wildfire', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_conflux', mod: { key: 'imbueChain', add: 2 } },
     ],
   },
 ];

@@ -3,9 +3,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from './cloneSkinned.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
 import { realMaterial } from './realMaterial.js';
 import { foldFar } from './characterInstance.js';
 import { getToonGradient } from './characterStyle.js';
