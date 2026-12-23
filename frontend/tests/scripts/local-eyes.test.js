@@ -10,8 +10,15 @@ describe('local-eyes', () => {
 
   it('stages a monster at a moment, at rest when none is named', () => {
     const [rest, windup] = parseShots('mob:duskhound,mob:zombie/windup@0.5');
-    expect(rest).toMatchObject({ name: 'mob-duskhound-0.25', mob: { type: 'duskhound', moment: 'idle' } });
-    expect(windup).toMatchObject({ name: 'mob-zombie-windup-0.50', mob: { type: 'zombie', moment: 'windup' } });
+    expect(rest).toMatchObject({ name: 'mob-duskhound-0.25', mobs: [{ type: 'duskhound', moment: 'idle', elite: null }] });
+    expect(windup).toMatchObject({ name: 'mob-zombie-windup-0.50', mobs: [{ type: 'zombie', moment: 'windup' }] });
+  });
+
+  it('stages several monsters side by side, each of its own rank, on the bearing asked for', () => {
+    const [{ heading, mobs }] = parseShots('mob:zombie/idle/blood+moss_brute/windup/bloodlord:20@0.7');
+    expect(heading).toBe(20);
+    expect(mobs.map((m) => [m.type, m.moment, m.elite])).toEqual([['zombie', 'idle', 'blood'], ['moss_brute', 'windup', 'bloodlord']]);
+    expect(mobs[1].side - mobs[0].side).toBeGreaterThan(1.5);
   });
 
   it('reads a free camera over the ground, and looks where it is told', () => {

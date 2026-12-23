@@ -20,7 +20,9 @@
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
  *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
  *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
- *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
+ *   mob:<type>[/<moment>[/<rank>]] is a monster held three metres off at a moment of the seam's stage() (idle, windup,
+ *   hit), of an elite's rank if one is named; several joined by + stand side by side, and :<bearing> after the last turns
+ *   the eye: mob:zombie/idle/blood+moss_brute/windup/bloodlord:20.
  *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
@@ -48,6 +50,7 @@ const WORLD_TIMEOUT_MS = 90000;
 // The open side of the Hearth, and a mob turned to show its flank and its face.
 const MOB_HEADING = 60;
 const MOB_TURN = 40;
+const MOB_GAP_M = 2.1;
 
 /** The browser's path, fetched and unpacked on the first call. */
 export function localChromium(dir = CACHE) {
@@ -123,8 +126,13 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), heading: Number(bearing), hold: weapon.replaceAll('.', ' '), swing: step ? { kind: 'swing', step: Number(step), t: Number(t) } : null, cycle };
     }
     if (what.startsWith('mob:')) {
-      const [type, moment = 'idle'] = what.slice(4).split('/');
-      return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
+      const [list, bearing = MOB_HEADING] = what.slice(4).split(':');
+      const mobs = list.split('+').map((m, i, all) => {
+        const [type, moment = 'idle', elite = null] = m.split('/');
+        const off = i - (all.length - 1) / 2;
+        return { type, moment, elite, side: off * MOB_GAP_M, distance: 3 + Math.min(2, all.length - 1), yawDeg: all.length > 1 ? off * -18 : MOB_TURN };
+      });
+      return { name: name.replaceAll('/', '-').replaceAll(':', '-'), heading: Number(bearing), mobs, cycle };
     }
     if (what.startsWith('cam:')) {
       // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
@@ -222,11 +230,11 @@ async function main() {
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
-      if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
-      await frames(page, s.mob ? 6 : 2);
+      for (const m of s.mobs ?? []) await page.evaluate((o) => window.__craftyLookbook.stage(o), m);
+      await frames(page, s.mobs ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
-      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
+      if (s.mobs) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);

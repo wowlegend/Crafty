@@ -10,6 +10,9 @@ import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
+import { RankWear } from './RankWear.jsx';
+import { BLOOD_COAT, BLOOD_EYE, BLOOD_GLOW } from './mobTones.js';
+import { isBloodRank } from '../game/eliteRank.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. The
@@ -58,6 +61,9 @@ function glowGain(mesh, margin = 1.25) {
   mean.multiplyScalar(1 / c.count);
   return Math.min(6, (BLOOM_THRESHOLD * margin) / Math.max(0.02, linearLuminance(mean)));
 }
+
+const EYES_VERTS = 200; // a pair of eyes is under a hundred vertices; an ember husk's cracks are a thousand
+const bloodGlow = (mesh) => (mesh.geometry.getAttribute('position').count > EYES_VERTS ? BLOOD_GLOW : BLOOD_EYE);
 
 const ALLY_TINT = '#B9FFE2'; // a bound ally's coat, washed with the bind's jade
 const ALLY_GLOW = new THREE.Color('#3DFFB0');
@@ -115,10 +121,12 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
   });
 
   const ally = !!(entity?.isAlly || entity?.isCompanion);
+  const blood = !ally && isBloodRank(entity?.elite);
   return (
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>
       <primitive object={inst.root} />
+      {entity?.elite && !ally && <RankWear mesh={inst.meshes.find((m) => m.part === 'body').mesh} rank={entity.elite} coat={entity.color} outline={outline} />}
       {inst.meshes.map(({ mesh, part, outline: inked, sphere, glow }) => (part === 'glow' ? (
         eyes && (
           <skinnedMesh
@@ -129,7 +137,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
             boundingSphere={sphere}
             onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial vertexColors={!ally} color={ally ? ALLY_GLOW : glow} />
+            <meshBasicMaterial vertexColors={!ally && !blood} color={ally ? ALLY_GLOW : blood ? bloodGlow(mesh) : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -143,7 +151,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
           receiveShadow
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />
+          <MobToonMaterial color={ally ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} vertexColors />
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>

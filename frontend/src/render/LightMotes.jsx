@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { skyFrameRef } from './mood.js';
-import { FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl, nodeProgramFadesNear } from './motePresence.js';
+import { EMBER_MOTE, FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl, nodeProgramFadesNear } from './motePresence.js';
 import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.js';
 
 // Mote count is supplied by the caller from the active quality tier (`TIERS[tier].moteCount`
@@ -41,6 +41,9 @@ const CAPTURE_TIME = 11.0;
 // Drift speeds (m/s and rad/s) — deliberately SLOW so motes read as ambient dust, not snow.
 const RISE_MIN = 0.18, RISE_SPAN = 0.42;     // vertical rise speed range
 const SWAY_FREQ_MIN = 0.10, SWAY_FREQ_SPAN = 0.35; // lateral sway frequency range
+
+const FIREFLY = new THREE.Color(FIREFLY_COLOR);
+const EMBER = new THREE.Color(EMBER_MOTE.color).multiplyScalar(EMBER_MOTE.gain);
 
 export function LightMotes({ count = DEFAULT_COUNT }) {
   const { camera, gl, scene } = useThree();
@@ -70,6 +73,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   const material = useMemo(() => makeMoteMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
   const { uniforms } = material;
+  const fireflySize = useMemo(() => uniforms.uScale.value, [uniforms]);
 
   // DEV-only read for the e2e: the live mesh and its compiled source, so a mesh that ignores the presence or a shader
   // without the fade is seen in the running game, where the pure gates cannot look.
@@ -111,6 +115,9 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
     if (!mesh) return;
     const presence = motePresence(skyFrameRef.current);
     mesh.visible = presence >= MOTE_MIN_PRESENCE;
+    const { blood } = skyFrameRef.current;
+    uniforms.uColor.value.copy(FIREFLY).lerp(EMBER, blood);
+    uniforms.uScale.value = fireflySize * (1 + (EMBER_MOTE.scale - 1) * blood);
     uniforms.uOpacity.value = FIREFLY_OPACITY * presence;
     // Capture: freeze the drift clock to a fixed flattering phase (byte-stable frames).
     // Gameplay: live elapsed time -> slow continuous drift.

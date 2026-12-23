@@ -8,3 +8,6 @@ export const ELITE_RANKS = Object.freeze({
   blood: Object.freeze({ hp: 1.7, damage: 1.3, xp: 3 }),
   bloodlord: Object.freeze({ hp: 3.2, damage: 1.5, xp: 8 }),
 });
+
+/** Whether `rank` is one the blood moon brings. */
+export const isBloodRank = (rank) => rank === 'blood' || rank === 'bloodlord';
