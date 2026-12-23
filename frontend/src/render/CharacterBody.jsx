@@ -10,10 +10,12 @@ import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
 import { isCreatureType } from '../game/creatureIds.js';
+import { canCrawl } from './crawling.ts';
 import { recordingOf } from '../motion/recordings.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
@@ -161,7 +163,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = null, dying = false;
-    if (inst.recorded) dying = stepRecordedCharacter(inst, entity, dt, me.mps, performance.now(), wnow);
+    if (inst.crawling) dying = stepCrawlingCharacter(inst, entity, dt, performance.now(), wnow, far < DETAIL_M ? useGameStore.getState().getMobFloor : null);
+    else if (inst.recorded) dying = stepRecordedCharacter(inst, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
       if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
@@ -222,5 +225,5 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url) {
   const [gltf, motion] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), recordingOf(url)]);
-  return { gltf: foldFar(gltf), motion, Body: CharacterBody };
+  return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }
