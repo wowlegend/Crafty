@@ -4,7 +4,7 @@ import { render, cleanup, fireEvent, createEvent, screen, act } from '@testing-l
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
-import { installPrimaryInput } from '../../src/input/primaryInput.js';
+import { installPrimaryInput } from '../../src/input/primaryInput.ts';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
 // THE PRIMARY'S SEAM — the wiring the input-time hold rides on (touch-hold lane, review round 3).
@@ -252,7 +252,7 @@ describe('T charges from the keydown\'s own time, by the primary\'s rules', () =
   });
 });
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

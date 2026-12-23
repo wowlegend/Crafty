@@ -4,7 +4,7 @@
  * desktop-class UA + pointer:fine -- still registers its touchscreen. 3-tier, SSR-safe.
  * NOTE: capability, not intent -- M2 adds a Settings Auto/On/Off override + last-input-wins.
  */
-export function isTouchDevice() {
+export function isTouchDevice(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   if (window.PointerEvent && 'maxTouchPoints' in navigator) {
     if (navigator.maxTouchPoints > 0) return true;
@@ -21,7 +21,7 @@ export function isTouchDevice() {
  * HUD key off ONE consistent predicate. Imported lazily-safe (captureMode is dev-inert in prod).
  */
 import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
-export function isTouchUIMode() {
+export function isTouchUIMode(): boolean {
   if (isCaptureMode()) return !!getCaptureOpts().showTouch;
   return isTouchDevice();
 }

@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, setIntent, getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
-import { denyAspectPress } from '../../src/input/aspectDeny.js';
+import { denyAspectPress } from '../../src/input/aspectDeny.ts';
 import { ROAR_COST, GRAB_COST, SNARE_COST, IMBUE_COST, EMBER_MAX } from '../../src/game/ember.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
@@ -23,7 +23,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 //
 // Mutation-Proof: see the commit trailer.
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

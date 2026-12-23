@@ -1,5 +1,5 @@
 /**
- * touchHold.js — PURE hold semantics for the touch overlay's press-and-hold controls (Phase 0c, plan
+ * touchHold.ts — PURE hold semantics for the touch overlay's press-and-hold controls (Phase 0c, plan
  * docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
  *
  * WHY THIS EXISTS. Two of the game's signature verbs need a HELD input, and touch could only pulse. The Wildheart
@@ -17,28 +17,26 @@
  * release ends it, or `close` (the control went away under the finger), or `drop`. A press with no pointerId (a
  * caller that has none) owns the hold as `undefined`, and only a release with no pointerId ends it.
  *
- * Same purity contract as touchMath.js and aspectWheel.js: no React, no DOM, no Three. The clock and the scheduler are
+ * Same purity contract as touchMath.ts and aspectWheel.js: no React, no DOM, no Three. The clock and the scheduler are
  * injected so the timing is testable without a browser.
  */
 import { TAP_HOLD_MS } from './aspectWheel.js';
+import type { Intent } from './inputState.ts';
 
-/**
- * Which finger owns a held control (review F6): the first pointer to claim it, until that same pointer frees it.
- * @returns {{ claim(id: unknown): boolean, free(id: unknown): boolean, clear(): boolean, isHeld(): boolean }}
- */
+/** Which finger owns a held control (review F6): the first pointer to claim it, until that same pointer frees it. */
 export function makePointerClaim() {
   let held = false;
-  let owner;
+  let owner: number | undefined;
   return {
     /** True when `id` now owns the control; false while another pointer (or this one, again) already does. */
-    claim(id) {
+    claim(id?: number) {
       if (held) return false;
       held = true;
       owner = id;
       return true;
     },
     /** True when `id` owned it and has let go; a pointer that does not own it frees nothing. */
-    free(id) {
+    free(id?: number) {
       if (!held || id !== owner) return false;
       held = false;
       owner = undefined;
@@ -55,16 +53,19 @@ export function makePointerClaim() {
   };
 }
 
-/**
- * @param {{ verb: string, setIntent: (verb: string, on: boolean) => void, now: () => number, minMs?: number,
- *           schedule?: (fn: () => void, ms: number) => unknown, unschedule?: (id: unknown) => void }} opts
- * @returns {{ press(pointerId?: unknown): boolean, release(pointerId?: unknown): boolean, close(): boolean,
- *             drop(): void, isHeld(): boolean }}
- */
-export function makeIntentHold({ verb, setIntent, now, minMs = TAP_HOLD_MS, schedule = setTimeout, unschedule = clearTimeout }) {
+interface HoldOf {
+  verb: Intent;
+  setIntent(verb: Intent, on: boolean): void;
+  now(): number;
+  minMs?: number;
+  schedule?(fn: () => void, ms: number): number;
+  unschedule?(id: number): void;
+}
+
+export function makeIntentHold({ verb, setIntent, now, minMs = TAP_HOLD_MS, schedule = setTimeout, unschedule = clearTimeout }: HoldOf) {
   const claim = makePointerClaim();
   let pressedAt = 0;
-  let pending = null;
+  let pending: number | null = null;
   const cancelPending = () => {
     if (pending !== null) {
       unschedule(pending);
@@ -86,7 +87,7 @@ export function makeIntentHold({ verb, setIntent, now, minMs = TAP_HOLD_MS, sche
   };
   return {
     /** Raises the intent. Returns false, changing nothing, while a finger already holds it. */
-    press(pointerId) {
+    press(pointerId?: number) {
       if (!claim.claim(pointerId)) return false;
       cancelPending();
       pressedAt = now();
@@ -94,7 +95,7 @@ export function makeIntentHold({ verb, setIntent, now, minMs = TAP_HOLD_MS, sche
       return true;
     },
     /** The finger `pointerId` lifted. Ends the hold only if that finger owns it. Returns whether a hold was ended. */
-    release(pointerId) {
+    release(pointerId?: number) {
       return claim.free(pointerId) ? end() : false;
     },
     /** The control went away under whichever finger holds it: ends the hold as a lift would. */
@@ -116,7 +117,7 @@ export function makeIntentHold({ verb, setIntent, now, minMs = TAP_HOLD_MS, sche
  * How far a charge has run, for a radial fill: null when there is nothing to draw (no start, or a degenerate
  * duration that would divide by zero), else the elapsed share clamped to [0, 1].
  */
-export function chargeFraction(startedAt, now, durationMs) {
+export function chargeFraction(startedAt: number | null | undefined, now: number, durationMs: number): number | null {
   if (startedAt === null || startedAt === undefined || !(durationMs > 0)) return null;
   const f = (now - startedAt) / durationMs;
   if (!Number.isFinite(f)) return null;
@@ -131,7 +132,7 @@ export function chargeFraction(startedAt, now, durationMs) {
  * string: three allocations per ring per frame, for a value that changes at most once per degree. A number compares
  * without allocating, and the string it stands for is looked up in CHARGE_SWEEPS, built once.
  */
-export function chargeRingDeg(frac) {
+export function chargeRingDeg(frac: number | null | undefined) {
   if (frac === null || frac === undefined || !Number.isFinite(frac)) return -1;
   return Math.round(Math.min(1, Math.max(0, frac)) * 360);
 }

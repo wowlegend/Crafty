@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { UI } from '../theme/tokens.js';
-import { readReticle, subscribeReticle } from '../input/reticle.js';
+import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
 // How each state draws (input/reticle.js). Shape as well as colour, so the strike reads without telling red from
 // white: the cross turns to an X over a mob. Mining keeps the plain cross, since the block outline already frames the

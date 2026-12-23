@@ -21,8 +21,8 @@ import * as THREE from 'three';
  * with in every language, so their toasts here carry a dawn loot name and a Chinese title in those places; the
  * combat log's plain-text entries.
  */
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+import { isTouchUIMode } from '../../src/input/touchDevice.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { DayPhaseDial, ObjectiveTracker, ImbueTell } from '../../src/HUD.jsx';
 import { QuestTracker, NotificationStack } from '../../src/QuestSystem.jsx';

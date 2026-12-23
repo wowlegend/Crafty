@@ -30,7 +30,7 @@ vi.mock('../../src/ui/panels/panelBundle.js', async () => {
   await chunk.held;
   return {};
 });
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => true), isTouchDevice: vi.fn(() => true) }));
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => true), isTouchDevice: vi.fn(() => true) }));
 import { Encounter } from '../../src/HUD.jsx';
 import { toNotification } from '../../src/ui/notifications.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

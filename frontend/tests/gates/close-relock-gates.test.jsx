@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useInputManager } from '../../src/InputManager.jsx';
@@ -9,7 +9,7 @@ import { HUD } from '../../src/HUD.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
-import { useActiveInput } from '../../src/input/useActiveInput';
+import { useActiveInput } from '../../src/input/useActiveInput.ts';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 

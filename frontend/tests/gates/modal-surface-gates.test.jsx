@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -14,7 +14,7 @@ import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { setActive, getInput } from '../../src/input/inputState.js';
-import { useActiveInput } from '../../src/input/useActiveInput.js';
+import { useActiveInput } from '../../src/input/useActiveInput.ts';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 
 // A MODAL'S BACKDROP CLOSES ONLY FOR A PRESS THAT BEGAN ON IT, AND A MODAL ON ITS WAY OUT IS NO LONGER A SURFACE.

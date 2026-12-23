@@ -9,10 +9,10 @@ import { render, screen, cleanup } from '@testing-library/react';
 //
 // NOT CHECKED HERE: where anything lands on screen (jsdom has no layout). tests/e2e/hud-at-rest.spec.js reads the rects
 // in a browser at 1280x800, both iPad sizes and 390x844.
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { createRequire } from 'node:module';
 import resolveConfig from 'tailwindcss/resolveConfig';
-import { isTouchUIMode } from '../../src/input/touchDevice';
+import { isTouchUIMode } from '../../src/input/touchDevice.ts';
 import { GameUI } from '../../src/ui/GameHud.jsx';
 import { Vitals } from '../../src/HUD.jsx';
 import { HUD_GAP } from '../../src/ui/hudLayout.js';

@@ -18,7 +18,7 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 // WHAT THIS DOES NOT CHECK: the toast on screen (tests/e2e/dusk-warning.spec.js reads the plain line in en and zh-CN).
 
 const h = vi.hoisted(() => ({ touch: false }));
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
 
 const ROAR = KEY_MAP.find((r) => r.verb === 'roar');
 let raised;

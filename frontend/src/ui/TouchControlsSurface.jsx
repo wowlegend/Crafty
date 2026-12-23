@@ -8,8 +8,8 @@ import { useT } from '../i18n/i18n.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { heavyChargeLevel } from '../game/heavyAttack';
 import { ANTICIPATION_SEC } from '../game/beastTransform';
-import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
-import { useSpellAnchorRight } from '../input/useSpellAnchor';
+import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold.ts';
+import { useSpellAnchorRight } from '../input/useSpellAnchor.ts';
 import { THUMB_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
 

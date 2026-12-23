@@ -20,7 +20,7 @@ import { getInput } from '../../src/input/inputState.js';
 // router must still own and cancel.
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
 function tap(el) {

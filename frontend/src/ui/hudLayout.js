@@ -27,7 +27,7 @@
  * 390x664, 375x667 and 844x390.
  */
 import { useSyncExternalStore } from 'react';
-import { isTouchUIMode } from '../input/touchDevice';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 import { FAN_ROW_ANCHOR_PCT, FAN_ANCHOR_RIGHT, SPELL_ROW_BOTTOM, TOUCH_BTN } from '../input/aspectWheel';
 
 /** The gap, px, the HUD leaves between two of its pieces, and between a piece and a touch control. */

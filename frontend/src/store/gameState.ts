@@ -48,6 +48,8 @@ export type AddNotification = (message: string, kind?: NoticeKind, options?: Not
 /** The input a press or a release came from: only the one that pressed can release. */
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
+/** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
+export type Pressed = Verb | 'ship' | 'fish';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
@@ -127,8 +129,8 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
-  performVerb: Published<(button: 0 | 2) => Verb | undefined>;
-  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
+  performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
+  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
   targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */

@@ -86,7 +86,7 @@ GameMethods.hasPower = () => true; // the hook's button too
 // animating mid-play. The glyph layer is checked for the spell row and the right thumb's action / cast / jump / dodge:
 // each glyph must sit on its hit-target exactly (both read one anchor, or one rectangle in ui/thumbCluster.js).
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

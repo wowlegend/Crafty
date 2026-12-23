@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, renderHook, act, fireEvent } from '@testing-library/react';
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { QuestTracker, useQuestSystem } from '../../src/QuestSystem.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

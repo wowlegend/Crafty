@@ -1,8 +1,8 @@
 /**
- * expressVerbs.js — the key -> combat-verb router for the "express" bindings.
+ * expressVerbs.ts — the key -> combat-verb router for the "express" bindings.
  *
  * F casts the selected spell, T melees (Kevin, 2026-06-28: magic is the marquee feature, so the prime
- * key gets it). Both are express shortcuts layered on the contextual mouse router in verbRouter.js —
+ * key gets it). Both are express shortcuts layered on the contextual mouse router in verbRouter.ts —
  * LMB mine/melee, RMB cast/place — and both gate on the one input-live predicate every live verb in
  * this game gates on (input/inputLive.js).
  *
@@ -17,30 +17,26 @@
  * one block bleeding into the next. Meanwhile the thing worth protecting is a mapping with exactly one
  * dangerous confusion in it (F firing melee instead of cast), and a mapping is a function.
  *
- * Deliberately NOT merged with verbRouter.js: that router answers "what does a click mean HERE", which
+ * Deliberately NOT merged with verbRouter.ts: that router answers "what does a click mean HERE", which
  * depends on aim, targets and distance. This is a fixed key->verb table with a liveness precondition.
  * Two different questions; one file each.
  */
-import { isInputLive } from './inputLive.js';
+import type { GameState } from '../store/gameState.ts';
+import { isInputLive } from './inputLive.ts';
 
-/** The express bindings. Adding a row here is the whole cost of a new express verb. */
-export const EXPRESS_VERBS = Object.freeze({
+type ExpressVerb = 'cast' | 'melee';
+
+/** The express bindings, by KeyboardEvent.code. Adding a row here is the whole cost of a new express verb. */
+export const EXPRESS_VERBS: Readonly<Partial<Record<string, ExpressVerb>>> = {
   KeyF: 'cast',
   KeyT: 'melee',
-});
+};
 
 /** What each express verb becomes while a voidhand block is held: the attack click's HURL and the cast click's SLAM. */
-export const HELD_RESKIN = Object.freeze({ melee: 'hurl', cast: 'slam' });
+export const HELD_RESKIN = { melee: 'hurl', cast: 'slam' } as const satisfies Record<ExpressVerb, string>;
 
-/**
- * PURE. Which express verb, if any, this key fires right now.
- *
- * @param {string} code            KeyboardEvent.code
- * @param {object} ctx             the store's state (isAlive and the surface flags input/inputLive.js reads)
- * @param {boolean} [active]       getInput().active; defaults to ctx.active
- * @returns {'cast'|'melee'|'hurl'|'slam'|null}
- */
-export function routeExpressVerb(code, ctx, active = ctx?.active) {
+/** PURE. Which express verb, if any, this key fires right now. `ctx` is the store's state; `active` is getInput().active. */
+export function routeExpressVerb(code: string, ctx: (Partial<GameState> & { active?: boolean }) | null | undefined, active = ctx?.active): ExpressVerb | 'hurl' | 'slam' | null {
   const verb = EXPRESS_VERBS[code];
   if (!verb) return null;
   // Input not live (inactive, dead, or a surface over the game) means no verb at all — NOT a verb the caller is

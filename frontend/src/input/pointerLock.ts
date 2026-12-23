@@ -1,18 +1,18 @@
-// pointerLock.js — the one way the game asks the browser for the pointer and gives it back.
+// pointerLock.ts — the one way the game asks the browser for the pointer and gives it back.
 //
 // iOS and iPadOS WebKit define no Pointer Lock API: document.exitPointerLock, document.pointerLockElement and
 // Element.requestPointerLock are undefined in every iOS browser (MDN browser-compat-data: safari_ios version_added false;
 // Chrome for Android has them from 144). A bare document.exitPointerLock() there throws a TypeError, and thrown from a
 // React effect it takes the whole app to the root error boundary. The lint bans the bare calls everywhere else in src/.
-import { blockingSurfaceUp } from './inputLive.js';
+import type { GameState } from '../store/gameState.ts';
+import { blockingSurfaceUp } from './inputLive.ts';
 
 /**
  * Give the pointer back, where the browser has a Pointer Lock API at all. It does not first ask whether the pointer is
  * locked: pointerLockElement is null while a lock request is still pending (MDN), so that check would skip the release
  * in exactly the window where a request is in flight.
- * @param {Document} [doc]
  */
-export function releasePointerLock(doc = document) {
+export function releasePointerLock(doc: Partial<Pick<Document, 'exitPointerLock'>> = document) {
   if (typeof doc.exitPointerLock === 'function') doc.exitPointerLock();
 }
 
@@ -20,10 +20,10 @@ export function releasePointerLock(doc = document) {
 // player has no pointer to lock, and on a touch Chromium with the API (Chrome Android 144+) a lock asked while a Start
 // tap's activation is still live is granted, after which a tap's pointerdown carries 0,0. So the latest press decides:
 // a touch press asks for nothing; a mouse, a pen (an iPad's trackpad is a mouse) or a key asks as before.
-let lastPressKind = null;
+let lastPressKind: string | null = null;
 
 /** Record the latest press: its pointerType, or null for a key. */
-export function notePress(e) {
+export function notePress(e?: Event & { pointerType?: unknown }) {
   lastPressKind = typeof e?.pointerType === 'string' && e.pointerType ? e.pointerType : null;
 }
 // Listening from the moment the code is here, in the capture phase, ahead of any handler that asks for the lock. From an
@@ -43,9 +43,8 @@ if (typeof window !== 'undefined') {
  * panel, VICTORY or the death screen still drawn leaves its control unclickable and the clicks editing the world behind
  * it. So `state` must be the store's state read after the caller's own writes (useGameStore.getState() at the call), not
  * a snapshot from before them.
- * @param {object} state the store's state, read at the call
  */
-export function requestGameLock(state) {
+export function requestGameLock(state: Partial<GameState> | null | undefined) {
   if (blockingSurfaceUp(state)) return;
   if (lastPressKind === 'touch') return;
   if (typeof state?.requestPointerLock === 'function') state.requestPointerLock();

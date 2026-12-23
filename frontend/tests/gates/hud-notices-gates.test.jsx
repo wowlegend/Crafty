@@ -11,8 +11,8 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 //
 // NOT CHECKED HERE: where anything lands (jsdom has no layout; tests/e2e/hud-at-rest.spec.js reads the rects at the eight
 // viewports).
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+import { isTouchUIMode } from '../../src/input/touchDevice.ts';
 import { Encounter, PlacedToasts } from '../../src/HUD.jsx';
 import { toNotification } from '../../src/ui/notifications.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
