@@ -2,7 +2,7 @@
 // last of its reach a landmark grows from nothing, a few pixels high in the haze: dithered out, it was a column of black
 // specks against the sky. So three culls each against the view and a turn of the
 // camera costs what it shows. A model's file loads the first time a landmark of its kind comes into sight; the full
-// model is drawn near and the simple one far (world/landmarkDesigns.js `near`), and the near ones are walls.
+// model is drawn near and the simple one far (world/landmarkDesigns.ts `near`), and the near ones are walls.
 //
 // COST: about 40 in sight all round, a dozen of them in view: 12 draws and some 15,000 triangles for the horizon, and
 // 4,000 to 19,000 more for each one near; the far lights are one more draw of at most STARS quads. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
@@ -12,10 +12,13 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed } from '../world/climate.ts';
-import { landmarksInSight } from '../world/landmarkField.ts';
+import { landmarksInSight, type Mark } from '../world/landmarkField.ts';
 import { nearestShrine } from '../world/shrines.ts';
-import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.ts';
+import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion, type LandmarkKind } from '../world/landmarkDesigns.ts';
 import { loadPlace } from './placeModels.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Triple } from '../types/place.ts';
+import type { GameState } from '../store/gameState.ts';
 import { modelCollider, inStone } from '../world/structureColliders.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { me } from '../net/players.ts';
@@ -23,31 +26,34 @@ import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
-const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
+const FILES = import.meta.glob<string>('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
 
 const REBUILD_M = 8;
 const GUIDE_CHUNKS = 16;
 /** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
 const SOLID_M = 60;
-/** Past this a landmark's shadow falls nowhere the sun's maps cover. */
 /** How long the gold takes to rise through a shrine as it wakes. */
 const MENDS_MS = 4200;
+/** Past this a landmark's shadow falls nowhere the sun's maps cover. */
 const SHADOW_M = 170;
 
-/** One kind's geometries, asked for once: { near, far, solid } or null while they load or if they failed. */
-function createLibrary(prepare, onLoad) {
-  const kinds = new Map();
+interface Parts { near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
+/** Each kind's geometries, asked for once: null while they load or if they failed. */
+function createLibrary(prepare: (g: THREE.BufferGeometry) => void, onLoad: () => void) {
+  const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
   return {
-    get(kind) {
+    get(kind: LandmarkKind) {
       let k = kinds.get(kind);
       if (!k) {
-        k = { parts: null };
-        kinds.set(kind, k);
+        const made: { parts: Parts | null } = { parts: null };
+        k = made;
+        kinds.set(kind, made);
         const file = FILES[`./models/landmark-${kind}.glb`];
         (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
-          .then((parts) => {
-            prepare(parts.near); prepare(parts.far);
-            k.parts = parts;
+          .then(({ near, far, solid }) => {
+            if (!near || !far || !solid) throw new Error('a mesh of it is missing');
+            prepare(near); prepare(far);
+            made.parts = { near, far, solid };
             onLoad();
           })
           .catch((err) => console.warn(`[landmarks] ${kind} did not load`, err));
@@ -80,13 +86,14 @@ function createStars() {
   mesh.renderOrder = 4;
   return mesh;
 }
+type Stars = NonNullable<ReturnType<typeof createStars>>;
 /** A landmark that is a light of the First Kindlers sleeps cold until it is relit; a ruin's marks are ember; the lair's
  *  is its own, and shows by day too. */
-function writeStar(stars, n: number, m, at) {
+function writeStar(stars: Stars, n: number, m: Mark, at: THREE.Vector3) {
   if (n >= STARS) return n;
   const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null || m.kind === 'guardian' ? EMBER : COLD;
-  at.toArray(stars.geometry.getAttribute('aBase').array, n * 3);
-  stars.geometry.getAttribute('aPuff').array.set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : m.guide ? 0.4 : 0], n * 4);
+  at.toArray(stars.geometry.getAttribute('aBase').array as Float32Array, n * 3);
+  (stars.geometry.getAttribute('aPuff').array as Float32Array).set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : m.guide ? 0.4 : 0], n * 4);
   return n + 1;
 }
 
@@ -94,13 +101,16 @@ const UP = new THREE.Vector3(0, 1, 0);
 const star = new THREE.Vector3();
 
 export default function LandmarkModels() {
-  const group = useRef(null);
+  const group = useRef<THREE.Group>(null);
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
     const solid = makePlaceMaterial();
-    const s = { solid: solid.material, drawn: new Map(), walls: new Map(), mending: new Map(), key: '', stale: true };
-    s.stars = createStars();
-    s.library = createLibrary(solid.prepare, () => { s.stale = true; });
+    const s = {
+      solid: solid.material, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
+      /** A shrine being mended before the player's eyes, and when it began. */
+      mending: new Map<THREE.Mesh, number>(),
+      key: '', lit: null as GameState['litShrines'] | null, stale: true, stars: createStars(), library: createLibrary(solid.prepare, () => { s.stale = true; }),
+    };
     return s;
   }, []);
   useEffect(() => () => {
@@ -123,11 +133,11 @@ export default function LandmarkModels() {
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
     if (!state.stale && state.key === key && state.lit === litShrines) return;
     state.key = key; state.lit = litShrines; state.stale = false;
-    const seen = new Set();
+    const seen = new Set<string>();
     let casters = false;
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
-    const lit = litShrines || [];
+    const lit: readonly string[] = litShrines || [];
     const next = nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
@@ -140,7 +150,7 @@ export default function LandmarkModels() {
       if (state.stars) stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
       let mesh = state.drawn.get(m.key);
       if (!mesh) {
-        const wear = LANDMARK_WEAR[m.biome] || LANDMARK_WEAR.plains;
+        const wear = LANDMARK_WEAR[m.biome] ?? LANDMARK_WEAR.plains!;
         mesh = new THREE.Mesh(parts.far, state.solid);
         mesh.name = `landmark-${m.kind}`;
         mesh.position.set(m.x, m.y, m.z);
@@ -167,7 +177,7 @@ export default function LandmarkModels() {
       const near = dist < SOLID_M + design.reach;
       const wall = state.walls.get(m.key);
       if (near && !wall) {
-        const at = [m.x, m.y, m.z];
+        const at: Triple = [m.x, m.y, m.z];
         // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
         if (isCaptureMode()) continue;
         if (inStone(parts.solid, at, m.yaw, me())) state.stale = true;

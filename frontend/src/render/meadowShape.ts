@@ -1,7 +1,7 @@
 // The meadow's shapes and its thinning with distance (render/Meadow.jsx draws them; world/meadow.js places the clumps).
 // Pure, so node tests drive it.
 import { TIERS } from './quality.ts';
-import { renderDistanceFor } from './tierGovernor.ts';
+import { renderDistanceFor, type Tier } from './tierGovernor.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 
 /** Blades in one clump, and the levels each blade is cut into below its tip. */
@@ -61,7 +61,7 @@ export function clumpGeometry() {
  * thinning on a square between so the falloff is quick where blades are a few pixels tall. The shaders run the same curve
  * (`meadowDensityGLSL`), so a clump shrinks away as its layer leaves the drawn share.
  */
-export function meadowDensity(d: number, { near, end }) {
+export function meadowDensity(d: number, { near, end }: { near: number; end: number }) {
   if (d <= near) return 1;
   if (d >= end) return 0;
   const f = (end - d) / (end - near);
@@ -72,8 +72,8 @@ export function meadowDensity(d: number, { near, end }) {
  * The tier's meadow row, its `end` held inside the chunks loaded: on a coarse pointer the chunk radius stays the boot
  * tier's while the tier steps, and the meadow must not reach for chunks that are not there.
  */
-export function meadowRow(tier: string, pinTier) {
-  const row = (TIERS[tier] || TIERS.low).meadow;
+export function meadowRow(tier: Tier, pinTier: Tier | null) {
+  const row = TIERS[tier].meadow;
   const end = Math.min(row.end, renderDistanceFor(tier, pinTier) * CHUNK_SIZE);
   return { layers: row.layers, near: Math.min(row.near, end / 2), end };
 }
@@ -83,7 +83,7 @@ export function meadowRow(tier: string, pinTier) {
  * has fewer than the tier draws until the worker sends the rest (terrain.worker.js meadow_layers), and drawing past its
  * buffers draws nothing at all under WebGPU.
  */
-export function layersAt(d: number, row, held = row.layers) {
+export function layersAt(d: number, row: ReturnType<typeof meadowRow>, held = row.layers) {
   return Math.min(held, row.layers, Math.ceil(meadowDensity(d, row) * row.layers));
 }
 

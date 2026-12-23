@@ -7,20 +7,23 @@ import { mobsQuery } from '../ecs/world.ts';
 import { collectBendSources, BEND_SLOTS, INACTIVE } from '../game/grassBend.ts';
 import { loadedCover } from '../world/loadedCover.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
-import { coverMap } from './coverMap.ts';
+import { coverMap, type CoverMap } from './coverMap.ts';
+import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import type { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH, WAKE } from './grassPatch.ts';
 import { TIERS } from './quality.ts';
 import { Meadow } from './Meadow.tsx';
 import { CoverProps } from './CoverProps.tsx';
 import { PlainProps } from './PlainProps.tsx';
 
-// What grows and lies on the land: the grass (render/grassPatch.js), drawn from the loaded chunks' cover tiles
-// (world/coverTile.js), and everything else (render/CoverProps.jsx). One lazy chunk, mounted once the world streams.
+// What grows and lies on the land: the grass (render/grassPatch.ts), drawn from the loaded chunks' cover tiles
+// (world/coverTile.ts), and everything else (render/CoverProps.tsx). One lazy chunk, mounted once the world streams.
 
-// render/webgpuRenderer.js installs the node materials after init, before the Canvas mounts. Under the WebGL renderer
-// there are none, and render/Meadow.jsx's clumps and render/PlainProps.jsx stand in.
-let materials = null;
-export function setCoverMaterials(factories) { materials = factories; }
+// render/webgpuRenderer.ts installs the node materials after init, before the Canvas mounts. Under the WebGL renderer
+// there are none, and render/Meadow.tsx's clumps and render/PlainProps.tsx stand in.
+interface Factories { grass: typeof createGrassNodeMaterial; props: typeof createCoverPropNodeMaterial }
+let materials: Factories | null = null;
+export function setCoverMaterials(factories: Factories) { materials = factories; }
 export const coverMaterials = () => materials;
 
 /** More patches than any tier can hold in view at once. */
@@ -28,7 +31,7 @@ const PATCH_CAPACITY = 1000;
 let shown = true;
 const isShown = () => shown;
 
-function grassMeshes(material, { blades, near }) {
+function grassMeshes(material: THREE.Material, { blades, near }: { blades: number; near: number }) {
   const total = blades * PATCH * PATCH;
   const laid = patchBlades(total);
   return LEVELS.map((level, l) => {
@@ -54,12 +57,12 @@ const _m = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
 const counts = new Int32Array(LEVELS.length);
 
-function Grass({ map }) {
+function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
   const tier = useGameStore((s) => s.qualityTier);
-  const row = (TIERS[tier] || TIERS.low).grass;
-  const material = useMemo(() => materials.grass(map.textures), [map]);
+  const row = TIERS[tier].grass;
+  const material = useMemo(() => make(map.textures), [make, map]);
   const meshes = useMemo(() => grassMeshes(material, row), [material, row]);
-  const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array), [meshes]);
+  const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array as Float32Array), [meshes]);
   useEffect(() => () => { for (const m of meshes) m.geometry.dispose(); }, [meshes]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ camera }, frameDelta) => {
@@ -91,7 +94,7 @@ function Grass({ map }) {
       geometry.instanceCount = n;
       meshes[l].visible = n > 0;
       if (n === 0) continue;
-      const a = /** @type {THREE.InstancedBufferAttribute} */ (geometry.attributes.aPatch);
+      const a = geometry.attributes.aPatch as THREE.InstancedBufferAttribute;
       a.clearUpdateRanges();
       a.addUpdateRange(0, n * 2);
       a.needsUpdate = true;
@@ -108,7 +111,7 @@ export default function GroundCover() {
   if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} />
+      <Grass map={coverMap} make={materials.grass} />
       <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} />
     </>
   );

@@ -36,7 +36,7 @@ export default function Chests() {
   const paint = useMemo(() => makePlaceMaterial({ lamps: true, loose: true }), []);
   useEffect(() => {
     let live = true;
-    loadPlace(url).then(({ near }: Record<string, BufferGeometry>) => { if (live) setShape(paint.prepare(near)); }, (err) => console.warn('[chests] the model did not load', err));
+    loadPlace(url).then(({ near }) => { if (live && near) setShape(paint.prepare(near)); }, (err) => console.warn('[chests] the model did not load', err));
     return () => { live = false; paint.material.dispose(); };
   }, [paint]);
   // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.

@@ -35,11 +35,18 @@
 // is three blades of seven vertices, so high draws 36 blades a square metre near the camera. Low stays under 60k vertices a
 // frame and med under 160k (meadow-gates): a chunk draws the layers its nearest point earns, so its far corners cost as
 // much as its near ones, and med is the boot tier of nearly every desktop (Chrome reports at most 8 GB), CI's software
-// renderer among them, which shades every vertex on the CPU; a GPU that keeps up climbs to high (render/tierGovernor.js).
-// `grass` (2026-12-23, render/grassPatch.js): blades a square metre near the eye, the distance that holds to, and where the
+// renderer among them, which shades every vertex on the CPU; a GPU that keeps up climbs to high (render/tierGovernor.ts).
+// `grass` (2026-12-23, render/grassPatch.ts): blades a square metre near the eye, the distance that holds to, and where the
 // last one has sunk into the ground's colour. `cover` is everything else on the land: `scale` shortens every kind's reach
-// (world/coverKinds.js) and `share` thins the small and many. `meadow` is the WebGL fallback's clumps.
-export const TIERS = {
+// (world/coverKinds.ts) and `share` thins the small and many. `meadow` is the WebGL fallback's clumps.
+export type Tier = 'low' | 'med' | 'high';
+/** What the browser says of the device, and the tier this tab lost its graphics at. */
+interface Signals { coarsePointer?: boolean; deviceMemory?: number; cores?: number; lostAt?: Tier | null }
+export const TIERS: Readonly<Record<Tier, {
+  godRays: boolean; godRaySamples: number; bloomMipmap: boolean; shadowMapSize: number; renderDistance: number; weather: number; dprCap: number; budgetPx: number;
+  charOutline: boolean; moteCount: number; ambient: boolean; meadow: { layers: number; near: number; end: number }; grass: { blades: number; near: number; end: number };
+  cover: { scale: number; share: number };
+}>> = {
   low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false, meadow: { layers: 2, near: 4, end: 12 }, grass: { blades: 40, near: 3.5, end: 30 }, cover: { scale: 0.45, share: 0.4 } },
   med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1536, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, meadow: { layers: 4, near: 6, end: 20 }, grass: { blades: 105, near: 4, end: 46 }, cover: { scale: 0.65, share: 0.6 } },
   // godRaySamples high 100 -> 60 (2026-09-22). This file's own header states the governing fact —
@@ -58,10 +65,8 @@ export const TIERS = {
 /**
  * Pure device->tier selection. Touch/coarse-pointer devices START conservative
  * (PerformanceMonitor, wired in S1-B, can later incline them up).
- * @param {{coarsePointer?:boolean, deviceMemory?:number, cores?:number, lostAt?:string|null}} signals
- * @returns {'low'|'med'|'high'}
  */
-export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0, lostAt = null } = {}) {
+export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0, lostAt = null }: Signals = {}): Tier {
   if (coarsePointer) return 'low';
   if (deviceMemory >= 12 && cores >= 8 && !lostAt) return 'high';
   if (deviceMemory >= 6 && cores >= 4 && (!lostAt || lostAt === 'high')) return 'med';
@@ -69,18 +74,16 @@ export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0,
 }
 
 const LOST_AT = 'crafty_graphics_lost_at';
-/** The tier this tab lost its graphics at, or null. The tab comes back a step below it and does not climb to it again.
- *  @returns {keyof typeof TIERS | null} */
-export function graphicsLostAt() {
-  try { const t = sessionStorage.getItem(LOST_AT); return t && t in TIERS ? /** @type {keyof typeof TIERS} */ (t) : null; } catch { return null; }
+/** The tier this tab lost its graphics at, or null. The tab comes back a step below it and does not climb to it again. */
+export function graphicsLostAt(): Tier | null {
+  try { const t = sessionStorage.getItem(LOST_AT); return t && t in TIERS ? t as Tier : null; } catch { return null; }
 }
-/** @param {string} tier */
-export function noteGraphicsLost(tier) {
+export function noteGraphicsLost(tier: Tier) {
   try { sessionStorage.setItem(LOST_AT, tier); } catch { /* no storage: it comes back as it was */ }
 }
 
 /** Read device signals from the browser (call in the app; not in unit tests). */
-export function readDeviceSignals() {
+export function readDeviceSignals(): Signals {
   if (typeof navigator === 'undefined' || typeof window === 'undefined') return {};
   return {
     coarsePointer: window.matchMedia?.('(pointer: coarse)')?.matches ?? false,

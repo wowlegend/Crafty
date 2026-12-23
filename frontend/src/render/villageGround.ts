@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { HUB_LANES } from '../world/hubDressing.js';
 
-type Ground = (x: number, z: number) => number;
-type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
+export type Ground = (x: number, z: number) => number;
+export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
 
 const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
 const hash = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -27,7 +27,7 @@ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: n
 
 const ACROSS = 8, STEP = 0.4;
 
-function lane(points: number[][], wide: number, ground: Ground): Part {
+function lane(points: readonly (readonly [x: number, z: number])[], wide: number, ground: Ground): Part {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
   const rows = Math.max(3, Math.round(curve.getLength() / STEP));
   const p: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];

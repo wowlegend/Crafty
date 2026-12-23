@@ -1,10 +1,13 @@
 // The grass patch and which copies of it are drawn. A patch is PATCH metres square of blades standing in tufts; the
 // field is copies of it on a world grid, each drawn at one of the levels below by how near it is. A nearer level holds
 // more blades, cut into more pieces; blade i stands in the same place at every level, so as the camera walks a blade
-// only narrows, widens or sinks away and never jumps. Pure: render/grassNodeMaterial.js reads the attributes.
+// only narrows, widens or sinks away and never jumps. Pure: render/grassNodeMaterial.ts reads the attributes.
+
+import type { Frustum } from 'three';
+import type { CoverMap } from './coverMap.ts';
 
 export const PATCH = 4;
-/** How many places of the player's wake still press the grass, besides the bodies in it (game/grassBend.js). */
+/** How many places of the player's wake still press the grass, besides the bodies in it (game/grassBend.ts). */
 export const WAKE = 3;
 
 /** The levels: from `from` metres (a patch's nearest point) a blade has `cuts` segments. */
@@ -40,12 +43,12 @@ function mulberry(seed: number) {
 export function patchBlades(count: number, seed = 7) {
   const rnd = mulberry(seed);
   const side = Math.round(PATCH / TUFT), step = PATCH / side;
-  const tufts = [];
+  const tufts: [x: number, z: number, own: number][] = [];
   for (let z = 0; z < side; z++) for (let x = 0; x < side; x++) tufts.push([(x + 0.12 + 0.76 * rnd()) * step, (z + 0.12 + 0.76 * rnd()) * step, rnd()]);
   const foot = new Float32Array(count * 4), hash = new Float32Array(count * 2);
   for (let i = 0; i < count; i++) {
     const x = ((0.5 + 0.7548776662466927 * (i + 1)) % 1) * PATCH, z = ((0.5 + 0.5698402909980532 * (i + 1)) % 1) * PATCH;
-    let best = null, near = Infinity;
+    let best = tufts[0], near = Infinity;
     const gx = Math.floor(x / step), gz = Math.floor(z / step);
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
@@ -67,7 +70,7 @@ export function patchBlades(count: number, seed = 7) {
  * One level's geometry over the first `count` blades: `position` is (side -1..1, t 0..1 up the blade, the blade's rank
  * 0..1 among `total`), with each blade's foot and hashes repeated on its vertices.
  */
-export function patchGeometry(blades, count: number, cuts: number, total: number) {
+export function patchGeometry(blades: ReturnType<typeof patchBlades>, count: number, cuts: number, total: number) {
   const verts = cuts * 2 + 1;
   const position = new Float32Array(count * verts * 3), foot = new Float32Array(count * verts * 4), hash = new Float32Array(count * verts * 2);
   const index = new Uint32Array(count * (cuts * 2 - 1) * 3);
@@ -93,7 +96,7 @@ export function patchGeometry(blades, count: number, cuts: number, total: number
 }
 
 /** The blades a level holds: what its nearest patch may need. */
-export function levelBlades(level, total: number, near: number) {
+export function levelBlades(level: number, total: number, near: number) {
   return Math.max(1, Math.ceil(total * bladeShare(LEVELS[level].from, near)));
 }
 
@@ -106,9 +109,11 @@ export function levelAt(d: number) {
 
 /**
  * The patches to draw, written into `out` (one Float32Array of x0, z0 a level) with their counts in `counts`: every grid
- * square within `end` metres of (x, z) that holds grass (`map`, render/coverMap.js) and that no plane of `frustum` rules out.
+ * square within `end` metres of (x, z) that holds grass (`map`, render/coverMap.ts) and that no plane of `frustum` rules out.
  */
-export function choosePatches({ x, z, end, frustum, map, out, counts }) {
+export function choosePatches({ x, z, end, frustum, map, out, counts }: {
+  x: number; z: number; end: number; frustum: Pick<Frustum, 'planes'>; map: Pick<CoverMap, 'square' | 'low' | 'high'>; out: readonly Float32Array[]; counts: Int32Array;
+}) {
   counts.fill(0);
   const x1 = Math.floor((x - end) / PATCH), x2 = Math.floor((x + end) / PATCH);
   const z1 = Math.floor((z - end) / PATCH), z2 = Math.floor((z + end) / PATCH);

@@ -10,7 +10,7 @@ import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.ts';
 export const MEADOW_COLOR = '#5E8A3E';
 export { BEND_SLOTS, BEND_IDLE };
 export const BEND_RADIUS = 2.2;
-/** A bend slot left unused sits at BEND_IDLE (game/grassBend.js); the shaders skip a slot above BEND_IDLE_Y. */
+/** A bend slot left unused sits at BEND_IDLE (game/grassBend.ts); the shaders skip a slot above BEND_IDLE_Y. */
 export const BEND_IDLE_Y = 9990;
 /** Clump heights in metres, short to tall. */
 export const CLUMP_MIN = 0.38;
@@ -26,7 +26,7 @@ export const TIP_SHADE = [1.14, 1.12, 0.9];
 export const UP_BEND = 0.75;
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : String(v));
-const v3 = (a) => `vec3(${a.map(f).join(', ')})`;
+const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 
 /** After beginnormal_vertex: the clump's hashes and its turn, which the normal takes before the position does. */
 export const meadowSetupGLSL = `
