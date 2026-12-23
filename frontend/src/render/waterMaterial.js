@@ -181,7 +181,8 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
       .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth)));
     const thin = lerpKind(kind.x, kind.y, kind.z, THIN), deep = lerpKind(kind.x, kind.y, kind.z, DEEP);
-    const own = mix(mix(thin, deep, smoothstep(0.5, 13, depth)), vec3(0.012, 0.03, 0.075), water.night.mul(0.84)).mul(a.a.mul(0.24).add(0.88)).mul(light).mul(storm.mul(-0.3).add(1));
+    const own = mix(mix(thin, deep, smoothstep(0.5, 13, depth)), vec3(0.012, 0.03, 0.075), water.night.mul(0.84)).mul(a.a.mul(0.24).add(0.88)).mul(light).toVar();
+    own.assign(mix(own, vec3(luminance(own)).mul(vec3(0.62, 0.86, 1)), storm.mul(0.5)).mul(storm.mul(-0.38).add(1)));
     const body = under.mul(through).add(own.mul(float(1).sub(through))).toVar();
     // Sun through the back of a swell.
     const facing = max(dot(V.xz.negate(), water.keyDir.xz), 0);
