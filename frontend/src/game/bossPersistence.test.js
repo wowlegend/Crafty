@@ -57,6 +57,10 @@ describe('serializeBossState — only what cannot be re-derived', () => {
     expect(serializeBossState({ bossHealth: NaN }).health).toBe(MAX);
     expect(serializeBossState({}).health).toBe(MAX);
   });
+
+  it('writes a junk kill night as tonight, so a slain dragon is never due at once', () => {
+    for (const bad of [NaN, undefined, -2]) expect(serializeBossState({ bossTier: 2, bossKillNight: bad, nightCount: 31 }).killNight).toBe(31);
+  });
 });
 
 describe('hydrateBossState — a reload must not change the fight', () => {
