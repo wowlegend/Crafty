@@ -26,3 +26,7 @@ the world is paid for the kill.
 
 `coop.yml` plays it with two real browsers, on a GPU with pictures (`git fetch origin refs/coop/<sha>`) and over a slow,
 lossy link.
+
+**A slow link gets the newest state, never a queue of old ones.** The two pipes of a link share one queue. With 32 KB of
+positions allowed to wait in it, a link that lost one packet in twenty ran five seconds behind, and a friend's asking for
+a battle did not arrive in fifteen. Now a state is skipped while the last one has not left (`WAITING` in net/link.js).
