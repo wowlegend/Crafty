@@ -42,7 +42,7 @@ export function renderBlock(keyMap = KEY_MAP, groups = KEY_GROUPS) {
       .filter((r) => r.group === group)
       .forEach((r, i) => {
         const keys = KEY_DISPLAY[r.key] ?? kbd(r.key);
-        rows.push(`| ${i === 0 ? `**${escapeCell(group)}**` : ''} | ${keys} | ${escapeCell(r.label)} |`);
+        rows.push(`| ${i === 0 ? `**${escapeCell(group)}**` : ''} | ${keys} | ${escapeCell(r.label.replace('RMB', 'right click'))} |`);
       });
   }
   const orphans = keyMap.filter((r) => !groups.includes(r.group));

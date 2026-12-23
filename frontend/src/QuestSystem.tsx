@@ -4,6 +4,7 @@ import { EVENTS, emit, on } from './game/eventBus.ts';
 import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.ts';
 import { questMatches } from './game/questMatch.ts';
 import { killXP } from './game/killReward.ts';
+import { MOB_TYPES } from './game/mobTypes.ts';
 import { GameMethods } from './GameMethods.ts';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { isCaptureMode } from './devtest/captureMode.ts';
@@ -12,7 +13,7 @@ import { useActiveInput } from './input/useActiveInput.ts';
 import { tIn } from './i18n/i18n.ts';
 import { questTitle, questDescription, questTitleVar } from './game/questText.ts';
 import { rewardParts } from './game/rewardNotice.ts';
-import { LOOT_TABLES, CHEST_LOOT, type ChestLoot, type MobLoot } from './data/lootTables.ts';
+import { LOOT_TABLES, CHEST_LOOT, creatureLoot, type ChestLoot, type MobLoot } from './data/lootTables.ts';
 import { zoneTier } from './world/zoneTier.ts';
 import { FIRST_CHEST } from './world/hubLayout.ts';
 import { outpostDistance } from './world/homeAnchor.ts';
@@ -488,7 +489,7 @@ export const useQuestSystem = () => {
         }
 
         // Generate loot drops
-        const lootTable = LOOT_TABLES[mobType] || [];
+        const lootTable = LOOT_TABLES[mobType] ?? (MOB_TYPES[mobType]?.creature ? creatureLoot(MOB_TYPES[mobType].xp) : []);
         const drops: MobLoot[] = [];
         // S7 reward: far from spawn = rarer drops. The kill-position zone tier boosts non-common rows
         // (common staples unchanged); tier 0 near spawn is identical to the legacy roll (no regression).
