@@ -19,6 +19,7 @@ import { weave } from './runes/weave.ts';
 import { wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
+import type { Flat } from '../types/place.ts';
 import { sound } from './weight.ts';
 import { HEARTS_DO, becomesBeast } from './hearts.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -102,10 +103,10 @@ export function dodging(on: boolean) {
   rolling = on;
   if (on) each('rolls', (f, n) => f(n)); else each('rolled', (f, n) => f(n));
 }
-export function parried(by: Mob | null) {
+export function parried(by: Mob | null, from?: Flat | null) {
   const el = bladeHolds();
   if (by && el) lightUp(by, el);
-  each('parried', (f, n) => f(by, n));
+  each('parried', (f, n) => f(by, n, from));
 }
 export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
 /** Something fell to the player's own hand. */
