@@ -16,10 +16,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: perf-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     working-directory: frontend
@@ -32,6 +28,8 @@ env:
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
+    # Main merged into the branch measures nothing new, and the train does that while a measurement waits.
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'Merge ')
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
     concurrency: { group: mac-perf, queue: max }
     runs-on: macos-26
@@ -39,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [numbers, profile, passes]
+        what: [numbers, passes, profile]
     steps:
       - uses: actions/checkout@v7
         with:
