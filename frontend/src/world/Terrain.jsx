@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
@@ -11,10 +11,6 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
-import { registerTestHook } from '../devtest/testBridge.js';
-import { Outlines } from '../render/Outlines.jsx';
-import { OUTLINE } from '../render/characterStyle';
-import { TIERS } from '../render/quality';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
@@ -43,15 +39,13 @@ import { createLand } from './land.js';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
-import { PanelBoundary, lazySlot, onceRetrying } from '../ui/panels/lazyPanels.js';
+import { PanelBoundary, lazySlot } from '../ui/panels/lazyPanels.js';
 
 const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
 // The trees load after the world first draws (render/trees).
 const TreeField = lazySlot(() => import('../render/TreeField.jsx'));
-// The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
-const loadMeadow = onceRetrying(() => import('../render/Meadow.jsx'));
-const MeadowChunk = lazySlot(() => loadMeadow().then((m) => ({ default: m.MeadowChunk })));
-const MeadowDriver = lazySlot(() => loadMeadow().then((m) => ({ default: m.MeadowDriver })));
+// What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
+const GroundCover = lazySlot(() => import('../render/GroundCover.jsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -71,17 +65,6 @@ const nextEditSeq = createEditSeq();
 const breakHeard = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
-
-/** Every standing chunk's grass, each kept while its own meadow is: a chunk that lands renders this and nothing beside it. */
-const Meadows = () => {
-    const [chunks, setChunks] = useState(terrain.standing);
-    useEffect(() => { showMeadows.current = setChunks; setChunks(terrain.standing()); return () => { showMeadows.current = null; }; }, []);
-    const list = Object.values(chunks).filter((c) => c.meshData.meadow?.count > 0);
-    // The worker's answers come in no fixed order, and the look frames want one: chunks by place.
-    if (isCaptureMode()) list.sort((a, b) => (a.cx - b.cx) || (a.cz - b.cz));
-    return list.map((c) => <MeadowChunk key={`${c.cx}_${c.cz}`} cx={c.cx} cz={c.cz} meadow={c.meshData.meadow} />);
-};
-const showMeadows = { current: null };
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
@@ -169,8 +152,6 @@ export const TreasureChestsRender = () => {
     // Fallback OUTSIDE the selector: inside it, `|| []` allocates a fresh array on every evaluation and
     // the reference-equality check can never hold. The key is declared in the store, so this is belt only.
     const chests = useGameStore(state => state.treasureChestsList) || [];
-    const qualityTier = useGameStore(state => state.qualityTier) || 'low';
-    const charOutline = (TIERS[qualityTier] || TIERS.low).charOutline;
     // A chest casts the sun's shadow and is none of the dynamic casters Atmosphere watches, so the shadow map renders on
     // demand (render/shadowSchedule.js) when one comes or goes, as it does for a chunk's mesh.
     const chestKey = chests.map((c) => c.id).join('|');
@@ -193,7 +174,6 @@ export const TreasureChestsRender = () => {
                             emissive="#b8860b" // Goldenrod pulse
                             emissiveIntensity={0.2}
                         />
-                        {charOutline && <Outlines thickness={OUTLINE.prop.thickness} color={OUTLINE.color} toneMapped={false} />}
                     </mesh>
                     {/* Locked clasp (silver latch) */}
                     <mesh position={[0, 0, 0.41]}>
@@ -220,7 +200,7 @@ export const TreasureChestsRender = () => {
 
 // --- THE HEARTH: the crafted home-anchor decoration (World-Design M1) ---
 // The voxel PLINTH is baked at gen (world/homeAnchor.js, top at HEARTH_Y=51); THIS group is the
-// building read on top of it, in the shared toon+rim+ink character look — NOT PBR. Sibling of
+// building read on top of it, in the shared toon+rim character look — NOT PBR. Sibling of
 // TreasureChestsRender. One fixed place at origin; its only store read is the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
 // the studio cards stay clean; the toon cubes freeze naturally (no animation).
 const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
@@ -236,9 +216,8 @@ const HomeAnchorRender = () => {
         <Static position={[0, HEARTH_TOP + 0.5, 0]}>
             <mesh geometry={boxes} receiveShadow>
                 <MobToonMaterial color="#ffffff" vertexColors />
-                <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />
             </mesh>
-            {/* the lodge's door, flat on its front: no ink line */}
+            {/* the lodge's door */}
             <mesh position={[-2.5, 0.9, -0.95]} receiveShadow>
                 <boxGeometry args={[0.9, 1.6, 0.12]} />
                 <MobToonMaterial color="#2A1C12" />
@@ -372,12 +351,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         return () => { delete GameMethods.editCells; };
     }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
-    // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
-    // delay from a click to the trimesh. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readPlacedCells', () => placedCells.size());
-    }, [placedCells]);
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
     // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
@@ -402,25 +375,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
     });
-    // DEV-only: the land material's LIVE sky uniforms, for tests/e2e/light-script.spec.js: `sunDir` must be the SUN at
-    // every hour (ore glow, leaf translucency and cloud shadows read it), never the moon key. Null until the material
-    // has compiled. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readTerrainSky', () => {
-            const u = activeTerrainMaterial().userData.shader?.uniforms;
-            return u ? { sunDir: u.uSunDir.value.toArray(), aoFloor: u.uAoFloor.value.toArray(), skyHorizon: u.skyHorizon.value.toArray() } : null;
-        });
-    }, []);
-
-    // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
-    // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
-    // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readChunksInFlight', () => streamer.pending());
-    }, []);
-
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
     const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius() }), [world, rapier, placedCells, ground]);
@@ -429,7 +383,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const leave = terrain.show({
             publish: (chunks) => {
                 land.show(chunks);
-                showMeadows.current?.(chunks);
                 // For the debug overlay and the probes, which poll it: written in place, since telling every subscriber of the
                 // store at each chunk that lands costs more than the chunk.
                 useGameStore.getState().debugChunks = chunks;
@@ -550,9 +503,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         <group matrixAutoUpdate={false}>
             <primitive object={land.mesh} dispose={null} />
             <React.Suspense fallback={null}>
-                <Meadows />
-                {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
-                <MeadowDriver />
+                <GroundCover />
             </React.Suspense>
             <React.Suspense fallback={null}>
                 <TreeField />

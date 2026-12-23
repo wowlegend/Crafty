@@ -22,11 +22,8 @@ import { bossCombat, bossDamage, BOSS_HIDE, den, dragonPrey, strainBoss, KNOCKDO
 import { preloadDragon } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
 import { isPlayerSource } from '../combat/damageSource.js';
 import { glassDealt } from '../game/relics.js';
-import { requestZone } from '../game/elemancerChannel.js';
-import { requestHurl } from '../game/hurlChannel.js';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
@@ -362,8 +359,7 @@ export const useBossSystem = (playerLevel) => {
                 wakeAt(pos);
                 writeEncounter({ active: true });
             } });
-            // The dragon fight's e2e (tests/e2e/dragon-fight.spec.js): wake it at a place, at a phase's health; read the
-            // shoves the player was given; and hand the zone and hurl channels a request the way a cast or a throw does.
+            // Wake the dragon at a place, at a phase's health (tests/e2e/coop.spec.js, scripts/play/_scenes.js).
             registerTestHook('spawnDragonAt', (pos, { phase = 0 } = {}) => {
                 preloadDragon();
                 bossSpawned.current = true;
@@ -372,10 +368,6 @@ export const useBossSystem = (playerLevel) => {
                 Object.assign(bossCombat, { stance: phase === 1 ? 'ground' : 'sky', stanceUntil: Infinity, step: 0, nextAt: 0 });
                 writeEncounter({ health: phase > 0 ? Math.floor(stats.health * stats.phases[phase].hpPercent) : stats.health, active: true });
             });
-            registerTestHook('readImpulses', () => readImpulses());
-            registerTestHook('clearImpulses', () => clearImpulses());
-            registerTestHook('requestZoneAt', (pos, kind = 'burning') => requestZone({ kind, pos: { x: pos[0], y: pos[1], z: pos[2] } }));
-            registerTestHook('requestHurlAt', (origin, dir) => requestHurl({ x: origin[0], y: origin[1], z: origin[2] }, { x: dir[0], y: dir[1], z: dir[2] }, '#A9966E'));
         }
     }, [damageBoss, suspendEncounter, stats]);
 

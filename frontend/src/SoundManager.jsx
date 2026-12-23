@@ -4,6 +4,8 @@ import { createVoiceMaker } from './audio/voiceMaker.js';
 import { glide } from './audio/glide.js';
 import { steadyNoise } from './audio/noise.js';
 import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus';
+import { fightLine } from './audio/fightLine.ts';
+import { weaponMoves } from './game/weapons.ts';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
@@ -68,6 +70,7 @@ export const SoundProvider = ({ children }) => {
   const masterBusRef = useRef(null);
   const recordedFor = useRef(null); // the context the recorded bank was asked for on
   const askVoicesAgain = useRef(0);
+  const fightFor = useRef(null); // the context the fight's own sounds were opened on
 
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
   const sfxVolume = useGameStore(state => state.sfxVolume ?? 1);
@@ -148,7 +151,7 @@ export const SoundProvider = ({ children }) => {
     if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
   }, [submerged]);
 
-  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = null; }, []);
+  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = fightFor.current = null; }, []);
 
   useEffect(() => {
     // Initialize Web Audio API
@@ -191,21 +194,23 @@ export const SoundProvider = ({ children }) => {
   // SFX overhaul Slice 2: lazily build ONE master bus + limiter on the shared ctx and route every voice
   // (music pad/arp + every SFX) through it, so the SUMMED mix is limited before the speakers instead of
   // each voice hitting destination directly (which let peaks sum + clip when many sounds fired at once).
-  // Returns the bus INPUT node (or null if there's no ctx -> callers fall back to destination so audio
+  // Returns the bus's WORLD node (or null if there's no ctx -> callers fall back to destination so audio
   // is never silenced). Rebuilt if the ctx is swapped.
   const getMasterBus = () => {
     if (!audioContext.current) return null;
     if (!masterBusRef.current || masterBusRef.current.ctx !== audioContext.current) {
       const bus = createMasterBus(audioContext.current);
-      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input, air: bus.air } : null;
+      masterBusRef.current = bus ? { ctx: audioContext.current, ...bus } : null;
       // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
       if (masterBusRef.current?.input?.gain) {
         const st = useGameStore.getState();
         masterBusRef.current.input.gain.value = audioGain(st.sfxVolume ?? 1, st.masterMuted || false);
       }
     }
-    return masterBusRef.current ? masterBusRef.current.input : null;
+    return masterBusRef.current ? masterBusRef.current.world : null;
   };
+  /** Where the soundtrack goes (ui/MusicPlayer.jsx): past the limiter, through the gain a heavy blow dips. */
+  const getMusicBus = () => { getMasterBus(); return masterBusRef.current?.music ?? null; };
 
   const generateSounds = () => {
     if (!audioContext.current) return;
@@ -271,6 +276,21 @@ export const SoundProvider = ({ children }) => {
         if (takes > 0 || recordedFor.current !== ctx) return;
         askVoicesAgain.current = setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
       });
+    openFight(ctx);
+  };
+
+  const openFight = (ctx) => {
+    if (fightFor.current === ctx) return;
+    getMasterBus();
+    const { input, world, music } = masterBusRef.current ?? {};
+    if (!input) return;
+    fightFor.current = ctx;
+    import('./audio/fightAudio.ts')
+      .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
+        ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
+        health: () => useGameStore.getState().maxHealth,
+      }))
+      .catch(() => { fightFor.current = null; /* a fight sounds as it did before */ });
   };
 
   const playBackgroundMusic = () => {
@@ -289,6 +309,7 @@ export const SoundProvider = ({ children }) => {
     resumeAudio,
     audioContext: audioContext.current,
     getMasterBus,
+    getMusicBus,
     sounds: sounds.current
   };
 
@@ -333,7 +354,12 @@ export const useGameSounds = () => {
     playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
-    playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),
+    playSwing: (heavy) => {
+      const moves = weaponMoves(useGameStore.getState().equipment?.weapon);
+      const landsIn = heavy ? moves.heavy.landMs : moves.landMs;
+      if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
+      else playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14);
+    },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
     playDefeat: () => playSound('defeat'),
     // Enhanced magic sounds

@@ -68,7 +68,7 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 //   touch can end hand the game the event's OWN time")   T0 identity (a comment edit) SURVIVED, as it must.
 //
 // BLIND SPOT: jsdom has no layout and no real pointer capture; whether a thumb on an iPad reaches these targets, and
-// whether a held touch commits the beast form in the running game, is tests/e2e/touch-hold.spec.js.
+// whether a held touch commits the beast form in the running game, is tests/e2e/touch-controls.spec.js.
 
 vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
@@ -321,8 +321,8 @@ describe('F9 — every Aspect is offered; a locked one opens Talents', () => {
 // The action button talks to the game only through the store seams Components publishes beside performVerb
 // (pressPrimary / releasePrimary). They are stand-ins here that RECORD each call, because the real ones live inside the
 // R3F Player and cannot run in jsdom: this proves the overlay's half of the seam. The game's half — the press swinging
-// the light attack and charging, the release throwing the heavy — is tests/e2e/touch-hold.spec.js (and, for the mouse
-// on the same function, tests/e2e/heavy-melee.spec.js).
+// the light attack and charging, the release throwing the heavy — is primary-input-gates and, by the mouse on
+// the same function in the running game, tests/e2e/melee-string.spec.js.
 describe('the action button is press-and-hold: the light swing at the press, the heavy on the release', () => {
   let calls;
   beforeEach(() => {
@@ -374,8 +374,8 @@ describe('the action button is press-and-hold: the light swing at the press, the
     expect(released).toBe(endings.length);
   });
 
-  // A lift that came 40 ms after its press but was HANDLED seconds later read as a charged hold and threw a heavy
-  // (tests/e2e/touch-hold.spec.js, the late lift). The overlay hands the game each event's own time (`timeStamp`) beside
+  // A lift that came 40 ms after its press but was HANDLED seconds later read as a charged hold and threw a heavy.
+  // The overlay hands the game each event's own time (`timeStamp`) beside
   // the source, and heavyAttack reads the hold on it (tests/gates/heavy-melee-gates.test.js).
   it('the press and every way a touch can end hand the game the event\'s OWN time, not the handler\'s (4 of 4)', () => {
     const stamped = (kind, ts, init) => {

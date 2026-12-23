@@ -2,14 +2,10 @@ import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
 import { bootDev, startPlay } from './_boot.js';
 
-// THE WEBGPU PLAN'S STEP 1 (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md): with `?renderer=webgpu` the
-// Canvas is drawn by three's WebGPURenderer, built by render/webgpuRenderer.js's async factory. CI's Chromium has no
-// GPU, so the renderer runs on its own WebGL 2 backend there: the path a browser without WebGPU takes. This holds the
-// first question the plan asks of step 1: does the game come up, play, and draw with an async renderer?
-//
-// A ShaderMaterial or onBeforeCompile material is not drawn as on WebGL until step 2, and three logs an error for
-// each one, so only the crash classes count as failures here (the list smoke.spec.js uses).
-test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts and frames advance, with no crash', async ({ page }) => {
+// THE GAME UNDER THREE'S WebGPURenderer, WHICH MOST PLAYERS' BROWSERS GET: it comes up, plays and draws, and a lost device
+// has a way back. `?renderer=webgpu` picks it (render/webgpuRenderer.js); where the machine has no GPU it runs on its own
+// WebGL 2 backend, the path of a browser without WebGPU.
+test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts and frames advance, with no crash, and a lost device shows the way back', async ({ page }) => {
   test.setTimeout(240000);
   const errors = await bootDev(page, { withErrors: true, path: '/?renderer=webgpu' });
   // The hook is registered when the Canvas is created, which waits on the renderer's async init.
@@ -55,8 +51,9 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   // The canvas is not blank: real tonal range in a screenshot of three's canvas alone. The HUD (hotbar, crosshair,
   // the minimap's 2D canvas) is drawn over it during play and would give a black world tonal range, so every element
   // but three's canvas (three marks it with data-engine) is hidden for the shot.
-  await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-engine] { visibility: visible !important; }' });
+  const onlyCanvas = await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-engine] { visibility: visible !important; }' });
   const png = PNG.sync.read(await page.locator('canvas[data-engine]').screenshot());
+  await onlyCanvas.evaluate((el) => el.remove());
   let min = 255;
   let max = 0;
   for (let i = 0; i < png.data.length; i += 4) {
@@ -74,4 +71,13 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   // nothing: the terrain's would leave the world without ground.
   const shaderErrors = errors.filter((e) => /Shader Error/.test(e));
   expect(shaderErrors, `a node program failed to compile under the WebGPU renderer:\n${shaderErrors.join('\n')}`).toEqual([]);
+
+  // A LOST DEVICE HAS A WAY BACK. No canvas event tells of it: three hears it on device.lost and calls the renderer's
+  // onDeviceLost, which GameScene wraps (render/glDiagnostics.js watchDeviceLoss); without that the game froze with no
+  // panel. A page cannot lose its own device, so the hook calls the handler as three's backend does.
+  const panel = page.getByTestId('context-loss-panel');
+  await expect(panel, 'SETUP: the panel is up before any loss').toHaveCount(0);
+  expect(await page.evaluate(() => window.__craftyTest.call('loseWebGPUDevice')), 'SETUP: the device-loss hook is not there').toBe(true);
+  await expect(panel, 'no panel after the device was lost: the game froze with no way back').toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('context-loss-resume'), 'the panel came up without its way back').toBeVisible();
 });

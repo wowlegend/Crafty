@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { meadowClumps, blendedGround, MEADOW_LAYERS, ORIGIN_STRIDE, TINT_STRIDE, HIDDEN_LAYER } from './meadow.js';
+import { meadowClumps, MEADOW_LAYERS, ORIGIN_STRIDE, TINT_STRIDE, HIDDEN_LAYER } from './meadow.js';
 
 const SIZE = 16;
 const allGrass = () => new Uint8Array(SIZE * SIZE).fill(1);
@@ -82,19 +82,5 @@ describe('the meadow\'s clumps', () => {
 
   it('is the same chunk every time it is built', () => {
     expect(run().origins).toEqual(run().origins);
-  });
-});
-
-describe('the smooth ground under a clump', () => {
-  const heights = (x, z) => 40 + x * 0.5 + z * 0.25;
-  it('is the column centres\' heights blended by distance', () => {
-    expect(blendedGround(heights, 3.5, 7.5)).toBeCloseTo(heights(3, 7), 6);
-    expect(blendedGround(heights, 4, 7.5)).toBeCloseTo((heights(3, 7) + heights(4, 7)) / 2, 6);
-    expect(blendedGround(heights, 0.2, 0.3)).toBeCloseTo(40 + -0.3 * 0.5 + -0.2 * 0.25, 6);
-  });
-  it('is unknown beside an edited column', () => {
-    const edited = (x, z) => (x === 4 && z === 7 ? NaN : heights(x, z));
-    expect(blendedGround(edited, 4.2, 7.6)).toBeNaN();
-    expect(blendedGround(edited, 2.2, 7.6)).not.toBeNaN();
   });
 });

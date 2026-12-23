@@ -1,5 +1,5 @@
 import {
-  Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
+  distance, Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
   renderGroup, modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
@@ -13,6 +13,9 @@ import { sunDirRef, cloudCoverRef } from '../render/mood.js';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
+import { coverMap } from '../render/coverMap.js';
+import { coverReader, landUnderGrass } from '../render/coverNodes.js';
+import { shoreWetness } from '../render/waterNodes.js';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
@@ -45,7 +48,7 @@ export function createTerrainNodeMaterial() {
   const biomeTint = array(Array.from({ length: biomeCount }, (_, i) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
-  // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
+  // into it in place reaches the next frame.
   const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
@@ -131,7 +134,10 @@ export function createTerrainNodeMaterial() {
       const upTint = select(n.y.greaterThan(0), tintsV.y, tintsV.z);
       const sideTint = tintsV.z;
       const sides = px.mul(w.x).add(pz.mul(w.z)).mul(mix(vec3(1), tint, sideTint));
+      const rd = coverReader(coverMap.textures);
+      const paint = landUnderGrass(rd.root(worldPos.xz).rgb, rd.tip(worldPos.xz).rgb, rd.shape(worldPos.xz), distance(worldPos.xz, cameraPosition.xz));
       land.assign(sides.add(py.mul(w.y).mul(mix(vec3(1), tint, upTint))));
+      land.assign(mix(land, paint.mul(dot(py, vec3(0.3, 0.6, 0.1)).div(0.13).sub(1).mul(select(up.equal(1), float(0.12), float(0))).add(1)), smoothstep(0.55, 0.75, n.y).mul(select(up.equal(3), float(0), float(1)))));
     });
     const smooth = select(smoothOn, float(1), float(0));
     const c = materialColor.mul(land).toVar();
@@ -145,6 +151,8 @@ export function createTerrainNodeMaterial() {
     // The biome tint, on the tiles the mask names (world/terrainTint.js); smooth ground took its tint per projection above.
     const tintOn = tintsV.x.mul(float(1).sub(smooth));
     c.mulAssign(mix(vec3(1), tint, tintOn));
+    // Sand and stone the sea has just been over are darker.
+    c.mulAssign(mix(float(1), float(0.62), shoreWetness()));
     return vec4(c, select(smoothOn, float(1), texColor.a));
   });
 
