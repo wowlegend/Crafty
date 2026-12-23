@@ -36,7 +36,7 @@ const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_
 const BUDGETS = [
   { name: 'rapier', max: 2_420_000, actualAtWrite: 2_236_813 }, // WASM physics — the giant, and it is inert
   // The ceiling keeps about 72 KB of headroom over the chunk without N8AO (DECISIONS 2026-10-28 item 29).
-  // drei's <Text> and troika left it with render/canvasText.jsx (2026-12-23), and the ceiling came down by what they weighed.
+  // drei's <Text> and troika left it with render/canvasText.jsx (#168), and the ceiling came down by what they weighed.
   { name: 'r3f', max: 687_000, actualAtWrite: 614_920 },
   // the app itself — the one that creeps. The ceiling is the measured size plus the 18,368 B the old ceiling still left
   // over the old measured size (the programme byte ledger's unspent lane allowances and slack), so the in-flight lanes
@@ -70,8 +70,8 @@ const BUDGETS = [
   // The camera sweep started inside the capsule, swept against unindexed colliders, and laid level under a low roof,
   // 669 B, likewise (item 844).
   // render/canvasText.jsx draws the nametags under either renderer, so it boots: 1,700 B here for 73 KB off r3f.
-  // The crosshair's verdict (#160) and the recorded voices (#163) each fitted and together went 1,100 B over: main was red
-  // on this check for every PR after them. The ceiling now holds both, with 1 KB to spare.
+  // The crosshair's verdict (#160) and the recorded voices (#163) each fitted and together went 1,100 B
+  // over. The ceiling now holds both, with 1 KB to spare.
   { name: 'index', max: 678_300, actualAtWrite: 677_300 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.

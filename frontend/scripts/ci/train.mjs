@@ -104,7 +104,15 @@ async function round(only) {
     git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${TRAIN}`);
     dispatch('ci.yml', TRAIN);
   }
-  const verdict = await waitForCi(sha, { restart: alone ? null : () => dispatch('ci.yml', TRAIN) });
+  let verdict = await waitForCi(sha, { restart: alone ? null : () => dispatch('ci.yml', TRAIN) });
+  // Red with no rider red on its own: the failed jobs run once more, on other machines. One runner in five is slow enough
+  // to fail a play spec by itself.
+  if (verdict === 'failure' && !riders.some((p) => ciVerdict(p.sha) === 'failure')) {
+    log(`red at ${sha.slice(0, 10)} (${failedJobs(sha)}): running the failed jobs once more`);
+    api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
+    await sleep(20_000);
+    verdict = await waitForCi(sha);
+  }
   if (!verdict) {
     log('no verdict in 45 minutes: the runners are busy; trying again');
     return {};

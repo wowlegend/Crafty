@@ -68,7 +68,8 @@ jobs:
   play:
     name: play · ${{ matrix.group.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    # Three times the usual. A runner slower than that is replaced: the train runs a failed job once more.
+    timeout-minutes: 9
     strategy:
       fail-fast: false
       matrix:
@@ -77,7 +78,7 @@ jobs:
           - { name: 'gameplay flow', specs: 'gameplay-flow' }
           - { name: 'melee, forge', specs: 'melee-string forge' }
           - { name: 'panels, gear', specs: 'panels equip-roundtrip' }
-          - { name: 'build, death', specs: 'place-clear-of-player soft-death-protections' }
+          - { name: 'build, death', specs: 'build-placement soft-death-protections' }
     env:
       COVERAGE: '0'
     steps:

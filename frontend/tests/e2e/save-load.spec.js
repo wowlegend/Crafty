@@ -1,5 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlay, store } from './_boot.js';
+// Reads the store and the DOM, never a pixel: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // The audit flagged "live world LOAD/resume never probed". This drives the REAL save path
 // (saveActiveWorld -> localStorage blob) then loads it back via the store and asserts the round-trip

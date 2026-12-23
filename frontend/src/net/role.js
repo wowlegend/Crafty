@@ -1,0 +1,54 @@
+// role.js — who leads the world this browser is playing, and how a player asks the leader to change it.
+//
+// Friends share one world (docs/superpowers/decisions.d/2026-12-23-coop-shape.md): the browser that opened it is the
+// `host` and leads it; a friend's browser is a `guest`; a player on their own is `solo`. The leader decides everything
+// the world has one of: the clock, the siege, a mission's stage, the giant's health. Everyone else shows what it decided.
+//
+// Code that directs the world asks leadsWorld() first and does nothing on a guest. Code that answers a player's press
+// on a shared thing (ring the bell, light the shrine) calls act(), which runs the handler on the leader wherever the
+// press was made. Alone, both cost a comparison and behave as if this file were not here.
+
+let role = 'solo';
+let toLeader = null;
+const handlers = new Map();
+
+/** 'solo' | 'host' | 'guest'. */
+export const netRole = () => role;
+/** Whether this browser decides what happens to the shared world. False only for a guest. */
+export const leadsWorld = () => role !== 'guest';
+/** Whether friends share this world now. */
+export const inSession = () => role !== 'solo';
+
+/**
+ * Handle the action `name` on the leader. `fn(args, by)`: `args` came from a friend's browser, so check it before using
+ * it; `by` is the player who acted, { id, x, y, z } (net/players.js). Returns the removal.
+ * @param {string} name `system.action`, one owner each
+ * @param {(args: any, by: object) => void} fn
+ */
+export function onAct(name, fn) {
+  if (handlers.has(name)) throw new Error(`net: "${name}" already has a handler`);
+  handlers.set(name, fn);
+  return () => { if (handlers.get(name) === fn) handlers.delete(name); };
+}
+
+/**
+ * Do `name` to the shared world: at once when this browser leads it, by asking the leader when it does not. Nothing
+ * comes back; what changed arrives as shared state (net/shared.js).
+ * @param {string} name
+ * @param {any} [args] plain JSON
+ * @param {object} [by] the player acting, when it is not the one at this browser (the leader running a friend's action)
+ * @returns {boolean} whether it was run or sent
+ */
+export function act(name, args = null, by = null) {
+  if (role === 'guest') return !!toLeader?.(name, args);
+  const fn = handlers.get(name);
+  if (!fn) return false;
+  fn(args, by);
+  return true;
+}
+
+/** The session (net/) sets the role, and for a guest how an action reaches the leader. */
+export function setNetRole(next, send = null) {
+  role = next;
+  toLeader = next === 'guest' ? send : null;
+}
