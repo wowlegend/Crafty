@@ -2,11 +2,11 @@
 // bridge (extracted from AdvancedGameFeatures S3-M4 p4; mounted once in App). Verbatim.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
-import type { NoticeKind } from '../store/gameState.ts';
+import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
-import { THE_END } from '../missions/story.ts';
+import { treasureTaken } from '../missions/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
@@ -27,13 +27,13 @@ import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { glassDealt } from '../game/relics.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
  *  takes that line from any other. A toast there clears itself, so nothing here is left to set state after an unmount. */
-type Vars = Record<string, unknown>;
-export const bossCall = (key: string, type: NoticeKind, vars?: Vars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
-const bossNotice = (key: string, vars?: Vars) => bossCall(key, 'danger', vars);
+export const bossCall = (key: Line, type: NoticeKind, vars?: NoticeVars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
+const bossNotice = (key: Line, vars?: NoticeVars) => bossCall(key, 'danger', vars);
 /** Write part of the encounter: the store's setBossEncounter takes the whole of it, and the tier and kill night only when
  *  passed, so a write here never moves them. */
 const writeEncounter = (patch: { health?: number; active?: boolean; defeated?: boolean }) => {
@@ -78,7 +78,7 @@ function entrance(tier: number) {
     const s = useGameStore.getState();
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
-        // The camera's own shake, never setScreenShake, which drives the red take-damage vignette.
+        // The camera's own shake, never screenShake, which drives the red take-damage vignette.
         shake: s.isCaptureMode ? null : () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
         bloom: s.isCaptureMode ? null : () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
         hitstop: s.isCaptureMode ? null : () => useGameStore.getState().triggerHitstop(ENTRANCE.hitstopMs),
@@ -89,8 +89,10 @@ function entrance(tier: number) {
 function slain(tier: number): Effect[] {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();
+    // The first: a card across the sky says it fell, and what is left to do (missions/story.ts).
+    const first = tier === 0;
     return [
-        ['notify', () => bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
+        ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
         ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
@@ -101,9 +103,12 @@ function slain(tier: number): Effect[] {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // VICTORY for the FIRST dragon only, by the tier it had when it fell, while the story ends with it (missions/story.ts),
-        // once its death has played.
-        ['victory', () => { if (tier === 0 && THE_END === 'dragon') afterItsDeath(() => useGameStore.setState({ victoryPending: true })); }],
+        // The dragon's fall is told once its death has played.
+        ['victory', () => {
+            if (!first) return;
+            const id = treasureTaken(store.missions) ? 'mission.dragon.fell' : 'mission.dragon.fellFirst';
+            afterItsDeath(() => { emit(EVENTS.victory); useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } }); });
+        }],
     ];
 }
 
@@ -208,7 +213,7 @@ export const useBossSystem = (playerLevel: number) => {
     // more levels — is announced ONCE when it becomes due, and wakes when the player walks back to the lair.
     useEffect(() => {
         if (bossSpawned.current) return;
-        if (bossTier === 0 && (playerLevel < BOSS_BASE_LEVEL || bossDefeated || useGameStore.getState().gameWon)) return;
+        if (bossTier === 0 && (playerLevel < BOSS_BASE_LEVEL || bossDefeated)) return;
         // The player qualifies for a fight, so its code downloads now, usually minutes before the arrival. A slain
         // tier waits for its return to be due, below; a disarmed lair waits for the player to walk out.
         if (!(bossTier > 0 && bossDefeated) && !lairDisarmed.current) preloadDragon();
@@ -323,7 +328,6 @@ export const useBossSystem = (playerLevel: number) => {
     useEffect(() => {
         if (!bossActive || bossHealth > 0 || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
-        const store = useGameStore.getState();
         runBossKillEffects([
             // The slain dragon stays drawn while it dies: set in the same batch as 'deactivate', so React never commits a
             // frame with the dragon gone.
@@ -345,7 +349,6 @@ export const useBossSystem = (playerLevel: number) => {
                 bossSpawned.current = false;
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
-            ['win', () => { if (THE_END === 'dragon') store.markGameWon?.(); }], // S9c: the persisted win, LAST and idempotent
         ]);
     }, [bossActive, bossHealth, stats, bossTier]);
 

@@ -84,6 +84,32 @@ describe('fishing by the key and the button, as the game drives it', () => {
     expect(state().fishBook.tidewyrm.n).toBe(2);
     deeds.grounded = true;
   });
+  it('a line cast from her deck goes where the ship goes, and comes in when the angler leaves her', () => {
+    const hull = { x: 480, z: 500, yaw: 0 };
+    const turn = (x, z, a) => ({ x: x * Math.cos(a) + z * Math.sin(a), z: z * Math.cos(a) - x * Math.sin(a) });
+    GameMethods.ship = {
+      aboard: () => true, hull: () => hull,
+      fromShip: (p, out) => { const q = turn(p.x - hull.x, p.z - hull.z, -hull.yaw); return out.set(q.x, p.y, q.z); },
+      onShip: (p, out) => { const q = turn(p.x, p.z, hull.yaw); return out.set(q.x + hull.x, p.y, q.z + hull.z); },
+    };
+    const stand = GameMethods.ship.fromShip(cam.position, cam.position.clone());
+    expect(GameMethods.fishing.use()).toBe(true);
+    fishPose.cast.eta = 0.1;
+    fishPose.fx = 500; fishPose.fz = 490;
+    for (let i = 0; i < 40; i++) {
+      hull.z -= 1.5; hull.yaw += Math.PI / 80;
+      GameMethods.ship.onShip(stand, cam.position);
+      GameMethods.fishing.step(1 / 60);
+    }
+    expect(GameMethods.fishing.out(), 'the ship sailed out from under her own angler').toBe(true);
+    expect(Math.hypot(fishPose.from.x - cam.position.x, fishPose.from.z - cam.position.z)).toBeLessThan(0.01);
+    // It was cast at the bow; she has come a quarter round to port, and it with her.
+    expect(fishPose.from.dx).toBeCloseTo(-1); expect(fishPose.from.dz).toBeCloseTo(0);
+    GameMethods.ship = null;
+    cam.position.x += 9;
+    GameMethods.fishing.step(1 / 60);
+    expect(GameMethods.fishing.out()).toBe(false);
+  });
   it('is not cast in the air', () => {
     deeds.grounded = false;
     expect(GameMethods.fishing.use()).toBe(false);

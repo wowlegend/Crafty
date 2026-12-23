@@ -4,7 +4,7 @@
 // top (inertialisation), so a blow keeps its snap and an arm never stops dead. Over that: a second clip on the upper body alone
 // (a guard held while walking), a struck body's jolt, and a flinch laid on whatever plays. Allocates nothing once it runs.
 import type { Object3D } from 'three';
-import type { Clip, Motion } from './pack.ts';
+import { clasps, type Clip, type Motion } from './pack.ts';
 
 /** The share of an upper clip each joint takes; the legs and hips keep walking. */
 const UPPER: Readonly<Record<string, number>> = {
@@ -35,8 +35,8 @@ export class BodyMotion {
   protected readonly bones: (Object3D | undefined)[];
   private readonly hips: Object3D | undefined;
   /** The loop it stands in. */
-  private rest: Clip;
-  private readonly pose: Float32Array;
+  protected rest: Clip;
+  protected readonly pose: Float32Array;
   private readonly over: Float32Array;
   private readonly shown: Float32Array;
   private readonly last: Float32Array;
@@ -51,7 +51,7 @@ export class BodyMotion {
   protected stretch = 1;
   /** How far through a stride it is: the left foot lands at 0. */
   protected phase = 0;
-  private idleMs = 0;
+  protected idleMs = 0;
   protected upper: Clip | null = null;
   protected upperMs = 0;
   private upperW = 0;
@@ -105,12 +105,16 @@ export class BodyMotion {
     if (!this.clip && this.live) { this.half = 0.05; this.began = true; }
   }
 
-  /** Lay `name` on the upper body while the legs do as they will; null takes it off. */
-  wear(name: string | null): void {
+  /** Lay `name` on the upper body while the legs do as they will; null takes it off. `whole`: it has it at once, as a clip has the body. */
+  wear(name: string | null, whole = false): void {
     const clip = name === null ? null : this.motion.clips.get(name) ?? null;
-    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; this.half = 0.03; this.began = this.upperW > 0.01; }
+    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; if (whole || this.upperW > 0.01) { if (!this.began) this.half = 0.03; this.began = true; } }
+    if (clip && whole) this.upperW = 1;
     this.upperWant = clip ? 1 : 0;
   }
+
+  /** What the upper body wears now. */
+  get worn(): string | null { return this.upperWant ? this.upper?.name ?? null : null; }
 
   /** The body feels a blow going (x, z) in its own space: its back gives that way and springs home. force 1 to 5. */
   jolt(x: number, z: number, force: number): void {
@@ -157,6 +161,15 @@ export class BodyMotion {
     this.finish(shown, dt);
     for (let j = 0; j < J; j++) { const b = this.bones[j]; if (b) b.quaternion.set(shown[j * 4], shown[j * 4 + 1], shown[j * 4 + 2], shown[j * 4 + 3]); }
     this.hips?.position.set(shown[n - 3], shown[n - 2], shown[n - 1]);
+  }
+
+  /** Are both fists on the weapon in the pose the clips give now? */
+  protected get clasped(): boolean {
+    if (this.upper && this.upperWant) return clasps(this.upper, this.upperMs);
+    if (this.clip) return clasps(this.clip, this.ms);
+    let going = 0, two = true;
+    for (const l of this.loops) { going += l.weight; if (l.weight > 0.05 && !l.clip.two) two = false; }
+    return going > 0.5 ? two : two && clasps(this.rest, this.idleMs);
   }
 
   /** The last word on the pose before the bones take it (motion/life.ts). */

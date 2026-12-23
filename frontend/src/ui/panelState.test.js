@@ -7,6 +7,8 @@ import { MenuSystem } from '../MenuSystem.jsx';
 import { loadPanels } from './panels/lazyPanels.js';
 import { SoundProvider } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { MotionProvider } from './MotionProvider.jsx';
+import { endingChoice } from '../../tests/_support/ending.js';
 
 // Locks the menu-overlay / key-gate single-source-of-truth (the 2026-06-07 U-key bug: two hand-kept
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
@@ -35,16 +37,17 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     }
   });
 
-  it('is the COMPLETE set of 17 panels (catch a forgotten new panel)', () => {
+  it('is the COMPLETE set of 18 panels (catch a forgotten new panel)', () => {
     // W1: the auth panel was deleted (auth subsystem purge) -> the auth flag is gone.
     // M-NARRATIVE.3: showQuestLog added (the quest LOG panel, now the Journal's Quests tab).
     // 2026-10-27: showStats REMOVED — the F3 readout is not a panel (panelState.js header: it stranded a player on ESC).
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
-    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), and showPupName (the pup's name: PupNamePanel.jsx).
+    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), showPupName (the pup's name: PupNamePanel.jsx)
+    // and showSeaMap (the treasure map: SeaMapPanel.tsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName',
+      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
     ]);
   });
 });
@@ -115,8 +118,8 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
     }
   });
 
-  it('is SUPPRESSED by VICTORY and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
-    expect(shouldShowResumeOverlay({ ...live, victoryPending: true }), 'a second scrim over Keep exploring').toBe(false);
+  it('is SUPPRESSED by the ending and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
+    expect(shouldShowResumeOverlay({ ...live, endingPending: true }), 'a second scrim over Keep exploring').toBe(false);
     expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
   });
 
@@ -193,18 +196,17 @@ async function closesItself(flag) {
 }
 
 // The two covering surfaces that are not panels (coveringSurfaceUp): each suppresses the resume overlay and the pause
-// panel, so each must render its own way back. VICTORY's Keep exploring dismisses it; the lost-context panel's tap runs the
+// panel, so each must render its own way back. The ending's Keep exploring dismisses it; the lost-context panel's tap runs the
 // recovery (a save and a reload).
-const SURFACE_FLAGS = ['victoryPending', 'isWebGLContextLost'];
+const SURFACE_FLAGS = ['endingPending', 'isWebGLContextLost'];
 async function surfaceDismisses(flag) {
-  if (flag === 'victoryPending') {
-    const { VictoryOverlay } = await import('./hud/Over.jsx');
-    const dismiss = vi.fn();
-    render(createElement(SoundProvider, null, createElement(VictoryOverlay, { onDismiss: dismiss })));
-    const keep = screen.queryByTestId('victory-keep-exploring');
-    if (keep) fireEvent.click(keep);
+  if (flag === 'endingPending') {
+    const { EndingScreen } = await import('./ending/EndingScreen.tsx');
+    useGameStore.setState({ endingPending: true });
+    render(createElement(SoundProvider, null, createElement(MotionProvider, null, createElement(EndingScreen))));
+    fireEvent.click(await endingChoice('stay'));
     cleanup();
-    return dismiss.mock.calls.length > 0;
+    return useGameStore.getState().endingPending === false;
   }
   const { ContextLossPanel } = await import('./ContextLossPanel.jsx');
   const reload = vi.fn();
@@ -241,7 +243,7 @@ describe('INVARIANT: input can never be dead with no way back (exhaustive over t
     expect(notClosable, 'a panel flag renders nothing that closes it — it is no way back, and it suppresses the pause panel and the resume overlay').toEqual([]);
   });
 
-  it('VICTORY and the lost-context panel each render their own way back (they suppress the resume overlay too)', () => {
+  it('the ending and the lost-context panel each render their own way back (they suppress the resume overlay too)', () => {
     expect(SURFACE_FLAGS.filter((f) => !closable.has(f)), 'a covering surface renders nothing that leaves it').toEqual([]);
   });
 

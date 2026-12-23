@@ -1,12 +1,12 @@
 // The leaf and bark arrays (leafLayers.js), read and unpacked once for everything that wears them: the forest, the pictures
 // of the far trees, the bushes and the fallen leaves.
 import type { CompressedArrayTexture } from 'three';
-import TreeModelsWorker from './treeModels.worker.js?worker';
-import { leafTexture } from './treeGeometry.js';
+import type { LeafLayers } from './leafLayers.ts';
+import TreeModelsWorker from './treeModels.worker.ts?worker';
+import { leafTexture } from './treeGeometry.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../ui/panels/lazyPanels.js';
 
-interface Level { data: Uint8Array; width: number; height: number }
-export interface FoliageLayers { detail: Level[]; relief: Level[] }
+export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }
 
 let coming: Promise<FoliageLayers> | null = null;

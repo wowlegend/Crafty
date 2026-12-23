@@ -6,7 +6,9 @@ import { landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.ts';
 import { MISSION_SITES, missionGrade, missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
+import { mapsSite } from './maps/where.ts';
 import { riftSite } from './rift/site.ts';
+import { giantSite } from './giant/where.ts';
 import type { Noise2D } from './pup/trail.ts';
 import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
 import type { Point } from '../types/place.ts';
@@ -49,10 +51,10 @@ export function takenByMission(x: number, y: number, z: number): string | null {
 }
 
 let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>> } = { noise: null, sites: {} };
-/** This world's mission sites by id: the ones built into the land (missions/sites.ts) and the Lost Pup's trail over it. */
+/** This world's mission sites by id: the ones built into the land (missions/sites.ts), the Lost Pup's trail over it, the pirate sea, the Rift and the giant's island. */
 export function sitesHere() {
   const noise = climateNoise();
-  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), rift: riftSite(noise, landBeforeMissions(noise)) }) };
+  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), maps: mapsSite(), rift: riftSite(noise, landBeforeMissions(noise)), giant: giantSite(noise) }) };
   return here.sites;
 }
 

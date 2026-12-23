@@ -89,7 +89,8 @@ const theCut = ({ bag, quests, progression, ...rest }) => ({
     currentXP: progression.currentXP + 50, totalXP: progression.totalXP + 50, coins: progression.coins + 20,
   },
 });
-const dragonOf = (was, bossState) => ({ ...was, game: { ...was.game, bossState } });
+/** The dragon's fall was the win once. The treasure is now, and a world won before it has that still to come. */
+const dragonOf = (was, bossState = was.game.bossState) => ({ ...was, game: { ...was.game, bossState, gameWon: false } });
 /** The powers: what it had learned and the points it had to spend are runes, most of them to choose; the binding stays, and the beast is everyone's. */
 const thePowers = ({ progression, ...rest }) => ({
   ...rest,
@@ -106,6 +107,7 @@ const CHANGED = {
   '2026-10-28-before-the-cut': theCut,
   // A fault of that week woke the dragon this player had slain; it lies slain again.
   '2026-10-31-dragon-wiped': (was) => dragonOf(was, { health: 0, active: false, defeated: true, tier: 1, killNight: 4 }),
+  '2026-12-23-pup-and-glider': (was) => dragonOf(was),
 };
 
 /** More of the game played: every part of a save moved on, so one the game stopped writing cannot come back as it was. */
@@ -115,7 +117,7 @@ const DAYS_LATER = {
   crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15 }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 8, built: 3 },
   squad: [{ type: 'slagrunner', wins: 2 }], fieldGuide: { seen: ['scorchnewt', 'slagrunner'], bound: ['slagrunner'] },
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 9700, isDay: true, hearthLit: false, gameWon: true,
-  reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true } },
+  reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0],
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
@@ -235,8 +237,10 @@ describe.each(SAVES)('%s', (name, save) => {
       if (wall) { walled.push(run.id); p.pick(wall); }
       expect(S().worldBlocks, `${run.id}: a pick took its stone`).toBe(before);
       p.goTo(run.middle());
-      expect(S().missionHere).toBe(run.id);
-      expect(run.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${run.id}\\.`));
+      // The giant's island is the pirates' till their map has been followed to it.
+      const has = run.id === 'giant' ? missionRuns().maps : run;
+      expect(S().missionHere).toBe(has.id);
+      expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
     }
     expect(walled).toEqual(expect.arrayContaining(['bell', 'mirror']));
   });

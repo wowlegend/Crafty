@@ -17,6 +17,8 @@ import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
 import { PowerPad } from './touch/PowerPad.tsx';
+import { GuardPad } from './touch/GuardPad.tsx';
+import { useFoeNear } from './touch/fightNow.ts';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -77,7 +79,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
   // The action button's held charge belongs to ONE finger: a second finger's press does not swing again
   // or take the charge over, and its lift does not throw or end the first finger's heavy.
   const [actionClaim] = useState(() => makePointerClaim());
-  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, VICTORY, the lost-context panel). A
+  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, the ending, the lost-context panel). A
   // held control must not outlive one going up (review F3): the WORLD opener (a chest, through the interact verb) does
   // not lower `active` on touch — there is no pointer lock to lose — so a held heavy kept slowing the walk behind the chest and
   // threw on the lift. A boolean
@@ -133,7 +135,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
     // open(h), via the interact verb) does not — it gets away with it on desktop only because exiting
     // pointer-lock lowers `active` as a side effect. On touch there is no pointer lock, so opening a chest
     // by walking up to it left `active` true and every tap inside that panel was swallowed by the
-    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
+    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, the ending,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
     // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read
@@ -205,7 +207,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
   }, []);
 
   const binds = useGameStore((s) => s.binds);
-  const hookAt = useHookButton();
+  const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -248,9 +250,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
+      <GuardPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen} />
-      {active && (
-        // The hand: it puts the block in hand where the sight is, or opens the chest there.
+      {active && !foe && (
+        // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
           onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, 'use'); }}
           style={{ ...hit, ...THUMB_CLUSTER.use }} />

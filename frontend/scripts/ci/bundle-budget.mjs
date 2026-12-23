@@ -235,14 +235,14 @@ for (const marker of LOOKBOOK_SEAM_MARKERS) {
 }
 
 // THE NIGHT'S CHUNK (W3-A U1, DECISIONS 2026-11-01 (W3-A PR C) item 498): the First Night's code is its own chunk, rooted
-// at src/night/night.js and fetched by night/nightLoader.js once the world is built. The chunk's name is an inline literal
+// at src/night/night.ts and fetched by night/nightLoader.js once the world is built. The chunk's name is an inline literal
 // only its root carries (installNight's handle): ABSENT from the boot chunk proves no static import pulled the night into
 // it; PRESENT in exactly one other chunk proves the split happened rather than the root having been deleted.
 const NIGHT_MARKERS = ['crafty:night-chunk'];
 for (const marker of NIGHT_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.js is statically imported`);
+    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ night: "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy night chunk`);
@@ -260,7 +260,7 @@ const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
@@ -330,7 +330,7 @@ const RENDERER_MARKERS = [
 // followed for PR C's next index units (DECISIONS 2026-11-01 (W3-A PR C) item 495); the controls card and hint stay.
 const ON_DEMAND_MARKERS = [
   { module: 'ui/BossHealthBar.jsx', marker: 'boss-health-bar' },
-  { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
+  { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
   // A friend's spells, drawn only with friends in the world: they come with the co-op chunk.
@@ -339,7 +339,7 @@ const ON_DEMAND_MARKERS = [
   // the mesh name only its module carries.
   { module: 'world/FarFieldView.tsx', marker: 'far-field' },
 ];
-const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
+const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);

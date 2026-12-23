@@ -1,5 +1,5 @@
 /* The counters (ui/menu/Counter.jsx: the Forge, a trade, a chest, the crate), the worlds, the credits and controls pages,
-   and the screens that stop the game (ui/Standstill.jsx, ui/VictoryScreen.jsx). */
+   and the screens that stop the game (ui/Standstill.jsx). */
 .counter-frame { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1220px); justify-content: center; outline: none; user-select: none; -webkit-user-select: none;
   padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
   background: radial-gradient(80% 55% at 50% 108%, rgb(var(--ui-ember) / 0.32), transparent), linear-gradient(180deg, rgb(var(--ui-ink) / 0.93), rgb(var(--ui-ink) / 0.8) 40%, rgb(var(--ui-ink) / 0.92)); animation: menu-in 160ms ease-out; }
@@ -70,31 +70,15 @@
 .standstill h2 { font: 600 44px/1 theme('fontFamily.display'); } .standstill p { max-width: 25em; font-size: 19px; line-height: 1.4; text-wrap: balance; } .standstill .btn { min-width: 220px; margin-top: 12px; }
 .standstill-fire { width: 58px; height: 87px; margin-bottom: 6px; }
 
-/* Victory: the sun comes up behind the words */
-.victory { position: fixed; inset: 0; z-index: theme('zIndex.modal'); overflow-y: auto; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
-  background: linear-gradient(180deg, rgb(10 18 34 / 0.86), rgb(52 32 56 / 0.72) 42%, rgb(168 74 40 / 0.66) 78%, rgb(255 176 74 / 0.72)); animation: menu-in 900ms ease-out; }
-.victory-sun { position: fixed; left: 50%; bottom: -34vmin; width: 92vmin; height: 92vmin; margin-left: -46vmin; border-radius: 50%; background: radial-gradient(closest-side, #FFF6DC, #FFD492 34%, rgb(255 160 60 / 0.55) 62%, transparent); animation: sunrise 2600ms cubic-bezier(0.1, 0.7, 0.2, 1) both; }
-@keyframes sunrise { from { transform: translateY(46vmin); opacity: 0.3; } }
-.victory-sparks { position: fixed; left: 50%; bottom: 0; width: 60vw; height: 10px; margin-left: -30vw; }
-.victory-body { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100%; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); text-align: center; }
-.victory-body > * { animation: page-in 700ms cubic-bezier(0.2, 0, 0, 1) both; } .victory-body > :nth-child(2) { animation-delay: 250ms; } .victory-body > :nth-child(3) { animation-delay: 400ms; } .victory-body > :nth-child(4) { animation-delay: 600ms; } .victory-body > :nth-child(5) { animation-delay: 850ms; }
-.victory-mark { position: relative; display: grid; place-items: center; color: rgb(var(--ui-accent-raise)); filter: drop-shadow(0 0 26px rgb(var(--ui-ember) / 0.8)); } .victory-crown { position: absolute; color: #FFF6DC; }
-.victory h1 { font: 600 clamp(42px, 7vw, 76px)/1 theme('fontFamily.display'); text-shadow: 0 3px 22px rgb(10 12 24 / 0.75); }
-.victory-body > p { max-width: 26em; font-size: 21px; line-height: 1.35; text-shadow: 0 1px 10px rgb(10 12 24 / 0.95); text-wrap: balance; }
-.victory dl { display: flex; gap: clamp(28px, 6vw, 76px); margin: 12px 0 22px; text-shadow: 0 1px 10px rgb(10 12 24 / 0.95); } .victory dd { font: 600 46px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); font-variant-numeric: tabular-nums; } .victory dt { margin-top: 5px; font-size: 17px; font-weight: 700; }
-.victory-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 280px); justify-content: center; gap: 16px; width: 100%; }
-.victory-choice { display: grid; justify-items: center; align-content: start; gap: 7px; padding: 22px 18px; text-align: center !important; --n: 9px; --fill: rgb(var(--ui-ink) / 0.9); outline: none !important; --edge: rgb(var(--ui-accent-raise) / 0.5); } .victory-choice svg { color: rgb(var(--ui-accent)); } .victory-choice b { font: 600 24px/1.1 theme('fontFamily.display'); } .victory-choice small { font-size: 16px; line-height: 1.3; color: rgb(var(--ui-text-muted)); }
-.victory-choice:hover, .victory-choice:focus-visible { --edge: rgb(var(--ui-accent-raise)) !important; --fill: radial-gradient(100% 90% at 50% 112%, rgb(var(--ui-ember) / 0.75), transparent), rgb(var(--ui-ink) / 0.9) !important; }
-
 /* The crate */
 .crate { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 18px; justify-items: center; }
-.crate-stage { display: grid; place-items: center; align-self: stretch; width: 100%; min-height: 0; }
+.crate-stage { display: grid; place-items: center; align-self: stretch; width: 100%; min-height: 0; container-type: size; }
 .crate-window { --tile: clamp(96px, 13vw, 156px); display: block; position: relative; width: 100%; overflow: hidden; padding: 18px 0; border-block: 2px solid rgb(var(--ui-line)); background: linear-gradient(180deg, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-panel-inset) / 0.8)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 button.crate-window { cursor: pointer; }
 .crate-reel { display: flex; gap: 12px; width: max-content; will-change: transform; }
 .crate-window > .crate-reel { margin-left: 50%; translate: calc(var(--tile) / -2) 0; }
 /* the crate itself: it rattles, then throws its lid up */
-.crate-box { position: relative; width: clamp(110px, min(42vh, 100vh - 415px), 360px); /* the odds stand under it */ } button.crate-box { cursor: pointer; }
+.crate-box { position: relative; width: clamp(110px, min(42vh, 100cqh), 360px); /* the odds stand under it */ } button.crate-box { cursor: pointer; }
 .crate-glow { position: absolute; inset: -22%; background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.6), transparent); opacity: 0.6; transition: opacity 300ms, scale 300ms; } .crate-box-open .crate-glow { opacity: 1; scale: 1.25; }
 .crate-box-rattle { animation: crate-rattle 420ms linear infinite; } .crate-box-open { animation: crate-up 400ms ease-out both; }
 @keyframes crate-rattle { 20% { rotate: -2.4deg; translate: 0 -3px; } 40% { rotate: 2.4deg; } 60% { rotate: -2deg; translate: 0 -2px; } 80% { rotate: 2deg; } }

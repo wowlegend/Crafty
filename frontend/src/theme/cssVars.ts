@@ -4,7 +4,7 @@
 // modifiers work; scalars are emitted ready-to-use. applyThemeVars() writes the
 // vars onto :root at boot, which also makes mood-reactive tints (S1-D) a matter
 // of imperative setProperty('--ui-...') writes — never React state in the frame loop.
-import { UI } from './tokens.js';
+import { UI } from './tokens.ts';
 
 /** '#0B0E14' -> '11 14 20' (space-separated channels for `rgb(var() / a)`). */
 export function hexToRgbChannels(hex: string): string {

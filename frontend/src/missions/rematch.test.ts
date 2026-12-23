@@ -13,7 +13,7 @@ describe('the slain dragon\'s stone', () => {
   beforeEach(() => {
     const lair = blightHeartSite();
     setState({ missions: {}, gameWon: true, bossDefeated: true, bossTier: 1, bossActive: false, dragonCalled: false, dragonDying: true,
-      victoryPending: false, getMobGroundLevel: () => 20, gameCamera: null, playerPosition: { x: lair.x, y: 21, z: lair.z } });
+      endingPending: false, getMobGroundLevel: () => 20, gameCamera: null, playerPosition: { x: lair.x, y: 21, z: lair.z } });
   });
   afterEach(() => setState(useGameStore.getInitialState(), true));
 
@@ -21,10 +21,10 @@ describe('the slain dragon\'s stone', () => {
     stones.tick();
     expect(stones.stones()).toEqual([]);
     expect(told()).toBe(false);
-    setState({ dragonDying: false, victoryPending: true });
+    setState({ dragonDying: false, endingPending: true });
     stones.tick();
     expect(told()).toBe(false);
-    setState({ victoryPending: false });
+    setState({ endingPending: false });
     stones.tick();
     expect(stones.stones().map((s) => s.id)).toEqual(['dragon']);
     expect(told()).toBe(true);

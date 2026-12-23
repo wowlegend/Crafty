@@ -98,6 +98,8 @@ function outfit({ level, weapon }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
   if (level >= BIND_LEVEL) useGameStore.setState({ binds: true });
+  // By level eight the forge and the crates have dressed them.
+  if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
@@ -252,7 +254,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
-  useGameStore.setState({ victoryPending: false, gameWon: false });
+  useGameStore.setState({ endingPending: false, gameWon: false });
   return result;
 }
 

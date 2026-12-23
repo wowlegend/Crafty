@@ -13,6 +13,8 @@ export const SPELL_TIERS: Readonly<Record<SpellId, readonly SpellTier[]>> = {
 };
 
 /** The row `spellType` stands at for a player of `level`, or null for a name that is no spell. */
+export function spellStatsAt(spellType: SpellId, level: number): SpellTier;
+export function spellStatsAt(spellType: string, level: number): SpellTier | null;
 export function spellStatsAt(spellType: string, level: number): SpellTier | null {
   if (!Object.prototype.hasOwnProperty.call(SPELL_TIERS, spellType)) return null;
   const tiers = SPELL_TIERS[spellType as SpellId];
