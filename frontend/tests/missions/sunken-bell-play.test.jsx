@@ -47,7 +47,7 @@ const { HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAtt
 const { loadTerrainWorker, workerVerbIo } = await import('../_support/terrainWorker.js');
 const { castBuildRay } = await import('../../src/world/buildRay.js');
 const { mineAtHit } = await import('../../src/world/mineAtHit.js');
-const { makeMobFloorProbe, makeMobGroundProbe } = await import('../_support/rapierGroundProbes.js');
+const { raycastFloor, raycastTop } = await import('../_support/rapierGroundProbes.js');
 const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.js');
 const { makeMissions } = await import('../../src/missions/missions.js');
 const { missionRuns } = await import('../../src/missions/live.js');
@@ -199,8 +199,8 @@ beforeAll(async () => {
     ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), gameStarted: true, isAlive: true, victoryPending: false,
     isCaptureMode: false, resumeSpawn: { x: start.x, y: start.y, z: start.z }, gameCamera: h.camera, worldBlocks: new Map(), missions: {}, missionHere: null,
     playerRigidBodyRef: { current: h.body },
-    getMobGroundLevel: makeMobGroundProbe(RAPIER, h.world, undefined, () => h.body),
-    getMobFloor: makeMobFloorProbe(RAPIER, h.world, undefined),
+    getMobGroundLevel: raycastTop(RAPIER, h.world) => h.body),
+    getMobFloor: raycastFloor(RAPIER, h.world),
     spawnMob: (x, z, type, y, opts) => { const e = { id: nextId++, type, position: new THREE.Vector3(x, y + 0.5, z), health: 40, ...opts.tag }; mobs.push(e); return e.id; },
     damagePlayer: (n) => hurts.push(n),
     playSpatialSound: () => {}, triggerCameraShake: () => {}, addNotification: () => {},
