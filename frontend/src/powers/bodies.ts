@@ -5,6 +5,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -173,6 +174,8 @@ export function stepBodies(dt: number, w: World) {
       continue;
     }
     l.vy -= 9 * dt;
+    // A house or a tower is not ground, and stops it all the same.
+    if ((GameMethods.wallBetween?.(e.position, { x: e.position.x + l.vx * dt, y: e.position.y + l.vy * dt, z: e.position.z + l.vz * dt }) ?? null) !== null) { land(l, w, true); continue; }
     const steps = Math.max(1, Math.ceil((Math.hypot(l.vx, l.vy, l.vz) * dt) / 0.6));
     for (let i = 0; i < steps && loose.has(e); i++) {
       const nx = e.position.x + (l.vx * dt) / steps, nz = e.position.z + (l.vz * dt) / steps;

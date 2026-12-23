@@ -7,6 +7,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods, type DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isHostile } from '../combat/targeting.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
@@ -25,16 +26,23 @@ const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: [
 export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
 const _near: { e: Mob; d: number }[] = [];
-/** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first. */
-export function nearest(at: Point, r: number, but?: Mob, up = 4.5): Mob[] {
+/** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first; or all that `may` allows. */
+export function nearest(at: Point, r: number, but?: Mob, up = 4.5, may: (e: Mob) => boolean = mayHold): Mob[] {
   _near.length = 0;
   for (const e of mobsQuery.entities) {
-    if (e === but || !mayHold(e) || Math.abs(e.position.y - at.y) > up) continue;
+    if (e === but || !may(e) || Math.abs(e.position.y - at.y) > up) continue;
     const d = Math.hypot(e.position.x - at.x, e.position.z - at.z);
     if (d <= r + bodyRadius(e) * 0.5) _near.push({ e, d });
   }
   return _near.sort((a, b) => a.d - b.d).map((n) => n.e);
 }
+
+/** Whether nothing stands between a place and a monster: the one rule for every blow (combat/blowPath.ts), and the stone of towers and arches,
+ *  which is not ground. `feet` is where one who struck from there would stand. */
+export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
+  blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
+/** `nearest`, but for whoever a wall hides from that place. */
+export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
 
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
@@ -59,7 +67,7 @@ export const world: World = {
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
-    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || (h.force ?? 1) < 3 ? tick : blow, false);
+    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, false); // a crust answers any blow
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();
     if (h.stagger && e.health > 0) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + h.stagger); e.windupUntil = 0; }
@@ -116,12 +124,25 @@ export const grow = (e: Mob, by: By = 'player') => { if (mayHold(e) && !e.dyingU
 /** A breaking blow lands on it, the way of `way`: whether anything burst. */
 export const breakIt = (e: Mob, way: Way, by: By = 'player') => mayHold(e) && !e.dyingUntil && burst(e, world, way, by).length > 0;
 
-/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
-export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+/** Whether the dragon's body comes within `r` of a place. */
+export function nearDragon(at: Point, r: number) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
-  if (!pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS)) return false;
+  return pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS);
+}
+/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
+export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+  if (!nearDragon(at, r)) return false;
   GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage), KIND[el], 'player', false);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
+/** A mission's own thing at that place, a bell, a mirror, the giant's crystal: it takes the spell as a blow, so ask once for each. */
+export const rings = (at: Point) => !!GameMethods.mission?.struckBySpell?.(v3(at));
+
+const _at = new THREE.Vector3();
+/** How far along `way` from `a` the first place is, in half metres and no further than `far`, of which `is` holds; or null. */
+export function along(a: Point, way: Point, far: number, is: (p: Point) => boolean): number | null {
+  for (let d = 0.5; d <= far; d += 0.5) if (is(_at.set(a.x + way.x * d, a.y + way.y * d, a.z + way.z * d))) return d;
+  return null;
+}
