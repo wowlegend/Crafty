@@ -1,0 +1,8 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (29 s played in 10 s) {"weapon":"Mason's Maul"} {"steps":882,"swings":17,"casts":9,"dodges":5,"roars":1,"jumps":2,"metres":154}
+ok   first errand (1 s played in 1 s) {"level":3,"coins":63,"at":"10","left":16} {"steps":36,"metres":10}
+STOP mine and forge (96 s played in 22 s) {} {"steps":2915,"jumps":71,"metres":268}
+::error title=The robot stopped at "mine and forge" (touch)::walking to the smith (12, -7) took over 90 s | {"at":[16.3,52.9,-6.7],"health":"220/220","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":1,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (8 s played in 4 s) {"metres":39,"steps":90,"health":220} {"steps":232,"jumps":1,"metres":53}
+
+robot (touch): 4 of 5 legs, 2 min of play in 0.7 min; stopped at "mine and forge"
