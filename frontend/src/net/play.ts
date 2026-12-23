@@ -35,6 +35,8 @@ const SETTLE_MS = 1000;
 const BEHIND_MS = 110;
 /** Past the newest packet a friend runs on this long the way they were going, then stops. */
 const AHEAD_MS = 150;
+/** A packet this much later than the quickest is no jitter: the link itself has become slower. */
+const SLOWER_MS = 100;
 /** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
 const MAX_MESSAGES_PER_S = 600;
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
@@ -110,6 +112,10 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
   };
 }
 
+// A friend's number begins the ids of the mobs they made, and those outlive the visit: so it goes on from one opening of
+// the world to the next, and comes round to one that was given before only after 255 friends.
+let lastId = 0;
+
 export type Play = ReturnType<typeof createPlay>;
 
 /** One session. */
@@ -121,8 +127,6 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   let hurts = 0, hurtT: number | null = null;
   let lastLook = '';
   let over = false;
-  // Never given twice while the world is open: a friend's number begins the ids of the mobs they made.
-  let lastId = 0;
 
   const send = (to: PlayerId, msg: Message) => { links.get(host ? to : 0)?.link.send(msg); };
   const friend = (fid: unknown) => friends.find((f) => f.id === fid);
@@ -219,8 +223,10 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       Object.assign(f, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
       publish();
     }
-    // The friend's clock as heard here: the quickest packet of late says how the two stand, and it drifts back slowly.
-    f.ahead = Math.min(f.ahead + 0.05, now - time);
+    // The friend's clock as heard here: the quickest packet of late says how the two stand, and it drifts back slowly. When
+    // the link itself has slowed it follows in two or three seconds; till then the friend is asked for later than has come.
+    const late = now - time;
+    f.ahead = late - f.ahead > SLOWER_MS ? f.ahead + (late - f.ahead) * 0.03 : Math.min(f.ahead + 0.05, late);
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
     if (f.track.length > 24) f.track.shift();
     f.alive = !!(p.flags & P.alive);
@@ -377,7 +383,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
      * after which every change to it follows.
      */
     let(link: Link, { name, colour }: Card, welcome: (w: Pick<Messages['welcome'], 'id' | 'colour' | 'players' | 'state'>) => void) {
-      const fid = (lastId += 1);
+      do lastId = (lastId % 255) + 1; while (links.has(lastId));
+      const fid = lastId;
       const taken = new Set([card.colour, ...friends.map((f) => f.colour)]);
       if (!isColour(colour) || taken.has(colour)) colour = COLOURS.findIndex((c, i) => !taken.has(i));
       const f = newFriend({ id: fid, name, colour });
