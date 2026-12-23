@@ -1,15 +1,14 @@
 // compassMarkers.js: what the compass shows this frame: the letters, the boss while one is up, the Hearth (cold, its brazier),
-// the mission under way, the nearest shrine, the Blight Heart, unopened chests nearby, each bearing a siege comes from while one runs
+// the mission under way, the nearest shrine still dark, the Blight Heart, unopened chests nearby, each bearing a siege comes from while one runs
 // (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), and the one place
 // followed (ui/following.js), which alone carries its distance. compassLayout.js decides where each sits. Not React:
 // ui/Compass.jsx calls it on the HUD ticker.
-import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { t } from '../i18n/i18n.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { bearingTo } from './compassLayout.js';
 import { GameMethods } from '../GameMethods';
-import { followed } from './following.js';
+import { darkShrine, followed } from './following.js';
 
 export const CARDINALS = [['compass.n', 0], ['compass.ne', 45], ['compass.e', 90], ['compass.se', 135], ['compass.s', 180],
   ['compass.sw', -135], ['compass.w', -90], ['compass.nw', -45]];
@@ -18,7 +17,6 @@ const HIDE_WITHIN_M = { home: 6, hearth: 3, shrine: 8, blight: 12, npc: 3 };
 const CHEST_RANGE_M = 80;
 export const CHEST_SLOTS = 6;
 export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings (night/siegeDirector.js bearingCount)
-const SCAN_MS = 750;
 
 const EMPTY_SET = new Set();
 
@@ -47,12 +45,8 @@ export function markersNow(state, pp, props, cache) {
   else dest('home', 0, 0);
   const mission = GameMethods.mission?.mark();
   if (mission) dest('mission', mission.x, mission.z, mission.hideWithin);
-  const now = performance.now();
-  if (cache.at === undefined || now - cache.at > SCAN_MS) {
-    cache.at = now;
-    cache.shrine = nearestLandmark(pp.x, pp.z);
-  }
-  if (cache.shrine) dest('shrine', cache.shrine.worldX, cache.shrine.worldZ);
+  const shrine = darkShrine(state, pp, cache);
+  if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
   const bh = blightHeartSite();
   dest('blight', bh.x, bh.z);
   if (goal?.kind === 'npc') dest('npc', goal.x, goal.z);

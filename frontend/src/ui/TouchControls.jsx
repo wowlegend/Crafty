@@ -27,12 +27,12 @@ import { PowerPad } from './touch/PowerPad.tsx';
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
  * those glyphs, are the real targets.
  */
-export default function TouchControls({ isWorldBuilt, powersOpen = false, otherPanelOpen = false }) {
+export default function TouchControls({ powersOpen = false, otherPanelOpen = false }) {
   if (isCaptureMode()) {
     return getCaptureOpts().showTouch ? <TouchControlsSurface /> : null;
   }
   if (!isTouchDevice()) return null;
-  return <TouchControlsLive isWorldBuilt={isWorldBuilt} powersOpen={powersOpen} otherPanelOpen={otherPanelOpen} />;
+  return <TouchControlsLive powersOpen={powersOpen} otherPanelOpen={otherPanelOpen} />;
 }
 
 // PHASE 0c — PRESS-AND-HOLD CONTROLS (plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
@@ -63,15 +63,13 @@ function dropHolds(actionClaim) {
   for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
-// isWorldBuilt is App-LOCAL useState (App.jsx:105 -- verified NOT a store key) -> passed as a prop.
 // powersOpen, otherPanelOpen: the Powers and the Feats flags, from App, for the hold cancel below. Show Stats is not a
 // panel (ui/panelState.js): it draws a readout in the canvas, and the buttons stay live under it.
-function TouchControlsLive({ isWorldBuilt, powersOpen, otherPanelOpen }) {
+function TouchControlsLive({ powersOpen, otherPanelOpen }) {
   const t = useT();
   const rootRef = useRef(null);
   const routerRef = useRef(makeTouchRouter());
   const active = useActiveInput();              // SAFE reactive read (transition-state only)
-  const isAlive = useGameStore((s) => s.isAlive);
   // W4-T11: the drawn knob follows the thumb by a direct DOM write, one a frame, never React state (GLI trap-6): where it
   // should be, and the frame that will put it there.
   const nubRef = useRef(null);
@@ -138,7 +136,7 @@ function TouchControlsLive({ isWorldBuilt, powersOpen, otherPanelOpen }) {
     // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
-    // screen: play stays live on touch at a death (DECISIONS 2026-10-30 item 164). Transient getState read
+    // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read
     // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
     const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
@@ -206,9 +204,6 @@ function TouchControlsLive({ isWorldBuilt, powersOpen, otherPanelOpen }) {
     };
   }, []);
 
-  // Focus model (spec section 3 trap-3): touch owns setActive. Tap-to-Play when world is up + alive + not live.
-  // Under any panel it would lie over the panel and take its next tap; the panel's own close is the way back.
-  const showTapToPlay = isWorldBuilt && isAlive && !active && !panelOpen;
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
   const hookAt = useHookButton();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
@@ -229,11 +224,6 @@ function TouchControlsLive({ isWorldBuilt, powersOpen, otherPanelOpen }) {
       }}
     >
       {active && <TouchControlsSurface />}
-
-      {showTapToPlay && (
-        <button data-touch-btn onPointerUp={() => setActive(true)} aria-label={t('a11y.tapToPlay')} data-testid="touch-tap-to-play"
-          style={{ ...hit, inset: 0, width: '100%', height: '100%' }} />
-      )}
 
       {active && (
         <button data-touch-btn {...onTap(() => setActive(false))} aria-label={t('a11y.pause')} data-testid="touch-pause"

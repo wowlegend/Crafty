@@ -46,7 +46,7 @@ describe('the power button', () => {
   const up = (id = 5) => fireEvent.pointerUp(power(), { pointerId: id });
 
   it('a tap throws the last element, and a hold is let go when the thumb lifts', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     down();
     up();
     expect(asked).toEqual([['press', 0], ['release', 0]]);
@@ -59,7 +59,7 @@ describe('the power button', () => {
   });
 
   it('a flick takes another element, before or after the hold began, and the next tap throws that one', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     down();
     move(140, 102);
     up();
@@ -77,7 +77,7 @@ describe('the power button', () => {
   });
 
   it('is one finger\'s: a second neither throws nor ends it', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     down();
     advance(200);
     down(100, 100, 6);
@@ -93,7 +93,7 @@ describe('the power button', () => {
       ['dead input', () => setActive(false), () => setActive(true)],
       ['window blur', () => window.dispatchEvent(new Event('blur')), () => {}],
     ]) {
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       down();
       advance(200);
       asked.length = 0;
@@ -110,7 +110,7 @@ describe('the power button', () => {
   });
 
   it('the full fire is its own button, and only while it is full', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     expect(screen.queryByTestId('touch-awaken')).toBeNull();
     act(() => useGameStore.setState({ ember: 100 }));
     fireEvent.pointerDown(screen.getByTestId('touch-awaken'), { pointerId: 2 });
@@ -120,10 +120,10 @@ describe('the power button', () => {
 
 describe('the binding', () => {
   it('has its button once it is had, and a tap holds the intent long enough for a frame to see', () => {
-    const { rerender } = render(<TouchControls isWorldBuilt />);
+    const { rerender } = render(<TouchControls />);
     expect(screen.queryByTestId('touch-bind')).toBeNull();
     act(() => useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } }));
-    rerender(<TouchControls isWorldBuilt />);
+    rerender(<TouchControls />);
     expect(screen.getByTestId('touch-bind-glyph')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId('touch-bind'), { pointerId: 4 });
     advance(TAP_HOLD_MS - 1);
@@ -155,7 +155,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
   const action = () => screen.getByTestId('touch-action');
 
   it('the press calls pressPrimary(0, "touch") AT ONCE — the light swing is never delayed to the release', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3 });
     expect(calls, 'the press reached nothing, or reached it late').toEqual([['press', 0, 'touch']]);
     fireEvent.pointerUp(action(), { pointerId: 3 });
@@ -164,7 +164,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
   });
 
   it('a TAP is still exactly one press — one light swing — whatever lift events follow it', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3 });
     fireEvent.pointerUp(action(), { pointerId: 3 });
     fireEvent.lostPointerCapture(action(), { pointerId: 3 });
@@ -178,7 +178,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
     let released = 0;
     for (const end of endings) {
       setActive(true); // the previous iteration's unmount relinquished the gate
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       calls.length = 0;
       fireEvent.pointerDown(action(), { pointerId: 3 });
       fireEvent[end](action(), { pointerId: 3 });
@@ -209,7 +209,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
         pressPrimary: (button, source, at) => { calls.push(['press', button, source, at]); return 'attack'; },
         releasePrimary: (source, at) => { calls.push(['release', source, at]); },
       });
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       stamped('pointerDown', 1234.5, { pointerId: 3, pointerType: 'touch' });
       stamped(end, 1274.5, { pointerId: 3, pointerType: 'touch' });
       expect(calls, `${end}: the press or the lift reached the game without its own time`)
@@ -221,14 +221,14 @@ describe('the action button is press-and-hold: the light swing at the press, the
   });
 
   it('the press captures its pointer, so a drifting thumb still releases on the button', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 9 });
     expect(captured.map((c) => c.id)).toEqual([9]);
     expect(captured[0].el).toBe(action());
   });
 
   it('a second finger on the action button neither swings again nor ends the first finger\'s charge', () => {
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });
     fireEvent.pointerDown(action(), { pointerId: 4, pointerType: 'touch' });
     fireEvent.pointerUp(action(), { pointerId: 4, pointerType: 'touch' });
@@ -244,9 +244,9 @@ describe('the action button is press-and-hold: the light swing at the press, the
       ['the chest (a store flag)', () => act(() => useGameStore.setState({ showChestInterface: true })),
         () => act(() => useGameStore.setState({ showChestInterface: false }))],
       ['Powers (App-local)', (rerender) => rerender(<TouchControls isWorldBuilt powersOpen />),
-        (rerender) => rerender(<TouchControls isWorldBuilt />)],
+        (rerender) => rerender(<TouchControls />)],
       ['Achievements (App-local)', (rerender) => rerender(<TouchControls isWorldBuilt otherPanelOpen />),
-        (rerender) => rerender(<TouchControls isWorldBuilt />)],
+        (rerender) => rerender(<TouchControls />)],
     ];
     let cancelled = 0;
     for (const [name, open, close] of openers) {
@@ -254,7 +254,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
       calls.length = 0;
       // The press stand-in charges the real heavyAttack module, as Components' pressPrimary does for 'touch'.
       useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
-      const { rerender } = render(<TouchControls isWorldBuilt />);
+      const { rerender } = render(<TouchControls />);
       fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });
       advance(HEAVY_HOLD_MS + 100);
       expect(isHeavyHeld(), `SETUP (${name}): the press did not charge`).toBe(true);
@@ -280,7 +280,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
   // arrive. The charge must be cancelled and the claim forgotten, or after resume every press is refused.
   it('input going dead mid-charge cancels the heavy and frees the claim: after resume a new finger presses again', () => {
     useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });
     advance(HEAVY_HOLD_MS + 100);
     expect(isHeavyHeld(), 'SETUP: the press did not charge').toBe(true);
@@ -309,7 +309,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
       setActive(true);
       calls.length = 0;
       useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });
       advance(HEAVY_HOLD_MS + 100);
       expect(isHeavyHeld(), `SETUP (${name}): the press did not charge`).toBe(true);
@@ -328,7 +328,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
 
   it('a visibilitychange to VISIBLE drops nothing (the control for the hidden case)', () => {
     useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });
     advance(HEAVY_HOLD_MS + 100);
     act(() => { setVisibility('visible'); document.dispatchEvent(new Event('visibilitychange')); });

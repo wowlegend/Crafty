@@ -251,3 +251,21 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
     });
   });
 });
+
+describe('a lock the browser grants late', () => {
+  it('is given back when a surface went up while it was asked for: under it the surface\'s own button could not be clicked', () => {
+    const lock = { held: false };
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => (lock.held ? document.body : null) });
+    document.exitPointerLock = () => { lock.held = false; document.dispatchEvent(new Event('pointerlockchange')); };
+    const grant = () => act(() => { lock.held = true; document.dispatchEvent(new Event('pointerlockchange')); });
+    try {
+      render(<Player isWorldBuilt />);
+      grant();
+      expect({ held: lock.held, active: getInput().active }, 'SETUP: a lock granted in play is not taken').toEqual({ held: true, active: true });
+      act(() => document.exitPointerLock());
+      act(() => { useGameStore.setState({ showInventory: true }); });
+      grant();
+      expect({ held: lock.held, active: getInput().active }).toEqual({ held: false, active: false });
+    } finally { delete document.pointerLockElement; delete document.exitPointerLock; }
+  });
+});

@@ -78,7 +78,7 @@ function freeze(e: Mob, w: World, now: number) {
   if (!lit(e, now)) e.stateSize = 1;
   if (isMighty(e)) {
     e.spellSlowMult = 0.45;
-    e.spellSlowUntil = performance.now() + SLOW_MS;
+    e.spellSlowUntil = now + SLOW_MS;
     e.crackedUntil = now + SLOW_MS + 1500;
     e.steadyUntil = now + SLOW_MS + FIRM_MS;
   } else {
@@ -178,7 +178,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
       e.chill = Math.min(1, (now - (e.chillAt ?? 0) > 5000 ? 0 : e.chill ?? 0) + amount * yields(e));
       e.chillAt = now;
       e.spellSlowMult = 1 - 0.6 * e.chill;
-      e.spellSlowUntil = performance.now() + SLOW_MS;
+      e.spellSlowUntil = now + SLOW_MS;
       if (e.chill < 0.99) { w.show('catch', e, { el, size: e.chill }); return null; }
       return freeze(e, w, now) ? 'lit' : null;
     }

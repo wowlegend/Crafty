@@ -4,7 +4,7 @@
 // own WebGL 2 backend where WebGPU is missing, the path the e2e-under-WebGPU workflow runs); `?renderer=webgl` forces
 // the WebGLRenderer. The choice is made once, before the scene mounts, because the post chain and the Canvas's
 // renderer are picked at mount. This module loads with the title, so it holds only the choice and imports nothing; the factory is
-// render/webgpuRenderer.js, fetched only when WebGPU draws.
+// render/webgpuRenderer.js, fetched only when WebGPU draws, and WebGPU draws only once it is here.
 
 /** How long the adapter request may take before the page goes on with WebGL, ms. */
 export const ADAPTER_WAIT_MS = 1500;
@@ -42,11 +42,26 @@ export async function chooseWebGPU(search, gpu, waitMs = ADAPTER_WAIT_MS) {
 }
 
 /**
+ * chooseWebGPU, and `load` has brought that renderer's code. A fetch that fails (offline, or a page left open across a
+ * deploy) means WebGL too: left to the Canvas, it is the crash screen in place of the world.
+ */
+export async function chooseRenderer(search, gpu, load) {
+  if (!await chooseWebGPU(search, gpu)) return false;
+  try {
+    await load();
+    return true;
+  } catch (e) {
+    console.warn('rendererBackend: the WebGPU renderer did not arrive; WebGL draws', e);
+    return false;
+  }
+}
+
+/**
  * The page's choice, made once before the scene mounts (ui/lazyScene.js waits on `rendererChosen`), since the Canvas
  * builds its renderer once, at mount. A live binding: false until the choice resolves, and no module reads it before.
  */
 export let WEBGPU = false;
 export const rendererChosen = (typeof window === 'undefined'
   ? Promise.resolve(false)
-  : chooseWebGPU(window.location.search, typeof navigator === 'undefined' ? undefined : navigator.gpu)
+  : chooseRenderer(window.location.search, typeof navigator === 'undefined' ? undefined : navigator.gpu, () => import('./webgpuRenderer.js'))
 ).then((v) => { WEBGPU = v; return v; });

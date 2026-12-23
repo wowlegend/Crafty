@@ -1,7 +1,7 @@
 // farIsles.ts — the pirate sea's islands as they look from a ship: past the loaded chunks the far field's rings step over
 // ground in strides of four metres and more, and drew each island as a tent. Here every island has a mesh of its own, two
 // metres to a stride, with its trees where they really stand (world/treePlanting.ts, as the terrain worker plants them). The
-// rings leave the islands out (world/climate.ts farSurfaceAt). Pure; FarIsles.tsx draws it.
+// rings leave the islands out (world/climate.ts farSurfaceAt). Pure; FarIslesView.tsx draws it.
 import { ISLANDS } from './seaLand.ts';
 import { toWorld } from '../missions/sites.ts';
 import { farGround } from '../world/farField.ts';

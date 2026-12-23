@@ -24,8 +24,8 @@ export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {
   // Coming in and going out
-  /** The friend's: what it speaks. */
-  hello: { v: number };
+  /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
+  hello: { v: number; g: string };
   welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
@@ -49,7 +49,9 @@ export interface Messages {
   cells: { c: CellEntry[]; b: PlayerId };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
   stow: { k: string; r?: Chest | null; d?: Record<string, number> };
-  chest: { k: string; r: Chest | null; b: PlayerId };
+  /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
+   *  take, or, below 0, took that the chest did not hold. */
+  chest: { k: string; r: Chest | null; b: PlayerId; x?: Record<string, number> };
   clock: { v: number };
   world: { v: Partial<SharedState> };
   notice: { k: string; y: string };
@@ -65,8 +67,9 @@ export interface Messages {
   /** The leader's word on what it is here for. */
   lead: { id: number; f: Record<string, unknown> };
   retire: { id: number };
-  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
-  hit: { id: number; d: number; y: DamageKind; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
+   *  `a` when it was made to turn on someone. */
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, and which way it was thrown, if it was. */
   holds: { id: number; h: number[]; z: number; f: [x: number, z: number, size: number] | null };
   /** It died: `b` killed it, -1 for nobody. */
