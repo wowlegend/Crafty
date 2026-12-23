@@ -2,7 +2,7 @@
 // height function. A worker (world/farLand.worker.js) keeps square maps of it round the eye, each twice as coarse as the
 // one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.js)
 // and keeps the trees that stand past the chunks (world/farTrees.js). Nothing here builds a mesh: the vertex shader stands
-// one small grid on the maps. The WebGL renderer draws the plainer rings instead (world/FarField.jsx).
+// one small grid on the maps. The WebGL renderer draws the plainer rings instead (world/FarFieldView.jsx).
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
@@ -16,7 +16,7 @@ import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLan
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.js';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
 import { skyFrameRef } from '../render/mood.js';
-import { FarTrees } from './FarTrees.jsx';
+import { FarTrees } from './FarTreesView.jsx';
 
 /** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
 export const FAR_TIERS = Object.freeze({

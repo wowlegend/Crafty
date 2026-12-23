@@ -63,7 +63,12 @@ async function main() {
   const old = refs().filter((r) => !r.startsWith(`${mine}/`));
   if (old.length) tryGit('push', '--quiet', 'origin', '--delete', ...old);
 
-  if (spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: 'inherit' }).status !== 0) throw new Error('the e2e build failed');
+  const built = spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8' });
+  process.stderr.write(built.stderr);
+  if (built.status !== 0) {
+    writeFileSync(`${OUT}/stopped`, built.stderr.slice(0, 4000)); // the guard finds the landing that did it
+    throw new Error('the e2e build failed');
+  }
   // Not through npx, and with no share in this step's output: a server that outlives its parent holds the step open.
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'ignore' });
   for (let i = 0; !(await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)); i++) {
