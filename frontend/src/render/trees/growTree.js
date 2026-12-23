@@ -546,7 +546,9 @@ function conifer(level, v, snow) {
   const t = new Tree(level, 401 + v * 31, { ...BARK.pine, moss: snow ? 0.15 : 0.5 }), { r } = t;
   const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
   t.H = H;
-  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#EEF3FB'), SB = hex('#B9CBE8');
+  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#DDE7F3'), SB = hex('#8FA8C9');
+  // Farther off the shelves of snow would run together in white stripes: they shrink and take on the needles' colour.
+  const lies = [0.66, 0.56, 0.46][level], dim = [0, 0.2, 0.42][level];
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
@@ -576,9 +578,9 @@ function conifer(level, v, snow) {
       });
       if (snow) {
         const up = 0.05 + 0.03 * l;
-        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, () => width * 0.74, {
+        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, () => width * lies, {
           layer: LAYER.snow, rows: 3, fold: 0.3, phase: ph, swing: 0.7, flutter: 0, through: 0.35, v0: r() * 0.1, v1: 0.9 + r() * 0.12,
-          colour: (u, s) => mix3(SB, S, s === 0 ? 1 : 0.55), ao: (p, u) => lerp(0.62, 1, u) * lerp(0.85, 1, k), normal: (p, u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
+          colour: (u, s) => mix3(mix3(SB, S, s === 0 ? 1 : 0.5), leaf.body, dim), ao: (p, u) => lerp(0.5, 1, u) * lerp(0.7, 1, k), normal: (p, u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
         });
       }
     }

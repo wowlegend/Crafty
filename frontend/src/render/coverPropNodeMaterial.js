@@ -1,5 +1,5 @@
 import {
-  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, varying, texture, int,
+  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
 } from 'three/tsl';
 import { leafPaint } from './trees/treeNodeMaterial.js';
 import { windAt, windTime } from './windNode.js';
@@ -49,6 +49,7 @@ export function createCoverPropNodeMaterial(textures, leaves) {
     const foot = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
     albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, foot)));
     normal.assign(turn(attribute('normal', 'vec3')));
+    normalLocal.assign(normal);
     world.assign(p);
     const sap = max(fx.y, 0);
     light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(1.3)));

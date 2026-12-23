@@ -2,17 +2,17 @@
 // the shade has come, as the sun's own width makes it. three's own filter turns five taps by a noise at every pixel,
 // which leaves a shadow's edge in crumbs until many frames have settled it; this one lays its taps the same way at every
 // pixel, so a still edge is a smooth line in one frame and does not crawl as the view moves.
-import { Fn, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalWorld, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
+import { Fn, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalViewGeometry, cameraViewMatrix, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
 import * as THREE from 'three';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a shadow filter's arguments */
 type N = any;
 
-/** How fast the edge widens with the way the shade has come: the sun's half width, a little over life. */
-const SPREAD = 0.028;
+/** How fast the edge widens with the way the shade has come: the sun's half width, five times over life, as a painter softens it. */
+const SPREAD = 0.05;
 /** The kernel's radius in texels, at the caster and at its widest. */
 export const TIGHT = 1.15;
-export const WIDE = 6;
+export const WIDE = 8;
 const TAPS = 12;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const disk = Array.from({ length: TAPS }, (_, i) => [Math.sqrt((i + 0.5) / TAPS) * Math.cos(i * GOLDEN), Math.sqrt((i + 0.5) / TAPS) * Math.sin(i * GOLDEN)]);
@@ -28,8 +28,10 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
   const at: N = shadowCoord.xy.toVar();
   const z: N = shadowCoord.z.toVar();
   // How the surface itself falls away from the light across the map, so that a wide kernel on a slope or a long flat wall
-  // measures against the wall's own plane and never finds the wall shading itself.
-  const n: N = (reference('camera.matrixWorldInverse', 'mat4', shadow) as N).mul(vec4(normalWorld, 0)).xyz.toVar();
+  // measures against the wall's own plane and never finds the wall shading itself. The shape's facing, never the relief
+  // on it: a plane laid by a ridge of bark or a grain of soil dips under the surface, and each such pixel went dark.
+  const facing: N = (normalViewGeometry as N).transformNormalByInverseViewMatrix(cameraViewMatrix);
+  const n: N = (reference('camera.matrixWorldInverse', 'mat4', shadow) as N).mul(vec4(facing, 0)).xyz.toVar();
   const fall: N = clamp(vec2(n.x, n.y.negate()).div(max(n.z, 0.12)), -2.5, 2.5).mul(texel.div(deep)).toVar();
   const texels: N = vec2(1).div(mapSize).toVar();
 
