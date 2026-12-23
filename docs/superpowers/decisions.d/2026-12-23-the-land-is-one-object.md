@@ -9,10 +9,10 @@ camera sees. **A chunk is no longer a React component** (`world/land.js`): one c
 ground index, with no commit, no scene objects and no @react-three/rapier body copied every physics step.
 
 **Hidden caves are left out.** Four fifths of the land's triangles are cave walls no sky reaches. The sun's maps never draw
-them, and the view draws them only for the chunks within two rings, or everywhere when rock is over the camera.
+them, and the view draws them only for the chunks within three rings, or everywhere when rock is over the camera.
 
 The land material reads its tables (tile layers, biome tint, ore glow) per vertex and carries them flat. They were uniform
 arrays, which three uploads again for every draw, and the varyings had to be packed anyway: WebGPU allows 16.
 
-Given up: past two rings a cave mouth that leads across a chunk border can show a gap. If one is ever seen, the section
+Given up: past three rings a cave mouth that leads across a chunk border can show a gap. If one is ever seen, the section
 masks the worker sends (`world/caveCull.js`) can find those chunks.

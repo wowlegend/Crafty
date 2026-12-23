@@ -188,8 +188,7 @@ export function bootWorld({ store, session, saves }) {
     // Nothing of the failed load stays: its slot claim (the autosave would write the new world over the broken slot),
     // its notices and the climate's seed, which the load sets before its reducer runs.
     console.error(`worldBoot: the save ${entry.id} did not load; this page starts a new world`, failed);
-    store.setState(store.getInitialState(), true);
-    seedClimate(store.getState().worldSeed);
+    forgetLoad(store);
     store.setState({ bootHeld: { id: entry.id, name, reason: 'unreadable' } });
     return { kind: 'none' };
   }
@@ -203,6 +202,19 @@ export function bootWorld({ store, session, saves }) {
     },
   });
   return { kind: 'world', id: entry.id };
+}
+
+/**
+ * The store as the page made it, after a load that threw. It keeps the terrain worker, which starts with the page and is
+ * handed over once, and sends the worker back to the page's own world: the load may have sent it the other one's.
+ */
+export function forgetLoad(store) {
+  const { terrainWorker } = store.getState();
+  store.setState(store.getInitialState(), true);
+  seedClimate(store.getState().worldSeed);
+  if (!terrainWorker) return;
+  store.setState({ _worldEditsPending: true });
+  store.getState().setTerrainWorker(terrainWorker);
 }
 
 /**

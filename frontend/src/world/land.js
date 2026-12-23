@@ -37,8 +37,10 @@ export function createLand({ world, rapier, material, placedCells, ground }) {
     }
     if (was?.meshData.positions === meshData.positions) return; // the meadow alone changed
     const empty = !(meshData.positions?.length && meshData.indices?.length);
-    now.solid = empty ? null : trimesh(meshData, cx, cz);
+    // Out before in: Rapier finds a new collider before its next step only where it takes a removed one's place, and a
+    // frame that finds no ground under the player ends in a landing, with its thud and its dip.
     remove(was?.solid);
+    now.solid = empty ? null : trimesh(meshData, cx, cz);
     if (empty) { mesh.dropChunk(key); markChunkUnloaded(key); } else { mesh.setChunk(cx, cz, meshData); markChunkLoaded(key); }
     ground.setChunk(cx, cz, meshData);
     placedCells.landed(cx, cz, meshData.editSeq ?? 0, now.solid);

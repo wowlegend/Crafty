@@ -11,8 +11,9 @@ import * as THREE from 'three';
 import { CHUNK_SIZE } from './chunkLayout.js';
 
 const MAX_RANGES = 512;
-/** Rings of chunks round the camera whose caves are drawn from outside: past them a cave mouth is a few pixels. */
-const CAVE_RINGS = 2;
+/** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */
+const CAVE_RINGS = 3;
+/** @type {[string, number, string][]} */
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']];
 
 /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
@@ -48,7 +49,11 @@ const _frustum = new THREE.Frustum();
 const _eye = new THREE.Vector3();
 const nearer = (a, b) => a.order - b.order;
 
-export class LandMesh extends THREE.BatchedMesh {
+// Untyped: three's types leave out the fields both renderers read the ranges from.
+/** @type {any} */
+const Batch = THREE.BatchedMesh;
+
+export class LandMesh extends Batch {
   /** @param {THREE.Material} material  @param {number} vertices  @param {number} indices room to start with */
   constructor(material, vertices = 160_000, indices = 640_000) {
     super(MAX_RANGES, 3, 3, material);
@@ -80,6 +85,7 @@ export class LandMesh extends THREE.BatchedMesh {
     const old = this.geometry;
     const geometry = new THREE.BufferGeometry();
     for (const [name, size, key] of LAYOUT) {
+      /** @type {any} */
       const Kind = key === 'uvs' && globalThis.Float16Array ? globalThis.Float16Array : Float32Array;
       const array = new Kind(vertices * size);
       if (this.vertexCapacity) array.set(old.getAttribute(name).array);
@@ -123,7 +129,7 @@ export class LandMesh extends THREE.BatchedMesh {
     }
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
     for (const [name, size, from] of LAYOUT) {
-      const attribute = this.geometry.getAttribute(name);
+      const attribute = /** @type {THREE.BufferAttribute} */ (this.geometry.getAttribute(name));
       const at = c.vertex * size;
       attribute.array.set(mesh[from], at);
       if (name === 'position') for (let i = at, end = at + vertices * 3; i < end; i += 3) { attribute.array[i] += x0; attribute.array[i + 2] += z0; }
