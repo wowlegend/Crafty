@@ -1392,11 +1392,12 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
-            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was, with every place it
+            // had: a squad over its cap is let go for good (world/SquadAISystem.tsx).
             const _book = liveRunes(prog?.runeBook);
             const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
             if (!_book && prog) {
-                _talentRefund.unlockedTalents = (_talentRefund.unlockedTalents.soulbind_snare ?? 0) > 0 ? { soulbind_snare: 1 } : {};
+                _talentRefund.unlockedTalents = Object.fromEntries(Object.entries(_talentRefund.unlockedTalents).filter(([id]) => id.startsWith('soulbind_')));
                 _talentRefund.talentPoints = 0;
             }
             const coins = prog?.coins ?? state.coins;
