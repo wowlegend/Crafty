@@ -19,7 +19,7 @@ import { skyFrameRef } from './mood.ts';
 import { skyWeather } from './skyWeather.ts';
 import { nightOf } from './oceanLook.js';
 import type { SkyFrame } from './mood.ts';
-import { TIERS } from './quality.js';
+import { renderDistanceFor } from './tierGovernor.ts';
 import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
 import { water } from './waterNodes.ts';
 import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
@@ -196,7 +196,7 @@ export function WaterSurface() {
     if (sea.calm.far > 0) water.calm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
-    water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
+    water.loaded.value = renderDistanceFor(tier, useGameStore.getState().renderDistancePin) * 16;
     const under = y < SEA_LEVEL - 0.05;
     if (depthsRef.current) depthsRef.current.visible = under;
     for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
