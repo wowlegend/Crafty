@@ -142,7 +142,13 @@ async function main() {
       const { width, height } = held.viewport;
       if (safe) await edges(way === 'upright' ? upright : safe);
       await page.setViewportSize(way === 'upright' ? { width: height, height: width } : { width, height });
-      await page.waitForFunction((tall) => (innerHeight > innerWidth) === tall, way === 'upright', { polling: 100, timeout: 10000 });
+      // Asked from here: the page's own timers stand still between two steps.
+      for (let i = 0, size; ; i++) {
+        size = await page.evaluate(() => [innerWidth, innerHeight]);
+        if ((size[1] > size[0]) === (way === 'upright')) break;
+        if (i > 100) throw new Error(`the page was turned ${way} and still measures ${size}`);
+        await new Promise((ok) => setTimeout(ok, 200));
+      }
       await new Promise((ok) => setTimeout(ok, 300)); // the browser's own resize events
     };
     if (upright) await page.exposeFunction('__robotTurn', async (name, way) => {
