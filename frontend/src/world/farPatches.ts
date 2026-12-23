@@ -45,7 +45,9 @@ export function selectPatches({ x, z, planes, maps, mask, edge, open }: {
   if (finest === FAR_LEVELS) return count;
   const byLevel = Array.from({ length: FAR_LEVELS }, (): number[] => []);
 
-  // 0 no loaded chunk under the patch, 1 some, 2 all of it.
+  const loaded = (i: number, j: number) => i >= 0 && j >= 0 && i < mask.size && j < mask.size && mask.data[j * mask.size + i] > 0;
+  // 0 no loaded chunk under the patch, 1 some, 2 all of it and all round it. The outermost chunks count as some: their
+  // ground stops short of their far sides, and the far land shows in that strip (farLandNodeMaterial.ts overLoaded).
   const loadedUnder = (x0: number, z0: number, size: number) => {
     const i0 = Math.floor(x0 / CHUNK_SIZE) - mask.originX, j0 = Math.floor(z0 / CHUNK_SIZE) - mask.originZ;
     const n = Math.max(1, Math.round(size / CHUNK_SIZE));
@@ -53,12 +55,15 @@ export function selectPatches({ x, z, planes, maps, mask, edge, open }: {
     let some = false, all = true;
     for (let j = j0; j < j0 + n; j++) {
       for (let i = i0; i < i0 + n; i++) {
-        const on = i >= 0 && j >= 0 && i < mask.size && j < mask.size && mask.data[j * mask.size + i] > 0;
-        if (on) some = true; else all = false;
+        if (loaded(i, j)) some = true; else all = false;
       }
       if (some && !all) return 1;
     }
-    return all ? 2 : some ? 1 : 0;
+    if (!all) return some ? 1 : 0;
+    for (let k = -1; k <= n; k++) {
+      if (!loaded(i0 + k, j0 - 1) || !loaded(i0 + k, j0 + n) || !loaded(i0 - 1, j0 + k) || !loaded(i0 + n, j0 + k)) return 1;
+    }
+    return 2;
   };
 
   const visit = (level: number, ix: number, iz: number, lo: number, hi: number) => {
