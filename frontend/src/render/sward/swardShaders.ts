@@ -101,6 +101,7 @@ export const expandShader = ({ words: WORDS, most: MOST, room: ROOM, shift, lods
 @group(0) @binding(6) var<storage, read_write> counts: array<atomic<u32>, ${LODS.length}>;
 @group(0) @binding(7) var<storage, read_write> args: array<u32>;
 @group(0) @binding(8) var<storage, read> table: array<u32>;
+@group(0) @binding(9) var<storage, read_write> go: array<u32>;
 @group(1) @binding(0) var before: texture_depth_2d;
 /** Whether the last picture had nothing much nearer before a point. */
 fn open(p: vec3f) -> bool {
@@ -108,7 +109,7 @@ fn open(p: vec3f) -> bool {
   let front = F.lens.y / (textureLoad(before, vec2u(at * vec2f(textureDimensions(before))), 0) + F.lens.x); return c.w < front + .07 + front * .012;
 }
 const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r, a)}u`).join(', ')});
-@compute @workgroup_size(1) fn count() { args[0] = min(near.n, ${MOST - 1}u); args[1] = 1u; args[2] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
+@compute @workgroup_size(1) fn count() { go[0] = min(near.n, ${MOST - 1}u); go[1] = 1u; go[2] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
 @compute @workgroup_size(${WORDS}) fn expand(@builtin(workgroup_id) g: vec3u, @builtin(local_invocation_index) w: u32) {
   let me = near.at[g.x]; let k = me.own * ${WORDS}u + w; let first = w * 32u; let most = u32(ceil(me.many)); if (first >= most) { return; } let frame = u32(F.grid.z);
   var mask = select((1u << ((most - first) & 31u)) - 1u, 0xffffffffu, most - first >= 32u); let known = frame - last[me.own] < 16u;
@@ -122,7 +123,7 @@ const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r,
 }
 @compute @workgroup_size(1) fn finish() {
   for (var i = 0u; i < min(near.n, ${MOST - 1}u); i++) { last[near.at[i].own] = u32(F.grid.z); }
-  for (var i = 0u; i < ${LODS.length}u; i++) { let n = min(atomicLoad(&counts[i]), ${ROOM}u); let o = 4u + i * 5u; args[o] = ${GROUP}u * TRIS[i] * 3u; args[o + 1u] = (n + ${GROUP - 1}u) / ${GROUP}u; args[o + 2u] = 0u; args[o + 3u] = 0u; args[o + 4u] = 0u; }
+  for (var i = 0u; i < ${LODS.length}u; i++) { let n = min(atomicLoad(&counts[i]), ${ROOM}u); let o = i * 5u; args[o] = ${GROUP}u * TRIS[i] * 3u; args[o + 1u] = (n + ${GROUP - 1}u) / ${GROUP}u; args[o + 2u] = 0u; args[o + 3u] = 0u; args[o + 4u] = 0u; }
 }
 `;
 
