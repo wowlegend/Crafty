@@ -74,13 +74,13 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
 export type HearFight = ReturnType<typeof createHearFight>;
 
 /** Fetches and decodes the bank. A take that does not decode is left out, and a grain with none is silent in its blow. */
-export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData'>, get: typeof fetch = fetch): Promise<Grains | null> {
+export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch): Promise<Grains | null> {
   const res = await get('/sfx/fight.bin');
   const bytes = res.ok ? await res.arrayBuffer() : null;
   if (bytes?.byteLength !== manifest.bytes) return null; // a host's fallback page, or another build's bank
   const grains: Grains = {};
   await Promise.all((Object.entries(manifest.voices) as [Grain, [number, number][]][]).map(async ([name, takes]) => {
-    const made = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b) as AudioBuffer, () => null)));
+    const made = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
     grains[name] = { takes: made.filter((b) => b !== null) };
   }));
   return Object.values(grains).some((g) => g.takes.length) ? grains : null;

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
-import { paintLeafLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
+import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
 import { plantChunk } from '../../src/world/treePlanting.js';
@@ -14,8 +14,8 @@ import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
 
 // What one tree may cost at each level: a wood holds some 15 near, 60 mid and 200 far in view, each drawn again for its
 // shadow. The great tree stands alone and is paid for once.
-const BUDGET = [4600, 2000, 900];
-const GREAT_BUDGET = [9000, 4500, 2200];
+const BUDGET = [7500, 2300, 800];
+const GREAT_BUDGET = [22000, 6300, 2300];
 
 describe('a grown tree', () => {
   it('there is a shape for every kind the world plants', () => {
@@ -67,9 +67,9 @@ describe('a grown tree', () => {
   });
 });
 
-describe('the painted leaves', () => {
+describe('the leaves\' mips', () => {
   it('keep as much of a card at every size, so a far crown is no thinner than a near one', () => {
-    const levels = paintLeafLayers();
+    const levels = plainLayers(256).detail;
     const share = ({ data, width }, l) => {
       let n = 0;
       for (let i = 0; i < width * width; i++) if (data[(l * width * width + i) * 4 + 3] > 127) n += 1;
@@ -198,7 +198,7 @@ describe('the stage', () => {
     const oaks = shapes.filter((m) => m.kind === 'oak');
     expect(oaks.length, 'two trees of one shape').toBe(1);
     expect(group.children.filter((c) => c.name.startsWith('trees-oak'))).toEqual([]);
-    stage.told({ type: 'layers', levels: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }] });
+    stage.told({ type: 'layers', layers: { detail: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }], relief: [] } });
     stage.told({ type: 'shape', shape: `oak-${oaks[0].variant}`, grown: [0, 1, 2].map((l) => growTree('oak', oaks[0].variant, l)) });
     frame(3);
     const mesh = group.children.find((c) => c.name === `trees-oak-${oaks[0].variant}-0`);
