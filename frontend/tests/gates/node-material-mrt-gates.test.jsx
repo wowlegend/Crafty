@@ -26,7 +26,7 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
  */
 
 // Every module that exports a node material factory; a new one is built here without being listed.
-const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.js', '../../src/render/outlineNode.jsx']);
+const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.{js,ts}', '../../src/render/outlineNode.jsx']);
 const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat), origin: new W.Vector2() });
 const ARGS = {
   createFarLandNodeMaterial: () => [{ cut: cut() }],

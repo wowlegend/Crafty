@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
-const SHRINES_MODULE_URL = '/src/world/shrines.js';
+const SHRINES_MODULE_URL = '/src/world/shrines.ts';
 
 // HOLD THE LIGHT AT A FRONTIER SHRINE (W3-B R2).
 //
