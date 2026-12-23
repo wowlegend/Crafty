@@ -16,6 +16,7 @@ import { useEntities } from './systems/_npcShared.ts';
 import { XPOrbSystem } from './systems/XPOrbSystem.tsx';
 import { LootSystem } from './systems/LootSystem.tsx';
 import { CombatSystem } from './systems/CombatSystem.tsx';
+import { BurnSystem } from './systems/BurnSystem.tsx';
 import type { Triple } from './types/place.ts';
 
 const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
@@ -96,6 +97,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem />
+      <BurnSystem />
       <HitMarks />
       <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
       <XPOrbSystem />

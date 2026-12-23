@@ -1,21 +1,13 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { VoiceName } from '../audio/voiceNames.ts';
-import type { Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
-import { makeZoneRegistry, castZone, stepZones, clearZones, tickZoneEffects, type ZoneKind } from '../game/elementZones.ts';
-import { consumeZoneRequest } from '../game/elemancerChannel.ts';
+import { makeZoneRegistry, spawnZone, stepZones, clearZones, tickZoneEffects, consumeZoneRequest } from '../game/elementZones.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { isHostile } from '../combat/targeting.ts';
-
-// A chain leaps only to a live hostile, never to a bound ally.
-const isChainTarget = (e: Mob) => isHostile(e) && !e.isAlly;
 
 const AI_TICK_SEC = 1 / 15; // the bridge cadence (the SquadAISystem stencil)
-const SFX_BY_KIND: Readonly<Record<ZoneKind, VoiceName>> = { burning: 'ignite', frozen: 'freeze', conductive: 'zap', resonant: 'rune' };
 const FX_TICK_SEC = 0.3;    // zone effects at ~3.3Hz — the React-thrash damper (<=4Hz, load-bearing)
 const FX_MIN_GAP_SEC = 0.25; // the damper's bound: two effects ticks are never closer than 4 Hz's period of world time
 
@@ -24,11 +16,8 @@ const liveZones = makeZoneRegistry();
 export function getLiveZones() { return liveZones; }
 
 /**
- * ElementZoneSystem — S2-B4-M4: chemistry acts on combat. Main-thread only (the v1 stance:
- * zero worker traffic — gated); all effect logic lives in the pure applyZoneEffects (TDD'd,
- * two-pass frozen semantics) — this component is plumbing: the accumulator, the channel
- * consume, the dawn-clear, and the capture gate. Attribution: every zone hit is source
- * 'hazard' (banks nothing — M1).
+ * ElementZoneSystem: the ground a comet's dash left alight burns who stands on it. The rules are game/elementZones.ts;
+ * this is plumbing: the accumulator, the ask consumed, the dawn-clear, and the capture gate.
  */
 export function ElementZoneSystem() {
   const accumRef = useRef(0);
@@ -36,7 +25,6 @@ export function ElementZoneSystem() {
   const fxSinceRef = useRef(0); // world seconds since the last effects tick
   const prevIsDayRef = useRef(true);
   const dayMotifPlayedRef = useRef(false); // music-motif v2: the stinger plays on the DAY'S FIRST zone only
-  const zonesActiveRef = useRef(false); // tracks zone presence -> clear frozen-slow ONCE when the last zone expires
 
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // zones stop ticking through a hitstop (R2.6)
@@ -59,37 +47,19 @@ export function ElementZoneSystem() {
     const now = worldNow() / 1000;
     const req = consumeZoneRequest();
     if (req) {
-      // An imbue that chains (Chain Imbue, Wildfire, Prism Shard) paints the same kind under the nearest hostiles too. The
-      // impact and its leaps are one cast: the cap never evicts one for another, so the zone voiced below is on the board.
-      const { zone: z } = castZone(liveZones, req, mobsQuery.entities, isChainTarget, now);
-      // M6: the element speaks at its spawn moment (a dedupe-refresh replays — the player
-      // DID cast; an annihilation stays silent steam in v1). Guarded: the sound registry
-      // arrives late via a GameScene effect.
-      if (z && store.playSpatialSound) {
-        store.playSpatialSound(SFX_BY_KIND[z.kind], [z.pos.x, z.pos.y, z.pos.z], 1, 30);
-        // music-motif v2: the ELEMANCER stinger on the day's FIRST zone — chemistry's signature
+      const z = spawnZone(liveZones, req, now);
+      if (store.playSpatialSound) {
+        store.playSpatialSound('ignite', [z.pos.x, z.pos.y, z.pos.z], 1, 30);
+        // the stinger on the day's FIRST zone
         if (!dayMotifPlayedRef.current) {
           dayMotifPlayedRef.current = true;
           store.playSpatialSound('motifElemancer', [z.pos.x, z.pos.y, z.pos.z], 1, 40);
         }
       }
     }
-    stepZones(liveZones, now); // (M6 consumes .expired for char decals)
+    stepZones(liveZones, now);
 
-    if (liveZones.zones.length === 0) {
-      // The last zone just expired: clear any lingering frozen-slow ONCE. The reset sweep inside
-      // applyZoneEffects normally owns this, but it never runs while there are no zones, so a mob
-      // that touched an expired ice patch would crawl at SLOW_MULT forever. Cheap O(mobs), gated
-      // to the non-empty -> empty transition.
-      if (zonesActiveRef.current) {
-        zonesActiveRef.current = false;
-        for (const e of mobsQuery.entities) {
-          if (e && e.zoneSlowMult !== undefined && e.zoneSlowMult !== 1) e.zoneSlowMult = 1;
-        }
-      }
-      return;
-    }
-    zonesActiveRef.current = true;
+    if (liveZones.zones.length === 0) return;
 
     fxAccumRef.current += tickSec;
     fxSinceRef.current += tickSec;

@@ -13,10 +13,9 @@ const NPC_RANGE = 24;
 /** What the tag shows; no more than `visible` where there is nobody. */
 interface Tag { visible: boolean; text?: string; showBar?: boolean; color?: string; hpFrac?: number }
 
-// `snareHpFrac` is the share of health a hostile binds at (game/verbMods.js; Communion raises it), so the jade tell below
-// marks exactly the hostiles the snare would take.
-// `name` is what the one shown is called in the player's language (render/Nametags.jsx).
-export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, snareHpFrac = SNARE_HP_FRAC, name = ''): Tag {
+// The jade tell below marks exactly the hostiles the snare would take.
+// `name` is what the one shown is called in the player's language (render/Nametags.tsx).
+export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, name = ''): Tag {
   if (!entity) return { visible: false };
   const cfg = MOB_TYPES[entity.type];
   const isPassive = entity.passive ?? cfg?.passive;
@@ -32,7 +31,7 @@ export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, 
   // S2-B3-M4 snareable tell (ported from the deleted MobModel plane bar): a hostile weak enough to bind reads soulbind
   // jade -- an honest "bindable" cue + the danger ladder's last rung. Else a white->gold ramp.
   // What never binds never wears the tell: an elite, a mission's own (game/allegiance.ts). An ally has left by now.
-  const color = hpFrac <= snareHpFrac && canBind(entity as Mob) ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
+  const color = hpFrac <= SNARE_HP_FRAC && canBind(entity as Mob) ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
   const known = !canBind(entity as Mob);
   return { visible: visible && (known || hpFrac < 1), text: known ? text : '', showBar: true, color, hpFrac };
 }
