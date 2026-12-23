@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BLOWS, HEARTS, answer, ask, begin, fight, leave, outside, strike, timeUp } from './duel.js';
+import { BLOWS, HEARTS, MAX_ROUNDS, answer, ask, begin, fight, isDuel, leave, outside, strike, timeUp } from './duel.js';
 
 const p = (id, x, more = {}) => ({ id, x, y: 40, z: 0, alive: true, ...more });
 const two = [p(0, 0), p(1, 4)];
@@ -54,6 +54,20 @@ describe('a friendly battle', () => {
   it('one who goes leaves the battle to the other', () => {
     expect(leave(start(), 1)).toMatchObject({ phase: 'over', won: 0 });
     expect(leave(ask(two[0], [two[1]]), 0)).toBe(null);
-    expect(leave(start([...two, p(2, 2)]), 1)).toMatchObject({ phase: 'fight', in: [0, 2] });
+    const three = [...two, p(2, 2)];
+    expect(leave(start(three), 1)).toMatchObject({ phase: 'fight', in: [0, 2] });
+    // One is down when another goes: the round is over, not a wait for the clock.
+    expect(leave(hits(start(three), 12, two[0], three[2]), 1)).toMatchObject({ phase: 'count', in: [0, 2], won: 0 });
+  });
+
+  it('two who only stand about are sent home', () => {
+    let d = start(), rounds = 0;
+    while (d.phase !== 'over' && rounds < 50) { d = timeUp(d); rounds += 1; if (d.phase === 'count') d = fight(d); }
+    expect([rounds, d.won]).toEqual([MAX_ROUNDS, null]);
+  });
+
+  it('only a battle\'s own record is taken for one', () => {
+    for (const d of [null, ask(two[0], [two[1]]), begin({ in: [0, 1] }, two), start(), hits(start(), 3, two[0], two[1]), leave(start(), 1)]) expect(isDuel(JSON.parse(JSON.stringify(d)))).toBe(true);
+    for (const d of [{}, { phase: 'ask' }, { phase: 'fight' }, { ...start(), at: 'here' }, { ...start(), hearts: null }, { ...start(), in: [0, 'x'] }, { ...start(), hit: { by: 1 } }, 7, [1]]) expect(isDuel(d), JSON.stringify(d)).toBe(false);
   });
 });

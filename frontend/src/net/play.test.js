@@ -282,7 +282,7 @@ describe('two browsers in one world', () => {
     expect(guest.dragonFeed.pose.stagger).toBeGreaterThan(300);
     host.role.net.dragonMove('roar', [1, 2, 3], 900);
     run(200);
-    expect(guest.dragonFeed.moves).toEqual([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
+    expect(guest.dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
   });
 
   it('a friend\'s squad walks beside them here, and is no mob or ally of this player\'s', () => {

@@ -5,11 +5,12 @@
 // was in time on your screen was in time. The dragon's own code (render/BossEntity.jsx) is a chunk that loads late, so
 // what arrives waits here for it.
 import { act } from './role.js';
+import { RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
 
 export const dragonFeed = {
   /** Where the leader has it: { x, y, z, yaw, stagger, down }, the last two in ms left; null before the first word. */
   pose: null,
-  /** Moves begun and not yet taken up: { m, a: [x, y, z], w }, `w` ms left of the windup. */
+  /** Moves begun and not yet taken up: { m, a: [x, y, z], w, at }, `w` ms left of the windup when it was heard, `at`. */
   moves: [],
   reset() { this.pose = null; this.moves.length = 0; },
 };
@@ -33,7 +34,10 @@ export function followDragon(rec, at, now, dt) {
   if (p.heardAt !== rec.heardAt) {
     rec.heardAt = p.heardAt;
     if (p.stagger > 0) rec.staggerUntil = Math.max(rec.staggerUntil, now + p.stagger);
-    if (p.down > 0) rec.knockdownUntil = Math.max(rec.knockdownUntil, now + p.down);
+    if (p.down > 0) {
+      rec.knockdownUntil = Math.max(rec.knockdownUntil, now + p.down);
+      rec.immuneUntil = rec.knockdownUntil + RECOVER_IMMUNE_MS;
+    }
     if (p.stagger > 0 || p.down > 0) rec.toldStagger = Math.max(rec.toldStagger || 0, rec.staggerUntil);
   }
   // A perfect dodge or a heavy here moved it on: that is the leader's to keep.
@@ -41,5 +45,8 @@ export function followDragon(rec, at, now, dt) {
     rec.toldStagger = rec.staggerUntil;
     act('dragon.stagger', { ms: Math.round(rec.staggerUntil - now), down: rec.knockdownUntil > now });
   }
-  return dragonFeed.moves.splice(0);
+  if (!dragonFeed.moves.length) return NONE;
+  // What was begun while the dragon's code was still loading is long over.
+  const heard = performance.now();
+  return dragonFeed.moves.splice(0).filter((m) => heard - m.at < 1000);
 }

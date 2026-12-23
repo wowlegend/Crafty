@@ -52,16 +52,28 @@ describe('the dragon on a friend\'s screen', () => {
     guest();
     says();
     await run(60);
-    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400 });
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
     await run(12);
     expect(boss.bossCombat.move).toBe('bite');
     await run(20);
     expect(hits).toEqual(['Shadow Dragon Bite']);
-    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400 });
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
     await run(4);
     boss.camera.position.x = -20;
     await run(30);
     expect(hits).toHaveLength(1);
+  });
+
+  it('a move told of before the last one landed here takes nothing from it, and an old one is not begun', async () => {
+    guest();
+    says();
+    await run(60);
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() });
+    await run(5);
+    dragonFeed.moves.push({ m: 'roar', a: [0, GROUND, 0], w: 900, at: performance.now() }, { m: 'bite', a: [0, GROUND, 0], w: 400, at: performance.now() - 5000 });
+    await run(3);
+    expect(hits).toEqual(['Shadow Dragon Bite']);
+    expect(boss.bossCombat.move).toBe('roar');
   });
 
   it('a dodge that staggers it here is asked of the leader, once', async () => {
@@ -76,7 +88,7 @@ describe('the dragon on a friend\'s screen', () => {
   it('takes up no move it does not know', async () => {
     guest();
     says();
-    dragonFeed.moves.push({ m: 'constructor', a: [0, GROUND, 0], w: 100 });
+    dragonFeed.moves.push({ m: 'constructor', a: [0, GROUND, 0], w: 100, at: performance.now() });
     await run(20);
     expect(boss.bossCombat.move).toBe(null);
   });
