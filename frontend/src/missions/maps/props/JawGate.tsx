@@ -22,6 +22,7 @@ export function JawGate({ open, wide = 6 }: { open: boolean; wide?: number }) {
       m.visible = k < 1;
     }
     if (shut !== k < 0.75) setShut(k < 0.75);
+    return !!m;
   });
   const s = wide / 6;
   return (

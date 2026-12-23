@@ -2,6 +2,7 @@
 // far off as it can be seen. Clay: a field of round shapes run together and cut into, then skinned. In the island's own frame:
 // x across, y over the sea, z toward home. The mouth is left open for the gate (props JawGate) and the cave (cave.ts).
 import * as THREE from 'three';
+import { CAVE_FLOOR, CHAMBER } from './cave.ts';
 
 type P = readonly [number, number, number];
 const { hypot, min, max, abs, sin } = Math;
@@ -34,6 +35,8 @@ function field(px: number, y: number, z: number) {
   d = smax(d, -max(rod(x, y, 0, [0.5, 23.4, 0], [1.35, 20.7, 0], 0.55, 1.15), 9.5 - z), 0.5);
   d = smax(d, -egg(x, y, z, [15.4, 20.8, 11], [3, 4.4, 5]), 2);
   d = smax(d, -max(x - 3.9, y - 18.3), 1.2);
+  // And the chamber behind it (cave.ts), whose walls are the rock's own.
+  d = smax(d, -egg(x, y, z, [CHAMBER.u, CAVE_FLOOR, CHAMBER.v], [CHAMBER.across + 0.9, CHAMBER.high + 0.9, CHAMBER.deep + 0.9]), 0.4);
   const seam = max(0, 1 - abs(sin(px * 0.34 + 0.9 * sin(y * 0.55) + 0.4)) * 9) * max(0, min(1, (y - 26) / 3));
   return d + 0.16 * lump(px, y, z, 1) + 0.05 * lump(px * 3, y * 3, z * 3, 4) + 0.22 * seam;
 }

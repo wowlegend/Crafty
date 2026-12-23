@@ -3,11 +3,14 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { worldDelta } from '../../../game/worldClock.js';
 
-/** Calls `draw(k)` on the first frame and each frame that `k` moves, on its way (`seconds` from 0 to 1) to `to`. */
-export function useGoing(to: number, seconds: number, draw: (k: number) => void) {
+/**
+ * Calls `draw(k)` on the first frame and each frame that `k` moves, on its way (`seconds` from 0 to 1) to `to`. A `draw` that answers
+ * false has nothing to move yet (its model is still coming) and is asked again.
+ */
+export function useGoing(to: number, seconds: number, draw: (k: number) => unknown) {
   const k = useRef<number | null>(null);
   useFrame((_, delta) => {
-    if (k.current === null) { k.current = to; draw(to); return; }
+    if (k.current === null) { if (draw(to) !== false) k.current = to; return; }
     if (k.current === to) return;
     const step = (worldDelta(delta) as number) / seconds;
     k.current = k.current < to ? Math.min(to, k.current + step) : Math.max(to, k.current - step);

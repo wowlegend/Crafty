@@ -220,7 +220,14 @@ function Beam({ color, tall = 26 }: { color: string; tall?: number }) {
     return c;
   }, [tall]);
   useEffect(() => () => g.dispose(), [g]);
-  useFrame(() => { if (mesh.current) mesh.current.material.opacity = 0.6 + 0.25 * Math.sin(worldNow() / 420); });
+  useFrame(({ camera }) => {
+    const m = mesh.current;
+    if (!m) return;
+    // It is for finding the place from far off: whoever stands there has found it.
+    const e = m.matrixWorld.elements, near = ease((Math.hypot(camera.position.x - e[12], camera.position.z - e[14]) - 5) / 16);
+    m.material.opacity = (0.6 + 0.25 * Math.sin(worldNow() / 420)) * near;
+    m.visible = near > 0;
+  });
   return <mesh ref={mesh} geometry={g} frustumCulled={false}><meshBasicMaterial color={color} vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} /></mesh>;
 }
 
@@ -280,7 +287,7 @@ function Treasure({ run, open }: RunProps & { open: boolean }) {
   useFrame(() => {
     const t = worldNow(), up = ease((t - run.times().chest - 350) / 1300), g = root.current;
     if (g) { g.position.y = -1.7 + 1.62 * (run.times().chest === -Infinity ? 1 : up); g.rotation.z = Math.sin(t / 38) * 0.05 * (up < 1 ? 1 : 0); }
-    if (light.current) light.current.intensity = open ? 11 + 2 * Math.sin(t / 210) : 3;
+    if (light.current) light.current.intensity = open ? 5 + 1 * Math.sin(t / 210) : 3;
     const c = coins.current, age = open ? (t - openedAt.current) / 1000 : 0;
     if (!c) return;
     c.visible = open && age < 5;
@@ -293,15 +300,16 @@ function Treasure({ run, open }: RunProps & { open: boolean }) {
     });
     c.instanceMatrix.needsUpdate = true;
   });
+  // Its lock is to the beach the player comes up from.
   return (
-    <>
+    <group rotation={[0, Math.PI, 0]}>
       <group ref={root}><TreasureChest open={open} /></group>
       <PooledLight ref={light} position={[0, 1.8, -0.4]} intensity={3} distance={12} color="#FFD36A" />
       <instancedMesh ref={coins} args={[undefined, undefined, COINS]} frustumCulled={false} visible={false} castShadow>
         <cylinderGeometry args={[0.13, 0.13, 0.03, 16]} />
         <meshStandardMaterial color="#FFCB3D" metalness={0.75} roughness={0.28} emissive="#A86A00" emissiveIntensity={0.55} />
       </instancedMesh>
-    </>
+    </group>
   );
 }
 
