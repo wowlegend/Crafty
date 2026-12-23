@@ -11,6 +11,7 @@
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
+import { worldNow } from './worldClock.ts';
 import { bossTargets, ON_THE_GROUND, type BossCombat } from './bossCombat.ts';
 
 export const MAX_ZONES = 8;
@@ -225,7 +226,7 @@ export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], 
   }
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (frozenIds.has(e.id)) { e.zoneSlowMult = SLOW_MULT; if (e.remote) tellSlow(e, performance.now()); }
+    if (frozenIds.has(e.id)) { e.zoneSlowMult = SLOW_MULT; if (e.remote) tellSlow(e, worldNow()); }
     else if (e.zoneSlowMult !== undefined && e.zoneSlowMult !== 1) e.zoneSlowMult = 1;
   }
   for (const e of mobs) {

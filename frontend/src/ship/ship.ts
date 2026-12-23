@@ -42,7 +42,7 @@ interface Berth { x: number; z: number; yaw: number }
 const FEET_M: number = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + 0.05;
 /** From this near her side a press brings a player aboard, m from her middle line. */
 const REACH_M = 9;
-const SAVE_MS = 2000;
+const SAVE_MS = 1000;
 
 /** What her model is drawn by (ShipBody.jsx). */
 export const look = { set: 0, fill: 0, side: -0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
