@@ -17,6 +17,7 @@ import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
+import { weathered } from '../stonework.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
 import { sanitize } from './rules.js';
 
@@ -230,11 +231,13 @@ const SUNSTONE = (
 );
 const DARK = { kind: 'rock', color: '#3B2A66', rough: 0.5 };
 
-const IVORY = new THREE.Color('#FFE0A8'), LAPIS = new THREE.Color('#3E8FE8'), ROSE = new THREE.Color('#F5A878');
+const IVORY = new THREE.Color('#E6DAC2'), LAPIS = new THREE.Color('#4A83BC'), ROSE = new THREE.Color('#D99A78');
 const tone = new THREE.Color();
 /** Ivory stone, a rose foot and a course of lapis round every room. */
-const dayShade = ({ open, course, indoors, side }) => {
+const dayShade = (cell) => {
+  const { open, course, indoors, side } = cell;
   tone.copy(side && indoors && course === 4 ? LAPIS : side && indoors && course === 0 ? ROSE : IVORY);
+  if (!indoors) weathered(tone, cell);
   return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray();
 };
 const DUSK = new THREE.Color('#4B3FA8');
@@ -244,7 +247,7 @@ const gloamShade = (cell) => {
   if (!cell.indoors || Math.abs(cell.x - 0.5) > 12.2 || cell.z > -11.4 || cell.z < -27.6) return day;
   return [day[0] * DUSK.r * 0.75, day[1] * DUSK.g * 0.75, day[2] * DUSK.b * 0.75];
 };
-const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF' }, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 };
+const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3 }, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 };
 
 export function MirrorScene({ run }) {
   const site = run.site();
