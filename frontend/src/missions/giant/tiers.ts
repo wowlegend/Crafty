@@ -3,6 +3,7 @@
 // rest, no level asked, and no tier that a player who beat the last cannot beat. Pure.
 import { ROMAN } from '../../game/bossTier.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import type { ItemName } from '../../data/items.ts';
 
 /** What a tier does that the first does not: `double` two claws one after the other · `spitfast` barnacles spit twice as
  *  often · `beam` the crystals' beam from the first crystal, not the second · `spin` a full circle of the claws · `storm`
@@ -11,7 +12,7 @@ export type Trick = 'double' | 'spitfast' | 'beam' | 'spin' | 'storm';
 /** The order they are learned in, one a tier: from what a player steps out of to what they must plan for. */
 export const TRICKS: readonly Trick[] = ['double', 'spitfast', 'beam', 'spin', 'storm'];
 
-export interface Reward { xp: number; coins: number; items: ReadonlyArray<readonly [item: string, n: number]> }
+export interface Reward { xp: number; coins: number; items: ReadonlyArray<readonly [item: ItemName, n: number]> }
 export interface GiantTier {
   tier: number;
   /** Its name, a key of tierWords.ts and what fills it. */

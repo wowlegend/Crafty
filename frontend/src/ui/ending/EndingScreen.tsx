@@ -68,7 +68,7 @@ const wide = (name: string): boolean => [...name].reduce((n, c) => n + (c > '\u2
 function FactTile({ fact, i }: { fact: Fact; i: number }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
-  const label = `ending.fact.${fact.id}${fact.counted ? `.${pluralForm(locale, fact.n)}` : ''}`;
+  const label = `ending.fact.${fact.id}${fact.counted ? `.${pluralForm(locale, fact.n ?? 0)}` : ''}`;
   const friend = fact.friend && friendName(fact.friend, t, locale);
   return (
     <li className="ending-fact" style={{ '--i': i } as React.CSSProperties} data-fact={fact.id} data-long={friend && wide(friend) ? '' : undefined}>

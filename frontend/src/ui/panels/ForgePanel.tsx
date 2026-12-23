@@ -5,7 +5,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { useGameSounds } from '../../SoundManager.jsx';
 import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
-import { getItemRarity } from '../../data/items.js';
+import { getItemRarity, held, type BagKey } from '../../data/items.ts';
 import { forgeOffers, bestBlade, WEAPON_LINE, type Buyer, type Offer } from '../../game/forge.ts';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.ts';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
@@ -47,7 +47,7 @@ const giantRow = (offer: Forging) => `giant:${offer.name}`;
 /** What the price takes, each part with what the player holds of it. */
 function priceParts(state: Buyer, offer: Offer) {
   const whole = (v: unknown) => Math.max(0, Math.floor(Number(v)) || 0);
-  const parts = Object.entries(offer.price.blocks).map(([item, need]) => ({ item, need, have: whole(state.inventory?.blocks?.[item]) }));
+  const parts: { item: BagKey | 'coins'; need: number; have: number }[] = held(offer.price.blocks).map(([item, need]) => ({ item, need, have: whole(state.inventory?.blocks?.[item]) }));
   if (offer.price.coins > 0) parts.push({ item: 'coins', need: offer.price.coins, have: whole(state.coins) });
   return parts;
 }

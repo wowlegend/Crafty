@@ -442,7 +442,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
-      if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond']) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
+      if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }
 

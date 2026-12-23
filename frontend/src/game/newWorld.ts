@@ -16,7 +16,7 @@ export function nextName(name: string, taken: readonly string[]): string {
   return `${stem} ${ROMAN[n] ?? n}`;
 }
 
-const names = (): string[] => listWorlds().map((w) => w.name);
+const names = (): string[] => listWorlds().map((w) => w.name ?? '');
 /** The name the player gave the world in play, or null when an autosave named it. */
 export function givenName(): string | null {
   const id = useGameStore.getState()._sessionWorldId;
@@ -35,7 +35,8 @@ export function startWorld({ name, seed, keep }: { name: string; seed: number; k
   const { getState, getInitialState } = useGameStore;
   const now = getState();
   if (now.gameStarted && !now.saveActiveWorld(savePosition(now))) return false;
-  if (!givenName()) renameWorld(getState()._sessionWorldId, keep);
+  const mine = getState()._sessionWorldId;
+  if (mine && !givenName()) renameWorld(mine, keep);
   const id = mintWorldId();
   const meta = { name: nextName(name, names()), created_at: new Date().toISOString(), is_owner: true };
   const made = writeWorld(id, meta, buildSaveData({ ...getInitialState(), worldSeed: seed }, { position: { x: 0, y: 18, z: 0 } }));

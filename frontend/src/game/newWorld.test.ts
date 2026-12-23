@@ -29,9 +29,9 @@ describe('a new world beside the one that was won', () => {
     expect(startWorld({ name: 'Skyhold', seed: 777, keep: 'Skyhold' })).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(listWorlds().map((w) => w.name).sort()).toEqual(['Skyhold', 'Skyhold II']);
-    expect(readWorld('won').progression).toMatchObject({ level: 17, coins: 950 });
+    expect(readWorld('won')!.progression).toMatchObject({ level: 17, coins: 950 });
 
-    const id = listWorlds().find((w) => w.name === 'Skyhold II').id;
+    const id = listWorlds().find((w) => w.name === 'Skyhold II')!.id;
     expect(boot()).toEqual({ kind: 'fresh', id });
     expect({ seed: S().worldSeed, level: S().level, coins: S().coins, won: S().gameWon, night: S().nightCount, slot: S()._sessionWorldId })
       .toEqual({ seed: 777, level: 1, coins: 0, won: false, night: 0, slot: id });
