@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'three'; // loaded whole first: the page's lazy chunks reach it both as a module and, through R3F, by require()
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect } from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';

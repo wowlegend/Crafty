@@ -63,6 +63,6 @@ describe('the vite config drops console in production only', () => {
     expect(built.build?.outDir, 'the build output directory went missing in the conversion').toBe('build');
     expect(built.plugins?.length, 'the react plugin went missing in the conversion').toBeGreaterThan(0);
     expect(built.build?.rolldownOptions?.output?.codeSplitting?.groups?.map((g) => g.name),
-      'the vendor split went missing — the vendor chunks would collapse into the app entry').toEqual(['rapier', 'three', 'r3f']);
+      'the vendor split went missing — the vendor chunks would collapse into the app entry').toEqual(['react', 'rapier', 'three', 'r3f']);
   });
 });

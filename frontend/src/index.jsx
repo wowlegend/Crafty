@@ -51,29 +51,20 @@ import './index.css';
 import './theme/fonts.css';
 import { applyThemeVars } from './theme/cssVars.js';
 import { startGame } from './startGame.jsx';
-import { rendererChosen } from './render/rendererBackend.js';
 import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
-import { setActive, getActiveSnapshot } from './input/inputState.js';
-import { cycleFraction } from './game/dayPhase.js';
-import { glInfo, contextLossCount } from './render/glDiagnostics.js';
-import { ecs, mobsQuery } from './ecs/world.js';
-import { skyFrameRef } from './render/mood.js';
-import { handNodeCount } from './render/viewmodel.js';
-import { worldNow } from './game/worldClock.js';
-import { _roots, addEffect } from '@react-three/fiber';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
 
-// The page's start. `installLookbookSeam` is the lookbook probe's door into the PRODUCTION build
-// (render/lookbookSeam.js) or undefined: that module is its own chunk, fetched only for a `?lookbook=1` page, so no
-// player downloads it. Everything that waits on the store (the e2e boot, the probes, scripts/ci/prod-smoke.mjs) finds
-// the seam installed the moment window.useGameStore exists, because both happen here in one run, before the first render.
-function boot(installLookbookSeam) {
+// The page's start. `installSeam` opens the lookbook probe's door into the PRODUCTION build (render/lookbookInstall.js) or
+// is undefined: that module is its own chunk, fetched only for a `?lookbook=1` page, so no player downloads it. Everything
+// that waits on the store (the e2e boot, the probes, scripts/ci/prod-smoke.mjs) finds the seam installed the moment
+// window.useGameStore exists, because both happen here in one run, before the first render.
+function boot(installSeam) {
   if (typeof window !== 'undefined') {
     window.useGameStore = useGameStore;
     // DEV-only: the terrain verbs (mine/place/open) and the build raycasts live on GameMethods, a plain
@@ -84,28 +75,12 @@ function boot(installLookbookSeam) {
     // four advertised entry surfaces. `import.meta.env.DEV` is statically false in prod, so this is
     // tree-shaken out of the shipped bundle.
     if (import.meta.env.DEV) window.GameMethods = GameMethods;
-    // Called only on `?lookbook=1` pages (the seam checks the parameter itself too), and inert until a script calls it.
-    // Not DEV-gated on purpose — the probe shoots the shipped bundle.
-    installLookbookSeam?.(window, {
-      store: useGameStore, setActive, getActive: getActiveSnapshot, cycleOf: cycleFraction, glInfo, contextLosses: contextLossCount,
-      hostiles: () => mobsQuery.entities,
-      removeEntity: (e) => ecs.remove(e),
-      // A dynamic import, so the timer is its own chunk that no player downloads.
-      loadPassTimer: () => import('./render/passTimer.js'),
-      sunDir: () => skyFrameRef.current.sunDir,
-      handNodes: handNodeCount,
-      // The boss system installs this only on a ?lookbook=1 page; read at the call, after App has mounted it.
-      spawnDragon: (o) => useGameStore.getState().lookbookSpawnDragon?.(o),
-      worldNow, // a staged windup is planted on the world clock
-      keyDir: () => skyFrameRef.current.keyDir,
-      roots: () => _roots, // frame() finds the game's scene among them
-      beforeFrame: addEffect, // a staged hit renews its stamp at the start of each render-loop frame
-    });
+    installSeam?.();
   }
 
-  // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js), and the renderer
-  // is chosen before it too (render/rendererBackend.js: the adapter request, at most ADAPTER_WAIT_MS).
-  rendererChosen.then(() => startGame(ReactDOM.createRoot(document.getElementById('root'))));
+  // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js). The renderer is chosen
+  // while the title draws: only the world's scene waits for it (ui/lazyScene.js).
+  startGame(ReactDOM.createRoot(document.getElementById('root')));
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
@@ -115,8 +90,8 @@ function boot(installLookbookSeam) {
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only
 // the probe opens that page. The destructuring is the form knip and the bundler read as using one export.
 async function bootLookbookPage() {
-  const { installLookbookSeam } = await import('./render/lookbookSeam.js');
-  boot(installLookbookSeam);
+  const { installLookbook } = await import('./render/lookbookInstall.js');
+  boot(installLookbook);
 }
 
 // A player's page boots in this same run, and only a player's page keeps an offline copy: the lookbook probe measures
