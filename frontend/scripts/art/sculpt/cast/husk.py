@@ -187,3 +187,7 @@ def make():
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.55, strike),
              bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.1, death)]
     return Character('mob-husk', r, sh, clips, scale=SCALE, lift=-0.6, extras={'walkMps': WALK_MPS})
+
+
+# What each colour is made of (matter.py).
+MATTER = {SKIN: 'flesh', SKIN2: 'flesh', SHIRT: 'cloth', TROUSER: 'cloth', BOOT: 'leather', ROPE: 'straw', '*': 'bone'}
