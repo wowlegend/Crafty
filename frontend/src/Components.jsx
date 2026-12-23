@@ -1771,7 +1771,7 @@ export const Player = ({ isWorldBuilt }) => {
   useFrame((state, frameDelta) => {
     titleViewBegin(state.camera);
     stepPlayer(state, frameDelta);
-    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), frameDelta);
+    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
     if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
   });
 

@@ -2,19 +2,18 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   VIEWMODEL, squashDepth, ViewmodelCamera, ViewmodelPass, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT, oneDepthCopy,
-  GAUNTLET_PARTS, installValueFloor, GAUNTLET, makeGauntletMaterials, makeHeldMaterial, mirrorSkyLight,
-  makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS, gauntletGeometry,
+  FIST, installValueFloor, makeHeldMaterial, mirrorSkyLight,
+  makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS,
 } from '../../src/render/viewmodel.js';
 import { getToonGradient } from '../../src/render/characterStyle.js';
 import { HAND_VALUE_FLOOR } from '../../src/render/valueFloor.js';
 import { RenderPass, EffectPass } from 'postprocessing';
-import { UI } from '../../src/theme/tokens.js';
 
 /**
  * THE HANDS ARE A VIEWMODEL (plan docs/superpowers/plans/2026-10-29-crafty-w2e-hands.md).
  *
  * Driven on real three objects: the viewmodel camera's projection, the pass against a recording renderer, the value
- * floor run through three's own toon fragment shader, the gauntlet materials, the hand anchors across aspects, and the
+ * floor run through three's own toon fragment shader, the hand anchors across aspects, and the
  * light rig mirrored from a sky frame.
  * BLIND SPOT: whether the gauntlets read at midnight on a GPU is the lookbook's `hands` set (mean and median luma of the
  * hand pixels against a floor declared in the plan). The layer's per-frame wiring and the wand are
@@ -244,46 +243,6 @@ describe('the value floor, run through three\'s own toon shader', () => {
   });
 });
 
-const hueOf = (hex) => { const hsl = {}; new THREE.Color(hex).getHSL(hsl, THREE.SRGBColorSpace); return hsl.h * 360; };
-const linY = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-
-describe('the gauntlet materials: toon, floored, ember, and a core bright enough to bloom', () => {
-  const mats = makeGauntletMaterials();
-  const toon = ['plate', 'leather', 'trim'];
-
-  it('plates, leather and trim are toon materials on the shared two-band gradient, each with the value floor', () => {
-    for (const k of toon) {
-      expect(mats[k], k).toBeInstanceOf(THREE.MeshToonMaterial);
-      expect(mats[k].gradientMap, k).toBe(getToonGradient());
-      expect(mats[k].userData.valueFloor?.value, k).toBe(HAND_VALUE_FLOOR);
-    }
-    expect(toon.length).toBe(3);
-  });
-
-  it('the plate is the game\'s ember gold, and every gauntlet colour is warm', () => {
-    // The reference must be a real colour: an undefined token reads as black, hue 0.
-    expect(UI.color.ember).toMatch(/^#[0-9A-F]{6}$/i);
-    expect(hueOf(UI.color.ember)).toBeGreaterThan(15);
-    expect(Math.abs(hueOf(GAUNTLET.plate) - hueOf(UI.color.ember))).toBeLessThan(12);
-    for (const k of toon) {
-      const c = mats[k].color;
-      expect(c.r, `${k} must read warm`).toBeGreaterThan(c.b * 1.3);
-    }
-  });
-
-  it('the darkest gauntlet colour, held at the floor, keeps a readable luminance', () => {
-    const floored = toon.map((k) => linY(mats[k].color) * HAND_VALUE_FLOOR);
-    expect(Math.min(...floored)).toBeGreaterThanOrEqual(0.03);
-    expect(HAND_VALUE_FLOOR).toBeLessThan(1);
-  });
-
-  it('the core is unlit and above Bloom\'s 0.65 luminance threshold; the plate\'s colour is under it', () => {
-    expect(mats.core).toBeInstanceOf(THREE.MeshBasicMaterial);
-    expect(linY(mats.core.color)).toBeGreaterThan(0.65 * 1.5);
-    expect(linY(mats.plate.color)).toBeLessThan(0.65);
-  });
-});
-
 describe('the hand anchors keep both gauntlets in frame at every aspect a player has', () => {
   const ndc = (v, aspect) => {
     const cam = new THREE.PerspectiveCamera(VIEWMODEL.fov, aspect, VIEWMODEL.near, VIEWMODEL.far);
@@ -316,12 +275,10 @@ describe('the hand anchors keep both gauntlets in frame at every aspect a player
   });
 
   // The centre test above lets a fist's centre sit at 0.9 of the half-width, where a third of the fist is off screen. This
-  // projects the fist's own boxes (GAUNTLET_PARTS, the geometry Gauntlet draws) at the rest pose (HAND_REST_ROT) from
+  // projects the fist's own box (FIST) at the rest pose (HAND_REST_ROT) from
   // the anchors, and measures how much of each box's projected extent is inside the frame, phone portrait (0.46) to
   // 32:9. The swing, cast and charge poses move the fists further and are not covered here.
-  it('each fist and its knuckle plate stay at least 90% inside the frame at the rest pose, at every aspect', () => {
-    const parts = GAUNTLET_PARTS.filter((p) => p.name === 'fist' || p.name === 'knuckles');
-    expect(parts.length).toBe(2);
+  it('each fist stays at least 90% inside the frame at the rest pose, at every aspect', () => {
     const corners = ({ pos, size }) => {
       const out = [];
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
@@ -347,14 +304,12 @@ describe('the hand anchors keep both gauntlets in frame at every aspect a player
         hand.position.copy(anchors[side]);
         hand.rotation.set(...HAND_REST_ROT[side]);
         hand.updateMatrixWorld(true);
-        for (const p of parts) {
-          const share = inFrame(corners(p).map((c) => c.applyMatrix4(hand.matrixWorld)), cam);
-          shares.push(share);
-          expect(share, `aspect ${a}, ${side} ${p.name}: ${(share * 100).toFixed(0)}% inside the frame`).toBeGreaterThanOrEqual(0.9);
-        }
+        const share = inFrame(corners(FIST).map((c) => c.applyMatrix4(hand.matrixWorld)), cam);
+        shares.push(share);
+        expect(share, `aspect ${a}, ${side}: ${(share * 100).toFixed(0)}% inside the frame`).toBeGreaterThanOrEqual(0.9);
       }
     }
-    expect(shares.length).toBe(28);
+    expect(shares.length).toBe(14);
   });
 });
 
@@ -466,25 +421,5 @@ describe('the world\'s point lights on the hands: the strongest at the eye, mirr
     vm.scene.traverse((o) => { if (o.isPointLight) inScene.push(o); });
     expect(inScene.length).toBe(HAND_POINT_LIGHTS);
     expect(inScene.every((p) => vm.rig.points.includes(p))).toBe(true);
-  });
-});
-
-describe('the gauntlets are rounded, not boxes', () => {
-  it('each part fills its box but stands off the box corners by its rounding', () => {
-    const geos = gauntletGeometry();
-    expect(gauntletGeometry(), 'made once, shared by both hands').toBe(geos);
-    for (const p of GAUNTLET_PARTS) {
-      const g = geos[p.name];
-      g.computeBoundingBox();
-      const size = g.boundingBox.getSize(new THREE.Vector3());
-      expect(size.toArray().map((v) => +v.toFixed(4)), p.name).toEqual(p.size.map((v) => +v.toFixed(4)));
-      // The nearest vertex to a box corner is (sqrt(3) - 1) * round away on a rounded box, 0 on a sharp one.
-      const corner = new THREE.Vector3(...p.size).multiplyScalar(0.5);
-      const pos = g.attributes.position;
-      let nearest = Infinity;
-      const v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) nearest = Math.min(nearest, v.fromBufferAttribute(pos, i).distanceTo(corner));
-      expect(nearest, p.name).toBeGreaterThan(0.6 * p.round);
-    }
   });
 });
