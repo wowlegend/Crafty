@@ -1,5 +1,8 @@
 // warden.js — the Silt Warden's rules, pure: a brute under a crust of coral no blade marks. The Toll cracks the crust off;
 // it grows back. Between its blows it stamps, and a low wave runs out across the hall's floor for the player to jump.
+import { strength } from '../rematch.ts';
+import { MOB_TYPES } from '../../game/mobTypes.js';
+
 export const WARDEN = Object.freeze({
   wakeMs: 3200, // from the great bell to its rising, while the water leaves
   openMs: 8500, // how long it stays open once cracked
@@ -7,10 +10,11 @@ export const WARDEN = Object.freeze({
   waveMps: 8, waveReach: 15, waveDamage: 16,
 });
 
-/** What the spawned brute wears. Its health grows with the player, so it is a fight at any level. */
-export function wardenTag(level, now) {
-  const health = 340 + 26 * Math.max(1, level);
-  return { warden: true, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health };
+/** What the spawned brute wears. Its health grows with the player, so it is a fight at any level; called back for the
+ *  `again`th time (missions/rematch.ts) it is stronger still. */
+export function wardenTag(level, now, again = 0) {
+  const health = Math.round((340 + 26 * Math.max(1, level)) * strength(again).health);
+  return { warden: true, again, damage: Math.round(MOB_TYPES.moss_brute.damage * strength(again).damage), crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health };
 }
 
 /** The Toll reached it: whether that cracked a crust it was wearing. */

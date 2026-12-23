@@ -4,8 +4,8 @@ import { toLocal, toWorld } from './sites.js';
 import { act as request, inSession, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.js';
-import { dueIn } from './story.ts';
-import { missionRuns } from './live.js';
+import { dragonFell, dueIn } from './story.ts';
+import { missionRuns, rematches } from './live.js';
 
 /** How near its middle a friend must be to move its story. */
 const REACH_M = 75;
@@ -44,8 +44,8 @@ export function missionKit(id, { sanitize, step, fresh, leads, reaches = null },
     world(p) { const s = site(); const w = toWorld(s, p.x, p.z); return { x: w.x, y: s.floor + p.h, z: w.z }; },
     near(p, m) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
-    /** Whether the story has come to this mission: the one before it is done (missions/story.ts). */
-    due: () => dueIn(id, getState().missions, Object.keys(missionRuns())),
+    /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
+    due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
     /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
     hearOfIt(ms = 25000) {
       if (record().heard || !leadsWorld() || !kit.due()) return;
@@ -87,6 +87,8 @@ export function missionKit(id, { sanitize, step, fresh, leads, reaches = null },
       if (more !== travelGear) setState({ travelGear: more });
     },
     card(name) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
+    /** Its boss, called back once the game was won, fell again. */
+    beaten() { rematches.beaten(id); },
     say(key) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     /** @param {import('../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
     sound(name, p, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },

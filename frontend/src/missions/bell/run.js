@@ -15,6 +15,7 @@ import { missionKit } from '../kit.js';
 import { toLocal, toWorld } from '../sites.js';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.js';
+import { strength } from '../rematch.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -233,8 +234,19 @@ export function makeBell(deps) {
     return inBox(WATER.shelf, p) && f > HIGH ? f : null;
   };
 
+  /** The Warden again, once the game is won (missions/rematch.ts): its stone stands under the south gallery. */
+  const rematch = {
+    name: 'rematch.bell',
+    at: () => (site() ? world({ x: 3.5, h: 0, z: HALL_Z + 4.5 }) : null),
+    live: () => mine().some((e) => e.warden),
+    start: (tier) => {
+      place('moss_brute', -4, HALL_Z - 3, wardenTag(getState().level || 1, now(), tier));
+      sound('greatBell', GREAT_BELL.at, 1, 120);
+    },
+  };
+
   return {
-    id, fx, guardian: 'Silt Warden', ask, changed: kit.changed, site, world, local, record, dug, toll,
+    id, fx, rematch, guardian: 'Silt Warden', ask, changed: kit.changed, site, world, local, record, dug, toll,
     face: () => face ?? target(),
     rungAt: (key) => rungAt[key],
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
@@ -316,7 +328,8 @@ export function makeBell(deps) {
 
     /** A guardian fell. */
     killed(e) {
-      if (e?.mission === id && e.warden) ask('warden');
+      if (e?.mission !== id || !e.warden) return;
+      if (e.again) kit.beaten(); else ask('warden');
     },
 
     /** Four times a second, and only what the world's leader decides: who stands in the hall, and when. */
@@ -366,7 +379,7 @@ export function makeBell(deps) {
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
       if (Math.abs(far - w.r) < 0.45 && feet.y < w.y + 0.55) {
         waveHit = w.t;
-        getState().damagePlayer?.(WARDEN.waveDamage, 'Silt Warden', { x: w.x, y: w.y, z: w.z }, 'silt-warden-wave');
+        getState().damagePlayer?.(Math.round(WARDEN.waveDamage * strength(w.again).damage), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, 'silt-warden-wave');
       }
     },
 
@@ -375,7 +388,7 @@ export function makeBell(deps) {
       for (const e of mobs()) {
         if (e.mission !== id || !e.warden || !e.waveAt) continue;
         const r = ((now() - e.waveAt) / 1000) * WARDEN.waveMps;
-        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX, y: site().floor, z: e.waveZ, t: e.waveAt, r };
+        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX, y: site().floor, z: e.waveZ, t: e.waveAt, r, again: e.again || 0 };
       }
       return null;
     },
