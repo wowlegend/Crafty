@@ -1,0 +1,113 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.194899999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear"
+   },
+   "game": 30.162,
+   "real": 9.006100000000005,
+   "did": {
+    "steps": 914,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 10,
+    "roars": 1,
+    "metres": 190
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 8,
+      "run": {
+       "page": 342,
+       "card": 545,
+       "cardMost": 545
+      },
+      "dawn": {
+       "page": 342,
+       "card": 558,
+       "cardMost": 558
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 351,
+       "card": 570,
+       "cardMost": 571
+      },
+      "dawn": {
+       "page": 347,
+       "card": 581,
+       "cardMost": 581
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 4,
+      "run": {
+       "page": 356,
+       "card": 602,
+       "cardMost": 602
+      },
+      "dawn": {
+       "page": 353,
+       "card": 607,
+       "cardMost": 608
+      }
+     }
+    ],
+    "most": 608,
+    "mobs": 14
+   },
+   "game": 1251.525,
+   "real": 264.38190000000003,
+   "did": {
+    "steps": 37925,
+    "swings": 471,
+    "casts": 91,
+    "dodges": 93,
+    "heavies": 11,
+    "roars": 10,
+    "jumps": 131,
+    "falls": 1,
+    "metres": 6971
+   },
+   "said": [
+    "1231s fell: {\"at\":[9.5,52.9,-17.3],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":724,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 2.7 m\",\"skeleton 11.2 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg",
+   "first": "the graphics card holds 681 MB after the last round and held 641 after the one before | {\"at\":[4.3,53,1.4],\"health\":\"280/310\",\"alive\":true,\"level\":8,\"coins\":550,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
