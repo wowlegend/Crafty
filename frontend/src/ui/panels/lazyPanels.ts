@@ -137,8 +137,7 @@ export const Inventory = lazyPanel('Inventory');
 export const ForgePanel = lazyPanel('ForgePanel');
 export const BuildingTools = lazyPanel('BuildingTools');
 export const SettingsPanel = lazyPanel('SettingsPanel');
-export const MagicSystem = lazyPanel('MagicSystem');
-export const SpellUpgradePanel = lazyPanel('SpellUpgradePanel');
+export const PowersPanel = lazyPanel('PowersPanel');
 export const CreditsScreen = lazyPanel('CreditsScreen');
 export const WorldManager = lazyPanel('WorldManager');
 export const TradingInterface = lazyPanel('TradingInterface');
@@ -159,4 +158,3 @@ export const CratePanel = lazyPanel('CratePanel');
 export const BossHealthBar = lazyPanel('BossHealthBar');
 export const FrameStats = lazyPanel('FrameStats');
 // The end of the game, seen once in it.
-export const VictoryScreen = lazyPanel('VictoryScreen');

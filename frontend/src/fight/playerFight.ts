@@ -1,6 +1,7 @@
 // playerFight.ts: the player in a fight. It turns presses into moves, steps the player's own fighter among the monsters near it, books what
 // its edge meets through the game's one damage path, and answers the blows that come. The controller (Components.jsx) steps it once a
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
+import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
@@ -86,6 +87,8 @@ export class PlayerFight {
   act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
   doing = '';
+  /** The height of the water it swims in where that is no open sea: a flooded room's. */
+  pool: number | null = null;
   grounded = true;
   /** How fast it rises, m/s. */
   rises = 0;
@@ -175,6 +178,7 @@ export class PlayerFight {
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {
       through = 0;
+      GameMethods.powers?.parried(e);
       this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);

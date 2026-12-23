@@ -25,12 +25,13 @@ import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Effects } from './effects.ts';
-import { fightLook, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
+import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
+import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
@@ -73,7 +74,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     }, (e: unknown) => console.warn('[fight] no moves', e));
     return () => { on = false; };
   }, [gltf, hero, style, giant, body, wallAt]);
-  useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; }; }, []);
+  useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; grip.R = null; }; }, []);
 
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
@@ -99,6 +100,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     fx.group.visible = shows;
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
+    grip.R = g.visible ? hero.fistR : null;
     if (!g.visible) { fx.update(real, camera, () => -1e3); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
@@ -122,6 +124,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside ? groundAt : undefined;
+    say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
@@ -130,6 +133,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
     if (outside) {
+      own.arms.back();
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
@@ -143,16 +147,17 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching);
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping);
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
+    hero.stow.step(outside && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
     w.yaw = view; w.pitch = camera.rotation.x;
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
-    _v.set(0, 1, 0).transformDirection(hero.fistR.matrixWorld);
+    _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
@@ -185,6 +190,9 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     </>
   );
 }
+/** Its hands are taken, and no blow of theirs is on its way. */
+const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
+const inPool = () => playerFight.pool ?? 0;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 

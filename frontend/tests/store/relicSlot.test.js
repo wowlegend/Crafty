@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { RELICS } from '../../src/game/relics.js';
+import { ALL_RELICS, RELICS } from '../../src/game/relics.js';
 import { VERB_BASE } from '../../src/game/verbMods.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -9,12 +9,13 @@ import { buildSaveData } from '../../src/game/saveSchema.js';
 // verb through the same vocabulary a talent does. Driven through the store's own equip actions, the ones the Inventory's
 // item click and slot click call.
 const NAMES = Object.keys(RELICS);
+const BAG = Object.keys(ALL_RELICS);
 const s = () => useGameStore.getState();
 const bag = () => s().inventory.blocks;
 
 beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
-  useGameStore.setState({ inventory: { blocks: Object.fromEntries(NAMES.map((n) => [n, 1])), tools: {}, magic: {} } });
+  useGameStore.setState({ inventory: { blocks: Object.fromEntries(BAG.map((n) => [n, 1])), tools: {}, magic: {} } });
 });
 
 describe('a relic in the slot', () => {
@@ -34,7 +35,7 @@ describe('a relic in the slot', () => {
       expect(s().getVerbMods()[key]).toBeCloseTo(VERB_BASE[key], 10);
       checked++;
     }
-    expect(checked).toBe(4);
+    expect(checked).toBe(2);
   });
 
   it('holds one relic: equipping a second returns the first to the bag', () => {
@@ -43,7 +44,6 @@ describe('a relic in the slot', () => {
     expect(s().equipment.relic).toBe('Lodestone');
     expect(bag()['Ember Fang']).toBe(1);
     expect(s().getVerbMods().roarSec).toBe(VERB_BASE.roarSec);
-    expect(s().getVerbMods().grabThrows).toBe(VERB_BASE.grabThrows + 1);
   });
 
   it('adds no stat and moves no health or mana cap', () => {

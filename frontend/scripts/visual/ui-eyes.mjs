@@ -43,9 +43,9 @@ const PROGRESS = {
 
 const store = (page, patch) => page.evaluate((p) => window.useGameStore.setState(p), patch);
 const PANELS = {
-  settings: { showSettings: true }, inventory: { showInventory: true }, spells: { showMagic: true },
+  settings: { showSettings: true }, inventory: { showInventory: true }, powers: { showPowers: true },
   build: { showBuildingTools: true }, quests: { showQuestLog: true }, feats: { showAchievements: true },
-  talents: { showSpellUpgrades: true }, guide: { showFieldGuide: true }, controls: { showControls: true },
+  guide: { showFieldGuide: true }, controls: { showControls: true },
   forge: { showForge: true, selectedVillager: { id: 'smith', name: 'Bram', type: 'blacksmith', profession: 'blacksmith' } },
   trade: { showTradingInterface: true, selectedVillager: { id: 'bram', name: 'Bram', type: 'merchant', profession: 'merchant' } },
   worlds: { showWorldManager: true }, credits: { showCredits: true },
@@ -87,7 +87,7 @@ const SCREENS = {
   },
   // The pages that tell how far a player has come, part of the way: a build begun, the story and two missions under way,
   // some feats won, a few creatures met.
-  ...Object.fromEntries(['talents', 'quests', 'feats', 'guide'].map((id) => [id, async (page) => {
+  ...Object.fromEntries(['powers', 'quests', 'feats', 'guide'].map((id) => [id, async (page) => {
     await store(page, { ...CLOSED, ...PANELS[id], gameStarted: true, ...PROGRESS });
     await page.waitForTimeout(900);
     // a machine drawing a frame a second is still fading the page in
@@ -204,6 +204,22 @@ const SCREENS = {
   resume: async (page) => { await store(page, { ...CLOSED, gameStarted: true, isAlive: true }); await page.waitForTimeout(900); },
   'context-loss': async (page) => { await store(page, { ...CLOSED, isWebGLContextLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { isWebGLContextLost: false }); return true; },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
+  // The ending as a player who finished everything reads it, once it has been told; `-opening` is a second in, `-ask` the
+  // question Play again asks, `-dragon` a world won before the giant was in the game.
+  ending: (page) => ending(page),
+  'ending-opening': (page) => ending(page, { wait: 1700 }),
+  'ending-ask': (page) => ending(page, { press: 'ending-again' }),
+  'dragon-fell': async (page) => {
+    await store(page, CLOSED); await play(page);
+    await page.waitForFunction(() => window.useGameStore.getState().missionViews, null, { timeout: 60000 });
+    await page.evaluate(() => {
+      window.useGameStore.setState({ missionCard: { id: 'mission.dragon.fellFirst', at: performance.now(), grand: true } });
+    });
+    await page.waitForFunction(() => { const c = document.querySelector('[data-grand]'); return c && getComputedStyle(c).opacity > 0.97; }, null, { timeout: 20000 });
+    // Held as it stands: a slow machine's screenshot outlives the card.
+    await page.evaluate(() => { document.querySelector('[data-grand]').getAnimations().forEach((a) => a.pause()); const s = window.useGameStore; s.setState({ missionCard: { ...s.getState().missionCard } }); });
+  },
+  'ending-dragon': (page) => ending(page, { missions: { bell: { done: true } } }),
   // Friends who are not there: the session's own store, set by hand. The page as a player opens it and as a host has it.
   friends: async (page) => {
     await store(page, { ...CLOSED, showFriends: true });
@@ -238,8 +254,23 @@ const SCREENS = {
     await store(page, { fishCard: { id: 'sunscale', rarity: 'legendary', cm: 88, coins: 64, first: true, record: false } });
     await page.waitForTimeout(700); await shot(page, 'hud-fish'); await store(page, { fishCard: null }); return true;
   },
-  victory: async (page) => { await store(page, { ...CLOSED, level: 14, nightCount: 11 }); await page.waitForTimeout(1200); await store(page, { victoryPending: true, questState: { stats: { kills: 243 } } }); await page.waitForFunction(() => { const v = document.querySelector('.victory'); return v && v.getAnimations({ subtree: true }).every((a) => a.playState === 'finished' || a.effect.getTiming().iterations === Infinity); }); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
 };
+
+const TOLD = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
+async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
+  await store(page, { ...CLOSED, endingPending: false, missions, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }], pup: missions.pup?.done ? { name: 'Comet', stage: 3, wins: 41 } : null });
+  await page.waitForTimeout(900); // the quest log hears of the level and writes its own counts
+  await page.evaluate(() => {
+    const log = window.useGameStore.getState().questState ?? {};
+    window.useGameStore.setState({ questState: { ...log, stats: { ...log.stats, kills: 1284 } }, endingPending: true });
+  });
+  await page.getByTestId('ending-screen').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(wait);
+  // A slow machine is still fading in: the telling's own animations end first (the picture's slow drift goes on).
+  if (wait > 3000) await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 6000).map((a) => a.finished)));
+  if (press) await page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 30000 });
+  if (press) { await page.getByTestId(press).click(); await page.waitForTimeout(700); }
+}
 
 async function play(page) {
   for (let i = 0, held = 0; i < 24 && held < 2; i++) {

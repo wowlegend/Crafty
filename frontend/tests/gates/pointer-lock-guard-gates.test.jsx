@@ -120,7 +120,7 @@ const PANEL_KEYS = ['Tab', 'KeyJ', 'KeyH', 'KeyB'];
 const closeAll = () => {
   const s = useGameStore.getState();
   s.setShowInventory(false); s.setShowQuestLog(false); s.setShowControls(false); s.setShowBuildingTools(false);
-  s.setShowMagic(false); s.setShowForge(false); s.setShowSettings(false);
+  s.setShowForge(false); s.setShowSettings(false);
 };
 
 /** Each panel key from a clean state; returns how many opened a panel, and runs `before` ahead of each key. */

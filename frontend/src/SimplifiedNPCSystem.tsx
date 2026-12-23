@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world.ts';
 import { GameMethods, type Tint } from './GameMethods.ts';
 import { useGameStore } from './store/useGameStore.jsx';
-import { DamageNumber, ImpactShockwave } from './render/combatVfx.jsx';
+import { HitMarks } from './render/HitMarksView.tsx';
 import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx.jsx';
 import { DeathFxRender } from './render/deathVfx.jsx';
 import { getItemRarity } from './data/items.ts';
@@ -15,7 +15,7 @@ import { xpOrbsQuery, lootDropsQuery } from './ecs/world.ts';
 import { useEntities } from './systems/_npcShared.ts';
 import { XPOrbSystem } from './systems/XPOrbSystem.tsx';
 import { LootSystem } from './systems/LootSystem.tsx';
-import { CombatSystem, type DamageNumber as Numeral, type Shockwave } from './systems/CombatSystem.tsx';
+import { CombatSystem } from './systems/CombatSystem.tsx';
 import type { Triple } from './types/place.ts';
 
 const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
@@ -60,11 +60,9 @@ interface Pop { id: number; position: Triple; color: Tint }
 interface DeathFx extends Pop { flashY: number }
 
 export const NPCSystem = React.memo(function NPCSystemRender() {
-  const [damageNumbers, setDamageNumbers] = useState<Numeral[]>([]);
-  const [shockwaves, setShockwaves] = useState<Shockwave[]>([]);
   const [lootPops, setLootPops] = useState<Pop[]>([]);
   const [deathFx, setDeathFx] = useState<DeathFx[]>([]);
-  const damageId = useRef(0);
+  const popId = useRef(0);
   const entities = useEntities(mobsQuery);
   const allies = useEntities(alliesQuery); // S2-B3-M5: bound creatures RENDER again (they left mobsQuery at bind)
   const companions = useEntities(companionsQuery);
@@ -72,45 +70,11 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const lootDrops = useEntities(lootDropsQuery);
   const blood = useGameStore((s) => s.bloodViews); // the blood moon's coins and crates (night/spoilsViews.tsx)
 
-  const removeDamageNumber = (id: number) => {
-    setDamageNumbers(prev => prev.filter(d => d.id !== id));
-  };
-
   useEffect(() => {
-    GameMethods.spawnXPText = (amount, position) => {
-      setDamageNumbers(prev => [...prev, {
-        id: damageId.current++,
-        isXP: true,
-        damage: amount,
-        position: [position.x, position.y, position.z]
-      }]);
-    };
-    // The purse a blood monster drops (night/bloodPay.ts), over where it stood; an ordinary kill's comes with the kill.
-    GameMethods.spawnCoinText = (coins, [x, y, z]) => {
-      setDamageNumbers(prev => [...prev, { id: damageId.current++, damage: coins, type: 'coin', position: [x, y + 0.5, z] }]);
-    };
-    // M7-T3: the wall slam's label — fired by HurlSystem when the anvil 3x lands.
-    GameMethods.spawnAnvilText = (position) => {
-      setDamageNumbers(prev => [...prev, {
-        id: damageId.current++,
-        isAnvil: true,
-        damage: 0,
-        position: [position.x, position.y + 0.6, position.z]
-      }]);
-    };
-    // The perfect dodge's label (Components.jsx dodge start, game/perfectDodge.js).
-    GameMethods.spawnPerfectText = (position) => {
-      setDamageNumbers(prev => [...prev, {
-        id: damageId.current++,
-        isPerfect: true,
-        damage: 0,
-        position: [position.x, position.y + 0.6, position.z]
-      }]);
-    };
     // M3c-T2: rarity-tinted pickup pop, fired from the LootSystem collect branch.
     GameMethods.spawnLootPop = (position, color) => {
       setLootPops(prev => [...prev, {
-        id: damageId.current++,
+        id: popId.current++,
         position: [position.x, position.y + 0.1, position.z],
         color
       }]);
@@ -119,7 +83,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
     // in the mob's hue-preserved colour, fired from the damageMob kill path.
     GameMethods.spawnDeathFx = (position, flashY, color) => {
       setDeathFx(prev => [...prev, {
-        id: damageId.current++,
+        id: popId.current++,
         position,
         flashY,
         color
@@ -131,7 +95,8 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
     <group>
       <SpawnerSystem />
       <AIWorkerSystem />
-      <CombatSystem setDamageNumbers={setDamageNumbers} setShockwaves={setShockwaves} damageId={damageId} />
+      <CombatSystem />
+      <HitMarks />
       <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
       <XPOrbSystem />
       <LootSystem />
@@ -152,33 +117,6 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       {lootDrops.map(loot => (loot.crate && blood
         ? <blood.Crate key={loot.id} entity={loot} />
         : <LootDropRender key={loot.id} entity={loot} />))}
-
-      {damageNumbers.map(dmg => (
-        <DamageNumber
-          key={dmg.id}
-          id={dmg.id}
-          damage={dmg.damage}
-          isXP={dmg.isXP}
-          isAnvil={dmg.isAnvil}
-          isPerfect={dmg.isPerfect}
-          isCounter={dmg.isCounter}
-          big={dmg.big}
-          type={dmg.type}
-          position={dmg.position}
-          onComplete={removeDamageNumber}
-        />
-      ))}
-
-      {shockwaves.map(wave => (
-        <ImpactShockwave
-          key={wave.id}
-          id={wave.id}
-          position={wave.position}
-          type={wave.type}
-          big={wave.big}
-          onComplete={(id: number) => setShockwaves(prev => prev.filter(w => w.id !== id))}
-        />
-      ))}
 
       {lootPops.map(pop => (
         <LootPopRender

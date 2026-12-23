@@ -6,6 +6,7 @@ import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
@@ -44,7 +45,7 @@ const NOOP = () => {};
 const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
 const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+  showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };
@@ -55,10 +56,11 @@ const inApp = ({ children }) => <MotionProvider><SoundProvider>{children}</Sound
 // file: the module the component lives in (what the failure names). marker: what proves THIS component rendered.
 const ROWS = [
   { file: 'MenuSystem.tsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
-    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showSpellUpgrades={false} setShowSpellUpgrades={NOOP}
+    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showPowers={false} setShowPowers={NOOP}
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
       questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },
+  { file: 'ui/ending/EndingScreen.tsx', name: 'the ending', marker: () => screen.getByTestId('ending-stay'), ui: () => <EndingScreen /> },
   { file: 'ui/hud/Over.tsx', name: 'DeathScreen', marker: () => screen.getByTestId('death-screen'), ui: () => <DeathScreen onRespawn={NOOP} /> },
   { file: 'SimpleExperienceSystem.jsx', name: 'SimpleXPGainVisual', marker: () => screen.getByText('+7 XP'),
     ui: () => <SimpleXPGainVisual xpGains={[{ id: 1, amount: 3 }, { id: 2, amount: 4 }]} /> },

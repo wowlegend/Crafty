@@ -72,6 +72,12 @@
 .power[data-earned] { color: rgb(var(--ui-magic)); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-magic) / 0.7), 0 2px 7px rgb(var(--ui-ink) / 0.45); }
 .frost { color: rgb(var(--ui-spell-ice) / 0.35); } .frost > i { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(var(--ui-spell-ice)); transition: clip-path 260ms ease-out; }
 .frost[data-full='true'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ui-spell-ice)), 0 0 16px rgb(var(--ui-spell-ice) / 0.9); } .frost[data-full='true'] > i { color: #fff; }
+.element-key[data-lit='true'] { color: var(--tone); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 55%, transparent), 0 2px 7px rgb(var(--ui-ink) / 0.45); }
+.element-key[data-inhand='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 42%, transparent), rgb(var(--ui-ink) / 0.6) 76%); box-shadow: inset 0 0 0 2px var(--tone), 0 0 14px color-mix(in srgb, var(--tone) 55%, transparent); }
+.rune-waiting { pointer-events: auto; cursor: pointer; border: 0; padding: 0; color: #fff; background: radial-gradient(circle, rgb(var(--ui-magic) / 0.75), rgb(var(--ui-ink) / 0.6) 78%); box-shadow: inset 0 0 0 2px rgb(var(--ui-magic)), 0 0 18px rgb(var(--ui-magic) / 0.7); animation: rune-call 1.3s ease-in-out infinite alternate; }
+.rune-waiting i { position: absolute; left: -4px; top: -4px; min-width: 16px; font: 700 12px/16px theme('fontFamily.body'); border-radius: 8px; background: rgb(var(--ui-magic)); color: rgb(var(--ui-ink)); text-align: center; }
+@keyframes rune-call { to { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .rune-waiting { animation: none; } }
 .power-key { position: absolute; right: -5px; bottom: -5px; font: 700 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
 .power-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: conic-gradient(rgb(var(--ui-ink) / 0.78) calc(var(--sweep, 0) * 1turn), transparent 0); }
 .hud:not([data-hud='keys']) .power { width: 28px; height: 28px; }
@@ -101,7 +107,9 @@
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-xp { bottom: calc(100% + 7px); }
 @media (max-width: 920px) { .hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.72); } }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .belt { transform: translateX(-50%) scale(0.86); } }
-@media (max-width: 1020px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
+/* The elements over the vitals are as wide as the bars: they stand clear of the belt, or over it. */
+@media (max-width: 1264px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } }
+@media (max-width: 1020px) { .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
 
 /* ── The way: the compass strip, what to do, and a clue when one is held ── */
 .way { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: min(420px, calc(100vw - 480px)); min-width: 200px; }
@@ -176,6 +184,12 @@
 .boss-line { position: relative; height: 11px; margin: 7px 0 0; background: rgb(var(--ui-ink) / 0.7); box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.7), 0 3px 12px rgb(var(--ui-ink) / 0.6); }
 .boss-line > i { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 200ms ease-out; background: linear-gradient(180deg, #FF8E7B, #E0402F 50%, #A8231C); }
 .boss-line > .boss-lost { background: rgb(var(--ui-accent-raise)); transition: transform 800ms cubic-bezier(0.5, 0, 0.2, 1) 300ms; }
+.boss-line[data-stone] > [data-fill] { background: linear-gradient(180deg, #D6CFC2, #9A9084 50%, #6E665C); }
+.boss-crystals { display: flex; justify-content: center; align-items: flex-end; gap: 9px; height: 25px; margin-top: 5px; filter: drop-shadow(0 1px 3px rgb(var(--ui-ink) / 0.9)); }
+.boss-crystals > i { width: 12px; height: 19px; clip-path: polygon(50% 0, 100% 30%, 86% 100%, 14% 100%, 0 30%); background: linear-gradient(105deg, #C9FFF6, #35D3C4 45%, #0E7F86); opacity: 0.62; transition: opacity 300ms; } .boss-crystals > [data-great] { width: 16px; height: 25px; }
+.boss-crystals > [data-is='stone'] { opacity: 1; background: linear-gradient(105deg, #D6CFC2, #9A9084 45%, #6E665C); } .boss-crystals > [data-is='bare'] { opacity: 1; animation: crystal-bare 700ms ease-in-out infinite alternate; } .boss-crystals > [data-is='mended'] { opacity: 1; background: linear-gradient(105deg, #FFE7AD, #FFCB6F 45%, #C98A2E); }
+.hud:is([data-hud='phone'], [data-hud='short']) .boss:has(.boss-crystals) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 12px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals { height: 21px; gap: 6px; margin-top: 0; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals > i { width: 10px; height: 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals > [data-great] { width: 13px; height: 21px; } .hud:is([data-hud='phone'], [data-hud='short']) .boss-crystals + .boss-line { width: 100%; }
+@keyframes crystal-bare { to { filter: brightness(1.5); } } [data-calm] .boss-crystals > i { animation: none; }
 .boss-notch { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: rgb(var(--ui-ink)); }
 .boss-balance { height: 4px; margin-top: 4px; overflow: hidden; background: rgb(var(--ui-ink) / 0.6); } .boss-balance > i { display: block; height: 100%; transform: scaleX(0); transform-origin: 50% 50%; transition: transform 100ms linear; }
 .boss-ward { margin-top: 6px; font-size: 16px; line-height: 1.2; font-weight: 600; color: #CDFBEF; }
@@ -319,6 +333,7 @@ button.sea-map.cut { position: absolute; }
   box-shadow: inset 0 0 0 1.5px rgb(var(--ui-text) / 0.38), 0 2px 10px rgb(var(--ui-ink) / 0.45); transition: transform 90ms ease-out, box-shadow 120ms, background 120ms; }
 .tb svg { filter: drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.9)); }
 .tb-main { color: rgb(var(--ui-accent-raise)); box-shadow: inset 0 0 0 2px rgb(var(--ui-accent) / 0.85), 0 3px 14px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 118%, rgb(var(--ui-ember) / 0.55), transparent 66%), radial-gradient(circle at 50% 24%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.6) 72%); }
+.tb-use { transition: opacity 160ms; } .tb-use[data-lit='false'] { opacity: 0.45; }
 .tb-spell { color: rgb(var(--spell)); box-shadow: inset 0 0 0 2px rgb(var(--spell) / 0.8), 0 2px 10px rgb(var(--ui-ink) / 0.45); }
 .tb-spell[data-active='true'] { background: radial-gradient(circle at 50% 118%, rgb(var(--spell) / 0.7), transparent 70%), rgb(var(--ui-ink) / 0.7); }
 .tb[data-locked='true'] { color: rgb(var(--ui-text) / 0.55); }

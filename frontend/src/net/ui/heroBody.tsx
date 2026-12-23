@@ -9,6 +9,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { characterModel, loadCharacterModel } from '../../render/characterModels.js';
 import { drawAs } from '../../render/characterInstance.js';
 import { Cloak, type CloakSpec } from '../../render/cloak.ts';
+import { Stow } from './stow.ts';
 import { makeSprings, stepSprings } from '../../render/springBones.js';
 import { MobRealMaterial } from '../../render/MobRealMaterial.jsx';
 import { skyLevel } from '../../render/skyLight.js';
@@ -111,14 +112,14 @@ export function makeHero(gltf: GLTF, colour: string) {
     const hangThigh = new THREE.Quaternion().setFromUnitVectors(_v.copy(shin.position).normalize(), DOWN), hangShin = new THREE.Quaternion().setFromUnitVectors(_v.copy(foot.position).normalize(), DOWN);
     return { thigh, shin, foot, hangThigh, hangShin, backThigh: hangThigh.clone().invert(), backShin: hangShin.clone().invert(), at: BONES[`leg${s}`], knee: BONES[`shin${s}`] };
   });
-  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone);
+  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist);
 
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 
   return {
     root, skeleton: skin.skeleton, geometry: dye(skin.geometry, colour), like: skin.material as THREE.MeshStandardMaterial,
     glow: 0.8 / Math.max(0.05, gltf.scene.userData.glow || 1),
-    fistR: R.fist, fistL: L.fist, palm: L.grip,
+    fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
 
