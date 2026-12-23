@@ -1,9 +1,10 @@
 // air.js: the air between the eye and the land, for the hour and the weather. Land takes on the sky's colour with
 // distance, blue first, so each range of hills stands lighter and bluer than the one before it; toward the sun the air is
 // warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
-// pass fogs. Pure: one sky frame (render/mood.js) in, numbers out.
+// pass fogs. Pure: one sky frame (render/mood.js) and the weather in, numbers out.
 import * as THREE from 'three';
 import type { SkyFrame } from './mood.ts';
+import { hazeOf, skyWeather } from './skyWeather.ts';
 
 /** One number for each of HOURS. */
 type ByHour = readonly [night: number, horizon: number, golden: number, day: number];
@@ -38,13 +39,14 @@ export type Air = ReturnType<typeof makeAir>;
 
 const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
-/** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky), into `out`. */
-export function airOf(f: Pick<SkyFrame, 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air) {
+/** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
+export function airOf(f: Pick<SkyFrame, 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
   const thin = 1 / pick(CLEAR, s);
-  out.clear = 1 / (thin + (1 / STORM_CLEAR) * storm * (1 - boss) + (1 / BOSS_CLEAR) * boss);
+  // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+  out.clear = 1 / (thin + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
   out.mist = MIST_FULL * pick(rising ? MIST_DAWN : MIST_DUSK, s) * (1 - boss) * (1 + storm * 0.5);
   out.color.copy(f.skyHorizon).lerp(f.fog, boss);
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
