@@ -8,6 +8,7 @@
  *   node scripts/play/playtest.mjs night --n 1 --level 2 --skill new,steady,skilled --runs 4
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
+ *   node scripts/play/playtest.mjs rift --level 3 --from 1 --skill new,steady --runs 4
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
@@ -61,10 +62,11 @@ const median = (xs) => { const s = xs.filter((x) => typeof x === 'number').sort(
 
 async function main() {
   const scene = process.argv[2];
-  if (!['duel', 'night', 'opening', 'dragon'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon [options]: see the top of the file'); process.exit(2); }
+  if (!['duel', 'night', 'opening', 'dragon', 'rift'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift [options]: see the top of the file'); process.exit(2); }
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon'), n: Number(arg('n', 1)) };
+  if (arg('from')) opts.from = Number(arg('from'));
   if (arg('tier')) opts.tier = Number(arg('tier'));
   if (arg('form')) opts.form = arg('form');
   if (arg('group')) opts.group = arg('group').split('+');

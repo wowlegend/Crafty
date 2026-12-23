@@ -127,7 +127,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const n = Math.hypot(dx, dz) || 1;
     dx /= n; dz /= n;
     offers = ids.map((boon, i) => {
-      const side = (i - (ids.length - 1) / 2) * 2.7, ahead = 5.2 - Math.abs(side) * 0.22;
+      const side = (i - (ids.length - 1) / 2) * 2.75, ahead = 5.9 - Math.abs(side) * 0.24;
       const w = kit.world({ x: at.x + dx * ahead - dz * side, h: 0, z: at.z + dz * ahead + dx * side });
       return { id: boon, ...w, taking: 0 };
     });
@@ -170,8 +170,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (!sentAt) { queue = [...waveOf(run.wave, Math.max(1, here.length)).foes]; sentAt = t + BREATH_MS; ready.clear(); restAt = 0; readyAt = 0; }
       const up = mine().length;
       if (queue.length && t > sentAt && up < crowdOf(run.wave, here.length)) {
-        for (let i = 0; i < 2 && queue.length; i++) send(queue.shift()!, run.wave, here);
-        sentAt = t + 450;
+        for (let i = 0; i < 3 && queue.length; i++) send(queue.shift()!, run.wave, here);
+        sentAt = t + 400;
       }
       if (!queue.length && !up && t > sentAt) { sentAt = 0; restAt = t; ask('clear', run.wave); }
       return;
@@ -193,10 +193,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (near > best) { best = near; at = p; }
     }
     const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
-    const health = Math.round(kind.health * rank.hp * s.health * (foe.boss ? 0.9 : 0.7));
+    const g = foe.boss, health = Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health);
     kit.place(type, at, {
-      health, maxHealth: health, damage: Math.round(kind.damage * rank.damage * s.damage), speed: kind.speed * s.speed,
-      passive: false, isAggro: true, ...(foe.elite ? { elite: foe.elite } : {}), ...(foe.boss ? { missionBoss: true } : {}),
+      health, maxHealth: health, damage: Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1)), speed: kind.speed * s.speed * (g?.speed ?? 1),
+      passive: false, isAggro: true, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size } : {}),
     });
   }
 

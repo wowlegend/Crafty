@@ -30,12 +30,16 @@ export function step(s: RiftStory, event: string, arg?: unknown): RiftStory {
 }
 
 /** One of a wave: its kind, and its rank among them. */
-export interface Foe { readonly type: string; readonly elite?: 'ember' | 'captain'; readonly boss?: boolean }
+export interface Foe { readonly type: string; readonly elite?: 'ember' | 'captain'; readonly boss?: Giant }
 export interface Wave { readonly foes: readonly Foe[]; readonly boss: boolean; /** The ground splits under whoever is there. */ readonly fire: boolean }
 
 const some = (type: string, n: number, elite?: Foe['elite']): Foe[] => Array.from({ length: n }, () => (elite ? { type, elite } : { type }));
-/** The four that come alone, one every fifth wave: legends of the creature roster (game/creatures.js). */
-export const LEGENDS = Object.freeze(['aurorel', 'ashwhale', 'thunderstilt', 'orrery']);
+/** The giants that lead every fifth wave, in turn: how many times the size of their kind, and what they have of health. */
+export const GIANTS = Object.freeze([
+  { type: 'emberhusk', size: 2.3, health: 620, speed: 0.95 }, { type: 'duskhound', size: 2.3, health: 520, speed: 1.05 },
+  { type: 'moss_brute', size: 1.75, health: 760, speed: 1 }, { type: 'spider', size: 3, health: 560, speed: 1 },
+]);
+export type Giant = typeof GIANTS[number];
 
 /** The first nine, each its own idea; past them the same ideas come round, thicker. */
 const IDEAS: readonly ((k: number) => Foe[])[] = [
@@ -58,24 +62,24 @@ export function waveOf(wave: number, players = 1): Wave {
   const round = Math.floor((wave - 1) / 10), boss = isBossWave(wave);
   const foes = [...IDEAS[(wave - 1) % 10](round)];
   for (const f of [...foes]) for (let i = 1; i < players; i++) if (i % 2 || !f.elite) foes.push(f);
-  if (boss) for (let i = 0; i <= round; i++) foes.unshift({ type: LEGENDS[(wave / 5 - 1 + i) % LEGENDS.length], boss: true });
+  if (boss) for (let i = 0; i <= round; i++) { const g = GIANTS[(wave / 5 - 1 + i) % GIANTS.length]; foes.unshift({ type: g.type, boss: g }); }
   return { foes, boss, fire: wave >= 4 && wave % 2 === 0 };
 }
 
 /** What a wave's monsters are worth against the ones outside, for a player of `level`. */
 export function strengthOf(wave: number, level = 1): { health: number; damage: number; speed: number } {
   const w = wave - 1, l = Math.max(0, level - 1);
-  return { health: (1 + 0.1 * l) * 1.13 ** w, damage: (1 + 0.04 * l) * 1.065 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
+  return { health: (1 + 0.1 * l) * 1.16 ** w, damage: (1.25 + 0.05 * l) * 1.09 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
 }
 
 /** How many may stand at once, so the fight can be read and drawn. */
-export const crowdOf = (wave: number, players = 1) => Math.min(20, 7 + Math.floor(wave / 3) + 3 * (players - 1));
+export const crowdOf = (wave: number, players = 1) => Math.min(20, 8 + Math.floor(wave / 2) + 3 * (players - 1));
 
 /** What clearing `wave` pays each player there; `first` when nobody in this world had cleared it before. */
 export function payOf(wave: number, first: boolean): { coins: number; xp: number; crate: boolean; relic: boolean } {
   return {
-    coins: 6 + 3 * wave + (first ? 5 + wave : 0),
-    xp: 20 + 10 * wave,
+    coins: 4 + wave + (first ? 5 : 0),
+    xp: 15 + 6 * wave,
     crate: isBossWave(wave) || (first && wave === 3),
     relic: wave % 10 === 0 || (first && wave === 5),
   };
