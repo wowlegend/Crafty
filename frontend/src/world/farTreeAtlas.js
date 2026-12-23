@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial, RenderTarget } from 'three/webgpu';
 import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
-import { TREE_KINDS } from './treeKinds.js';
+import { PLANTED_KINDS } from './treeKinds.js';
 import { FAR_SHAPES } from './farTrees.js';
 import { foliageTextures } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
@@ -16,7 +16,7 @@ export const ATLAS_SIDES = 4;
 export const ATLAS_LIFTS = Object.freeze([0.03, 0.7]);
 export const ATLAS_COLUMNS = FAR_SHAPES * ATLAS_LIFTS.length * ATLAS_SIDES;
 /** The kinds with pictures: every one but the great trees, which the near forest draws at any distance. */
-export const ATLAS_KINDS = TREE_KINDS.filter((k) => k !== 'great');
+export const ATLAS_KINDS = PLANTED_KINDS.filter((k) => k !== 'great');
 /** A picture's half width in the tree's own radii: a margin keeps neighbours out of each other's coarser mips. */
 const MARGIN = 1.05;
 

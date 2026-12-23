@@ -11,10 +11,10 @@ import { VARIANTS } from './growTree.js';
 const NATURE = {
   oak: [0.82, 1.22, 0.06, 0.55], birch: [0.8, 1.18, 0.05, 0.5], maple: [0.8, 1.2, 0.06, 0.6], pine: [0.72, 1.24, 0.025, 0.35], snowpine: [0.7, 1.2, 0.025, 0.25],
   jungle: [0.8, 1.2, 0.05, 0.45], acacia: [0.85, 1.25, 0.05, 0.4], willow: [0.85, 1.2, 0.04, 0.4], palm: [0.8, 1.2, 0.05, 0.4], snag: [0.8, 1.3, 0.08, 0.2],
-  sapling: [0.7, 1.35, 0.08, 0.7], great: [1.2, 1.38, 0.01, 0.2],
+  sapling: [0.7, 1.35, 0.08, 0.7], great: [1.2, 1.38, 0.01, 0.2], coral: [1.22, 1.22, 0.02, 0], coralbare: [1.22, 1.22, 0.02, 0],
 };
 /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
-const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4] };
+const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
 
 const frac = (v) => v - Math.floor(v);
 /** The n-th draw from a tree's seed. */

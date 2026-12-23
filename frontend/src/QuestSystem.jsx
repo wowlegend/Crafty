@@ -445,7 +445,7 @@ export const useQuestSystem = () => {
             }
         });
 
-        if (drops.length > 0) {
+        if (drops.length > 0 && !useGameStore.getState().riftPowers) { // the Rift tells a whole wave's at once
             addNotification('notice.mobDropped', 'loot', { vars: { items: drops.map(d => d.item) }, each: true });
         }
     }, [updateQuestProgress, applyStats, addNotification]);

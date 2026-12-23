@@ -270,7 +270,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const onRight = useCallback((hand) => onHand('right', hand), [onHand]);
   const onLeft = useCallback((hand) => onHand('left', hand), [onHand]);
   // Where the last gesture left the hand, and when: what the next one, or rest, starts from.
-  const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0 }), []);
+  const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0, down: 0 }), []);
   const holdLeft = useMemo(makeHold, []);
   const cuts = useRef('right'); // which hand's blade is cutting, so which one leaves a trail
 
@@ -444,7 +444,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       if (swayRef.current && !still && !lookbookPinned()) {
         _look.setFromQuaternion(state.camera.quaternion);
         const s = stepSway(sway, dtW, _look.y, _look.x, state.camera.position, form.juiceIntensity === 0 ? 0 : 1);
-        swayRef.current.position.set(s.x, s.y, s.z);
+        hold.down += ((form.riftChoosing ? 1 : 0) - hold.down) * (1 - Math.exp(-dtW * 7)); // out of the way of the powers to choose from
+        swayRef.current.position.set(s.x, s.y - 0.42 * hold.down, s.z);
         swayRef.current.rotation.set(s.pitch, 0, s.roll);
       }
       if (fingers.right) {
@@ -483,7 +484,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
     }
   });
 
-  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair;
+  const arena = useGameStore((s) => !!s.riftPowers); // nothing is built in the Rift
+  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair && !arena;
   leftHoldsRef.current = holdsBlock;
   const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
 
