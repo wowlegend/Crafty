@@ -1,5 +1,5 @@
 /**
- * What the player is asking for this moment, whatever they ask with: the keys and the mouse (Components.jsx) and the touch pads
+ * What the player is asking for this moment, whatever they ask with: the keys and the mouse (player/keys.ts) and the touch pads
  * (ui/TouchControls.jsx) write the same intents, and what acts on them cannot tell which.
  *
  * Read it with getInput() inside the frame loop, never from React state: it is one object for the life of the page and

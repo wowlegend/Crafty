@@ -1,5 +1,5 @@
 // What the router reads about the current aim (input/verbRouter.js's ctx), built in one place for the click that fires a
-// verb (Components.jsx performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
+// verb (player/keys.ts performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
 // Two builders would drift, and then the crosshair would promise a verb the click does not fire.
 import * as THREE from 'three';
 import type { GameMethods } from '../GameMethods.ts';
@@ -30,7 +30,7 @@ function offLevel(from: Point, dir: Point, p: Point) {
 /** Whether the gaze is on `p`: on the plane for what is about level with the player, and in space for the rest. */
 const inGaze = (from: Point, dir: Point, p: Point) => isPointInCone(from, dir, p, AIM_CONE_RANGE, AIM_CONE_ARC) || offLevel(from, dir, p);
 
-/** The monsters the player looks at: for the click, the crosshair and the name over a monster (Components.jsx). */
+/** The monsters the player looks at: for the click, the crosshair and the name over a monster (player/mirror.ts). */
 export function aimedMobs(methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone'>, from: Point, dir: Point): Mob[] {
   return [...methods.checkMobsInMeleeCone?.(from, dir, AIM_CONE_RANGE, AIM_CONE_ARC) ?? [], ...mobsQuery.entities.filter((e) => canPlayerDamage(e) && offLevel(from, dir, e.position))];
 }

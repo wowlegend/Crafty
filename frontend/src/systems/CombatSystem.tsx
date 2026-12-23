@@ -27,6 +27,7 @@ import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
+import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { playerBlow } from '../utils/combat.js';
@@ -124,7 +125,7 @@ export const CombatSystem = () => {
       entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
 
       // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
-      // source-of-truth (that's the real isCrit at Components.jsx triggerMeleeAttack). Since M5 the
+      // source-of-truth (that's the real isCrit at player/swing.ts triggerMeleeAttack). Since M5 the
       // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
       // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
       // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
@@ -135,7 +136,9 @@ export const CombatSystem = () => {
       }
 
       // Phase 11: Spatial Hit Sound
-      if (source === 'player-blade' && !broken) { /* the blade sounds its own (fight/FightHero.tsx) */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+      // A blade sounds and sparks its own (fight/FightHero.tsx), and so does that of a friend who is near.
+      const byBlade = source === 'player-blade' || source === 'friend' && type === 'physical' && showsBlow(entity.hitBy, entity.position);
+      if (byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
         fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
       } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
@@ -144,7 +147,7 @@ export const CombatSystem = () => {
       }
 
       // SOTA High-performance fully GPU-driven particle burst triggering
-      if (store.triggerGPUSparks && !(source === 'player-blade' && type === 'physical')) {
+      if (store.triggerGPUSparks && !(byBlade && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
         store.triggerGPUSparks(
@@ -230,7 +233,7 @@ export const CombatSystem = () => {
     const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
-    // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
+    // front-arc test is reused for the boss (player/swing.ts triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
     // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>

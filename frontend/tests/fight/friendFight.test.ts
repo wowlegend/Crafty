@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { ecs } from '../../src/ecs/world.ts';
-import { FriendFight, movesFor, onFriendBlow, ownActing } from '../../src/fight/friendFight.ts';
+import { FriendFight, movesFor, onFriendBlow, ownActing, showsBlow } from '../../src/fight/friendFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
 import type { Landed } from '../../src/fight/strike.ts';
@@ -55,6 +55,38 @@ describe('a friend', () => {
   it('is never seen to go back in a move, whatever a late packet says', () => {
     const f = friend('sword'), act = place('sword', 'light1'), seen = [0, 100, 200, 170, 180, 260].map((actMs) => f.step({ act, acts: 1, actMs }, HERE, 0, true)!.ms);
     expect(seen).toEqual([0, 100, 200, 200, 200, 260]);
+  });
+  it('who falls, or is hidden, in the middle of a cut leaves no light hanging', () => {
+    const f = friend('sword'), act = place('sword', 'light1');
+    f.step({ act, acts: 1, actMs: 200 }, HERE, 0, true); f.rest();
+    expect(f.f.move).not.toBeNull();
+    f.rest(); // a frame in which nobody stepped it
+    expect(f.f.move).toBeNull();
+  });
+  it('first seen after a cut has gone through does not cut again', () => {
+    husk(1.1);
+    const f = friend('sword'), landed = heard();
+    for (const actMs of [420, 450, 500]) f.step({ act: place('sword', 'light1'), acts: 9, actMs }, HERE, 0, true);
+    expect(landed).toEqual([]);
+  });
+  it('turning past half a turn cuts nobody behind them', () => {
+    husk(1.1); // they look the other way
+    const f = friend('sword'), landed = heard(), act = place('sword', 'light1');
+    for (let ms = 0; ms < 700; ms += 50) f.step({ act, acts: 1, actMs: ms }, HERE, (ms / 50) % 2 ? Math.PI - 0.01 : 0.01 - Math.PI, true);
+    expect(landed).toEqual([]);
+  });
+  it('grown as tall as a tree is seen to strike, but not with a hero\'s blade', () => {
+    husk(1.1);
+    const f = friend('sword'), landed = heard(), act = place('sword', 'light1');
+    for (let ms = 0; ms < 500; ms += 50) { expect(f.step({ act, acts: 1, actMs: ms }, HERE, 0, true, 5)).toMatchObject({ ms }); expect(f.f.move).toBeNull(); }
+    expect(landed).toEqual([]);
+  });
+  it('who is near shows their own blow, so the hit it does shows none', () => {
+    const f = new FriendFight(8);
+    expect(showsBlow(8, HERE)).toBe(false);
+    f.kit = kitOf('sword');
+    f.step({ act: 0, acts: 0, actMs: 0 }, HERE, 0, true);
+    expect([showsBlow(8, { x: 1, y: 0, z: 1 }), showsBlow(8, { x: 9, y: 0, z: 1 }), showsBlow(undefined, HERE)]).toEqual([true, false, false]);
   });
   it('far away swings at nobody', () => {
     husk(1.1);

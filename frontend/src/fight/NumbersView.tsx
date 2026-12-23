@@ -9,7 +9,7 @@ import { makeNumbers, showWord } from './numbers.ts';
 export function HitNumbers() {
   const drawn = useMemo(makeNumbers, []);
   useEffect(() => {
-    GameMethods.spawnPerfectText = (position) => showWord({ position }, 'perfect'); // Components.tsx
+    GameMethods.spawnPerfectText = (position) => showWord({ position }, 'perfect'); // player/dodge.ts
     return () => { delete GameMethods.spawnPerfectText; drawn.dispose(); };
   }, [drawn]);
   useFrame(({ camera, size }, dt) => drawn.step(worldDelta(dt), camera as PerspectiveCamera, size.width, size.height));

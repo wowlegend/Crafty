@@ -342,7 +342,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid
-          churn in that component). Components.jsx's pointerlock listener is the
+          churn in that component). player/keys.ts's pointerlock listener is the
           AUTHORITATIVE active writer (the single source of truth). */}
       <MenuSystem
         gameState={gameState}
