@@ -15,7 +15,7 @@ export interface Clip {
   readonly live: readonly [number, number] | null;
   /** The same, window by window: a blow of two cuts has two. */
   readonly edges: readonly (readonly [number, number])[];
-  /** From when the next blow may take over, and from when a dodge or a guard may, ms. */
+  /** From when the next blow may take over, and from when a dodge or a guard may, ms; 0 where the recording does not say. */
   readonly next: number;
   readonly out: number;
   /** How far ahead its feet have carried the body by then, [ms, metres]; the clip itself stays in place. */
