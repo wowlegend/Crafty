@@ -71,28 +71,17 @@ export const useSimpleExperience = () => {
 export const SimpleXPGainVisual = ({ xpGains }) => {
   const t = useT();
   return (
-    <div className="absolute inset-0 pointer-events-none z-40">
+    // Centred by the outer element: what framer-motion animates writes its own transform over a class's.
+    <div className="absolute top-1/2 left-1/2 w-0 h-0 grid place-items-center pointer-events-none z-40">
       <AnimatePresence>
         {xpGains.map(gain => (
           <m.div
             key={gain.id}
-            initial={{
-              opacity: 0,
-              scale: 0.5,
-              y: 20
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: -50
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.5,
-              y: -100
-            }}
+            initial={{ opacity: 0, scale: 0.5, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: -50 }}
+            exit={{ opacity: 0, scale: 0.5, y: -100 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+            className="[grid-area:1/1] whitespace-nowrap"
           >
             <div
               className="px-3 py-1 rounded-md border-chrome border-ink shadow-elev-md text-text-inverse leading-none"

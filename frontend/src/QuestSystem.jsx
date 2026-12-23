@@ -990,22 +990,18 @@ export const ChestIndicator = React.memo(({ chests, openedChestIds }) => {
 
     if (!nearbyChest) return null;
 
+    // The outer element stands on the centre line: what framer-motion animates writes its own transform over a class's.
     return (
-        <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 z-30 pointer-events-none"
-            style={{ marginTop: 60 }}
-        >
-            <Panel variant="base" bg="bg-accent" text="text-text-inverse" className="px-4 py-2 text-center flex items-center gap-2">
-                <Icon name="chest" size={22} className="text-text-inverse flex-none" />
-                <div className="text-left">
-                    <div className="font-display uppercase tracking-wide text-sm leading-tight">{t('chest.treasure')}</div>
-                    <div className="text-xs font-bold opacity-80">{t('chest.pressG')}</div>
-                </div>
-            </Panel>
-        </m.div>
+        <div data-testid="chest-prompt" className="absolute top-1/2 left-1/2 -translate-x-1/2 z-30 pointer-events-none" style={{ marginTop: 60 }}>
+            <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+                <Panel className="px-4 py-2 flex items-center gap-2 whitespace-nowrap">
+                    <Icon name="chest" size={22} className="text-accent flex-none" />
+                    <div>
+                        <div className="font-display uppercase tracking-wide text-sm leading-tight">{t('chest.treasure')}</div>
+                        <div className="text-xs font-bold text-accent">{t('chest.pressG')}</div>
+                    </div>
+                </Panel>
+            </m.div>
+        </div>
     );
 });
-
