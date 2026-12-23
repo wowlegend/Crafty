@@ -43,6 +43,8 @@ const NIGHT_MOBS = 20;
 const STREAM_MPS = 14;
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 class CouldNotMeasure extends Error {}
+// A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
+const BLANK = '/__blank';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
@@ -62,7 +64,9 @@ async function serveBuild() {
     return entry;
   };
   const server = createServer((req, res) => {
-    const e = read(new URL(req.url, 'http://x').pathname);
+    const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
+    const e = read(pathname);
     if (!e) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
     res.end(e.body);
@@ -282,11 +286,11 @@ async function main() {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const host = await serveBuild();
   let browser = null;
-  const report = { at: new Date().toISOString(), host: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, load: +os.loadavg()[0].toFixed(1) }, line: LINE, tier: TIER, viewport: VIEWPORT };
+  const report = { build: arg('--label', BUILD), at: new Date().toISOString(), host: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, load: +os.loadavg()[0].toFixed(1) }, line: LINE, tier: TIER, viewport: VIEWPORT };
   try {
     browser = await launch();
     const probe = await browser.newPage();
-    await probe.goto(`${host.url}/favicon.svg`);
+    await probe.goto(`${host.url}${BLANK}`);
     report.gpu = await probe.evaluate(async () => { const a = await navigator.gpu?.requestAdapter?.(); const gl = document.createElement('canvas').getContext('webgl2'); const e = gl?.getExtension('WEBGL_debug_renderer_info'); return { webgl: gl ? gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null, webgpu: a ? `${a.info?.vendor} ${a.info?.architecture}${a.info?.isFallbackAdapter ? ' (fallback)' : ''}` : null }; }).catch((e) => ({ error: String(e.message) }));
     await probe.close();
     if (classifyRenderer(report.gpu.webgl ?? '') !== 'hardware' && !has('--allow-software')) throw new CouldNotMeasure(`no hardware renderer (${JSON.stringify(report.gpu)})`);
@@ -295,13 +299,13 @@ async function main() {
       for (let i = 0; i < Number(arg('--loads', '3')); i++) runs.push(await measureLoad(browser, host.url));
       runs.sort((a, b) => a.playableMs - b.playableMs);
       report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
-      console.log(`load   ${JSON.stringify(report.load)}`);
+      console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
     }
     if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
       if (!report[s]) continue;
       const { hot, ...rest } = report[s];
-      console.log(`${s.padEnd(6)} ${JSON.stringify(rest)}`);
+      console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
       if (hot) for (const h of hot) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`);
     }
     if (report.play) console.log(`play   ${JSON.stringify(report.play)}`);

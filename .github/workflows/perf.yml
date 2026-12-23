@@ -21,17 +21,24 @@ defaults:
   run:
     working-directory: frontend
 
+env:
+  # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
+  # work. Two builds on one runner compare; two runners do not.
+  BASE: bfe3b292cd
+
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         what: [numbers, profile]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -39,15 +46,21 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - run: npm run build
+      - name: Build this commit and the base
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
-      - name: Load, walk, night and stream
+        run: |
+          npm run build
+          git worktree add -q ../../base "$BASE"
+          ln -s "$PWD/node_modules" ../../base/frontend/node_modules
+          (cd ../../base/frontend && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir)
+      - name: Load, walk, night and stream, the two builds in turn
         if: matrix.what == 'numbers'
-        run: node scripts/perf/play-perf.mjs --tier high
-      - name: The medium tier
-        if: matrix.what == 'numbers'
-        run: node scripts/perf/play-perf.mjs --tier med --only walk,night,stream
+        run: |
+          node scripts/perf/play-perf.mjs --tier high --label head
+          node scripts/perf/play-perf.mjs --tier high --label base --build build-base
+          node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label head
+          node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label base --build build-base
       - name: Which functions the main thread's time goes to
         if: matrix.what == 'profile'
-        run: node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile
+        run: node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head
