@@ -2,6 +2,7 @@
 goes where the dog's went, by the length of the beast's own legs. So a long-backed hound and a barrel of a boar keep their build and
 take its weight, its timing and its footfalls."""
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from rig import Pose, frame, rot
 from wear import between, blend
@@ -34,7 +35,7 @@ def bend(p, upper, lower, end, target, pole, rest_pole, end_rot, soft=0.99):
 
 class Beast:
     """stance: how far apart the paws stand beside the dog's own width. give: how much of the dog's bend each joint of the trunk takes:
-    a boar's back hardly bends."""
+    a boar's back hardly bends; and of its rise and fall, 'rise'."""
 
     def __init__(self, body, src, stance=1.0, give=None, **_):
         self.b, self.r = body, {n: src.rest[i] for n, i in src.ix.items()}
@@ -45,10 +46,11 @@ class Beast:
 
     def pose(self, f, away=(0, 0, 0), lean=None):
         """lean may turn any joint further, degrees about the body's own axes; move the whole body, 'place', or one paw, 'pawF_L', in
-        metres; and let the legs go, 'slack', 0 to 1."""
+        metres; let the legs go, 'slack', and close the eyes, 'shut', 0 to 1."""
         b, r, p, lean = self.b, self.r, Pose(self.b), dict(lean or {})
+        shut = lean.pop('shut', (0.1,))[0]
         away, still, self.slack = np.asarray(away, float), np.eye(3), lean.pop('slack', (0,))[0]
-        p.move('hips', *((f.P('Hips') - away - r['Hips']) * self.legs + lean.pop('place', 0)))
+        p.move('hips', *((f.P('Hips') - away - r['Hips']) * [1, self.give.get('rise', 1), 1] * self.legs + lean.pop('place', 0)))
         W = {ours: between(still, f.R(theirs), self.give.get(ours, 1)) for ours, theirs in TRUNK}
         for i, name in enumerate(self.tail[:2]):
             W[name] = between(still, f.R('Tail1' if i else 'Tail'), self.give.get('tail', 1))
@@ -71,6 +73,9 @@ class Beast:
             self._leg(p, ('thigh', 'shin', 'hock'), s, foot * self.legs, f.R(S + 'UpLeg') @ AHEAD, AHEAD, shank, lean)
         for k, turns in lean.items():
             p.rot(k, *turns)
+        if b.has('lid_L'):      # a lid turns about the eye's own width (sculpt/cast/ox.py); a tenth shut is awake
+            for s, out in (('_L', 1), ('_R', -1)):
+                p.R[b.i('lid' + s)] = Rotation.from_rotvec(np.array([0.71, 0, -0.71 * out]) * np.radians(100 * shut)).as_matrix()
         return p
 
     def _leg(self, p, chain, s, moved, pole, rest_pole, R, lean):

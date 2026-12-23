@@ -45,6 +45,7 @@ class Cut:
     up: float = 1.0                 # share kept of how far the feet leave the ground (a leap is trimmed)
     then: tuple = None              # (from ms, clip name): eases into another clip's first pose
     lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
+    also: dict = None               # {joint: [(ms, (x, y, z))]}: the same for one joint with keys of its own: an ear, an eyelid
     air: bool = False               # the hips' height is the game's to give: take it out
     aside: bool = False             # keep the sideways travel in the root too
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
@@ -107,10 +108,9 @@ class Made:
                 low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
                 fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
             lean = None
-            if cut.lean:
-                lean = {}
-                for j in {j for _, d in cut.lean for j in d}:
-                    lean[j] = [float(curve([(t, d.get(j, (0, 0, 0))[c]) for t, d in cut.lean], self.ms[i])) for c in range(3)]
+            if cut.lean or cut.also:
+                tracks = {j: [(t, d.get(j, (0, 0, 0))) for t, d in cut.lean or []] for j in {j for _, d in cut.lean or [] for j in d}} | (cut.also or {})
+                lean = {j: [float(curve([(t, v[c]) for t, v in keys], self.ms[i])) for c in range(3)] for j, keys in tracks.items()}
             poses.append(w.pose(fm, away=root[i], lean=lean))
         if cut.then and others:
             t0, name = cut.then

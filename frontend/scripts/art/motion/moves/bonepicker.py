@@ -16,7 +16,7 @@ CUTS = [
     # A bone out of the sack with its free hand, and overarm at you.
     Cut('shoot', 'Throwing', [(0, 18), (380, 41), (600, 51), (690, 58), (770, 64), (980, 78), (1400, 100)], mirror=True, live=[[670, 730]], next=950, out=1000, hand='L', then=(1000, 'idle')),
     # Away from a blade in one bound, its eyes still on it.
-    Cut('hop', 'Jump_Backward', [(0, 1), (130, 4), (330, 10), (530, 17), (800, 26)], then=(560, 'idle')),
+    Cut('hop', 'Jump_Backward', [(0, 1), (130, 4), (330, 10), (530, 17), (800, 26)], live=[[130, 140]], then=(560, 'idle')),
     *reactions(26, JAW, STOOP),
     Cut('kneel', 'Zombie_Dying', [(0, 40), (900, 48), (1800, 40)], loop=True, fps=30, lean=always(1800, {'jaw': (14, 0, 0)})),
     *falls(26, JAW),
