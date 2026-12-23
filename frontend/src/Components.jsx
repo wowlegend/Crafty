@@ -6,7 +6,7 @@ import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
-import { realDelta, worldNow, playNow } from './game/worldClock.js';
+import { realDelta, worldDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
@@ -98,7 +98,8 @@ import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { isPointInCone } from './combat/cone.js';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
+import { groundUnder, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
+import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.js';
 import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
 import { aimContext } from './input/aimContext.js';
 import { reticleState, setReticle } from './input/reticle.js';
@@ -1208,7 +1209,8 @@ export const Player = ({ isWorldBuilt }) => {
         const y = followBlindDrop(follow, ground ? ground.y : null, currentTrans, c.halfHeight() + c.radius(), delta, spawnHold(follow.anchor));
         if (y !== null) standAt = { x: ground.x, y, z: ground.z };
       }
-      if (!standAt) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
+      // The cells it reads are the land's: on a deck that moves (game/movingGround.js) they are nothing to go by.
+      if (!standAt && !travelRef.current.ride.on) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
       if (standAt) {
         // The fit's last resort stands the body on its column's top through whatever rock is over it: said apart.
         console.warn(standAt.by === 'column' ? 'Player was in the rock; stood on its column\'s top, through the rock over it.' : 'Player was in the rock; stood clear where they were.');
@@ -1376,9 +1378,15 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Ground from the controller's last sweep, kept only where a walkable face bears the capsule (game/grounding.js): the
     // controller's own flag counts a wall, and every reader below (the jump, the coyote time, the glue) takes this one.
-    const isGrounded = controllerRef.current
-      ? supportedGround(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC)
-      : false;
+    const ground = controllerRef.current
+      ? groundUnder(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC)
+      : null;
+    const isGrounded = ground !== null;
+    // What moves under the player moves first (game/movingGround.js), and turns their view with it.
+    const ride = travelRef.current.ride;
+    ride.world = world;
+    noteRide(ride, ground, delta);
+    stepCarriers(state.clock.elapsedTime, worldDelta(frameDelta));
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     const nowSec = performance.now() / 1000;
@@ -1608,9 +1616,10 @@ export const Player = ({ isWorldBuilt }) => {
     if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
-      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
+      const g = rideDue(ride, was, due);
+      const asked = { x: displacement.x + due.x - was.x - g.x, y: displacement.y + due.y - was.y - g.y, z: displacement.z + due.z - was.z - g.z };
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
       if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
     }
 
@@ -1770,6 +1779,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Defensive camera pitch clamp to prevent gimbal lock or out-of-bounds rotation
     camera.rotation.order = 'YXZ';
+    camera.rotation.y += rideTurn(ride);
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).

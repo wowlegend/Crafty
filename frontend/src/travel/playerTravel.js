@@ -1,6 +1,6 @@
 // playerTravel.js: the Player loop's side of travel (Components.jsx): reads the world for travel.js and says what the
 // player should hear.
-import { Quaternion, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
@@ -14,15 +14,18 @@ import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
 import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
+import { anyHolds, holdAt } from './climb.js';
+import { carrierOf, dirFromBody, dirToBody, fromBody, toBody } from '../game/movingGround.js';
 
 const FEET_M = 0.9; // the base capsule's half height
 const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
 const CLEARANCE_RAY_M = 8;
 const HELD = Object.freeze({ on: true, vel: Object.freeze({ x: 0, y: 0, z: 0 }), opened: false, closed: null, hook: null });
 const HOOK_NEAR_M = 2.5;
+const FALL_CATCH_MPS = -5; // falling this fast past a hold, a hand catches it
 
 let ray = null;
-const _dir = new Vector3(), _right = new Vector3(), _up = new Vector3(), _aim = new Vector3(), _q = new Quaternion(), _p = new Vector3();
+const _dir = new Vector3(), _right = new Vector3(), _up = new Vector3(), _aim = new Vector3(), _p = new Vector3();
 
 /** A ray at everything solid but the player and loose debris: { timeOfImpact, normal, collider } or null. */
 function cast(now, o, d, reach) {
@@ -45,13 +48,10 @@ export function aimHook(now, rings = AIM_RINGS) {
     const d = hit.timeOfImpact;
     const a = { x: eye.x + _aim.x * d, y: eye.y + _aim.y * d, z: eye.z + _aim.z * d, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z, d };
     // Something that moves (the giant) carries the hook: the anchor is kept in its own frame.
-    const parent = hit.collider.parent();
-    if (parent && !parent.isFixed()) {
-      const t = parent.translation(), r4 = parent.rotation();
-      _q.set(r4.x, r4.y, r4.z, r4.w).invert();
-      a.on = parent;
-      a.local = new Vector3(a.x - t.x, a.y - t.y, a.z - t.z).applyQuaternion(_q);
-      a.face = new Vector3(a.nx, a.ny, a.nz).applyQuaternion(_q);
+    a.on = carrierOf(hit.collider);
+    if (a.on) {
+      a.local = toBody(a.on, a);
+      a.face = dirToBody(a.on, { x: a.nx, y: a.ny, z: a.nz });
     }
     return a;
   }
@@ -69,11 +69,9 @@ function followAnchor(a) {
     return !!cast(now_, _p, _dir.set(-a.nx, -a.ny, -a.nz), 1.2);
   }
   if (!a.on.isValid()) return false;
-  const t = a.on.translation(), r = a.on.rotation();
-  _q.set(r.x, r.y, r.z, r.w);
-  _p.copy(a.local).applyQuaternion(_q);
-  a.x = t.x + _p.x; a.y = t.y + _p.y; a.z = t.z + _p.z;
-  _p.copy(a.face).applyQuaternion(_q);
+  fromBody(a.on, a.local, _p);
+  a.x = _p.x; a.y = _p.y; a.z = _p.z;
+  dirFromBody(a.on, a.face, _p);
   a.nx = _p.x; a.ny = _p.y; a.nz = _p.z;
   return true;
 }
@@ -118,8 +116,10 @@ const frame = {
   aim: () => aimHook(now_),
   edge: (a) => edgeAt(now_, a),
   follow: followAnchor,
+  hold: () => (anyHolds() ? holdAt(frame.pos, frame.wish, frame.wx, frame.wz, !frame.grounded && frame.vel.y < FALL_CATCH_MPS) : null),
 };
 
+const CLIMB_VOICE = { took: 'kiteFold', leapt: 'jump', off: 'jump', over: 'swing' };
 const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
 
 /**
@@ -136,7 +136,7 @@ export function travelPlayer(tr, now) {
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging;
   cueHook(tr, now, hook && own);
-  if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
+  if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown) && !anyHolds()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;
@@ -148,6 +148,7 @@ export function travelPlayer(tr, now) {
   frame.vel.x = now.vx; frame.vel.y = now.vy; frame.vel.z = now.vz;
   frame.allowed = kite && own;
   frame.hookAllowed = hook && own;
+  frame.climbAllowed = own;
   camera.rotation.order = 'YXZ';
   frame.yaw = camera.rotation.y;
   frame.pitch = camera.rotation.x;
@@ -166,6 +167,7 @@ export function travelPlayer(tr, now) {
   } else if (trip.closed) {
     s.playSpatialSound?.('kiteFold', at, 1, 12);
   }
+  if (trip.climb && CLIMB_VOICE[trip.climb]) s.playSpatialSound?.(CLIMB_VOICE[trip.climb], at, 1, 12);
   if (trip.hook) {
     if (trip.hook === 'bit') {
       emit(EVENTS.verbUsed, 'hook');
