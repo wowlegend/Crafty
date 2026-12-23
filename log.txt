@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (25 s played in 6 s) {"weapon":"Galewing Knives"} {"steps":771,"swings":19,"casts":5,"dodges":1,"roars":1,"jumps":2,"metres":96}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":71,"at":"11","left":19} {"steps":74,"metres":27}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Galewing Knives"} {"steps":290,"metres":56}
+ok   watchtower (7 s played in 2 s) {"metres":28,"steps":63,"health":265} {"steps":206,"metres":61}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.2 min
