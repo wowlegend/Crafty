@@ -1,0 +1,177 @@
+// hero.ts: the player's level, their health and their mana, and what a blow does to them.
+import { GameMethods } from '../GameMethods.ts';
+import { fightHurts } from '../fight/hurts.ts';
+import { formHide } from '../game/beasts.ts';
+import { hitDirection } from '../game/damageDirection.ts';
+import { FRESH_CAPS, statsWith } from '../game/equipment.ts';
+import { emit, EVENTS } from '../game/eventBus.ts';
+import { hurtStopMs } from '../game/hurtFeel.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { deriveMaxStats, xpForLevel } from '../game/progression.ts';
+import { glassTaken } from '../game/relics.ts';
+import { worldNow } from '../game/clock.ts';
+import { atLevel } from '../powers/book.ts';
+import type { Place } from '../types/place.ts';
+import { mitigateDamage } from '../utils/combat.ts';
+import type { Amount, GetState, Published, SetState, Slice } from './gameState.ts';
+
+/** How long one attacker waits before it can hurt the player again. */
+const DAMAGE_LOCKOUT_MS = 500;
+/** A monster's own arm times its blows itself, and the second swipe of a double comes a third of a second after the first
+ *  (game/mobMoves.ts `then`): only one told twice is refused. */
+const SWIPE_LOCKOUT_MS = 250;
+
+export interface HeroFields {
+  isPlayerInvincible: Published<() => boolean>;
+  /** The last hit taken: where it came from, as an angle to the view, and when. */
+  lastHitDir: { angle: number | null; t: number } | null;
+  lastHurtAt: number | null;
+  damageLockouts: Record<string, number>;
+}
+export interface HeroTakes {
+  grantXP: [xp: number, reason?: string];
+  setMana: Amount;
+  /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
+  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | null];
+  healPlayer: [amount: number];
+  restoreMana: [amount: number];
+  useMana: [amount: number];
+}
+
+export const hero = (set: SetState, get: GetState) => ({
+  level: 1,
+  currentXP: 0,
+  totalXP: 0,
+  getPlayerLevel: () => get().level,
+  getPlayerXP: () => ({ current: get().currentXP, total: get().totalXP, level: get().level, required: xpForLevel(get().level) }),
+  grantXP: (amount, _reason = 'Action') => set((state) => {
+    let level = state.level;
+    let currentXP = state.currentXP + (amount || 0);
+    const totalXP = state.totalXP + (amount || 0);
+    let leveledUp = false;
+    while (currentXP >= xpForLevel(level)) {
+      currentXP -= xpForLevel(level);
+      level += 1;
+      leveledUp = true;
+    }
+    const effective = statsWith(level, state.equipment);
+    const { maxHealth, maxMana } = deriveMaxStats(level, effective);
+    return {
+      level, currentXP, totalXP, maxHealth, maxMana,
+      ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
+    };
+  }),
+  getEffectiveAttributes: () => {
+    const state = get();
+    return statsWith(state.level, state.equipment);
+  },
+
+  playerHealth: FRESH_CAPS.maxHealth,
+  maxHealth: FRESH_CAPS.maxHealth,
+  mana: FRESH_CAPS.maxMana,
+  maxMana: FRESH_CAPS.maxMana,
+  isAlive: true,
+  setMana: (manaArg) => set((state) => ({ mana: typeof manaArg === 'function' ? manaArg(state.mana) : manaArg })),
+  healPlayer: (amount) => {
+    const state = get();
+    if (!state.isAlive) return;
+    set({ playerHealth: Math.min(state.playerHealth + amount, state.maxHealth) });
+  },
+  restoreMana: (amount) => {
+    const state = get();
+    if (!state.isAlive) return;
+    set({ mana: Math.min(state.mana + amount, state.maxMana) });
+  },
+  useMana: (cost) => {
+    const state = get();
+    if (state.mana >= cost) {
+      set({ mana: Math.max(0, state.mana - cost) });
+      return true;
+    }
+    return false;
+  },
+
+  // When they last rose: nothing hurts them for five seconds after.
+  _spawnTime: Date.now(),
+  respawn: () => {
+    const state = get();
+    set({
+      playerHealth: state.maxHealth,
+      mana: state.maxMana,
+      isAlive: true
+    });
+    set({ _spawnTime: Date.now() });
+  },
+  // Lent by a roll for as long as nothing hurts them in it (player/dodge.ts).
+  isPlayerInvincible: () => false,
+  // The last blow each attacker landed. By attacker and not one for the world: six monsters on their own rests would land the blows of one.
+  damageLockouts: {},
+  // The last hit: the way it came from, null for one with no source, and when, which is what tells the camera and the HUD of a new one. And
+  // when it was on the world's clock: calm is counted from there, so a frozen world holds it.
+  lastHitDir: null,
+  lastHurtAt: null,
+  damageFlash: false,
+  screenShake: 0,
+  // `sourceKey` is who struck, for the lockout; `source` is what is said of it, and stands in where there is no key.
+  damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
+    const state = get();
+    // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, and friends' world runs on behind the ending.
+    if (!state.isAlive || state.sparring || state.missionShot || state.journey || state.endingPending) return;
+    if (state.isPlayerInvincible?.()) {
+      if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
+      return;
+    }
+
+    const now = Date.now();
+    if (now - get()._spawnTime < 5000) return;
+    const key = sourceKey || source;
+    const lockouts = state.damageLockouts || {};
+    if (now - (lockouts[key] || 0) < (source === 'melee' ? SWIPE_LOCKOUT_MS : DAMAGE_LOCKOUT_MS)) return;
+
+    // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
+    const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
+    if (through !== null) amount *= through;
+    if (through === 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
+
+    const effective = state.getEffectiveAttributes();
+    const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+    const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+    // All of it met the shield (powers/ward.ts).
+    if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
+
+    if (import.meta.env.DEV) {
+      const armor = effective.armor || 0;
+      const dr = armor / (armor + 100);
+      console.log(`[hit] Player hit by ${source}: raw damage ${amount} -> mitigated to ${finalDamage} (Armor: ${armor}, DR: ${Math.round(dr * 100)}%)`);
+    }
+
+    // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster is a hit from the
+    // wrong side.
+    const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
+    // A blow taken stops the world for as long as it cost (game/hurtFeel.ts): nothing for one the armour took whole.
+    const stopMs = through === null ? hurtStopMs(finalDamage, state.maxHealth) : 0;
+    set({
+      damageLockouts: { ...lockouts, [key]: now },
+      damageFlash: true,
+      screenShake: through === null ? finalDamage / 10 : 0,
+      lastHitDir: { angle: dir ?? null, t: now },
+      lastHurtAt: worldNow(),
+    });
+    if (stopMs > 0) get().triggerHitstop(stopMs);
+    setTimeout(() => { set({ damageFlash: false, screenShake: 0 }); }, 200);
+
+    const newHealth = Math.max(0, state.playerHealth - finalDamage);
+    // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+    if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
+    set({ playerHealth: newHealth });
+    emit(EVENTS.playerHurt, key, amount);
+
+    if (newHealth <= 0) {
+      // A roar on its way ends with the death, in the same write, or its glow shows for a frame over the dead.
+      set({ isAlive: false, beastCharging: false });
+      get().exitBeastForm();
+      get().playDefeatSound?.();
+    }
+    get().playHitSound?.();
+  },
+}) satisfies Slice;
