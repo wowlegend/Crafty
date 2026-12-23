@@ -1,0 +1,58 @@
+name: changed specs
+
+# A BROWSER SPEC IS RUN BEFORE IT LANDS. The whole suite runs on main, after a landing, so a spec that was wrong used to be
+# found there, as a game that broke. A pull request that changes a spec, or a helper that specs import, runs those specs
+# here, on the same machines with a real GPU that will judge them on main. It is information for whoever wrote it, not a landing check.
+on:
+  pull_request:
+    paths: ['frontend/tests/e2e/**', '.github/workflows/specs.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specs-${{ github.head_ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  play:
+    name: changed specs
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write # what the specs saw goes to refs/specs/<sha>, outside refs/heads
+    env:
+      E2E_GPU: '1'
+      E2E_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 } # the merge commit's first parent is main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium webkit
+      - name: Play what changed
+        run: |
+          specs=$(node scripts/ci/changed-specs.mjs HEAD^1)
+          echo "$specs"
+          [ -z "$specs" ] || npx playwright test $specs --retries=1
+      # A cloud session cannot download artifacts but can fetch refs: git fetch origin refs/specs/<sha>
+      - name: Publish the pictures
+        if: always()
+        env:
+          REF: refs/specs/${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p screens
+          find test-results -name '*.png' 2>/dev/null | while read -r f; do cp "$f" "screens/$(basename "$(dirname "$f")")-$(basename "$f")"; done
+          [ -n "$(ls screens)" ] || exit 0
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/screens-index"
+          cd screens && git read-tree --empty && git --work-tree=. add -A -f .
+          commit=$(git -c user.name='changed specs' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "$REF")
+          git push --quiet --force origin "$commit:$REF"

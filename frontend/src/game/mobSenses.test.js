@@ -91,8 +91,7 @@ describe('canReach — building finally does something', () => {
 });
 
 // The combat stance's height reference (plan 2026-10-27-crafty-combat-stance, Task 4's deviation): the worker and the
-// stance read the player from ONE function. That they both CALL it is proven in the running game
-// (tests/e2e/combat-stance.spec.js case 0, the agreement); this pins what it returns — the worker's input, the body's
+// stance read the player from ONE function. This pins what it returns — the worker's input, the body's
 // steady eye. What the AI system posts is tests/gates/mob-sense-body-gates.test.jsx.
 describe('mobSensePoint — the one point mobs measure the player from', () => {
   it('is the body\'s steady eye, written into the point it is handed, the body untouched', () => {

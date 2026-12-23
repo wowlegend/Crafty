@@ -48,7 +48,7 @@ export function createTerrainNodeMaterial() {
   const biomeTint = array(Array.from({ length: biomeCount }, (_, i) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
-  // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
+  // into it in place reaches the next frame.
   const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
