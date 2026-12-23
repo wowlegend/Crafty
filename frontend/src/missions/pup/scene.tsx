@@ -12,6 +12,7 @@ import { lightningFlashRef } from '../../render/mood.js';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
 import { MOUNTS, riding } from '../../pets/ride.ts';
 import { STAGES } from '../../pets/pup.ts';
+import { Post, Rock, Worn, type Look } from '../pieces.tsx';
 import { STEP_M, type Spot } from './trail.ts';
 import { LAST, LEGS, sanitize } from './rules.ts';
 import { stonesOf, windOver, type PupRun } from './run.ts';
@@ -152,14 +153,15 @@ function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[] 
   );
 }
 
-const rock = { color: '#7C8796', roughness: 0.95 };
+const STONE: Look = { kind: 'rock', color: '#8FA3BC' }, SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
+const BARK_LOOK: Look = { kind: 'bark', color: '#8A5B3C', hollow: true }, CUT: Look = { kind: 'wood', color: '#E8B57A', tile: 1.6 };
 
 /** A boulder: a rough ball, squashed, half sunk. */
 function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?: number; turn?: number }) {
   return (
     <group position={at} rotation={[0, turn, 0]}>
-      <mesh scale={[r, r * squash, r * 0.9]} castShadow receiveShadow><dodecahedronGeometry args={[1, 1]} /><meshStandardMaterial {...rock} flatShading /></mesh>
-      <mesh position={[0, r * squash * 0.55, 0]} scale={[r * 0.86, r * squash * 0.5, r * 0.78]}><dodecahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#F3F8FF" roughness={0.85} /></mesh>
+      <Rock seed={Math.round(r * 7) % 4} scale={[r * 1.08, r * squash * 1.08, r]} look={STONE} />
+      <Rock seed={(Math.round(r * 7) + 1) % 4} position={[0, r * squash * 0.55, 0]} scale={[r * 0.9, r * squash * 0.5, r * 0.82]} look={SNOW} />
       <RigidBody type="fixed" colliders={false}><BallCollider args={[r * 0.86]} position={[0, r * (squash - 0.86) * 0.5, 0]} /></RigidBody>
     </group>
   );
@@ -169,25 +171,24 @@ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?
 function StandingStone({ at, yaw }: { at: At; yaw: number }) {
   return (
     <group position={at} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 1.3, 0]} rotation={[0.05, 0, 0.04]} castShadow receiveShadow><cylinderGeometry args={[0.8, 1.15, 3.6, 6]} /><meshStandardMaterial {...rock} flatShading /></mesh>
-      <mesh position={[0, 3.12, 0]} rotation={[0.05, 0, 0.04]}><cylinderGeometry args={[0.62, 0.82, 0.22, 6]} /><meshStandardMaterial color="#F3F8FF" roughness={0.85} /></mesh>
+      <Rock seed={3} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} look={STONE} />
+      <Rock seed={1} position={[-0.05, 3.0, 0.05]} rotation={[0.05, 0, 0.04]} scale={[0.66, 0.3, 0.6]} look={SNOW} />
       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[1.8, 0.95]} position={[0, 1.3, 0]} /></RigidBody>
     </group>
   );
 }
 
 const BARK = [[0.86, 1.8], [0.86, -1.8], [1.14, -1.8], [1.2, -0.6], [1.12, 0.5], [1.18, 1.8], [0.86, 1.8]].map(([x, y]) => new THREE.Vector2(x, y));
+const LOG = new THREE.LatheGeometry(BARK, 32), MOUTH = new THREE.RingGeometry(0.86, 1.13, 32);
 /** The hollow log the pup hid in, open toward the way the player comes. */
 function HollowLog({ at, yaw }: { at: At; yaw: number }) {
   return (
     <group position={at} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 0.85, 1.6]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <latheGeometry args={[BARK, 14]} /><meshStandardMaterial color="#6B4A35" roughness={0.95} flatShading />
-      </mesh>
+      <Worn geometry={LOG} position={[0, 0.85, 1.6]} rotation={[Math.PI / 2, 0, 0]} look={BARK_LOOK} />
       {/* The cut wood at the mouth, bright enough to find through the snow. */}
-      <mesh position={[0, 0.85, -0.215]} rotation={[0, Math.PI, 0]}><ringGeometry args={[0.86, 1.12, 14]} /><meshStandardMaterial color="#D9AE78" roughness={0.9} /></mesh>
-      <mesh position={[1.12, 1.35, 1.1]} rotation={[0.3, 0, -0.9]} castShadow><cylinderGeometry args={[0.1, 0.2, 0.9, 7]} /><meshStandardMaterial color="#6B4A35" roughness={0.95} flatShading /></mesh>
-      <mesh position={[0, 1.78, 1.6]} scale={[0.8, 0.2, 1.7]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#F3F8FF" roughness={0.85} /></mesh>
+      <Worn geometry={MOUTH} position={[0, 0.85, -0.215]} rotation={[0, Math.PI, 0]} look={CUT} />
+      <Post r={0.1} r1={0.2} h={0.9} sides={12} position={[1.12, 1.35, 1.1]} rotation={[0.3, 0, -0.9]} look={BARK_LOOK} />
+      <Rock seed={2} position={[0, 1.78, 1.6]} scale={[0.95, 0.26, 2]} look={SNOW} />
       <RigidBody type="fixed" colliders={false}>
         {[-1.05, 1.05].map((x) => <CuboidCollider key={x} args={[0.15, 0.9, 1.8]} position={[x, 0.9, 1.6]} />)}
         <CuboidCollider args={[1.1, 0.12, 1.8]} position={[0, 1.95, 1.6]} />
