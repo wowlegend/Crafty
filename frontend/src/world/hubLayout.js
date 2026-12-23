@@ -51,6 +51,9 @@ export const WATCHTOWER = (() => {
   });
 })();
 
+/** Where the first chest of a new game lies: beside the road out, past the gate. */
+export const FIRST_CHEST = Object.freeze({ x: 5.7, z: 15.6 });
+
 // A person stands where they work, clear of every wall in HUB_WALLS (hubDressing.js), and looks to the square. By day they
 // take a lap by their post, `roam` metres about a point that far south of it (game/npcRoutine.js), clear of the walls too.
 export const HUB_NPC_ANCHORS = [

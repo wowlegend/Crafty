@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getClimateSeed } from '../world/climate.js';
 import { landmarksInSight } from '../world/landmarkField.js';
+import { nearestLandmark } from '../world/shrines.js';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
 import { loadPlace } from './placeModels.js';
 import { modelCollider, inStone } from '../world/structureColliders.js';
@@ -23,6 +24,7 @@ import { markShadowWorldChanged } from './shadowSchedule.js';
 const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
 
 const REBUILD_M = 8;
+const GUIDE_CHUNKS = 16;
 /** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
 const SOLID_M = 60;
 /** Past this a landmark's shadow falls nowhere the sun's maps cover. */
@@ -80,7 +82,7 @@ function writeStar(stars, n, m, at) {
   if (n >= STARS) return n;
   const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null || m.kind === 'guardian' ? EMBER : COLD;
   at.toArray(stars.geometry.getAttribute('aBase').array, n * 3);
-  stars.geometry.getAttribute('aPuff').array.set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : 0], n * 4);
+  stars.geometry.getAttribute('aPuff').array.set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : m.guide ? 0.4 : 0], n * 4);
   return n + 1;
 }
 
@@ -118,7 +120,12 @@ export default function LandmarkModels() {
     const seen = new Set();
     let casters = false;
     let stars = 0;
-    for (const m of landmarksInSight(p.x, p.z, litShrines || [])) {
+    // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
+    const lit = litShrines || [];
+    const next = nearestLandmark(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
+    const guide = next ? `${next.cx}_${next.cz}` : null;
+    for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
+      m.guide = m.key === guide;
       const parts = state.library.get(m.kind);
       if (!parts) continue;
       const design = LANDMARK_DESIGNS[m.kind];
