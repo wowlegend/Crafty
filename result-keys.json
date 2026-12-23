@@ -1,0 +1,97 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.709,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade"
+   },
+   "game": 27.39,
+   "real": 7.643199999999953,
+   "did": {
+    "steps": 830,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 101
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "9",
+    "left": 16
+   },
+   "game": 1.881,
+   "real": 0.489,
+   "did": {
+    "steps": 57,
+    "metres": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Bramble Blade"
+   },
+   "game": 9.339,
+   "real": 1.6915,
+   "did": {
+    "steps": 283,
+    "metres": 50
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 523,
+    "health": 225
+   },
+   "game": 22.308,
+   "real": 4.00390000000014,
+   "did": {
+    "steps": 676,
+    "metres": 214
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ]
+}
