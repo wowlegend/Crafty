@@ -61,7 +61,7 @@ describe('what the bag shows', () => {
     expect(arms.length).toBeGreaterThan(15);
     for (const slug of arms) expect(itemPicture(slug.replaceAll('-', ' ')), slug).toBeTruthy();
     for (const name of [...Object.keys(BLADES), "Watchman's Pike", 'Giant Everfrost', 'Weapon Crate', 'sword']) expect(itemPicture(name), name).toBeTruthy();
-    expect(itemPicture('Bone')).toBe(null);
+    expect(itemPicture('stone')).toBe(null); // a block draws its own
   });
 });
 

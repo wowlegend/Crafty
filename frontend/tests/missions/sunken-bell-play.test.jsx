@@ -64,8 +64,9 @@ describe('the Sunken Bell, start to finish', () => {
       digs(0.5, step + 0.2, z); digs(-0.5, step + 1.2, z); digs(0.5, step + 1.6, z - 1);
       walkTo(0.5, z + 1.2, { limit: 1.5 });
     }
-    expect(clicks, `${clicks} picks`).toBeLessThan(40);
-    expect(clicks).toBeGreaterThan(5);
+    // The arch is choked two metres deep; the stair behind it stands open.
+    expect(clicks, `${clicks} picks`).toBeLessThan(12);
+    expect(clicks).toBeGreaterThan(1);
     goTo(0.5, -13.5, { limit: 10 });
     expect(bodyAt().h).toBeGreaterThan(9.5);
     seconds(0.5);
@@ -160,7 +161,7 @@ describe('the Sunken Bell, start to finish', () => {
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {
     const warden = p.mobs().find((e) => e.warden);
-    goTo(3, -22.5, { limit: 10 });
+    goTo(-1, -21.5, { limit: 14 });
     expect(p.methods.damageMob(warden.id, 50)).toBe(null);
     // Its wave: standing takes it, a jump does not.
     warden.stampAt = p.worldNow();
@@ -180,8 +181,23 @@ describe('the Sunken Bell, start to finish', () => {
     expect(jumped).toBe(true);
     expect(p.hurts.length).toBe(1);
     const it = warden.position;
+    goTo(-2.5, -20.5); // within a swing of it
+    const told = [];
+    p.store.setState({ addNotification: (key) => { told.push(key); } });
+    const slips = () => told.filter((key) => key === 'mission.bell.said.crust').length;
+    // The game's own damage path meets the crust with a clang (systems/CombatSystem.jsx).
+    const { damageMob } = p.methods;
+    p.methods.checkMobsInMeleeCone = (from) => (warden.health > 0 && from.distanceTo(it) < 4 ? [warden] : []);
+    p.methods.damageMob = (id, damage) => { if (warden.crusted && id === warden.id) { p.methods.mission.clang(warden, 'player'); return null; } return damageMob(id, damage); };
+    swing(it);
+    const scolded = slips(), full = warden.health;
+    expect(scolded, 'SETUP: an ordinary blow slides off').toBeGreaterThan(0);
     heavy(it);
     expect(warden.crusted).toBe(false);
+    expect(slips() - scolded, 'the press swings a light blow first; the Toll itself is not scolded').toBeLessThanOrEqual(1);
+    expect(warden.health, 'the blow that rang the Toll also lands').toBeLessThan(full);
+    p.methods.damageMob = damageMob;
+    p.methods.checkMobsInMeleeCone = () => [];
     p.methods.damageMob(warden.id, 100);
     expect(warden.health).toBeLessThan(warden.maxHealth);
     seconds(WARDEN.openMs / 1000 + 0.5);

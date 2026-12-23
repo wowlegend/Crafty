@@ -1,7 +1,6 @@
-import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { Button, Icon } from './primitives/index.js';
+import { Standstill } from './Standstill.jsx';
 import { recoverFromContextLoss } from '../game/contextRecovery.js';
 import { sessionStore } from '../game/worldSwitch.js';
 import { reloadPage } from '../game/pageReload.js';
@@ -22,21 +21,7 @@ export function ContextLossPanel({ reload = reloadPage }) {
   const covered = useGameStore((s) => s.titleCovering);
   if (!lost || covered) return null;
   const resume = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload });
-  return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-label={t('ui.contextLost')}
-      data-testid="context-loss-panel"
-      onClick={resume}
-      // Opaque: the canvas under it is black or stale. Same scrim tokens as the resume overlay (bold-flat, no blur).
-      className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink cursor-pointer"
-    >
-      <p className="max-w-sm px-6 text-center text-lg font-bold text-text">{t('ui.contextLost')}</p>
-      {/* No onClick of its own: the tap bubbles to the panel, so the recovery runs exactly once. */}
-      <Button variant="primary" size="lg" data-testid="context-loss-resume">
-        <Icon name="sword" size={20} className="flex-none" /> {t('ui.resume')}
-      </Button>
-    </div>
-  );
+  // Solid: the canvas under it is black or stale. The whole screen is the tap target, and the button's own click bubbles to
+  // it, so the recovery runs exactly once.
+  return <Standstill solid role="alertdialog" testId="context-loss-panel" actionTestId="context-loss-resume" text={t('ui.contextLost')} action={t('ui.resume')} onPress={resume} />;
 }

@@ -21,7 +21,11 @@
 
 /** The steepest face the player walks up (the controller's setMaxSlopeClimbAngle): a face steeper than this is a wall. */
 export const MAX_SLOPE_CLIMB_RAD = Math.PI / 4;
-const WALKABLE_Y = Math.cos(MAX_SLOPE_CLIMB_RAD);
+/** The steepest bank a swimmer hauls out on. One shore in eight is steeper than a walk (measured round the default seed's
+ *  coast and rivers), and would hold whoever fell in there. */
+export const HAUL_OUT_RAD = (62 / 180) * Math.PI;
+/** How long wet feet keep that grip after the water, or after the last step on such a bank, seconds. */
+export const HAUL_OUT_S = 0.6;
 const UPRIGHT = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
 const _collision = {}; // computedCollision's out: Rapier's binding sets its fields
@@ -34,14 +38,16 @@ const _collision = {}; // computedCollision's out: Rapier's binding sets its fie
  *   collider  the collider the controller sweeps
  *   filter    the sweep's filterPredicate (the player's own body excluded)
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
+ *   steepest  the steepest face that counts, radians
  */
-export function supportedGround(kcc, world, body, collider, filter = undefined, flags = undefined) {
+export function supportedGround(kcc, world, body, collider, filter = undefined, flags = undefined, steepest = MAX_SLOPE_CLIMB_RAD) {
   // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return false;
+  const walkableY = Math.cos(steepest);
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);
-    if (c && c.normal1.y >= WALKABLE_Y) return true;
+    if (c && c.normal1.y >= walkableY) return true;
   }
   const hit = world.castShape(body.nextTranslation(), UPRIGHT, DOWN, collider.shape, 0, 2 * kcc.offset(), false, flags, undefined, undefined, body, filter);
-  return !!hit && hit.normal1.y >= WALKABLE_Y;
+  return !!hit && hit.normal1.y >= walkableY;
 }

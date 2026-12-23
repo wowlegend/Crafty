@@ -36,7 +36,7 @@ export function SquadAISystem() {
     if (alliesQuery.entities.length === 0) return;
     const p = store.playerPosition;
     if (!p) return;
-    const now = state.clock.getElapsedTime();
+    const now = state.clock.elapsedTime;
     const { moves, attacks, teleports } = squadOrders(alliesQuery.entities, mobsQuery.entities, p, now, store.isAlive);
     // Allies stand on the FLOOR under their feet, not the column top — a roof or a canopy (review #6, R7.1). A
     // teleport lands beside the player, whose published y is the camera's, rounded: two below it is inside the

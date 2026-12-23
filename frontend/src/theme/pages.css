@@ -1,0 +1,135 @@
+/* The menu's Talents, Quests, Feats and Creatures pages (ui/SpellUpgradePanel.jsx, QuestLog.jsx, AchievementsPanel.jsx,
+   FieldGuidePanel.jsx), laid out on theme/menu.css's pages and columns. */
+.menu-page { font-feature-settings: 'lnum'; } /* the text face's old figures read 0 as an o */
+.aspect-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; min-width: 46px; padding: 0 14px; cursor: pointer; font: 600 18px/1 theme('fontFamily.display');
+  border-bottom: 3px solid rgb(var(--ui-line) / 0.5); opacity: 0.72; -webkit-tap-highlight-color: transparent; transition: opacity 140ms, background 140ms; }
+.aspect-tab > span { color: rgb(var(--ui-text)); }
+.aspect-tab:hover { opacity: 1; }
+.aspect-tab:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: -2px; }
+.aspect-tab[aria-selected='true'] { opacity: 1; border-color: currentColor; background: radial-gradient(80% 90% at 50% 110%, color-mix(in srgb, currentColor 40%, transparent), transparent); }
+
+/* Talents: a tree for each Aspect. A node's rune, its name and its ranks; the lines run from what it needs. */
+.talents { grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; }
+.aspect-tabs { display: none; }
+.trees { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 18px; }
+.aspect { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 540px; padding: 16px 6px 10px; background: linear-gradient(180deg, color-mix(in srgb, currentColor 15%, transparent), transparent 46%); border-top: 3px solid currentColor; }
+.aspect h3 { display: flex; align-items: center; justify-content: center; gap: 9px; font: 600 22px/1 theme('fontFamily.display'); }
+.aspect .keycap { font-size: 15px; }
+.aspect > p { min-height: 3.9em; padding: 0 8px; font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance; color: rgb(var(--ui-text-muted)); }
+.tree { --node-h: 98px; position: relative; flex: 1; min-height: 330px; max-height: 520px; }
+.tree-lines { position: absolute; left: 0; width: 100%; margin-top: calc(var(--node-h) - 1px); }
+.tree-lines path { fill: none; stroke: rgb(var(--ui-line-raise) / 0.8); stroke-width: 2; stroke-dasharray: 2 6; vector-effect: non-scaling-stroke; }
+.tree-lines path[data-lit='true'] { stroke: currentColor; stroke-width: 3; stroke-dasharray: none; }
+.tree-or { position: absolute; left: 50%; margin-top: 20px; transform: translateX(-50%); font-size: 15px; font-weight: 700; color: rgb(var(--ui-text-muted)); }
+.node { position: absolute; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.node:focus { outline: none; }
+.node-rune { position: relative; display: grid; place-items: center; width: 60px; height: 60px; }
+/* the rune stands on its corner, so a talent is never taken for an item's slot */
+.node-rune::before, .node-rune::after { content: ''; position: absolute; inset: 7px; transform: rotate(45deg); }
+.node-rune::before { background: rgb(var(--ui-ink)); border: 2px solid rgb(var(--ui-line-raise)); transition: border-color 140ms, background 140ms; }
+.node-rune::after { display: none; inset: 1px; border: 2px solid rgb(var(--ui-accent-raise)); }
+.node-rune svg { position: relative; z-index: 1; }
+.node b { font-size: 15px; line-height: 1.15; font-weight: 700; text-align: center; text-wrap: balance; color: rgb(var(--ui-text) / 0.85); }
+.node-ranks { display: flex; gap: 4px; height: 7px; }
+.node-ranks i { width: 7px; height: 7px; background: rgb(var(--ui-line-raise)); }
+.node-ranks i[data-on='true'] { background: rgb(var(--ui-accent-raise)); box-shadow: 0 0 6px rgb(var(--ui-ember)); }
+.node[data-state='taken'] .node-rune::before { border-color: currentColor; background: radial-gradient(circle, color-mix(in srgb, currentColor 62%, rgb(var(--ui-ink))), rgb(var(--ui-ink)) 92%); }
+.node[data-state='taken'] .node-rune svg { color: rgb(var(--ui-text)); }
+.node[data-state='taken'] b, .node[data-state='ready'] b { color: rgb(var(--ui-text)); }
+.node[data-state='ready'] .node-rune::before { border-color: rgb(var(--ui-accent)); box-shadow: 0 0 16px rgb(var(--ui-ember) / 0.75); }
+.node[data-state='shut'] .node-rune { opacity: 0.5; } .node[data-state='shut'] b { color: rgb(var(--ui-text-muted)); }
+.node[data-state='shut'] .node-rune::before { background: rgb(var(--ui-panel)); }
+.node:hover .node-rune::before { border-color: rgb(var(--ui-accent-raise)); }
+.node[aria-pressed='true'] .node-rune { opacity: 1; } .node[aria-pressed='true'] .node-rune::after { display: block; } .node[aria-pressed='true'] b { color: rgb(var(--ui-accent-raise)); }
+.talent-side { overflow-y: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.talent-points { display: flex; align-items: center; gap: 14px; min-height: 52px; font: 600 19px/1.25 theme('fontFamily.display'); }
+.talent-points b { font: 600 50px/1 theme('fontFamily.display'); font-variant-numeric: tabular-nums; }
+.talent-points b[data-any='true'] { color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 22px rgb(var(--ui-ember)); }
+.talent-cost { display: inline-flex; align-items: center; gap: 7px; color: rgb(var(--ui-accent-raise)); }
+.talent-respec { margin-top: auto; flex: none; }
+
+/* Quests */
+.quests { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; }
+.quests:has(.quests-told:empty) { grid-template-columns: minmax(0, 760px); justify-content: center; } .quests-told:empty { display: none; }
+.quests-told { display: grid; gap: 28px; align-content: start; }
+.quests-told > section { display: grid; gap: 14px; }
+.quests-told .pips { gap: 5px; transform: translateY(-3px); } .quests-told .pips i { width: 9px; height: 9px; opacity: 0.28; } .quests-told .pips i[data-on='true'] { opacity: 1; box-shadow: 0 0 8px rgb(var(--ui-ember)); }
+.story { display: grid; gap: 12px; padding: 24px 26px; }
+.story h4 { font: 600 30px/1.1 theme('fontFamily.display'); }
+.story-says { font-size: 18px; line-height: 1.45; color: rgb(var(--ui-text) / 0.92); } .story-says small { display: block; margin-top: 6px; font-size: 15px; color: rgb(var(--ui-text-muted)); }
+.story-now { padding: 11px 14px; border-left: 4px solid rgb(var(--ui-accent)); background: linear-gradient(90deg, rgb(var(--ui-ember) / 0.32), transparent); font: 600 19px/1.3 theme('fontFamily.display'); }
+.story-now::first-letter, .mission small::first-letter { text-transform: uppercase; }
+.mission-list { display: grid; gap: 2px; }
+.mission { display: flex; align-items: center; gap: 14px; padding: 11px 4px; border-bottom: 1px solid rgb(var(--ui-line) / 0.4); }
+.mission svg { flex: none; color: rgb(var(--ui-accent-raise)); } .mission b { display: block; font: 600 19px/1.2 theme('fontFamily.display'); } .mission small { display: block; font-size: 15px; color: rgb(var(--ui-text-muted)); }
+.mission[data-done='true'] { color: rgb(var(--ui-text-muted)); } .mission[data-done='true'] svg { color: rgb(var(--ui-success)); }
+.bounties { display: grid; align-content: start; gap: 4px; }
+.bounty { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 16px 4px 20px; }
+.bounty-icon { display: grid; place-items: center; width: 52px; height: 52px; color: rgb(var(--ui-accent-raise)); background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.4), transparent); }
+.bounty h4 { font: 600 21px/1.2 theme('fontFamily.display'); }
+.bounty-words > p { font-size: 17px; line-height: 1.35; } .bounty-words > .bounty-lore { margin-top: 5px; font-size: 16px; color: rgb(var(--ui-text-muted)); text-wrap: pretty; } .bounty small { font-size: 15px; color: rgb(var(--ui-text-muted)); }
+.bounty-far { display: grid; justify-items: end; gap: 5px; } .bounty-far b { font: 600 22px/1.2 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; } .bounty-far small { color: rgb(var(--ui-accent-raise)); white-space: nowrap; }
+.bounty-bar, .feat-far > i { display: block; height: 4px; background: rgb(var(--ui-line) / 0.6); } .bounty-bar { position: absolute; left: 4px; right: 4px; bottom: 6px; }
+.bounty-bar > i, .feat-far > i > i { display: block; height: 100%; transform-origin: left; background: rgb(var(--ui-accent)); }
+
+/* Feats */
+.feats { grid-template-columns: minmax(0, 1fr) 290px; gap: 44px; }
+.feats-list { display: grid; gap: 28px; align-content: start; }
+.feats-list section { display: grid; gap: 14px; }
+.feats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 26px; }
+.feat { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 76px; }
+.feat-mark { position: relative; display: grid; place-items: center; width: 54px; height: 54px; color: rgb(var(--ui-text-muted) / 0.6); }
+.feat-mark::before { content: ''; position: absolute; inset: 7px; transform: rotate(45deg); border: 2px solid rgb(var(--ui-line)); background: rgb(var(--ui-ink) / 0.6); } .feat-mark svg { position: relative; width: 26px; height: 26px; }
+.feat-words b { display: block; font: 600 18px/1.2 theme('fontFamily.display'); } .feat-words small { display: block; font-size: 15px; line-height: 1.3; color: rgb(var(--ui-text-muted)); }
+.feat[data-unlocked='false'] b { color: rgb(var(--ui-text) / 0.72); }
+.feat[data-unlocked='true'] .feat-mark { color: rgb(var(--ui-text-inverse)); } .feat[data-unlocked='true'] .feat-mark::before { border-color: rgb(var(--ui-accent-raise)); background: linear-gradient(135deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent))); box-shadow: 0 0 16px rgb(var(--ui-ember) / 0.6); }
+.feat-far { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 4px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ui-text-muted)); }
+.run-stats { display: grid; gap: 2px; margin: 0; }
+.run-stats > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid rgb(var(--ui-line) / 0.4); }
+.run-stats dt { grid-column: 2; grid-row: 1; font-size: 16px; color: rgb(var(--ui-text-muted)); } .run-stats dd { grid-column: 3; margin: 0; font: 600 24px/1 theme('fontFamily.display'); font-variant-numeric: tabular-nums; }
+
+/* Creatures */
+.guide { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; }
+.guide-met { display: grid; gap: 26px; align-content: start; }
+.guide-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; } .guide-elements { display: flex; gap: 6px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 18px 14px; }
+.guide-card .slot { height: auto !important; aspect-ratio: 1; } .guide-card .slot svg { width: 76%; height: 76%; }
+.guide-card[data-state='unseen'] .build-name { color: rgb(var(--ui-text-muted)); } .guide-card[data-state='seen'] .build-name, .guide-card[data-state='bound'] .build-name { color: rgb(var(--ui-text)); font-size: 16px; }
+.guide-bound { position: absolute; right: 8px; top: 8px; }
+.guide-side { overflow-y: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.creature-look .look-art { width: 210px; height: 190px; } .creature-look .look-kind { flex-wrap: wrap; justify-content: center; }
+.starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.starter { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 12px; text-align: center; } .starter > b { font: 600 20px/1.15 theme('fontFamily.display'); color: rgb(var(--ui-text)); } .starter > small { flex: 1; font-size: 15px; line-height: 1.3; color: rgb(var(--ui-text-muted)); } .starter > .btn { width: 100%; margin-top: 4px; }
+.starter { grid-template-rows: auto auto auto 1fr auto; }
+.pup-row { display: flex; align-items: center; gap: 14px; padding: 4px 4px 14px; border-bottom: 1px solid rgb(var(--ui-line) / 0.5); } .pup-row > span { flex: 1; min-width: 0; } .pup-row b { display: block; font: 600 21px/1.2 theme('fontFamily.display'); } .pup-row small { font-size: 15px; color: rgb(var(--ui-text-muted)); }
+
+/* iPad: one tree at a time beside its talent */
+@media (max-width: 1000px) {
+  .talents { grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); gap: 20px 24px; }
+  .aspect-tabs { display: grid; grid-template-columns: repeat(4, 1fr); grid-column: 1 / -1; }
+  .trees { grid-template-columns: minmax(0, 1fr); } .aspect[data-shown='false'], .aspect h3 > svg { display: none; } .aspect { min-height: 0; } .aspect > p { min-height: 0; }
+  .quests { gap: 28px; } .feats { grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; } .guide { grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; } .starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .talents, .quests, .feats, .guide { display: flex; flex-direction: column; gap: 14px; }
+  .aspect-tab { padding: 0 4px; } .aspect-tabs .aspect-tab { flex-direction: column; gap: 5px; min-height: 62px; } .aspect-tabs .aspect-tab > span { font-size: 15px; }
+  .trees { flex: 1; } .aspect h3 { display: none; } .aspect { padding-top: 12px; } .tree { min-height: 312px; }
+  .talent-side { flex: none; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto; } .talent-side > .look { grid-column: 1 / -1; order: -1; } .talent-points { min-height: 44px; font-size: 17px; } .talent-points b { font-size: 38px; } .talent-respec { margin: 0; }
+  .quests, .feats, .guide { overflow-y: auto; margin: -4px; padding: 4px; gap: 26px; } .quests > *, .feats > *, .guide > * { flex: none; overflow: visible; }
+  .story h4 { font-size: 26px; } .story { padding: 18px; }
+  .feats > .menu-col { order: -1; } .run-stats { grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .guide { overflow: hidden; } .guide > .guide-met { flex: 1; overflow-y: auto; } .guide > .guide-side { max-height: 44%; overflow-y: auto; } .guide-side > .menu-key { display: none; }
+  .guide:has(.starters) > .guide-side { display: none; } /* choosing a first one needs the whole screen */
+  .guide-elements { width: 100%; } .guide-elements .aspect-tab { flex: 1; } .guide-elements .aspect-tab > span { display: none; } .guide-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; }
+  .creature-look .look-art { width: 84px; height: 76px; } .creature-look .look-art svg { width: 84px; height: 84px; } .creature-look .look-kind { justify-content: flex-start; } .creature-look > .look-kind:last-child { grid-column: 1 / -1; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .talents { grid-template-columns: 58px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 16px; }
+  .aspect-tabs { grid-column: auto; grid-template-columns: 1fr; align-content: start; gap: 6px; } .aspect-tab { min-height: 44px; } .aspect-tabs .aspect-tab > span { display: none; }
+  .aspect { padding: 6px 0 0; } .aspect h3 { display: none; } .tree { --node-h: 80px; min-height: 286px; } .node { gap: 3px; } .node-rune { width: 46px; height: 46px; } .node-rune svg { width: 24px; height: 24px; } .tree-or { margin-top: 12px; } .talent-points { min-height: 0; font-size: 17px; } .talent-points b { font-size: 34px; }
+  .guide { grid-template-columns: minmax(0, 1fr) 260px; }
+  .guide:has(.starters) { grid-template-columns: minmax(0, 1fr); } .guide:has(.starters) > .guide-side { display: none; } .starters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .starter { padding: 8px; gap: 3px; } .starter > svg { width: 84px; height: 84px; }
+  .guide-elements .aspect-tab > span { display: none; } .guide-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .creature-look .look-art { width: 100px; height: 90px; } .creature-look .look-art svg { width: 100px; height: 100px; }
+  .story { padding: 14px 16px; } .story h4 { font-size: 24px; }
+}
+.mission[data-done='true'] > svg, .mission[data-done='true'] b { color: rgb(var(--ui-mended)); }

@@ -1,9 +1,8 @@
 // dawnPayoff.js — dawn's payoff (W3-A D3): the night ends on a beat, not on a clock edge. At the bus's dawn, at the
 // crossing (never the isDay edge, so a load at dawn fires nothing), in order: the Hearth's line ("held" while it still
 // burns, "out" when it is doused or was never lit, H1), a bloom swell, the Hearth's flare, the night's hostiles near
-// home routed outward for a few seconds, and, once the dawn's reward line has shown, a last line pointing at Mara's
-// lantern for the next night. Each step is
-// isolated (the bossEntrance pattern), so a failing swell never keeps the rout from running.
+// home routed outward for a few seconds, and, once the dawn's reward line has shown, a last line about the night to come
+// (lastWord). Each step is isolated (the bossEntrance pattern), so a failing swell never keeps the rout from running.
 import { Vector3 } from 'three';
 import type { StoreApi } from 'zustand';
 import type { Mob } from '../ecs/entity.ts';
@@ -11,6 +10,8 @@ import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 import { runIsolatedEffects } from '../game/isolatedEffects.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
+import { bloodTonight, isBloodNight } from '../game/bloodMoon.ts';
+import { tallyNotice, tallyOf, type Notice } from './tally.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 import { leadsWorld } from '../net/role.ts';
 
@@ -30,6 +31,12 @@ export const LANTERN_LINE_MS = 2000;
 
 /** The Hearth's line at dawn: held while it burns, out otherwise. The dawn's one notice.dawn* line stays the reward's. */
 export const dawnLine = ({ hearthLit, hearthFlame }: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (hearthLit === true && hearthFlame > 0 ? 'notice.hearthHeld' : 'notice.hearthOut');
+
+/** The night's last word: what the player won from the blood moon that set, or that one rises tonight, else Mara's lantern. */
+function lastWord(state: GameState): Notice {
+  if (isBloodNight(state.worldSeed ?? 0, state.nightCount)) return tallyNotice(tallyOf(state));
+  return { key: bloodTonight(state) ? 'notice.blood.morning' : 'notice.lanternHint' };
+}
 
 /** PURE. Where a hostile at (x, z) is routed to: ROUT_TO_M from the brazier along its own bearing from it (straight out
  *  past the brazier's far side when it stands on it). */
@@ -77,7 +84,10 @@ export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payof
   ['swell', ({ store }) => store.getState().triggerBloomSpike?.(DAWN_SWELL_MS)],
   ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'physical')],
   ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
-  ['lantern', ({ store, later }) => { later(() => store.getState().addNotification?.('notice.lanternHint', 'quest'), LANTERN_LINE_MS); }],
+  ['lastWord', ({ store, later }) => {
+    const { key, type = 'quest', vars } = lastWord(store.getState());
+    later(() => store.getState().addNotification?.(key, type, { vars }), LANTERN_LINE_MS);
+  }],
 ];
 
 /** Run the payoff once, at a dawn crossing. */

@@ -272,7 +272,7 @@ function ropeSkin() {
 }
 
 /** The treasure chest, 1.5 m wide, base at y = 0, front toward +z. set({ t, open, glow }): 0..1 swings the lid back and
- *  lifts the hook a little out of it; 0..1 the light inside. */
+ *  lifts the hook up out of it; 0..1 the light inside. */
 export function buildChest(): Part<{ t?: number; open?: number; glow?: number }> {
   const W = 1.5, D = 0.94, H = 0.6, RISE = 0.36, wood: Shape[] = [], gold: Shape[] = [], lidWood: Shape[] = [], lidGold: Shape[] = [], claw: Shape[] = [], S = [-1, 1];
   for (let k = 0; k < 3; k++) {
@@ -356,7 +356,7 @@ export function buildChest(): Part<{ t?: number; open?: number; glow?: number }>
     last = open;
     const k = ease(open);
     for (const l of lids) l(-1.85 * k, 0);
-    raise(0, 0.27 * k);
+    raise(0, 0.72 * k);
   };
   set({});
   return { group, set };

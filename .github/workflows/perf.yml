@@ -35,13 +35,14 @@ env:
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
-    concurrency: { group: mac-other, queue: max } # look.yml says why
+    # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
+    concurrency: { group: mac-perf, queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: [numbers, profile, world, passes]
+        what: [world, passes, numbers, profile]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -98,4 +99,4 @@ jobs:
         if: matrix.what == 'profile'
         run: |
           sleep 40; uptime
-          node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head
+          node scripts/perf/play-perf.mjs --tier high --only load,walk,night,stream --loads 1 --profile --label head
