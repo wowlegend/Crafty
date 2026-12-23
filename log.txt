@@ -1,0 +1,9 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (55 s played in 14 s) {"weapon":"Tidepiercer"} {"steps":1680,"swings":12,"casts":8,"dodges":6,"roars":1,"metres":190}
+ok   first errand (1 s played in 1 s) {"level":3,"coins":62,"at":"12","left":17} {"steps":39,"metres":9}
+STOP mine and forge (8 s played in 2 s) {} {"steps":232,"metres":55}
+::error title=The robot stopped at "mine and forge" (touch)::no act-prompt on the screen
+STOP watchtower (25 s played in 8 s) {} {"steps":765,"jumps":17,"metres":74}
+::error title=The robot stopped at "watchtower" (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-13.5,52.5,15.9],"health":"240/240","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (touch): 3 of 5 legs, 2 min of play in 0.5 min; stopped at "mine and forge", "watchtower"
