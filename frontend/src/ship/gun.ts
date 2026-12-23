@@ -1,0 +1,127 @@
+// gun.ts — the bow gun: it lays itself where whoever steers is looking, and its ball comes down there. Module state read
+// each frame. Where a ball lands is told to whoever asked (onBlast), beside the mobs it hurts.
+import * as THREE from 'three';
+import { GameMethods } from '../GameMethods';
+import { mobsQuery } from '../ecs/world.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { surfaceBlockAt } from '../world/climate.js';
+import { seaFaceAt } from '../world/seaFace.ts';
+import { GUN } from './shipShape.js';
+
+interface Vec { x: number; y: number; z: number }
+export interface Ball { on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number }
+
+const REST_S = 0.85, RECOIL_S = 0.5;
+const NEAR_M = 22, FAR_M = 150, BALL_MPS = 74, DROP = 16;
+export const BLAST_M = 5;
+const DAMAGE = 90;
+
+export const gun = {
+  yaw: 0, pitch: 0.12, recoil: 0,
+  /** Where a ball fired now would land, and whether anyone is at the wheel to fire it. */
+  mark: new THREE.Vector3(), aimed: false,
+  balls: Array.from({ length: 4 }, (): Ball => ({ on: false, at: new THREE.Vector3(), v: new THREE.Vector3(), left: 0 })),
+  /** Shots landed, newest last, for what draws them (Shots.tsx), which empties it. */
+  landed: [] as { x: number; y: number; z: number; water: boolean }[],
+};
+let rest = 0;
+let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
+export const loadGun = (s: typeof ship) => { ship = s; };
+
+const heard = new Set<(at: Vec, r: number) => void>();
+/** Hear of every ball that lands: where, and how far it reaches. Answers the way to stop. */
+export const onBlast = (cb: (at: Vec, r: number) => void) => { heard.add(cb); return () => { heard.delete(cb); }; };
+
+const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Vector3();
+
+/** What the look falls on: a mob near the line of it, else the ground or the water. */
+function aim(camera: THREE.PerspectiveCamera) {
+  camera.getWorldDirection(_f);
+  // The view hangs behind and over her (ship.ts film); the line is the one through the middle of that picture.
+  const h = ship.hull();
+  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19);
+  let best: Vec | null = null, off = 0.075;
+  for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
+    if (!(e.health > 0) || e.isAlly) continue;
+    const dx = e.position.x - _q.x, dy = e.position.y - _q.y, dz = e.position.z - _q.z, d = Math.hypot(dx, dy, dz);
+    if (d > FAR_M + 19) continue;
+    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
+    if (a < off) { off = a; best = e.position; }
+  }
+  for (const t of targets) {
+    const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
+    if (d > FAR_M + 19) continue;
+    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
+    if (a < off) { off = a; best = t; }
+  }
+  if (best) { gun.mark.set(best.x, best.y, best.z); return; }
+  // Down the line until it meets the land or the sea.
+  let d = 19 + NEAR_M;
+  const step = 4;
+  for (; d < 19 + FAR_M; d += step) {
+    const x = _q.x + _f.x * d, y = _q.y + _f.y * d, z = _q.z + _f.z * d;
+    if (y < SEA_LEVEL + 0.4 || y < (surfaceBlockAt(x, z).groundY as number) + 0.5) break;
+  }
+  const x = _q.x + _f.x * d, z = _q.z + _f.z * d;
+  gun.mark.set(x, Math.max(SEA_LEVEL, surfaceBlockAt(x, z).groundY as number), z);
+}
+/** Things a ball may be wanted for that are no mob: barrels, a barred cave. Whoever owns them keeps the list. */
+let targets: readonly Vec[] = [];
+export const setTargets = (list: readonly Vec[]) => { targets = list; };
+
+export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boolean) {
+  rest = Math.max(0, rest - dt);
+  gun.recoil = Math.max(0, gun.recoil - dt / RECOIL_S);
+  gun.aimed = manned;
+  if (manned) {
+    aim(camera);
+    ship.onShip(GUN, _g);
+    const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;
+    const yaw = Math.atan2(-dx, -dz) - ship.hull().yaw, k = 1 - Math.exp(-14 * dt);
+    gun.yaw += Math.atan2(Math.sin(yaw - gun.yaw), Math.cos(yaw - gun.yaw)) * k;
+    gun.pitch += (0.06 + Math.min(0.3, Math.hypot(dx, dz) / 420) - gun.pitch) * k;
+  }
+  for (const b of gun.balls) {
+    if (!b.on) continue;
+    b.v.y -= DROP * dt;
+    b.at.addScaledVector(b.v, dt);
+    b.left -= dt;
+    const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
+    const wet = b.at.y < face && ground < face;
+    if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
+  }
+}
+function struck(p: Vec) {
+  for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
+    if (e.health > 0 && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
+  }
+  return false;
+}
+function land(b: Ball, water: boolean) {
+  b.on = false;
+  const at = { x: b.at.x, y: b.at.y, z: b.at.z };
+  gun.landed.push({ ...at, water });
+  for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean }>)]) {
+    if (!(e.health > 0) || e.isAlly) continue;
+    const d = Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z);
+    if (d < BLAST_M) (GameMethods as { damageMob?: (...a: unknown[]) => void }).damageMob?.(e.id, Math.round(DAMAGE * (1 - 0.5 * (d / BLAST_M))), 'physical', 'player');
+  }
+  heard.forEach((cb) => cb(at, BLAST_M));
+}
+
+/** Fire, if it is loaded. */
+export function fire() {
+  if (rest > 0) return false;
+  const b = gun.balls.find((x) => !x.on);
+  if (!b) return false;
+  rest = REST_S;
+  gun.recoil = 1;
+  ship.onShip(GUN, _g);
+  const t = Math.max(0.3, _g.distanceTo(gun.mark) / BALL_MPS);
+  b.v.copy(gun.mark).sub(_g).divideScalar(t);
+  b.v.y += 0.5 * DROP * t;
+  b.at.copy(_g).addScaledVector(b.v, 0.02);
+  b.on = true;
+  b.left = t + 0.6;
+  return true;
+}

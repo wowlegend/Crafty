@@ -172,6 +172,11 @@ interface Filled {
   /** The friendly battle, or null. */
   duel: Duel | null;
 
+  // The player's ship (ship/ship.ts)
+  ship: { x: number; z: number; yaw: number } | null;
+  shipState: 'wheel' | 'near' | 'board' | null;
+  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
+
   // The night
   siege: Siege | null;
   lastNightfall: { night: number; gameTime: number } | null;
