@@ -26,7 +26,7 @@ const isTs = (file) => /\.tsx?$/.test(file);
  * number are facts. Tried on 70 landed PRs: with these out, what was left was nearly all worth fixing.
  */
 const JS_GUESSES = [
-  /^TS2339 .* on type '(object|never|(Readonly<)?\{)/,
+  /^TS2339 .* on type '(object|never|readonly any\[\]|(string|number) \||(Readonly<)?\{)/,
   /^TS2353 .* in type '\{/,
   /^TS(2739|2740|2741) /, // a prop or an option with no default is "missing" where it is left out
   /^TS2322 (.*\[\]'|(?!.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/, // no array is a pair, no style a CSSProperties

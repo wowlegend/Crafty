@@ -35,6 +35,7 @@ describe('what is said of JavaScript is a fact, not a guess at a shape nobody wr
   it.each([
     ["TS2339 Property 'remote' does not exist on type '{ isMob: boolean; id: any; }'."],
     ["TS2339 Property 'at' does not exist on type 'object'."],
+    ["TS2339 Property 'r' does not exist on type 'number | Color'."],
     ["TS2322 Type 'number[]' is not assignable to type 'number'."],
     ["TS2345 Argument of type 'any[]' is not assignable to parameter of type '[any, any, any]'."],
     ["TS2741 Property 'shadow' is missing in type '{ def: any; }' but required in type '{ def: any; shadow: any; }'."],
