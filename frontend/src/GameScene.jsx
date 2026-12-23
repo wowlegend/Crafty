@@ -20,6 +20,7 @@ import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
+import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
@@ -423,6 +424,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <EnhancedMagicSystemInWorld />
             <ArmsSlot />
+            <PowersSlot />
 
             <NPCSystem />
 
