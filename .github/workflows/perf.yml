@@ -25,7 +25,7 @@ env:
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
   # The start, against main as it was before the change.
-  WAS: e42b4be78
+  WAS: d6a0860535
 
 jobs:
   measure:
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [start, numbers]
+        what: [start, passes]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,6 +67,10 @@ jobs:
           for i in 1 2 3; do
             node scripts/perf/play-perf.mjs --only load --loads 3 --label was --build build-was
             node scripts/perf/play-perf.mjs --only load --loads 3 --label head
+          done
+          for tier in high med high med; do
+            node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label was --build build-was
+            node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label head
           done
       - name: What each pass costs the graphics card
         if: matrix.what == 'passes'
