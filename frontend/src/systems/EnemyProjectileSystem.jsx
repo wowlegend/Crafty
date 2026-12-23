@@ -1,79 +1,105 @@
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { stepEnemyProjectiles, arrowLaunch } from '../game/enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch, makeArrow, ARROW_STUCK_SEC } from '../game/enemyProjectiles.js';
+import { arrowGeometry, streakGeometry } from '../render/arrowModel.js';
 import { worldDelta } from '../game/worldClock.js';
 import { playerSensePoint } from './playerSensePoint.js';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
 
-const _hitPoint = { x: 0, y: 0, z: 0 };
+// The archers' arrows: their flight and hits (the rules are game/enemyProjectiles.js) and two instanced draws for all of
+// them, the arrow and its streak, hidden while none is about. The live list is a ref: nothing re-renders.
 
-// EnemyProjectileSystem -- ranged-mob projectiles. Extracted VERBATIM from SimplifiedNPCSystem.jsx
-// (v6 de-monolith A1.2); behavior unchanged. Self-contained: only top-level imports, no shared
-// module-local state from the former host file.
-//
-// GLI fix (STATE-REVIEW-2026-06-10 BLOCKING #1): the live list is a REF mutated per frame by the
-// pure stepper (src/game/enemyProjectiles.js); React state mirrors MEMBERSHIP only (spawn /
-// expire / hit), so this component re-renders on transitions, never at render rate. Mesh
-// positions are written transiently each frame below (same pattern as EnhancedMagicSystem).
+/** The arrows that can be about at once, the ones standing in walls too. */
+const ARROW_CAP = 48;
+/** An arrow that has just struck shivers this long, seconds. */
+const SHIVER_SEC = 0.3;
+const FADE_SEC = 0.3;
+
+const _hitPoint = { x: 0, y: 0, z: 0 };
+const _ahead = new THREE.Vector3(0, 0, 1);
+const _dir = new THREE.Vector3();
+const _turn = new THREE.Quaternion();
+const _size = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _axis = new THREE.Vector3(1, 0, 0);
+const _shiver = new THREE.Quaternion();
+
+/** The whistle is a sword's own rush of air played high, and the thud wood set hard into place. */
+function hear(p, what) {
+  const { playSpatialSound } = useGameStore.getState();
+  const at = [p.position.x, p.position.y, p.position.z];
+  if (what === 'whistle') playSpatialSound?.('swing', at, 1.9, 7);
+  else playSpatialSound?.('blockPlace:wood', at, 1.7, 6);
+}
+
 /**
  * `blocked(a, b)` says whether solid ground lies between two points; without it (a scene with no physics world) arrows
  * fly through everything, as a test of the flight alone wants.
  */
 export const EnemyProjectileSystem = ({ blocked = null }) => {
-  const liveRef = useRef([]);
-  const meshRefs = useRef(new Map());
-  const [rendered, setRendered] = useState([]);
-  const projectileId = useRef(0);
+  const live = useRef([]);
+  const nextId = useRef(0);
+  const arrows = useRef(null);
+  const streaks = useRef(null);
   const { camera } = useThree();
+  const look = useMemo(() => ({
+    arrow: arrowGeometry(),
+    streak: streakGeometry(),
+    // Lit like wood and bone, with enough of its own light that the pale head is seen at midnight.
+    wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: '#2e2a22' }),
+    glow: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }),
+  }), []);
+  useEffect(() => () => { for (const part of Object.values(look)) part.dispose(); }, [look]);
 
   useEffect(() => {
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target) => {
-        const shot = arrowLaunch(pos, target, blocked);
-        if (!shot) return false;
-        liveRef.current.push({
-            id: projectileId.current++,
-            position: new THREE.Vector3(shot.origin.x, shot.origin.y, shot.origin.z),
-            velocity: new THREE.Vector3(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(0.4),
-            age: 0
-        });
-        setRendered([...liveRef.current]); // transition: spawn
-        return true;
-    }});
+    useGameStore.setState({ spawnEnemyProjectile: (pos, target, opts) => {
+      if (live.current.length >= ARROW_CAP) return false;
+      const shot = arrowLaunch(pos, target, blocked);
+      if (!shot) return false;
+      live.current.push(makeArrow(nextId.current++, shot, THREE.Vector3, opts));
+      return true;
+    } });
   }, [blocked]);
 
   useFrame((state, frameDelta) => {
-    const delta = worldDelta(frameDelta); // an enemy bolt cannot land on you while the world is frozen (R2.6)
-    const list = liveRef.current;
-    if (list.length === 0) return;
-    if (!camera) return; // early-frame guard (mirrors sibling systems) — the camera stands in before the body exists
-    // A bolt is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
-    const { survivors, landed } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
-    if (landed.length > 0) {
-      const damagePlayer = useGameStore.getState().damagePlayer;
-      if (damagePlayer) for (const from of landed) damagePlayer(15, 'projectile', from);
+    const delta = worldDelta(frameDelta); // an arrow cannot land on you while the world is frozen
+    const list = live.current;
+    const a = arrows.current, s = streaks.current;
+    if (list.length === 0 || !camera || !a || !s) {
+      if (a?.visible) a.visible = s.visible = false;
+      return;
     }
-    if (survivors.length !== list.length) {
-      liveRef.current = survivors;
-      setRendered([...survivors]); // transition: expiry / hit
+    // It is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
+    const landed = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked, hear);
+    for (const { arrow, from } of landed) useGameStore.getState().damagePlayer?.(arrow.damage, 'projectile', from, arrow.key);
+    let flying = 0;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      _turn.setFromUnitVectors(_ahead, _dir.copy(p.velocity).normalize());
+      const stood = p.stuck > 0 ? ARROW_STUCK_SEC - p.stuck : -1;
+      if (stood >= 0 && stood < SHIVER_SEC) _turn.multiply(_shiver.setFromAxisAngle(_axis, Math.sin(stood * 90) * 0.09 * (1 - stood / SHIVER_SEC)));
+      _size.setScalar(p.stuck > 0 ? Math.min(1, p.stuck / FADE_SEC) : 1);
+      a.setMatrixAt(i, _m.compose(p.position, _turn, _size));
+      if (stood < 0) {
+        // The streak grows out of the bow, so none shows behind the archer.
+        s.setMatrixAt(flying++, _m.compose(p.position, _turn, _size.set(1, 1, Math.min(1, 0.15 + p.age * 4))));
+      }
     }
-    for (const p of liveRef.current) {
-      const m = meshRefs.current.get(p.id);
-      if (m) m.position.copy(p.position);
-    }
+    a.count = list.length;
+    s.count = flying;
+    a.visible = list.length > 0;
+    s.visible = flying > 0;
+    a.instanceMatrix.needsUpdate = true;
+    s.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group>
-        {rendered.map(p => (
-            <mesh key={p.id} position={p.position}
-                  ref={(m) => { if (m) meshRefs.current.set(p.id, m); else meshRefs.current.delete(p.id); }}>
-                <boxGeometry args={[0.2, 0.2, 0.5]} />
-                <meshStandardMaterial color="#F5F5DC" emissive="#ffffff" emissiveIntensity={0.5} />
-            </mesh>
-        ))}
+      <instancedMesh ref={arrows} args={[look.arrow, look.wood, ARROW_CAP]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={streaks} args={[look.streak, look.glow, ARROW_CAP]} frustumCulled={false} visible={false} />
     </group>
   );
 };

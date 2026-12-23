@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
 import { DamageNumber, ImpactShockwave } from './render/combatVfx';
@@ -6,7 +6,7 @@ import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
-import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
+import { PanelBoundary } from './ui/panels/lazyPanels.js';
 import { SpawnerSystem } from './systems/SpawnerSystem';
 import { isRenderableMob } from './systems/corpseSweep.js';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
@@ -14,6 +14,8 @@ import { xpOrbsQuery, lootDropsQuery, useEntities } from './systems/_npcShared';
 import { XPOrbSystem } from './systems/XPOrbSystem';
 import { LootSystem } from './systems/LootSystem';
 import { CombatSystem } from './systems/CombatSystem';
+
+const MobStrikes = lazy(() => import('./systems/MobStrikes.jsx'));
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -119,7 +121,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem setDamageNumbers={setDamageNumbers} setShockwaves={setShockwaves} damageId={damageId} />
-      <EnemyProjectileSystemInWorld />
+      <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
       <XPOrbSystem />
       <LootSystem />
 

@@ -58,7 +58,8 @@ export function setNetRole(next, send = null) {
  * A mob another browser runs carries `remote: true`: it is drawn and struck here, and moved, fed and killed there.
  *   hit(entity, damage, type, source): a blow landed here on a remote mob
  *   strike(prey, attack): a mob run here struck the friend `prey`
- *   arrow(from, to): an archer run here let fly
+ *   arrow(from, to, { damage, owner, speed }): an archer run here let fly
+ *   hazard(h): a mob run here put a mark on the ground or threw fire (game/mobHazards.js castHazard)
  *   killed(entity, source) -> source: a mob run here died; answers whose kill it is for this browser's player
  *   taken(entity): a mob was bound into this player's squad
  *   spawnsHere() -> boolean: whether this browser fills the land round its player with mobs
@@ -72,4 +73,4 @@ export function setNetRole(next, send = null) {
  *     are battling (net/duelRun.js)
  *   save(position): the guest's own save, in place of the world's; set for as long as the page shows another's world
  */
-export const net = { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null, dragonMove: null, cast: null, swing: null, boltHits: null, save: null };
+export const net = { hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null, dragonMove: null, cast: null, swing: null, boltHits: null, save: null };
