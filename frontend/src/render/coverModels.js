@@ -377,7 +377,7 @@ const fern = () => both((m, near) => {
 const broadleaf = () => both((m, near) => {
   const r = dice(31), n = near ? 9 : 6;
   for (let k = 0; k < n; k++) {
-    const a = k * 2.4 + r.in(-0.3, 0.3), long = r.in(0.75, 1.15), out = [Math.cos(a), 0, Math.sin(a)];
+    const a = k * 2.4 + r.in(-0.3, 0.3), long = r.in(0.5, 0.82), out = [Math.cos(a), 0, Math.sin(a)];
     const foot = mul(out, 0.05), rise = r.in(0.7, 1.3), stalk = 0.36 * long;
     const hub = add(foot, unit([out[0], rise * 1.4, out[2]]), stalk);
     tube(m, [foot, hub], () => 0.013, () => lin('#6E9A4E'), { sides: 3, fx: (t) => [t * 0.1, 0.4, 0, 0] });
