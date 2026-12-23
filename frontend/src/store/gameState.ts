@@ -312,7 +312,7 @@ interface Filled {
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  /** What flies from `at` (scatter/scatter.ts): sparks, or for an element its embers, its frost, its bolts or its motes. */
   triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
 
   // The quest log's ears

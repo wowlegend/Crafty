@@ -95,7 +95,6 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
     { x: direction.x, y: direction.y, z: direction.z }
   );
 
-  // EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris (world/BlockParticleSystem.jsx).
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
   if (!hit || movesAbout(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
 
