@@ -10,6 +10,7 @@ import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
+import { slantOf } from '../fight/contact.ts';
 import { wrap } from '../fight/fighter.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
@@ -28,7 +29,7 @@ const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow
 function strikeOf(move: Move): Strike {
   const st = useGameStore.getState(), moves = weaponMoves(st.equipment?.weapon);
   const { damage, isCrit } = solveMeleeDamage(st.getEffectiveAttributes?.() ?? { strength: 10, agility: 10 }, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper));
-  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true };
+  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true, step: Number(/^light(\d)/.exec(move.clip)?.[1] ?? 1), slant: slantOf(move) };
 }
 
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books & { dragon: NonNullable<Great['hurt']> } {
