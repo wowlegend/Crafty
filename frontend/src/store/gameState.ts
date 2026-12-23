@@ -374,11 +374,7 @@ interface Takes {
   setBuildSize: [size: number];
   setSelectedBlock: [block: BlockKey];
 
-  setPlayerHealth: Amount;
-  setMaxHealth: [health: number];
   setMana: Amount;
-  setMaxMana: [mana: number];
-  setIsAlive: [alive: boolean];
   /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
   damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | number | null];
   healPlayer: [amount: number];

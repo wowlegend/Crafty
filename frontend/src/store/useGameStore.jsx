@@ -1225,13 +1225,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // world holds it. Stamped beside lastHitDir.
     lastHurtAt: null,
 
-    setPlayerHealth: (healthArg) => set((state) => ({ playerHealth: typeof healthArg === 'function' ? healthArg(state.playerHealth) : healthArg })),
-    setMaxHealth: (max) => set({ maxHealth: max }),
     setMana: (manaArg) => set((state) => ({ mana: typeof manaArg === 'function' ? manaArg(state.mana) : manaArg })),
-    setMaxMana: (max) => set({ maxMana: max }),
-    setIsAlive: (alive) => set({ isAlive: alive }),
-    setDamageFlash: (flash) => set({ damageFlash: flash }),
-    setScreenShake: (shake) => set({ screenShake: shake }),
 
     // Per-ATTACKER damage lockout stamps, keyed by sourceKey (see damagePlayer): the rate limiter. The hit SIGNAL the HUD
     // and the camera controller read is `lastHitDir.t`, below.
