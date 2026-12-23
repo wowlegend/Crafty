@@ -72,7 +72,7 @@ export function bakeBlockTexels() {
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
 // fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
 // ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
-const SCENE_MODULE = '/src/GameScene.jsx';
+const SCENE_MODULE = '/src/GameScene.tsx';
 const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
 const WEBGL_MODULE = '/src/render/postChain.jsx';
 export function preloadScene() {

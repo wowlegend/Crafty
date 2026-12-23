@@ -2,9 +2,9 @@
 paths:
   - "frontend/src/App.jsx"
   - "frontend/src/Components.jsx"
-  - "frontend/src/GameScene.jsx"
+  - "frontend/src/GameScene.tsx"
   - "frontend/src/HUD.jsx"
-  - "frontend/src/InputManager.jsx"
+  - "frontend/src/InputManager.tsx"
   - "frontend/src/MenuSystem.jsx"
   - "frontend/src/game/keyMap.ts"
   - "frontend/src/input/**"

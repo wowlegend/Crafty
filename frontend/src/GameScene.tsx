@@ -1,33 +1,35 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
-import { useGameStore } from './store/useGameStore';
+import type { Mesh, WebGLRendererParameters } from 'three';
+import { useGameStore } from './store/useGameStore.jsx';
 import { PerformanceMonitor } from '@react-three/drei';
-import { PointerLook } from './render/PointerLook';
-import { SpatialAudioController } from './render/SpatialAudioController';
+import { PointerLook } from './render/PointerLook.jsx';
+import { SpatialAudioController } from './render/SpatialAudioController.jsx';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
-import { TIERS, readDeviceSignals } from './render/quality';
+import { TIERS, readDeviceSignals } from './render/quality.js';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { Ocean } from './render/Ocean.jsx';
-import { FarFieldSlot } from './world/FarFieldSlot.jsx';
+import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
-import { Sun } from './render/Sun';
-import { Player } from './Components';
-import { PositionTracker } from './systems/PositionTracker';
-import { BootSettle } from './systems/BootSettle.jsx';
-import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystem } from './EnhancedMagicSystem';
-import { ArmsSlot } from './arms/ArmsSlot.jsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
-import { Nametags } from './render/Nametags';
+import { Sun } from './render/Sun.jsx';
+import { Player } from './Components.jsx';
+import { PositionTracker } from './systems/PositionTracker.tsx';
+import { BootSettle } from './systems/BootSettle.tsx';
+import { MinecraftWorld } from './world/Terrain.jsx';
+import { EnhancedMagicSystem } from './EnhancedMagicSystem.jsx';
+import { ArmsSlot } from './arms/ArmsSlot.tsx';
+import { NPCSystem } from './SimplifiedNPCSystem.tsx';
+import { Nametags } from './render/Nametags.jsx';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
-import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { e2eDpr } from './devtest/e2eDpr.js';
-import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
+import { GPUSparkSystem } from './world/GPUSparkSystem.jsx';
+import { e2eDpr } from './devtest/e2eDpr.ts';
+import { WorldClockTicker } from './systems/WorldClockTicker.tsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
@@ -38,21 +40,22 @@ import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
-import { registerTestHook } from './devtest/testBridge.js';
-import { holdLean } from './devtest/leanScene.js';
+import { registerTestHook } from './devtest/testBridge.ts';
+import { holdLean } from './devtest/leanScene.ts';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
-import { FrameStall } from './devtest/FrameStall.jsx';
+import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
-import { useSquadPersistence } from './world/useSquadPersistence.js';
-import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-import { inSession } from './net/role.js';
+import { useSquadPersistence } from './world/useSquadPersistence.ts';
+import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
+import { inSession } from './net/role.ts';
+import type { Triple } from './types/place.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
 const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -73,13 +76,24 @@ const GL_OPTIONS = {
   depth: true,
   stencil: false,
   powerPreference: 'high-performance',
-};
+} satisfies WebGLRendererParameters;
 
 /** False until `value` is first true, then true for the life of the component (React's derived-state pattern). */
-function useLatch(value) {
-  const [latched, setLatched] = useState(!!value);
+function useLatch(value: boolean) {
+  const [latched, setLatched] = useState(value);
   if (value && !latched) setLatched(true);
-  return latched || !!value;
+  return latched || value;
+}
+
+/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo. */
+interface SceneProps {
+  isWorldBuilt: boolean;
+  bossActive: boolean;
+  bossPositionRef: RefObject<Triple | null>;
+  bossPhase: number;
+  bossHealth: number;
+  bossTier: number;
+  showStats: boolean;
 }
 
 export const GameScene = React.memo(function GameSceneRender({
@@ -90,8 +104,8 @@ export const GameScene = React.memo(function GameSceneRender({
   bossHealth,
   bossTier,
   showStats
-}) {
-  const canvasRef = useRef(null); // the WebGL canvas (set in onCreated) — the element we pointer-lock
+}: SceneProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null); // the WebGL canvas (set in onCreated) — the element we pointer-lock
   // Dev capture mode: freeze the physics simulation so the scene is byte-stable.
   // Always false in normal gameplay -> Physics runs exactly as before.
   const isCaptureMode = useGameStore(state => state.isCaptureMode);
@@ -118,7 +132,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
   const capActive = frameCap > 0 && !isCaptureMode;
-  const q = TIERS[qualityTier] || TIERS.low;
+  const q = TIERS[qualityTier as keyof typeof TIERS] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
   // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
   // times sharper than the budget, and the world is still shaded at the budget's pixels. Known once the renderer is made.
@@ -129,16 +143,15 @@ export const GameScene = React.memo(function GameSceneRender({
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
-  const governor = useRef(null);
-  if (!governor.current) governor.current = createGovernor();
-  const governorStep = useRef((kind, monitor) => {
+  const [governor] = useState(createGovernor);
+  const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
     const now = performance.now();
     const next = kind === 'decline'
-      ? governorDecline(governor.current, st.qualityTier, now)
-      : governorIncline(governor.current, st.qualityTier, now);
+      ? governorDecline(governor, st.qualityTier, now)
+      : governorIncline(governor, st.qualityTier, now);
     if (next) st.setQualityTier(next);
     return next;
   }).current;
@@ -146,12 +159,12 @@ export const GameScene = React.memo(function GameSceneRender({
     if (!import.meta.env.DEV) return;
     // DEV-only: the governor e2e drives the same step PerformanceMonitor drives, and reads the governor's memory.
     registerTestHook('governorSignal', (kind) => governorStep(kind));
-    registerTestHook('readGovernor', () => ({ ...governor.current, blockedUntil: { ...governor.current.blockedUntil } }));
-  }, [governorStep]);
+    registerTestHook('readGovernor', () => ({ ...governor, blockedUntil: { ...governor.blockedUntil } }));
+  }, [governor, governorStep]);
   useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
   const withGodRays = useLatch(q.godRays);
-  const [sunMesh, setSunMesh] = useState(null);
+  const [sunMesh, setSunMesh] = useState<Mesh | null>(null);
 
   useEffect(() => {
     // Lock the CANVAS directly (a transient-activation-gated browser call; every caller is inside a real
@@ -164,7 +177,7 @@ export const GameScene = React.memo(function GameSceneRender({
         // unhandled instead. Both paths are handled now, because older engines still return undefined.
         try {
           const p = canvasRef.current?.requestPointerLock?.();
-          if (p && typeof p.catch === 'function') p.catch((e) => console.warn('pointer lock denied', e));
+          if (p && typeof p.catch === 'function') p.catch((e: unknown) => console.warn('pointer lock denied', e));
         } catch (e) {
           console.warn('pointer lock denied', e);
         }
@@ -192,7 +205,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // lowers renderDistance automatically tightens its shadows instead of spreading the same pixels wider.
   // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits,
   // null where the tier keeps the one map.
-  const cascadeSplits = CASCADE_SPLITS[qualityTier] ?? null;
+  const cascadeSplits = CASCADE_SPLITS[qualityTier as keyof typeof CASCADE_SPLITS] ?? null;
   const shadowConfig = useMemo(() => {
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;
@@ -259,7 +272,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // and releases a locked pointer, so the panel can be clicked; a restore asks for the sun's shadow again, and
           // the panel (ui/ContextLossPanel.jsx) stays up until three has DRAWN since, so its going away means the world
           // is on screen again, not merely that the browser said the context is back.
-          const setLost = (lost) => useGameStore.getState().setIsWebGLContextLost(lost);
+          const setLost = (lost: boolean) => useGameStore.getState().setIsWebGLContextLost(lost);
           watchContextLoss(canvasEl, useGameStore, {
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
@@ -300,7 +313,7 @@ export const GameScene = React.memo(function GameSceneRender({
             // (device.lost resolving into renderer.onDeviceLost). A browser gives a page no way to lose its own device.
             registerTestHook('loseWebGPUDevice', () => {
               if (!gl.isWebGPURenderer) return false;
-              gl.onDeviceLost({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
+              gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });
           }

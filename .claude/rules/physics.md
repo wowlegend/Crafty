@@ -1,7 +1,7 @@
 ---
 paths:
   - "frontend/src/Components.jsx"
-  - "frontend/src/GameScene.jsx"
+  - "frontend/src/GameScene.tsx"
   - "frontend/src/game/frameStep.ts"
   - "frontend/src/game/grounding.ts"
   - "frontend/src/game/kinematicMove.ts"
