@@ -14,7 +14,7 @@ export const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
 
 export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4;
-const FRAME = /* wgsl */ `
+export const FRAME = /* wgsl */ `
 struct Frame {
   viewProj: mat4x4f,
   eye: vec4f,                 // w: points a metre covers a metre off
@@ -22,17 +22,17 @@ struct Frame {
   how: vec4f,                 // least points across a blade, where the field ends, the wind's time, how strong it blows
   size: vec4f,                // the picture's
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
-  spare: vec4f,
+  wine: vec4f,                // what a red moon's night leaves of the leaves' colour
   bodies: array<vec4f, ${BODIES}>,
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 struct Tuft { at: vec3f, yaw: f32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, whole: f32, stray: f32 };
 `;
-const HASH = /* wgsl */ `
+export const HASH = /* wgsl */ `
 fn dice(p: vec3u) -> vec4f { var v = vec4u(p, p.x ^ (p.y << 7u)) * 1664525u + 1013904223u; v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; v ^= v >> vec4u(16u); v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; return vec4f(v & vec4u(65535u)) / 65536.; }
 `;
 /** render/windNode.ts, the same sums. */
-const WIND = /* wgsl */ `
+export const WIND = /* wgsl */ `
 fn windAt(xz: vec2f) -> vec3f {
   let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x)); let t = F.how.z;
   let front = sin(along * .21 - t * 1.7 + sin(across * .09 + t * .23) * 1.6); let lull = sin(along * .031 - t * .31 + across * .017); let gust = smoothstep(-.7, 1., front * .7 + lull * .5); let turn = sin(across * .05 + t * .4) * .35;
@@ -69,11 +69,15 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
 }
 `;
 
-const BLADES = /* wgsl */ `
+export const BLADES = /* wgsl */ `
 struct Now { n: u32, a: u32, b: u32, c: u32, at: array<Tuft> };
 `;
-/** Of those, the blades that could be seen in the last few pictures, and an eighth of the rest in turn, to find what has come into sight. */
-export const EXPAND = FRAME + BLADES + /* wgsl */ `
+/** What is drawn piece by piece: tufts of blades, twigs of leaves. `words` of bits each holds, `most` of them in sight, `room` pieces a level of detail,
+ *  `shift` bits for which piece of its bunch one is. */
+export interface Kind { words: number; most: number; room: number; slots: number; shift: number; lods: readonly (readonly [number, number, number])[] }
+export const GRASS: Kind = { words: WORDS, most: MOST, room: ROOM, slots: SLOTS, shift: 10, lods: LODS };
+/** Of those, the pieces that could be seen in the last few pictures, and an eighth of the rest in turn, to find what has come into sight. */
+export const expandShader = ({ words: WORDS, most: MOST, room: ROOM, shift, lods: LODS }: Kind) => FRAME + BLADES + /* wgsl */ `
 @group(0) @binding(1) var<storage, read_write> near: Now;
 @group(0) @binding(2) var<storage, read_write> bitsNow: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read> bitsPast: array<u32>;
@@ -88,19 +92,30 @@ const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r,
   var mask = select((1u << ((most - first) & 31u)) - 1u, 0xffffffffu, most - first >= 32u); let known = frame - last[me.own] < 16u;
   if (known && F.grid.w == 0) { mask &= atomicLoad(&bitsNow[k]) | bitsPast[k] | (0x01010101u << ((frame + me.own + w * 3u) & 7u)); }
   let n = countOneBits(mask); if (n == 0u) { return; } var at = atomicAdd(&counts[me.lod], n); let lane = me.lod * ${ROOM}u;
-  for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g.x << 10u) | (first + firstTrailingBit(mask)); } at++; }
+  for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g.x << ${shift}u) | (first + firstTrailingBit(mask)); } at++; }
 }
 @compute @workgroup_size(1) fn finish() {
   for (var i = 0u; i < min(near.n, ${MOST - 1}u); i++) { last[near.at[i].own] = u32(F.grid.z); }
   for (var i = 0u; i < ${LODS.length}u; i++) { let n = min(atomicLoad(&counts[i]), ${ROOM}u); let o = 4u + i * 5u; args[o] = ${GROUP}u * TRIS[i] * 3u; args[o + 1u] = (n + ${GROUP - 1}u) / ${GROUP}u; args[o + 2u] = 0u; args[o + 3u] = 0u; args[o + 4u] = 0u; }
 }
+`;
+
+/** What the last picture showed of either kind: one point in eight, the others in the seven pictures after. What stood behind a hill or a wall was not seen. */
+export const markShader = (a: Kind, b: Kind) => FRAME + BLADES + /* wgsl */ `
+@group(0) @binding(1) var<storage, read> near0: Now;
+@group(0) @binding(2) var<storage, read_write> bits0: array<atomic<u32>>;
+@group(0) @binding(3) var<storage, read> near1: Now;
+@group(0) @binding(4) var<storage, read_write> bits1: array<atomic<u32>>;
 @group(1) @binding(0) var ids: texture_2d<u32>;
 @group(1) @binding(1) var ours: texture_depth_2d;
 @group(1) @binding(2) var worlds: texture_depth_2d;
-/** What the last picture showed of them: every other point, the rest the next time. What stood behind a hill or a wall was not seen. */
+const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u(3u, 0u), vec2u(1u, 0u), vec2u(3u, 1u), vec2u(0u, 1u), vec2u(2u, 0u));
 @compute @workgroup_size(8, 8) fn mark(@builtin(global_invocation_id) g: vec3u) {
-  let at = vec2u(g.x * 2u + ((g.y + u32(F.grid.z)) & 1u), g.y); let size = textureDimensions(ids); if (at.x >= size.x || at.y >= size.y) { return; } let id = textureLoad(ids, at, 0).r; if (id == 0u) { return; } if (all(textureDimensions(worlds) == size) && textureLoad(worlds, at, 0) < textureLoad(ours, at, 0) - 1e-6) { return; }
-  let i = id - 1u; let k = i & 1023u; let w = near.at[i >> 10u].own * ${WORDS}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bitsNow[w]) & bit) == 0u) { atomicOr(&bitsNow[w], bit); }
+  let at = g.xy * vec2u(4u, 2u) + TURNS[(u32(F.grid.z) + g.y * 3u) & 7u]; let size = textureDimensions(ids); if (at.x >= size.x || at.y >= size.y) { return; } let told = textureLoad(ids, at, 0).r; if (told == 0u) { return; }
+  if (all(textureDimensions(worlds) == size) && textureLoad(worlds, at, 0) < textureLoad(ours, at, 0) - 1e-6) { return; }
+  let i = (told & 0x7fffffffu) - 1u;
+  if ((told >> 31u) == 0u) { let k = i & ${(1 << a.shift) - 1}u; let w = near0.at[i >> ${a.shift}u].own * ${a.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits0[w]) & bit) == 0u) { atomicOr(&bits0[w], bit); } }
+  else { let k = i & ${(1 << b.shift) - 1}u; let w = near1.at[i >> ${b.shift}u].own * ${b.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits1[w]) & bit) == 0u) { atomicOr(&bits1[w], bit); } }
 }
 `;
 

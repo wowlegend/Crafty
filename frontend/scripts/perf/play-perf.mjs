@@ -379,8 +379,26 @@ async function measureGrass(browser, url, report) {
         if (round === 0 && SHOTS) { await delay(1500); await p.page.screenshot({ path: join(SHOTS, `${place}-${how}-${TIER}.png`) }); }
         seen[how].push((await middle(p, 1.6)).ms);
       }
+      // Each part nine times over: what it costs once, beside which a noisy machine is quiet.
+      const parts = {};
+      await show('thick');
+      for (const part of ['choose', 'draw', 'mark', 'light']) {
+        const over = [], once = [];
+        for (let round = 0; round < 3; round++) for (const n of [1, 9]) {
+          await p.page.evaluate(([what, times]) => {
+            const { scene } = window.__craftyLookbook.three(), mesh = scene.getObjectByName('sward');
+            for (const m of window.__ppMore ?? []) m.removeFromParent();
+            window.__ppMore = [];
+            if (what !== 'light') { mesh.userData.sward.times[what] = times; return; }
+            for (let i = 1; i < times; i++) { const m = new mesh.constructor(mesh.geometry, mesh.material); Object.assign(m, { frustumCulled: false, receiveShadow: true, matrixAutoUpdate: false, renderOrder: -0.4 }); mesh.parent.add(m); window.__ppMore.push(m); }
+          }, [part, n]);
+          (n === 1 ? once : over).push((await middle(p, 1.6)).ms);
+        }
+        await p.page.evaluate((what) => { for (const m of window.__ppMore ?? []) m.removeFromParent(); const { sward } = window.__craftyLookbook.three().scene.getObjectByName('sward').userData; if (what in sward.times) sward.times[what] = 1; }, part);
+        parts[part] = +((over.toSorted((x, y) => x - y)[1] - once.toSorted((x, y) => x - y)[1]) / 8).toFixed(2);
+      }
       const mid = (a) => a.toSorted((x, y) => x - y)[a.length >> 1], got = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, mid(v)]));
-      report.grass[place] = { ...got, thickCosts: +(got.thick - got.none).toFixed(2), plainCosts: +(got.plain - got.none).toFixed(2), seen };
+      report.grass[place] = { ...got, thickCosts: +(got.thick - got.none).toFixed(2), plainCosts: +(got.plain - got.none).toFixed(2), parts, seen };
       console.log(`grass  ${TIER} ${VW}x${VH} ${place} ${JSON.stringify(report.grass[place])}`);
     }
     console.log(`grass  errors ${JSON.stringify(p.errors)}`);

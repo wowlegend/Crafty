@@ -35,6 +35,22 @@ export const CARD = Object.freeze([[0, 0.2], [0.45, 0.5], [1, 0.32]]);
 /** Afar a card is a square of twigs. */
 const CARD_FAR = [[0, 0.5], [1, 0.5]];
 
+/** Twigs whose leaves can be drawn as leaves (render/sward/leafShaders.ts); the rest stay the pictures they are. */
+export const LEAFY = Object.freeze([LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia]);
+const half16 = new Float32Array(1), bits16 = new Uint32Array(half16.buffer);
+/** A number as a half: 0, or from 0.00006 up. */
+const half = (v) => { half16[0] = v; const b = bits16[0], e = ((b >>> 23) & 255) - 112; return e <= 0 ? 0 : ((b >>> 16) & 0x8000) | (e << 10) | ((b >>> 13) & 1023); };
+/** A direction in two numbers from -1 to 1: the octahedron unfolded. */
+const oct = (v) => { const l = Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) || 1, x = v[0] / l, y = v[1] / l; return v[2] >= 0 ? [x, y] : [(1 - Math.abs(y)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (y >= 0 ? 1 : -1)]; };
+const octed = (v) => { const [x, y] = oct(v); return ((Math.round(x * 32767) & 65535) | (Math.round(y * 32767) << 16)) >>> 0; };
+const four = (a, b, c, d) => { const q = (v) => Math.round(clamp01(v) * 255); return (q(a) | (q(b) << 8) | (q(c) << 16) | (q(d) << 24)) >>> 0; };
+/** A twig as leafShaders.ts reads it: nine words. */
+function twigWords(out, { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through }) {
+  half16[0] = at[0]; const x = bits16[0]; half16[0] = at[1]; const y = bits16[0]; half16[0] = at[2]; const z = bits16[0], [u, v] = oct(crown);
+  out.push(x, y, z, (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(Math.sqrt(Math.max(col[0], 0)), Math.sqrt(Math.max(col[1], 0)), Math.sqrt(Math.max(col[2], 0)), ao),
+    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, LEAFY.indexOf(layer) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
+}
+
 // THE ARRAYS. Every vertex: position (metres from the trunk's foot), normal, uv, `tint` its colour (square-rooted, so
 // eight bits hold the darks) with the sky it sees in alpha, `sway` how far wind moves it (the trunk's bend, its limb's
 // swing, its leaf's flutter, and a phase), `skin` its texture layer, 1 for a leaf, and how much sun it lets through.
@@ -78,6 +94,7 @@ function along(pts, t) {
 class Tree {
   constructor(level, seed, bark) {
     this.m = new Mesh();
+    this.twigs = wantsTwigs && level === 0 ? [] : null;
     this.level = level;
     this.r = rng(seed);
     this.bark = bark;
@@ -208,6 +225,12 @@ class Tree {
     const rows = this.level < 2 ? CARD : CARD_FAR;
     for (const c of pool.slice(0, n)) {
       const right = cross(c.stem, c.face), h = c.size * grow, sky = this.sky(add(add(c.at, c.stem, c.size * 0.5), c.out, 0.12));
+      if (this.twigs && LEAFY.includes(c.layer)) {
+        const p = add(c.at, c.stem, c.size * 0.55), nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]), n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
+        const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky);
+        twigWords(this.twigs, { ...c, crown: n3, ao, col: mix3(mix3(deep, body, smooth(0.02, 0.4, ao)), tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
+        continue;
+      }
       // Grown for those left out, a card keeps its middle where it was.
       const foot = add(c.at, c.stem, -(h - c.size) * 0.5);
       const first = this.m.count;
@@ -606,11 +629,16 @@ function scots(level, v) {
 /** Every kind that can be grown, and how many trees of each there are. */
 export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, great: 3, coral: 2, coralbare: 2 });
 
-/** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. */
-export function growTree(kind, variant, level) {
+/** While true a tree grows its leafy twigs apart from its mesh. */
+let wantsTwigs = false;
+/** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. `apart`: the near level without its leafy twigs, and
+ *  those as `twigs`, for leaves of their own. */
+export function growTree(kind, variant, level, apart = false) {
   if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
+  wantsTwigs = apart;
   const t = GROW[kind](level, variant), a = t.m.arrays();
+  wantsTwigs = false;
   let height = 0, reach = 0;
   for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
-  return { ...a, height, reach };
+  return { ...a, height, reach, ...(t.twigs && { twigs: new Uint32Array(t.twigs) }) };
 }

@@ -13,6 +13,7 @@ import { TIERS } from './quality.js';
 import { Meadow } from './Meadow.jsx';
 import { CoverProps } from './CoverProps.jsx';
 import { PlainProps } from './PlainProps.jsx';
+import { thickGrass } from './sward/crowns.ts';
 import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.js), drawn from the loaded chunks' cover tiles
@@ -104,9 +105,6 @@ function Grass({ map, thick }) {
   return <>{thick && <SwardView bodies={material.userData.slots} onReady={setReach} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
-/** `?grass=thick`: the meadow's own grass near the eye (render/sward), until it is better than what it replaces everywhere. */
-const thick = () => new URLSearchParams(globalThis.location?.search ?? '').get('grass') === 'thick' || globalThis.__thickGrass === true;
-
 export default function GroundCover() {
   useEffect(() => {
     registerTestHook('showMeadow', (on) => { shown = on !== false; });
@@ -115,7 +113,7 @@ export default function GroundCover() {
   if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} thick={thick()} />
+      <Grass map={coverMap} thick={thickGrass()} />
       <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} />
     </>
   );
