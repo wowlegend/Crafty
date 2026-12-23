@@ -33,6 +33,8 @@ export interface Books {
   ends?(e: Mob, share: number): boolean;
   /** Whether a blow gets from `from`, the soles, to this one, or a wall stops it. */
   reaches?(e: Mob, from: Vec3): boolean;
+  /** The way to the dragon or a rival near `from`, the soles, no more than `wide` off `way`, as a body yaw: they are no monsters of `gather`. */
+  toward?(from: Vec3, way: number, wide: number): number | null;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
   swung(move: Move): boolean;
 }
@@ -306,7 +308,7 @@ export class PlayerFight {
     me.guard.up = false; me.reaction = null;
     this.swung = false; this.cutAt = clock;
     // From behind a blow goes at whom it is for, or the way the player walks.
-    if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.going ?? this.look;
+    if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.books?.toward?.(me, this.going ?? this.look, this.going === null ? 3.2 : 1.7) ?? this.going ?? this.look;
     begin(me, m, who);
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     this.busy = clock;

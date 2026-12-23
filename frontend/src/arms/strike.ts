@@ -39,6 +39,8 @@ const _from = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _flat = new THREE.Vector3();
 const _at = new THREE.Vector3();
+/** `_flat` is the way the hero has turned, and not the look. */
+let turned = false;
 
 /** One blow of a swing. */
 export interface Strike {
@@ -57,8 +59,9 @@ export interface Strike {
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
 }
-/** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
+/** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. `way`: the body yaw it goes along, where
+ *  that is not where the camera looks: a hero seen from behind has turned to whom they strike. */
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number; way?: number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
@@ -225,7 +228,7 @@ const FRIEND_M = 7.4;
  */
 function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   const h = s.heavy;
-  let landed = !!GameMethods.mission?.swing(_from, _look, !!h, wallAt);
+  let landed = !!GameMethods.mission?.swing(_from, _look, !!h, wallAt, turned ? _flat : undefined);
   if (!s.last || !net.swing) return landed;
   const [reach, arc] = !h ? [s.moves.reach, s.shape.arcRad] : h.kind === 'quake' ? [h.ahead + h.radius, 1.8]
     : h.kind === 'skewer' || h.kind === 'throw' ? [h.reach, 0.5] : [h.reach, h.arcRad];
@@ -233,14 +236,15 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
-/** Land blow `s` now, from where the body stands and the view looks. */
-export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonsters = false) {
+/** Land blow `s` now, from where the body stands, the way the view looks or the hero has turned. */
+export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noMonsters = false) {
   if (!body) return;
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
   swingOrigin(body.translation(), _from);
   camera.getWorldDirection(_look);
-  _flat.set(_look.x, 0, _look.z).normalize();
+  turned = way !== undefined;
+  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
   if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));

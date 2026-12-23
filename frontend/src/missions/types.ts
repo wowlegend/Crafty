@@ -148,7 +148,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** Whether the day waits for the players. */
   holdsDay(): boolean;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
-  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number): boolean;
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number, turned?: Point): boolean;
   sheds(x: number, y: number, z: number): Shed | null;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
