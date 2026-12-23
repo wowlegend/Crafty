@@ -50,7 +50,7 @@ export function isWorldSpaceParent(elements) {
  * Warns at most ONCE per label. Callers sit in `useFrame`, so an unthrottled warning would emit sixty
  * times a second and bury itself.
  *
- * @param {{parent?: {matrixWorld?: {elements?: number[]}}}|null} obj
+ * @param {{parent?: {matrixWorld?: {elements?: number[]}} | null} | null | undefined} obj
  * @param {string} label  the component name, so the message names the culprit rather than the symptom
  */
 export function warnIfNotWorldSpace(obj, label) {

@@ -44,8 +44,8 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
@@ -53,7 +53,7 @@ const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { ROAR_COST } = await import('../../src/game/ember.ts');
-const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
+const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 

@@ -1,19 +1,26 @@
-import { ecs, alliesQuery } from '../ecs/world';
+import type { StoreApi } from 'zustand';
+import type { Ally } from '../ecs/entity.ts';
+import type { CreatureId } from '../game/creatureIds.ts';
+import type { DamageKind } from '../GameMethods.ts';
+import type { Element, GameState } from '../store/gameState.ts';
+import { ecs, alliesQuery } from '../ecs/world.ts';
 import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { mobEntity } from '../game/mobTypes.ts';
-import { rosterOf } from '../game/squadRoster.js';
-import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.js';
+import { rosterOf } from '../game/squadRoster.ts';
+import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
 import { t } from '../i18n/i18n.ts';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).
-export const ELEMENT_SPARK = Object.freeze({ fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' });
+export const ELEMENT_SPARK: Readonly<Record<Element, string>> = { fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' };
+/** What a creature of an element deals, which is also how its sparks fly (world/GPUSparkSystem.jsx). */
+export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /**
  * The ally a squad creature becomes when it evolves into `next`: the evolved type's body and stats where it stood, whole,
  * with its count of victories begun again (what convertMobToAlly leaves a bound mob as, game/allegiance.js).
  */
-export function evolvedAlly(ally, next) {
-  const e = mobEntity(next, ally.id, ally.position.clone ? ally.position.clone() : { ...ally.position }, ally.rotation ?? 0);
+export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
+  const e: Ally = mobEntity(next, ally.id, ally.position.clone(), ally.rotation ?? 0);
   delete e.isMob;
   e.isAlly = true;
   e.baseType = next;
@@ -26,9 +33,8 @@ export function evolvedAlly(ally, next) {
  * squad, and a creature with enough (game/creatures.js EVOLVE_WINS) evolves on the spot, in a burst of its element. The
  * count rides on the roster (game/squadRoster.js), so a save keeps it. Every creature that joins the squad, by a bind or
  * an evolution, is marked bound in the Field Guide (game/fieldGuide.js). Returns the uninstall.
- * @param {{ getState: () => object, setState: (p: object) => void }} store
  */
-export function installCreatureEvolution(store) {
+export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
     if (isCreature(e.type)) store.getState().noteCreatures?.([], [e.type]);
   });
@@ -47,7 +53,7 @@ export function installCreatureEvolution(store) {
       const s = store.getState();
       s.addNotification?.('notice.creatureEvolved', 'reward', { vars: { from, to: t(`mob.${next}.one`) } });
       const el = CREATURES[next].element;
-      s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, el);
+      s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, HIT_TYPE[el]);
     }
     store.setState({ squad: rosterOf(alliesQuery.entities) });
   });

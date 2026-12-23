@@ -53,8 +53,8 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
@@ -69,7 +69,7 @@ const { isInputLive } = await import('../../src/input/inputLive.ts');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.ts');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
-const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.js');
+const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.ts');
 const { ecs } = await import('../../src/ecs/world.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 

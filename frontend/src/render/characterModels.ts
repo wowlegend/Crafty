@@ -3,6 +3,10 @@
 // URL, so the build hashes it under assets/ and the offline copy precaches it. A character with no model, or whose model
 // failed to load, keeps the box. This module is all of it that loads at boot: which character draws which model, and the
 // shared load. The body, its animation and three's GLTFLoader are one lazy chunk, fetched with the first model.
+import type { ComponentType } from 'react';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { Ally, Mob } from '../ecs/entity.ts';
+import type { Neighbour } from '../world/npcSpawn.ts';
 import smithUrl from './models/hub-smith.glb?url';
 import merchantUrl from './models/hub-merchant.glb?url';
 import guideUrl from './models/hub-guide.glb?url';
@@ -26,15 +30,15 @@ import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
-export const HUB_NPC_MODEL_URLS = Object.freeze({
+export const HUB_NPC_MODEL_URLS: Readonly<Record<Neighbour['role'], string>> = {
   smith: smithUrl, merchant: merchantUrl, guide: guideUrl, healer: healerUrl,
-});
+};
 
 /** The model of each mob type (game/mobTypes.js MOB_TYPES) that has one. */
-export const MOB_MODEL_URLS = Object.freeze({
+export const MOB_MODEL_URLS: Readonly<Partial<Record<string, string>>> = {
   skeleton: bonepickerUrl, zombie: huskUrl, emberhusk: emberhuskUrl, moss_brute: mossbruteUrl, duskhound: duskhoundUrl,
   cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
-});
+};
 
 /** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
 export const WARDEN_MODEL_URL = siltwardenUrl;
@@ -43,19 +47,19 @@ export const WARDEN_MODEL_URL = siltwardenUrl;
 export const GLOAM_MODEL_URL = gloamUrl;
 
 /** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
-export const STORM_MODEL_URLS = Object.freeze({ pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl });
+export const STORM_MODEL_URLS = { pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl } as const;
 
 /** The settlers met in the wild, each one or the other for life by its id. */
-export const SETTLER_MODEL_URLS = Object.freeze([settlerAUrl, settlerBUrl]);
+export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
 
 /**
  * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
  * what it was (CharacterBody washes it in the bind's jade). A hybrid keeps the box: its body size and gait are its own
  * (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
  */
-export function characterModelUrl(entity) {
+export function characterModelUrl(entity: Mob | Ally | null | undefined): string | null {
   if (!entity) return null;
-  if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role] || null;
+  if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] || null;
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
   if (entity.bodySize) return null;
@@ -63,18 +67,18 @@ export function characterModelUrl(entity) {
   return MOB_MODEL_URLS[entity.type] || null;
 }
 
-const cache = new Map();
+/** A loaded model, and the component that draws it, whose props are its own. */
+export interface CharacterModel { gltf: GLTF; Body: ComponentType<any> }
+interface Load { model: CharacterModel | null; promise: Promise<CharacterModel | null> }
+const cache = new Map<string, Load>();
 
-async function fetchModel(url) {
+async function fetchModel(url: string): Promise<CharacterModel> {
   const { loadCharacter } = await import('./CharacterBody.jsx');
   return loadCharacter(url);
 }
 
-/**
- * The loaded model at `url`, `{ gltf, Body }` (the glTF and the component that draws it), or null while it loads or
- * after it failed.
- */
-export function characterModel(url) {
+/** The loaded model at `url`, or null while it loads or after it failed. */
+export function characterModel(url: string): CharacterModel | null {
   return cache.get(url)?.model ?? null;
 }
 
@@ -82,17 +86,17 @@ export function characterModel(url) {
  * Load the model at `url` once for the session; every character drawing it shares the load. Resolves to the model,
  * or to null if it failed (a warning, and the box body stays: the failure is not retried, so it cannot fetch every frame).
  */
-export function loadCharacterModel(url, load = fetchModel) {
+export function loadCharacterModel(url: string, load = fetchModel): Promise<CharacterModel | null> {
   let entry = cache.get(url);
   if (!entry) {
-    entry = { model: null };
-    entry.promise = Promise.resolve()
+    const started: Load = { model: null, promise: Promise.resolve()
       .then(() => load(url))
-      .then((model) => (entry.model = model))
+      .then((model) => (started.model = model))
       .catch((err) => {
         console.warn(`[character] ${url} did not load; the box body stays`, err);
         return null;
-      });
+      }) };
+    entry = started;
     cache.set(url, entry);
   }
   return entry.promise;

@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { devices } from '@playwright/test';
 import { bootDev, startPlayActive } from './_boot.js';
 import { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT } from '../../src/game/heavyAttack.js';
-import { ANTICIPATION_SEC } from '../../src/game/beastTransform.js';
+import { ANTICIPATION_SEC } from '../../src/game/beastTransform.ts';
 import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
 import { installWorldHold } from './_worldHold.js';
 

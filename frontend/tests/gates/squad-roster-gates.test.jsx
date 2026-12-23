@@ -48,7 +48,7 @@ async function pageLoad() {
   const saves = await import('../../src/game/worldSaves.js');
   const ecsWorld = await import('../../src/ecs/world.ts');
   const { convertMobToAlly } = await import('../../src/game/allegiance.ts');
-  const { applyFusion } = await import('../../src/game/hybrids.js');
+  const { applyFusion } = await import('../../src/game/hybrids.ts');
   const { releaseOverCap } = await import('../../src/game/allegiance.ts');
   const { buildSaveData } = await import('../../src/game/saveSchema.ts');
   const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
@@ -150,8 +150,8 @@ describe('a bound squad comes back with its world, at the player, and a new worl
     vi.resetModules();
     const { useGameStore } = await import('../../src/store/useGameStore');
     const { alliesQuery } = await import('../../src/ecs/world.ts');
-    const { installSquadPersistence } = await import('../../src/world/squadPersistence.js');
-    const { FOLLOW_RING } = await import('../../src/game/squadAI.js');
+    const { installSquadPersistence } = await import('../../src/world/squadPersistence.ts');
+    const { FOLLOW_RING } = await import('../../src/game/squadAI.ts');
     // A load's player position is the save's: the base capsule's centre (game/saveSchema.js savePosition), 0.9 m over its
     // lower end, so these feet are at 20.05. The camera would be 0.67 m over the centre.
     const CENTRE = { x: 40, y: 20.95, z: -12 };

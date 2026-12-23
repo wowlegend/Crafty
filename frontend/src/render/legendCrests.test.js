@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { legendCrest } from './legendCrests.js';
 import { BEAST_ELEMENTS } from './beastForms.ts';
-import { CREATURE_DEFS } from '../game/creatureRoster.js';
+import { CREATURE_DEFS } from '../game/creatureRoster.ts';
 
 describe('a bound legendary\'s colour on the beast form', () => {
   it('each form burns in its own element\'s legendary\'s colour, only once it is bound', () => {

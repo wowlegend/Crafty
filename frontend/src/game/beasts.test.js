@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BASE_CAPSULE, BEAST_FORMS, getBeastForm, setColliderToForm, restoreBaseCollider, elementForSpell, SPELL_TO_ELEMENT, formDamageMult, formMeleeCooldownMult, formLocomotion, spellForElement, resolveFormMelee } from './beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS, getBeastForm, setColliderToForm, restoreBaseCollider, elementForSpell, SPELL_TO_ELEMENT, formDamageMult, formMeleeCooldownMult, formLocomotion, spellForElement, resolveFormMelee } from './beasts.ts';
 
 // Mocks for the Rapier surface the helpers touch (no live Rapier world needed).
 function mockRapier() {

@@ -1,12 +1,30 @@
 /**
- * hybrids.js — S2-B3-M6: the CURATED fusion roster (the spec-locked v1 stance: lookup, never
+ * hybrids.ts — S2-B3-M6: the CURATED fusion roster (the spec-locked v1 stance: lookup, never
  * procedural splicing). Keys are sorted baseType pairs; values are COMPLETE parametric MobModel
  * data (the BEAST_FORMS data-driven precedent) — render-ready, role-spread (skirmisher/bruiser/runner/
  * harasser), names with weight. applyFusion consumes two allies and births ONE hybrid ally at the
  * midpoint of their X/Z (Y takes the HIGHER of the two, so it never spawns underground), reusing the
  * first consumed id (unique by construction; no id-allocator needed).
  */
+import type { World } from 'miniplex';
+import type { Vector3 } from 'three';
+import type { Ally, Entity, EntityId } from '../ecs/entity.ts';
+import type { Triple } from '../types/place.ts';
+
 export const FUSE_RADIUS = 6; // both allies must be this near the player to fuse
+
+export interface Hybrid {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly bodySize: Triple;
+  readonly headSize: Triple;
+  readonly legMode: 'spider' | 'quad';
+  readonly health: number;
+  readonly speed: number;
+  readonly damage: number;
+  readonly role: string;
+}
 
 export const HYBRIDS = {
   dreadweaver: {
@@ -29,34 +47,32 @@ export const HYBRIDS = {
     bodySize: [0.8, 0.6, 1.3], headSize: [0.55, 0.5, 0.55], legMode: 'spider',
     health: 90, speed: 3.4, damage: 9, role: 'harasser',
   },
-};
+} satisfies Record<string, Hybrid>;
+export type HybridId = keyof typeof HYBRIDS;
 
-const PAIRS = {
+const PAIRS: Readonly<Partial<Record<string, HybridId>>> = {
   'spider+zombie': 'dreadweaver',
   'cow+skeleton': 'bonehide_bulwark',
   'skeleton+spider': 'marrowspinner',
   'duskhound+skeleton': 'grimhound', // the mob-variety pass: new types join the FUSE economy day one
 };
 
-export function fuseKey(a, b) {
+export function fuseKey(a: EntityId, b: EntityId): string {
   return [a, b].sort().join('+');
 }
 
 /** lookupHybrid(baseA, baseB) -> the hybrid def or undefined (no entry = the channel never starts). */
-export function lookupHybrid(a, b) {
-  return HYBRIDS[PAIRS[fuseKey(a, b)]];
+export function lookupHybrid(a: string, b: string): Hybrid | undefined {
+  const id = PAIRS[fuseKey(a, b)];
+  return id && HYBRIDS[id];
 }
 
 /** applyFusion(world, allyA, allyB) -> the hybrid ally entity (allyA's id reused) or null. */
-export function applyFusion(world, a, b) {
+export function applyFusion(world: World<Entity>, a: Ally | null | undefined, b: Ally | null | undefined): Ally | null {
   if (!a || !b || !a.isAlly || !b.isAlly) return null;
   const def = lookupHybrid(a.baseType || a.type, b.baseType || b.type);
   if (!def) return null;
-  // the hybrid's position MUST be a THREE.Vector3 (the spawnMob contract): MobModel drives its
-  // mesh with Vector3 ops, and a plain {x,y,z} leaves the mesh stranded at the origin — the
-  // iter-57 root cause of invisible fused hybrids. Clone the live ally vector (same class,
-  // zero new imports in this pure module).
-  const mid = a.position.clone ? a.position.clone() : { ...a.position };
+  const mid = a.position.clone();
   mid.x = (a.position.x + b.position.x) / 2;
   mid.y = Math.max(a.position.y, b.position.y);
   mid.z = (a.position.z + b.position.z) / 2;
@@ -69,9 +85,8 @@ export function applyFusion(world, a, b) {
 /**
  * The hybrid ally entity for `def` at `position` (a THREE.Vector3): the one a fusion births, and the one a loaded squad
  * rebuilds (game/squadRoster.js).
- * @returns {import('../ecs/entity.ts').Ally}
  */
-export function hybridAlly(def, id, position, rotation = 0) {
+export function hybridAlly(def: Hybrid, id: EntityId, position: Vector3, rotation = 0): Ally {
   return {
     isAlly: true, id, position, type: def.id, baseType: def.id, hybridId: def.id,
     color: def.color, bodySize: def.bodySize, headSize: def.headSize, legMode: def.legMode,

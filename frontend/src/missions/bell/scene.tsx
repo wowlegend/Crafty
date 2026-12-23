@@ -11,7 +11,7 @@ import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, VERDIGRIS, glowing, type Look } from '../pieces.tsx';
-import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
+import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw } from '../sites.ts';

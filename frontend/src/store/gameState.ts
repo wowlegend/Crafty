@@ -15,7 +15,7 @@ import type { Crates } from '../game/crates.ts';
 import type { RiftPowers } from '../game/relics.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
@@ -233,7 +233,8 @@ interface Filled {
   /** The creature that turns up here now, or null; the roster's chunk brings these three. */
   creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
   creatureSkillStep: Published<() => void>;
-  legendCrest: Published<(element: string, bound: string[] | undefined) => readonly object[] | null>;
+  /** The colour a form of this element burns with while its legendary is bound. */
+  legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
   castSpell: Published<(spell?: string) => boolean | undefined>;
@@ -242,7 +243,8 @@ interface Filled {
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
+  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind | 'death', dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;

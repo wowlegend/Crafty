@@ -7,7 +7,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { setActive, getInput } from '../input/inputState.ts';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
-import { readSnareState } from '../game/snareChannel.js';
+import { readSnareState } from '../game/snareChannel.ts';
 import { getStance, readMoveTarget } from '../game/combatStance.js';
 import { readString } from '../game/meleeString.js';
 import { worldNow } from '../game/worldClock.ts';

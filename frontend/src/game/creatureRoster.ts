@@ -1,4 +1,4 @@
-// creatureRoster.js — wave one of Crafty's own creature roster: every creature's look as voxel boxes, with its palette
+// creatureRoster.ts — wave one of Crafty's own creature roster: every creature's look as voxel boxes, with its palette
 // and its Field Guide text. Pure data, shared by the renderer (render/creatureGeometry.js) and the rules
 // (game/creatures.js). Designed fresh for Crafty: no creature copies another game's characters or names.
 //
@@ -7,15 +7,46 @@
 // and w glow (unlit, no outline); the rest are toon-shaded. A part with `kids` is a group posed at p and r whose kids
 // turn about its Y axis at `spin` radians a second.
 
-const b=(x,y,z,w,h,d,c,rx=0,ry=0,rz=0)=>({p:[x,y,z],s:[w,h,d],c,r:[rx,ry,rz]});
-const m=(x,y,z,w,h,d,c,rx=0,ry=0,rz=0)=>[b(x,y,z,w,h,d,c,rx,ry,rz),b(-x,y,z,w,h,d,c,rx,-ry,-rz)];
-const eyes=(x,y,z,s,c='e')=>[...m(x,y,z,s,s*1.1,.02,c),...m(x+s*.18,y+s*.24,z+.006,s*.34,s*.34,.02,'w')];
-const ring=(r,t,c)=>[b(0,0,r,2*r+t,t,t,c),b(0,0,-r,2*r+t,t,t,c),b(r,0,0,t,t,2*r+t,c),b(-r,0,0,t,t,2*r+t,c)];
+import type { Element } from '../store/gameState.ts';
+import type { Triple } from '../types/place.ts';
+import type { CreatureId } from './creatureIds.ts';
+
+/** The palette keys that glow; `w`, the light in an eye, is white where a palette gives it no colour. */
+export type GlowKey = 'g' | 'G' | 'h' | 'v' | 'w';
+export type PaletteKey = GlowKey | 'a' | 'b' | 'c' | 'd' | 'e' | 'j' | 'k' | 'm' | 'p' | 's' | 't' | 'w2';
+export type Palette = Readonly<Partial<Record<PaletteKey, string>>>;
+export interface Box { readonly p: Triple; readonly s: Triple; readonly c: PaletteKey; readonly r: Triple; readonly kids?: undefined }
+export interface SpinGroup { readonly p: Triple; readonly r: Triple; readonly spin: number; readonly kids: readonly Box[] }
+
+interface Look {
+  readonly id: CreatureId;
+  readonly name: string;
+  readonly el: Element;
+  readonly starter?: boolean;
+  /** It hovers. */
+  readonly float?: boolean;
+  readonly pal: Palette & { readonly a: string };
+  readonly blurb: string;
+  readonly found: string;
+  readonly role: string;
+  readonly evo: string;
+  readonly parts: readonly (Box | SpinGroup)[];
+}
+/** What it is in its line: the first, second or last of three, or a legendary, which stands alone. */
+export type CreatureDef = Look & (
+  | { readonly stage: 1 | 2 | 3; readonly line: `${'Ember' | 'Brazier' | 'Geode' | 'Lynx' | 'Coil' | 'Bell' | 'Rune' | 'Vault'} line`; readonly legend?: undefined; readonly title?: undefined }
+  | { readonly stage: 0; readonly line: 'Legendary'; readonly legend: true; readonly title: string }
+);
+
+const b=(x:number,y:number,z:number,w:number,h:number,d:number,c:PaletteKey,rx=0,ry=0,rz=0):Box=>({p:[x,y,z],s:[w,h,d],c,r:[rx,ry,rz]});
+const m=(x:number,y:number,z:number,w:number,h:number,d:number,c:PaletteKey,rx=0,ry=0,rz=0)=>[b(x,y,z,w,h,d,c,rx,ry,rz),b(-x,y,z,w,h,d,c,rx,-ry,-rz)];
+const eyes=(x:number,y:number,z:number,s:number,c:PaletteKey='e')=>[...m(x,y,z,s,s*1.1,.02,c),...m(x+s*.18,y+s*.24,z+.006,s*.34,s*.34,.02,'w')];
+const ring=(r:number,t:number,c:PaletteKey)=>[b(0,0,r,2*r+t,t,t,c),b(0,0,-r,2*r+t,t,t,c),b(r,0,0,t,t,2*r+t,c),b(-r,0,0,t,t,2*r+t,c)];
 // A seeded roll, so a model scattered from it is the same on every load.
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const spires=(n,cx,cy,cz,rx,rz,hMin,hVar,w,tilt,c='g')=>{const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3,h=hMin+hVar*((i*37)%5)/4;o.push(b(cx+Math.cos(a)*rx,cy+h/2,cz+Math.sin(a)*rz,w,h,w,c,tilt*Math.sin(a),.6,-tilt*Math.cos(a)));}return o;};
+const spires=(n:number,cx:number,cy:number,cz:number,rx:number,rz:number,hMin:number,hVar:number,w:number,tilt:number,c:PaletteKey='g')=>{const o:Box[]=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3,h=hMin+hVar*((i*37)%5)/4;o.push(b(cx+Math.cos(a)*rx,cy+h/2,cz+Math.sin(a)*rz,w,h,w,c,tilt*Math.sin(a),.6,-tilt*Math.cos(a)));}return o;};
 
-export const CREATURE_DEFS = Object.freeze([
+export const CREATURE_DEFS: readonly CreatureDef[] = [
 // ---------- FIRE: ember line (starter)
 {id:'scorchnewt',name:'Scorchnewt',el:'fire',line:'Ember line',stage:1,starter:true,
  pal:{a:'#3c3640',b:'#66595f',d:'#221d24',g:'#ff7a30',e:'#ffcf4a'},
@@ -50,20 +81,20 @@ export const CREATURE_DEFS = Object.freeze([
  parts:[b(0,.4,0,.5,.36,.6,'a'),b(0,.6,.05,.42,.08,.48,'b'),...m(.15,.13,.18,.1,.26,.1,'d'),...m(.15,.13,-.18,.1,.26,.1,'d'),b(0,.52,.38,.3,.3,.28,'d'),b(0,.69,.36,.32,.08,.24,'b'),
   ...m(.2,.56,.34,.14,.06,.08,'d',0,0,-.4),...m(.1,.75,.42,.07,.08,.07,'d'),...m(.1,.81,.42,.05,.04,.05,'g'),...eyes(.08,.55,.525,.07),b(0,.46,-.33,.12,.12,.1,'b')]},
 {id:'braziram',name:'Braziram',el:'fire',line:'Brazier line',stage:2,
- pal:{a:'#9a918b',b:'#cfc6be',d:'#2c2523',h:'#5a4a3e',g:'#ff8a3a',e:'#ffd38a'},
+ pal:{a:'#9a918b',b:'#cfc6be',d:'#2c2523',k:'#5a4a3e',g:'#ff8a3a',e:'#ffd38a'},
  blurb:'Its curling horns grew into iron-dark braziers, and it keeps a coal burning in each one. It headbutts to settle every argument.',
  found:'Fire zones and warm hills',role:'Bruiser: a horn ram that sets the target alight',evo:'Evolves after 25 victories',
  parts:[b(0,.75,0,.8,.6,1.05,'a'),b(0,1.08,.05,.7,.12,.9,'b'),b(0,.7,.5,.62,.5,.12,'b'),...m(.25,.27,.32,.16,.54,.16,'d'),...m(.25,.27,-.32,.16,.54,.16,'d'),
   b(0,1.05,.66,.38,.42,.38,'d'),b(0,.95,.9,.28,.24,.16,'d'),...eyes(.12,1.1,.855,.08,'g'),
-  ...m(.24,1.3,.6,.14,.16,.18,'h'),...m(.36,1.28,.48,.14,.24,.14,'h',0,0,.4),...m(.42,1.08,.5,.14,.22,.14,'h',0,0,-.3),...m(.4,.95,.62,.18,.1,.18,'h'),...m(.4,1.01,.62,.13,.05,.13,'g'),b(0,.8,-.56,.18,.16,.12,'b')]},
+  ...m(.24,1.3,.6,.14,.16,.18,'k'),...m(.36,1.28,.48,.14,.24,.14,'k',0,0,.4),...m(.42,1.08,.5,.14,.22,.14,'k',0,0,-.3),...m(.4,.95,.62,.18,.1,.18,'k'),...m(.4,1.01,.62,.13,.05,.13,'g'),b(0,.8,-.56,.18,.16,.12,'b')]},
 {id:'pyrehorn',name:'Pyrehorn',el:'fire',line:'Brazier line',stage:3,
- pal:{a:'#8f8680',b:'#cfc6be',d:'#2c2523',h:'#4d3f35',m:'#b8502c',g:'#ff8a3a',G:'#ffd27a',e:'#ffd38a'},
+ pal:{a:'#8f8680',b:'#cfc6be',d:'#2c2523',k:'#4d3f35',m:'#b8502c',g:'#ff8a3a',G:'#ffd27a',e:'#ffd38a'},
  blurb:'Flames stand in the bowls of its great horns. Herds follow the oldest Pyrehorn through winter by the light it carries.',
  found:'High fire zones, rare',role:'Guardian: a burning aura that scorches every foe that comes close',evo:'Final stage',
  parts:[b(0,1.25,0,1.3,1,1.7,'a'),b(0,1.8,.05,1.15,.16,1.5,'b'),...m(.42,.45,.55,.26,.9,.26,'d'),...m(.42,.45,-.55,.26,.9,.26,'d'),...m(.42,.05,.58,.3,.1,.32,'d'),...m(.42,.05,-.52,.3,.1,.32,'d'),
   b(0,1.3,.86,.9,.7,.16,'m'),b(-.2,1.25,.95,.06,.5,.02,'g'),b(.16,1.3,.95,.06,.56,.02,'g'),b(0,1.75,1.05,.6,.66,.6,'d'),b(0,1.58,1.42,.44,.38,.24,'d'),...eyes(.2,1.82,1.355,.1,'g'),
-  ...m(.36,2.12,.95,.22,.24,.28,'h'),...m(.58,2.18,.8,.22,.22,.3,'h',0,.3,.3),...m(.72,1.92,.74,.22,.36,.22,'h',0,0,-.2),...m(.66,1.66,.88,.24,.22,.26,'h',0,0,-.6),
-  ...m(.62,1.5,1.06,.3,.14,.3,'h'),...m(.62,1.68,1.06,.2,.24,.2,'g'),...m(.62,1.86,1.06,.1,.14,.1,'G'),b(0,1.35,-.9,.26,.26,.18,'b')]},
+  ...m(.36,2.12,.95,.22,.24,.28,'k'),...m(.58,2.18,.8,.22,.22,.3,'k',0,.3,.3),...m(.72,1.92,.74,.22,.36,.22,'k',0,0,-.2),...m(.66,1.66,.88,.24,.22,.26,'k',0,0,-.6),
+  ...m(.62,1.5,1.06,.3,.14,.3,'k'),...m(.62,1.68,1.06,.2,.24,.2,'g'),...m(.62,1.86,1.06,.1,.14,.1,'G'),b(0,1.35,-.9,.26,.26,.18,'b')]},
 // ---------- ICE: geode line (starter)
 {id:'rimelet',name:'Rimelet',el:'ice',line:'Geode line',stage:1,starter:true,
  pal:{a:'#a9cdd4',b:'#e8f3f6',d:'#2b4a63',g:'#9fe6ff',e:'#1a2a3a'},
@@ -120,7 +151,7 @@ export const CREATURE_DEFS = Object.freeze([
  blurb:'Its coil spins as it slides, building charge. Leave one alone overnight and it will light a lantern by morning.',
  found:'Lightning zones',role:'Caster: chains lightning through a small crowd',evo:'Evolves after 25 victories',
  parts:[b(0,.1,.15,.4,.16,.95,'a'),b(0,.32,.58,.32,.3,.24,'b'),...eyes(.08,.36,.705,.07),...m(.1,.58,.6,.05,.26,.05,'b',0,0,-.2),...m(.125,.73,.6,.09,.09,.09,'g'),
-  ...[[.62,.36,'c'],[.56,.43,'g'],[.56,.5,'c'],[.48,.57,'g'],[.48,.64,'c'],[.4,.71,'g'],[.4,.78,'c'],[.3,.85,'g'],[.3,.92,'c']].map(([s,y,c],i)=>b(0,y,-.12-i*.012,s,c==='g'?.05:.09,s,c,0,.785)),
+  ...([[.62,.36,'c'],[.56,.43,'g'],[.56,.5,'c'],[.48,.57,'g'],[.48,.64,'c'],[.4,.71,'g'],[.4,.78,'c'],[.3,.85,'g'],[.3,.92,'c']] satisfies [number,number,PaletteKey][]).map(([s,y,c],i)=>b(0,y,-.12-i*.012,s,c==='g'?.05:.09,s,c,0,.785)),
   b(0,1.02,-.23,.1,.16,.1,'d',0,.785),b(.32,.8,-.1,.16,.03,.03,'g',0,0,.6),b(-.3,.62,-.22,.14,.03,.03,'g',0,0,-.5)]},
 {id:'dynamollusk',name:'Dynamollusk',el:'lightning',line:'Coil line',stage:3,
  pal:{a:'#55658a',b:'#8394b8',c:'#b8703c',d:'#7a4424',g:'#8ff6ff',e:'#1c2238'},
@@ -234,4 +265,4 @@ export const CREATURE_DEFS = Object.freeze([
   {p:[0,2.4,0],r:[1.1,0,.4],spin:-.7,kids:[...ring(1.5,.06,'b'),b(0,0,1.5,.22,.22,.22,'v'),b(1.5,0,0,.14,.14,.14,'G')]},
   {p:[0,2.4,0],r:[.3,0,-1.2],spin:.35,kids:[...ring(.78,.05,'b'),b(.78,0,0,.13,.13,.13,'G')]},
   b(0,1.2,0,.28,.28,.28,'a',.6,.6),b(0,.75,0,.16,.16,.16,'g',.6,.6),b(0,.45,0,.08,.08,.08,'G',.6,.6)]},
-]);
+];

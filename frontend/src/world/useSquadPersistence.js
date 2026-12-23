@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { installSquadPersistence } from './squadPersistence.js';
-import { loadCreatures } from '../creatures/creatureLoader.js';
+import { installSquadPersistence } from './squadPersistence.ts';
+import { loadCreatures } from '../creatures/creatureLoader.ts';
 
 /** The bound squad's roster and its bodies kept as one while the scene is mounted, and the bodies rebuilt at the player
  *  from the loaded world's roster (squadPersistence.js). The world loads before the first render, so the first rebuild is
