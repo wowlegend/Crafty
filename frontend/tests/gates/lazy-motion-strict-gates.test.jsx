@@ -6,6 +6,7 @@ import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
@@ -44,7 +45,7 @@ const NOOP = () => {};
 const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
 const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+  showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };
@@ -54,23 +55,24 @@ const inApp = ({ children }) => <MotionProvider><SoundProvider>{children}</Sound
 
 // file: the module the component lives in (what the failure names). marker: what proves THIS component rendered.
 const ROWS = [
-  { file: 'MenuSystem.jsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
-    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showSpellUpgrades={false} setShowSpellUpgrades={NOOP}
+  { file: 'MenuSystem.tsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
+    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showPowers={false} setShowPowers={NOOP}
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
       questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },
-  { file: 'ui/hud/Over.jsx', name: 'DeathScreen', marker: () => screen.getByTestId('death-screen'), ui: () => <DeathScreen onRespawn={NOOP} /> },
+  { file: 'ui/ending/EndingScreen.tsx', name: 'the ending', marker: () => screen.getByTestId('ending-stay'), ui: () => <EndingScreen /> },
+  { file: 'ui/hud/Over.tsx', name: 'DeathScreen', marker: () => screen.getByTestId('death-screen'), ui: () => <DeathScreen onRespawn={NOOP} /> },
   { file: 'SimpleExperienceSystem.jsx', name: 'SimpleXPGainVisual', marker: () => screen.getByText('+7 XP'),
     ui: () => <SimpleXPGainVisual xpGains={[{ id: 1, amount: 3 }, { id: 2, amount: 4 }]} /> },
   { file: 'SimpleExperienceSystem.jsx', name: 'SimpleLevelUpEffect', marker: () => screen.getByText('Level 4'),
     ui: () => <SimpleLevelUpEffect levelUpEffects={[{ id: 1, level: 4 }]} onEffectComplete={NOOP} /> },
-  { file: 'ui/hud/News.jsx', name: 'NotificationStack', marker: () => screen.getByTestId('notification'),
+  { file: 'ui/hud/News.tsx', name: 'NotificationStack', marker: () => screen.getByTestId('notification'),
     ui: () => <NotificationStack notifications={[{ id: 1, type: 'info', text: 'hello' }]} /> },
-  { file: 'ui/DamageDirection.jsx', name: 'DamageDirection', marker: () => screen.getByTestId('hit-from'),
+  { file: 'ui/DamageDirection.tsx', name: 'DamageDirection', marker: () => screen.getByTestId('hit-from'),
     ui: () => { useGameStore.setState({ lastHitDir: { angle: 0, t: 1 } }); return <DamageDirection />; } },
-  { file: 'ui/DamageDirection.jsx', name: 'DamageFlash', marker: () => screen.getByTestId('hit-flash'),
+  { file: 'ui/DamageDirection.tsx', name: 'DamageFlash', marker: () => screen.getByTestId('hit-flash'),
     ui: () => { useGameStore.setState({ damageFlash: true, screenShake: 1 }); return <DamageFlash />; } },
-  { file: 'ui/LowHealthVignette.jsx', name: 'LowHealthVignette', marker: () => screen.getByTestId('low-health'),
+  { file: 'ui/LowHealthVignette.tsx', name: 'LowHealthVignette', marker: () => screen.getByTestId('low-health'),
     ui: () => { setActive(true); useGameStore.setState({ gameStarted: true, playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } },
 ];
 

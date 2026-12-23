@@ -2,7 +2,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { cardSpeed, own } from './deviceTier.ts';
-import type { Tier } from './deviceTier.ts';
+import type { Tier } from './tierGovernor.ts';
 import { contextLossCount, glInfo } from './glDiagnostics.js';
 import { createDiary } from './runDiary.ts';
 import type { Facts } from './runDiary.ts';

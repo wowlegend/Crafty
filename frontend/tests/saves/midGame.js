@@ -121,8 +121,8 @@ export async function midGame({ load, renderHook, act, three, stand, dragon }) {
   wear('head', ['Iron Helmet', 'Leather Helmet']);
 
   // The frontier: a shrine found, its light held, and creatures met and bound.
-  const { nearestLandmark } = await load('world/shrines.js');
-  const shrine = nearestLandmark(0, 0);
+  const { nearestShrine } = await load('world/shrines.js');
+  const shrine = nearestShrine(0, 0);
   at(shrine.worldX, shrine.surfaceY + 1.9, shrine.worldZ);
   await wait(3100); // the pilgrimage looks for a shrine every three seconds
   act(() => { S().lightShrine?.(`${shrine.cx}_${shrine.cz}`); S().rewardShrine?.(`${shrine.cx}_${shrine.cz}`); });
@@ -150,7 +150,7 @@ export async function midGame({ load, renderHook, act, three, stand, dragon }) {
     story('pup', ['seen'], ['found'], ['pack'], ['calm'], ['calm'], ['calm']);
     await wait(300); // the missions look round four times a second
   }
-  const lookout = await load('travel/lookout.js');
+  const lookout = await load('travel/lookout.ts');
   act(() => lookout?.takeKite());
 
   // The dragon, at its lair.

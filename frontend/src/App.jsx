@@ -15,9 +15,9 @@ import { useEmberAccrual } from './world/accrualHooks';
 
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
+import { isInputLive } from './input/inputLive.js';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
-import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
@@ -25,7 +25,7 @@ import { Waking } from './ui/title/Waking.jsx';
 import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
-import { ONBOARDING_TIPS } from './game/onboardingTips.js';
+import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.js';
 import { loadNight } from './night/nightLoader.js';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
@@ -93,48 +93,41 @@ function GameApp({ experienceSystem }) {
   useEffect(() => {
     if (gameState.isSpawnChunkLoaded && !isWorldBuilt) {
       setIsWorldBuilt(true);
-      // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
-      // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns
-      // with no sense of the day-build / night-survive objective. Capture-SUPPRESSED (no toast in the
-      // gated frames) + null-safe (addNotification is bridged by QuestSystem once it mounts).
-      // A guest's first world is their own, later: it is not taught in a friend's.
-      if (!useGameStore.getState().isCaptureMode && leadsWorld()) {
-        try {
-          if (!localStorage.getItem('crafty_onboarded')) {
-            // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
-            // meets the cold Hearth; Old Pike's first line sends the player to it, and the compass marks it.
-            const cold = COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false;
-            if (!cold) localStorage.setItem('crafty_onboarded', '1');
-            setTimeout(() => {
-              const add = useGameStore.getState().addNotification;
-              if (!add) return;
-              // Pike's line is the night chunk's (night/nightStrings.js): it waits for the chunk, which loadNight fetches
-              // again if the world-build fetch failed.
-              if (cold) loadNight().then(() => useGameStore.getState().addNotification?.('notice.lightHearth', 'quest')).catch(() => {});
-              else add(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type);
-            }, 1600);
-            // S10: name the CAMPAIGN goal once (after the loop toast) so a new player knows the point. The
-            // compass already shows the SHRINE + BLIGHT HEART markers this references. Capture-safe (inside
-            // the !isCaptureMode + localStorage-once guard).
-            // The first fight says it instead, once it is over (night/firstFight.js).
-            if (!cold) setTimeout(() => {
-              const add2 = useGameStore.getState().addNotification;
-              if (add2) add2(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type);
-            }, 8600);
-          }
-        } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
-      }
       setTimeout(() => {
         const state = useGameStore.getState();
-        // Dev capture mode: keep the menu overlay visible by NOT auto-locking the pointer;
-        // the harness drives the menu->explore transition explicitly via the `start` hook.
-        if (state.isCaptureMode) return;
-        // Only for a player who pressed Start while the land was still being made. At the title nobody has, and a lock taken
-        // there (a press on it is gesture enough) would begin the game by itself.
-        if (state.gameStarted) requestGameLock(state);
+        // For a player who pressed Start while the world was waking. One still on the title keeps it, whatever they last
+        // clicked there: the lock would begin their game. Capture drives its own start.
+        if (state.isCaptureMode || !state.gameStarted) return;
+        requestGameLock(state);
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
+
+  // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
+  // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns
+  // with no sense of the day-build / night-survive objective. It begins with play, not with the world, which is built
+  // behind the title: a player who read the menu first never saw it. Capture-SUPPRESSED (no toast in the gated frames).
+  // A guest's first world is their own, later: it is not taught in a friend's.
+  useEffect(() => {
+    if (!isWorldBuilt || !gameState.gameStarted || useGameStore.getState().isCaptureMode || !leadsWorld()) return;
+    try {
+      if (localStorage.getItem('crafty_onboarded')) return;
+      const say = (line, type) => useGameStore.getState().addNotification?.(line, type);
+      // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
+      // meets the cold Hearth; Old Pike's first line sends the player to it, and the compass marks it.
+      if (COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false) {
+        // Pike's line is the night chunk's (night/nightStrings.js): it waits for the chunk, which loadNight fetches
+        // again if the world-build fetch failed. The campaign's goal is said once the first fight is over (night/firstFight.js).
+        setTimeout(() => { loadNight().then(() => say('notice.lightHearth', 'quest')).catch(() => {}); }, 1600);
+        return;
+      }
+      localStorage.setItem('crafty_onboarded', '1');
+      // S10: the CAMPAIGN goal after the loop, so a new player knows the point. The compass already shows the SHRINE +
+      // BLIGHT HEART markers it names.
+      setTimeout(() => say(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type), 1600);
+      setTimeout(() => say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type), 8600);
+    } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
+  }, [isWorldBuilt, gameState.gameStarted]);
 
   const gameSystems = useGameSystems();
   // Day/night CLOCK ticker (M3a): advances gameTime over real time so the cycle
@@ -150,7 +143,7 @@ function GameApp({ experienceSystem }) {
   const {
     showStats, setShowStats,
     showAchievements, setShowAchievements,
-    showSpellUpgrades, setShowSpellUpgrades
+    showPowers, setShowPowers
   } = useInputManager(gameState, gameSystems);
 
   // Reactive projection of inputState.active (the single pointer-lock/active SoT).
@@ -179,11 +172,11 @@ function GameApp({ experienceSystem }) {
     prevLockedRef.current = isPointerLocked;
     if (was && !isPointerLocked) {
       const s = useGameStore.getState();
-      if (shouldOpenPauseOnUnlock({ ...s, showSpellUpgrades, showAchievements, isTouch: isTouchDevice() })) {
+      if (shouldOpenPauseOnUnlock({ ...s, showPowers, showAchievements, isTouch: isTouchDevice() })) {
         s.setShowSettings(true);
       }
     }
-  }, [isPointerLocked, showSpellUpgrades, showAchievements]);
+  }, [isPointerLocked, showPowers, showAchievements]);
 
   // The quality tier this device opens on (render/deviceTier.ts).
   useEffect(() => { askDevice(); }, []);
@@ -240,13 +233,22 @@ function GameApp({ experienceSystem }) {
   }, [playSwing, playHit, playDefeat]);
 
   useEffect(() => {
-    const handleContextMenu = (e) => {
-      if (getInput().active) {
-        e.preventDefault();
-      }
+    // Windows raises the menu at the button's release: a right click has by then opened its chest and given the pointer
+    // back, and the menu came up over the panel. Whether it was the game's click is known at the press.
+    let pressedInPlay = false;
+    const handleMouseDown = (e) => {
+      if (e.button === 2) pressedInPlay = isInputLive(useGameStore.getState(), getInput().active);
     };
+    const handleContextMenu = (e) => {
+      if (pressedInPlay || getInput().active) e.preventDefault();
+      pressedInPlay = false;
+    };
+    document.addEventListener('mousedown', handleMouseDown, true);
     document.addEventListener('contextmenu', handleContextMenu);
-    return () => document.removeEventListener('contextmenu', handleContextMenu);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown, true);
+      document.removeEventListener('contextmenu', handleContextMenu);
+    };
   }, []);
 
   useEffect(() => {
@@ -280,7 +282,7 @@ function GameApp({ experienceSystem }) {
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
-      {/* gameState / showAchievements / showSpellUpgrades were passed here and DELETED 2026-08-11:
+      {/* gameState / showAchievements / showPowers were passed here and DELETED 2026-08-11:
           GameScene's signature destructures exactly isWorldBuilt, the boss PRIMITIVES and showStats (the
           bossSystem object itself went 2026-09-23: a new object every render defeated GameScene's memo), has no rest
           element and no spread onto a child, and no identifier in the file reads the other three. Nothing
@@ -320,10 +322,8 @@ function GameApp({ experienceSystem }) {
         /></Suspense>
       )}
 
-      {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
-          opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
-      <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
-        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
+      {/* The two panels App itself holds: a held button is let go when one opens. */}
+      <TouchSlot powersOpen={showPowers} otherPanelOpen={showAchievements} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid
@@ -333,8 +333,8 @@ function GameApp({ experienceSystem }) {
         gameState={gameState}
         showAchievements={showAchievements}
         setShowAchievements={setShowAchievements}
-        showSpellUpgrades={showSpellUpgrades}
-        setShowSpellUpgrades={setShowSpellUpgrades}
+        showPowers={showPowers}
+        setShowPowers={setShowPowers}
         isPointerLocked={isPointerLocked}
         setIsPointerLocked={setActive}
         showStats={showStats}

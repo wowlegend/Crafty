@@ -75,6 +75,11 @@ export function strengthOf(wave: number, level = 1): { health: number; damage: n
 /** How many may stand at once, so the fight can be read and drawn. */
 export const crowdOf = (wave: number, players = 1) => Math.min(20, 8 + Math.floor(wave / 2) + 3 * (players - 1));
 
+/** The waves that hold a prize the first time this world reaches them: the next crate opened is at least that good (game/crates.ts). */
+export const PRIZES: readonly (readonly [wave: number, rarity: 'legendary' | 'mythic'])[] = [[15, 'legendary'], [25, 'mythic'], [40, 'mythic']];
+/** The first prize past the world's best, or null once all are won. */
+export const nextPrize = (best: number) => PRIZES.find(([w]) => w > best) ?? null;
+
 /** What clearing `wave` pays each player there; `first` when nobody in this world had cleared it before. */
 export function payOf(wave: number, first: boolean): { coins: number; xp: number; crate: boolean; relic: boolean } {
   return {

@@ -41,12 +41,12 @@ const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
-const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
+const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState.js');
 const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { travelPose } = await import('../../src/travel/travel.js');
+const { hookCue, travelPose } = await import('../../src/travel/travel.ts');
 const { markChunkLoaded, markChunkUnloaded } = await import('../../src/world/loadedChunks.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
@@ -95,7 +95,7 @@ function frame(hz) {
 const y = () => h.body.translation().y;
 
 const initial = useGameStore.getInitialState();
-const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), victoryPending: false, isWebGLContextLost: false };
+const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false };
 beforeEach(() => {
   useGameStore.setState(initial, true);
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
@@ -353,6 +353,25 @@ describe('the hook, thrown by the real Player', () => {
     tapJump(); // and onto the wind
     expect(travelPose.mode).toBe('glide');
   });
+  it('with the ship\'s wheel in hand no hook is offered, and a press then does not throw one at letting go', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 35.4, -5]);
+    run(0.3);
+    expect(hookCue.on, 'SETUP: no mark on the cliff before the wheel is taken').toBe(true);
+    let steering = true;
+    const nothing = () => null;
+    GameMethods.ship = { begin: nothing, film: nothing, waterFace: nothing, move: nothing, verb: nothing, seenFromOutside: nothing, aboard: () => steering, footing: () => (steering ? { grounded: true, steering, over: 0, roll: 0 } : null) };
+    try {
+      frame(60);
+      expect(hookCue.on).toBe(false);
+      tapHook();
+      run(0.3);
+      steering = false;
+      run(0.5);
+      expect([travelPose.mode, travelPose.line]).toEqual([null, 0]);
+      expect(at().z).toBeCloseTo(8, 0);
+    } finally { delete GameMethods.ship; }
+  });
   it('thrown at the sky, or without a hook, it moves nobody', () => {
     standPlayer(60);
     aim([-6, 8], [-6, 90, 8.1]);
@@ -365,5 +384,54 @@ describe('the hook, thrown by the real Player', () => {
     run(0.5);
     expect(travelPose.mode).toBe(null);
     expect(y()).toBeCloseTo(STAND, 1);
+  });
+});
+
+describe('the keys, on the real Player', () => {
+  const key = (type, code, more) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, ...more }));
+  const tap = (code) => { key('keydown', code); key('keyup', code); };
+  let rolls;
+  beforeEach(() => {
+    h.owns = [];
+    rolls = 0;
+    useGameStore.setState({ playSpatialSound: (name, _at, pitch) => { if (name === 'swing' && pitch === 1.4) rolls++; } });
+  });
+
+  it('a tap that begins and ends between two frames still jumps and still rolls; one made in a panel does neither', () => {
+    standPlayer(60);
+    tap('Space');
+    run(0.2);
+    expect(y() - STAND, 'the jump was lost with the hitch').toBeGreaterThan(0.5);
+    run(1);
+    const from = at();
+    tap('ShiftLeft');
+    run(0.5);
+    expect(Math.hypot(at().x - from.x, at().z - from.z), 'the roll was lost with the hitch').toBeGreaterThan(1.5);
+
+    run(1);
+    const still = at();
+    useGameStore.setState({ showInventory: true });
+    tap('Space'); tap('ShiftLeft');
+    frame(60);
+    useGameStore.setState({ showInventory: false });
+    run(0.3);
+    expect(Math.hypot(at().x - still.x, at().y - still.y, at().z - still.z), 'a key pressed in the bag acted after it closed').toBeLessThan(0.05);
+  });
+
+  it('a held Shift rolls once, though Windows repeats its keydown', () => {
+    standPlayer(60);
+    key('keydown', 'ShiftLeft');
+    for (let i = 0; i < 240; i++) { frame(60); if (i % 2) key('keydown', 'ShiftLeft', { repeat: true }); }
+    key('keyup', 'ShiftLeft');
+    expect(rolls).toBe(1);
+  });
+
+  it('W let go while Cmd was down stops when Cmd comes up: macOS never says W was let go', () => {
+    standPlayer(60);
+    key('keydown', 'KeyW');
+    key('keydown', 'MetaLeft', { metaKey: true });
+    expect(getInput().moveF, 'SETUP: W did not walk').toBe(true);
+    key('keyup', 'MetaLeft');
+    expect(getInput().moveF).toBe(false);
   });
 });

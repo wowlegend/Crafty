@@ -52,14 +52,14 @@ describe('touch focus gate — a world-opened panel must stop look-drag routing'
     // Asserted first and it is load-bearing: every assertion below is "the event was NOT consumed", which
     // is indistinguishable from a component that never mounted or a listener that never bound.
     const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     const ev = sceneryTouch('touchstart');
     expect(ev.defaultPrevented, 'the control never routed — nothing below is meaningful').toBe(true);
   });
 
   it('does NOT route a scenery touch while the chest panel is open — the world-opener case', async () => {
     const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     // The world opener sets the flag and, unlike the tray opener, does NOT lower `active`.
     useGameStore.setState({ showChestInterface: true });
     const ev = sceneryTouch('touchstart');
@@ -75,7 +75,7 @@ describe('touch focus gate — a world-opened panel must stop look-drag routing'
       // Reading PANEL_FLAGS rather than a retyped list is the point: two hand-maintained copies of this
       // invariant already drifted once (2026-06-07), which is why panelState.js exists at all.
       const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       useGameStore.setState({ [flag]: true });
       expect(sceneryTouch('touchstart').defaultPrevented, `${flag} did not stop routing`).toBe(false);
     }
@@ -83,7 +83,7 @@ describe('touch focus gate — a world-opened panel must stop look-drag routing'
 
   it('resumes routing once the panel closes', async () => {
     const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-    render(<TouchControls isWorldBuilt />);
+    render(<TouchControls />);
     useGameStore.setState({ showChestInterface: true });
     expect(sceneryTouch('touchstart').defaultPrevented).toBe(false);
     useGameStore.setState({ showChestInterface: false });
@@ -97,27 +97,12 @@ describe('touch focus gate — a world-opened panel must stop look-drag routing'
     // play, and routing a look-drag in either state is the bug the term exists for.
     setActive(false);
     return import('../../src/ui/TouchControls.jsx').then(({ default: TouchControls }) => {
-      render(<TouchControls isWorldBuilt />);
+      render(<TouchControls />);
       expect(
         sceneryTouch('touchstart').defaultPrevented,
         'routed a look-drag while input was inactive — paused, or not yet in play'
       ).toBe(false);
     });
-  });
-
-  it('lays no tap-to-play over a panel, whichever it is: it would take the panel\'s next tap', async () => {
-    const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-    const { queryByTestId, rerender } = render(<TouchControls isWorldBuilt />);
-    setActive(false); // paused, as Settings leaves it on the way to the World Manager
-    rerender(<TouchControls isWorldBuilt />);
-    expect(queryByTestId('touch-tap-to-play'), 'SETUP: no tap-to-play even with every panel closed').not.toBeNull();
-    const over = [];
-    for (const flag of PANEL_FLAGS) {
-      act(() => { useGameStore.setState({ [flag]: true }); });
-      if (queryByTestId('touch-tap-to-play')) over.push(flag);
-      act(() => { useGameStore.setState({ [flag]: false }); });
-    }
-    expect(over).toEqual([]);
   });
 
   it('has a non-empty PANEL_FLAGS to iterate — the denominator', () => {

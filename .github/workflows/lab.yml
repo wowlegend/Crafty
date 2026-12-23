@@ -48,6 +48,7 @@ jobs:
   animate:
     needs: read
     if: contains(fromJSON(needs.read.outputs.jobs), 'animate')
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 60
     steps:

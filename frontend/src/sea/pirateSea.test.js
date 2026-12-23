@@ -9,7 +9,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.js';
 import { palmSpots, pirateSea, seaAt, seaKeepsWhole, seaToWorld, seaTreeless, worldToSea } from './pirateSea.js';
-import { ISLANDS, SLEEPER_SHELF, islandAt } from './seaLand.js';
+import { ISLANDS, SLEEPER_FLAT, SLEEPER_SAND, islandAt } from './seaLand.js';
 import { isPlayableSeed } from '../world/worldMint.ts';
 import { HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.js';
 
@@ -92,7 +92,7 @@ describe('the ground of it', () => {
         const l = worldToSea(w.sea, isle.x, isle.z);
         expect([l.x, l.z], isle.id).toEqual([mine.x, mine.z]);
         for (const [name, s] of Object.entries(isle.spots)) {
-          if (name.startsWith('gap')) continue;
+          if (name.startsWith('gap') || (isle.id === 'sleeper' && name === 'treasure')) continue; // that one is on the giant's back
           expect(Math.abs(upAt(w, s.x, s.z) + SEA_LEVEL - s.y), `seed ${w.seed}: ${isle.id} ${name}`).toBeLessThan(0.9);
         }
         expect(upAt(w, isle.land.shore.x, isle.land.shore.z), `${isle.id}: the sand at her bow`).toBeGreaterThan(-0.3);
@@ -128,7 +128,7 @@ describe('the ground of it', () => {
     }
   });
 
-  it("a foot climbs from the beach to the skull's cave and its crown, and up the Sleeper's back", () => {
+  it("a foot climbs from the beach to the skull's cave and its crown", () => {
     const steep = Math.tan(MAX_SLOPE_CLIMB_RAD);
     const reach = (it, from, to) => {
       // A flood over half-metre strides no steeper than the player climbs.
@@ -151,28 +151,21 @@ describe('the ground of it', () => {
       return false;
     };
     const of = (id) => ISLANDS.find((i) => i.id === id);
-    const skull = of('skull'), sleeper = of('sleeper'), crater = of('secret5');
+    const skull = of('skull'), crater = of('secret5');
     expect(reach(skull, skull.spots.beach, skull.spots.cave), 'to the cave').toBe(true);
     expect(reach(skull, skull.spots.cave, skull.spots.top), 'from the cave to the crown').toBe(true);
-    expect(reach(sleeper, sleeper.spots.beach, sleeper.spots.treasure), 'to the treasure').toBe(true);
     expect(reach(crater, crater.spots.sill, crater.spots.hoard), 'into the crater').toBe(true);
     expect(reach(of('secret2'), of('secret2').spots.beach, of('secret2').spots.hoard), 'control: nobody walks up the pillar').toBe(false);
   });
 
-  it("the Sleeper has its flat crown, its shallow ring and nothing else within 150 m", () => {
+  it("the Sleeper is level sand as far as the giant's claws reach, with nothing else within 150 m", () => {
     const it = ISLANDS.find((i) => i.id === 'sleeper');
-    for (let a = 0; a < 32; a++) {
-      const t = a / 32 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
-      expect(islandAt(it.x + c * 7.5, it.z - 5 + s * 7.5).up).toBeCloseTo(it.top, 1);
-      for (const r of [58, 66, SLEEPER_SHELF - 4]) {
-        const up = islandAt(it.x + c * r, it.z + s * r).up;
-        expect(up, `the shelf at ${r} m`).toBeGreaterThan(-6.5);
-        expect(up, `the shelf at ${r} m`).toBeLessThan(-1.5);
-      }
+    for (let u = -SLEEPER_FLAT; u <= SLEEPER_FLAT; u += 2) for (let v = -SLEEPER_FLAT; v <= SLEEPER_FLAT; v += 2) {
+      if (Math.hypot(u, v) < SLEEPER_FLAT) expect(islandAt(it.x + u, it.z + v), `(${u}, ${v})`).toMatchObject({ up: SLEEPER_SAND, paint: BLOCK_ID.sand });
     }
     for (let x = -150; x <= 150; x += 3) for (let z = -150; z <= 150; z += 3) {
       const d = Math.hypot(x, z);
-      if (d < 56 || d > 150) continue;
+      if (d < 80 || d > 150) continue;
       expect(localUp(home, it.x + x, it.z + z), `(${x}, ${z}) from its middle`).toBeLessThan(0);
     }
   });

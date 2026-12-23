@@ -28,7 +28,7 @@ const NOOP = () => {};
 const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+  showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };
@@ -46,7 +46,7 @@ const PANELS_CLOSED = {
 function titleProps(overrides = {}) {
   const props = {
     showAchievements: false, setShowAchievements: NOOP,
-    showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: vi.fn(),
     questSystem: QUEST_STUB,
@@ -139,7 +139,7 @@ describe('every entry surface goes through the SAME helper', () => {
     // way no whitespace can disturb — and would catch a tenth surface added with its own raw copy.
     isTouchDevice.mockReturnValue(true);
     const props = titleProps({ gameState: { gameStarted: true } });
-    useGameStore.setState({ gameStarted: true });
+    useGameStore.setState({ gameStarted: true, isSpawnChunkLoaded: true });
     render(createElement(MenuSystem, props));
 
     fireEvent.click(screen.getByTestId('resume-button'));

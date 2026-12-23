@@ -1,0 +1,68 @@
+import React, { type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { useT } from '../../i18n/i18n.ts';
+import { Button, Icon, Slider, Toggle } from '../primitives/index.ts';
+import type { IconName } from '../primitives/Icon.tsx';
+import { replayOnboardingTips } from '../../game/onboardingTips.ts';
+import { MenuPage, Heading } from './MenuPage.jsx';
+import { HowItRan } from './HowItRan.tsx';
+
+const Row = ({ name, what, children }: { name: string; what?: string; children: ReactNode }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
+
+/** What Esc brings: the ways on from here at the left, the dials at the right. Each dial acts as it is turned. */
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits, onOpenControls, onOpenFriends }: {
+  onClose: () => void; showStats: boolean; setShowStats: (on: boolean) => void;
+  onOpenWorldManager?: () => void; onOpenCredits?: () => void; onOpenControls?: () => void; onOpenFriends?: (() => void) | null;
+}) => {
+  const t = useT();
+  const s = useGameStore(useShallow((g) => ({
+    look: g.lookSensitivity ?? 1, setLook: g.setLookSensitivity, juice: g.juiceIntensity ?? 1, setJuice: g.setJuiceIntensity, cap: g.frameCap ?? 60, setCap: g.setFrameCap,
+    sfx: g.sfxVolume ?? 1, setSfx: g.setSfxVolume, music: g.musicVolume ?? 1, setMusic: g.setMusicVolume, muted: g.masterMuted, setMuted: g.setMasterMuted,
+    still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted,
+  })));
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const dial = (value: number, set: (to: number) => void, label: string, { min = 0, max = 1, step = 0.05, say = pct } = {}) => <>
+    <Slider min={min} max={max} step={step} value={value} onChange={(e) => set(parseFloat(e.target.value))} aria-label={label} /><output>{say(value)}</output>
+  </>;
+  const link = (icon: IconName, label: string, onClick: () => void, testid: string) => <button type="button" className="cut lit-row flex items-center gap-3 px-4 min-h-[48px] font-display text-lg" onClick={onClick} data-testid={testid}><Icon name={icon} size={22} className="text-text-muted" />{label}</button>;
+  return (
+    <MenuPage testId="settings-panel" label={t('ui.settings')} onClose={onClose}>
+      <div className="menu-cols settings">
+        <div className="menu-col settings-links" style={{ gap: 8 }}>
+          <Button variant="primary" size="lg" className="w-full" onClick={onClose} data-testid="settings-resume">{t(s.playing ? 'ui.resume' : 'set.back')}</Button>
+          {onOpenControls && link('keyboard', t('panel.controls'), onOpenControls, 'settings-controls')}
+          {s.playing && link('compass', t('set.howTo'), () => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }, 'settings-how')}
+          {onOpenFriends && link('heart', t('menu.friends'), onOpenFriends, 'settings-friends')}
+          {onOpenWorldManager && link('globe', t('menu.worlds'), onOpenWorldManager, 'settings-worlds')}
+          {onOpenCredits && link('scroll', t('credits.button'), onOpenCredits, 'settings-credits')}
+        </div>
+        <div className="menu-scroll settings-dials">
+          <section>
+            <Heading>{t('set.sound')}</Heading>
+            <Row name={t('ui.music')}>{dial(s.music, s.setMusic, t('a11y.musicVolume'))}</Row>
+            <Row name={t('panel.soundEffects')}>{dial(s.sfx, s.setSfx, t('a11y.soundEffects'))}</Row>
+            <Row name={t('panel.muteAll')}><Toggle on={s.muted} onChange={s.setMuted} label={t('panel.muteAll')} /></Row>
+          </section>
+          <section>
+            <Heading>{t('set.play')}</Heading>
+            <Row name={t('panel.language')}>
+              <div className="flex gap-2" role="group" aria-label={t('a11y.language')}>
+                {[['en', 'English'], ['zh-CN', '\u4E2D\u6587']].map(([id, name]) => <Button key={id} variant="secondary" size="sm" className="min-h-[40px]" aria-pressed={s.locale === id} data-testid={`locale-${id}`} onClick={() => s.setLocale(id)}>{name}</Button>)}
+              </div>
+            </Row>
+            <Row name={t('panel.lookSensitivity')}>{dial(s.look, s.setLook, t('a11y.lookSensitivity'), { min: 0.3, max: 2.5, step: 0.1, say: (v) => v.toFixed(1) })}</Row>
+            <Row name={t('panel.feedbackIntensity')} what={t('set.feedback.what')}>{dial(s.juice, s.setJuice, t('a11y.feedbackIntensity'))}</Row>
+            <Row name={t('panel.reducedMotion')} what={t('set.motion.what')}><Toggle on={s.still} onChange={s.setStill} label={t('panel.reducedMotion')} /></Row>
+          </section>
+          <section>
+            <Heading>{t('set.picture')}</Heading>
+            <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
+            <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
+            <HowItRan />
+          </section>
+        </div>
+      </div>
+    </MenuPage>
+  );
+});

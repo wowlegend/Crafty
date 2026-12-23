@@ -1,8 +1,8 @@
 // The Lost Pup's words and its pet's, in every locale, merged into the table when the missions' chunk installs
 // (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'compass.pup': 'STORM {m}m',
     'compass.pupTrail': 'PAW PRINTS {m}m',
@@ -32,6 +32,8 @@ export const WORDS: Words = {
     'mission.pup.said.pack': 'They are gone. The pup is watching you.',
     'pup.unnamed': 'The pup',
     'pup.named': '{name} likes that name!',
+    'pup.grew.title.2': 'Longer legs, bigger teeth',
+    'pup.grew.title.3': 'Full grown',
     'pup.grew.2': '{name} has grown! Bigger teeth, longer legs.',
     'pup.grew.3': '{name} is full grown! Talk beside it to ride, and hear it call the lightning.',
     'pup.ride.down': 'Hold on! Talk again to climb down.',
@@ -78,6 +80,8 @@ export const WORDS: Words = {
     'mission.pup.said.pack': '它们跑了。小狼正看着你。',
     'pup.unnamed': '小狼',
     'pup.named': '{name}很喜欢这个名字！',
+    'pup.grew.title.2': '腿更长，牙更利',
+    'pup.grew.title.3': '完全长大',
     'pup.grew.2': '{name}长大了！牙更利，腿更长。',
     'pup.grew.3': '{name}完全长大了！在它身边按交谈键就能骑上去，它还会唤来闪电。',
     'pup.ride.down': '抓稳了！再按一次对话就能下来。',
@@ -96,3 +100,4 @@ export const WORDS: Words = {
     'pup.name.why.kind': '换一个更友善的吧。这些怎么样？',
   },
 };
+export type PupLine = LinesOf<typeof WORDS>;

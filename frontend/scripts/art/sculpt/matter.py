@@ -7,6 +7,8 @@ S.f the way hair or grain lies there, S.k the size of a person-sized detail on t
 again just beside each point to find the slope, so it must depend on nothing but S."""
 import numpy as np
 
+import photo
+
 from sdf import _hash, noise
 
 
@@ -154,6 +156,19 @@ def _skin(S):
     return S.k * (0.00022 * smooth(0.0, 0.3, e) + 0.0006 * noise(S.p, 0.022 * S.k, 52))
 
 
+def _husk(S):
+    """A dried leaf: ribs that run its whole length, papery between them, split here and there."""
+    a, b = _strand(S, 0.0048, 141, 14), _strand(S, 0.0017, 142, 10)
+    split = smooth(0.55, 0.85, _strand(S, 0.0075, 143, 12)) * smooth(0.0, 0.5, noise(S.p, 0.07 * S.k, 144))
+    return S.k * (0.0016 * a + 0.0005 * b - 0.0022 * split + 0.0016 * noise(S.p, 0.028 * S.k, 145))
+
+
+def _husk_tint(S, t):
+    a, b = _strand(S, 0.0048, 141, 14)[:, None], _strand(S, 0.0017, 142, 10)[:, None]
+    spot = smooth(0.35, 0.75, noise(S.p, 0.032 * S.k, 146) + 0.4 * noise(S.p, 0.009 * S.k, 147))[:, None]
+    return t * (1 + 0.20 * a + 0.10 * b) * (1 - spot * np.array([0.22, 0.34, 0.42]))
+
+
 def _bone(S):
     g = _strand(S, 0.012, 80)
     crack = ridge(S.p, 0.11 * S.k, 81) * smooth(0.1, 0.5, noise(S.p, 0.16 * S.k, 82))
@@ -232,8 +247,11 @@ TABLE = {
     'down': (_down, 0.004, (0.72, 0.92), 0.0, 0.04, (0.82, 0.78, 0.84)),  # a young or a friendly face: short, soft, even
     'hair': (_hair, 0.004, (0.45, 0.80), 0.0, 0.10, (0.52, 0.46, 0.48)),
     'cloth': (_cloth, 0.0035, (0.86, 0.98), 0.0, 0.08, (0.66, 0.64, 0.70)),
+    'wool': (_down, 0.004, (0.88, 1.00), 0.0, 0.08, (0.62, 0.60, 0.66)),
+    'wood': (_bark, 0.008, (0.62, 0.88), 0.0, 0.14, (0.50, 0.44, 0.40)),
     'leather': (_leather, 0.002, (0.50, 0.80), 0.0, 0.16, (0.55, 0.48, 0.46)),
     'skin': (_skin, 0.0006, (0.46, 0.58), 0.0, 0.05, (0.86, 0.62, 0.56)),
+    'husk': (_husk, 0.0026, (0.62, 0.86), 0.0, 0.14, (0.60, 0.46, 0.32)),
     'bone': (_bone, 0.003, (0.52, 0.86), 0.0, 0.12, (0.62, 0.50, 0.38)),
     'chitin': (_chitin, 0.002, (0.42, 0.70), 0.0, 0.12, (0.55, 0.52, 0.62)),
     'scales': (_scales, 0.006, (0.34, 0.66), 0.0, 0.12, (0.66, 0.58, 0.70)),
@@ -241,6 +259,7 @@ TABLE = {
     'bark': (_bark, 0.010, (0.85, 0.98), 0.0, 0.18, (0.48, 0.42, 0.38)),
     'straw': (_straw, 0.004, (0.72, 0.95), 0.0, 0.12, (0.52, 0.42, 0.28)),
     'smooth': (_smooth, 0.001, (0.28, 0.40), 0.0, 0.0, (0.9, 0.9, 0.9)),
+    'wet': (_smooth, 0.001, (0.05, 0.10), 0.0, 0.0, (0.9, 0.9, 0.9)),
     'flesh': (_flesh, 0.002, (0.36, 0.55), 0.0, 0.08, (0.70, 0.44, 0.44)),
 }
 
@@ -269,12 +288,15 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint}
+TINTS = {'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint}
 
 
 def sample(name, S, eps):
     """(slope (N, 3) of the relief, albedo tint (N, 3), roughness, metal, cavity 0..1) of a material at S."""
-    relief, deep, (hi, lo), metal, swing, sunk = TABLE[name]
+    form, deep, (hi, lo), metal, swing, sunk = TABLE[name]
+    shot = name in photo.OF
+    # Where a photo gives the grain, our own marks (chips, creases, cracks) stay under it, quieter.
+    relief = (lambda s: 0.55 * form(s) + photo.relief(name, s)) if shot else form
     h = relief(S)
     g = np.stack([(relief(S.at(eps * e)) - h) / eps for e in np.eye(3)], 1)
     cav = smooth(0.15, 1.0, -h / (deep * S.k))
@@ -283,7 +305,12 @@ def sample(name, S, eps):
     tint = tint * (1 - cav[:, None] * (1 - np.array(sunk)))
     if name in TINTS:
         tint = TINTS[name](S, tint)
+    if shot:
+        tint = tint * photo.tint(name, S)
     m = np.full(len(h), metal)
     if name == 'metal':  # verdigris and grime lie in the hollows
         m = metal * (1 - 0.7 * cav)
-    return g, tint, hi + (lo - hi) * np.clip(cav + 0.12 * big, 0, 1), m, cav
+    rough = hi + (lo - hi) * np.clip(cav + 0.12 * big, 0, 1)
+    if shot:
+        rough = np.clip(rough + 0.6 * photo.lay(name, S, 2), 0.2, 1)
+    return g, tint, rough, m, cav

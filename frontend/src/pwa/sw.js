@@ -8,11 +8,14 @@
 // get the page this version installed, never one fetched later: a later page may belong to a newer deploy whose chunks
 // this version does not hold. Built chunks have the hash of their content in their name and never change, so they are
 // served from the cache first. Any other file of this site (the CJK fonts once a player has picked that language, and
-// the precached fonts and icons) is served from the cache and refreshed in the background. Range requests (the music,
+// the precached fonts and icons) is served from the cache and refreshed in the background. The models, sixty megabytes of
+// the game's seventy, are kept as they are met and not fetched ahead: a first visit on a phone paid for every monster and
+// weapon of the game while its land streamed in. A stand-in body is drawn offline for one never met. Range requests (the music,
 // which an <audio> element streams in parts) and other sites pass straight through: a partial response cannot be cached.
-const { version, precache } = self.__CRAFTY_SW__;
+const { version, precache, models = [] } = self.__CRAFTY_SW__;
 const PRECACHE = `crafty-precache-${version}`;
 const RUNTIME = 'crafty-runtime';
+const MODELS = 'crafty-models';
 const PAGE = '/';
 // A file is the same whoever asks: a host that answers with `Vary: Origin` must not hide a kept copy from a request that
 // carries another Origin than the install's did (the page's own scripts are asked for in cors mode).
@@ -41,7 +44,14 @@ async function install() {
 // cache that has lost the chunks it still lazy-loads. Older versions' precaches go then, and so do the runtime copies
 // of the files this version precached: the runtime copy is looked at first, and one fetched under an older version
 // would hide the icon or manifest this version installed.
+// The models this version still draws stay, whichever version met them.
 async function activate() {
+  const met = await caches.open(MODELS);
+  for (const url of models) {
+    const held = !(await met.match(url, ANYONE)) && await caches.match(url, ANYONE);
+    if (held) await met.put(url, held).catch(() => {});
+  }
+  for (const { url } of await met.keys()) if (!models.includes(new URL(url).pathname)) await met.delete(url);
   for (const name of await caches.keys()) {
     if (name.startsWith('crafty-precache-') && name !== PRECACHE) await caches.delete(name);
   }
@@ -65,7 +75,7 @@ async function chunk(request, waitUntil) {
   const held = await caches.match(request, ANYONE);
   if (held) return held;
   const res = await fetch(request);
-  if (res.ok) waitUntil(keep(PRECACHE, request, res.clone()));
+  if (res.ok) waitUntil(keep(models.includes(new URL(request.url).pathname) ? MODELS : PRECACHE, request, res.clone()));
   return res;
 }
 

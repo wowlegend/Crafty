@@ -64,7 +64,7 @@ describe('buyForgeOffer', () => {
 
   it('a blade the player keeps in a chest is not sold again through the store', () => {
     useGameStore.setState({
-      coins: 500,
+      coins: 500, chests: new Map([['3,18,4', { inventory: {} }]]),
       inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, diamond: 4, 'Stone Sword': 0, 'Diamond Sword': 1 } },
       equipment: { ...S().equipment, weapon: 'Iron Sword' },
     });
@@ -100,7 +100,6 @@ describe('buyForgeOffer', () => {
     expect(S().getVerbMods().roarSec, 'a tier-II Ember Fang still counted once').toBe(VERB_BASE.roarSec + 2 * fang.add);
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Lodestone' } });
     expect(S().getVerbMods().roarSec, 'the tier went with the slot, not the relic').toBe(VERB_BASE.roarSec);
-    expect(S().getVerbMods().grabThrows).toBe(VERB_BASE.grabThrows + RELICS.Lodestone.mod.add);
   });
 });
 

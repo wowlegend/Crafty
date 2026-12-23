@@ -3,9 +3,9 @@
 // collider on a grid, so the player's controller stands on it as on ground; ArmsVfx.jsx draws `slabs`.
 import type { useRapier } from '@react-three/rapier';
 import type { Point } from '../types/place.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { surfaceBlockUnderfoot } from '../world/climate.js';
-import { worldNow } from '../game/worldClock.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { surfaceBlockUnderfoot } from '../world/climate.ts';
+import { worldNow } from '../game/worldClock.ts';
 
 /** The ice's face stands a little out of the water, over the waves and past where travel/ calls a body wet. */
 export const ICE_TOP = SEA_LEVEL + 0.95;
@@ -38,7 +38,15 @@ function isWater(key: string, x: number, z: number) {
   return w;
 }
 
-function lay({ world, rapier }: Physics, x: number, z: number, r: number, ms: number) {
+/** A player's height, metres, and how near a swimmer the ice comes: their half width, and the way they go in a slow frame. */
+const TALL_M = 1.8, ROOM_M = 1.3;
+/** Whether the slab over (x, z) comes within `gap` metres of a body whose feet are `below` metres or more under its face. */
+function closesOn(feet: Point | null, x: number, z: number, gap: number, below: number) {
+  if (!feet || feet.y > ICE_TOP - below || feet.y + TALL_M < ICE_TOP - 2 * HALF_DEEP + 0.02) return false;
+  return Math.hypot(Math.max(0, Math.abs(feet.x - x) - SLAB_M / 2), Math.max(0, Math.abs(feet.z - z) - SLAB_M / 2)) < gap;
+}
+
+function lay({ world, rapier }: Physics, x: number, z: number, r: number, ms: number, feet: Point | null) {
   const now = worldNow();
   let made = 0;
   const reach = Math.ceil(r / (SLAB_M * 0.866)) + 1;
@@ -53,7 +61,8 @@ function lay({ world, rapier }: Physics, x: number, z: number, r: number, ms: nu
     const key = `${ix},${iz}`;
     const had = slabs.get(key);
     if (had) { had.until = Math.max(had.until, now + ms); continue; }
-    if (slabs.size >= CAP || !isWater(key, px, pz)) continue;
+    // A hole is left round a swimmer: the controller cannot leave a solid that closes on it, and held them there.
+    if (slabs.size >= CAP || !isWater(key, px, pz) || closesOn(feet, px, pz, ROOM_M, 0.02)) continue;
     const body = world.createCollider(rapier.ColliderDesc.cuboid(SLAB_M / 2 + 0.05, HALF_DEEP, SLAB_M / 2 + 0.05).setTranslation(px, ICE_TOP - HALF_DEEP, pz));
     // The frost runs outward from where it began.
     slabs.set(key, { x: px, z: pz, at: now + far * 22, until: now + ms + far * 30, seed: Math.abs(Math.sin(ix * 12.9 + iz * 78.2)), body });
@@ -71,10 +80,10 @@ export function freezeSea(x: number, z: number, r: number, ms = FLOE_MS) {
 export function stepIce(physics: Physics, feet: Point | null, holds: boolean) {
   const now = worldNow();
   let made = 0;
-  for (const a of asked.splice(0)) made += lay(physics, a.x, a.z, a.r, a.ms);
-  if (feet && holds && feet.y > ICE_TOP - 1.8 && feet.y < ICE_TOP + 5) made += lay(physics, feet.x, feet.z, STEP_M, STEP_MS);
+  for (const a of asked.splice(0)) made += lay(physics, a.x, a.z, a.r, a.ms, feet);
+  if (feet && holds && feet.y > ICE_TOP - 1.8 && feet.y < ICE_TOP + 5) made += lay(physics, feet.x, feet.z, STEP_M, STEP_MS, feet);
   for (const [key, s] of slabs) {
-    if (now < s.until) continue;
+    if (now < s.until && !closesOn(feet, s.x, s.z, 0.3, 0.45)) continue; // one a swimmer is in all the same gives way
     drop(physics, s);
     slabs.delete(key);
   }
