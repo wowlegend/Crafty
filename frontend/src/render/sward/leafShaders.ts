@@ -56,8 +56,8 @@ struct Seen { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
 @group(0) @binding(2) var<storage, read> twigs: array<u32>;
 @group(0) @binding(3) var<storage, read> list: array<u32>;
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
-struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec3f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
-const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec3f(0.), vec2f(0.), 0u);
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u);
 const BUNCHES = 13u;
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${room}u)) { return NONE; } let entry = list[${lod * room}u + which]; let me = near.at[entry >> ${shift}u]; let k = entry & ${(1 << shift) - 1}u; let v = vi % per; let tip = v == per - 1u;
@@ -74,8 +74,8 @@ const BUNCHES = 13u;
   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
   let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
   let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
-  return V(F.viewProj * vec4f(P, 1.), normalize(mix(crown, N, .52)), c, vec2f(sky, f32(me.sort >> 8u) / 255.), 0x80000000u | (entry + 1u));
+  return V(F.viewProj * vec4f(P, 1.), normalize(mix(crown, N, .52)), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), f32(me.sort >> 8u) / 255.), vec2f(sky, 1.), 0x80000000u | (entry + 1u));
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32 };
-@fragment fn told(i: V) -> Told { return Told(vec4f(sqrt(clamp(i.col, vec3f(0.), vec3f(1.))), i.at.y), vec4f(oct(normalize(i.n)) * .5 + .5, i.at.x, 1.), i.id); }
+@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id); }
 `; };

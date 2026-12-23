@@ -21,6 +21,9 @@ const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, SRC = 0x4, INDEX = 0x10; //
 /** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
 export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.35 } };
 
+/** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
+const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
+
 export class Sward {
   /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; and how far off. */
   readonly target = Object.assign(new THREE.RenderTarget(4, 4, { count: 2, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }), { name: 'sward' });
@@ -29,7 +32,7 @@ export class Sward {
   /** Where its fields end, metres; the least a blade may cover, in points; and whether every blade is drawn, seen or not. */
   set = { ...SWARD_TIERS.high, all: false };
   /** scripts/perf/play-perf.mjs does a part many times over, to price it. */
-  times = { choose: 1, draw: 1, mark: 1 };
+  times = { choose: 1, draw: 1, mark: 1, empty: 1, points: 1, leaves: 1 };
   private table: Uint32Array<ArrayBuffer> | null = null;
   private kit: ReturnType<Sward['make']> | null = null;
   private data = new Float32Array(FRAME_FLOATS);
@@ -88,9 +91,10 @@ export class Sward {
     run(kit.choose, SIDE / 8, SIDE / 8, 1, this.maps.group); if (crowns.count) run(kit.chooseTwigs, TWIGS / 64, crowns.count, 1, kit.near);
     for (const f of fields) { run(f.count, 1, 1, 1, f.pieces); enc.copyBufferToBuffer(f.b.args, 0, f.b.go, 0, 12); const p = enc.beginComputePass(); p.setPipeline(f.expand); p.setBindGroup(0, f.pieces); p.dispatchWorkgroupsIndirect(f.b.go, 0); p.end(); run(f.finish, 1, 1, 1, f.pieces); }
     }
-    for (let i = 0; i < times.draw; i++) {
+    const kinds = Object.entries(times).flatMap(([k, n]) => k in DRAWS ? Array<keyof typeof DRAWS>(n - 1).fill(k as keyof typeof DRAWS) : []); kinds.push('draw');
+    for (const kind of kinds) {
     const pass = enc.beginRenderPass({ label: 'sward', colorAttachments: [colour, lie, this.ids].map((t) => ({ view: t.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear' as const, storeOp: 'store' as const })), depthStencilAttachment: { view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
-    for (const f of fields) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, 16 + i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
+    if (kind === 'points') pass.setScissorRect(0, 0, 1, 1); for (const f of fields.slice(...DRAWS[kind])) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, 16 + i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
   }
 
   dispose() { if (this.kit) for (const q of [this.kit.frame, this.kit.tufts, this.kit.twigs, this.kit.trees, ...this.kit.fields.flatMap((f) => [...Object.values(f.b), ...f.draws.map((d) => d.indices)])]) q.destroy(); this.ids?.destroy(); this.target.dispose(); this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }

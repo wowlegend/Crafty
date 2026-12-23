@@ -129,9 +129,11 @@ export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[l
 @group(0) @binding(3) var<storage, read> list: array<u32>;
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 const ROW = array<vec4f, ${rows + 1}>(${rowsOf(rows)});
-struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec3f, @location(2) at: vec3f, @location(3) @interpolate(flat) id: u32 };
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec3f(0.), vec3f(0.), 0u);
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u);
+/** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. */
+const JUNE = vec3f(.25, .43, .047);
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${ROOM}u)) { return NONE; } let entry = list[${lod * ROOM}u + which]; let me = near.at[entry >> 10u]; let k = entry & 1023u; let v = vi % per; let tip = v == per - 1u;
   let head = (me.kind & 255u) * 4u; let count = f32(tufts[head + 1u]); let o = ${TUFTS * 4}u + (tufts[head] + k) * 7u;
@@ -148,16 +150,13 @@ const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec3f(0.), vec3f(0.), 0
   // it bends as a blade does, in an arc that keeps its length
   let up = max(y, 0.); let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; P += vec3f(dir.x * arc.x, arc.y - up, dir.y * arc.x);
   let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
-  let c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
-  let whole = unpack2x16float(me.grown).x; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); return V(F.viewProj * vec4f(P, 1.), normalize(N - S * side * fold * .9), c, vec3f(high, side, own), entry + 1u);
+  var c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
+  let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
+  c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
+  let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
+  return V(F.viewProj * vec4f(P, 1.), normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u);
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32 };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
-/** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. */
-const JUNE = vec3f(.25, .43, .047);
-@fragment fn told(i: V, @builtin(front_facing) front: bool) -> Told {
-  let me = near.at[(i.id - 1u) >> 10u]; let tip = unpack4x8unorm(me.tip); let root = unpack4x8unorm(me.root); let grown = unpack2x16float(me.grown); let whole = grown.x; let own = grown.y; let n = normalize(i.n);
-  let here = tip.rgb * tip.rgb * vec3f(1.22, 1.14, .98); var c = i.col * mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, i.col.r / max(i.col.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */ let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * own) * mix(.8, 1.2, i.at.z) * vec3f(1. + .16 * (own - .4), 1., 1. - .2 * (own - .4));
-  return Told(vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * tip.w), vec4f(oct(n) * .5 + .5, clamp(i.at.x / 1.2, 0., 1.), clamp(whole / 1.6, 0., 1.)), i.id);
-}
+@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id); }
 `; };

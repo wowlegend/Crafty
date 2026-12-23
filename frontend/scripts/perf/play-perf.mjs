@@ -382,7 +382,7 @@ async function measureGrass(browser, url, report) {
       // Each part nine times over: what it costs once, beside which a noisy machine is quiet.
       const parts = {};
       await show('thick');
-      for (const part of ['choose', 'draw', 'mark', 'light']) {
+      for (const part of ['choose', 'draw', 'empty', 'points', 'leaves', 'mark', 'light']) {
         const over = [], once = [];
         for (let round = 0; round < 3; round++) for (const n of [1, 9]) {
           await p.page.evaluate(([what, times]) => {
