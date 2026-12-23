@@ -57,6 +57,7 @@ const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 /** How many layers of the meadow a tier draws: the worker builds no more. */
 const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
 
+/** @type {import('./landMessages.ts').LandWorker} */
 const worker = new TerrainWorker();
 let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
@@ -537,7 +538,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // Worker message listener
     useEffect(() => {
-        const handleMessage = (e) => {
+        const handleMessage = (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ e) => {
             const { type, payload } = e.data;
             if (type === 'chunk_mesh') {
                 // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title

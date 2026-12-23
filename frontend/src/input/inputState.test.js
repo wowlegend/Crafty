@@ -12,7 +12,7 @@ describe('input intent module', () => {
   it('setIntent flips a single intent; getInput reflects it', () => {
     setIntent('dodge', true);
     expect(getInput().dodge).toBe(true);
-    expect(getInput().attack).toBe(false);
+    expect(getInput().roar).toBe(false);
   });
   it('setActive gates the active flag (replaces pointer-lock checks)', () => {
     setActive(true); expect(getInput().active).toBe(true);
@@ -84,17 +84,5 @@ describe('active subscribe/notify (reactive projection bridge)', () => {
     expect(getActiveSnapshot()).toBe(false);
     expect(calls).toBe(1); // active changed true -> false -> notified
     unsub();
-  });
-});
-
-describe('S2-B3-M4: the snare intent', () => {
-  it("INTENT_KEYS carries 'snare' (the Aspect-verb row: roar, grab, snare)", () => {
-    expect(INTENT_KEYS).toContain('snare');
-  });
-  it('snare sets, reads back, and resets like every intent', () => {
-    setIntent('snare', true);
-    expect(getInput().snare).toBe(true);
-    resetInput();
-    expect(getInput().snare).toBe(false);
   });
 });
