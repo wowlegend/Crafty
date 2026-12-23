@@ -15,7 +15,7 @@ import { render, cleanup, act } from '@testing-library/react';
  *     worker (workers/ai.worker.ts, its `self` shimmed): a zombie beside the body lands a blow, a moss brute beside the
  *     reveal camera does not;
  *   - the worker's reply: an archer's arrow is aimed at the body's eye, and a spider's leap runs toward the body;
- *   - an arrow in flight (systems/EnemyProjectileSystem.jsx): one flying at the body's eye lands, one flying through the
+ *   - an arrow in flight (systems/EnemyProjectileSystem.tsx): one flying at the body's eye lands, one flying through the
  *     reveal camera does not;
  *   - the player's blow (systems/CombatSystem.jsx damageMob, mounted with react-dom): the mob is knocked away from the
  *     body.
@@ -34,7 +34,7 @@ vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
 }));
 const { mountR3F } = await import('./_r3f.jsx');
 const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.jsx');
-const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.jsx');
+const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { transformCamPose } = await import('../../src/game/transformCam.js');
 const { stanceFrame } = await import('../../src/game/combatStance.js');

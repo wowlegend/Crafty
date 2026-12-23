@@ -49,7 +49,7 @@ export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS, cli
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
     out.clip = 'windup';
-    out.t = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
+    out.t = windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS);
     return out;
   }
   const sinceStrike = entity.lastAttackTime ? wnow - entity.lastAttackTime : Infinity;

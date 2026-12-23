@@ -16,7 +16,6 @@
 // here boots the game to a blank page.
 import { MOB_TYPES } from './mobTypes.js';
 import { archetypeFor } from './mobArchetypes.js';
-import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.js';
 import { BASE_MOVE_SPEED } from './locomotion.js';
 import { CLIMBERS } from './localPath.js';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.js';
@@ -39,14 +38,15 @@ export const STRAFE_MARGIN = 0.5;
  * stanceStep): counted as a threat, an archer at the edge of its range would pin a player walking away.
  */
 export const NON_PURSUERS = Object.freeze({
-  skeleton: 'kites: retreats inside 8 m, shoots from 8-12 m, closes beyond 12 m (ai.worker.ts:198-211)',
+  skeleton: 'keeps its distance (game/mobMoves.ts)',
 });
 
-/** What closes on a still player: base speed x the aggro chase multiplier x the shoulder charge, if it charges. */
-export function pursuitSpeed(type, roster = MOB_TYPES) {
-  const charge = archetypeFor(type).movement === 'shoulder' ? SHOULDER_CHARGE_SPEED : 1;
-  return roster[type].speed * chaseSpeedMult(type, true) * charge;
-}
+/** How fast each kind closes for good, times its own speed: what the caps are measured by. Its rushes are faster, and are
+ *  game/mobMoves.ts's. */
+const CHASE = Object.freeze({ spider: 2, moss_brute: 4.5 });
+const CHASE_USUAL = 1.5;
+/** What closes on a still player, m/s. */
+export const pursuitSpeed = (type, roster = MOB_TYPES) => roster[type].speed * (CHASE[type] ?? CHASE_USUAL);
 
 /** Every hostile (not passive) that is not a named non-pursuer. */
 export function pursuers(roster = MOB_TYPES) {

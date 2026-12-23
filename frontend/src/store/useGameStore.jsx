@@ -289,6 +289,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
+    getGroundRev: null,
+    setGetGroundRev: (fn) => set({ getGroundRev: fn }),
 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
@@ -665,7 +667,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnMob: null, // systems/SpawnerSystem.jsx
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
-    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
