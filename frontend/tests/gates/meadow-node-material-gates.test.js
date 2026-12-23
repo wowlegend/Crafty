@@ -55,6 +55,20 @@ describe('the meadow node material', () => {
     expect(u.meadowFade.value.isVector3).toBe(true);
   });
 
+  it('sends the wind clock, the fade and the bend sources once a render, not once a chunk', () => {
+    // three uploads a uniform in its default group again for every draw that reads it.
+    const sent = [];
+    for (const b of bindings(built.wgsl)) {
+      if (b.isNodeUniformBuffer) sent.push(['bend sources', b.groupNode.name]);
+      for (const u of b.uniforms ?? []) {
+        const node = u.nodeUniform?.node;
+        if (node === material.userData.shader.uniforms.time) sent.push(['time', b.groupNode.name]);
+        if (node?.value === material.userData.shader.uniforms.meadowFade.value) sent.push(['fade', b.groupNode.name]);
+      }
+    }
+    expect(Object.fromEntries(sent)).toEqual({ time: 'render', fade: 'render', 'bend sources': 'render' });
+  });
+
   for (const name of ['glsl', 'wgsl']) {
     it(`builds to ${name.toUpperCase()} with nothing logged`, () => {
       expect(built[name].logged, built[name].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
