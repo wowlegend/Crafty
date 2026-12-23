@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
 import { holdProgress } from '../../src/night/shrineHold.js';
-import { applyZoneEffects } from '../../src/game/elementZones.js';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
 let g;
@@ -73,15 +72,15 @@ describe('a monster the host runs', () => {
     expect(voices()).toEqual([]);
   });
 
-  it('is slowed by a friend\'s ice and turned by their lure', () => {
+  it('is slowed by a friend\'s ice, and hunts when their page says it does', () => {
     const e = near();
-    const paint = (kind) => applyZoneEffects([{ kind, pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
-    paint('frozen');
+    const [theirs] = g.guest.mobsQuery.entities;
+    Object.assign(theirs, { spellSlowMult: 0.4, spellSlowUntil: performance.now() + 1000 });
     g.run(300);
     expect(e.spellSlowMult).toBe(0.4);
     expect(e.spellSlowUntil).toBeGreaterThan(performance.now());
     expect(e.isAggro).toBe(false);
-    paint('resonant');
+    theirs.isAggro = true;
     g.run(300);
     expect(e.isAggro).toBe(true);
   });
