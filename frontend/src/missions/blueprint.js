@@ -48,6 +48,9 @@ export function planCell(plan, x, h, z) {
   return i < 0 ? UNTOUCHED : plan.data[i];
 }
 
+/** The block the blueprint puts where a local point ({ x, h, z }, an eye or a foot) is, or UNTOUCHED. */
+export const cellAt = (plan, p) => planCell(plan, Math.floor(p.x), Math.floor(p.h), Math.floor(p.z));
+
 /** What a pick does to a cell a mission built: 'soft' gives way (sand), 'crack' breaks only to the bell's toll, 'stone'
  *  never breaks; null where the land is the land's own. */
 export function wardOf(block) {
