@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [profile]
+        what: [pair]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -72,6 +72,17 @@ jobs:
             node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label was --build build-was
             node scripts/perf/play-perf.mjs --tier $tier --only walk,stream,night --label head
           done
+      - name: Main and this commit, in turn
+        if: matrix.what == 'pair'
+        shell: bash --noprofile --norc {0}
+        run: |
+          npm run build || exit 1
+          git worktree add -q ../../was origin/main
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 30; uptime
+          for i in 1 2 3; do for build in was head; do
+            node scripts/perf/play-perf.mjs --tier high --only walk,night --seconds 6 --label $build --build $([ $build = was ] && echo build-was || echo build)
+          done; done
       - name: What each pass costs the graphics card
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
