@@ -12,7 +12,7 @@ import type { Events } from '../game/eventBus.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
-import type { Chest, GameState } from '../store/gameState.ts';
+import { NOTICE_KINDS, type Chest, type GameState } from '../store/gameState.ts';
 import { isDuel } from './duel.ts';
 import { isCount, readChest } from './guestSave.ts';
 import { dispatch, isInt, isNumber, isObject } from './messages.ts';
@@ -231,7 +231,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       store.setState(Object.fromEntries(SHARED_STATE.filter((k) => Object.hasOwn(v, k) && fits(k, v[k], first[k])).map((k) => [k, v[k]])));
     },
     notice(from, { k, y }) {
-      if (typeof k === 'string' && Object.hasOwn(STRINGS.en, k)) store.getState().addNotification?.(k, typeof y === 'string' ? y.slice(0, 12) : 'info');
+      if (typeof k === 'string' && Object.hasOwn(STRINGS.en, k)) store.getState().addNotification?.(k, NOTICE_KINDS.find((kind) => kind === y) ?? 'info');
     },
     moment(from, { n, a }) {
       const moment = SHARED_MOMENTS.find((m) => m === n);

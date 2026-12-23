@@ -79,22 +79,32 @@ export function makeMissions(deps) {
     mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
   };
 
-  /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. Once a world and
-   *  mission, by the save's record of what it has run: a chest dug into the mountain since is its owner's to find there. */
-  const freeChests = () => {
-    if (!leadsWorld()) return;
+  /**
+   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. Once a world and
+   * mission, by the save's record of what it has run: a chest dug into the mountain since is its owner's to find there. A
+   * block that was built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player
+   * built, and it took the wall.
+   */
+  const clearGround = () => {
+    if (!leadsWorld()) return; // a friend's world is cleared by its host
     const s = getState();
+    const cell = (key) => key.split('_').map(Number);
     const ran = s._tombstone?.migrated ?? [];
     const due = MISSION_CHESTS.filter((name) => !ran.includes(name));
-    if (!due.length) return;
-    const chests = new Map(s.chests);
-    for (const [key, chest] of s.chests ?? []) {
-      const id = takenByMission(...key.split('_').map(Number));
-      if (!id || !due.includes(missionChests(id))) continue;
-      for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-      chests.delete(key);
+    if (due.length) {
+      const chests = new Map(s.chests);
+      for (const [key, chest] of s.chests ?? []) {
+        const id = takenByMission(...cell(key));
+        if (!id || !due.includes(missionChests(id))) continue;
+        for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
+        chests.delete(key);
+      }
+      setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
     }
-    setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
+    if (s.worldBlocks?.size) {
+      const kept = new Map([...s.worldBlocks].filter(([key]) => wardHere(...cell(key)) !== 'stone'));
+      if (kept.size !== s.worldBlocks.size) s.setWorldBlocks(kept);
+    }
   };
 
   const tick = () => {
@@ -103,7 +113,7 @@ export function makeMissions(deps) {
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
   };
-  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
+  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */

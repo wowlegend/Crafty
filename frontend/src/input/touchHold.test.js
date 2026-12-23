@@ -6,7 +6,7 @@ import { TAP_HOLD_MS } from './aspectWheel.js';
 // docs/superpowers/plans/2026-10-27-crafty-touch-hold.md). The clock and the scheduler are injected, so every timing
 // claim below is exact rather than raced against a real timer.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh against src/input/touchHold.js (12 tests), each observed RED:
+// Mutation-Proof: against src/input/touchHold.js (12 tests), each observed RED:
 //   T1a the minimum pulse ignored (wait = 0)   T1b plausible-wrong: the pulse timed from the release, not the press
 //   T2 a re-press does not cancel the pending clear   T3 chargeFraction unclamped   T4 release not idempotent
 //   T5 plausible-wrong: a constant full sweep   T6 drop writes while idle

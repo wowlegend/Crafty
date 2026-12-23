@@ -5,6 +5,7 @@
 // on its head has the way in and an open front door, the other has stone there. So those are their own small meshes and
 // everything else is one shared geometry a material. Nobody can tell the copies apart at the moment they are swapped.
 import * as THREE from 'three';
+import { clay, shaped, type Clay } from './clay.ts';
 import { ROOMS, HATCHES, GALLERY, cutOf } from './plan.ts';
 import { surface, plain } from './surfaces.ts';
 import {
@@ -314,28 +315,24 @@ function dress(name: Stuff): THREE.Material {
     default: return surface(name, { vertexColors: true });
   }
 }
-function meshes({ bins }: Kit) {
-  return [...bins].map(([name, b]): [Stuff, THREE.BufferGeometry] => {
-    const geo = new THREE.BufferGeometry();
-    for (const [key, list, size] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]] as const) geo.setAttribute(key, new THREE.Float32BufferAttribute(list, size));
-    geo.setIndex(b.i);
-    return [name, geo];
-  });
+const fired = ({ bins }: Kit) => Object.fromEntries([...bins].map(([name, b]) => [name, clay({ position: [b.p, 3], normal: [b.n, 3], uv: [b.u, 2], color: [b.c, 3] }, b.i)]));
+const meshes = (made: Record<string, Clay>) => Object.entries(made).map(([name, c]) => [name, shaped(c)] as [Stuff, THREE.BufferGeometry]);
+/** The four rooms' shapes, one a material. */
+export function insideClay(): Record<string, Clay> {
+  const kit = makeKit(11);
+  attic(kit); library(kit); works(kit); hall(kit); hatchFrames(kit);
+  return fired(kit);
 }
 const LAMP = { attic: [8, 14], library: [12, 18], works: [11, 16], hall: [14, 20] };
 let shared: [Stuff, THREE.BufferGeometry][] | null = null;
 /** The four rooms in the tower's own frame. `copy`: 'up' has the way in and the open front door, 'down' has stone there. */
-export function buildInside(copy: Copy): THREE.Group {
-  if (!shared) {
-    const kit = makeKit(11);
-    attic(kit); library(kit); works(kit); hall(kit); hatchFrames(kit);
-    shared = meshes(kit);
-  }
+export function buildInside(copy: Copy, made?: Record<string, Clay>): THREE.Group {
+  shared ??= meshes(made ?? insideClay());
   const own = makeKit(7), group = new THREE.Group(), open = copy === 'up', { attic: top, hall: foot } = ROOM;
   archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 4, 0.2, open, 'trim', PLASTER);
   archWay(own.hand(foot.wall(0), foot.shade), 4, 5, 0.4, open, 'wall', STONE);
   group.name = `tower-inside-${copy}`;
-  for (const [name, geo] of [...shared, ...meshes(own)]) {
+  for (const [name, geo] of [...shared, ...meshes(fired(own))]) {
     const mesh = new THREE.Mesh(geo, dress(name));
     mesh.name = `inside-${name}`;
     mesh.receiveShadow = name !== 'glow';

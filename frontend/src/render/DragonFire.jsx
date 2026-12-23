@@ -11,7 +11,7 @@ const COUNT = 420;
 const RAMP = {
   flame: [[0.55, 0.3, 0.09], [0.4, 0.105, 0.012], [0.07, 0.012, 0.006]],
   // The breath is many deep, so each of its sparks gives little.
-  breath: [[0.2, 0.105, 0.03], [0.27, 0.075, 0.01], [0.13, 0.025, 0.006]],
+  breath: [[0.5, 0.26, 0.06], [0.6, 0.16, 0.015], [0.2, 0.03, 0.005]],
   violet: [[0.6, 0.42, 0.85], [0.34, 0.1, 0.6], [0.04, 0.01, 0.08]],
   dust: [[0.34, 0.27, 0.2], [0.24, 0.18, 0.13], [0.05, 0.04, 0.03]],
 };
@@ -74,11 +74,13 @@ export function DragonFire({ fire }) {
       p.vx *= drag; p.vz *= drag; p.vy = p.vy * drag + p.rise * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const t = 1 - p.left / p.life;
+      // One upon the eye is a white screen, not a fire: it thins out as it nears.
+      const near = Math.min(1, Math.max(0, (Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z) - 0.8) / 4));
       _m.compose(_at.set(p.x, p.y, p.z), camera.quaternion, _size.setScalar(p.size * (0.35 + 0.65 * Math.sqrt(t))));
       mesh.setMatrixAt(n, _m);
       const [a, b] = t < 0.4 ? [p.ramp[0], p.ramp[1]] : [p.ramp[1], p.ramp[2]];
       const k = t < 0.4 ? t / 0.4 : (t - 0.4) / 0.6;
-      const out = t > 0.8 ? (1 - t) / 0.2 : 1;
+      const out = (t > 0.8 ? (1 - t) / 0.2 : 1) * near;
       mesh.setColorAt(n, _c.setRGB((a[0] + (b[0] - a[0]) * k) * out, (a[1] + (b[1] - a[1]) * k) * out, (a[2] + (b[2] - a[2]) * k) * out));
       n += 1;
     }
