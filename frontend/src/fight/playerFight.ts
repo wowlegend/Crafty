@@ -275,7 +275,8 @@ export class PlayerFight {
     const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt || me.ms >= m.out);
     if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = (clock - this.guardAsked) * 1000; me.reaction = null; if (m?.live.length || m?.clip === 'charge') me.move = null; }
     if (!this.guardHeld) me.guard.up = false;
-    if (this.want && clock - this.want.at > KEEP_MS / 1000) this.want = null;
+    // A great blow was held for: it waits for the hammer that is still coming down.
+    if (this.want && this.want.act !== 'heavy' && clock - this.want.at > KEEP_MS / 1000) this.want = null;
     const { want } = this;
     if (want && free) {
       const may = !m || !m.live.length && (m.clip === 'charge' || me.ms >= m.next) || m.live.length > 0 && me.ms >= m.next;

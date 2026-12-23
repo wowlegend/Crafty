@@ -32,6 +32,15 @@ beforeEach(() => { mobs = []; });
 afterEach(() => { for (const e of mobs) ecs.remove(e); });
 
 describe('a full charge', () => {
+  it.each(STYLES)('let go the moment the %s is ready is thrown, whatever blow it was held through', (style) => {
+    const { f, run } = fighter(style);
+    husk(1.5);
+    for (let n = 1; n < lightsOf(style); n++) { f.press('light'); do run(1 / 60); while (f.me.move && f.me.ms < f.me.move.next); }
+    f.press('light'); run(0.24); f.charge(true); run(0.47); f.charge(false); f.press('heavy');
+    let thrown = false;
+    for (let i = 0; i < 60 && !thrown; i++) { run(1 / 60); thrown = f.me.move?.clip === 'charged'; }
+    expect(thrown).toBe(true);
+  });
   it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate', (style) => {
     const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
     for (const fps of [5, 15, 30, 60, 120]) {
