@@ -4,8 +4,8 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
 // Music overhaul (2026-06-14): ElevenLabs-generated tracks replace the procedural pad/arp Kevin disliked.
-// MusicPlayer plays day/night tracks (capture-safe, musicEnabled-gated); the procedural music is muted via
-// SoundManager PROC_MUSIC_GAIN=0 while the biome-ambience wind bed stays. (Ear-check owed to Kevin.)
+// MusicPlayer plays day/night tracks (capture-safe, musicEnabled-gated); the procedural music is gone from
+// SoundManager while the biome-ambience wind bed stays. (Ear-check owed to Kevin.)
 const __dir = dirname(fileURLToPath(import.meta.url));
 const asset = (p) => resolve(__dir, '../../public', p);
 
