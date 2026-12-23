@@ -9,8 +9,7 @@
  * to the whole game, voided by a throw in a reward.
  *
  * The fix: `applyBossDamage` is the pure updater (health only, no effects); the effects move to a
- * post-commit effect that runs each one in ISOLATION so a throwing reward cannot void the win, and the win
- * latch runs LAST.
+ * post-commit effect that runs each one in ISOLATION so a throwing reward cannot void the win.
  */
 
 /** Pure: apply `amount` damage to `prev` boss HP. Returns the clamped health + whether this killed it. */
@@ -20,8 +19,7 @@ export function applyBossDamage(prev, amount) {
 }
 
 /**
- * The kill beat runs its effects in ISOLATION — a throwing reward cannot prevent the win latch, which the
- * caller orders LAST. That guarantee now lives in `game/isolatedEffects.js`, because the boss ENTRANCE beat
+ * The kill beat runs its effects in ISOLATION — a throwing reward cannot prevent the win. That guarantee now lives in `game/isolatedEffects.js`, because the boss ENTRANCE beat
  * needs it too and calling `runBossKillEffects` from a spawn path would be a name-lie. Re-exported under
  * its original name so existing callers and their gates keep working unchanged.
  */

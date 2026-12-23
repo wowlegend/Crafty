@@ -57,6 +57,7 @@ describe('the first dragon falls, with the giant still to come', () => {
   it('points on to the treasure, or, where that is taken, only says the land is safe', () => {
     slay();
     expect(S().missionCard).toMatchObject({ id: 'mission.dragon.fellFirst', grand: true });
+    expect(S().addNotification.mock.calls.map(([key]) => key), 'two things said at once that it fell').not.toContain('notice.bossDefeated');
     cleanup();
     slay({ bossTier: 0, bossDefeated: false, bossHealth: bossTierStats(0).health, missions: { giant: { done: true } } });
     expect(S().missionCard).toMatchObject({ id: 'mission.dragon.fell' });

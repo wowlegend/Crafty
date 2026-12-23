@@ -72,8 +72,12 @@ function entrance(tier) {
 function slain(tier) {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();
+    // The first dragon, once the giant is in the game (missions/story.ts): a card across the sky says it fell, and what is
+    // left to do, while the game goes on. Until then its death is the ending.
+    const first = tier === 0;
+    const told = first && giantEnds();
     return [
-        ['notify', () => bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
+        ['notify', () => !told && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
         ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
@@ -84,11 +88,9 @@ function slain(tier) {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // The first dragon only, by the tier it had when it fell: a card and the sting while the game goes on, and what is
-        // left to do. Until the giant is in the game (missions/story.ts), its death is the ending.
         ['victory', () => {
-            if (tier !== 0) return;
-            if (!giantEnds()) { showEnding(); return; }
+            if (!first) return;
+            if (!told) { showEnding(); return; }
             emit(EVENTS.victory);
             const id = treasureTaken(store.missions) ? 'mission.dragon.fell' : 'mission.dragon.fellFirst';
             useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } });
@@ -295,12 +297,11 @@ export const useBossSystem = (playerLevel) => {
     }, []);
 
     // B2h: the boss-kill beat. Fires ONCE (bossKilledRef latch) when health reaches 0, AFTER the health
-    // commit — never inside a setState updater. Each effect runs in ISOLATION and the WIN LATCH runs LAST,
-    // so a throwing reward (grantXP, loot) cannot strand it or the next tier.
+    // commit — never inside a setState updater. Each effect runs in ISOLATION, so a throwing reward (grantXP, loot)
+    // strands neither the win nor the next tier.
     useEffect(() => {
         if (!bossActive || bossHealth > 0 || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
-        const store = useGameStore.getState();
         runBossKillEffects([
             // The slain dragon stays drawn, collapsing, through the hitstop and the slow motion: set in the same batch
             // as 'deactivate' so React never commits a frame with the dragon gone.
@@ -312,8 +313,7 @@ export const useBossSystem = (playerLevel) => {
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => writeEncounter({ defeated: true })],
             ...slain(bossTier),
-            // C3: the next dragon is a tier stronger, and its return is counted from TONIGHT. Before the win
-            // latch, isolated like every effect here, so a throwing reward cannot strand the tier either.
+            // C3: the next dragon is a tier stronger, and its return is counted from TONIGHT.
             ['tier', () => {
                 const next = bossTier + 1;
                 useGameStore.getState().setBossEncounter({
@@ -322,8 +322,6 @@ export const useBossSystem = (playerLevel) => {
                 bossSpawned.current = false;
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
-            // Until the giant is in the game this is the persisted win: LAST, and idempotent.
-            ['win', () => { if (!giantEnds()) store.markGameWon?.(); }],
         ]);
     }, [bossActive, bossHealth, stats, bossTier]);
 

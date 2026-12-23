@@ -54,7 +54,7 @@ describe('B2h wiring — the win survives a throwing reward', () => {
   let originalGrantXP;
   beforeEach(() => {
     originalGrantXP = GameMethods.grantXP;
-    useGameStore.setState({ gameWon: false });
+    useGameStore.setState({ gameWon: false, bossTier: 0, bossDefeated: false }); // the first dragon: the one that wins
   });
   afterEach(() => { GameMethods.grantXP = originalGrantXP; });
 
@@ -82,8 +82,8 @@ describe('B2h wiring — the win survives a throwing reward', () => {
     act(() => useGameStore.getState().damageBoss(BOSS_CONFIG.health + 100));
     rerender({ lvl: 10 });
 
-    // Before the fix the throw stranded markGameWon (which ran after grantXP in the updater). Now the win
-    // latch runs LAST and each effect is isolated, so the win survives.
+    // Before the fix the throw stranded markGameWon (which ran after grantXP in the updater). Now each effect is
+    // isolated, so the win survives.
     expect(useGameStore.getState().gameWon).toBe(true);
   });
 });
