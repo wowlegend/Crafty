@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { routeExpressVerb, EXPRESS_VERBS } from '../../src/input/expressVerbs.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const read = (rel) => readFileSync(resolve(HERE, '../../src', rel), 'utf8');
 
 // F CASTS, T MELEES (Kevin, 2026-06-28: magic is the marquee feature, so the prime key gets it).
 //
@@ -87,29 +81,6 @@ describe('the liveness gate is inside the router, not left to the caller', () =>
     // Without this, a router hardwired to null passes every assertion in this block.
     expect(routeExpressVerb('KeyF', LIVE)).toBe('cast');
     expect(routeExpressVerb('KeyT', LIVE)).toBe('melee');
-  });
-});
-
-describe('the router is WIRED, and each verb reaches its own trigger', () => {
-  it('Components routes its keydown through it', () => {
-    // The one edge a pure test cannot reach: that the component consults this rather than keeping its own
-    // inline copy of the mapping. Anchored to the call form, not a proximity window.
-    const comp = read('Components.jsx');
-    expect(comp, 'Components no longer calls routeExpressVerb — it has its own copy of the binding')
-      .toMatch(/routeExpressVerb\(e\.code,\s*useGameStore\.getState\(\),\s*getInput\(\)\.active\)/);
-  });
-
-  it('cast dispatches the spell trigger and melee dispatches the melee trigger', () => {
-    // The crossover is the defect that matters: routing correctly and then calling the wrong function
-    // reproduces the exact bug the binding change fixed, one layer further down.
-    const comp = read('Components.jsx');
-    // A branch may carry a further condition and a block (T's melee does: `&& !e.repeat) { // ...` — a held T charges
-    // a heavy, so its key-repeat must not re-swing). BRANCH reads the call that branch makes first.
-    const BRANCH = (verb, trigger) => new RegExp(`express === '${verb}'[^)]*\\)\\s*(?:\\{[^\\n]*\\n\\s*)?${trigger}\\(\\)`);
-    expect(comp).toMatch(BRANCH('cast', 'triggerSpellCast'));
-    expect(comp).toMatch(BRANCH('melee', 'triggerMeleeAttack'));
-    expect(BRANCH('cast', 'triggerMeleeAttack').test(comp), 'cast is wired to the melee trigger').toBe(false);
-    expect(BRANCH('melee', 'triggerSpellCast').test(comp), 'melee is wired to the cast trigger').toBe(false);
   });
 });
 

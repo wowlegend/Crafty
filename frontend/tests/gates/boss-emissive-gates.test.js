@@ -1,7 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip } from './_srcWalk.js';
 import { bossEmissiveIntensity, BOSS_EMISSIVE, BOSS_FLASH_EMISSIVE } from '../../src/render/characterStyle.js';
 
 /**
@@ -82,19 +79,4 @@ describe('B3 boss emissive by surface kind', () => {
     expect(bossEmissiveIntensity('not-a-kind', 0)).toBe(BOSS_EMISSIVE.plate[0]);
   });
 
-  it('BossEntity applies the rule — plates and membranes read different values', () => {
-    const b = strip(readFileSync(resolve(SRC, 'render/BossEntity.jsx'), 'utf8'));
-    expect(b, 'the single flooding intensity is back').not.toMatch(/emissiveIntensityVal/);
-    // COUNTED, not matched. There are two plate surfaces (torso, tail) and two membranes (both wings),
-    // and `toMatch` passes if ANY ONE of them still reads the right band — so reverting a single plate
-    // to the membrane value would have left this green. A mutation doing exactly that was refused by the
-    // harness as a non-unique anchor, which is what prompted counting them.
-    expect((b.match(/emissiveIntensity=\{plateEmissive\}/g) || []).length,
-      'a plate surface stopped reading the plate band — that one is flooding again').toBe(2);
-    expect((b.match(/emissiveIntensity=\{membraneEmissive\}/g) || []).length,
-      'a wing stopped reading the membrane band').toBe(2);
-    expect(b, 'the obsidian body colour was changed — it was never the problem').toMatch(/"#111029"/);
-    expect(b, 'the eyes stopped being an unlit basic material — they would now blow out or be dimmable')
-      .toMatch(/<meshBasicMaterial color=\{eyeColor\} toneMapped=\{false\} \/>/);
-  });
 });

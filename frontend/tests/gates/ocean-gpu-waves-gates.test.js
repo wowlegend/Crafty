@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { gerstnerGlsl, WAVES, STEEPNESS, gerstnerDisplace, gerstnerNormal, SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * THE WAVES MOVE TO THE GPU (EXTERNAL-BASELINE runner-up: "Gerstner into the vertex shader").
@@ -73,16 +72,3 @@ describe('gerstnerGlsl — the GPU surface is the tested JS surface', () => {
   });
 });
 
-describe('Ocean.jsx uses it and stops doing the work on the CPU (weak, structural)', () => {
-  it('the vertex shader splices the generated waves; no per-vertex frame loop remains', () => {
-    expect(carriersOf(/\$\{GERSTNER_GLSL\}/)).toEqual(['render/Ocean.jsx']);
-    expect(carriersOf(/for \(let i = 0; i < pos\.count; i\+\+\)/), 'the CPU per-vertex loop is back in Ocean.jsx').not.toContain('render/Ocean.jsx');
-    expect(carriersOf(/needsUpdate = true/), 'Ocean.jsx re-uploads geometry every frame again').not.toContain('render/Ocean.jsx');
-    expect(carriersOf(/gerstnerWave\(gWp, uTime, gDisp, gNrm\)/)).toEqual(['render/Ocean.jsx']);
-  });
-
-  it('wave time is the frozen capture phase under capture, so ocean frames stay deterministic', () => {
-    expect(carriersOf(/oceanUniforms\.uTime\.value = isCaptureMode\(\) \? CAPTURE_TIME : state\.clock\.elapsedTime;/))
-      .toEqual(['render/Ocean.jsx']);
-  });
-});

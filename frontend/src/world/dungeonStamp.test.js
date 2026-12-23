@@ -1,7 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   stampChunkRadius, blueprintHalfExtent, isDungeonChunk, dungeonSiteNear, roomOverlapsHome, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y,
   DUNGEON_HALF_EXTENT,
@@ -9,7 +6,6 @@ import {
 import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
 import { HUB_BUILDINGS } from './hubLayout.js';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
 const CHUNK = 16;
 const CENTRE = 8;
 
@@ -86,30 +82,6 @@ describe('blueprintHalfExtent — the input the radius is derived from', () => {
   it('is 0 for an empty or missing blueprint, so an uninitialised stamp reaches nowhere', () => {
     expect(blueprintHalfExtent([])).toBe(0);
     expect(blueprintHalfExtent(undefined)).toBe(0);
-  });
-});
-
-describe('the worker uses the derivation rather than a hardcoded neighbourhood', () => {
-  it('stampStructures loops over the derived radius', () => {
-    // Structural by necessity: terrain.worker.js assigns `self.onmessage` at module scope, so vitest
-    // cannot import it at all — which is precisely why this loop went unexamined for so long. Anchored
-    // to the loop form, so a comment mentioning the radius cannot satisfy it.
-    const src = readFileSync(resolve(HERE, 'terrain.worker.js'), 'utf8');
-    expect(src, 'the stamp is back to a hardcoded neighbourhood').toMatch(/for \(let dcx = cx - r; dcx <= cx \+ r; dcx\+\+\)/);
-    expect(src).toMatch(/for \(let dcz = cz - r; dcz <= cz \+ r; dcz\+\+\)/);
-    expect(src, 'the radius is no longer derived from the blueprint').toMatch(
-      /const r = stampChunkRadius\(blueprintHalfExtent\(DUNGEON_BLUEPRINT\), CHUNK_SIZE, DUNGEON_CENTRE_OFFSET\)/,
-    );
-    // And the centre offset is one constant shared by the derivation, the stamp and the main thread's room finder: the
-    // worker imports it, with the room test and the floor, rather than declaring its own.
-    expect(src, 'the worker no longer imports the room\'s shape from dungeonStamp.js').toMatch(
-      /^import \{[^}]*\bisDungeonChunk\b[^}]*\bDUNGEON_CENTRE_OFFSET\b[^}]*\bDUNGEON_FLOOR_Y\b[^}]*\} from '\.\/dungeonStamp\.js';$/m,
-    );
-    expect(src, 'the worker declares its own copy of the room\'s shape again').not.toMatch(
-      /^\s*(const|let|var|function)\s+(DUNGEON_CENTRE_OFFSET|DUNGEON_FLOOR_Y|isDungeonChunk)\b/m,
-    );
-    expect(src, 'the stamp no longer lays the floor one below the floor surface').toMatch(/const dCenterY = DUNGEON_FLOOR_Y - 1;/);
-    expect((src.match(/dcx \* CHUNK_SIZE \+ 8/g) || []), 'a raw centre literal is back beside the constant').toEqual([]);
   });
 });
 

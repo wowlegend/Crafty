@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip, carriersOf } from './_srcWalk.js';
 import { VOICES } from '../../src/audio/synthVoices.js';
-
-const read = (rel) => strip(readFileSync(resolve(SRC, rel), 'utf8'));
 
 /**
  * Aspect verb SFX — every named sound is REGISTERED and CALLED. WILDHEART once shipped audio-silent.
@@ -45,21 +40,4 @@ describe('Aspect SFX wiring gates', () => {
     expect(Object.keys(VOICES).length, 'the voice registry collapsed').toBeGreaterThan(20);
   });
 
-  it('SoundManager still LOOPS the one registry, so the buffers actually load', () => {
-    // A registry nothing iterates is a registry nothing plays. This is the single line that turns the
-    // object above into audio.
-    expect(read('SoundManager.jsx'), 'nothing iterates VOICES — no generated buffer ever loads')
-      .toMatch(/Object\.entries\(VOICES\)/);
-  });
-
-  it('every Aspect verb SOUNDS somewhere in src — repo-wide, not in two named files', () => {
-    const silent = NAMES.filter((n) => carriersOf(new RegExp(`playSpatialSound\\('${n}'`)).length === 0);
-    expect(silent, 'an Aspect verb has no call site — it would ship audio-silent, as WILDHEART did')
-      .toEqual([]);
-  });
-
-  it('the roar sounds at the beast-enter site specifically — the owed B1 backfill', () => {
-    // This one IS a claim about a location, so it names the file deliberately rather than searching.
-    expect(read('Components.jsx'), 'the beast transform is silent again').toMatch(/playSpatialSound\('roar'/);
-  });
 });

@@ -5,6 +5,7 @@ import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
 import { _audioDir, _rayStart } from './_sceneScratch';
+import { pickVoice } from '../audio/voicePick.js';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
 // reverb delay-feedback network + recursive raycast audio-OCCLUSION (countVoxelIntersections) and an
@@ -135,17 +136,19 @@ const SpatialAudioController = () => {
     // 4. Expose spatial trigger globally with lowpass occlusion node allocation
     useGameStore.setState({
       playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
-        if (!soundEnabled || !sounds || !sounds[soundName] || !listenerRef.current) return;
+        const voice = soundEnabled && sounds && listenerRef.current ? pickVoice(sounds, soundName) : null;
+        if (!voice) return;
 
         try {
           const sound = new THREE.PositionalAudio(listenerRef.current);
-          sound.setBuffer(sounds[soundName]);
+          sound.setBuffer(voice.buffer);
           sound.setRefDistance(distance);
           sound.setRolloffFactor(2); // volume falloff roll
           // +/-7% pitch variation kills the "machine-gun" fatigue of repeated combat/footstep SFX. Capture-
           // safe (this fn early-returns when `sounds` is null in capture, so no RNG runs). Stingers/motifs go
           // through non-spatial playSound; a caller can pass jitter=false to pin pitch.
-          const rate = jitter ? playbackRate * (0.93 + Math.random() * 0.14) : playbackRate;
+          const pitch = playbackRate * voice.rate;
+          const rate = jitter ? pitch * (0.93 + Math.random() * 0.14) : pitch;
           sound.setPlaybackRate(rate);
           sound.setVolume(volume);
 

@@ -31,6 +31,7 @@ import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
 import { mineTarget } from './buildTarget.js';
+import { readReticle } from '../input/reticle.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
@@ -157,6 +158,13 @@ const TargetOutline = () => {
     useFrame((state) => {
         if (!meshRef.current || !world || !getInput().active || isCaptureMode()) {
             if (meshRef.current) meshRef.current.visible = false;
+            return;
+        }
+        // A click that strikes a mob takes no block (input/reticle.js), so the outline does not frame the wall behind it.
+        // The next frame that would take one casts at once.
+        if (readReticle() === 'strike') {
+            meshRef.current.visible = false;
+            lastCast.current = -Infinity;
             return;
         }
 

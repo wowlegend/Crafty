@@ -287,8 +287,7 @@ test.describe('the feedback grammar', () => {
     // 100 ms, as on the devices the rule is for. The 70 ms flash and the second's rule are the unit gate's
     // (hit-sequence-gates); this proves a real click reaches the struck mob's rim.
     const CLOCK = 0.1;
-    // Sampled once per animation frame from before the click until 12 frames after the hit (45 at most): 12 frames
-    // outlast the slowed flash at any frame rate, and each frame spared is up to seconds on CI's software renderer.
+    // Sampled once per animation frame from before the click until the flash's time is over (45 frames when nothing is hit).
     const strike = async (mid) => {
       await page.evaluate(([m, k]) => {
         window.__fgRows = [];
@@ -302,7 +301,9 @@ test.describe('the feedback grammar', () => {
           if (l) rows.push({ t: performance.now(), f: l.uFlash, hit: l.lastHit });
           const hit = l ? l.lastHit : 0;
           const since = hit ? rows.filter((r) => r.t >= hit).length : 0;
-          if (rows.length < 45 && since < 12) requestAnimationFrame(step);
+          // At least 4 frames, and past the 70 ms flash on the page's own clock: a fast display draws dozens in it.
+          const over = hit && since >= 4 && performance.now() - hit > 120;
+          if (hit ? !over && since < 600 : rows.length < 45) requestAnimationFrame(step);
           else { delete performance.now; window.__fgDone = true; }
         };
         requestAnimationFrame(step);

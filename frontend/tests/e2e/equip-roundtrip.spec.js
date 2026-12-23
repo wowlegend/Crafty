@@ -1,5 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlay, store } from './_boot.js';
+// Reads the store and the DOM, never a pixel: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // The inventory <-> equipment round-trip, driven end-to-end through the REAL booted store. equipItem
 // consumes the item from its category and, if the slot was occupied, returns the DISPLACED item to
