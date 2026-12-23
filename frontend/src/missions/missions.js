@@ -30,6 +30,7 @@ const TICK_MS = 250;
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
 export function makeMissions(deps) {
   setMissionRuns({ bell: makeBell(deps), mirror: makeMirror(deps) });
+  /** @type {import('./contract.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
 
@@ -44,6 +45,7 @@ export function makeMissions(deps) {
     return null;
   };
 
+  /** @type {import('./contract.ts').MissionDoor} */
   const door = {
     waterFace: (x, y, z) => {
       for (const run of all) { const f = run.waterFace(x, y, z); if (f !== null) return f; }

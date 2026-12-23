@@ -577,6 +577,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
     endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
