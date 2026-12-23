@@ -25,7 +25,7 @@ import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
-import { useT } from '../i18n/i18n.ts';
+import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
 
@@ -96,7 +96,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
   recorded.current = bodyReady && !!(bodyModel?.motion || bodyModel?.crawls);
 
-  const [dialogue, setDialogue] = useState<string | null>(null);
+  const [dialogue, setDialogue] = useState<Line | null>(null);
 
   useEffect(() => {
     if (entity.type !== 'villager') return undefined;

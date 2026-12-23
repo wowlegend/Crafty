@@ -17,7 +17,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
-import { t } from '../i18n/i18n.ts';
+import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
 import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
@@ -121,7 +121,7 @@ export function bringsRelic(type: string, entity: Pick<Mob, 'elite'>, since: num
 export function takeRelic(name: string) {
   if (!relicByName(name)) return false;
   const s = useGameStore.getState();
-  const say = (key: string, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: itemName(t, name), does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
+  const say = (key: Line, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: itemName(t, name), does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
   if (owns(s, name)) {
     const tier = relicTier(s.relicTiers, name) + 1;
     if (tier > RELIC_MAX_TIER) { s.addCoins?.(SPARE_COINS); say('relic.spare', { n: SPARE_COINS }); return true; }

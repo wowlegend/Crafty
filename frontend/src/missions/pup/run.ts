@@ -3,7 +3,7 @@
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
 import { missionKit } from '../kit.ts';
-import type { MissionDeps, MissionKit } from '../types.ts';
+import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import { film, type Cut } from '../shot.ts';
 import type { PupStory } from './rules.ts';
 import { stonesOf, type Spot } from './trail.ts';
@@ -81,7 +81,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     const won = (f: keyof PupStory) => after[f] && !before[f];
     if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) { kit.card('mission.pup.card.seen'); if (kit.here()) { mother.howlUntil = now() + 1900; sound('stormHowl', mother, 0.62, 160); later(150, seeMother); } }
-    if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1]}`);
+    if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1] as 'fork' | 'wind' | 'cry'}`); // plain ground is only where it starts
     if (won('found')) { kit.card('mission.pup.card.found'); later(650, seeCub); }
     if (won('pack')) kit.say('mission.pup.said.pack');
     if (after.calm > before.calm) { cub.happyUntil = now() + 900; sound('pupYip', cub, 1.35 - after.calm * 0.1); }
@@ -277,7 +277,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       const w = point(Math.min(r.way, LAST - 1));
       return { kind: 'mission', x: w.x, z: w.z, y: site()!.ground(w.x, w.z) };
     },
-    mark() {
+    mark(): CompassMark | null {
       const s = site(), r = record();
       if (!s || r.done) return null;
       if (r.pet) return { x: 0, z: 0, key: 'compass.pupHome', hideWithin: HOME_M };
