@@ -283,9 +283,9 @@ function castQuick(el: Cast) {
   if (now < nextQuick) { queued = el; return false; }
   if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
   nextQuick = now + PACE_MS;
-  if (!hooks.thrown(el)) QUICK[el]();
+  // A friend is shown a bolt only when one left the hand: a rune may have kept the spell.
+  if (!hooks.thrown(el)) { QUICK[el](); net.cast?.(SPELL[el], eye.hand, eye.dir); }
   cast(el);
-  net.cast?.(SPELL[el], eye.hand, eye.dir);
   return true;
 }
 /** What every spell does to the caster: the blade takes its element, the quests count it, the hand moves. */

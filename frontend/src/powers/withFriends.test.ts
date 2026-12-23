@@ -13,7 +13,7 @@ import { dropBodies, stepBodies } from './bodies.ts';
 import { world } from './deeds.ts';
 import { CAST, type Cast } from './elements.ts';
 import { eye } from './eye.ts';
-import { carryStep, clearSpells, hand, press, release, stepFlights, stepHeld } from './spells.ts';
+import { carryStep, clearSpells, hand, hooks, press, release, stepFlights, stepHeld } from './spells.ts';
 import { clearStage, runDue } from './stage.ts';
 
 const mobs: Mob[] = [], was = useGameStore.getState();
@@ -28,7 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   clearSpells(); dropBodies(); clearStage();
   for (const e of mobs.splice(0)) ecs.remove(e);
-  net.boltHits = net.swing = net.takes = net.throws = null;
+  net.cast = net.boltHits = net.swing = net.takes = net.throws = null;
   delete GameMethods.carry;
   useGameStore.setState({ useMana: was.useMana, getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel, playerRigidBodyRef: was.playerRigidBodyRef });
   vi.useRealTimers();
@@ -62,6 +62,17 @@ it('a friend sees the hand go up for each spell that leaves it, and for none tha
   useGameStore.setState({ useMana: () => false });
   press('fire'); release('fire'); pass(400);
   expect(deeds.casts - casts).toBe(3);
+});
+
+it('a friend is shown the bolt that leaves the hand, and none for a spell that a rune kept', () => {
+  const shown = vi.fn(), { thrown } = hooks;
+  net.cast = shown;
+  press('fire'); release('fire'); pass(400);
+  expect(shown.mock.calls.map(([spell]) => spell)).toEqual(['fireball']);
+  hooks.thrown = () => true;
+  press('fire'); release('fire'); pass(400);
+  hooks.thrown = thrown;
+  expect(shown).toHaveBeenCalledTimes(1);
 });
 
 it('the great hand waits for a monster a friend\'s browser runs, holds it once it is here, and throws it', () => {
