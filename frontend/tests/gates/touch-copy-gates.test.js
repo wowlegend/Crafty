@@ -6,6 +6,8 @@ import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). A touch device loads
@@ -15,7 +17,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 //
 // BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
 // real iPad; that App calls loadTouchStrings(isTouchDevice()) at import is held by review.
-const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS,
+const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS, MENU_STRINGS, COUNTER_STRINGS,
   ...Object.values(import.meta.glob(['../../src/missions/*/words.ts', '../../src/ship/words.ts'], { eager: true })).flatMap(Object.values)];
 for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table);
 /** A keyboard key, a mouse button or a hover, in either language. */
