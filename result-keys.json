@@ -1,0 +1,96 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.6116999999999972,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost"
+   },
+   "game": 33.858,
+   "real": 7.161700000000011,
+   "did": {
+    "steps": 1026,
+    "swings": 35,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 2,
+    "metres": 180
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 76,
+    "at": "10",
+    "left": 16
+   },
+   "game": 3.498,
+   "real": 0.7351000000000059,
+   "did": {
+    "steps": 106,
+    "metres": 43
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Everfrost"
+   },
+   "game": 9.438,
+   "real": 1.744800000000003,
+   "did": {
+    "steps": 286,
+    "metres": 51
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 105,
+    "steps": 218,
+    "health": 300
+   },
+   "game": 12.276,
+   "real": 2.9326000000000056,
+   "did": {
+    "steps": 372,
+    "metres": 139
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ]
+}
