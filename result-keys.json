@@ -1,0 +1,319 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 15,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 9.438100000000006,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike"
+   },
+   "game": 25.476,
+   "real": 14.622599999999991,
+   "did": {
+    "steps": 772,
+    "swings": 12,
+    "casts": 8,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 111
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "11",
+    "left": 16
+   },
+   "game": 1.848,
+   "real": 0.5179000000000087,
+   "did": {
+    "steps": 56,
+    "metres": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 9.504,
+   "real": 3.088899999999994,
+   "did": {
+    "steps": 288,
+    "metres": 57
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 245
+   },
+   "game": 6.666,
+   "real": 1.8967999999999883,
+   "did": {
+    "steps": 202,
+    "metres": 61
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 5,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 379.797,
+   "real": 77.459,
+   "did": {
+    "steps": 11509,
+    "swings": 13,
+    "casts": 17,
+    "dodges": 1,
+    "heavies": 1,
+    "jumps": 2,
+    "metres": 418
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.477,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     9,
+     7
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.432,
+   "real": 0.8630999999999767,
+   "did": {
+    "steps": 104,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "18s fell: {\"at\":[9,53,7],\"health\":\"0/265\",\"alive\":false,\"level\":5,\"coins\":163,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-keys.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 6
+   },
+   "game": 71.874,
+   "real": 17.915200000000013,
+   "did": {
+    "steps": 2178,
+    "casts": 5,
+    "metres": 268
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 144,
+    "level": 7,
+    "picks": 19,
+    "falls": 1
+   },
+   "game": 98.274,
+   "real": 33.2625,
+   "did": {
+    "steps": 2978,
+    "swings": 5,
+    "casts": 5,
+    "jumps": 2,
+    "metres": 330
+   },
+   "said": [
+    "129s walked 144 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-keys.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 167,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 38.84100000000003,
+   "real": 12.8205,
+   "did": {
+    "steps": 1177,
+    "swings": 5,
+    "casts": 2,
+    "jumps": 1,
+    "metres": 308
+   },
+   "said": [
+    "244s walked 167 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-keys.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 375,
+    "rode": 315,
+    "rodeFor": 17
+   },
+   "game": 108.867,
+   "real": 30.949200000000012,
+   "did": {
+    "steps": 3299,
+    "swings": 6,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 18,
+    "metres": 951
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-keys.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 411,
+    "level": 9,
+    "falls": 1
+   },
+   "game": 111.672,
+   "real": 47.26479999999999,
+   "did": {
+    "steps": 3384,
+    "swings": 12,
+    "casts": 4,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 627
+   },
+   "said": [
+    "440s walked 411 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-keys.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 3,
+    "level": 9,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 317.559,
+   "real": 79.38370000000005,
+   "did": {
+    "steps": 9623,
+    "swings": 8,
+    "casts": 13,
+    "jumps": 3,
+    "metres": 788
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-keys.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Watchman's Pike"
+   },
+   "game": 127.776,
+   "real": 53.2375,
+   "did": {
+    "steps": 3872,
+    "swings": 47,
+    "casts": 13,
+    "dodges": 2,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 16,
+    "metres": 1186
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-keys.jpg"
+  }
+ ]
+}
