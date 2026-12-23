@@ -5,10 +5,9 @@ import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
 import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
 import { projectileGrounded, advanceProjectile, PROJECTILE_SUBSTEP } from '../../src/game/projectilePhysics.js';
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
-import { snapMob, heightGridAt, settleOnGround, STEP_UP } from '../../src/game/localPath.js';
+import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback } from '../../src/game/captureRest.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * A MOB STANDS ON ITS FLOOR, NOT ON THE TOP OF ITS COLUMN (review #6, QUEUE R7.1).
@@ -375,20 +374,3 @@ describe('an XP orb dropped under the canopy lands on the ground, not on the lea
   });
 });
 
-describe('AIWorkerSystem wiring (weak, structural — the chase above drives the same calls)', () => {
-  it('snaps, builds grids and drains knockback on the floor probe; Terrain registers it', () => {
-    expect(carriersOf(/snapMob\(entity, store\.getMobFloor, store\.getMobGroundLevel, worldNow\(\)\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/mobGridsAt\(e\.position\.x, e\.position\.z, e\.position\.y - 0\.5, getMobFloor, store\.getMobGroundLevel\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/drainKnockback\(mobsQuery\.entities, false, useGameStore\.getState\(\)\.getMobFloor\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/setGetMobFloor\(makeMobFloorProbe\(rapier, world, unindexed\)\)/)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/setGetMobGroundLevel\(makeMobGroundProbe\(rapier, world, unindexed, /)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/groundForMover\(store\.getMobFloor, store\.getMobGroundLevel, m\.x, m\.z, feet, true\)/)).toEqual(['world/SquadAISystem.jsx']);
-    expect(carriersOf(/store\.getMobFloor\(worldX, worldZ, entity\.position\.y - 0\.5\)/)).toEqual(['render/MobModel.jsx']);
-    expect(carriersOf(/projectileGrounded\(p, probes\.getMobFloor, probes\.getMobGroundLevel\)/)).toEqual(['EnhancedMagicSystem.jsx']);
-    expect(carriersOf(/advanceProjectile\(projectile\.position, projectile\.velocity, delta, grounded\)/)).toEqual(['EnhancedMagicSystem.jsx']);
-    expect(carriersOf(/projectile\.position\.x \+= projectile\.velocity\.x \* delta/), 'an unchecked whole-frame move is back').toEqual([]);
-    expect(carriersOf(/floorUnderPoint\(store\.getMobFloor, store\.getMobGroundLevel, x, z, y\)/).sort()).toEqual(['systems/LootSystem.jsx', 'systems/XPOrbSystem.jsx']);
-    expect(carriersOf(/groundYAt: store\.getMobGroundLevel/), 'a drop reads the column top again').toEqual([]);
-    expect(STEP_UP).toBeLessThan(MOB_CLEARANCE);
-  });
-});

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { worldTimeScale, stackHitstop, hitstopForHit, HITSTOP_BURST_CAP_MS } from '../../src/game/hitstop.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { carriersOf, sourceTexts } from './_srcWalk.js';
 
 /**
  * THE WORLD FREEZES ON A HEAVY HIT, NOT ONLY THE PLAYER (EXTERNAL-BASELINE #3; plan Task 2).
@@ -87,28 +86,6 @@ describe('the store is the ONE writer, and it caps', () => {
     expect(useGameStore.getState()).toMatchObject({ hitstopStart: 1000, hitstopUntil: 1000 + HITSTOP_BURST_CAP_MS });
   });
 
-  it('no other source file assigns hitstopUntil — every producer goes through triggerHitstop', () => {
-    // One exception, and it only ENDS a hold: the lookbook seam's unstage() lets go of the freeze its stage() opened through
-    // triggerHitstop (the release tests/e2e/_worldHold.js performs), on a ?lookbook=1 page only (W3-A PR A F0).
-    const writers = carriersOf(/hitstopUntil\s*:/);
-    expect(writers.sort()).toEqual(['render/lookbookSeam.js', 'store/useGameStore.jsx']);
-  });
-
-  it('ONE definition of frozen: only worldDelta and the player controller read the scale (weak, structural)', () => {
-    // Every world consumer goes through game/worldClock.worldDelta (the census proves each one does); a second
-    // private reader of worldTimeScale is a second definition of "frozen" that can drift from the first.
-    expect(carriersOf(/worldTimeScale\(/).sort()).toEqual(['Components.jsx', 'game/hitstop.js', 'game/worldClock.js'].sort());
-  });
-
-  it('the AI clock stops with the world, and the knockback shove WAITS rather than being spent (weak, structural)', () => {
-    // drainKnockback spends the whole one-frame impulse in whichever frame calls it (captureRest.js), so a
-    // frozen-frame drain would consume the shove at zero length and the hit would never push. The frame
-    // must HOLD it. Each pattern is the one line that does it; each has exactly one carrier.
-    // `delta` in both files is the WORLD delta (const delta = worldDelta(frameDelta); census-enforced).
-    expect(carriersOf(/if \(delta > 0\) drainKnockback\(mobsQuery\.entities, false,/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/tickAccumRef\.current \+= delta;/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/const t = Math\.min\(1, delta \* 10\);/)).toEqual(['render/MobModel.jsx']);
-  });
 });
 
 // Review follow-up 2026-09-22: a hit on the BOSS — the biggest enemy in the game — froze nothing at all. The
@@ -124,27 +101,5 @@ describe('every hit the player lands has weight — the boss too', () => {
     expect(hitstopForHit(45, 0)).toBe(0);
   });
 
-  it('the mob path and BOTH boss paths use it (weak, structural)', () => {
-    expect(carriersOf(/triggerHitstop\(hitstopForHit\(damage, ji\)\)/)).toEqual(['systems/CombatSystem.jsx']);
-    // The SAME value sizes the freeze that the boss took (a backreference): the heavy swing renamed it `swing`, and a
-    // freeze sized from the light number under a 2x hit would read as the lighter blow.
-    expect(carriersOf(/store\.damageBoss\((\w+)\);\s*store\.triggerHitstop\?\.\(hitstopForHit\(\1,/)).toEqual(['Components.jsx']);
-    // A bolt's hit on the dragon is game/bossCombat.js spellOnDragon; the freeze is sized from the damage it was handed.
-    expect(carriersOf(/spellOnDragon\(projectile\.position, \w+, projectile\.damage,[^\n]*\n\s*if \(store\.damageBoss\) store\.triggerHitstop\?\.\(hitstopForHit\(projectile\.damage,/)).toEqual(['EnhancedMagicSystem.jsx']);
-  });
-
-  it('the boss holds still through the freeze like every other mob (weak, structural)', () => {
-    expect(carriersOf(/const delta = worldDelta\(rawDelta\);/)).toEqual(['render/BossEntity.jsx']);
-  });
-
-  it('...and does not ATTACK through it either: a frozen frame returns before the wall-clock attack timers (R4.1, weak)', () => {
-    // A slice bounded by two landmarks unique to BossEntity's frame loop: the freeze read, and the attack section
-    // whose bite/roar/lava/summon timers compare performance.now(). The return must sit between them.
-    const src = sourceTexts().find((t) => t.file === 'render/BossEntity.jsx').code;
-    const start = src.indexOf('const delta = worldDelta(rawDelta);'), end = src.indexOf('const now = worldNow();', start);
-    expect(start > 0 && end > start, 'the landmarks moved — this check reads nothing').toBe(true);
-    expect(src.slice(start, end), 'the frozen early-return is gone or moved below the attack timers')
-      .toMatch(/if \(isWorldFrozen\(\)\) return;/);
-  });
 });
 

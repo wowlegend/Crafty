@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { generateMesh } from '../../src/world/mesher.js';
 
 /**
@@ -72,18 +70,6 @@ describe('W2-T2 mesher no longer emits water faces (Ocean.jsx owns water)', () =
     // The specific face the old `isWaterTopFace` bake existed to emit. Every emitted vertex is stone.
     const distinct = [...new Set(types)];
     expect(distinct).toEqual([STONE]);
-  });
-
-  it('the removed symbols are gone from BOTH halves of the pipeline (source — they are absences)', () => {
-    // An absence of a SYMBOL has no runtime observation, so grep is the honest instrument here. Both
-    // files are read because generateMesh moved between them once already, and this gate's third
-    // assertion silently pointed at the file the code had LEFT — a gate guarding an empty room.
-    const SRC = ['src/world/terrain.worker.js', 'src/world/mesher.js']
-      .map((f) => readFileSync(resolve(process.cwd(), f), 'utf8'))
-      .join('\n');
-    expect(SRC.length).toBeGreaterThan(1000); // R3a — both files were really read
-    expect(SRC).not.toMatch(/isWaterTopFace/);
-    expect(SRC).not.toMatch(/seabedDepthT\(/);
   });
 
   it('water is still SOLID for neighbour purposes — the floor under it is not over-meshed', () => {

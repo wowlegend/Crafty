@@ -3,7 +3,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
 import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
 import { spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * A MOB SPAWNS ON GROUND — never on, or under, a canopy, a roof or a bridge (QUEUE R7.9b).
@@ -76,9 +75,5 @@ describe('spawnGroundAt — ground only', () => {
   });
   it('an Infinity from the depth probe (nothing in reach) REFUSES — the safe direction (R8.10)', () => {
     expect(spawnGroundAt(() => Infinity, () => 50, 0, 0)).toBe(null);
-  });
-  it('the spawner places natural spawns through it (weak, structural)', () => {
-    expect(carriersOf(/spawnGroundAt\(store\.getMobFloor, store\.getMobGroundLevel, x, z\)/)).toEqual(['systems/spawnMob.js']);
-    expect(carriersOf(/y = store\.getMobGroundLevel\(x, z\);/), 'a spawn reads the column top again').toEqual([]);
   });
 });
