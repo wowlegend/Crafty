@@ -22,6 +22,8 @@ const lump = (x: number, y: number, z: number, k: number) => sin(x * 0.9 + k) * 
 /** Where the sockets are and how deep the dark goes; the lamps stand at their backs (places.ts eyes). */
 const SOCKET: P = [7.3, 21.6, 11.6], SOCKET_R: P = [4.1, 4, 9];
 
+const BACK_Z = 0.8;
+
 function field(px: number, y: number, z: number) {
   const x = abs(px);
   let d = egg(x, y, z, [0, 24.2, 3.4], [15, 10.6, 10.8]);
@@ -37,11 +39,14 @@ function field(px: number, y: number, z: number) {
   d = smax(d, -max(x - 3.9, y - 18.3), 1.2);
   // And the chamber behind it (cave.ts), whose walls are the rock's own.
   d = smax(d, -egg(x, y, z, [CHAMBER.u, CAVE_FLOOR, CHAMBER.v], [CHAMBER.across + 0.9, CHAMBER.high + 0.9, CHAMBER.deep + 0.9]), 0.4);
+  // Its back, over the crown of the rock: a brow of bone to stop at for whoever has climbed up there. Open, it could be walked
+  // into, and nothing of it was seen from behind.
+  d = smax(d, BACK_Z - z, 1.6);
   const seam = max(0, 1 - abs(sin(px * 0.34 + 0.9 * sin(y * 0.55) + 0.4)) * 9) * max(0, min(1, (y - 26) / 3));
   return d + 0.16 * lump(px, y, z, 1) + 0.05 * lump(px * 3, y * 3, z * 3, 4) + 0.22 * seam;
 }
 
-const LO: P = [-17, 10.6, 0.5], HI: P = [17, 36, 17.5];
+const LO: P = [-17, 10.6, -1], HI: P = [17, 36, 17.5];
 
 /** The face as a mesh of cells `cell` metres wide, with `color` baked in: pale bone, dark where the light does not reach. */
 export function skullFace(cell = 0.5): THREE.BufferGeometry {
