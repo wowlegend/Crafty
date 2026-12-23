@@ -2,21 +2,22 @@ import React, { useEffect } from 'react';
 import { KEY_MAP } from '../game/keyMap.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore';
-import { Icon, Key } from './primitives/index.js';
+import { Key } from './primitives/index.js';
+import { padForKey, usePad } from '../input/pad.ts';
 
 // The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. Each is a
 // KEY_MAP key, so a rebinding or a removal shows here. The whole list is a page of the menu (H, ui/ControlsPanel.jsx).
 const ESSENTIALS = [['WASD', 'controls.move'], ['LMB', 'controls.short.attack'], ['RMB', 'controls.short.use'],
   ['Tab', 'controls.short.character'], ['J', 'controls.short.journal'], ['H', 'controls.short.all']];
 const ESSENTIAL_ROWS = ESSENTIALS.filter(([key]) => KEY_MAP.some((r) => r.key === key));
-const MOUSE = { LMB: 'mouse-left', RMB: 'mouse-right' };
 
 export const ControlsCard = React.memo(() => {
   const t = useT();
+  const pad = usePad();
   return (
     <div data-testid="controls-card" className="keys-card halo">
-      {ESSENTIAL_ROWS.map(([key, labelKey]) => (
-        <span key={key} data-controls-key={key}>{MOUSE[key] ? <Icon name={MOUSE[key]} size={24} /> : <Key>{key}</Key>}{t(labelKey)}</span>
+      {ESSENTIAL_ROWS.filter(([key]) => !pad || padForKey(key)).map(([key, labelKey]) => (
+        <span key={key} data-controls-key={key}><Key>{key}</Key>{t(labelKey)}</span>
       ))}
     </div>
   );

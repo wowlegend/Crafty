@@ -65,6 +65,7 @@ export function characterModelUrl(entity) {
 
 const cache = new Map();
 
+/** @returns {Promise<{ gltf: any, Body: any, motion?: any }>} */
 async function fetchModel(url) {
   const { loadCharacter } = await import('./CharacterBody.jsx');
   return loadCharacter(url);
