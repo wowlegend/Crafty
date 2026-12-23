@@ -317,12 +317,12 @@ def cord(colour='#D8B878', dark='#6B4A22', pitch=0.0062, rise=0.0014, seed=0.0):
     return make
 
 
-def wood(light='#C98B4E', dark='#6A3A18', seed=0.0, along='y', rough=0.52, wear=0.8, rings=1.0):
-    """Riven wood, its grain along `along`: pale and dark bands, pores, a few checks."""
+def wood(light='#C98B4E', dark='#6A3A18', seed=0.0, along='y', rough=0.52, wear=0.8, size=1.0):
+    """Riven wood, its grain along `along`: pale and dark bands, pores, a few checks. size: 3 for planks, 1 for a handle."""
     def make(g):
-        long, a, b = {'y': (g.y, g.x, g.z), 'x': (g.x, g.y, g.z), 'z': (g.z, g.x, g.y)}[along]
+        long, a, b = [q / size for q in {'y': (g.y, g.x, g.z), 'x': (g.x, g.y, g.z), 'z': (g.z, g.x, g.y)}[along]]
         sway = g.noise(1.0, 2, at=g.vec(a * 14 + seed, long * 5, b * 14))
-        band = g.noise(1.0, 3, 0.6, at=g.vec(a * 150 * rings + sway * 6 + seed, long * 4, b * 150 * rings))
+        band = g.noise(1.0, 3, 0.6, at=g.vec(a * 150 + sway * 6 + seed, long * 4, b * 150))
         pore = g.noise(1.0, 2, 0.6, at=g.vec(a * 900, long * 26 + seed, b * 900))
         check = g.cells(1.0, 'DISTANCE_TO_EDGE', at=g.vec(a * 75 + seed, long * 3.2, b * 75)).step(0.05, 0.0) * g.noise(20, 2, seed=seed + 5).step(0.45, 0.6)
         e, n = g.edge(), g.nook()
@@ -330,7 +330,7 @@ def wood(light='#C98B4E', dark='#6A3A18', seed=0.0, along='y', rough=0.52, wear=
         c = g.mix(c, g.scale(dark, 0.35), check)
         c = g.mix(c, g.scale(c, 0.42), (n * 1.2).clamp())
         c = g.mix(c, g.mix(light, '#FFE3B4', 0.5), e.step(0.2, 0.75) * 0.7 * wear)
-        return dict(colour=c, rough=rough + band * 0.18 - e * 0.1, metal=g.const(0), height=(1 - band) * 0.0005 + pore * 0.0002 - check * 0.0014)
+        return dict(colour=c, rough=rough + band * 0.18 - e * 0.1, metal=g.const(0), height=((1 - band) * 0.0005 + pore * 0.0002 - check * 0.0014) * size)
     return make
 
 
@@ -347,8 +347,9 @@ def bone(colour='#F0E2BE', dark='#8A6636', seed=0.0, height=None):
     return make
 
 
-def stone(colour='#9AA3A8', dark='#4F585F', seed=0.0, grain=1.0, moss=None, magma=None, rough=0.82, height=None):
-    """Cut or broken rock. moss: a colour that grows in its nooks; magma: (hot, bright) light in its cracks."""
+def stone(colour='#9AA3A8', dark='#4F585F', seed=0.0, grain=1.0, moss=None, magma=None, rough=0.82, height=None, where=None, chunk=19):
+    """Cut or broken rock. moss: a colour that grows in its nooks; magma: (hot, bright) light in its cracks, chunk
+    cracks to a metre, only where(g) allows."""
     def make(g):
         big, fine = g.noise(24, 5, 0.62, seed=seed), g.noise(260, 3, 0.6, seed=seed + 1)
         speck = g.cells(300, seed=seed)
@@ -366,14 +367,38 @@ def stone(colour='#9AA3A8', dark='#4F585F', seed=0.0, grain=1.0, moss=None, magm
             c, h = g.mix(c, g.mix(moss, '#B9E04A', fine), m), h + m * (0.0008 + fine * 0.0012)
         if magma:
             wob = g.vec(g.x + (big - 0.5) * 0.02, g.y + (fine - 0.5) * 0.006, g.z + (big - 0.5) * 0.02)
-            d = g.cells(19, 'DISTANCE_TO_EDGE', at=wob, seed=seed)
-            w = g.noise(16, 2, seed=seed + 7) * 0.05 + 0.018
+            d = g.cells(chunk, 'DISTANCE_TO_EDGE', at=wob, seed=seed)
+            w = g.noise(16, 2, seed=seed + 7) * 0.042 + 0.012
+            if where:
+                w = (w * where(g)).max(0.0005)
             lava = g.step(d / w, 1.0, 0.45)
             heat = g.step(d / w, 3.2, 0.8)
-            c = g.mix(g.mix(c, '#2A1512', heat * 0.8), magma[0], lava)
+            c = g.mix(g.mix(c, '#2A1512', heat * 0.8), '#240500', lava)
             h = h - g.step(d / w, 1.9, 0.6) * 0.0045
             out['glow'] = g.mix(g.scale(magma[0], heat * 0.16), g.mix(magma[0], magma[1], g.step(d / w, 0.75, 0.1)), lava)
         return dict(out, colour=c, rough=r, height=h)
+    return make
+
+
+def flint(colour='#B4D0E4', dark='#5B7C98', skin='#EFE6D0', seed=0.0, where=None):
+    """Knapped flint: glossy shells where each blow took a flake off, a pale ridge between them, chalk skin where(g) says."""
+    def make(g):
+        big, fine = g.noise(16, 3, 0.55, seed=seed), g.noise(240, 2, 0.5, seed=seed + 1)
+        # A flake runs in from the edge, so its shell is long across the blade.
+        wide = g.vec(g.x * 0.52 + (big - 0.5) * 0.02, g.y + (big - 0.5) * 0.012 + g.x * 0.25, g.z * 0.7)
+        bowl, small = g.cells(46, at=wide, seed=seed), g.cells(118, at=wide, seed=seed + 3)
+        tone, tint = g.cell_id(46, at=wide, seed=seed), g.cell_id(118, at=wide, seed=seed + 3)
+        e, n = g.edge(), g.nook()
+        nick = e.step(0.05, 0.5)
+        c = g.mix(dark, colour, ((big - 0.5) * 1.1 + tone * 0.5 + tint * nick * 0.4 + 0.12).clamp())
+        c = g.mix(c, '#E4F1FA', (bowl.step(0.45, 0.8) * 0.16 + nick * 0.30).clamp())
+        c = g.mix(c, g.scale(c, 0.35), n * 0.8)
+        h = bowl * bowl * 0.0075 + (bowl * 46).sin() * 0.00012 + small * small * nick * 0.0032
+        r = g.const(0.26) + fine * 0.12
+        if where:
+            k = (where(g) + (big - 0.5) * 0.9 + (fine - 0.5) * 0.3).step(0.45, 0.6)
+            c, h, r = g.mix(c, g.mix(skin, '#B49A70', fine), k), h + k * (0.0010 + fine * 0.0006), r * (1 - k) + k * 0.85
+        return dict(colour=c, metal=g.const(0), rough=r, height=h)
     return make
 
 
@@ -410,7 +435,7 @@ def coal(crust='#17100E', hot='#FF3A06', bright='#FFB52E', scale=46, seed=0.0, g
         small = g.cells(scale * 2.6, 'DISTANCE_TO_EDGE', at=at).step(0.05, 0.015) * big.step(0.42, 0.62)
         ash = g.step(d, 0.26, 0.42) * fine.step(0.45, 0.65)
         core = g.step(d, gap * 0.8, 0.0)
-        c = g.mix(hot, g.mix(crust, '#8E7E76', ash * 0.55), lid)
+        c = g.mix('#240500', g.mix(crust, '#8E7E76', ash * 0.55), lid)
         fire = g.mix(hot, bright, core)
         rim = g.step(d, gap * 3.0, gap * 1.2)
         glow = g.mix(g.scale(hot, (rim * 0.12 + small * 0.5) * (1 - ash)), fire, 1 - lid)

@@ -10,6 +10,8 @@ import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
+import { makeLadder, stepLadder, nearLadder } from './ladder.js';
+import { opensItself, noteFlown } from './lookout.js';
 import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
 import { riding } from '../pets/ride.ts';
@@ -107,6 +109,33 @@ function cueHook(tr, now, able) {
   if (a) { hookCue.x = a.x; hookCue.y = a.y; hookCue.z = a.z; hookCue.d = a.d; }
 }
 
+const feet = { x: 0, y: 0, z: 0 };
+const rung = { dt: 0, feet, grounded: false, live: false, jump: false, wish: false, wx: 0, wz: 0, fx: 0, fz: 0 };
+const CLIMBING = { on: true, vel: null, opened: false, closed: null, hook: null };
+const RUNG_M = 1.5;
+/** The ladder's frame, or null with no hand on one. */
+function climb(tr, now, press) {
+  const s = (tr.ladder ||= makeLadder());
+  if (tr.mode || tr.next) { s.on = null; return null; }
+  if (!s.on && s.off <= 0 && !nearLadder(now.pos)) return null;
+  now.camera.rotation.order = 'YXZ';
+  const yaw = now.camera.rotation.y;
+  rung.fx = -Math.sin(yaw); rung.fz = -Math.cos(yaw);
+  const wish = moveVector(rung.fx, rung.fz, now.input, 1);
+  feet.x = now.pos.x; feet.y = now.pos.y - FEET_M; feet.z = now.pos.z;
+  rung.dt = now.dt; rung.grounded = now.grounded; rung.live = now.live; rung.jump = press;
+  rung.wish = wish.moving; rung.wx = wish.x; rung.wz = wish.z;
+  const vel = stepLadder(s, rung);
+  if (!vel) { s.climbed = 0; return null; }
+  s.climbed = (s.climbed ?? 0) + Math.abs(vel.y) * now.dt;
+  if (s.climbed > RUNG_M / 2) {
+    s.climbed -= RUNG_M / 2;
+    useGameStore.getState().playSpatialSound?.('footstep:stone', [feet.x, feet.y, feet.z], 0.5, 8);
+  }
+  CLIMBING.vel = vel;
+  return CLIMBING;
+}
+
 let now_ = null; // the frame being answered, for the closures below
 const frame = {
   pos: null, vel: { x: 0, y: 0, z: 0 },
@@ -136,8 +165,13 @@ export function travelPlayer(tr, now) {
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding();
+  if (own && !(hook && thrown)) {
+    const rungs = climb(tr, now, press);
+    if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }
+  }
+  if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
   cueHook(tr, now, hook && own);
-  if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
+  if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;
@@ -163,6 +197,7 @@ export function travelPlayer(tr, now) {
   const at = [pos.x, pos.y, pos.z];
   if (trip.opened) {
     emit(EVENTS.verbUsed, 'glide');
+    noteFlown();
     s.playSpatialSound?.('kiteOpen', at, 1, 20);
   } else if (trip.closed) {
     s.playSpatialSound?.('kiteFold', at, 1, 12);
