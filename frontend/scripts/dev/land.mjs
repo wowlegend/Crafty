@@ -30,13 +30,16 @@ const has = (pr, name) => pr.labels.some((l) => l.name === name);
 const statusOf = (sha, context) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === context) || null;
 const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* not on it */ } };
 
-/** main's health as the full suite last said it: the newest commit on main that carries its status. */
+/** main's health as the full suite last said it, with what it is running now. */
 export function health() {
-  for (const c of api(`repos/${REPO}/commits?sha=main&per_page=30`)) {
-    const s = statusOf(c.sha, 'full suite');
-    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${c.sha.slice(0, 10)}: ${s.description}`;
+  const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=20`).workflow_runs;
+  const now = runs.find((r) => r.status === 'in_progress');
+  const going = now ? ` (running on ${now.head_sha.slice(0, 10)})` : '';
+  for (const r of runs) {
+    const s = r.status === 'completed' && r.conclusion !== 'cancelled' && statusOf(r.head_sha, 'full suite');
+    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${r.head_sha.slice(0, 10)}: ${s.description}${going}`;
   }
-  return 'full suite  no verdict on the last 30 commits';
+  return `full suite  no verdict yet${going}`;
 }
 
 /** The landing lines `orient` prints. */
