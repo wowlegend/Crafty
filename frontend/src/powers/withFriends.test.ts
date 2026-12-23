@@ -7,6 +7,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { setActive } from '../input/inputState.ts';
+import { setAway, setFriends } from '../net/players.ts';
 import { net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
@@ -14,8 +15,12 @@ import { dropBodies, stepBodies } from './bodies.ts';
 import { world } from './deeds.ts';
 import { CAST, type Cast } from './elements.ts';
 import { eye } from './eye.ts';
-import { carryStep, clearSpells, hand, hooks, press, release, stepFlights, stepHeld } from './spells.ts';
-import { clearStage, runDue } from './stage.ts';
+import { carryStep, clearSpells, hand, QUICK, press, release, spikes, stepFlights, stepHeld } from './spells.ts';
+import { bearer, forget, shows, tells, theirs, type Told } from './mirror.ts';
+import { mantle, orbs, pillars, raise } from './fields.ts';
+import { NOTE } from './notes.ts';
+import { swingGreat } from './runes/steel.ts';
+import { clearStage, flights, patches, runDue } from './stage.ts';
 
 const mobs: Mob[] = [], was = useGameStore.getState();
 const feet = { x: 0, y: 0.9, z: 0 };
@@ -28,9 +33,9 @@ beforeEach(() => {
   GameMethods.carry = (() => {}) as typeof GameMethods.carry;
 });
 afterEach(() => {
-  clearSpells(); dropBodies(); clearStage();
+  clearSpells(); dropBodies(); forget(); clearStage(); setFriends([], 0);
   for (const e of mobs.splice(0)) ecs.remove(e);
-  net.cast = net.boltHits = net.swing = net.takes = net.throws = null;
+  net.boltHits = net.swing = net.takes = net.throws = null;
   delete GameMethods.carry;
   useGameStore.setState({ useMana: was.useMana, getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel, playerRigidBodyRef: was.playerRigidBodyRef });
   setActive(false);
@@ -67,15 +72,84 @@ it('a friend sees the hand go up for each spell that leaves it, and for none tha
   expect(deeds.casts - casts).toBe(3);
 });
 
-it('a friend is shown the bolt that leaves the hand, and none for a spell that a rune kept', () => {
-  const shown = vi.fn(), { thrown } = hooks;
-  net.cast = shown;
-  press('fire'); release('fire'); pass(400);
-  expect(shown.mock.calls.map(([spell]) => spell)).toEqual(['fireball']);
-  hooks.thrown = () => true;
-  press('fire'); release('fire'); pass(400);
-  hooks.thrown = thrown;
-  expect(shown).toHaveBeenCalledTimes(1);
+/** A friend beside this player, and what this page tells theirs, each time it is asked. */
+const FRIEND = 3;
+function company() {
+  const friend = { id: FRIEND, self: false, x: 2, y: 1.6, z: 2, yaw: 0, pitch: 0, alive: true };
+  setFriends([friend]);
+  tells(); // there is someone to tell from here on
+  return friend;
+}
+/** `ms` of play, and every note told in it. */
+const telling = (ms: number) => { const all: Told[] = []; for (let t = 0; t < ms; t += 60) { pass(60); const told = tells(); if (told) all.push(told); } return all; };
+const of = (all: ReturnType<typeof telling>, kind: number) => all.flatMap((t) => t.a).filter((n) => n[0] === kind);
+
+it('a friend is shown each spell, quick and great, once: what flies, the ice, the stream of fire, the bolt', () => {
+  company();
+  press('fire'); release('fire');
+  let all = telling(2400);
+  expect(of(all, NOTE.flight)).toHaveLength(1);
+  expect(of(all, NOTE.picture).filter((n) => n[1] === 1), 'the ring of its burst: their own page makes it').toHaveLength(0);
+  expect(of(all, NOTE.patch)).toHaveLength(1);
+  press('frost'); pass(300); release('frost');
+  all = telling(1500);
+  expect(of(all, NOTE.spike).length).toBeGreaterThan(6);
+  press('fire');
+  all = telling(1800);
+  expect(of(all, NOTE.held)).toEqual([[NOTE.held, 1, 1, 0, 0]]);
+  release('fire');
+  expect(of(telling(120), NOTE.held)).toEqual([[NOTE.held, 0]]);
+  press('storm'); pass(300); release('storm');
+  all = telling(600);
+  expect(of(all, NOTE.picture).filter((n) => n[1] === 0).length, 'the bolt they became').toBeGreaterThan(0);
+  expect(JSON.stringify(all).length, 'a storm step is small on the line').toBeLessThan(1500);
+});
+
+it('what a friend told stands here as theirs, where they put it, harms nothing and goes when they do', () => {
+  company();
+  const hurts = vi.fn(() => ({}));
+  GameMethods.damageMob = hurts as never;
+  raise('storm', { x: 1.5, y: 0, z: -3 }, 5000, 2);
+  QUICK.fire();
+  Object.assign(mantle, { el: 'frost', until: performance.now() + 8000, n: 2 });
+  orbs.push({ el: 'fire', since: 0, touched: new Map(), x: 0, y: 0, z: 0 });
+  swingGreat('fire', 1);
+  const told = tells()!;
+  forget(); clearSpells(); pillars.length = orbs.length = 0; mantle.el = null; clearStage();
+  hurts.mockClear();
+  const e = husk(-6);
+  shows(FRIEND, told);
+  expect(pillars).toMatchObject([{ el: 'storm', x: 1.5, z: -3, theirs: FRIEND }]);
+  expect(flights).toMatchObject([{ kind: 'ball', worth: 0, theirs: FRIEND }]);
+  expect(theirs.get(FRIEND)).toMatchObject({ mantle: { el: 'frost' }, orbs: [{ el: 'fire' }], great: { el: 'fire', reach: 8 } });
+  expect(bearer(FRIEND)!.dir.z).toBeCloseTo(-1);
+  pass(1500);
+  expect(flights).toHaveLength(0);
+  expect(patches, 'it left no fire of ours').toEqual([]);
+  expect([hurts.mock.calls.length, e.burnUntil]).toEqual([0, undefined]);
+  expect(tells()?.a.filter(([k]) => k < NOTE.held) ?? [], 'nor is it told on').toEqual([]);
+  forget(FRIEND);
+  expect([pillars.length, theirs.size]).toEqual([0, 0]);
+  delete GameMethods.damageMob;
+});
+
+it('notes that make no sense are nothing, and nobody near means nothing is told', () => {
+  const friend = company();
+  shows(FRIEND, { o: [0, 0, 0], a: [[NOTE.flight, 99, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0], [NOTE.pillar, 0], [77, 1, 2], [NOTE.sky, 9, 0, 0, 0], [NOTE.held, 7]] });
+  expect([flights.length, pillars.length, theirs.get(FRIEND)?.held]).toEqual([0, 0, null]);
+  friend.x = 400;
+  press('fire'); release('fire');
+  pass(100);
+  expect(tells()).toBeNull();
+});
+
+it('a friend\'s ridge of ice stands here as it does there', () => {
+  company();
+  press('frost'); pass(300); release('frost'); pass(700);
+  const told = tells()!, stood = spikes.map((s) => [s.x, s.y, s.z].map((v) => Math.round(v * 10)));
+  clearSpells();
+  shows(FRIEND, told);
+  expect(spikes.map((s) => [s.x, s.y, s.z].map((v) => Math.round(v * 10)))).toEqual(stood);
 });
 
 it('the great hand waits for a monster a friend\'s browser runs, holds it once it is here, and throws it', () => {
@@ -119,4 +193,16 @@ it('a monster in the hand when this page was left, and another browser took it, 
   release('void');
   pass(100);
   expect(e.gripped).toBeFalsy();
+});
+
+it('a note that makes no sense stands nothing up, one told again nothing twice, and a passing one nothing on a page nobody looks at', () => {
+  const o: Told['o'] = [0, 0, 0], wall = [NOTE.spike, 20, 0, -30, 0, 15, 90];
+  shows(3, { o, a: [[NOTE.spike, 20, 1e19, -30, 0, 15, 90], [NOTE.pillar, 1, 1e300, 0, 0, 50, 1], [NOTE.flight, 99, 99], [777, 1]] });
+  expect([spikes.length, pillars.length, flights.length]).toEqual([0, 0, 0]);
+  shows(3, { o, a: [wall] }); shows(3, { o, a: [wall] }); shows(4, { o, a: [wall] });
+  expect(spikes.map((s) => s.theirs)).toEqual([3, 4]);
+  setAway(true);
+  shows(3, { o, a: [[NOTE.flight, 0, 0, 0, 10, -20, 0, 0, -200, 200, 5, 5, 0], [NOTE.spike, 60, 0, -30, 0, 15, 90]] });
+  setAway(false);
+  expect([flights.length, spikes.length]).toEqual([0, 3]);
 });

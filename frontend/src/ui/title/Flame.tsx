@@ -3,14 +3,19 @@ import type { CSSProperties } from 'react';
 /** Where the page puts it. */
 interface Placed { className?: string; style?: CSSProperties }
 
-/** The Hearth's fire: three tongues of cut flame, each on its own time (theme/firelight.css `.flame-tongue`). */
+const TONGUES = [
+  ['#E8641F', 'M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z'],
+  ['#FFA23A', 'M21 17 L25 28 L31 27 L31 43 L25 60 H15 L8 47 L10 33 L15 35Z'],
+  ['#FFEAB0', 'M20 34 L24 42 L26 49 L22 60 H17 L13 50Z'],
+] as const;
+
+/** The Hearth's fire: three tongues of cut flame, each on its own time (theme/firelight.css `.flame-tongue`). Each is a picture of its
+ *  own, so the browser moves it without painting it again: as one drawing it was painted anew every frame of the game. */
 export function Flame({ className, style }: Placed) {
   return (
-    <svg viewBox="0 0 40 60" className={className} style={{ overflow: 'visible', ...style }} aria-hidden>
-      <path className="flame-tongue" fill="#E8641F" d="M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z" />
-      <path className="flame-tongue" fill="#FFA23A" d="M21 17 L25 28 L31 27 L31 43 L25 60 H15 L8 47 L10 33 L15 35Z" />
-      <path className="flame-tongue" fill="#FFEAB0" d="M20 34 L24 42 L26 49 L22 60 H17 L13 50Z" />
-    </svg>
+    <div className={`flame ${className ?? ''}`} style={style} aria-hidden>
+      {TONGUES.map(([fill, d]) => <svg key={fill} viewBox="0 0 40 60" className="flame-tongue"><path fill={fill} d={d} /></svg>)}
+    </div>
   );
 }
 

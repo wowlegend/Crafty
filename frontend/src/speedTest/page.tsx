@@ -8,9 +8,8 @@ import { loadSettings } from '../game/settingsPersist.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
-import { asText, type SpeedResult } from './result.ts';
+import { asText, GONE, type SpeedResult } from './result.ts';
 import { run } from './run.ts';
-import { settled } from './scenes.ts';
 import { SpeedTest, type At } from './SpeedTest.tsx';
 import { SPEED_WORDS } from './words.ts';
 
@@ -61,7 +60,6 @@ export function openSpeedTest(boot: () => void) {
       useGameStore.setState({ requestPointerLock: null });
       setActive(true);
       useGameStore.getState().markGameStarted();
-      await settled(quick ? 500 : 2500);
       const result = await run(frames, { quick, left: left.signal, at: (now) => { step = now; show({ is: 'playing', step: now }); }, keep: (r) => { last = r; keep({ ...r, stoppedAt: step }); } });
       keep(result);
       show({ is: 'done', result, again: false });
@@ -79,7 +77,7 @@ export function openSpeedTest(boot: () => void) {
   window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
   document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
   // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.
-  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop('the browser took the graphics away'); }, 50); });
+  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop(GONE); }, 50); });
   show({ is: 'asked' });
   boot();
   // Where the screen stays on without a press, none is needed.
