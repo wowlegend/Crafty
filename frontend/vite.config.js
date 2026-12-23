@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -20,6 +21,58 @@ function preloadGameIcons() {
                 const chunk = Object.values(ctx.bundle ?? {}).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(GAME_ICONS_MODULE));
                 if (!chunk) throw new Error(`crafty:preload-game-icons: no chunk is built from ${GAME_ICONS_MODULE}, so there is nothing to preload`);
                 return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `${base}${chunk.fileName}` }, injectTo: 'head' }];
+            },
+        },
+    };
+}
+
+// Rapier ships as one script with its WebAssembly inside it as base64 text: 1.6 MB of code that the main thread must parse
+// as a string, decode and hand over whole before any of it compiles. The package also carries the same bytes as a .wasm, so
+// a build takes the text out and compiles that file as it streams in, on another thread, from the moment the script runs:
+// a quarter fewer bytes on the line and nothing for the main thread to decode. The dev server and the tests keep the
+// package as published. A Rapier whose text no longer reads this way fails the build here rather than shipping both copies.
+const RAPIER_SCRIPT = /[\\/]@dimforge[\\/]rapier3d-compat[\\/]rapier\.mjs$/;
+const RAPIER_WASM = 'rapier_wasm3d_bg.wasm';
+const INLINE_WASM = /[\w$]+\.toByteArray\("(AGFzb[\w+/=]+)"\)\.buffer/;
+export function streamRapier() {
+    return {
+        name: 'crafty:stream-rapier',
+        apply: 'build',
+        transform: {
+            filter: { id: RAPIER_SCRIPT },
+            handler(code, id) {
+                const inline = INLINE_WASM.exec(code);
+                const file = id.replace(/rapier\.mjs$/, RAPIER_WASM);
+                if (!inline || !existsSync(file) || !Buffer.from(inline[1], 'base64').equals(readFileSync(file))) {
+                    throw new Error(`crafty:stream-rapier: ${id} no longer holds the WebAssembly of ${RAPIER_WASM} beside it as base64`);
+                }
+                const compiled = '__craftyRapierModule';
+                return {
+                    code: `import ${compiled}Url from ${JSON.stringify(`${file}?url`)};\nconst ${compiled} = WebAssembly.compileStreaming(fetch(${compiled}Url));\n${compiled}.catch(() => {});\n`
+                        + code.slice(0, inline.index) + compiled + code.slice(inline.index + inline[0].length),
+                    map: null,
+                };
+            },
+        },
+    };
+}
+
+// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.js says why).
+export function bakeBlockTexels() {
+    return {
+        name: 'crafty:bake-block-texels',
+        apply: 'build',
+        load: {
+            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.js$/ },
+            async handler() {
+                const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
+                    import('./src/world/proceduralTextures.js'), import('./src/world/blockTexels.js'), import('./src/world/materialGrammar.js'),
+                ]);
+                const texels = paintBlockTexels();
+                const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);
+                if (!Buffer.from(texels).equals(unpackTexels(packed, TILE_TEXELS))) throw new Error('crafty:bake-block-texels: the packed texels do not unpack to the painted ones');
+                const ref = this.emitFile({ type: 'asset', name: 'block-texels.bin', source: deflateRawSync(packed, { level: 9 }) });
+                return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
             },
         },
     };
@@ -55,7 +108,10 @@ export function preloadScene() {
                 const inPage = (f) => html.includes(f);
                 const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
                 const webgpu = [...closure(chunkOf(WEBGPU_MODULE))].filter((f) => !inPage(f) && !scene.includes(f));
+                const wasm = Object.keys(bundle).find((f) => f.endsWith('.wasm'));
+                if (!wasm) throw new Error('crafty:preload-scene: the build holds no .wasm, so Rapier has nothing to stream');
                 return [
+                    { tag: 'link', attrs: { rel: 'preload', as: 'fetch', type: 'application/wasm', crossorigin: true, fetchpriority: 'low', href: `${base}${wasm}` }, injectTo: 'head' },
                     ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
                     {
                         tag: 'script',
@@ -143,6 +199,8 @@ const buildMinify = (command) => (command !== 'build' ? undefined : process.env.
 export default defineConfig(({ command }) => ({
     plugins: [
         react(),
+        streamRapier(),
+        bakeBlockTexels(),
         preloadGameIcons(),
         preloadScene(),
         serviceWorker(),
