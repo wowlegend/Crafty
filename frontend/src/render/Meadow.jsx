@@ -52,7 +52,7 @@ export function meadowGeometry(meadow) {
 function MeadowChunkView({ cx, cz, meadow }) {
   const geometry = useMemo(() => meadowGeometry(meadow), [meadow]);
   useEffect(() => {
-    const entry = { geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns: meadow.columns };
+    const entry = { geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns: meadow.columns, layers: meadow.layers };
     live.add(entry);
     return () => { live.delete(entry); geometry.dispose(); };
   }, [geometry, cx, cz, meadow]);
@@ -80,7 +80,7 @@ export function MeadowDriver() {
     const positions = uniforms.entityPositions.value;
     for (let i = 0; i < slots.length; i++) positions[i].set(slots[i][0], slots[i][1], slots[i][2]);
     const cam = state.camera.position;
-    for (const e of live) e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row) * e.columns;
+    for (const e of live) e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row, e.layers) * e.columns;
   });
   return null;
 }
