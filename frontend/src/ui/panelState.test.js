@@ -121,6 +121,11 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
     expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
   });
 
+  it('does NOT show over a world still waking — Start was pressed early, nothing runs, and no lock can be taken yet', () => {
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: false })).toBe(false);
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: true })).toBe(true);
+  });
+
   it('never throws on empty/null input', () => {
     expect(shouldShowResumeOverlay(null)).toBe(false);
     expect(shouldShowResumeOverlay(undefined)).toBe(false);

@@ -37,10 +37,16 @@ const SEND_MS = 50;
 const SLOWEST_MS = 400;
 const ROLL_MS = 250;
 const SETTLE_MS = 1000;
-/** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
+/** A host that has not answered in this long is not hearing. */
+const DEAD_LINE_MS = 2000;
+/** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. More on a line whose packets
+ *  come seldom or unevenly (Friend `behind`), and never more than MOST_BEHIND_MS. */
 const BEHIND_MS = 110;
+const MOST_BEHIND_MS = 900;
 /** Past the newest packet a friend runs on this long the way they were going, then stops. */
 const AHEAD_MS = 150;
+/** A packet this much later than the quickest is no jitter: the link itself has become slower. */
+const SLOWER_MS = 100;
 /** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
 const MAX_MESSAGES_PER_S = 600;
 /** The step off a deck under way is spread over about this. */
@@ -91,6 +97,8 @@ export interface Friend extends Player {
   /** What is left of the step from her deck to the world's ground, or back, m. */
   slip: Point;
   ahead: number;
+  /** ms behind their clock they are drawn, so that the next packet is mostly here before the last one runs out. */
+  behind: number;
   swings: number | null;
   casts: number | null;
   hurts: number | null;
@@ -123,9 +131,13 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
     beast: null, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, deck: null, seen: false,
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
 }
+
+// A friend's number begins the ids of the mobs they made, and those outlive the visit: so it goes on from one opening of
+// the world to the next, and comes round to one that was given before only after 255 friends.
+let lastId = 0;
 
 export type Play = ReturnType<typeof createPlay>;
 
@@ -138,8 +150,6 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   let hurts = 0, hurtT: number | null = null;
   let lastLook = '';
   let over = false;
-  // Never given twice while the world is open: a friend's number begins the ids of the mobs they made.
-  let lastId = 0;
 
   const send = (to: PlayerId, msg: Message) => { links.get(host ? to : 0)?.link.send(msg); };
   const friend = (fid: unknown) => friends.find((f) => f.id === fid);
@@ -238,8 +248,15 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       Object.assign(f, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
       publish();
     }
-    // The friend's clock as heard here: the quickest packet of late says how the two stand, and it drifts back slowly.
-    f.ahead = Math.min(f.ahead + 0.05, now - time);
+    // The friend's clock as heard here: the quickest packet of late says how the two stand, and it drifts back slowly. When
+    // the link itself has slowed it follows in two or three seconds; till then the friend is asked for later than has come.
+    const late = now - time;
+    f.ahead = late - f.ahead > SLOWER_MS ? f.ahead + (late - f.ahead) * 0.03 : Math.min(f.ahead + 0.05, late);
+    const before = f.track.at(-1);
+    if (before) {
+      const need = Math.min(now - f.ahead - before.at, MOST_BEHIND_MS);
+      f.behind += need > f.behind ? (need - f.behind) * 0.1 : (BEHIND_MS - f.behind) * 0.01;
+    }
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null });
     if (f.track.length > 24) f.track.shift();
     f.alive = !!(p.flags & P.alive);
@@ -258,12 +275,12 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     f.hurts = p.hurts;
   }
 
-  /** Put each friend where they were BEHIND_MS ago, between the two packets either side. */
+  /** Put each friend where they were `behind` ms ago, between the two packets either side. */
   function glide(now: number) {
     for (const f of friends) {
       const tr = f.track;
       if (!tr.length) continue;
-      const t = now - f.ahead - BEHIND_MS, fade = Math.exp(-(now - glidedAt) / SLIP_MS);
+      const t = now - f.ahead - f.behind, fade = Math.exp(-(now - glidedAt) / SLIP_MS);
       while (tr.length > 2 && tr[1].at <= t) tr.shift();
       const [a, b = a] = tr;
       const span = b.at - a.at;
@@ -417,7 +434,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
      * after which every change to it follows.
      */
     let(link: Link, { name, colour }: Card, welcome: (w: Pick<Messages['welcome'], 'id' | 'colour' | 'players' | 'state'>) => void) {
-      const fid = (lastId += 1);
+      do lastId = (lastId % 255) + 1; while (links.has(lastId));
+      const fid = lastId;
       const taken = new Set([card.colour, ...friends.map((f) => f.colour)]);
       if (!isColour(colour) || taken.has(colour)) colour = COLOURS.findIndex((c, i) => !taken.has(i));
       const f = newFriend({ id: fid, name, colour });
@@ -477,9 +495,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       if (host) for (const f of friends) send(f.id, { t: 'ping', i: 0, p }); else send(0, { t: 'ping', p });
     },
     duel,
-    /** End it for this browser. `why` is what the others are told. */
+    /** End it for this browser. `why` is what the others are told; a guest's is 'lost' or 'closed' when its host is gone. */
     stop(why = 'closed') {
       if (over) return;
+      // One who leaves still has what they last did heard, unless the line was dead already.
+      if (!host) world.giveBack(why === 'lost' || why === 'closed' ? 0 : DEAD_LINE_MS);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
       over = true;
       const open = [...links.values()];

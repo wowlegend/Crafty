@@ -7,7 +7,7 @@
 // whoever steers her, and told to the others (crew.ts).
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { getInput, setIntent } from '../input/inputState.js';
+import { getInput, setIntent, takePress } from '../input/inputState.js';
 import { isInputLive } from '../input/inputLive.js';
 import { worldNow } from '../game/worldClock.js';
 import { placeBody, type PhysicsWorld } from '../game/kinematicMove.ts';
@@ -59,7 +59,6 @@ let savedAt = 0;
 let drifting = false;
 let creakAt = 0;
 let bumpAt = -Infinity;
-const heard = { jump: false, dodge: false };
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _i = new THREE.Quaternion();
 
@@ -250,12 +249,12 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
 
   let keys: HelmKeys | null = null;
   if (rider.steering) {
-    const jump = input.jump && !heard.jump, dodge = input.dodge && !heard.dodge;
-    heard.jump = input.jump; heard.dodge = input.dodge;
+    // Taken, so that a tap is hers however slow the frame, and the walk's own read of the frame finds none.
+    const jump = takePress('jump'), dodge = takePress('dodge');
     keys = live ? { go: input.moveF, back: input.moveB, left: input.moveL, right: input.moveR, gust: dodge, leap: jump } : {};
-    // The wheel has these keys now, and the walk must not hear them too.
+    // The wheel has these keys now, and the walk must not hear them too; nor the kite and the hook, once she is let go.
     setIntent('jump', false); setIntent('dodge', false);
-    if (input.jump === false && jump) heard.jump = true;
+    takePress('kite'); takePress('hook');
   }
   const yaw = hull.yaw;
   following = !rider.steering && !sailsHere() && told.fresh;
@@ -535,15 +534,8 @@ function film(view: THREE.Camera, dt: number) {
 /** Whether the player is seen from outside, so their own hands are not drawn and their body at the wheel is. */
 export const seenFromOutside = () => filmed && back > 0.25;
 
-/** The sea's face over a column where it is deep enough to swim in, or null. */
-function waterFace(x: number, _y: number, z: number) {
-  if (rider.on) return null;
-  const c = surfaceBlockAt(Math.floor(x), Math.floor(z));
-  return c.isWater && SEA_LEVEL - (c.groundY as number) > 1.2 ? seaFaceAt(x, z) - 0.15 : null;
-}
-
 export const shipDoor = Object.freeze({
-  begin, footing, move, leave: getOff, film, use, verb, waterFace, seenFromOutside,
+  begin, footing, move, leave: getOff, film, use, verb, seenFromOutside,
   steering: () => rider.steering,
   aboard: () => rider.on,
   /** Where she is and how she lies, for the compass, the missions and the map. Read it, never keep it. */

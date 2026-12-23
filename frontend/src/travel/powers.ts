@@ -13,7 +13,7 @@ export type TravelPower = 'glider' | 'hook';
 
 /** Whether the player has it; `map` is the pirate's, for the list of keys. */
 export function hasPower(name: TravelPower | 'map') {
-  if (name === 'map') return !!GameMethods.hasPower?.(name);
+  if (name === 'map') return useGameStore.getState().missions?.maps?.seen === true;
   if (forced !== null) return forced !== '0';
-  return !!useGameStore.getState().travelGear?.[name] || !!GameMethods.hasPower?.(name);
+  return (name === 'glider' && !!useGameStore.getState().travelGear?.glider) || !!GameMethods.hasPower?.(name);
 }

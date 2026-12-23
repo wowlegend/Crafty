@@ -1,4 +1,4 @@
-// Stonework.tsx — a mission's dressed stone (stonework.ts), and the sky its metal mirrors.
+// StoneworkView.tsx — a mission's dressed stone (stonework.ts), and the sky its metal mirrors.
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BLOCK_ID } from '../world/blockIds.js';
