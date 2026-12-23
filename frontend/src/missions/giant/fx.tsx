@@ -134,9 +134,9 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   }
   if (!f) return;
   // The spouts: a column that surges, and a cap that breaks at its top.
-  BARNACLES.forEach((spot, i) => {
+  BARNACLES.forEach((_, i) => {
     if (f.buds[i]) return;
-    const o = footOf(spot), foot = run.bodyWorld({ x: o.x, y: o.y + 0.35, z: o.z }), up = 1 + 0.12 * Math.sin(t * 0.011 + i * 2);
+    const o = FEET[i]!, foot = run.bodyWorld({ x: o.x, y: o.y + 0.35, z: o.z }), up = 1 + 0.12 * Math.sin(t * 0.011 + i * 2);
     for (let j = 0; j < 2; j++) {
       const v = 0.5 * frac(-t / 260 + j * 0.4), h = (3.6 + 0.5 * j) * up;
       a.x = foot.x; a.y = foot.y - 0.3; a.z = foot.z; b.x = foot.x + 0.10 * Math.sin(t * 0.005 + j); b.y = foot.y + h; b.z = foot.z + 0.10 * Math.cos(t * 0.004 + j);
@@ -218,6 +218,7 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
     });
   }
 }
+const FEET = BARNACLES.map(footOf);
 const P = { a: xyz(), b: xyz(), c: xyz() };
 const C = { hot: rgb(), dark: rgb(), pale: rgb(), fire: rgb(), body: rgb(0.02, 0.62, 0.78), halo: rgb(0.10, 0.95, 1.05), gold: rgb(2.0, 1.25, 0.35) };
 const SUN = { dir: [0, 1, 0] as readonly number[], key: rgb(), shade: rgb() };
@@ -239,11 +240,12 @@ function Heaps({ run }: RunProps) {
     drawAir(takes, gives, run, f, s, t);
     lies.end(ground.current); takes.end(air.current); gives.end(light.current);
   });
+  // One pass each: three draws a clear two-sided thing twice, its backs and then its fronts, and flat pieces have no inside.
   return (
     <>
-      <mesh ref={ground} geometry={heaps[0].geometry} frustumCulled={false} renderOrder={5}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} toneMapped={false} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} /></mesh>
-      <mesh ref={air} geometry={heaps[1].geometry} frustumCulled={false} renderOrder={12}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
-      <mesh ref={light} geometry={heaps[2].geometry} frustumCulled={false} renderOrder={13}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} /></mesh>
+      <mesh ref={ground} geometry={heaps[0].geometry} frustumCulled={false} renderOrder={5}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass toneMapped={false} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} /></mesh>
+      <mesh ref={air} geometry={heaps[1].geometry} frustumCulled={false} renderOrder={12}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass /></mesh>
+      <mesh ref={light} geometry={heaps[2].geometry} frustumCulled={false} renderOrder={13}><meshBasicMaterial map={sheet} vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass blending={THREE.AdditiveBlending} toneMapped={false} fog={false} /></mesh>
     </>
   );
 }

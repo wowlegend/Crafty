@@ -22,6 +22,7 @@ interface RunProps { run: GiantRun }
 const SEEN_M = 900;
 /** The camera takes up this much of the way to the player's body each frame (Components.jsx): what they ride does the same, or it trembles under them. */
 const FOLLOW = 0.85;
+const CROWN = [0, 1, 2, 3] as const;
 
 let body: Promise<GiantBody> | null = null;
 
@@ -46,14 +47,15 @@ function Body({ run }: RunProps) {
     body.then((g) => { if (on) setGiant(g); }, () => { if (on) setTimeout(() => { if (on) setGiant(null); }, 4000); });
     return () => { on = false; };
   }, []);
-  const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), m: new THREE.Matrix4(), fresh: true, looks: '' }), []);
+  const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), fresh: true }), []);
+  const limbs = useMemo(() => (giant ? (Object.keys(giant.limbs) as LimbName[]).map((n) => [n, giant.limbs[n]] as const) : []), [giant]);
   const top = useRef<THREE.Group>(null);
   useFrame(({ camera }, delta) => {
     if (!giant) return;
     if (!run.attached()) run.step(worldDelta(delta));
     const s = run.site();
     if (!s) return;
-    const { root, limbs } = giant, { pose, rig } = run, f = run.fight(), t = worldNow() / 1000, sec = run.into();
+    const { root } = giant, { pose, rig } = run, f = run.fight(), t = worldNow() / 1000, sec = run.into();
     // Where the physics has it: the pose its last step left, which is where a rider stands.
     const at = run.colliders()?.shell.collider(0);
     if (at) { const p = at.translation(), q = at.rotation(); tmp.p.set(p.x, p.y, p.z); tmp.q.set(q.x, q.y, q.z, q.w); }
@@ -61,19 +63,19 @@ function Body({ run }: RunProps) {
     const k = tmp.fresh || root.position.distanceTo(tmp.p) > 12 ? 1 : FOLLOW;
     tmp.fresh = false;
     root.position.lerp(tmp.p, k); root.quaternion.slerp(tmp.q, k);
-    for (const n of Object.keys(limbs) as LimbName[]) { limbs[n].matrix.copy(rig.limbs[n]); limbs[n].matrixWorldNeedsUpdate = true; }
+    for (const [n, bone] of limbs) { bone.matrix.copy(rig.limbs[n]); bone.matrixWorldNeedsUpdate = true; }
 
     const r = run.record(), blink = Math.sin(t * 0.7) > 0.985 ? 0.1 : 1;
     giant.eyes(pose.eyes * blink, pose.heat, pose.look, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
     giant.mouth(pose.mouth * 0.9 + (f ? 0.08 + 0.07 * Math.sin(t * 9) : 0));
     giant.crown(pose.crown);
     const broken = f ? f.crystal : r.open ? ALL_CRYSTALS : r.broken, beam = f?.act === 'beam' || f?.act === 'storm';
-    for (const i of [0, 1, 2, 3] as const) {
+    for (const i of CROWN) {
       const next = i === broken, bare = next && !!f && f.crust <= 0;
       const pulse = 1 + 0.25 * Math.sin(t * (bare ? 6 : 2) + i);
       giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) : 0.6);
     }
-    BARNACLES.forEach((_b, i) => giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut'));
+    for (let i = 0; i < BARNACLES.length; i++) giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut');
     giant.tier(f?.tier ?? r.beaten);
     giant.sky(skyFrameRef.current);
     // Asleep in peace it is mended whole; woken for a rematch, only as far as this fight has got.

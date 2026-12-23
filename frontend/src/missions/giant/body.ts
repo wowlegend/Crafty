@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ARMS, BARNACLES, CRYSTALS, EYES, LEGS, footOf, shellPoint } from './plan.ts';
 import type { V3 } from '../../game/movingGround.ts';
-import { makeHeldSky } from '../../render/heldLook.js';
+import { heldSky } from '../../render/heldLook.js';
 import type { makeSkyFrame } from '../../render/mood.js';
 import modelUrl from './model/giant.glb.gz?url';
 import chitinColor from './model/chitin.color.webp?url';
@@ -284,7 +284,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   for (const o of list) o.geometry.dispose();
 
-  const mirror = makeHeldSky();
+  const mirror = heldSky();
   const materials: Record<Draw, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = {
     land: over(new THREE.MeshStandardMaterial({ map: lc, normalMap: ln, aoMap: lo, roughnessMap: lo, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.land),
     chitin: over(new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.chitin),
@@ -303,54 +303,65 @@ export async function loadGiantBody(): Promise<GiantBody> {
   const gold = await makeGold(net, skeleton, (n) => at.get(n)!);
   root.add(gold.mesh);
 
+  // Every frame poses these, so each is found once, and what has not changed is left alone.
   const get = (name: string): THREE.Bone => bones[at.get(name)!]!;
   const wrote = (b: THREE.Bone): void => { b.matrixWorldNeedsUpdate = true; };
-  const show = (name: string, p: V3, on: boolean): void => { const b = get(name); b.matrix.makeScale(on ? 1 : 0, on ? 1 : 0, on ? 1 : 0).setPosition(p.x, p.y, p.z); wrote(b); };
+  const show = (b: THREE.Bone, p: V3, y: number, on: boolean): void => { const k = on ? 1 : 0; b.matrix.makeScale(k, k, k).setPosition(p.x, y, p.z); wrote(b); };
   const glow = root.getObjectByName('giant-light') as THREE.SkinnedMesh, tint = glow.geometry.getAttribute('color') as THREE.BufferAttribute;
-  const own = (tint.array as Float32Array).slice(), was = new Map<string, number>();
-  /** How bright the light on one bone is, each channel. */
-  const shine = (name: string, r: number, g: number, b: number): void => {
-    const k = r * 4096 + g * 64 + b;
-    if (was.get(name) === k) return;
-    was.set(name, k);
-    for (const [from, to] of lit.get(at.get(name)!) ?? []) for (let i = from; i < to; i++) tint.setXYZ(i, own[i * 3]! * r, own[i * 3 + 1]! * g, own[i * 3 + 2]! * b);
-    tint.needsUpdate = true;
+  const own = (tint.array as Float32Array).slice();
+  /** How bright the light on one bone is, each channel. A change is sent to the card, so it goes in steps. */
+  const lamp = (name: string): (r: number, g: number, b: number) => void => {
+    const runs = lit.get(at.get(name)!) ?? [];
+    let was = -1;
+    return (r, g, b) => {
+      const R = Math.round(r * 32), G = Math.round(g * 32), B = Math.round(b * 32), k = (R * 1024 + G) * 1024 + B;
+      if (was === k) return;
+      was = k;
+      // Only its own corners are sent. While it is not drawn nothing sends them, so a long list becomes the whole.
+      if (tint.updateRanges.length > 64) { tint.clearUpdateRanges(); tint.addUpdateRange(0, own.length); }
+      for (const [from, to] of runs) {
+        for (let i = from; i < to; i++) tint.setXYZ(i, own[i * 3]! * R / 32, own[i * 3 + 1]! * G / 32, own[i * 3 + 2]! * B / 32);
+        tint.addUpdateRange(from * 3, (to - from) * 3);
+      }
+      tint.needsUpdate = true;
+    };
   };
+  const looks = EYES.map((e, i) => ({ p: eyeAt[i]!, side: e.side, face: e.a * 0.55, ball: get(`eye${i}`), up: get(`lid${i}_up`), low: get(`lid${i}_low`), whip: get(`whip${i}`), shine: lamp(`eye${i}`) }));
+  const gems = spots.map((p, i) => ({ p, states: CRYSTAL_STATES.map((k) => get(`crystal${i}_${k}`)), bare: lamp(`crystal${i}_bare`), crust: lamp(`crystal${i}_crusted`), state: '' as CrystalState | '', sink: -1 }));
+  const buds = BARNACLES.map((b, i) => ({ p: footOf(b), states: BARNACLE_STATES.map((k) => get(`barnacle${i}_${k}`)), state: '' as BarnacleState | '' }));
+  const petals = Array.from({ length: PETALS }, (_, i) => get(`petal${i}`)), hollow = lamp('hollow'), jaws = [get('jaw0'), get('jaw1')] as const;
   const M = new THREE.Matrix4(), axis = new THREE.Vector3(), turn = new THREE.Euler(), whipZ = shellPoint(27.4, -0.9, 0.05).z;
-  const now: CrystalState[] = ['crusted', 'crusted', 'crusted', 'crusted'];
-  let crowned = 0, shining = 1, tier = 0, coats: THREE.Texture[] = [];
+  let crowned = -1, shining = 1, tier = 0, coats: THREE.Texture[] = [];
   const api: GiantBody = {
     root, limbs, gold,
     eyes(open, heat, yaw, pitch) {
-      EYES.forEach((e, i) => {
-        const p = eyeAt[i]!, face = e.a * 0.55;
-        const ball = get(`eye${i}`);
+      for (const { p, side, face, ball, up, low, whip, shine } of looks) {
         ball.matrix.makeRotationY(face + yaw).multiply(M.makeRotationX(-pitch)).setPosition(p.x, p.y, p.z); wrote(ball);
         // The brow side of the upper lid hangs lower: a scowl.
-        for (const [n, k] of [['up', 1], ['low', -1]] as const) {
-          const b = get(`lid${i}_${n}`);
-          b.matrix.makeRotationY(face).multiply(M.makeRotationZ(e.side * 0.20 * open)).multiply(M.makeRotationX(-k * open * (k > 0 ? 0.62 : 0.66)));
-          if (k < 0) b.matrix.multiply(M.makeRotationZ(Math.PI));
-          b.matrix.setPosition(p.x, p.y, p.z); wrote(b);
-        }
+        up.matrix.makeRotationY(face).multiply(M.makeRotationZ(side * 0.20 * open)).multiply(M.makeRotationX(-open * 0.62)).setPosition(p.x, p.y, p.z); wrote(up);
+        low.matrix.makeRotationY(face).multiply(M.makeRotationZ(side * 0.20 * open)).multiply(M.makeRotationX(open * 0.66)).multiply(M.makeRotationZ(Math.PI)).setPosition(p.x, p.y, p.z); wrote(low);
         const k = open > 0.03 ? 0.9 + heat * 0.5 : 0;
-        shine(`eye${i}`, k * (1 + 0.35 * heat), k * (1 - 0.68 * heat), k * (1 - 0.72 * heat));
+        shine(k * (1 + 0.35 * heat), k * (1 - 0.68 * heat), k * (1 - 0.72 * heat));
         // A feeler stands up beside each eye; asleep it lies down behind the brow, under the sand.
-        const whip = get(`whip${i}`), up = Math.min(1, open * 1.5);
-        whip.matrix.makeRotationFromEuler(turn.set(2.2 - 1.45 * up, e.side * (0.2 + 0.25 * up), -0.5 * e.side, 'YXZ')).setPosition(e.side * 2.6, -0.95, whipZ - 0.8 * (1 - up)); wrote(whip);
-      });
+        const rise = Math.min(1, open * 1.5);
+        whip.matrix.makeRotationFromEuler(turn.set(2.2 - 1.45 * rise, side * (0.2 + 0.25 * rise), -0.5 * side, 'YXZ')).setPosition(side * 2.6, -0.95, whipZ - 0.8 * (1 - rise)); wrote(whip);
+      }
     },
     crystal(i, state, k) {
-      now[i] = state;
+      const gem = gems[i]!, sink = i === 3 ? Math.max(0, crowned) : 0;
       if (i === 3) shining = k;
-      const p = spots[i]!, sink = i === 3 ? crowned : 0;
-      for (const s of CRYSTAL_STATES) show(`crystal${i}_${s}`, { x: p.x, y: p.y - sink * 2.6, z: p.z }, s === state && sink < 0.98);
-      shine(`crystal${i}_bare`, k * 0.7, k * 0.7, k * 0.7);
-      shine(`crystal${i}_crusted`, k, k, k);
+      if (gem.state !== state || gem.sink !== sink) {
+        gem.state = state; gem.sink = sink;
+        gem.states.forEach((b, n) => show(b, gem.p, gem.p.y - sink * 2.6, CRYSTAL_STATES[n] === state && sink < 0.98));
+      }
+      gem.bare(k * 0.7, k * 0.7, k * 0.7);
+      gem.crust(k, k, k);
     },
     barnacle(i, state) {
-      const b = BARNACLES[i];
-      if (b) for (const s of BARNACLE_STATES) show(`barnacle${i}_${s}`, footOf(b), s === state);
+      const bud = buds[i];
+      if (!bud || bud.state === state) return;
+      bud.state = state;
+      bud.states.forEach((b, n) => show(b, bud.p, bud.p.y, BARNACLE_STATES[n] === state));
     },
     tier(n) {
       const t = Math.min(COATS.length, Math.max(0, Math.round(n)));
@@ -366,33 +377,37 @@ export async function loadGiantBody(): Promise<GiantBody> {
       shell.needsUpdate = true;
     },
     sky(frame) {
+      // The one the hands and everything else that shines mirror: three filters each such picture in a hundred passes.
       mirror.paint(frame);
       const shell = materials.chitin as THREE.MeshStandardMaterial;
       if (shell.envMap !== mirror.texture) { shell.envMap = mirror.texture; shell.envMapIntensity = 0.55; shell.needsUpdate = true; }
     },
     crown(open) {
-      if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, shining); }
-      for (let i = 0; i < PETALS; i++) {
-        const a = i / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R, b = get(`petal${i}`);
+      if (open === crowned) return;
+      crowned = open;
+      api.crystal(3, gems[3]!.state || 'crusted', shining);
+      petals.forEach((b, i) => {
+        const a = i / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R;
         b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 2.86)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
         wrote(b);
-      }
-      shine('hollow', open * 0.5, open * 0.5, open * 0.5);
+      });
+      hollow(open * 0.5, open * 0.5, open * 0.5);
     },
     mouth(open) {
-      for (const [i, s] of [[0, 1], [1, -1]] as const) { const b = get(`jaw${i}`); b.matrix.makeTranslation(s * open * 0.55, -open * 0.10, open * 0.18); wrote(b); }
+      jaws[0].matrix.makeTranslation(open * 0.55, -open * 0.10, open * 0.18); wrote(jaws[0]);
+      jaws[1].matrix.makeTranslation(-open * 0.55, -open * 0.10, open * 0.18); wrote(jaws[1]);
     },
     dispose() {
       root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
       for (const m of Object.values(materials)) m.dispose();
       gold.dispose();
-      for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, mirror.texture, ...coats]) t.dispose();
+      for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, ...coats]) t.dispose();
       skeleton.dispose();
     },
   };
   api.eyes(1, 0, 0, 0); api.crown(0); api.mouth(0);
   for (const i of [0, 1, 2, 3] as const) api.crystal(i, 'crusted', 1);
   BARNACLES.forEach((_, i) => api.barnacle(i, 'shut'));
-  for (let i = 0; i < BARNACLES.length; i++) shine(`barnacle${i}_open`, 0.9, 0.9, 0.9);
+  BARNACLES.forEach((_, i) => lamp(`barnacle${i}_open`)(0.9, 0.9, 0.9));
   return api;
 }
