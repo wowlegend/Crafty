@@ -339,9 +339,10 @@ const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
-// A mission's place: its water, bells, doors and lights (missions/scene.jsx), mounted while the player is near it.
+// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
+// mission gave them, wherever they are.
 const MissionSlot = () => {
-    const Scene = useGameStore((s) => (s.missionHere ? s.missionViews?.Scene : null));
+    const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;

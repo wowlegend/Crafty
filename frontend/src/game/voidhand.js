@@ -33,6 +33,13 @@ export const PHANTOM_BLOCK_COLORS = {
   7: '#5F8F4E', // leaves/flowers
   8: '#7A5A38', // tree trunk
   9: '#4A9BD8', // water (unreachable by grab today; data-complete)
+  10: '#3A3A42', // coal
+  11: '#C9A27E', // iron
+  12: '#F2C84B', // gold
+  13: '#7FE3E8', // diamond
+  14: '#777A80', // cobblestone
+  15: '#CFE9F2', // glass
+  16: '#FFC46B', // lantern
 };
 
 /** The SM's own state (charge + timers). The held/active truth lives in the store, not here. */
