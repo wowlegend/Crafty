@@ -33,7 +33,8 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - Friends' heroes were the first to live this way (`src/net/ui/friendLife.ts`). The puppet they were stays for the second before the moves have come.
 - The light of a swing is drawn through where the blade was (`src/render/BladeTrail.ts`), not painted beside it, so any weapon and any swing has it.
 - A finishing blow for each kind of weapon (`finish`) is nobody's recording: it was made with NVIDIA Kimodo from words and key poses for both hands, and
-  its six short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. A spear set made the same way was tried and left: it hunches.
+  its short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. The spear's thrust over
+  the shoulder, its long lunge, its dash and its leap are made too, since every recording swings a spear as a sword; they stoop, which `upright` in `cut.py` takes out.
 - What goes on six or eight legs (spider, skitterling) has no recording and plays no clip: `src/motion/crawl.ts` gives each foot a place on the ground that it
   keeps until the body has left it behind and its turn in the stride has come, so it scuttles, sidles, turns and climbs without a sliding foot. What it does
   with that body (rear, slam, crouch, spring, reel, die on its back) is `src/render/crawling.ts`. The clips in its model are no longer played.
