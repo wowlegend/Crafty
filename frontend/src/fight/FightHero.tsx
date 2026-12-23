@@ -21,6 +21,7 @@ import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
 import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { drawAs } from '../render/characterInstance.ts';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
@@ -243,7 +244,8 @@ const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Ma
 
 function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.BufferGeometry; at: React.RefObject<THREE.SkinnedMesh | null>; shadow?: boolean }) {
   return (
-    <skinnedMesh ref={at} geometry={geometry} skeleton={of.skeleton} castShadow={shadow} receiveShadow frustumCulled={false} onUpdate={(m) => m.bind(of.skeleton, IDENTITY)}>
+    <skinnedMesh ref={at} geometry={geometry} skeleton={of.skeleton} castShadow={shadow} receiveShadow frustumCulled={false} onUpdate={(m) => m.bind(of.skeleton, IDENTITY)}
+      onBeforeRender={shadow ? () => drawAs(geometry, 'near') : undefined} onBeforeShadow={shadow ? () => drawAs(geometry, 'far') : undefined}>
       <MobRealMaterial like={of.like} vertexColors emissiveIntensity={of.glow} />
     </skinnedMesh>
   );
