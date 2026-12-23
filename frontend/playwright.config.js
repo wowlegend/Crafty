@@ -21,6 +21,9 @@ import { defineConfig } from '@playwright/test';
 // Gameplay-flow E2E foundation (Option A, 2026-06-28 audit follow-up).
 // Runs against `vite dev` because the test bridge (window.__craftyTest) + window.useGameStore
 // are DEV-ONLY (tree-shaken in prod). Headless WebGL via swiftshader.
+// E2E_GPU=1: draw on the machine's own GPU (GitHub's macOS runners have one) in new headless Chromium through ANGLE's
+// Metal backend. The headless shell, which Playwright runs otherwise, always falls back to SwiftShader.
+const GPU = process.env.E2E_GPU === '1';
 const PORT = 4179; // dedicated port, outside the probe block in scripts/visual/_serve.mjs (vite dev default 3000)
 const URL = `http://localhost:${PORT}`;
 
@@ -28,7 +31,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.js',
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
-  workers: 1,
+  workers: Number(process.env.E2E_WORKERS || 1),
   retries: process.env.CI ? 2 : 0,
   // The `json` reporter exists so `scripts/ci/flaky-report.mjs` can NAME the specs that only passed on a
   // retry. `retries: 2` above means a retry-then-pass concludes the run as `success`, and the conclusion
@@ -53,6 +56,7 @@ export default defineConfig({
   use: {
     baseURL: URL,
     browserName: 'chromium',
+    ...(GPU ? { channel: 'chromium' } : {}),
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -60,7 +64,7 @@ export default defineConfig({
       // software WebGL so it renders deterministically headless without a GPU.
       // --expose-gc lets the perf-probe force a full GC around its sampling window so the heap
       // delta is a RETAINED-growth (leak) signal rather than allocation-since-last-scavenge noise.
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--expose-gc'],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc'],
     },
   },
   webServer: {
