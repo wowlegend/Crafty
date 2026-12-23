@@ -1,0 +1,33 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (31 s played in 7 s) {"weapon":"Everfrost"} {"steps":925,"swings":16,"casts":10,"dodges":6,"roars":1,"metres":190}
+STOP first errand (0 s played in 0 s) {} {"steps":9,"metres":2}
+::warning title=The robot stopped at "first errand" the first time (touch)::Unexpected token 'l', "local_1798044997238" is not valid JSON
+STOP first errand (0 s played in 1 s) {} {"steps":9,"metres":1}
+::error title=The robot stopped at "first errand" (touch)::Unexpected token 'l', "local_1798044997238" is not valid JSON
+STOP mine and forge (21 s played in 5 s) {} {"steps":636,"metres":46}
+       16s talking to the smith opened showForge
+       18s talking to the smith opened showForge
+       21s talking to the smith opened showForge
+       23s talking to the smith opened showForge
+       25s talking to the smith opened showForge
+       27s talking to the smith opened showForge
+::warning title=The robot stopped at "mine and forge" the first time (touch)::talked to the smith six times without handing the second errand in | {"at":[11.6,52.9,-7.2],"health":"280/280","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP mine and forge (21 s played in 5 s) {} {"steps":638,"metres":46}
+       17s talking to the smith opened showForge
+       19s talking to the smith opened showForge
+       21s talking to the smith opened showForge
+       23s talking to the smith opened showForge
+       25s talking to the smith opened showForge
+       27s talking to the smith opened showForge
+::error title=The robot stopped at "mine and forge" (touch)::talked to the smith six times without handing the second errand in | {"at":[11.4,53,-7.1],"health":"280/280","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 629 steps, {"at":[17.4,53.3,-15.5],"health":"275/275","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 57 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":6,"broken":6} {"steps":685,"metres":37}
+::warning title=A known fault (touch)::16s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (13 s played in 3 s) {"metres":56,"steps":115,"health":275} {"steps":395,"jumps":4,"metres":107}
+STOP first night (13 s played in 2 s) {} {"steps":407,"metres":67}
+::warning title=The robot stopped at "first night" the first time (touch)::talked to the healer six times without the dawn errand | {"at":[7.8,52.9,8.8],"health":"275/275","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (23 s played in 6 s) {} {"steps":686,"swings":16,"casts":1,"dodges":8,"roars":2,"metres":155}
+::error title=The robot stopped at "first night" (touch)::talked to the healer six times without the dawn errand | {"at":[8.1,53,8.7],"health":"295/295","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-39,-38],"roseAt":[2,2],"coinsLost":0,"mobs":12} {"steps":95,"falls":1,"metres":3}
+       14s fell: {"at":[-38.8,46.1,-37.9],"health":"0/295","alive":false,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 16.3 m"],"panel":[]}
