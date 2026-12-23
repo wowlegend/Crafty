@@ -17,7 +17,7 @@ import { idForBlock } from '../world/blockIds.js';
 import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
 import { gearStatRows } from '../game/gearCompare.ts';
-import { isConsumable, consumeEffect } from '../game/consumables.js';
+import { isConsumable, consumeEffect } from '../game/consumables.ts';
 import { notifyDenied } from './denyToast.js';
 import { replayOnboardingTips } from '../game/onboardingTips.js';
 import { ItemIcon } from './panels/itemUi';

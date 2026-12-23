@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { deriveMaxStats, levelAttributes } from '../../src/game/progression.js';
+import { deriveMaxStats, levelAttributes } from '../../src/game/progression.ts';
 
 // A new store is a new player's first minute: its caps are the level's own, the same the first equip, level-up or load
 // derives, and the bars start full, so nothing jumps at the first recompute.

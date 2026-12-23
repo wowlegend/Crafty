@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { HITSTOP } from '../../src/game/trauma.js';
-import { KICK_PROFILES } from '../../src/game/cameraKick.js';
+import { KICK_PROFILES } from '../../src/game/cameraKick.ts';
 
 // E-ter — being hit had no WEIGHT. `damagePlayer` set damageFlash + screenShake and stopped there; hitstop
 // existed only for OUTGOING hits (the boss kill sets hitstopUntil, and trauma.js ships a whole weight-tiered

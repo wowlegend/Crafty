@@ -1,5 +1,5 @@
 /**
- * bossKill.js — the boss-damage math + the kill-effect runner, pulled OUT of the setState updater.
+ * bossKill.ts — the boss-damage math + the kill-effect runner, pulled OUT of the setState updater.
  *
  * B2h (18-domain review): the whole boss kill ran INSIDE `setBossHealth(prev => { ... })` — a setState
  * updater, which must be pure. It set the idempotency latch FIRST and the win latch (markGameWon) LAST,
@@ -14,7 +14,7 @@
  */
 
 /** Pure: apply `amount` damage to `prev` boss HP. Returns the clamped health + whether this killed it. */
-export function applyBossDamage(prev, amount) {
+export function applyBossDamage(prev: number, amount: number) {
   const newHealth = Math.max(0, prev - amount);
   return { newHealth, killed: newHealth <= 0 };
 }
@@ -25,4 +25,4 @@ export function applyBossDamage(prev, amount) {
  * needs it too and calling `runBossKillEffects` from a spawn path would be a name-lie. Re-exported under
  * its original name so existing callers and their gates keep working unchanged.
  */
-export { runIsolatedEffects as runBossKillEffects } from './isolatedEffects.js';
+export { runIsolatedEffects as runBossKillEffects } from './isolatedEffects.ts';

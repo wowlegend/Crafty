@@ -19,7 +19,7 @@ import { zoneTier } from './world/zoneTier.js';
 import { nearestLandmark } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
 import { getItemRarity } from './data/items.js';
-import { tierLootChance } from './game/lootTier.js';
+import { tierLootChance } from './game/lootTier.ts';
 import { questRewards } from './game/questRewards.ts';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';

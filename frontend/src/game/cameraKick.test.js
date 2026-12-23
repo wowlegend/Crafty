@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeKick, addKick, stepKick, KICK_PROFILES, KICK_DECAY, localToWorldKick, hurtKick } from './cameraKick.js';
+import { makeKick, addKick, stepKick, KICK_PROFILES, KICK_DECAY, localToWorldKick, hurtKick } from './cameraKick.ts';
 import { hitDirection } from './damageDirection.js';
 
 describe('cameraKick', () => {

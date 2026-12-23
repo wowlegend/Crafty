@@ -37,7 +37,7 @@ const { missionRuns } = await import('../../src/missions/live.js');
 const { Inventory } = await import('../../src/ui/GamePanels.jsx');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');
-const { deriveMaxStats } = await import('../../src/game/progression.js');
+const { deriveMaxStats } = await import('../../src/game/progression.ts');
 const { litLights } = await import('../../src/game/lights.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 

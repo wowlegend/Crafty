@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { serializeBossState, hydrateBossState, phaseForHealth } from './bossPersistence.js';
+import { serializeBossState, hydrateBossState, phaseForHealth } from './bossPersistence.ts';
 import { bossTierStats } from './bossTier.ts';
 import { BOSS_CONFIG } from './bossConfig.ts';
 

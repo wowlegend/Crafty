@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { levelAttributes } from '../../src/game/progression.js';
+import { levelAttributes } from '../../src/game/progression.ts';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 // THE INVENTORY HAS NO ATTRIBUTE PANEL (DECISIONS 2026-10-28 W1-H item 6). Hand allocation is gone: the "+" buttons, the

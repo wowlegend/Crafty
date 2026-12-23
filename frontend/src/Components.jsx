@@ -45,13 +45,13 @@ import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
-import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
+import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.ts';
 import { isNewHit } from './game/hurtFeel.js';
 import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.js';
-import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.js';
+import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.ts';
 import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
-import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.js';
-import { armImbueCast, consumeImbueCast } from './game/elemancerChannel.js';
+import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.ts';
+import { armImbueCast, consumeImbueCast } from './game/elemancerChannel.ts';
 
 // Whether the ember bar holds `cost` now. Each Aspect verb reads the bar live, never from a store snapshot taken earlier
 // in the frame: the verbs ticked before it on this frame may already have spent from the one bar.

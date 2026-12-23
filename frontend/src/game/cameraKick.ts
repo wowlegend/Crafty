@@ -1,5 +1,5 @@
 /**
- * cameraKick.js -- PURE per-verb camera-kick impulse model (no React/Three; node-testable).
+ * cameraKick.ts -- PURE per-verb camera-kick impulse model (no React/Three; node-testable).
  * A kick is a transient positional offset (camera-local; the caller converts to world) injected
  * instantly via addKick and exponentially decayed toward zero by stepKick -- giving actions a brief
  * tactile lurch + fast recovery. Distinct from the random damage-jitter (cameraShakeIntensity).
@@ -8,6 +8,8 @@
  * git show records/2026-10-29:docs/archive/2026-Q2/plans/2026-06-13-crafty-camera-kick-juice.md
  */
 
+import type { Point, Triple } from '../types/place.ts';
+
 /** Per-second exponential decay rate -- ~0.2s recovery (snappy). SUBTLE by design, never nauseating. */
 export const KICK_DECAY = 14;
 
@@ -15,7 +17,7 @@ export const KICK_DECAY = 14;
  * Per-verb impulse in camera-local axes [right(+x), up(+y), forward(+z)] -- kept small (a few cm).
  * melee = a down+back thunk (recoil); cast = a slight up+forward push; slam = hard down; land = down bob.
  */
-export const KICK_PROFILES = {
+export const KICK_PROFILES: Readonly<Record<'melee' | 'cast' | 'slam' | 'land' | 'hurt', Triple>> = {
   melee: [0, -0.07, -0.09], // down + BACK (recoil away from look-dir)
   cast: [0, 0.03, 0.10],    // up + forward push
   slam: [0, -0.16, 0.06],   // hard down + slight forward
@@ -32,7 +34,7 @@ export const KICK_PROFILES = {
  * push turned to point away from the blow: a hit from the right throws the view left. A hit with no source position
  * (angle null) keeps the profile, straight back.
  */
-export function hurtKick(angle) {
+export function hurtKick(angle: number | null | undefined): Triple {
   const [, down, back] = KICK_PROFILES.hurt;
   if (typeof angle !== 'number' || !Number.isFinite(angle)) return KICK_PROFILES.hurt;
   return [Math.sin(angle) * back, down, Math.cos(angle) * back];
@@ -44,7 +46,7 @@ export function hurtKick(angle) {
  * the normalized flat look-dir; right onto (look x up). Pure (no Three) so it's node-testable.
  * Degenerate (zero) forward -> vertical-only (no horizontal impulse).
  */
-export function localToWorldKick(fwdX, fwdZ, [lx, ly, lz]) {
+export function localToWorldKick(fwdX: number, fwdZ: number, [lx, ly, lz]: Triple): Triple {
   const len = Math.hypot(fwdX, fwdZ);
   if (len < 1e-6) return [0, ly, 0];
   const fx = fwdX / len, fz = fwdZ / len;
@@ -52,16 +54,16 @@ export function localToWorldKick(fwdX, fwdZ, [lx, ly, lz]) {
   return [rx * lx + fx * lz, ly, rz * lx + fz * lz];
 }
 
-export function makeKick() { return { x: 0, y: 0, z: 0 }; }
+export function makeKick(): Point { return { x: 0, y: 0, z: 0 }; }
 
 /** Inject an impulse (mutates k); accumulates with any in-flight kick. */
-export function addKick(k, [dx, dy, dz]) { k.x += dx; k.y += dy; k.z += dz; }
+export function addKick(k: Point, [dx, dy, dz]: Triple) { k.x += dx; k.y += dy; k.z += dz; }
 
 /**
  * Decay the kick toward zero by one frame and return the current offset {x,y,z}.
  * Snaps sub-1e-4 components to exactly 0 so the kick settles cleanly (no lingering jitter).
  */
-export function stepKick(k, delta, decay = KICK_DECAY) {
+export function stepKick(k: Point, delta: number, decay = KICK_DECAY): Point {
   const f = Math.exp(-decay * Math.max(0, delta)); // 0 < f < 1
   k.x *= f; k.y *= f; k.z *= f;
   if (Math.abs(k.x) < 1e-4) k.x = 0;

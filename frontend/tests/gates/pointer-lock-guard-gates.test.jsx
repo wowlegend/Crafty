@@ -7,7 +7,7 @@ import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { installAutosave } from '../../src/game/autosave.js';
+import { installAutosave } from '../../src/game/autosave.ts';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { isAnyPanelOpen } from '../../src/ui/panelState.js';
 

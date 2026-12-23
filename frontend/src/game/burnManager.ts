@@ -1,4 +1,4 @@
-// burnManager.js — the fire damage-over-time burns: each deals a tick per second of WORLD time, driven by the frame loop
+// burnManager.ts — the fire damage-over-time burns: each deals a tick per second of WORLD time, driven by the frame loop
 // (EnhancedMagicSystem calls pump every frame), and stopAll() ends every burn on the spell system's unmount.
 //
 // A burn's ticks are due on a grid of world time from its start (game/worldClock.js worldNow), the clock a pause and a
@@ -16,16 +16,29 @@
 //
 // Pure of React. damageMob is read through a getter on EVERY tick (not captured at start) so a burn
 // stops the instant the global damage method disappears — mirroring the original inline behaviour.
-import { worldNow, isWorldFrozen } from './worldClock.js';
+import type { GameMethods } from '../GameMethods.ts';
+import type { EntityId } from '../ecs/entity.ts';
+import { worldNow, isWorldFrozen } from './worldClock.ts';
 
 const TICK_MS = 1000;
 
+type DamageMob = (typeof GameMethods)['damageMob'];
+interface Burn {
+  handle: number;
+  mobId: EntityId;
+  dps: number;
+  getDamageMob: () => DamageMob;
+  ticksRemaining: number;
+  /** When the next tick is due, world ms. */
+  next: number;
+}
+
 export function makeBurnManager() {
-  // handle -> { handle, mobId, dps, getDamageMob, ticksRemaining, next }: `next` is when the next tick is due, world ms.
-  const active = new Map();
+  const active = new Map<number, Burn>();
   let lastHandle = 0;
 
-  function start(mobId, duration, dps, getDamageMob) {
+  /** `duration` in seconds. */
+  function start(mobId: EntityId, duration: number, dps: number, getDamageMob: () => DamageMob): number {
     const handle = ++lastHandle;
     active.set(handle, { handle, mobId, dps, getDamageMob, ticksRemaining: Math.floor(duration), next: worldNow() + TICK_MS });
     return handle;

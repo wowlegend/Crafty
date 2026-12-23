@@ -1,5 +1,5 @@
 /**
- * ribbonIndices.js — pure index-buffer builder for the procedural sword/weapon
+ * ribbonIndices.ts — pure index-buffer builder for the procedural sword/weapon
  * ribbon trail (extracted from ProceduralRibbonTrail, now in render/playerRender.jsx).
  *
  * A ribbon of `N` captured point-pairs has `2N` vertices (a base + a tip vertex
@@ -16,12 +16,10 @@
  *
  * Returns a `Uint16Array` of length `6*(N-1)` — the exact type the geometry's
  * `setIndex(new THREE.BufferAttribute(indices, 1))` consumes. THREE-free + pure.
- *
- * @param {number} N  number of captured point-pairs (N >= 1; N < 2 -> empty)
- * @returns {Uint16Array} index buffer for the ribbon triangle list
+ * `N` is the number of captured point-pairs; under 2 there is no ribbon.
  */
 /** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function buildRibbonIndices(N) {
+export function buildRibbonIndices(N: number): Uint16Array {
   const quads = Math.max(0, N - 1);
   const indices = new Uint16Array(quads * 6);
 
@@ -49,11 +47,9 @@ export function buildRibbonIndices(N) {
  * The caller sizes `out` once at the ring's capacity and calls setDrawRange with the returned count,
  * which is what lets a fixed buffer draw a variable-length ribbon.
  *
- * @param {Uint16Array} out
- * @param {number} N  captured point-pairs currently live
- * @returns {number} live index count (6 * (N-1)), clamped to `out`
+ * `N` is the point-pairs currently live; returns the live index count (6 * (N-1)), clamped to `out`.
  */
-export function fillRibbonIndices(out, N) {
+export function fillRibbonIndices(out: Uint16Array, N: number): number {
   const quads = Math.max(0, Math.min(N - 1, Math.floor(out.length / 6)));
   for (let i = 0; i < quads; i++) {
     out[i * 6 + 0] = 2 * i;

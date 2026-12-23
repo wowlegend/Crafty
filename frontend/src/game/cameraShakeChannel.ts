@@ -1,7 +1,7 @@
-import { addTrauma, traumaFromWeight, decayTrauma } from './trauma.js';
+import { addTrauma, traumaFromWeight, decayTrauma } from './trauma.ts';
 
 /**
- * cameraShakeChannel.js — the live screenshake trauma, OUT of the store.
+ * cameraShakeChannel.ts — the live screenshake trauma, OUT of the store.
  *
  * WHY IT MOVED. Trauma decays every frame while a shake is running, and it lived in zustand, so the decay
  * ran a `set()` once per frame from inside useFrame: ~30 store notifications per hit, each one re-running
@@ -26,7 +26,7 @@ let _dirZ = 0;
  * mapped into the model's declared [0,1] and ACCUMULATED — see trauma.js for why both of those matter.
  * Omitting the direction preserves the one already set, so the bias survives the multi-frame falloff.
  */
-export function addShake(weight = 1.0, dirX, dirZ) {
+export function addShake(weight = 1.0, dirX?: number, dirZ = 0) {
   _trauma = addTrauma(_trauma, traumaFromWeight(weight));
   if (dirX !== undefined) {
     _dirX = dirX;
@@ -35,17 +35,17 @@ export function addShake(weight = 1.0, dirX, dirZ) {
 }
 
 /** Frame-rate-independent falloff. Snaps to 0 at the floor so the shake ends cleanly. */
-export function decayShake(dt) {
+export function decayShake(dt: number) {
   _trauma = decayTrauma(_trauma, dt);
 }
 
 /** Current trauma in [0,1]. */
-export function shakeTrauma() {
+export function shakeTrauma(): number {
   return _trauma;
 }
 
 /** Current bias direction as [x, z]. Returned as a fresh pair only on read, which is not a hot path. */
-export function shakeDir() {
+export function shakeDir(): [x: number, z: number] {
   return [_dirX, _dirZ];
 }
 

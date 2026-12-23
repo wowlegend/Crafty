@@ -15,7 +15,7 @@
 import { LAND_ONLY } from './structureColliders.js';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { chestHasItems } from '../game/chestState.js';
+import { chestHasItems } from '../game/chestState.ts';
 import { mineTarget, placeTarget } from './buildTarget.js';
 
 const BUILD_REACH = 8.0;
