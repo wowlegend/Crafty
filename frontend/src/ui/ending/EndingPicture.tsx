@@ -1,8 +1,5 @@
-// What the ending stands on. The treasure's: the whole world mended, the giant asleep in its bay with gold in its healed cracks
+// What the ending stands on: the whole world mended, the giant asleep in its bay with gold in its healed cracks
 // and a coral tree where its crystals were, the chest open on the sand (scripts/art/ending/bay.py draws it, wide and tall).
-// The dragon's: the frontier the title is painted on.
-import { Sparks } from '../title/Flame.jsx';
-import { TitleBackdrop } from '../title/TitleBackdrop.jsx';
 
 const BAY = { wide: '/ending/bay-wide.webp', tall: '/ending/bay-tall.webp' } as const;
 /** The media query of a tall page, as ending.css has it. */
@@ -28,17 +25,15 @@ function Adrift() {
   );
 }
 
-export function EndingPicture({ tale }: { tale: 'treasure' | 'dragon' }) {
+export function EndingPicture() {
   return (
-    <div className="ending-picture" data-tale={tale} aria-hidden>
-      {tale === 'treasure' ? (
-        <picture>
-          <source media={TALL} srcSet={BAY.tall} />
-          <img className="ending-paint" src={BAY.wide} alt="" draggable={false} fetchPriority="high" />
-        </picture>
-      ) : <TitleBackdrop className="ending-paint" style={undefined} />}
+    <div className="ending-picture" aria-hidden>
+      <picture>
+        <source media={TALL} srcSet={BAY.tall} />
+        <img className="ending-paint" src={BAY.wide} alt="" draggable={false} fetchPriority="high" />
+      </picture>
       <div className="ending-glow" />
-      {tale === 'treasure' ? <Adrift /> : <Sparks n={16} rise={300} spread={150} className="ending-sparks" style={undefined} />}
+      <Adrift />
       <div className="ending-dawn" />
     </div>
   );
