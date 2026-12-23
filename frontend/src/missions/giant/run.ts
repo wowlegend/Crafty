@@ -246,7 +246,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (m.on || m.r > 27.3 || m.q.y > 0) return;
     let belly = -2.2;
     for (let i = 1; i < BELLY.length; i++) { const [r0, y0] = BELLY[i - 1]!, [r1, y1] = BELLY[i]!; if (m.r <= r0 && m.r >= r1) belly = y1 + (y0 - y1) * ((m.r - r1) / (r0 - r1)); }
-    const room = belly - m.q.y, falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
+    // From the sand under them: a jump is not the belly coming down.
+    const room = belly - Math.min(m.q.y, onBody({ ...m.feet, y: 0 }).y), falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
     if (room > 2.15 && !falls) return;
     const o = outward(m), d = Math.hypot(m.feet.x - pose.x, m.feet.z - pose.z);
     if (f.act === 'stomp' && s > BEAT.stomp.hit - 0.1 && s < BEAT.stomp.hit + 0.4 && begun !== swept) { swept = begun; hurt(HURT.crush, 'crush', pose); }
@@ -254,7 +255,11 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       const w = toWorld({ x: pose.x + o.x * 33, z: pose.z + o.z * 33, y: 1 });
       placeBody(physics, getState().playerRigidBodyRef!.current!, w);
       tossPlayer({ x: o.x * 14, y: 4, z: o.z * 14 });
-    } else tossPlayer({ x: o.x * Math.max(24, (33 - d) * 3.2), y: 1.5, z: o.z * Math.max(24, (33 - d) * 3.2) });
+    } else {
+      // A shove for each frame of it and down again at once, so that they come to rest by its rim; it only crouches slower than it falls.
+      const mps = Math.min(falls ? 105 : 42, Math.max(24, (33 - d) * 3.2));
+      tossPlayer({ x: o.x * mps, y: 1.5 - m.feet.y * 8, z: o.z * mps });
+    }
   }
 
   /** A grown pup by its player's side goes for a claw stuck in the sand, and holds it there. */
