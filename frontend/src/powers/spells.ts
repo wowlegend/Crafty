@@ -19,6 +19,7 @@ import { canPlayerDamage } from '../combat/targeting.ts';
 import { feetUnderEye } from '../combat/blowPath.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { net } from '../net/role.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { SPELL, type Cast } from './elements.ts';
@@ -392,7 +393,7 @@ export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, d = Math.hypot(x, y, z) || 1;
   sound('hurl', from, 0.9, 40);
   S().triggerCameraShake?.(0.9);
-  if (e) letFly(e, { x: x / d, y: y / d, z: z / d }, 'player', 2);
+  if (e) { letFly(e, { x: x / d, y: y / d, z: z / d }, 'player', 2); emit(EVENTS.verbUsed, 'grab'); }
   else flights.push({ kind: 'rock', el: 'dust', x: k!.x, y: k!.y, z: k!.z, vx: (x / d) * 27, vy: (y / d) * 27 + 2, vz: (z / d) * 27, born: worldNow(), life: 1700, r: 0.9, hit: new Set(), worth: 1.8, by: 'player', size: 1.5 });
   cast('void');
   return true;

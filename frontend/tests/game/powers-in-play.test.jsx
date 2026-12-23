@@ -24,6 +24,7 @@ const { GameMethods } = await import('../../src/GameMethods.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive } = await import('../../src/input/inputState.ts');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
+const { EVENTS, on } = await import('../../src/game/eventBus.ts');
 const { stepSlides } = await import('../../src/game/mobSlide.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
@@ -374,4 +375,22 @@ it('a thrown axe is a heavy like any other: its rune answers, what it meets brea
   run(1500);
   expect(holes).toHaveLength(1);
   expect(S().mana, 'what a break feeds').toBe(20 + MANA.burst);
+});
+
+it('the Journal\'s two feats of magic can be earned: a monster thrown from the hand, and two elements met in one', () => {
+  const verbs = [];
+  const off = on(EVENTS.verbUsed, (verb) => verbs.push(verb));
+  mob('zombie', 0, -5);
+  look(0, 1, -5);
+  press(VOID);
+  run(700);
+  release(VOID);
+  expect(verbs).toEqual(['grab']);
+  run(8000);
+  for (const e of [...mobsQuery.entities]) ecs.remove(e);
+  mob('zombie', 0, -5);
+  useGameStore.setState({ mana: 100 });
+  for (const n of [FIRE, STORM]) { press(n); release(n); run(600); }
+  expect(verbs).toEqual(['grab', 'imbue']);
+  off();
 });

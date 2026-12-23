@@ -6,6 +6,7 @@ import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods, type DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -47,6 +48,9 @@ export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, unde
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
 const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
+/** Two elements in one body, which the Journal asks for once; a chain of them is told as one. */
+const MEETS: ReadonlySet<string> = new Set<Meeting>(['steam', 'thaw', 'ice', 'run', 'blast']);
+let metAt = -Infinity;
 let wokenUntil = 0;
 export const setWoken = (until: number) => { wokenUntil = until; };
 function fillHeart(what: Meeting) {
@@ -80,7 +84,10 @@ export const world: World = {
   show(what, on, info = {}) {
     const at = heart(on), low = feet(on);
     const mine = info.by === undefined || info.by === 'player';
-    if (mine && info.by) fillHeart(what as Meeting);
+    if (mine && info.by) {
+      fillHeart(what as Meeting);
+      if (MEETS.has(what) && worldNow() - metAt > 1000) { metAt = worldNow(); emit(EVENTS.verbUsed, 'imbue'); }
+    }
     switch (what) {
       case 'bolt': if (info.to) { show('bolt', 'storm', at, 240, 0.5 + 0.25 * (info.size ?? 1), heart(info.to)); sound('zap', at, 0.9 + Math.random() * 0.4, 25); } break;
       case 'run': show('motes', 'storm', at, 400, 1); show('ring', 'storm', low, 380, 1.8); break;
