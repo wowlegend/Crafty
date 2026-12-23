@@ -95,14 +95,14 @@ export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, captureMode,
 export const DAWN_RUSH_UNITS_PER_SECOND = 60;
 
 /**
- * The step the 1 Hz clock takes from `state`: GAME_UNITS_PER_SECOND, or during a dawn rush (`dawnRush` set at night)
+ * The step the clock takes from `state` for `seconds` gone by: GAME_UNITS_PER_SECOND each, or during a dawn rush (`dawnRush` set at night)
  * the rush rate, clamped so the tick lands exactly on the dawn and setGameTime sees one crossing.
  * @param {{ gameTime: number, isDay?: boolean, dawnRush?: object | null }} state
  */
-export function clockStep({ gameTime, isDay, dawnRush } = {}) {
-  if (!dawnRush || isDay || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND;
+export function clockStep({ gameTime, isDay, dawnRush } = {}, seconds = 1) {
+  if (!dawnRush || isDay || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND * seconds;
   const toDawn = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
-  return Math.min(DAWN_RUSH_UNITS_PER_SECOND, toDawn);
+  return Math.min(DAWN_RUSH_UNITS_PER_SECOND * seconds, toDawn);
 }
 
 // --- M3b NIGHT SIEGE intensity ---------------------------------------------

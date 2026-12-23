@@ -10,7 +10,7 @@ import { missionRuns } from './live.js';
  * @param {string} id the mission's
  * @param {{ sanitize: Function, step: Function, fresh: object }} rules
  * @param {object} deps the game's (missions.js installMissions)
- * @param {(event: object, before: object, after: object) => void} onChange hears of every move of the record, on every browser
+ * @param {(before: object, after: object) => void} onChange hears of every move of the record, on every browser
  */
 export function missionKit(id, { sanitize, step, fresh }, { getState, setState, sites, mobs, remove, now }, onChange) {
   let seen = null, seenRaw = null;
