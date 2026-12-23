@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
+import {
+  RenderPipeline, PassNode, RTTNode, Node, BlendMode, type MRTNode, type NodeBuilder, type NodeFrame, type Renderer, type TextureNode, type UniformNode,
+  type WebGPURenderer,
+} from 'three/webgpu';
+import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
   toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
@@ -12,20 +16,21 @@ import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
 import { steadyTaau } from './steadyTaau.ts';
 import SSGINode from 'three/examples/jsm/tsl/display/SSGINode.js';
 import * as THREE from 'three';
-import { getViewmodel } from './viewmodel.js';
-import { skyFrameRef } from './mood';
-import { BLOOM_THRESHOLD } from './hdrGain.js';
-import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.js';
-import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
-import { TIERS } from './quality.js';
+import { getViewmodel } from './viewmodel.ts';
+import type { Grade } from './colourScript.ts';
+import { skyFrameRef } from './mood.ts';
+import { BLOOM_THRESHOLD } from './hdrGain.ts';
+import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.ts';
+import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
+import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
-import { renderScaleFor } from './pixelBudget.js';
-import { useGameStore } from '../store/useGameStore';
-import { compileWorld, createWarmGate } from './warmWorld.js';
-import { stageDraws } from './stagedDraws.ts';
+import { renderScaleFor } from './pixelBudget.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { compileWorld, createWarmGate } from './warmWorld.ts';
+import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
 import { handOver } from './behindNodes.ts';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -34,9 +39,14 @@ import { registerTestHook } from '../devtest/testBridge.js';
 // sun's shafts screened onto the frame before the grade once a tier has asked for them. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node
 // build stays out of the boot bundle.
 
+type Viewmodel = ReturnType<typeof getViewmodel>;
+type TierRow = (typeof TIERS)[Tier];
+/** A number that opens and shuts a pass: above 0 it draws. */
+type Gate = UniformNode<'float', number>;
+
 /** VignetteEffect's default technique. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
  *  defines smoothstep (edges rising): one minus the rising one. */
-export function vignetteNode(color, offset, darkness) {
+export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
   const d = distance(uv(), vec2(0.5)).mul(darkness.add(offset));
   return color.mul(float(1).sub(smoothstep(offset.mul(0.799), float(0.8), d)));
 }
@@ -44,47 +54,50 @@ export function vignetteNode(color, offset, darkness) {
 /** The world drawn, then the hands over it in the same target and without a clear, as ViewmodelPass does: the hands'
  *  camera squashes them into the front of the depth range, so they cover the world and write the depth. */
 export class WorldAndHandsPassNode extends PassNode {
-  constructor(scene, camera, viewmodel) {
+  declare scene: THREE.Scene;
+  viewmodel: Viewmodel;
+  /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
+  handDraws = 0;
+  /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
+   *  ones (setTransparentMRT); null draws the whole world in one go. */
+  transparentMRT: MRTNode | null = null;
+
+  constructor(scene: THREE.Scene, camera: THREE.Camera, viewmodel: Viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
-    // How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all.
-    this.handDraws = 0;
-    // The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
-    // ones (setTransparentMRT); null draws the whole world in one go.
-    this.transparentMRT = null;
   }
 
   /** Draw the world's opaque surfaces under the pass's own targets, then its transparent ones under `targets`, into
    *  the same target and against the same depth. Null puts the single draw back. */
-  setTransparentMRT(targets) {
+  setTransparentMRT(targets: MRTNode | null) {
     this.transparentMRT = targets;
     this.transparent = targets === null;
     return this;
   }
 
-  updateBefore(frame) {
+  override updateBefore(frame: NodeFrame): undefined {
+    const renderer = frame.renderer!;
     // three works out where everything in a scene stands at the start of every render of it, and this frame renders the
     // world's twice and each shadow map from it. Nothing moves in between, so once is enough.
     const { scene: world } = this;
     const auto = world.matrixWorldAutoUpdate;
     if (auto) world.updateMatrixWorld();
     world.matrixWorldAutoUpdate = false;
-    const onto = frame.renderer.getRenderTarget(), under = frame.renderer.getMRT();
+    const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
-      if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+      if (this.transparentMRT !== null) this.drawTransparents(renderer);
     } catch (e) {
       // A draw that throws (a texture whose picture is not here yet) leaves three on the world's four targets, and every
       // later frame's last pass, which writes one colour, would go into them and never to the screen.
-      frame.renderer.setRenderTarget(onto);
-      frame.renderer.setMRT(under);
+      renderer.setRenderTarget(onto);
+      renderer.setMRT(under);
       throw e;
     } finally {
       world.matrixWorldAutoUpdate = auto;
     }
     const { hands, scene, camera } = this.viewmodel;
     if (hands.children.length === 0) return;
-    const { renderer } = frame;
     const target = renderer.getRenderTarget();
     const autoClear = renderer.autoClear;
     const mrtBefore = renderer.getMRT();
@@ -102,48 +115,48 @@ export class WorldAndHandsPassNode extends PassNode {
       renderer.autoClear = autoClear;
     }
   }
-}
 
-/** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
-WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(renderer) {
-  const was = {
-    target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear,
-    opaque: renderer.opaque, transparent: renderer.transparent,
-    background: this.scene.background, backgroundNode: this.scene.backgroundNode,
-  };
-  // three r187's Background.update clears colour and depth for a scene whose background is a Color even with autoClear
-  // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
-  this.scene.background = null;
-  this.scene.backgroundNode = null;
-  const drawn = handOver(renderer, this.renderTarget);
-  renderer.setRenderTarget(this.renderTarget);
-  renderer.setMRT(this.transparentMRT);
-  renderer.autoClear = false;
-  renderer.opaque = false;
-  renderer.transparent = true;
-  try {
-    renderer.render(this.scene, this.camera);
-  } finally {
-    drawn();
-    this.scene.background = was.background;
-    this.scene.backgroundNode = was.backgroundNode;
-    renderer.opaque = was.opaque;
-    renderer.transparent = was.transparent;
-    renderer.setMRT(was.mrt);
-    renderer.setRenderTarget(was.target);
-    renderer.autoClear = was.autoClear;
+  /** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
+  drawTransparents(renderer: Renderer) {
+    const was = {
+      target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear,
+      opaque: renderer.opaque, transparent: renderer.transparent,
+      background: this.scene.background, backgroundNode: this.scene.backgroundNode,
+    };
+    // three r187's Background.update clears colour and depth for a scene whose background is a Color even with autoClear
+    // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
+    this.scene.background = null;
+    this.scene.backgroundNode = null;
+    const drawn = handOver(renderer as WebGPURenderer, this.renderTarget);
+    renderer.setRenderTarget(this.renderTarget);
+    renderer.setMRT(this.transparentMRT);
+    renderer.autoClear = false;
+    renderer.opaque = false;
+    renderer.transparent = true;
+    try {
+      renderer.render(this.scene, this.camera);
+    } finally {
+      drawn();
+      this.scene.background = was.background;
+      this.scene.backgroundNode = was.backgroundNode;
+      renderer.opaque = was.opaque;
+      renderer.transparent = was.transparent;
+      renderer.setMRT(was.mrt);
+      renderer.setRenderTarget(was.target);
+      renderer.autoClear = was.autoClear;
+    }
   }
-};
+}
 
 /** 1 for a material that writes depth and 0 for one that does not, read from the material each program is built for:
  *  the temporal chain treats a depth-writing transparent surface (the sea) as geometry, and one that writes no depth
  *  (fireflies, rain, cloud) as an overlay TAAU cannot follow. */
-export class DepthWriterNode extends Node {
+export class DepthWriterNode extends Node<'float'> {
   constructor() {
     super('float');
   }
 
-  setup(builder) {
+  override setup(builder: NodeBuilder) {
     return float(builder.material?.depthWrite === false ? 0 : 1);
   }
 }
@@ -209,11 +222,12 @@ const SHAFT_SCALE = 0.5;
 // Kawase pass. node-sun-shafts-gates measures both chains.
 const SHAFT_BLUR_SIGMA = 0.5;
 
+interface Draws { updateBefore(frame: NodeFrame): boolean | undefined }
 /** A node whose render work runs only while `gate` is above 0, as GatedGodRaysEffect skips its passes at night. */
-const gated = (Base) => class extends Base {
-  updateBefore(frame) {
-    if (this.gate.value > 0) return super.updateBefore(frame);
-    return undefined;
+const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extends Base {
+  gate!: Gate;
+  override updateBefore(frame: NodeFrame): boolean | undefined {
+    return this.gate.value > 0 ? super.updateBefore(frame) : undefined;
   }
 };
 const GatedRTT = gated(RTTNode);
@@ -225,7 +239,11 @@ const _clear = new THREE.Color();
  *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where
  *  the sun stands this frame, so the sun itself never leaves the world's scene. */
 export class SunPassNode extends PassNode {
-  constructor(sun, camera, gate) {
+  sun: THREE.Mesh;
+  gate: Gate;
+  stand: THREE.Mesh;
+
+  constructor(sun: THREE.Mesh, camera: THREE.Camera, gate: Gate) {
     super(PassNode.COLOR, new THREE.Scene(), camera);
     this.sun = sun;
     this.gate = gate;
@@ -236,13 +254,13 @@ export class SunPassNode extends PassNode {
     this.setResolutionScale(SHAFT_SCALE);
   }
 
-  updateBefore(frame) {
+  override updateBefore(frame: NodeFrame): undefined {
     if (this.gate.value <= 0) return;
     const { sun, stand } = this;
     sun.updateWorldMatrix(true, false);
     stand.matrix.copy(sun.matrixWorld);
     stand.visible = sun.visible;
-    const { renderer } = frame;
+    const renderer = frame.renderer!;
     renderer.getClearColor(_clear);
     const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
@@ -255,12 +273,12 @@ export class SunPassNode extends PassNode {
 }
 
 /** postprocessing's SCREEN blend at `opacity`: dst + src - min(dst * src, 1), mixed over dst. */
-export function screenBlendNode(dst, src, opacity) {
+export function screenBlendNode(dst: Vec3, src: Vec3, opacity: Float) {
   return mix(dst, dst.add(src).sub(min(dst.mul(src), vec3(1))), opacity);
 }
 
 /** GodRaysMaterial: `samples` steps from each texel toward the sun, each `decay` times the last, summed and clamped. */
-export function sunShaftsNode(map, sunUv, samples) {
+export function sunShaftsNode(map: TextureNode, sunUv: Vec2, samples: UniformNode<'int', number>) {
   return Fn(() => {
     const coord = uv().toVar();
     const delta = sunUv.sub(coord).mul(float(SUN_SHAFTS.density).div(samples.toFloat())).toConst();
@@ -276,7 +294,7 @@ export function sunShaftsNode(map, sunUv, samples) {
 }
 
 /** GodRaysEffect as nodes: the sun where nothing nearer stands, blurred, cast toward the viewer. `on` is its gate. */
-export function buildSunShafts(world, sun, camera) {
+export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, camera: THREE.Camera) {
   const u = {
     on: uniform(0).setName('shaftsOn'),
     samples: uniform(60, 'int').setName('shaftSamples'),
@@ -294,11 +312,11 @@ export function buildSunShafts(world, sun, camera) {
 }
 
 const _sunAt = new THREE.Vector3();
-const clampUv = (v) => Math.min(Math.max(v, -1), 2);
+const clampUv = (v: number) => Math.min(Math.max(v, -1), 2);
 
 /** Where the sun stands on screen, in the chain's uvs (y runs down, as three lays out its quad: getScreenPosition),
  *  clamped to [-1, 2] as GodRaysEffect clamps it. */
-export function sunScreenUv(sun, camera, out) {
+export function sunScreenUv(sun: THREE.Mesh, camera: THREE.Camera, out: THREE.Vector2) {
   sun.updateWorldMatrix(true, false);
   _sunAt.setFromMatrixPosition(sun.matrixWorld).project(camera);
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
@@ -306,7 +324,7 @@ export function sunScreenUv(sun, camera, out) {
 
 /** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
  *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
-export function driveSunShafts(shafts, q, sunAboveHorizon, camera, strength = 1) {
+export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1) {
   const u = shafts.uniforms;
   u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
@@ -319,7 +337,15 @@ export function driveSunShafts(shafts, q, sunAboveHorizon, camera, strength = 1)
  *  frame passes through, as the shafts' gate does, so a step down and up again costs no rebuild. */
 export const AMBIENT_SCALE = 0.5;
 export class AmbientPassNode extends SSGINode {
-  constructor(beauty, depth, normal, camera, on) {
+  on: Gate;
+  // What SSGINode keeps of its camera, which three's types leave out.
+  declare _camera: THREE.Camera;
+  declare _cameraProjectionMatrix: { value: THREE.Matrix4 };
+  declare _cameraProjectionMatrixInverse: { value: THREE.Matrix4 };
+  declare _cameraNear: { object: THREE.Camera };
+  declare _cameraFar: { object: THREE.Camera };
+
+  constructor(beauty: Node, depth: Node, normal: Node, camera: THREE.PerspectiveCamera, on: Gate) {
     super(beauty, depth, normal, camera);
     this.on = on;
     this.resolutionScale = AMBIENT_SCALE;
@@ -328,12 +354,12 @@ export class AmbientPassNode extends SSGINode {
     this.stepCount.value = 12;
   }
 
-  updateBefore(frame) {
+  override updateBefore(frame: NodeFrame): undefined {
     if (this.on.value > 0) super.updateBefore(frame);
   }
 
   /** SSGINode binds its camera's projection and clip planes when it is made; R3F's default camera can change after. */
-  follow(camera) {
+  follow(camera: THREE.Camera) {
     if (this._camera === camera) return;
     this._camera = camera;
     this._cameraProjectionMatrix.value = camera.projectionMatrix;
@@ -343,7 +369,7 @@ export class AmbientPassNode extends SSGINode {
   }
 }
 /** One frame of the tier for the ambient pass: on where the tier asks for it, from this frame's camera. */
-export function driveAmbient(ambient, q, camera) {
+export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientPassNode, 'follow'> }, q: Pick<TierRow, 'ambient'>, camera: THREE.Camera) {
   ambient.on.value = q.ambient ? 1 : 0;
   ambient.pass.follow(camera);
 }
@@ -367,11 +393,14 @@ export function makeNodePostUniforms() {
  *  history, resolved at the canvas's size from a world drawn at applyRenderScale's) before anything reads it, in place of
  *  SMAA after the grade: edges, foliage and far terrain stop crawling as the view moves, which a one-frame filter cannot
  *  do, and the canvas can draw sharper than the world is shaded. */
-export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null, { temporal = false, ambient: withAmbient = temporal } = {}) {
+export function buildNodePostChain(
+  scene: THREE.Scene, camera: THREE.PerspectiveCamera, viewmodel: Viewmodel = getViewmodel(), sun: THREE.Mesh | null = null,
+  { temporal = false, ambient: withAmbient = temporal }: { temporal?: boolean; ambient?: boolean } = {},
+) {
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
-  let beauty = world.getTextureNode('output');
-  let ambient = null;
+  let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
+  let ambient: { pass: AmbientPassNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
   if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
     world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
@@ -387,17 +416,15 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
     const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
-    ambient = { pass, on, frame: beauty };
+    // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
+    // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
+    ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
   }
   let resolved = null;
   let frame = beauty;
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
-    // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
-    // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
-    const input = ambient ? rtt(beauty, null, null, { type: THREE.HalfFloatType }) : beauty;
-    if (ambient) ambient.input = input;
-    resolved = steadyTaau(input, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
+    resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
@@ -409,15 +436,17 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
-  const mapped = toneCurveNode((resolved ? composed : smaa(composed)).rgb.mul(toneMappingExposure));
+  const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
 }
 
+export type PostChain = ReturnType<typeof buildNodePostChain>;
+
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
  *  Only a chain with TAAU can rebuild it: any other stays whole. */
-export function applyRenderScale(chain, scale) {
+export function applyRenderScale(chain: Pick<PostChain, 'temporal' | 'world' | 'ambient'>, scale: number) {
   const s = chain.temporal ? scale : 1;
   if (chain.world.getResolutionScale() !== s) chain.world.setResolutionScale(s);
   if (!chain.ambient) return;
@@ -427,7 +456,7 @@ export function applyRenderScale(chain, scale) {
 
 /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
  *  last frame's and returns this frame's. */
-export function driveNodePost(chain, grade, bloomIntensity) {
+export function driveNodePost(chain: Pick<PostChain, 'uniforms' | 'bloom'>, grade: Grade, bloomIntensity: (last: number) => number) {
   const u = chain.uniforms;
   u.saturation.value = grade.saturation;
   u.contrast.value = grade.contrast;
@@ -446,7 +475,7 @@ export const nodePostBuilds = { bloom: 0, godRays: 0 };
  * are null. Programs and textures are
  * three's own counts, which the WebGPU renderer keeps under info.memory.
  */
-export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
+export function readNodePostFx(chain: PostChain | null, gl: { info: { memory: { textures: number; programs?: number } } }, builds = nodePostBuilds) {
   const mem = gl?.info?.memory;
   return {
     builds: { ...builds },
@@ -462,7 +491,7 @@ export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
 
 /** PURE. render/postFx.jsx readComposerSize's read, from the node chain: its input is the world pass's target, which three
  *  sizes to the renderer's drawing buffer before each draw (PassNode.updateBefore). */
-export function readNodeComposerSize(chain, gl, win) {
+export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.WebGLRenderer, 'domElement' | 'getPixelRatio'>, win: Pick<Window, 'innerWidth' | 'innerHeight' | 'devicePixelRatio'>) {
   const rt = chain?.world?.renderTarget;
   return {
     input: rt ? [rt.width, rt.height] : null,
@@ -475,8 +504,8 @@ export function readNodeComposerSize(chain, gl, win) {
 
 /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
  *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
-export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }) {
-  const nodes = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
+export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
+  const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
   for (const node of nodes) node?.dispose();
   pipeline.dispose();
 }
@@ -484,25 +513,27 @@ export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, 
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
  *  tier has yet asked for its shafts, or for the ambient light. The chain is built again, once each, when a tier first
  *  does: on that step the tier's lights rebuild the world's shaders anyway. */
-export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = false, budgetDpr = null }) {
+export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = false, budgetDpr = null }: { sunMesh?: THREE.Mesh | null; withGodRays?: boolean; withAmbient?: boolean; budgetDpr?: number | null }) {
   if (withGodRays && !sunMesh) return null; // the sun mounts with the world; a chain made before it would be made again
   const sun = withGodRays ? sunMesh : null;
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
 /** The chain, built once per mount; it renders the frame (priority 1). */
-function NodePostChain({ sun, withAmbient, budgetDpr }) {
+function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
   // Read by the frame loop through a ref, never as React state (Game-Loop Isolation).
   const budget = useRef(budgetDpr);
   budget.current = budgetDpr;
   const [chain] = useState(() => {
-    const { gl, scene, camera } = get();
+    const { gl: canvas, scene, camera } = get();
+    // This chain mounts only where R3F's canvas holds three's WebGPURenderer.
+    const gl = canvas as unknown as WebGPURenderer;
     // Temporal AA only where WebGPU itself draws: on three's WebGL 2 backend (the `?renderer=webgpu` flag on a browser
     // with no adapter, and CI's software GL at a frame a second) the history would trail whole seconds behind the view.
     // The ambient pass writes its bounce to an 11-11-10 float target, which an adapter has to offer as renderable.
-    const temporal = gl.backend?.isWebGPUBackend === true;
-    const c = buildNodePostChain(scene, camera, getViewmodel(), sun, {
+    const temporal = (gl.backend as { isWebGPUBackend?: boolean } | undefined)?.isWebGPUBackend === true;
+    const c = buildNodePostChain(scene, camera as THREE.PerspectiveCamera, getViewmodel(), sun, {
       temporal, ambient: withAmbient && temporal && gl.hasFeature('rg11b10ufloat-renderable'),
     });
     nodePostBuilds.bloom += 1;
@@ -510,9 +541,9 @@ function NodePostChain({ sun, withAmbient, budgetDpr }) {
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
     // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
-    const warm = gl.compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
-    const three = /** @type {any} */ (gl);
-    const stage = three._renderObjectDirect ? stageDraws(three, [scene, c.world.viewmodel.scene]) : null;
+    const warm = (gl as Partial<WebGPURenderer>).compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
+    const three = canvas as unknown as Partial<StagedRenderer>;
+    const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
     return { ...c, pipeline, warm, stage };
   });
   useEffect(() => () => disposeChain(chain), [chain]);
@@ -531,7 +562,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }) {
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
-    const tier = TIERS[st.qualityTier] || TIERS.low;
+    const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {

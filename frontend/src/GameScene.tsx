@@ -6,7 +6,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
-import { LightningDriver } from './render/LightningDriver.jsx';
+import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
 import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
@@ -212,7 +212,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;
     return {
-      mapSize: [q.shadowMapSize, q.shadowMapSize],
+      mapSize: [q.shadowMapSize, q.shadowMapSize] as [number, number],
       // The frustum the light looks THROUGH; <Atmosphere> keeps it centred on the player.
       extent,
       camera: {

@@ -1,15 +1,18 @@
-// DragonFire.jsx: everything about the dragon that burns. One pool of soft sparks drawn in one call: its breath, the trail
+// DragonFire.tsx: everything about the dragon that burns. One pool of soft sparks drawn in one call: its breath, the trail
 // of a fireball and its burst, the lava's flames, the dust it throws up when it comes down. Emitted from the fight's one
 // frame loop (render/BossEntity.jsx) through `fire`; nothing here knows what a spark is for.
 import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 import { PaintedTexture } from './paintedTexture.ts';
+import type { Triple } from '../types/place.ts';
 
 const COUNT = 420;
 /** Each kind's colour as it lives: hot, burning, gone (added to what is behind it, so black is nothing). */
-const RAMP = {
+type Kind = 'flame' | 'breath' | 'violet' | 'dust';
+type Ramp = readonly [hot: Triple, burning: Triple, gone: Triple];
+const RAMP: Readonly<Record<Kind, Ramp>> = {
   flame: [[0.55, 0.3, 0.09], [0.4, 0.105, 0.012], [0.07, 0.012, 0.006]],
   // The breath is many deep, so each of its sparks gives little.
   breath: [[0.5, 0.26, 0.06], [0.6, 0.16, 0.015], [0.2, 0.03, 0.005]],
@@ -24,14 +27,14 @@ export function makeFire() {
   let next = 0;
   return {
     live,
-    spark(x, y, z, vx, vy, vz, size, life, kind = 'flame', rise = 1.5) {
-      const p = live[next];
+    spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, kind: Kind = 'flame', rise = 1.5) {
+      const p = live[next]!;
       next = (next + 1) % COUNT;
       p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz;
       p.size = size; p.life = life; p.left = life; p.rise = rise; p.ramp = RAMP[kind];
     },
     /** `n` sparks thrown out in a ball from one place at up to `v` metres a second. */
-    burst(x, y, z, n, v, size, life, kind, rise) {
+    burst(x: number, y: number, z: number, n: number, v: number, size: number, life: number, kind?: Kind, rise?: number) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, u = Math.random(), r = v * (0.4 + 0.6 * Math.random());
         const flat = Math.sqrt(1 - u * u);
@@ -58,8 +61,8 @@ const _at = new THREE.Vector3();
 const _size = new THREE.Vector3();
 const _c = new THREE.Color();
 
-export function DragonFire({ fire }) {
-  const ref = useRef(null);
+export function DragonFire({ fire }: { fire: Pick<ReturnType<typeof makeFire>, 'live'> }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
   const { camera } = useThree();
   const map = useMemo(softDot, []);
   useFrame((_, delta) => {
