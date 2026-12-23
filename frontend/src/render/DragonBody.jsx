@@ -24,7 +24,8 @@ import { useShadersBuilt } from './useShadersBuilt.js';
 // dragon up until then.
 const _at = new THREE.Vector3();
 const HIT_RED = '#ef4444';
-const NO_GLOW = '#000000';
+/** A black dragon under a black sky: enough of its own light that its shape is never lost. */
+const LIT_BY_ITSELF = 0.07;
 
 export const DragonBody = React.memo(({ gltf, outline, flashing, edgeColor, bossPhase, glowColor, glowIntensity, headMatRef, holdRamp, onReady }) => {
   const inst = useMemo(() => {
@@ -80,7 +81,7 @@ export const DragonBody = React.memo(({ gltf, outline, flashing, edgeColor, boss
               emissiveIntensity={glowIntensity} toneMapped={false} />
           ) : (
             <MobToonMaterial color="#ffffff" vertexColors rimColor={edgeColor} rimStrength={dragonEdge(bossPhase).strength}
-              emissive={flashing ? HIT_RED : NO_GLOW} emissiveIntensity={flashing ? 0.9 : 0} />
+              emissive={flashing ? HIT_RED : edgeColor} emissiveIntensity={flashing ? 0.9 : LIT_BY_ITSELF} />
           )}
           {outline && part === 'body' && <Outlines thickness={OUTLINE.boss.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>

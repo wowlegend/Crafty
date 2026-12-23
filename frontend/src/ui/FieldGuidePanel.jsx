@@ -8,6 +8,7 @@ import { creaturePortrait } from '../game/creatureShape.js';
 import { guideState, starterOffered } from '../game/fieldGuide.js';
 import { lineKey } from '../i18n/creatureStrings.js';
 import { loadCreatures } from '../creatures/creatureLoader.js';
+import { FishPage } from '../fishing/FishPage.jsx';
 import { adoptCreature } from '../world/squadPersistence.js';
 
 // The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
@@ -15,6 +16,7 @@ import { adoptCreature } from '../world/squadPersistence.js';
 // the lazy panel chunk (ui/panels/lazyPanels.js). Its words come with the creature chunk (creatures/creatureChunk.js),
 // which it fetches on open in case the world has not brought it yet; until then it shows only its close button.
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
+const FISH_TAB = 'fish'; // beside the elements: what the player has pulled out of the water
 const ELEMENT_TEXT = { fire: 'text-spell-fire', ice: 'text-spell-ice', lightning: 'text-spell-lightning', arcane: 'text-spell-arcane' };
 
 // Each creature's portrait, drawn once for the session: the roster does not change while it runs.
@@ -101,12 +103,27 @@ function StarterChoice({ t, onChosen }) {
   );
 }
 
+/** The storm pup the player keeps (pets/pup.ts): its name, how far it has grown, and a way to name it again. */
+function PupRow({ pup, t, onRename }) {
+  return (
+    <Panel variant="inset" bg="bg-slot" className="p-3 flex items-center justify-between gap-3" data-testid="field-guide-pup">
+      <div className="min-w-0">
+        <div className="font-display text-lg text-text truncate">{pup.name || t('pup.unnamed')}</div>
+        <div className="text-xs text-text-muted">{t(`pup.stage.${pup.stage}`)}</div>
+      </div>
+      <Button variant="secondary" size="sm" data-testid="field-guide-rename" onClick={onRename}>{pup.name ? t('pup.rename') : t('pup.name.title')}</Button>
+    </Panel>
+  );
+}
+
 export const FieldGuidePanel = React.memo(({ onClose }) => {
   const t = useT();
   useGameStore((s) => s.locale);
   const guide = useGameStore((s) => s.fieldGuide);
   const ready = useGameStore((s) => s.creaturesReady);
   const squad = useGameStore((s) => s.squad);
+  const pup = useGameStore((s) => s.pup);
+  const rename = () => { onClose(); useGameStore.getState().setShowPupName(true); };
   useEffect(() => { loadCreatures().catch(() => {}); }, []);
   const [element, setElement] = useState('fire');
   const shown = useMemo(() => CREATURE_DEFS.filter((d) => d.el === element), [element]);
@@ -142,7 +159,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         </div>
 
         {ready && (<>
-        <div role="tablist" className="flex gap-1 px-5 pt-4 flex-none">
+        <div role="tablist" className="flex flex-wrap gap-1 px-5 pt-4 flex-none">
           {ELEMENTS.map((el) => (
             <button key={el} type="button" role="tab" aria-selected={el === element} data-testid={`field-guide-element-${el}`}
               onClick={() => { setElement(el); setPicked(null); }}
@@ -151,9 +168,15 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
               {t(`element.${el}`)}
             </button>
           ))}
+          <button type="button" role="tab" aria-selected={element === FISH_TAB} data-testid="field-guide-fish" onClick={() => setElement(FISH_TAB)}
+            className={`font-display px-3 py-1.5 rounded-md border-chrome border-ink text-sm tracking-wide ${element === FISH_TAB ? 'bg-accent text-text-inverse' : 'bg-panel-inset text-text-muted'}`}>
+            {t('fish.tab')}
+          </button>
         </div>
 
         <div className="overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          {element === FISH_TAB ? <FishPage /> : (<>
+          {pup && <PupRow pup={pup} t={t} onRename={rename} />}
           {starterOffered(guide, squad) && <StarterChoice t={t} onChosen={onClose} />}
           <Panel variant="inset" bg="bg-slot" className="p-3" data-testid="field-guide-detail">
             <Detail def={current} state={guideState(guide, current.id)} t={t} />
@@ -174,6 +197,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
               );
             })}
           </div>
+          </>)}
         </div>
 
         <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none">

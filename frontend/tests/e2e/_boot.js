@@ -126,6 +126,10 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
     });
   await pinSuiteTier(page);
   await holdActive(page);
+  // The title's camera comes down to the player's eyes in 1.7 s (render/titleView.js); a view read or turned before it is
+  // there is the film's, not the player's.
+  await page.waitForFunction(() => window.__craftyTest.call('titleViewOn') === false, null, { timeout: 60000, polling: 100 })
+    .catch((e) => { throw new Error(`SETUP: the title's camera never came down to the player: ${e.message}`); });
 }
 
 /** Re-assert the input gate until it HOLDS, and throw naming it if it never does. startPlayActive ends with this; a spec
@@ -153,15 +157,6 @@ export async function holdActive(page) {
         're-asserted, so every input-gated verb in this spec is unreachable.'
     );
   }
-}
-
-/** Wait until the in-game HUD is actually mounted (active + alive + world built). */
-export async function waitForHud(page) {
-  await page.waitForFunction(
-    () => window.useGameStore.getState().isSpawnChunkLoaded === true,
-    null,
-    { timeout: 45000 }
-  );
 }
 
 /** Read a value out of the live store. */

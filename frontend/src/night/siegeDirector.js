@@ -4,7 +4,7 @@
 // world, so nothing about a siege is saved: a reload mid-night ends it (no mob is saved), and the same night in the same
 // world plans the same siege.
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WARD_RADIUS_M } from '../game/lights.js';
 

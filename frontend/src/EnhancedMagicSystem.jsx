@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
@@ -12,7 +13,8 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { spellOnDragon } from './game/bossCombat.js';
+import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
+import { net } from './net/role.js';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
 import { isCaptureMode } from './devtest/captureMode';
@@ -27,6 +29,8 @@ import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
 import { simStream } from './game/simRandom.js';
 
+const _boss = new THREE.Vector3();
+
 const SPELLS = simStream('spells');
 
 // The spell effects (render/spellVfx.jsx: the projectiles, the impact pops, the cast telegraphs, the chain arcs) are
@@ -40,7 +44,12 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 // (imbueChain) and how wide it paints (zoneRadiusMult).
 function requestImbuedZone(projectile) {
   const mods = useGameStore.getState().getVerbMods();
-  requestZone({ kind: projectile.imbueKind, pos: projectile.position, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  // On the ground under where it met something, which may be a monster's chest.
+  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
+  const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
+  requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  GameMethods.cataclysm?.(projectile.imbueKind, pos);
 }
 
 // The spell quests count spells, not hits: a bolt that pierces three enemies, or arcs through them, is one spell landed.
@@ -51,8 +60,9 @@ const countLanding = (projectile) => {
 };
 
 export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender() {
-  const playSpatialSound = useGameStore(state => state.playSpatialSound);
-  const { playMagicCast, playMagicHit, playMagicExplosion } = useGameSounds();
+  // New functions every render: read through a ref, or each render would install the casts below in the store again.
+  const sounds = useRef(null);
+  sounds.current = useGameSounds();
   const [projectiles, setProjectiles] = useState([]);
   const [spellImpacts, setSpellImpacts] = useState([]);
   const [chainArcs, setChainArcs] = useState([]); // chain-lightning inter-target bolts (transient)
@@ -97,6 +107,10 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     registerTestHook('readImpactPools', () => spellVfx?.impactPoolsLive() ?? null);
   }, []);
 
+  useEffect(() => {
+    GameMethods.burnMob = (id, secs, dps) => applyBurnEffect(id, secs, dps);
+    return () => { delete GameMethods.burnMob; };
+  });
   const applyBurnEffect = useCallback((mobId, duration, dps) => {
     // damageMob is read per-tick (via the getter) so the burn stops the instant it disappears.
     burnManagerRef.current.start(mobId, duration, dps, () => GameMethods.damageMob);
@@ -164,7 +178,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     setTelegraphs(prev => (prev.length > 12 ? [...prev.slice(prev.length - 12), tele] : [...prev, tele]));
   }, []);
 
-  const createSpellImpact = useCallback((position, spellType, wasKill = false) => {
+  const createSpellImpact = useCallback((position, spellType, wasKill = false, felt = true) => {
     const spell = SPELL_TYPES[spellType];
     const store = useGameStore.getState();
 
@@ -182,7 +196,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     }
 
     // (2) Transient bloom-spike (~80ms) — the flash that sells the hit.
-    if (store.triggerBloomSpike) store.triggerBloomSpike(80);
+    if (felt && store.triggerBloomSpike) store.triggerBloomSpike(80);
 
     // (2b) The ground's half of the contact: a scorch, frost, violet scorch or void mark on the floor under the impact,
     // a ring run out across it, and chunky debris thrown up (render/impactGrammar.js). Drawn once the spell chunk has
@@ -191,7 +205,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
     // (3) Camera-shake — spells previously never shook. Harder on a kill. The shake loop
     // is itself inert in capture mode (the player loop early-returns before reading it).
-    if (store.triggerCameraShake) store.triggerCameraShake(wasKill ? 0.8 : 0.4);
+    if (felt && store.triggerCameraShake) store.triggerCameraShake(wasKill ? 0.8 : 0.4);
 
     // (4) ONE pooled shockwave-ring + point-light pop. Lightweight transient: a single
     // ring mesh that scales up + fades, and a brief point light. NO per-particle spheres.
@@ -207,14 +221,14 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     setSpellImpacts(prev => (prev.length > 24 ? [...prev.slice(prev.length - 24), newImpact] : [...prev, newImpact]));
 
     // Phase 11: Spatial Impact Sound (unchanged — gameplay/audio preserved).
-    if (playSpatialSound) {
-      playSpatialSound('magicHit', position, 1.0, 30);
-      if (spellType === 'fireball') playSpatialSound('magicExplosion', position, 0.8, 50);
+    if (store.playSpatialSound) {
+      store.playSpatialSound('magicHit', position, 1.0, 30);
+      if (spellType === 'fireball') store.playSpatialSound('magicExplosion', position, 0.8, 50);
     } else {
-      playMagicHit();
-      if (spellType === 'fireball') playMagicExplosion();
+      sounds.current.playMagicHit();
+      if (spellType === 'fireball') sounds.current.playMagicExplosion();
     }
-  }, [playSpatialSound, playMagicHit, playMagicExplosion]);
+  }, []);
 
   useEffect(() => {
     useGameStore.setState({ castSpell: (spellType = 'fireball') => {
@@ -233,11 +247,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
 
       // Phase 11: Spatial Cast Sound
-      if (playSpatialSound && camera) {
-        playSpatialSound('magicCast', camera.position, 1.0, 10);
-      } else {
-        playMagicCast();
-      }
+      const { playSpatialSound } = useGameStore.getState();
+      if (playSpatialSound) playSpatialSound('magicCast', camera.position, 1.0, 10);
+      else sounds.current.playMagicCast();
 
       const direction = new THREE.Vector3();
       camera.getWorldDirection(direction);
@@ -270,6 +282,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
       projectilesRef.current.push(newProjectile);
       projectilesDirty.current = true;
+      net.cast?.(spellType, startPos, direction);
 
       // Counted here, with the projectile out, so a press refused for mana or life adds no cast to the Stats panel or
       // the spell achievements. True only here: Components applies an armed imbue's spend to a cast that went out.
@@ -277,59 +290,19 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       return true;
     }});
 
-    // S1-D-M2: deterministic cast injector for the `spell-cast` visual-regression state.
-    // DEV/capture-only path (driven by the spawnSpellCast test hook). It bypasses the
-    // camera/mana/cooldown gates of the gameplay castSpell so the cast can be placed at
-    // FIXED world coordinates and held: it (1) telegraphs a rune-circle at a fixed muzzle,
-    // (2) injects a projectile frozen at a fixed mid-flight point (the capture clock-freeze
-    // in useFrame keeps it there), and (3) fires a seeded GPU spark burst at the impact
-    // point so the frame shows the real spray (the GPUSparkSystem capture-phase fix makes
-    // it visible at uTime=0). Fully deterministic: fixed inputs + seeded RNG + frozen clock.
-    // v7-S3.5a: isolate each deterministic cast so the capture's per-element frames don't accumulate
-    // (capture casts fireball, then ice/lightning/arcane in sequence; without this clear each later
-    // frame would also show every prior cast). Capture-only path; harmless in the single-cast case.
-    const endCast = () => {
-      projectilesRef.current = [];
-      setProjectiles([]);
-      setTelegraphs([]);
-      setSpellImpacts([]);
-      setChainArcs([]);
-    };
-    // The lookbook's unstage() (render/lookbookSeam.js) ends a staged cast before the world is let go: a projectile left
-    // flying would strike the next mobs staged in front of the eye.
-    useGameStore.setState({ endDeterministicCast: endCast, spawnDeterministicCast: (opts = {}) => {
-      const spellType = opts.spellType || 'fireball';
-      const spell = SPELL_TYPES[spellType];
-      if (!spell) return;
-      endCast();
-      const muzzle = new THREE.Vector3(...(opts.muzzle || [0, 141.4, -4.2]));
-      const projPos = new THREE.Vector3(...(opts.projectile || [0, 141.0, -8.5]));
-      const impactPos = new THREE.Vector3(...(opts.impact || [0, 140.6, -12.5]));
-      const dir = new THREE.Vector3(...(opts.direction || [0, -0.12, -1])).normalize();
-
-      // (1) cast-start telegraph rune-circle at the muzzle
-      spawnTelegraph(muzzle, dir, spellType);
-
-      // (2) projectile frozen at a fixed mid-flight point (velocity drives the trail
-      //     stretch-billboard orientation; the clock-freeze keeps the head in place)
-      projectilesRef.current.push({
-        id: projectileId.current++,
-        type: spellType,
-        position: projPos.clone(),
-        velocity: dir.clone().multiplyScalar(spell.speed),
-        ...spell,
-        damage: spell.damage,
-        age: 0,
-        maxAge: 3000
-      });
+    // A friend's spell (net/partySync.js): it flies and bursts as one of this player's does and harms nothing here, since
+    // the blow it lands is told by the friend's own browser.
+    useGameStore.setState({ friendSpell: (type, p, d) => {
+      const spell = spellTypeOf(type);
+      if (!spell || projectilesRef.current.length > 60) return;
+      const position = new THREE.Vector3(...p);
+      const way = new THREE.Vector3(...d);
+      if (!(way.lengthSq() > 0.5)) return;
+      way.normalize();
+      spawnTelegraph(position, way, type);
+      useGameStore.getState().playSpatialSound?.('magicCast', position, 1.0, 20);
+      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
-      setProjectiles([...projectilesRef.current]);
-
-      // (3) impact spray at the strike point — seeded GPU sparks + shockwave ring + light
-      //     pop (camera-shake + bloom-spike are inert in capture by design).
-      createSpellImpact(impactPos, spellType, true);
-      // The capture clock is frozen, so the impact's marks and debris are shown part way into their life.
-      spellVfx?.advanceImpactPools(spellVfx.STAGED_IMPACT_AGE_MS);
     }});
   }, [spawnTelegraph, createSpellImpact]);
 
@@ -353,9 +326,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     // every cast there burst at the muzzle. With no probe registered, the old floor of 12.5. Built once per frame,
     // not per projectile (review #7, R8.9).
     const probes = useGameStore.getState();
-    const grounded = probes.getMobGroundLevel
+    // A spell that meets one of a mission's bells ends there, as at a wall (missions/missions.js).
+    const struck = GameMethods.mission?.struckBySpell;
+    const onGround = probes.getMobGroundLevel
       ? (p) => projectileGrounded(p, probes.getMobFloor, probes.getMobGroundLevel)
       : (p) => p.y <= 12.5;
+    const grounded = (p) => onGround(p) || !!struck?.(p);
 
     for (let i = 0; i < projectilesRef.current.length; i++) {
       const projectile = projectilesRef.current[i];
@@ -366,26 +342,38 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       const drop = projectileGravity(projectile.type);
       if (drop) projectile.velocity.y -= drop * delta;
 
-      const landed = advanceProjectile(projectile.position, projectile.velocity, delta, grounded);
+      const landed = advanceProjectile(projectile.position, projectile.velocity, delta, projectile.friend ? onGround : grounded);
 
       let keep = true;
       let spentBy = null; // what ended this spell — read only by the DEV record below
 
-      if (projectile.age > projectile.maxAge) {
+      if (projectile.friend) {
+        const over = projectile.age > projectile.maxAge || landed || GameMethods.checkMobCollision?.(projectile.position, projectile.size + 1.5);
+        const boss = probes.bossActive && probes.getBossPosition?.();
+        if (over || (boss && projectile.position.distanceTo(_boss.fromArray(boss)) < SPELL_DRAGON_REACH)) {
+          createSpellImpact(projectile.position, projectile.type, false, false);
+          keep = false;
+        }
+      } else if (projectile.age > projectile.maxAge) {
         createSpellImpact(projectile.position, projectile.type);
+        if (projectile.imbueKind) requestImbuedZone(projectile);
         keep = false;
         spentBy = 'age';
       } else {
         if (landed) {
           createSpellImpact(projectile.position, projectile.type);
-          // S2-B4-M5: the imbued impact paints the element zone (the age-out above is a
-          // FIZZLE by design — no zone, no refund; recorded in the M5 plan).
           if (projectile.imbueKind) {
             requestImbuedZone(projectile);
             projectile.imbueKind = null;
           }
           keep = false;
           spentBy = 'ground';
+        }
+
+        if (keep && net.boltHits?.(projectile.position, projectile.size + 1.2)) {
+          createSpellImpact(projectile.position, projectile.type);
+          keep = false;
+          spentBy = 'friend';
         }
 
         if (keep && GameMethods.checkMobCollision) {
@@ -397,7 +385,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
             (projectile.hitIds || (projectile.hitIds = new Set())).add(hitMob.id);
             const spellConfig = SPELL_TYPES[projectile.type];
             // Read before the damage: the hit that kills an enemy no longer reads as one after it.
-            const onEnemy = isHostile(hitMob);
+            // A hit that slides off a guardian's crust (missions/) pays, heals and burns nothing.
+            const bounced = !!hitMob.crusted;
+            const onEnemy = isHostile(hitMob) && !bounced;
 
             // damageMob returns the entity; health<=0 means this hit killed it, so the
             // impact gets a beefier camera-shake + spark spray (S1-D-M1).
@@ -417,7 +407,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
             let willPierce = false;
             let chained = 0;
-            if (spellConfig?.secondary) {
+            if (spellConfig?.secondary && !bounced) {
               const sec = spellConfig.secondary;
 
               switch (sec.type) {
@@ -473,10 +463,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
+            if (projectile.imbueKind) requestImbuedZone(projectile);
             createSpellImpact(projectile.position, projectile.type);
-            if (playSpatialSound) {
-              playSpatialSound('magicHit', projectile.position, 1.2, 30);
-            }
+            store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;
             spentBy = 'boss';
           }
@@ -496,10 +485,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
     }
 
+    const ended = survivingProjectiles.length < projectilesRef.current.length;
     projectilesRef.current = survivingProjectiles;
-
-    const lengthChanged = survivingProjectiles.length !== projectiles.length;
-    if (projectilesDirty.current || lengthChanged) {
+    if (projectilesDirty.current || ended) {
       setProjectiles([...survivingProjectiles]);
       projectilesDirty.current = false;
     }

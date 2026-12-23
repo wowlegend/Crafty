@@ -1,5 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { seedClimate } from '../../src/world/climate.js';
+import { seedClimate, climateNoise } from '../../src/world/climate.js';
+import { landBeforeMissions } from '../../src/world/heightAt.js';
+import { missionHold } from '../../src/missions/sites.js';
 import { landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -140,8 +142,10 @@ describe('what stands there', () => {
       const y = landmarkStanding(s).y;
 
       for (let a = 0; a < 8; a++) {
-        const g = surfaceBlockAt(s.worldX + r * Math.cos((a * Math.PI) / 4), s.worldZ + r * Math.sin((a * Math.PI) / 4));
+        const x = s.worldX + r * Math.cos((a * Math.PI) / 4), z = s.worldZ + r * Math.sin((a * Math.PI) / 4);
+        const g = surfaceBlockAt(x, z);
         if (g.river.strength > 0) continue; // a river keeps its banks: the ground is not levelled there
+        if (missionHold(climateNoise(), x, z, landBeforeMissions(climateNoise())) > 0) continue; // nor where a mission's own ground lies
         expect(Math.abs(g.groundY + 0.5 - y), `${keyOf(s)} ${landmarkStanding(s).kind}, ${r} m out`).toBeLessThan(0.6);
       }
       checked++;

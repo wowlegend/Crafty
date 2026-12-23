@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -47,9 +48,7 @@ vi.mock('../../src/GameScene', () => ({
 vi.mock('../../src/HUD', () => ({ HUD: (p) => { globalThis.__hudQuest = p.questSystem; return null; } }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
-vi.mock('../../src/render/TitleDiorama.jsx', () => ({ TitleDiorama: () => null }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
@@ -172,7 +171,7 @@ describe('the context-loss resume keeps the world it saved', () => {
     expect(p.S().coins, 'SETUP: New World did not boot a fresh world').toBe(0);
     act(() => { p.S().setIsWebGLContextLost(true); });
     const reloads = globalThis.__reloads.length;
-    fireEvent.click(screen.getByTestId('context-loss-resume'));
+    fireEvent.click(screen.getByTestId('title-start'));
     expect(globalThis.__reloads.length, 'the tap did not reload').toBe(reloads + 1);
     expect(p.saves.listWorlds(), 'a loss on the title saved a world nobody played').toHaveLength(1);
     p.unload();
@@ -192,7 +191,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     advance(POLL_MS);
     expect(globalThis.__scene?.active, 'SETUP: the dragon did not wake at the lair').toBe(true);
     expect(p.S().bossActive, 'SETUP: the store did not see the dragon wake').toBe(true);
-    act(() => { p.S().damageBoss(100); });
+    act(() => { p.S().damageBoss(100 * BOSS_HIDE); });
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
     fireEvent.click(screen.getByText('Create New World'));
@@ -240,7 +239,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     act(() => { p.input.setActive(true); });
     advance(POLL_MS);
     expect(globalThis.__scene?.active, 'SETUP: the dragon did not wake at the lair').toBe(true);
-    act(() => { p.S().damageBoss(150); p.S().addCoins(31); });
+    act(() => { p.S().damageBoss(150 * BOSS_HIDE); p.S().addCoins(31); });
     const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });

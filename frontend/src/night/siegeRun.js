@@ -10,7 +10,7 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { EVENTS, on, emit } from '../game/eventBus.js';
 import { siegeParams } from '../game/dayNight.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { retireMob } from '../game/retireMob.js';
 import { litLights, objectiveFor } from '../game/lights.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
@@ -22,6 +22,8 @@ import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFla
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.js';
+import { leadsWorld, net } from '../net/role.js';
+import { nearestPlayer } from '../net/players.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -120,12 +122,7 @@ export function createSiegeDirector(deps) {
   /** Retire these mobs through the death dissolve. */
   const retire = (ids) => {
     if (!ids.size) return;
-    const until = performance.now() + DEATH_DISSOLVE_MS;
-    for (const e of mobs()) {
-      if (!ids.has(e.id)) continue;
-      e.health = 0;
-      e.dyingUntil = until;
-    }
+    for (const e of [...mobs()]) if (ids.has(e.id)) retireMob(e);
   };
   /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
   const clearRoom = (need) => {
@@ -249,7 +246,7 @@ export function createSiegeDirector(deps) {
     const next = flameShown(flame);
     if (next === shown) return;
     setState({ hearthFlame: next });
-    if (next === 0) s.addNotification?.(DOUSED_NOTICE, 'warning');
+    if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
   return {
@@ -346,7 +343,8 @@ export function startSiegeDirector() {
       store.getState().spawnMob?.(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },
-    player: () => store.getState().playerPosition || { x: 0, z: 0 },
+    // Everyone's night is one night, fought at home: the player it reads is the one nearest the Hearth.
+    player: () => nearestPlayer(HOME.x, HOME.z).player ?? store.getState().playerPosition ?? { x: 0, z: 0 },
     now: worldNow,
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
@@ -360,15 +358,15 @@ export function startSiegeDirector() {
     },
   });
   const offs = [
-    on(EVENTS.nightfall, (night) => director.nightfall(night)),
-    on(EVENTS.dawn, () => director.dawn()),
+    on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
+    on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
     on(EVENTS.risen, (kind, x, z) => director.rout(x, z)),
   ];
   // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
   // siege starts under one; a paused or hit-stopped world holds the waves.
   const timer = setInterval(() => {
-    if (isWorldFrozenNow()) return;
+    if (isWorldFrozenNow() || !leadsWorld()) return;
     director.tick();
   }, 1000);
   return () => {

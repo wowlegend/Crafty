@@ -2,11 +2,9 @@
 
 [![Crafty at golden hour, looking down on the Hearth: Bram the Trader at his market stall, a house and the brazier's fire on the stone pad, snow-dusted forested hills beyond and a low sun setting over the trees.](docs/media/hero.jpg)](https://crafty-game.vercel.app/)
 
-<!-- BEGIN PITCH (generated from frontend/src/brand.js: node frontend/scripts/ci/public-face.mjs --write) -->
 A voxel action-RPG that runs in the browser, on desktop and iPad. Four Aspects, one frontier, and a dragon waiting at its far edge.
 
 **[Play it now](https://crafty-game.vercel.app/)**: nothing to install.
-<!-- END PITCH -->
 
 ## The game
 
@@ -28,6 +26,8 @@ Click into the game to capture the mouse, then move the mouse to look. Esc relea
 |---|---|---|
 | **Move** | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Move |
 |  | <kbd>Space</kbd> | Jump |
+|  | <kbd>Space, Space</kbd> | In the air: open or fold the Ember Kite |
+|  | <kbd>Q</kbd> | Throw the Ember Hook (hold, then let go to swing) |
 |  | <kbd>Shift</kbd> | Dodge-roll (at a lunge: perfect) |
 | **Combat** | <kbd>Left click</kbd> | Attack (hold: heavy) / mine |
 |  | <kbd>Right click</kbd> | Cast / place / interact |
@@ -62,8 +62,8 @@ resolves collisions. Terrain is generated and greedy-meshed with vertex ambient 
 Mobs, loot and many effects are entities in a small miniplex ECS (`frontend/src/ecs/world.js`), and most of the game
 rules are plain modules under `frontend/src/game/` that run, and are unit-tested, without a browser.
 
-CI runs on every push to main and on every pull request to main: the linter, the unit suite, a production build and a
-bundle-size budget, and, when code has changed, real-input Playwright tests and a boot check of the production bundle.
+Every change passes the linter, the build, a boot of the production bundle, the unit suite and a set of real-input
+Playwright tests before it reaches main, which deploys. The whole browser suite then runs on main, on a real GPU.
 
 ## Run it locally
 
@@ -79,9 +79,8 @@ npm run test:unit  # the unit suite
 
 ## Credits
 
-- Fonts: Lilita One, Space Grotesk and Smiley Sans under the SIL Open Font License 1.1, and Alibaba PuHuiTi 3.0
+- Fonts: Grenze, Alegreya Sans and ZCOOL XiaoWei under the SIL Open Font License 1.1, and Alibaba PuHuiTi 3.0
   under Alibaba's free font licence.
-- Icons from [game-icons.net](https://game-icons.net) by their authors, recoloured, under CC BY 3.0.
 - Music generated with ElevenLabs.
 
 [NOTICE](NOTICE) carries the copyright lines, and [LICENSES](LICENSES) the licence texts.

@@ -1,0 +1,108 @@
+import { describe, it, expect } from 'vitest';
+import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
+import { updraftOf, liftTop, UPDRAFT } from './updrafts.js';
+
+const base = {
+  dt: 1 / 60, grounded: false, live: true, down: false, jumped: false, allowed: true, water: false, clearance: () => 20,
+  pos: { x: 0, y: 80, z: 0 }, vel: { x: 0, y: -2, z: -10 }, yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0,
+  ready: () => true, landY: () => 50,
+};
+const f = (over) => ({ ...base, ...over });
+const flying = () => { const tr = makeTravel(); stepTravel(tr, f({ down: true })); stepTravel(tr, f({})); return tr; };
+
+describe('opening and folding the kite', () => {
+  it('opens on a jump press high in the air, and only then', () => {
+    expect(stepTravel(makeTravel(), f({ down: true })).on).toBe(true);
+    expect(stepTravel(makeTravel(), f({})).on).toBe(false);
+    expect(stepTravel(makeTravel(), f({ down: true, allowed: false })).on).toBe(false);
+    expect(stepTravel(makeTravel(), f({ down: true, live: false })).on).toBe(false);
+    expect(stepTravel(makeTravel(), f({ down: true, grounded: true })).on).toBe(false);
+  });
+  it('a press just before landing is left to the jump', () => {
+    expect(stepTravel(makeTravel(), f({ down: true, clearance: () => OPEN_CLEARANCE_M - 0.1 })).on).toBe(false);
+  });
+  it('folds on a second press, on the ground, in water, against a wall, in a beast form', () => {
+    expect(stepTravel(flying(), f({ down: true })).closed).toBe('folded');
+    expect(stepTravel(flying(), f({ water: true })).closed).toBe('water');
+    expect(stepTravel(flying(), f({ allowed: false })).closed).toBe('lost');
+    const down = flying();
+    for (let i = 0; i < 20; i++) stepTravel(down, f({}));
+    expect(stepTravel(down, f({ grounded: true })).closed).toBe('landed');
+    const wall = flying();
+    for (let i = 0; i < 10; i++) movedTravel(wall, { x: 0, y: 0, z: -0.01 }, { x: 0, y: 0, z: -0.3 }, 1 / 60);
+    expect(stepTravel(wall, f({})).closed).toBe('wall');
+    expect(travelPose.mode).toBe(null);
+  });
+  it('from the ground it opens only in rising air, and that air takes it up at once', () => {
+    const tr = makeTravel();
+    const trip = stepTravel(tr, f({ down: true, grounded: true, clearance: () => 0, updraft: UPDRAFT.climb }));
+    expect(trip.on).toBe(true);
+    expect(trip.vel.y).toBeGreaterThan(4);
+    expect(stepTravel(tr, f({ grounded: true, updraft: UPDRAFT.climb })).on).toBe(true);
+  });
+  it('a held key is one press: it neither folds what it opened nor opens again', () => {
+    const tr = makeTravel();
+    for (let i = 0; i < 90; i++) expect(stepTravel(tr, f({ down: true })).on).toBe(true);
+  });
+  it('the press that made a jump off the edge is the jump\'s', () => {
+    expect(stepTravel(makeTravel(), f({ down: true, jumped: true })).on).toBe(false);
+    expect(stepTravel(makeTravel(), f({ down: true, jumped: true, updraft: 9 })).on).toBe(true);
+  });
+  it('a press made while the world is held is spent when it moves again', () => {
+    const tr = flying();
+    noteKite(tr, true); // the hitstop's frames
+    noteKite(tr, false);
+    expect(stepTravel(tr, f({})).closed).toBe('folded');
+  });
+  it('a panel over the game flies it straight on', () => {
+    const tr = flying();
+    const before = tr.glide.heading;
+    for (let i = 0; i < 60; i++) stepTravel(tr, f({ live: false, yaw: 2, pitch: -1.2 }));
+    expect(tr.glide.heading).toBeCloseTo(before, 3);
+  });
+});
+
+describe('land that has not arrived', () => {
+  it('holds the flyer over where its surface will be, and lets go when it is there', () => {
+    const tr = flying();
+    const low = { pos: { x: 0, y: 51, z: 0 }, pitch: -1.2 };
+    expect(stepTravel(tr, f({ ...low, ready: () => false })).vel.y).toBeGreaterThan(0);
+    expect(stepTravel(tr, f({ ...low })).vel.y).toBeLessThan(0);
+  });
+  it('still holds after folding, until the feet are down', () => {
+    const tr = flying();
+    const fall = { pos: { x: 0, y: 50, z: 0 }, vel: { x: 0, y: -30, z: 0 }, ready: () => false };
+    expect(stepTravel(tr, f({ ...fall, down: true })).vel.y).toBeGreaterThan(-1);
+    stepTravel(tr, f({ grounded: true }));
+    expect(stepTravel(tr, f(fall)).vel.y).toBe(-30);
+  });
+  it('looks ahead of the flight, not only under it', () => {
+    const ready = (x, z) => z > -5;
+    expect(unloadedFloor(f({ ready }), { x: 0, y: 0, z: -30 })).toBeGreaterThan(50);
+    expect(unloadedFloor(f({ ready }), { x: 0, y: 0, z: -2 })).toBe(-Infinity);
+  });
+});
+
+describe('rising air', () => {
+  const site = { surfaceY: 48 };
+  it('lifts past the crown of a relit shrine and no further, and fades at its edge', () => {
+    const crown = liftTop(48);
+    expect(updraftOf(site, 0, 60)).toBe(UPDRAFT.climb);
+    expect(updraftOf(site, 0, crown + 2)).toBeGreaterThan(5);
+    expect(updraftOf(site, 0, crown + UPDRAFT.over)).toBe(0);
+    expect(updraftOf(site, UPDRAFT.radius, 60)).toBe(0);
+  });
+});
+
+describe('the land asked for ahead', () => {
+  it('leads a flight and never leaves the player\'s own chunk out of the square', () => {
+    const out = { x: 0, z: 0 };
+    stepTravel(makeTravel(), f({ down: true, vel: { x: 0, y: 0, z: -36 } }));
+    travelLead(4, 16, out);
+    expect(out.z).toBeLessThan(-20);
+    travelLead(2, 16, out);
+    expect(Math.hypot(out.x, out.z)).toBeLessThanOrEqual(16);
+    stepTravel(makeTravel(), f({}));
+    expect(travelLead(4, 16, out).z).toBeCloseTo(0);
+  });
+});

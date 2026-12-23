@@ -1,5 +1,8 @@
 // What the landing scripts share: git, GitHub's REST API, and the verdict of ci.yml on a commit.
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export const REPO = process.env.GITHUB_REPOSITORY || 'wowlegend/Crafty';
 export const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
@@ -19,18 +22,36 @@ export function api(path, ...more) {
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function setStatus(sha, state, context, description) {
-  const url = process.env.GITHUB_RUN_ID ? ['-f', `target_url=https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`] : [];
-  api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url);
+/** Do what may be done twice, up to three times, while GitHub answers 5xx. */
+function again(call) {
+  for (let left = 2; ; left--) {
+    try { return call(); } catch (e) {
+      if (!left || !/HTTP 5\d\d/.test(String(e.stderr))) throw e;
+      execFileSync('sleep', ['3']);
+    }
+  }
 }
 
-export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=10`).workflow_runs;
+export function setStatus(sha, state, context, description) {
+  const url = process.env.GITHUB_RUN_ID ? ['-f', `target_url=https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`] : [];
+  again(() => api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url));
+}
+
+// The runs that play: a PR's own push starts one that does not.
+export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=workflow_dispatch&per_page=10`).workflow_runs;
 
 /** The newest run's word on the sha: 'success', 'failure', or null while none has finished. A job that hits its time
  *  limit leaves the whole run `cancelled`, so that is a failure too. */
 export function ciVerdict(sha) {
   const run = ciRuns(sha)[0];
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
+}
+
+/** Whether a job of the sha's newest run failed by itself. One stopped at its time limit drew a slow machine: no verdict. */
+export function ownRed(sha) {
+  const run = ciRuns(sha)[0];
+  if (run?.status !== 'completed' || run.conclusion === 'success') return false;
+  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => j.conclusion === 'failure' && j.name !== 'ci ok');
 }
 
 /** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. */
@@ -53,4 +74,17 @@ export function failedJobs(sha) {
   return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.filter((j) => j.conclusion !== 'success' && j.name !== 'ci ok').map((j) => j.name).join(', ') || 'timed out';
 }
 
-export const dispatch = (workflow, ref) => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`);
+export const dispatch = (workflow, ref) => again(() => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`));
+
+/** The Playwright reports a full suite's machines left (full.yml's results-* artifacts). */
+export function fullReports(runId) {
+  const reports = [];
+  for (const a of api(`repos/${REPO}/actions/runs/${runId}/artifacts?per_page=50`).artifacts) {
+    if (!a.name.startsWith('results-') || a.expired) continue;
+    const dir = mkdtempSync(join(tmpdir(), 'full-'));
+    writeFileSync(join(dir, 'a.zip'), execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
+    execFileSync('unzip', ['-q', join(dir, 'a.zip'), '-d', dir]);
+    for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('results.json')) reports.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  }
+  return reports;
+}

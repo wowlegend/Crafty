@@ -7,14 +7,15 @@ import { GameMethods } from '../GameMethods';
 import { isCaptureMode } from '../devtest/captureMode';
 import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
 import { getItemRarity } from '../data/items.js';
+import { relicByName } from '../game/relics.js';
 import { rarityBeam } from '../game/lootJuice.js';
-import { lootDropsQuery } from './_npcShared';
+import { lootDropsQuery } from '../ecs/world.ts';
 import { worldDelta } from '../game/worldClock.js';
 import { floorUnderPoint } from '../game/mobFloor.js';
 
 // LootSystem -- loot-drop magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js
 // stepLootDrop). Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.7); behavior
-// unchanged. The shared lootDropsQuery comes from ./_npcShared (A1.5).
+// unchanged. The shared lootDropsQuery comes from ecs/world.ts.
 export const LootSystem = () => {
   const { camera } = useThree();
   const { playPickup } = useGameSounds();
@@ -54,6 +55,13 @@ export const LootSystem = () => {
         groundYAt, // the floor of the air gap the drop is in, not the column top (R7.9)
       });
       if (step.collected) {
+        // A relic goes where it does the most: on, into its own next tier, or in the bag (arms/relicPowers.ts).
+        if (relicByName(entity.item) && GameMethods.takeRelic?.(entity.item)) {
+          playPickup();
+          GameMethods.spawnLootPop?.(entity.position, rarityBeam(getItemRarity(entity.item)).color);
+          ecs.remove(entity);
+          continue;
+        }
         if (store.addToInventory) store.addToInventory(entity.item, 1);
         if (step.expired) {
           // Banked where the player is not (its lifetime ran out, or it is far behind, or the bound cut it): the item and

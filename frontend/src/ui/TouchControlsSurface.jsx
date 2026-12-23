@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Sword, Zap, ChevronUp, Pause, LayoutGrid, User, MessageCircle, Blocks, BookOpen, Sparkles, Wind, Flame, Lock } from 'lucide-react';
+import { Anchor, Sword, Zap, ChevronUp, Pause, LayoutGrid, User, MessageCircle, Blocks, BookOpen, Sparkles, Wind, Flame, Lock } from 'lucide-react';
 import { TRAY_PANELS } from './touchTray';
 import { aspectRing, unlockedAspectVerbs, fanLayout, fanItemStyle, fanOpenerStyle, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, cooldownFraction, anyOnCooldown } from '../input/aspectWheel';
 import { SPELL_ORDER, spellLabelKey, spellAccent } from '../input/spellPicker';
@@ -11,6 +11,7 @@ import { ANTICIPATION_SEC } from '../game/beastTransform';
 import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { THUMB_CLUSTER } from './thumbCluster.js';
+import { useHookButton } from './useHookButton.js';
 
 // M3a: the panel-access tray openers (lucide, tintable) keyed by registry id -> the live overlay
 // drives togglePanel on tap; this surface only draws the glyphs (grid icon always; openers when open).
@@ -80,6 +81,7 @@ export default function TouchControlsSurface({ trayOpen = false, wheelOpen = fal
   const aspects = unlockedAspectVerbs(unlockedTalents); // the live subset: only these can be cooling down
   const ringPositions = fanLayout(ring.length);
   const spellPositions = fanLayout(SPELL_ORDER.length);
+  const hookAt = useHookButton();
   const spellAnchor = useSpellAnchorRight(); // the same anchor the hit-targets read (TouchControls)
   const activeSpell = useGameStore((st) => st.activeSpell);
 
@@ -225,6 +227,11 @@ export default function TouchControlsSurface({ trayOpen = false, wheelOpen = fal
       <div data-testid="touch-jump-glyph" style={BTN(THUMB_CLUSTER.jump)}>
         <ChevronUp size={38} strokeWidth={3} color={GLYPH} />
       </div>
+      {hookAt && (
+        <div data-testid="touch-hook-glyph" style={BTN(hookAt)}>
+          <Anchor size={28} strokeWidth={2.6} color={GLYPH} />
+        </div>
+      )}
       {/* Pause (top-right, offset LEFT of the GameHud settings gear at right-4) */}
       <div data-testid="touch-pause-glyph" style={BTN({ top: 'calc(env(safe-area-inset-top,0px) + 10px)', right: 64, width: 46, height: 46 })}>
         <Pause size={22} strokeWidth={2.6} color={GLYPH} />

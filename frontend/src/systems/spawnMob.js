@@ -11,8 +11,10 @@
 // - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
 //   siege and the kindle are the night's own and are admitted.
 // - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
-//   only passives within KINDLE_CALM_M of the brazier, so the first minute is the player's to walk to it. The kindle's
-//   own two husks come through the `kindle` source.
+//   only passives within KINDLE_CALM_M of the brazier, so the first minute is the first fight's own
+//   (the `kindle` source).
+// - A mission's guardians (`mission`) and the first fight (`kindle`, night/firstFight.js) are placed whole, past the
+//   budget and the cap: a boss refused is a door that never opens.
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
@@ -20,7 +22,9 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
 import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights.js';
+import { seaCalm } from '../sea/seaHere.js';
 import { surfaceBlockAt } from '../world/climate.js';
+import { net } from '../net/role.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
 import { litLights, isWarded } from '../game/lights.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -39,7 +43,7 @@ export function homeCalm({ hearthLit, hearthFlame, isDay }) {
 }
 const LOG_SIZE = 64;
 const NATURAL = new Set(['ambient', 'boot']);
-const UNBUDGETED = new Set(['boot']);
+const UNBUDGETED = new Set(['boot', 'mission', 'kindle']);
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 
@@ -52,8 +56,9 @@ export const ROOM_HEADROOM = 8;
  * @param {() => {x: number, z: number}} deps.player where the player's body is
  * @param {() => number} [deps.now] milliseconds
  * @param {() => number} [deps.rng]
+ * @param {() => number} [deps.idBase] added to every id: friends' browsers each take a range (net/)
  */
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random }) {
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt = null;
@@ -71,6 +76,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       refill();
       if (tokens < 1) return true;
     }
+    // A mission's own few, for a player who has come for them (missions/), and a new player's first fight.
+    if (source === 'mission' || source === 'kindle') return false;
     const p = player();
     const tier = zoneTier(p.x, p.z);
     const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);
@@ -102,10 +109,10 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   };
 
   /** Whether a natural source (ambient, boot) is kept from standing a hostile at (x, z): a lit light's ward, or the
-   *  calm round the Hearth, held while it is cold and by day while it burns. The siege and the kindle are the night's
+   *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaHere.js). The siege and the kindle are the night's
    *  own and are never kept out. */
   const wardedFromNature = (store, x, z, source) => NATURAL.has(source)
-    && (isWarded(x, z, litLights(store))
+    && (isWarded(x, z, litLights(store)) || seaCalm(x, z)
       || (homeCalm(store) && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
 
   /**
@@ -125,6 +132,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       if (!store.getMobGroundLevel) return null;
       // Ground only: never on or under a canopy, a roof or a bridge (R7.9b; game/mobFloor.js).
       y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+      // Beside a friend, past the ground loaded here: at the land's own height, and theirs to walk within the second.
+      if ((y === null || Number.isNaN(y)) && net.groundFor?.(x, z)) { const s = surfaceBlockAt(x, z); y = s.isWater ? null : s.surfaceY + 1; }
       if (y === null || Number.isNaN(y)) return null;
     }
     const type = forceType || creature || pickType(store, x, z);
@@ -133,7 +142,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     if (source && !config.passive && wardedFromNature(store, x, z, source)) return null;
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
     // its front; game spawns face anywhere.
-    const mob = mobEntity(type, nextId++, new THREE.Vector3(x, y + 0.5, z),
+    const mob = mobEntity(type, idBase() + nextId++, new THREE.Vector3(x, y + 0.5, z),
       explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);
     if (opts?.tag) Object.assign(mob, opts.tag);
     // The Hearth's calm turns only the day's own hostiles away (night/hearthCalm.js), never the night's.
@@ -168,7 +177,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     spawnMob,
     hostileAt,
     /** An id from the same series, for an entity placed another way (the hub NPCs). */
-    takeId: () => nextId++,
+    takeId: () => idBase() + nextId++,
     /** The last 64 game spawns, oldest first. */
     recent: () => log.slice(),
   };

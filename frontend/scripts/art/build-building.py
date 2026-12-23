@@ -35,6 +35,7 @@ FLAG = Mat('#D9CDB6', '#A69A88', '#E0C9A0', drift=0.9, patch=(0.7, 0.6), stone=0
 BED = Mat('#B5A585', '#8A7D62', '#9FA268', drift=0.0, patch=(0.8, 0.9), stone=0.6)
 THATCH = Mat('#CDB07A', '#856940', '#DDC792', drift=0.75, patch=(0.3, 0.9))
 CLAY = Mat('#CB6B47', '#873B30', '#DD8A58', drift=0.95, patch=(0.6, 0.5))
+SHINGLE = Mat('#B5553F', '#6E3127', '#CE7A54', drift=1.0, patch=(0.5, 0.6))
 TEAL = Mat('#4F8A8C', '#2B5360', '#6FA59B', drift=0.95, patch=(0.6, 0.5))
 SLATE = Mat('#6F7F8E', '#3F4C5E', '#8C9AA0', drift=0.95, patch=(0.6, 0.5))
 PAINT = Mat('#3F8A86', '#27595E', '#5BA397', drift=0.3, patch=(0.4, 0.5))
@@ -622,84 +623,173 @@ def woodpile(k, x, y, n, h, seed=0):
 
 
 def watchtower(k):
-    """Old Pike's tower: stone to the first floor, timber above, a lantern room under a witch's hat of a roof."""
-    # The stone foot, round and battered.
-    R0, R1, H = 2.35, 1.85, 4.2
-    rows = 9
-    for i in range(rows):
-        t = (i + 0.5) / rows
-        r = R0 + (R1 - R0) * t ** 0.8
-        m = 13
-        for j in range(m):
-            a = 2 * math.pi * (j + 0.5 * (i % 2)) / m
-            da = abs(math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2)))
-            if da * r < 0.62 and i < 5:
-                continue
-            k.box((math.cos(a) * (r - 0.2), math.sin(a) * (r - 0.2), -0.35 + (H + 0.35) * t), (0.52, 2 * math.pi * r / m * 0.98, (H + 0.35) / rows * 1.03), STONE, r=rot(z=math.degrees(a)), bevel=0.09, wonk=0.035)
-    k.lathe([(R0 - 0.35, -0.3), (R1 - 0.32, H), (0.1, H)], STONE, seg=13)
-    door(k, 0, -R0 + 0.22, 0.12, w=1.0, h=1.95)
-    for a in (35, 150, 270 + 90):
-        q = math.radians(a)
-        with k.frame((math.cos(q) * (R1 + 0.05), math.sin(q) * (R1 + 0.05), 3.0), rot(z=a + 90)):
-            k.box((0, 0.0, 0), (0.34, 0.2, 0.85), PANE, bevel=0.03)
-            k.box((0, -0.03, 0.5), (0.62, 0.3, 0.2), FLAG, bevel=0.05)
-            k.box((0, -0.05, -0.5), (0.6, 0.32, 0.14), FLAG, bevel=0.04)
-    # The timber stage, corbelled out, its frame braced.
-    n = 8
-    for i in range(n):
-        a = 2 * math.pi * (i + 0.5) / n
-        c, s = math.cos(a), math.sin(a)
-        k.beam((c * 1.65, s * 1.65, 3.3), (c * 2.25, s * 2.25, 4.35), 0.2, TIMBER)
-        k.beam((c * 1.72, s * 1.72, 4.2), (c * 1.6, s * 1.6, 8.6), 0.23, TIMBER)
-        b = 2 * math.pi * (i + 1.5) / n
-        d, e = math.cos(b), math.sin(b)
-        k.add([(c * 1.62, s * 1.62, 4.45), (d * 1.62, e * 1.62, 4.45), (d * 1.55, e * 1.55, 8.3), (c * 1.55, s * 1.55, 8.3)], [(0, 1, 2, 3)], PLASTER if i % 2 else PLANK)
-        for z, q in ((4.5, 1.72), (6.35, 1.67), (8.25, 1.62)):
-            k.beam((c * q, s * q, z), (d * q, e * q, z), 0.17, TIMBER)
-        lo, hi = (0, 1) if i % 2 else (1, 0)
-        p = [(c, s), (d, e)]
-        k.beam((p[lo][0] * 1.7, p[lo][1] * 1.7, 4.55), (p[hi][0] * 1.66, p[hi][1] * 1.66, 6.3), 0.12, TIMBER)
-    for i in (1, 4, 6):
-        a = math.degrees(2 * math.pi * (i + 1) / n)
-        q = math.radians(a)
-        window(k, math.cos(q) * 1.5, math.sin(q) * 1.5, 7.2, facing=a + 90, w=0.6, h=0.6, box=False, shutters=False)
-    # The gallery and its rail.
-    k.lathe([(1.5, 8.45), (2.62, 8.5), (2.66, 8.66), (1.2, 8.7)], PLANK, seg=16, crease=25)
-    for i in range(n):
-        a = 2 * math.pi * (i + 0.5) / n
-        c, s = math.cos(a), math.sin(a)
-        k.beam((c * 1.6, s * 1.6, 7.7), (c * 2.45, s * 2.45, 8.45), 0.16, TIMBER)
-        k.beam((c * 2.45, s * 2.45, 8.6), (c * 2.4, s * 2.4, 11.0), 0.17, TIMBER)
-        b = 2 * math.pi * (i + 1.5) / n
-        for z in (9.12, 9.5):
-            k.beam((c * 2.45, s * 2.45, z), (math.cos(b) * 2.45, math.sin(b) * 2.45, z), 0.1, TIMBER)
-        k.beam((c * 2.42, s * 2.42, 11.0), (math.cos(b) * 2.42, math.sin(b) * 2.42, 11.0), 0.2, DARK)
-    # The lamp itself: a great glass over a fire bowl.
-    k.lathe([(0.5, 8.7), (0.36, 9.0), (0.3, 9.5), (0.62, 9.72), (0.66, 9.86), (0.2, 9.8)], IRON, seg=10)
-    k.lathe([(0.42, 9.86), (0.58, 10.2), (0.5, 10.6), (0.24, 10.85)], PANE, seg=10)
-    # The hat: eight sides that sweep up at the eave and bend at the tip.
-    for r in range(10):
-        v0, v1 = r / 10, (r + 1.35) / 10
-        prof = lambda v: (3.35 * v ** 1.22 + 0.06, 15.6 - 4.85 * v ** 0.62 + 0.55 * max(0, v - 0.75) ** 1.4)
-        m = max(5, int(2 * math.pi * prof(min(1, v1))[0] / 0.46))
-        for j in range(m):
-            a0, a1 = 2 * math.pi * (j + 0.5 * (r % 2)) / m, 2 * math.pi * (j + 0.5 * (r % 2) + 0.97) / m
-            am = (a0 + a1) / 2
-            r0, z0 = prof(v0)
-            r1, z1 = prof(min(1.03, v1 + 0.02 * (rnd(r, j) - 0.5)))
-            up = 0.07 + 0.05 * rnd(r, j, 4)
-            bx = lambda z: 0.055 * max(0, z - 12.5) ** 2
-            V = [(math.cos(a) * q + bx(z), math.sin(a) * q, z + u) for a, q, z, u in ((a0, r0, z0, 0), (a1, r0, z0, 0), (a1, r1, z1, up), (am, r1 * 1.01, z1 - 0.02, up), (a0, r1, z1, up), (a1, r1, z1, -0.03), (am, r1 * 1.01, z1 - 0.02, -0.03), (a0, r1, z1, -0.03))]
-            k.add(V, [(0, 4, 3, 2, 1), (2, 3, 6, 5), (3, 4, 7, 6)], CLAY, crease=20)
-    k.lathe([(3.2, 11.28), (1.6, 12.2), (0.1, 13.4)], DARK, seg=16, crease=60)
-    k.tube([(0.5, 0, 15.3), (0.66, 0, 16.2), (0.72, 0, 17.6)], [0.12, 0.07, 0.03], IRON, seg=6)
-    k.ball((0.66, 0, 16.2), 0.16, Mat('#D8A33E', '#8C6424'), sub=1)
-    for s in (0, 1):  # the pennon at its top
-        k.sheet(lambda u, v, s=s: (0.72 + 1.9 * (u if not s else 1 - u), 0.0, 17.5 - 0.35 * (u if not s else 1 - u) - (0.72 * (1 - 0.72 * (u if not s else 1 - u))) * v), 6, 2, CLOTH, 0.6, crease=80, wind=lambda p: 0.9 * min(1, max(0, (p[0] - 0.72) / 1.9)), solid=False) if False else \
-            k.sheet(lambda u, v, s=s: (lambda q: (0.72 + 1.9 * q, 0.0, 17.5 - 0.3 * q - 0.72 * (1 - 0.72 * q) * v))(1 - u if s else u), 6, 2, CLOTH, tint=0.6, crease=80, wind=lambda p: 0.85 * min(1, max(0, (p[0] - 0.72) / 1.9)), solid=False)
-    # Long banners down the timber stage, either side of the door.
+    """The warden's lookout over the frontier: four hewn legs on stone feet, cross-braced, a planked floor under a steep
+    shingled roof, a ladder up the side the fire sees (+Y here, -Z in the game) and a board out over the drop (-X).
+    Every measure a body meets is `tower_solid`'s, and world/hubLayout.js WATCHTOWER's: move none here alone."""
+    # Its feet: a low course of river stone, and a boulder under each leg.
+    stones(k, [(-1.42, -1.42), (1.42, -1.42), (1.42, 1.42), (-1.42, 1.42)], 0.95, size=0.56, z=-0.38, closed=True, d=0.46)
+    k.box((0, 0, 0.22), (2.7, 2.7, 0.7), STONE, bevel=0.06)
+    for i in range(5):
+        for j in range(5):
+            k.box((-1.05 + i * 0.525 + 0.05 * rnd(i, j), -1.05 + j * 0.525 + 0.05 * rnd(i, j, 1), 0.55), (0.5, 0.49, 0.16 + 0.03 * rnd(i, j, 2)), FLAG, bevel=0.05, wonk=0.03)
+    p = 1.2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            k.box((sx * 1.36, sy * 1.36, 0.42), (0.62, 0.62, 0.74), STONE, r=rot(z=20 * sx * sy), bevel=0.13, wonk=0.05)
+            k.beam((sx * (p + 0.05), sy * (p + 0.05), 0.5), (sx * p, sy * p, 9.0), 0.3, TIMBER, bevel=0.05, wonk=0.02)
+            k.box((sx * p, sy * p, 3.42), (0.38, 0.38, 0.12), IRON, bevel=0.02)  # iron straps where the braces meet
+            k.box((sx * p, sy * p, 0.98), (0.4, 0.4, 0.12), IRON, bevel=0.02)
+            k.beam((sx * p, sy * (p - 0.75), 5.3), (sx * p, sy * p, 5.95), 0.13, TIMBER)
+    for z0, z1 in ((0.85, 3.3), (3.55, 5.9)):
+        for s in (-1, 1):
+            for a, b in ((-1, 1), (1, -1)):
+                o = 0.05 * a
+                k.beam((p * s + o, -p, z0 if a < 0 else z1), (p * s + o, p, z1 if a < 0 else z0), 0.15, DARK, bevel=0.025, wonk=0.012)
+                k.beam((-p, p * s + o, z0 if a < 0 else z1), (p, p * s + o, z1 if a < 0 else z0), 0.15, DARK, bevel=0.025, wonk=0.012)
     for s in (-1, 1):
-        banner(k, s * 0.72, -1.78, 8.1, 0.62, 2.9, facing=s * 23)
+        k.beam((-1.42, p * s, 3.42), (1.42, p * s, 3.42), 0.2, TIMBER, bevel=0.03)
+        k.beam((p * s, -1.42, 3.42), (p * s, 1.42, 3.42), 0.2, TIMBER, bevel=0.03)
+        k.beam((-1.75, p * s, 5.9), (1.75, p * s, 5.9), 0.22, TIMBER, bevel=0.03)
+    for i in range(5):
+        k.beam((-1.2 + 0.6 * i, -1.7, 5.98), (-1.2 + 0.6 * i, 1.7, 5.98), 0.14, DARK, bevel=0.02)
+    # The floor: planks, their ends no two alike, its walked face at 6.2.
+    for i in range(12):
+        x = -1.65 + 0.1375 + i * 0.275
+        e = 1.65 + 0.07 * rnd(i, 3)
+        k.box((x, 0.03 * (rnd(i, 4) - 0.5), 6.15), (2 * e, 0.262, 0.1), PLANK, r=rot(z=90), bevel=0.014, wonk=0.004)
+    e = 1.55
+    rail = lambda a, b, z: k.beam((*a, z), (*b, z), 0.1, TIMBER, bevel=0.025, wonk=0.012)
+    for z in (6.65, 7.05):
+        rail((-e, -e), (e, -e), z)
+        rail((e, -e), (e, e), z)
+        for s in (-1, 1):  # open where the ladder comes up, and where the board goes out
+            rail((0.6 * s, e), (1.6 * s, e), z)
+            rail((-e, 0.6 * s), (-e, 1.6 * s), z)
+    for s in (-1, 1):
+        k.box((0.62 * s, e, 6.66), (0.13, 0.13, 0.98), TIMBER, bevel=0.025)
+        k.box((-e, 0.62 * s, 6.66), (0.13, 0.13, 0.98), TIMBER, bevel=0.025)
+        for t in (-0.5, 0.5):
+            k.box((e, t, 6.62), (0.08, 0.08, 0.85), TIMBER, bevel=0.015)
+            k.box((t, -e, 6.62), (0.08, 0.08, 0.85), TIMBER, bevel=0.015)
+    # The board, held from under by two struts, its end bound in ember cloth.
+    for i in range(4):
+        k.box((-2.62 - 0.03 * rnd(i, 7), -0.345 + i * 0.23, 6.13), (2.55 + 0.05 * rnd(i, 8), 0.215, 0.115), PLANK, bevel=0.016, wonk=0.006)
+    k.box((-3.72, 0, 6.135), (0.2, 0.97, 0.15), CLOTH, bevel=0.02, wind=0)
+    for x in (-2.0, -3.05):
+        k.box((x, 0, 6.03), (0.12, 0.95, 0.1), DARK, bevel=0.015)
+    for s in (-1, 1):
+        k.beam((-p, 0.36 * s, 4.9), (-3.1, 0.36 * s, 6.02), 0.13, TIMBER, bevel=0.02)
+    # The roof: four sides of thick shingle that flare at the eave, on a plate and brackets.
+    for s in (-1, 1):
+        k.beam((-1.65, p * s, 8.88), (1.65, p * s, 8.88), 0.2, TIMBER, bevel=0.03)
+        k.beam((p * s, -1.65, 8.88), (p * s, 1.65, 8.88), 0.2, TIMBER, bevel=0.03)
+        for t in (-1, 1):
+            k.beam((p * s, p * t, 8.2), (p * s, p * t - 0.55 * t, 8.8), 0.11, TIMBER)
+            k.beam((p * s, p * t, 8.2), (p * s - 0.55 * s, p * t, 8.8), 0.11, TIMBER)
+    H, W, apex = 2.35, 2.2, 11.1
+    prof = lambda v: (W * v, apex - H * (0.72 * v ** 0.8 + 0.28 * v) + 0.2 * max(0, v - 0.7) ** 1.5)
+    rows = 11
+    for side in range(4):
+        with k.frame((0, 0, 0), rot(z=90 * side)):
+            for r in range(rows):
+                v0, v1 = max(0.02, r / rows), (r + 1.4) / rows
+                h0, z0 = prof(v0)
+                h1, z1 = prof(min(1.03, v1))
+                m = max(1, round(2 * h1 / 0.34))
+                x = -1.0
+                for j in range(m + 1):
+                    w = 2 / (m + 0.5) * (0.8 + 0.4 * rnd(side, r, j, 3))
+                    a, b = x, min(1.0, x + w * 0.96)
+                    if j == 0 and r % 2:
+                        b = a + w * 0.5
+                    x = b + w * 0.04
+                    if b - a < 0.02:
+                        continue
+                    up = 0.05 + 0.05 * rnd(side, r, j, 4)
+                    dz = (rnd(side, r, j, 5) - 0.5) * 0.06
+                    V = [(a * h0, -h0, z0), (b * h0, -h0, z0), (b * h1, -h1, z1 + up + dz), (a * h1, -h1, z1 + up + dz), (b * h1, -h1 + 0.02, z1 - 0.03), (a * h1, -h1 + 0.02, z1 - 0.03)]
+                    k.add(V, [(0, 3, 2, 1), (3, 5, 4, 2)], SHINGLE, crease=20)
+                    if x > 0.98:
+                        break
+        h, z = prof(1.0)
+        a = math.radians(45 + 90 * side)
+        k.tube([(math.cos(a) * q * 1.414, math.sin(a) * q * 1.414, zz + 0.07) for q, zz in (prof(v) for v in (0.02, 0.25, 0.5, 0.75, 1.02))], [0.07, 0.08, 0.085, 0.09, 0.07], DARK, seg=6)
+    k.add([(-W, -W, 8.93), (W, -W, 8.93), (W, W, 8.93), (-W, W, 8.93), (0, 0, 10.7)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 3, 2, 1)], DARK)
+    k.ball((0, 0, 11.12), 0.14, IRON, sub=1)
+    k.tube([(0, 0, 11.1), (0.01, 0, 12.0), (0, 0, 12.75)], [0.045, 0.035, 0.022], TIMBER, seg=6)
+    for s in (0, 1):  # the pennon
+        k.sheet(lambda u, v, s=s: (lambda q: (0.03 + 1.25 * q, 0.012 * s, 12.68 - 0.1 * q - 0.55 * (1 - 0.25 * q) * v - (0.16 * (0.5 - abs(v - 0.5)) if q > 0.99 else 0)))(1 - u if s else u), 7, 3, CLOTH, tint=0.6, crease=80, wind=lambda q: 0.75 * min(1, max(0, (q[0] - 0.03) / 1.25)), solid=False)
+    # Its lamp under the roof, one more at the ladder's foot, and a long banner toward the fire.
+    k.tube([(0, 0, 9.0), (0, 0, 8.86)], 0.02, IRON, seg=4)
+    lantern(k, 0, 0, 8.2, 1.35)
+    k.tube([(1.3, 1.3, 5.7), (1.62, 1.62, 5.85), (1.66, 1.66, 5.6)], 0.025, IRON, seg=5)
+    lantern(k, 1.66, 1.66, 4.95, 1.3)
+    k.tube([(p, p + 0.15, 2.6), (p + 0.05, p + 0.42, 2.72), (p + 0.05, p + 0.5, 2.6)], 0.022, IRON, seg=5)
+    lantern(k, p + 0.05, p + 0.5, 1.98, 1.15)
+    banner(k, 1.62, -0.35, 5.75, 0.75, 2.3, facing=90)
+    # The ladder: round rungs between split rails that stand over the floor to hold on to.
+    for i in range(17):
+        k.tube([(-0.57, 1.74, 0.35 + 0.36 * i), (0.57, 1.74 + 0.01 * (i % 2), 0.35 + 0.36 * i + 0.012 * (rnd(i, 1) - 0.5))], 0.036, PLANK, seg=6)
+    for x in (-0.56, 0.56):
+        k.beam((x, 1.74, -0.1), (x * 1.01, 1.74, 7.3), 0.09, TIMBER, h=0.11, bevel=0.02, wonk=0.006)
+        k.box((x, 1.62, 6.1), (0.07, 0.3, 0.07), IRON, bevel=0.01)
+    # Hay under the board, bedded into the slope that falls away past the terrace.
+    for i in range(46):
+        a, q = i * 2.4, math.sqrt((i + 0.5) / 46)
+        x, y = -3.0 + math.cos(a) * q * 1.12, 0.08 + math.sin(a) * q * 1.02
+        k.ball((x, y, 0.42 - 0.75 * q * q + 0.3 * rnd(i, 2)), 0.36 + 0.12 * rnd(i, 3), THATCH, sub=1, squash=(1.2, 1.1, 0.7), lump=0.35)
+    for i in range(22):  # loose stalks
+        a = rnd(i, 21) * 6.28
+        x, y = -3.0 + math.cos(a) * (0.6 + 0.8 * rnd(i, 22)), 0.05 + math.sin(a) * (0.6 + 0.7 * rnd(i, 23))
+        k.tube([(x, y, 0.3), (x + 0.35 * math.cos(a), y + 0.35 * math.sin(a), 0.36 + 0.4 * rnd(i, 24))], [0.018, 0.006], THATCH, seg=3)
+
+
+def tower_solid():
+    """What a body meets on the lookout, as (positions, triangles): plain boxes, the shape its climb, its leap and its
+    landing were made on (src/travel/ladder.test.js walks it)."""
+    k = Kit(1)
+    box = lambda at, size, r=None: k.box(at, size, TIMBER, r=r, bevel=0)
+    box((0, 0, 0.3), (3.0, 3.0, 0.6))
+    p, e = 1.2, 1.55
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box((p * sx, p * sy, 4.8), (0.28, 0.28, 8.4))
+    for z0, z1 in ((0.7, 3.4), (3.4, 6.0)):
+        for s in (-1, 1):
+            for a, b in (((p * s, -p, z0), (p * s, p, z1)), ((p * s, p, z0), (p * s, -p, z1)), ((-p, p * s, z0), (p, p * s, z1)), ((p, p * s, z0), (-p, p * s, z1))):
+                k.beam(a, b, 0.14, TIMBER, bevel=0)
+    for s in (-1, 1):
+        box((0, p * s, 3.4), (2.6, 0.18, 0.18))
+        box((p * s, 0, 3.4), (0.18, 2.6, 0.18))
+        box((0, p * s, 8.86), (2.7, 0.18, 0.2))
+        box((p * s, 0, 8.86), (0.18, 2.7, 0.2))
+    box((0, 0, 6.1), (3.3, 3.3, 0.2))
+    for z in (6.65, 7.05):
+        box((0, -e, z), (3.2, 0.1, 0.1))
+        box((e, 0, z), (0.1, 3.2, 0.1))
+        for s in (-1, 1):
+            box((1.1 * s, e, z), (0.96, 0.1, 0.1))
+            box((-e, 1.1 * s, z), (0.1, 0.96, 0.1))
+    for s in (-1, 1):
+        box((0.62 * s, e, 6.65), (0.12, 0.12, 0.95))
+        box((-e, 0.62 * s, 6.65), (0.12, 0.12, 0.95))
+        k.beam((-p, 0.36 * s, 4.9), (-3.1, 0.36 * s, 6.04), 0.12, TIMBER, bevel=0)
+    box((-2.6, 0, 6.13), (2.3, 0.9, 0.12))
+    box((-3.85, 0, 6.13), (0.24, 0.92, 0.13))
+    c = 2.9 / math.sqrt(2)
+    k.add([(-c, -c, 8.95), (c, -c, 8.95), (c, c, 8.95), (-c, c, 8.95), (0, 0, 10.55)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 3, 2, 1)], TIMBER)
+    for i in range(17):
+        box((0, 1.74, 0.35 + 0.36 * i), (1.1, 0.07, 0.07))
+    for x in (-0.56, 0.56):
+        box((x, 1.74, 3.65), (0.09, 0.09, 7.3))
+    for at, size, turn in (((-3.0, 0.1, 0.1), (2.2, 2.0, 1.1), 0.1), ((-3.1, 0.0, 0.8), (1.5, 1.4, 0.4), -0.25), ((-2.3, -1.2, 0.17), (0.9, 0.7, 0.54), 0.5)):
+        box(at, size, rot(z=math.degrees(turn)))
+    V, T, o = [], [], 0
+    for q in k.parts:
+        V.append(q.V)
+        T += [(f[0] + o, f[i] + o, f[i + 1] + o) for f in q.F for i in range(1, len(f) - 1)]
+        o += len(q.V)
+    return np.concatenate(V), np.array(T)
 
 
 def banner(k, x, y, z, w, h, facing=0, mats=(CLOTH, CREAM)):
@@ -1030,7 +1120,7 @@ def main():
     if not flat:  # from a way off only the big things show: the small ones go, then the rest is thinned
         k.parts = [p for p in k.parts if np.ptp(p.V, axis=0).max() > FAR_PART]
         models.append(('far', *pk.decimated(k.arrays(**shade), FAR.get(kind, 900))))
-    pk.write_glb(out, models)
+    pk.write_glb(out, models, tower_solid() if kind == 'watchtower' else None)
     pk.pack(out)
     pk.report(out, len(near[5]), len(near[0]))
     if len(argv) > 2:

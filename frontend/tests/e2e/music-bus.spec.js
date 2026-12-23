@@ -3,12 +3,12 @@ import { bootDev, startPlayActive } from './_boot.js';
 
 // THE SOUNDTRACK THROUGH THE WEB AUDIO GRAPH, IN A REAL ENGINE (deep audit 2026-10-30, lane L10).
 //
-// src/ui/MusicPlayer.jsx routes its three tracks through the shared AudioContext (createMediaElementSource, then a
+// src/ui/MusicPlayer.jsx routes each of its tracks through the shared AudioContext (createMediaElementSource, then a
 // GainNode each), so its fade, the music slider and Mute All act on a gain an iPhone cannot lock. jsdom has no Web
 // Audio, so tests/gates/apple-audio-gates.test.jsx runs that route on a model; this runs it in Chromium. Before any
 // script on the page, the media element, the context and createMediaElementSource are wrapped so the spec can see them,
-// and each wrapper calls the real one (eslint.config.js bans a stub here). The spec enters play the way the suite does
-// (_boot.js startPlayActive: the `low` tier, the input gate held), reads that the day track is paused, makes one
+// and each wrapper calls the real one (oxlint.config.ts bans a stub here). The spec enters play the way the suite does
+// (_boot.js startPlayActive: the `low` tier, the input gate held), stops the day track at its start, makes one
 // trusted key press (F2, which the game binds to nothing; a keydown carries user activation), and reads that the day
 // track plays through a running context and its clock advances, that Mute All pauses every track and that unmute
 // brings the day track back. Every read of the page is bounded, so a page that stops answering fails naming the step
@@ -79,23 +79,29 @@ const dayPlaying = () => {
 };
 
 test.describe('the soundtrack in Chromium', () => {
+  test.use({ lean: 'blind' });
+
   test('plays through the Web Audio graph after a gesture, and Mute All pauses every track', async ({ page }) => {
     test.setTimeout(240000);
     await page.addInitScript(probeMusic);
     await bootDev(page);
     const state = (step) => read(page, step, musicState);
-    await page.waitForFunction(() => window.__musicProbe.routes === 3, null, { timeout: 30000, polling: 250 })
-      .catch(async (e) => { throw new Error(`the three tracks were never routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
+    await page.waitForFunction(() => { const p = window.__musicProbe; return p.routes > 0 && p.routes === p.audios.length; }, null, { timeout: 30000, polling: 250 })
+      .catch(async (e) => { throw new Error(`the tracks were never all routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
     expect((await state('the tracks')).tracks.map((t) => t.src).sort(), 'SETUP: the tracks the MusicPlayer made')
-      .toEqual(['boss.mp3', 'day.mp3', 'night.mp3']);
+      .toEqual(['boss.mp3', 'day.mp3', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
 
     await startPlayActive(page);
-    // Before the key press the day track must be paused, or the reads below could not tell a track the gesture started
-    // from one the browser let play on its own. The context is already running here on CI (dispatched run 41218278485),
-    // so this spec does not see the gesture's context recovery; the jsdom gate holds that.
-    const before = await state('before the key press');
-    const dayBefore = before.tracks.find((t) => t.src === 'day.mp3');
-    expect(dayBefore?.paused, `SETUP: the day track plays before any gesture: ${JSON.stringify(before)}`).toBe(true);
+    // The day track may play already: Playwright runs every evaluate as a user gesture, so a page it has read may start
+    // sound on its own (whether one had been read by then used to decide this spec). So the spec stops the track itself,
+    // as a browser that refused it would have, and the key press must bring it back.
+    const before = await read(page, 'stopping the day track', () => {
+      const day = window.__musicProbe.audios.find((a) => a.src.endsWith('/music/day.mp3'));
+      day.pause();
+      day.currentTime = 0;
+      return { paused: day.paused, t: day.currentTime };
+    });
+    expect(before.paused, `SETUP: the day track is stopped before the key press: ${JSON.stringify(before)}`).toBe(true);
     await page.keyboard.press('F2');
     await page.waitForFunction(dayPlaying, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the day track is not playing through a running context after a key press: ${JSON.stringify(await state('after the key press'))} — ${e.message}`); });

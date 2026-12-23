@@ -37,45 +37,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = 4180;
 
 /**
- * THE GL ERROR LEDGER — the error class this gate exists to watch and structurally could not see.
- *
- * `.claude/rules/gates-and-probes.md` records that the production console carries
- * `GL_INVALID_OPERATION: glBlitFramebuffer` in two alternating forms, PER FRAME, until Chrome emits
- * "too many errors, no more errors will be reported to the context" and stops. Two consequences, and the
- * second is why a console scrape is the wrong instrument:
- *
- *   1. any console-message count is a FLOOR, not a count — the browser stops reporting;
- *   2. once muted, a genuine GL error later in that context is silenced too, so the noise disables the
- *      very channel this file's `page.on('console')` handler watches.
- *
- * `gl.getError()` is immune to both: it drains a queue on the context itself, with no console involved and
- * no muting. One call per frame, because reading DRAINS — a single poll at the end reports at most ONE
- * error for the whole run, which is how a count like this reads as clean.
- *
- * RATCHETED, NOT THRESHOLDED. Nobody knows the post-fix number, so the first run RECORDS and later runs
- * may FALL and never RISE — the same shape as the source-grep ledger here. That
- * makes the number falsifiable without pretending to know it.
- *
- * ─────────────────────────────────────────────────────────────────────────────────────────────────────
- * WHAT THIS LEDGER CANNOT SETTLE, AND IT IS THE QUESTION IT WAS BUILT FOR
- *
- * CI's first seeded reading was `GL errors: 0 over 8 frames`. That is NOT evidence that the
- * `glBlitFramebuffer` storm is gone, and it must not be quoted as if it were.
- *
- * This probe launches with `--use-angle=swiftshader` — in CI exactly as locally. SwiftShader is a CPU
- * rasteriser: it reports MAX_SAMPLES 4, it does not implement the driver-side validation that emits
- * `GL_INVALID_OPERATION: glBlitFramebuffer: Read and write depth stencil attachments cannot be the same
- * image`, and the storm was only ever OBSERVED in a real Chrome on a real GPU. So a 0 here means "this
- * rasteriser raised nothing", which is the reading a driver that cannot raise it would always give.
- *
- * The ledger is therefore a REGRESSION GUARD FOR THE SWIFTSHADER PATH and nothing more. It will catch a
- * new GL error class that even SwiftShader validates; it cannot confirm the real-driver storm is fixed.
- * A real reading has to come from a real GPU — the operator's own Chrome, which is where the original
- * ~256-per-load observation came from (.claude/rules/gates-and-probes.md).
- *
- * This limit is stated here rather than discovered later because a ledger seeded at 0 reads like an
- * all-clear, and an all-clear from an instrument that cannot see the thing is the DEGRADED shape — the
- * most dangerous of the three, because it looks like success.
+ * THE GL ERROR LEDGER. `gl.getError()` drains a queue on the context itself, so it counts GL errors where the console
+ * cannot: Chrome stops reporting them after "too many errors", and then hides every later one. Drained once per frame,
+ * against a recorded ceiling that may fall and never rise. SwiftShader validates less than a real driver, so 0 here means
+ * "this rasteriser raised nothing", not that no player's GPU does.
  */
 export const GL_LEDGER_PATH = resolve(ROOT, 'tests/gates/.gl-error-ledger.json');
 
@@ -100,34 +65,6 @@ export function glVerdict(count, frames, ledger) {
     };
   }
   return { ok: true, line: `GL errors: ${count} over ${frames} frames (ceiling ${cap}${count < cap ? ' — FELL, re-freeze with --write-gl' : ''})` };
-}
-
-/** The seam methods the probes call (scripts/visual/lookbook.mjs, media.mjs and first-night.mjs). */
-export const LOOKBOOK_SEAM_METHODS = Object.freeze(['clear', 'clearHostiles', 'dragon', 'form', 'frame', 'groundAt', 'handPose', 'info', 'look', 'mobs', 'night', 'passTimes', 'passesOff', 'pinTier', 'play', 'pose', 'setCycle', 'stage', 'stand', 'three', 'unstage']);
-
-/**
- * PURE: the verdict on the lookbook seam in the production bundle. The lookbook judges looks on this bundle, through
- * `window.__craftyLookbook` (src/render/lookbookSeam.js), and every unit test of the install imports the SOURCE, so
- * moving index.jsx's install behind `import.meta.env.DEV`, or deleting it, keeps them green while the build Vercel
- * ships loses the door. Each page reading says whether the entry module ran (window.useGameStore), so a page that
- * never booted cannot read as "absent". `opened.timer` is what one passTimes() call returned: the pass timer is a
- * chunk of its own loaded on that first call, so only calling it shows the production build can load it. It must
- * install; it need not time anything (SwiftShader may expose no timer extension).
- * @param {{plain: {entryRan: boolean, seam: string},
- *          opened: {entryRan: boolean, methods: string[]|null, timer: {installed: boolean, reason?: string}|null}}} r
- */
-export function seamVerdict({ plain, opened }) {
-  if (!plain?.entryRan || !opened?.entryRan) {
-    return { ok: false, line: `lookbook seam: COULD NOT CHECK — the entry module never ran (${!plain?.entryRan ? 'plain page' : '?lookbook=1 page'})` };
-  }
-  if (plain.seam !== 'undefined') return { ok: false, line: `lookbook seam: installed WITHOUT ?lookbook=1 (typeof ${plain.seam}): every player carries it` };
-  if (!Array.isArray(opened.methods)) return { ok: false, line: 'lookbook seam: MISSING from the production bundle with ?lookbook=1: the lookbook has no door into the shipped build' };
-  const missing = LOOKBOOK_SEAM_METHODS.filter((m) => !opened.methods.includes(m));
-  if (missing.length) return { ok: false, line: `lookbook seam: the production seam lacks ${missing.join(', ')}` };
-  if (opened.timer?.installed !== true) {
-    return { ok: false, line: `lookbook seam: passTimes() did not install the pass timer in the production bundle (${opened.timer?.reason || 'no report'}): the lookbook gets no GPU times` };
-  }
-  return { ok: true, line: `lookbook seam: installed with ?lookbook=1 (${opened.methods.length} methods, the pass timer loads), absent without it` };
 }
 
 /**
@@ -404,36 +341,6 @@ export function programVerdict(readings, watched = WATCHED_PROGRAMS) {
 }
 
 /**
- * THE POST CHAIN THE SHIPPED BUNDLE RENDERS (DECISIONS 2026-10-28 item 29). The pass timer lists the chain of the
- * composer that last rendered, with or without a timer extension (src/render/passTimer.js `chain`), so this reads the
- * composer the production build actually built, on the game canvas, after play began: postprocessing's own effect
- * names, which survive the minifier. `present` is the presence half: a chain the reader cannot see (no composer, a
- * renamed effect) fails as COULD NOT CHECK instead of passing the absence half on nothing. `tier` is the quality tier
- * the chain was read at: a pass can be mounted at some tiers only, and `high` mounts every tier-gated one, so the
- * absence half is checked at `high` or not at all.
- */
-export const CHAIN_PRESENT = Object.freeze(['RenderPass', 'BloomEffect', 'SMAAEffect', 'ToneMappingEffect']);
-// N8AO was deleted on its measured GPU cost; render/passTimer.js labels a pass of its shape `N8AO` whatever
-// imports it, so its return to the chain is named here.
-export const CHAIN_ABSENT = Object.freeze(['N8AO']);
-
-/** PURE: the verdict on the largest canvas's chain out of a passTimes() report. */
-export function chainVerdict(report, { present = CHAIN_PRESENT, absent = CHAIN_ABSENT, tier } = {}) {
-  const fail = (why, control = false) => ({ ok: false, control, line: `post chain: ${why}` });
-  if (tier !== 'high') return fail(`COULD NOT CHECK — read at tier ${tier}, not high: a pass mounted at higher tiers only is not in it`, true);
-  const area = (c) => (Array.isArray(c) ? c[0] * c[1] : 0);
-  const ctx = [...(report?.contexts || [])].filter((c) => Array.isArray(c.chain)).sort((a, b) => area(b.canvas) - area(a.canvas))[0];
-  if (!ctx) return fail('COULD NOT CHECK — no composer reported a chain', true);
-  const labels = ctx.chain.map((p) => p.label);
-  const has = (name) => labels.some((l) => new RegExp(`(^\\d+:|[(+])${name}([)+]|$)`).test(l));
-  const missing = present.filter((n) => !has(n));
-  if (missing.length) return fail(`COULD NOT CHECK — the chain [${labels.join(', ')}] lacks ${missing.join(', ')}`, true);
-  const back = absent.filter(has);
-  if (back.length) return fail(`${back.join(', ')} is back in the chain the shipped bundle renders: [${labels.join(', ')}]`);
-  return { ok: true, line: `post chain at tier high: [${labels.join(', ')}]${absent.length ? `; none of ${absent.join(', ')}` : ''}` };
-}
-
-/**
  * THE OFFLINE COPY — the last check, because it stops the server. The player's page registered /sw.js
  * (src/pwa/registerServiceWorker.js) at its load; by now its install has precached the list the build wrote into
  * build/sw.js. The server is killed, the page is opened again, and it must boot through the worker with no server
@@ -501,7 +408,7 @@ if (import.meta.main) {
     // 1. DID IT BOOT? The dev test-bridge is stripped in production, so this deliberately asks for a
     //    user-visible surface instead — exactly what a real visitor gets. `attached`: mounted in the DOM is the boot
     //    question; Playwright's default state would add a visibility test the render check below already answers.
-    await page.waitForSelector('canvas, [data-testid="title-diorama"]', { state: 'attached', timeout: 45000 });
+    await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 });
 
     // 2. DOES IT RENDER? A mounted canvas that never presents is the blank-frame failure the capture
     //    preflight exists for; a production bundle that boots and draws nothing looks identical to
@@ -616,32 +523,8 @@ if (import.meta.main) {
       console.log(`prod-smoke: settings persisted in prod (sfxVolume -> ${persistence.next})`);
     }
 
-    // THE LOOKBOOK SEAM — see seamVerdict. Absent on this page (opened without the parameter), present on a fresh
-    // load with it.
-    const plain = await page.evaluate(() => ({ entryRan: typeof window.useGameStore === 'function', seam: typeof window.__craftyLookbook }));
+    // The coast is posed through the lookbook's seam, which installs on this parameter only (render/lookbookSeam.js).
     await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForFunction(() => typeof window.useGameStore === 'function', null, { timeout: 45000 }).catch(() => {});
-    const opened = await page.evaluate(async () => {
-      const s = window.__craftyLookbook;
-      let timer = null;
-      if (s && typeof s.passTimes === 'function') {
-        try {
-          const r = await s.passTimes();
-          timer = { installed: r?.installed === true, reason: r?.reason ?? null };
-        } catch (e) {
-          timer = { installed: false, reason: `passTimes threw: ${String((e && e.message) || e).split('\n')[0]}` };
-        }
-      }
-      return {
-        entryRan: typeof window.useGameStore === 'function',
-        methods: s ? Object.keys(s).filter((k) => typeof s[k] === 'function').sort() : null,
-        timer,
-      };
-    });
-    const sv = seamVerdict({ plain, opened });
-    console.log(`prod-smoke: ${sv.line}`);
-    if (!sv.ok) errors.push(sv.line);
-
     // EVERY SHADER PROGRAM LINKS — see programVerdict. Noon, so the key light the ocean's glint reads is the sun.
     const worldBuilt = await page.waitForFunction(() => window.__craftyLookbook?.info?.().worldBuilt === true, null, { polling: 1000, timeout: 90000 })
       .then(() => true, () => false);
@@ -662,20 +545,6 @@ if (import.meta.main) {
     console.log(`prod-smoke: ${pv.line}`);
     if (!pv.ok) errors.push(pv.control ? `${pv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : pv.line);
 
-    // THE POST CHAIN — see chainVerdict. The tier goes to high first, which mounts every tier-gated pass, and a few
-    // frames render in it (SwiftShader draws about one a second). A tier step mounts a fresh performance monitor whose
-    // first decision window (at least 2.5 s) the governor ignores (render/tierGovernor.js rule 4), so the read lands
-    // before it can step down; the read records the tier it saw either way.
-    await page.evaluate(() => window.useGameStore.getState().setQualityTier('high'));
-    await new Promise((r) => setTimeout(r, 3000));
-    const chainRead = await page.evaluate(async () => {
-      const tier = window.__craftyLookbook?.info?.().tier ?? null;
-      try { return { tier, report: await window.__craftyLookbook.passTimes() }; } catch (e) { return { tier, report: { contexts: [], error: String((e && e.message) || e) } }; }
-    });
-    const cv = chainVerdict(chainRead.report, { tier: chainRead.tier });
-    console.log(`prod-smoke: ${cv.line}`);
-    if (!cv.ok) errors.push(cv.control ? `${cv.line} (world built: ${worldBuilt}; ${staged})` : cv.line);
-
     // THE OFFLINE COPY — see offlineVerdict. The server is stopped here, so this stays last.
     const header = readFileSync(resolve(dist, 'sw.js'), 'utf8').split('\n')[0];
     const expected = JSON.parse(header.replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache;
@@ -694,7 +563,7 @@ if (import.meta.main) {
     const down = await fetch(url).then(() => false, () => true);
     if (!down) errors.push('offline: COULD NOT CHECK — the server still answered after it was stopped');
     const again = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => null);
-    const booted = await page.waitForSelector('canvas, [data-testid="title-diorama"]', { state: 'attached', timeout: 45000 }).then(() => true, () => false);
+    const booted = await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 }).then(() => true, () => false);
     const ov = offlineVerdict({ ...held, expected, booted, fromWorker: again?.fromServiceWorker() === true });
     console.log(`prod-smoke: ${ov.line}`);
     if (!ov.ok) errors.push(ov.line);

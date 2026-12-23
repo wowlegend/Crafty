@@ -4,11 +4,10 @@ import { defineConfig } from '@playwright/test';
 // so a frame costs per pixel drawn; tests/e2e/_fixtures.js writes a cap on each page before it loads and both R3F
 // canvases (GameScene, TitleDiorama) hand R3F `e2eDpr(theirOwnDpr)` (src/devtest/e2eDpr.js). Viewport, CSS layout, HUD
 // and every DOM coordinate are unchanged; only the GL drawing buffer shrinks (640x400 inside the 1280x800 box). A spec
-// opts out with `test.use({ e2eDprCap: null })`: perf-siege does (its floor is read at PROBE_DPR), and composer-dpr (it
-// asserts the renderer's ratio equals each tier's pixel budget); place-clear-of-player lowers it to 0.25 (it reads no
+// opts out with `test.use({ e2eDprCap: null })`: composer-dpr does (it asserts the renderer's ratio equals each tier's
+// pixel budget); place-clear-of-player lowers it to 0.25 (it reads no
 // pixel, and its walks over the sea outran its budget on slow WebGPU runners: DECISIONS item 592). Each test prints its
-// canvases as `[e2e-dpr] ... drawing buffer/CSS box`; smoke asserts the cap took, tests/gates/e2e-dpr-seam-gates that
-// both canvases apply it.
+// canvases as `[e2e-dpr] ... drawing buffer/CSS box`; smoke asserts the cap took.
 // MEASURED ON CI, all green, against main 2bb0857d (runs 40648756061 / 40651588887, the same sha twice):
 //   slowest e2e shard 978 / 926 s -> 605 s · the 8 shard jobs summed 5153 / 4698 s -> 2850 s · the workflow 16.4 / 15.5
 //   min -> 10.2 min · test time summed 4673 / 4205 s -> 2386 s · touch-hold 648 / 446 s -> 221 s · ore-glow 420 / 366 s
@@ -19,11 +18,12 @@ import { defineConfig } from '@playwright/test';
 // ore-glow measures: its stone patch read 56.8 at noon AND at midnight (26.4 / 3.0 at 1280x800), no longer the stone face.
 
 // Gameplay-flow E2E foundation (Option A, 2026-06-28 audit follow-up).
-// Runs against `vite dev` because the test bridge (window.__craftyTest) + window.useGameStore
-// are DEV-ONLY (tree-shaken in prod). Headless WebGL via swiftshader.
+// Runs on the build players get plus the test bridge (window.__craftyTest, window.useGameStore), which their build leaves
+// out: `vite build --mode e2e` (vite.config.js). Headless WebGL via swiftshader.
 // E2E_GPU=1: draw on the machine's own GPU (GitHub's macOS runners have one) in new headless Chromium through ANGLE's
 // Metal backend. The headless shell, which Playwright runs otherwise, always falls back to SwiftShader.
 const GPU = process.env.E2E_GPU === '1';
+const DEV = process.env.E2E_DEV === '1';
 const PORT = 4179; // dedicated port, outside the probe block in scripts/visual/_serve.mjs (vite dev default 3000)
 const URL = `http://localhost:${PORT}`;
 
@@ -33,11 +33,7 @@ export default defineConfig({
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
   workers: Number(process.env.E2E_WORKERS || 1),
   retries: process.env.CI ? 2 : 0,
-  // The `json` reporter exists so `scripts/ci/flaky-report.mjs` can NAME the specs that only passed on a
-  // retry. `retries: 2` above means a retry-then-pass concludes the run as `success`, and the conclusion
-  // is the only thing anyone reads — which is how two specs stayed flaky for weeks. The github/list
-  // reporters print a flaky COUNT but nothing machine-readable, and grepping run logs by hand is what
-  // this replaces.
+  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, shards.mjs).
   reporter: process.env.CI
     ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
     : 'list',
@@ -64,11 +60,15 @@ export default defineConfig({
       // software WebGL so it renders deterministically headless without a GPU.
       // --expose-gc lets the perf-probe force a full GC around its sampling window so the heap
       // delta is a RETAINED-growth (leak) signal rather than allocation-since-last-scavenge noise.
-      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc'],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc',
+        // GitHub's Macs answer no mDNS name, which is all two browsers there would otherwise know of each other (coop.yml).
+        ...(GPU ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : [])],
     },
   },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort --no-open`,
+    // The build players get, plus the test bridge (vite.config.js, mode e2e; about four seconds). E2E_DEV=1 serves the
+    // source from the dev server instead.
+    command: DEV ? `npx vite --port ${PORT} --strictPort --no-open` : `npx vite build --mode e2e --logLevel warn && npx vite preview --mode e2e --outDir build-e2e --port ${PORT} --strictPort --no-open`,
     url: URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

@@ -8,6 +8,9 @@
 //
 // Every design keeps its middle open (2.5 m round the origin, 6 m up) for a chest and for the player.
 
+/** The light of a relit shrine. */
+export const LIT_EMBER = '#FFB347';
+
 /**
  * kind: {
  *   top     metres from the ground to its highest point

@@ -3,14 +3,15 @@
 `bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 by Leon Lin
 (<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.
 
+The monsters' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with
+Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: Crafty is free.
+
 Some of those sounds were made from recordings in the public domain, which ask for no credit. It is given anyway:
 
 - VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>
 - "Small Explosion (by lorenzgillner)" by lorenzgillner (CC0 1.0), <https://freesound.org/people/lorenzgillner/sounds/271979>
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>
 - Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>
-- "Forest Thunder (by Electroviolence)" by Electroviolence (CC0 1.0), <https://freesound.org/people/Electroviolence/sounds/234536>
-- "Thunder (by Fission9)" by Fission9 (CC0 1.0), <https://freesound.org/people/Fission9/sounds/465314>
 - "Book Close (by xavierrrangel)" by xavierrrangel (CC0 1.0), <https://freesound.org/people/xavierrrangel/sounds/617410>
 - "Slamming book closed rapidly, loud.wav (by mht23SD)" by mht23SD (CC0 1.0), <https://freesound.org/people/mht23SD/sounds/707336>
 - "Closing a Book" by Kodack (CC0 1.0), <https://freesound.org/people/Kodack/sounds/256472>
@@ -18,10 +19,6 @@ Some of those sounds were made from recordings in the public domain, which ask f
 - "Book slamming shut 1" by zmobie (CC0 1.0), <https://freesound.org/people/zmobie/sounds/319809/>
 - "Whoosh #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-2-s0573.html>
 - "Whoosh #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-1-s0572.html>
-- "Wooden chair falling on carpet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-chair-falling-on-carpet-s0516.html>
-- "Plant a wooden picket" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plant-a-wooden-picket-s1389.html>
-- "Fall 2 sheet steel bars #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html>
-- "Fall 2 sheet steel bars #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html>
 - "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783>
 - "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879>
 - "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886>
@@ -30,7 +27,6 @@ Some of those sounds were made from recordings in the public domain, which ask f
 - "Drawing a sword (by Denys)" by Denys (CC0 1.0), <https://freesound.org/people/Denys/sounds/394338>
 - "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html>
 - "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html>
-- "Lighter" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/lighter-s0049.html>
 - "impact-sounds/footstep_grass_001" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/impact-sounds>
 - "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html>
 - "Steps on the Twigs" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-on-the-twigs-s1301.html>
@@ -38,16 +34,22 @@ Some of those sounds were made from recordings in the public domain, which ask f
 - "Broken twigs #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-1-s1299.html>
 - "Broken twigs #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-2-s1300.html>
 - "Feet in leaves #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-in-leaves-2-s2889.html>
+- "Knuckle Cracking.wav" by suspensiondigital (CC0 1.0), <https://freesound.org/people/suspensiondigital/sounds/389709/>
+- "knuckles cracking.wav" by Reitanna (CC0 1.0), <https://freesound.org/people/Reitanna/sounds/217656/>
 - "Reptiles - Snake; Timber Rattlesnake, Rattle, Close Perspective" by TheKingOfGeeks360 (CC0 1.0), <https://freesound.org/people/TheKingOfGeeks360/sounds/855914/>
 - "Bear Angry Growl" by celldroid (CC0 1.0), <https://freesound.org/people/celldroid/sounds/763026/>
 - "Footsteps on Gravels #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-3-s3202.html>
 - "Footsteps on gravels #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-on-gravels-s0510.html>
 - "Footsteps on gravels #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-2-s1117.html>
 - "Footsteps on Gravels #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html>
-- "Cracking ice #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-2-s2206.html>
-- "Cracking ice #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-3-s2207.html>
-- "LION ROAR" by Podcapocalipsis (CC0 1.0), <https://freesound.org/people/Podcapocalipsis/sounds/559600/>
-- "Big Lion Roar" by _justMonke_ (CC0 1.0), <https://freesound.org/people/_justMonke_/sounds/611721/>
+- "Pig Grunt" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/442907/>
+- "Pig Sound" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/442905/>
+- "Cow moos #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cow-moos-5-s2385.html>
+- "Cow moos #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cow-moos-4-s2384.html>
+- "Cow moos #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cow-moos-2-s2382.html>
+- "Male Gasp 1.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344407/>
+- "Male Gasp 4.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344415/>
+- "Gasp 4.wav" by jayfrosting (CC0 1.0), <https://freesound.org/people/jayfrosting/sounds/333396/>
 - "Sword That Cuts" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/sword-that-cuts-s0127.html>
 - "Jumping on Concrete #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-concrete-2-s1836.html>
 - "Jumping on concrete #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-concrete-1-s1835.html>

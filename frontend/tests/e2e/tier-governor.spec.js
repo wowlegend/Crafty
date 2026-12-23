@@ -9,7 +9,7 @@ import {
 //
 // tests/gates/tier-governor-gates drives the pure governor on a fake clock. What it cannot see: that GameScene routes
 // drei's PerformanceMonitor through it, that the store's tier then stops moving under an oscillating signal, and that
-// the monitor is not mounted while the title paces the canvas to 10 fps (where it used to read a slow GPU and decline).
+// the monitor is not mounted while the title paces the canvas to 30 fps (where it used to read a slow GPU and decline).
 //
 // THREE PHASES, each with its own presence control:
 //   A. a synthetic slow frame (injectFrameStall, a busy-wait in every frame) must make the REAL monitor decline through
@@ -33,8 +33,8 @@ import {
 // wall-clock assumption on a frame-starved runner, the class f0c9618c fixed in phase A. Also found: the minute-window
 // loop (`for (let w = 20; w + 60 <= 75; ...)`) never ran an iteration, so only "no change after 60 s" was ever asserted.
 // The schedule, the verdict, phase C's frame budget and the caps' fit inside TEST_TIMEOUT_MS are now
-// tests/gates/governor-phases-gates, which also shows a governor that never settles (E1) FAILS phase B's verdict on
-// that schedule, on a page as stalled as CI's.
+// tests/e2e/_governorPhases.js; tests/gates/spec-verdicts.test.js shows phase B's verdict refusing a tier that keeps
+// switching (E1).
 //
 // Mutation-Proof: (2026-10-28, run on this spec as it stands: single-spec local runs through a throwaway config on a free
 // port, --retries=0, the software renderer on a loaded machine):
@@ -46,8 +46,7 @@ import {
 //       title" (its decline came at 41 frames). With the old flat 8 s wait this same mutant stayed GREEN.
 //   E0  identity (a comment edit in tierGovernor.js), twice                   -> SURVIVED (phase A declined at 36-46
 //       frames; phase C drew its 60 with no decline)
-//   Not run here: E1 (the settle removed) in a browser; tests/gates/governor-phases-gates drives E1 through phase B's
-//   schedule and verdict and it FAILS there. Phase B's new one-evaluate schedule has had no browser run on CI yet: the
+//   Not run here: E1 (the settle removed) in a browser. Phase B's new one-evaluate schedule has had no browser run on CI yet: the
 //   spec-to-helper seam is OWED to CI. The single-guard E2 cannot be killed by this spec since #22 landed: the title
 //   case has two mount guards (render/canvasPace.js `governor`, render/tierGovernor.js governorSamples), each with its
 //   own unit gate (canvas-pace-gates' title case went RED under its mutant in the #22 merge).
@@ -119,7 +118,7 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   }
   expect(verdictB.late, `tier changes after 60 s of an oscillating signal: ${list}`).toEqual([]);
 
-  // C. The title paces the canvas to 10 fps; the governor must not read that as a slow GPU. From `med`, for phase A's reason.
+  // C. The title paces the canvas to 30 fps (its camera moves, so 10 would stutter); the governor must not read that as a slow GPU. From `med`, for phase A's reason.
   // THE ABSENCE NEEDS A DENOMINATOR (mutation 2026-10-28: with BOTH mount guards removed — `pace.governor` and
   // governorSamples — this phase's old flat 8 s stayed GREEN: on a software renderer 8 s is less than the two monitor
   // windows a decline takes, so it could not fail). It now waits for as many frames behind the title as phase A needed to
@@ -130,7 +129,7 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   // The pace is applied by a React render of the Canvas, which on CI's renderer can wait out a multi-second frame.
   await page.waitForFunction(() => window.__craftyTest.call('readFrameloop').fps === 10, null, { timeout: C_PACE_MS, polling: 250 }).catch(() => {});
   const titled = await page.evaluate(() => window.__craftyTest.call('readFrameloop'));
-  expect(titled.fps, `SETUP: the title did not pace the canvas down: ${JSON.stringify(titled)}`).toBe(10);
+  expect(titled.fps, `SETUP: the title did not pace the canvas down: ${JSON.stringify(titled)}`).toBe(30);
   const c0 = await gov(); // read once the title is up, so a play-pace decision just before it cannot be counted here
   const C_FRAMES = cFramesFor(drawn);
   const t0 = await at();
@@ -144,6 +143,6 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   const secsC = ((t1.t - t0.t) / 1000).toFixed(1);
   console.log(`tier-governor: phase C — ${drawnC} of ${C_FRAMES} frames in ${secsC} s behind the title, declines ${c0.declines} -> ${c1.declines}`); // the denominator
   const whereC = JSON.stringify({ c0, c1, drawnC, needed: C_FRAMES, secsC });
-  expect(c1.declines, `the governor declined behind the title (10 fps by design): ${whereC}`).toBe(c0.declines);
+  expect(c1.declines, `the governor declined behind the title (30 fps by design): ${whereC}`).toBe(c0.declines);
   expect(drawnC, `SETUP: only ${drawnC} frames drawn behind the title in ${secsC} s — fewer than a decline needs, so its absence says nothing: ${whereC}`).toBeGreaterThanOrEqual(C_FRAMES);
 });

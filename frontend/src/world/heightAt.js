@@ -13,6 +13,14 @@
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
 import { landmarkGrade } from './landmarkGrade.js';
+import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.js';
+import { keepOffSea, missionGrade, missionHold } from '../missions/sites.js';
+import { climateFields, smooth01, wildness, LAIR_SITE } from './wilds.js';
+import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.js';
+
+export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.js';
+
+keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
 // traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,
@@ -26,32 +34,77 @@ export const HIGHLAND_THRESHOLD = 0.62;
 export const HIGHLAND_AMP = 90;
 
 // Compute the climate fields + base surface height for a world column.
-// Returns { continent, moisture, temperature, n, baseHeight }.
+// Returns { continent, moisture, temperature, n, baseHeight, river, block } (`block`: the surface the place itself asks for,
+// or 0 for the climate's own).
 export function computeHeight(noise2D, worldX, worldZ) {
-  const c = naturalHeight(noise2D, worldX, worldZ);
-  c.baseHeight = landmarkGrade(noise2D, c, worldX, worldZ, (x, z) => naturalHeight(noise2D, x, z), LAIR_SITE);
+  const landAt = landBeforeMissions(noise2D);
+  const sea = seaAt(noise2D, worldX, worldZ, landAt); // the pirate sea's column, or null (nearly everywhere)
+  if (sea !== null && sea.open) return seaColumn(sea, heightNoise(noise2D, worldX, worldZ));
+  const c = naturalHeight(noise2D, worldX, worldZ, landAt, sea);
+  c.baseHeight = landmarkGrade(noise2D, c, worldX, worldZ, naturalsOf(noise2D), LAIR_SITE);
   return c;
 }
 
+// What the landmarks ask of the land to stand on it, one set a noise: a column without them, whether the pirate sea keeps
+// it clear, and how firmly a mission's own ground holds there (it has the last word).
+const askers = new WeakMap();
+function naturalsOf(noise2D) {
+  let a = askers.get(noise2D);
+  if (!a) {
+    const landAt = landBeforeMissions(noise2D);
+    a = {
+      raw: (x, z) => naturalHeight(noise2D, x, z, landAt, seaAt(noise2D, x, z, landAt)),
+      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt),
+      held: (x, z) => missionHold(noise2D, x, z, landAt),
+    };
+    askers.set(noise2D, a);
+  }
+  return a;
+}
+
 /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
-function naturalHeight(noise2D, worldX, worldZ) {
+function naturalHeight(noise2D, worldX, worldZ, landAt, sea) {
   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
   // (lower freq = broader continents), paired with OCEAN_CONTINENT_THRESHOLD -0.15 -> -0.35 in
   // oceanProfile.js. This only enlarges the continent footprint; the base SURFACE height uses the
   // 0.01/0.05/0.0018 octaves below, so the origin grade is unchanged (still ~y49). Measured (seed
   // 12345): nearest deep water moved 27m -> 98m, so spawn reads continent, not a tiny island.
-  const continent = noise2D(worldX * 0.0011, worldZ * 0.0011);
+  let continent = noise2D(worldX * 0.0011, worldZ * 0.0011);
+  if (sea !== null) continent = coastContinent(sea, continent);
   const { moisture, temperature } = climateFields(noise2D, worldX, worldZ);
-
-  let n = noise2D(worldX * 0.01, worldZ * 0.01) * 0.5 + 0.5;
-  n += noise2D(worldX * 0.05, worldZ * 0.05) * 0.1;
+  const n = heightNoise(noise2D, worldX, worldZ);
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const land = hearthGrade(40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent), worldX, worldZ);
+  const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
 
-  return { continent, moisture, temperature, n, baseHeight, river };
+  const own = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
+  return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
+}
+
+/** The plain's own swell at a column, about 0 to 1. */
+const heightNoise = (noise2D, x, z) => noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
+
+// A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.js and sea/seaSite.js to
+// choose their places by: the seabed where the column is sea, so a site keeps off the water. One closure a noise, so the
+// hot path above makes none.
+const naturals = new WeakMap();
+export function landBeforeMissions(noise2D) {
+  let f = naturals.get(noise2D);
+  if (!f) {
+    f = (x, z) => {
+      const continent = noise2D(x * 0.0011, z * 0.0011);
+      const n = heightNoise(noise2D, x, z);
+      const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
+      const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
+      // The last land before the shore reads as beach, so nothing is built at the water's edge.
+      return continent < -0.3 ? Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent)) : wild;
+    };
+    naturals.set(noise2D, f);
+  }
+  return f;
 }
 
 // THE WILD LANDS (World W1, DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like
@@ -59,23 +112,9 @@ function naturalHeight(noise2D, worldX, worldZ) {
 // the Blight Heart this term is exactly 0, so every column there keeps the height it had. Past them, mountain ranges and
 // rolling foothills rise, so the far horizon has peaks to walk toward. Ranges sit inland (never straight out of the
 // sea), on ridge lines of a low-frequency noise, so they read as chains with passes between, not as scattered bumps.
-/** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
-export const HOME_CALM_INNER = 500;
-export const HOME_CALM_OUTER = 1000;
-/** Metres from the Blight Heart: its arena stays the plain it was built on, ringed by the ranges. */
-export const LAIR_CALM_INNER = 150;
-export const LAIR_CALM_OUTER = 360;
-/** The lair's site (world/blightHeart.js blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
- *  so the worker's height formula has no game imports; tests/world/worldShape.test.js pins the two equal. */
-export const LAIR_SITE = Object.freeze({ x: 725, z: 725 });
 /** Peak height a range adds at full ridge, metres; and the foothills' swell everywhere in the wild. */
 export const RANGE_AMP = 128;
 export const FOOTHILL_AMP = 18;
-
-const smooth01 = (e0, e1, v) => {
-  const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
 
 /**
  * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
@@ -88,36 +127,6 @@ export function hearthGrade(land, worldX, worldZ) {
   if (d >= HEARTH_BLEND) return land;
   const pad = HEARTH_Y + 0.5;
   return pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
-}
-
-/** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
-export function wildness(worldX, worldZ) {
-  const home = smooth01(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
-  if (home === 0) return 0;
-  return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
-}
-
-// REGIONS (World W2; REVIEW:world-w1:regions). The home valley's climate changes every 200 m (its fields' frequency is
-// 0.005), so past it a walk crossed a biome every 100 to 150 m and none read as a place of its own. Out in the wild the
-// two fields run at REGION_FREQ, and a forest, a savanna or a snowfield is a region about a kilometre across (seed
-// 12345, 8 km square: 960 m area-weighted, 105 m before; the biomes' shares within a point or two of before); a faint
-// finer noise (EDGE_AMP at EDGE_FREQ) frays the borders so one region gives way to the next in tongues and islands tens
-// of metres deep rather than along a smooth contour. The blend is the relief's wildness, so every home-valley and lair
-// column keeps the climate, and the biome, it had (tests/world/regions.test.js).
-export const REGION_FREQ = 0.0003;
-export const EDGE_FREQ = 0.01;
-export const EDGE_AMP = 0.03;
-
-/** A column's moisture and temperature, each about 0 to 1: the home valley's fine fields blended into the wild's regions. */
-export function climateFields(noise2D, worldX, worldZ) {
-  const moisture = noise2D(worldX * 0.005, worldZ * 0.005) * 0.5 + 0.5;
-  const temperature = noise2D((worldX + 500) * 0.005, (worldZ + 500) * 0.005) * 0.5 + 0.5;
-  const wild = wildness(worldX, worldZ);
-  if (wild === 0) return { moisture, temperature };
-  const fray = noise2D(worldX * EDGE_FREQ - 811, worldZ * EDGE_FREQ + 433) * EDGE_AMP;
-  const regionM = noise2D(worldX * REGION_FREQ + 4441, worldZ * REGION_FREQ - 2719) * 0.5 + 0.5 + fray;
-  const regionT = noise2D(worldX * REGION_FREQ - 6151, worldZ * REGION_FREQ + 3389) * 0.5 + 0.5 - fray;
-  return { moisture: moisture + (regionM - moisture) * wild, temperature: temperature + (regionT - temperature) * wild };
 }
 
 /** The relief the wild lands add to a column: 0 wherever wildness is 0, so the home valley's heights are untouched. */
@@ -189,10 +198,11 @@ const RIVER_REACH = 0.4;
 /**
  * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
  * it), strength (0..1; 1 where the bed lies fully under the water), reach (metres from the line at which the river
- * stops being read, on the same estimate as dist) }. Strength 0, dist and reach Infinity where none is near.
+ * stops being read, on the same estimate as dist), flowX / flowZ (the unit direction its water runs; the drawn water reads
+ * it) }. Strength 0, dist and reach Infinity where none is near.
  */
 export function riverAt(noise2D, worldX, worldZ, continent) {
-  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity };
+  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
   const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
@@ -211,7 +221,8 @@ export function riverAt(noise2D, worldX, worldZ, continent) {
   const dist = Math.abs(v) / g;
   const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
   const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
-  return { dist, halfWidth, strength, reach: RIVER_REACH / g };
+  // Along the line with the noise's high ground on one hand, so the whole length runs one way and never turns on itself.
+  return { dist, halfWidth, strength, reach: RIVER_REACH / g, flowX: -gz / g, flowZ: gx / g };
 }
 
 /** Share of the reach a valley may span: its banks reach the land's own height before the early out drops the river. */

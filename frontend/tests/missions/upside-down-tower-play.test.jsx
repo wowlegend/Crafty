@@ -1,0 +1,262 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import RAPIER from '@dimforge/rapier3d-compat';
+
+/**
+ * THE UPSIDE-DOWN TOWER, PLAYED START TO FINISH by a stepped player (tests/_support/missionPlayer.jsx), in the crater it stands
+ * in in the first world: every turn is a blow on a glass from where a person could stand. The colliders are the scene's own
+ * (missions/tower/solids.ts).
+ *
+ * Not here: the tortoise's brain (it stands where it was put) and the drawing.
+ */
+
+const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 10 }));
+vi.mock('@react-three/fiber', async (orig) => ({
+  ...(await orig()),
+  useFrame: (cb) => { h.frame = cb; },
+  useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
+}));
+vi.mock('@react-three/rapier', async () => {
+  const R = await import('react');
+  return {
+    RigidBody: R.forwardRef(function RigidBody(_props, ref) { R.useImperativeHandle(ref, () => h.body); return null; }),
+    CapsuleCollider: () => null, CuboidCollider: () => null, CylinderCollider: () => null,
+    useRapier: () => ({ rapier: RAPIER, world: h.world }),
+  };
+});
+vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
+vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
+vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
+vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
+vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+
+const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
+const { useGameStore } = await import('../../src/store/useGameStore');
+const { hasPower } = await import('../../src/missions/powers.js');
+const plan = await import('../../src/missions/tower/plan.ts');
+const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
+const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
+const { setIntent } = await import('../../src/input/inputState');
+
+let run = null;
+/** The scene's boxes in the site's frame: the found copy's are turned over, which turns their yaw about. */
+const boxesOf = (record) => plan.COPIES.flatMap((copy) => {
+  const box = (name, stands, { half, at, turnY = 0 }) => {
+    const c = plan.toCopy(copy, { x: at[0], n: at[1], z: at[2] });
+    return [`${copy}:${name}`, stands, half, [c.x, c.h, c.z], copy === 'up' ? -turnY : turnY];
+  };
+  const moving = Object.entries(movingSolids(record, copy, (h) => (run ? run().shut(h) : !record[h])));
+  return [
+    ...STANDING[copy].map((s, i) => box(i, true, s)),
+    ...moving.filter(([name]) => name !== 'stone').map(([name, [stands, s]]) => box(name, stands, s)),
+    // The stone moves, so it is a box for every place it can stand, one of them there.
+    ...[0, 1, 2, 3, 4].flatMap((k) => [[k, 0], [4, k]]).map(([ix, iz]) => box(`stone${ix}${iz}`, record.stone.ix === ix && record.stone.iz === iz,
+      movingSolids({ ...record, stone: { ix, iz } }, copy, () => true).stone[1])),
+  ];
+});
+const p = makeMissionPlayer(h, { id: 'tower', start: [0, 4, 24], middle: [0, 0, 0], doorsOf: boxesOf });
+const { at, bodyAt, seconds, look, swing, record, goal } = p;
+run = p.run;
+beforeAll(p.begin, 60000);
+afterAll(p.end);
+
+/** Where the player's feet are in the tower's own frame, and the copy they are in. */
+const feet = () => { const b = bodyAt(), copy = plan.copyAt(b.h); return { copy, ...plan.toOwn(copy, b) }; };
+/** A point of the tower's own frame in the copy the player is in, for walking and looking. */
+const here = (o) => plan.toCopy(feet().copy, o);
+const spot = (o) => { const l = here(o); return at(l.x, l.h, l.z); };
+const go = (x, z, opts) => { const l = here({ x, n: 0, z }); p.goTo(l.x, l.z, { limit: 10, ...opts }); };
+const glass = (id) => plan.glassMiddle(plan.GLASSES.find((g) => g.id === id));
+/** Strike a glass, and stand up on the other side of the turn. */
+const turn = (id) => {
+  const was = feet().copy;
+  seconds(2);
+  swing(spot(id === 'great' ? plan.GREAT_GLASS : glass(id)));
+  expect(feet().copy, `the blow on ${id} turned the tower`).toBe(plan.otherCopy(was));
+  seconds(1.6);
+  expect(Math.abs(h.camera.rotation.z), 'the view is upright again').toBeLessThan(0.01);
+};
+
+describe('the Upside-Down Tower, start to finish', () => {
+  it('the crater leads in at the foot of the tower, and the way in is at the ground', () => {
+    expect(goal()).toBe('mission.tower.go.find');
+    seconds(1);
+    p.goTo(0, 12, { limit: 12 });
+    p.goTo(0, 3.4, { limit: 12 });
+    seconds(0.5);
+    expect(record().seen).toBe(true);
+    expect(feet()).toMatchObject({ copy: 'up' });
+    expect(Math.abs(feet().n - plan.TOP_N)).toBeLessThan(0.2);
+    expect(goal()).toBe('mission.tower.go.turn');
+  });
+
+  it('a blow on the great hourglass turns the tower over, and nothing the player sees moves but the way down', () => {
+    seconds(1);
+    const own = () => run().mine().at;
+    look(spot(plan.GREAT_GLASS));
+    const before = own();
+    p.press(spot(plan.GREAT_GLASS)); p.step(); p.step();
+    p.lift();
+    const after = own();
+    expect(run().mine().copy).toBe('down');
+    expect(Math.hypot(after.x - before.x, after.n - before.n, after.z - before.z)).toBeLessThan(0.35);
+    expect(Math.abs(Math.abs(h.camera.rotation.z) - Math.PI), 'and is seen upside down').toBeLessThan(0.3);
+    seconds(2);
+    expect(Math.abs(h.camera.rotation.z)).toBeLessThan(0.01);
+    expect(Math.abs(feet().n - plan.ROOMS.attic.n[0])).toBeLessThan(0.2);
+    expect(goal()).toBe('mission.tower.go.drop');
+  });
+
+  it('a hole in the floor drops onto the library\'s gallery; a turn in the wrong place comes down in the thorns, and is no dead end', () => {
+    go(-3.5, 0.5);
+    seconds(1.5);
+    expect(Math.abs(feet().n - plan.GALLERY.n[1])).toBeLessThan(0.2);
+    expect(goal()).toBe('mission.tower.go.plate');
+    go(0.8, 0.5); go(1.2, -1.6);
+    seconds(0.5);
+    expect(Math.abs(feet().n - 24)).toBeLessThan(0.2);
+    const hurt = p.hurts.length;
+    turn('l1');
+    expect(p.hurts.length, 'the thorns bite').toBeGreaterThan(hurt);
+    seconds(4);
+    expect(feet().z, 'and throw the player clear').toBeGreaterThan(plan.THORNS.z[1] - 0.2);
+    const bitten = p.hurts.length;
+    seconds(2);
+    expect(p.hurts.length).toBe(bitten);
+    turn('l3');
+    expect(record().library).toBe(false);
+  });
+
+  it('turned from under the gallery, the player comes down on its underside, where the plate is', () => {
+    go(0.6, 1); go(-3, -1.2); go(-3, -3.4);
+    turn('l1');
+    expect(Math.abs(feet().n - plan.PLATE.n)).toBeLessThan(0.2);
+    go(plan.PLATE.x, plan.PLATE.z, { within: 0.6 });
+    seconds(0.3);
+    expect(record().library).toBe(true);
+    expect(goal()).toBe('mission.tower.go.turnback');
+    go(-4.4, 1.8);
+    turn('l2');
+    expect(goal()).toBe('mission.tower.go.hatch');
+    go(0.5, 4.5);
+    seconds(2);
+    expect(Math.abs(feet().n - plan.ROOMS.works.n[0])).toBeLessThan(0.2);
+    expect(goal()).toBe('mission.tower.go.stone');
+  });
+
+  it('the stone rolls along one rail, falls with the turn, rolls along the other, and falls onto its plate', () => {
+    go(-2, 2); go(-3.4, -0.6); go(-5.6, -1); go(-5.7, -3.6, { within: 0.5 });
+    const stone = () => spot(plan.stoneAt(record().stone, feet().copy));
+    for (let k = 1; k <= 4; k++) {
+      swing(stone());
+      expect(record().stone).toEqual({ ix: k, iz: 0 });
+      if (k < 4) go(-5.7 + 2 * k, -4, { within: 0.5 });
+    }
+    swing(stone());
+    expect(record().stone, 'it stops at the end').toEqual({ ix: 4, iz: 0 });
+    expect(goal()).toBe('mission.tower.go.stone2');
+    go(1.6, -1.6);
+    turn('w1');
+    // Round behind it, to its corner by the wall.
+    go(1.8, -4.6); go(2.4, -5.7, { within: 0.5 }); go(3.7, -5.5, { within: 0.5 });
+    for (let k = 1; k <= 4; k++) {
+      swing(stone());
+      expect(record().stone).toEqual({ ix: 4, iz: k });
+      if (k < 4) go(4, -5.6 + 2 * k, { within: 0.5 });
+    }
+    expect(record().works).toBe(false);
+    go(1.4, 1); go(-1.4, 1);
+    turn('w2');
+    seconds(1);
+    expect(record().works).toBe(true);
+    expect(goal()).toBe('mission.tower.go.hall');
+  });
+
+  it('the hall\'s tortoise sleeps where it can be reached, shuts the bars when it wakes, and no blow gets through its shell', () => {
+    go(-1.5, 2.5); go(-3.5, 2.5);
+    seconds(2);
+    expect(Math.abs(feet().n)).toBeLessThan(0.2);
+    expect(record().hall).toBe(true);
+    const e = p.mobs().find((m) => m.keeper);
+    expect(e, 'the tortoise is there').toBeTruthy();
+    const den = plan.toOwn('down', localOf(e));
+    expect(Math.hypot(den.x - plan.KEEPER.x, den.z - plan.KEEPER.z)).toBeLessThan(0.6);
+    expect(Math.abs(den.n)).toBeLessThan(0.7);
+    seconds(0.6);
+    expect(e.missionAsleep, 'a step from it wakes it').toBe(false);
+    expect(run().shut('works')).toBe(true);
+    expect(p.methods.damageMob(e.id, 50)).toBe(null);
+    expect(goal()).toBe('mission.tower.go.keeper');
+  });
+
+  it('turned over, it lies on its back to be struck, gets up again, and its landing sends a wave to jump', () => {
+    const e = p.mobs().find((m) => m.keeper);
+    go(4.6, 1.4); go(5.4, -0.6);
+    turn('h1');
+    expect(e.crusted).toBe(false);
+    expect(Math.abs(plan.toOwn('up', localOf(e)).n - plan.ROOMS.hall.n[1]), 'it fell to the same floor').toBeLessThan(0.7);
+    expect(p.methods.damageMob(e.id, Math.round(e.maxHealth * 0.4))).toBeTruthy();
+    const hurt = p.hurts.length;
+    seconds(SLABBACK.overMs[0] / 1000 - 1);
+    expect(e.crusted).toBe(true);
+    seconds(3.2);
+    expect(p.hurts.length, 'standing still, the wave hits once').toBe(hurt + 1);
+    swing(spot(glass('h3')));
+    expect(feet().copy, 'the sand is still running').toBe('up');
+    go(5.4, 1.2);
+    seconds(HALL_SAND_MS / 1000 - 6);
+    turn('h3');
+    expect(feet().copy).toBe('down');
+    expect(e.crusted).toBe(false);
+    p.methods.damageMob(e.id, 9999);
+    expect(record().keeper).toBe(true);
+    expect(run().shut('works')).toBe(false);
+  });
+
+  it('the treasure is the hook, and with it the front door over the player\'s head is the way out onto the sky', () => {
+    expect(hasPower('hook')).toBe(false);
+    expect(goal()).toBe('mission.tower.go.treasure');
+    seconds(1);
+    go(0, -7); go(0, -11.2);
+    expect(p.methods.mission.use()).toBe(true);
+    expect(record().done).toBe(true);
+    expect(hasPower('hook')).toBe(true);
+    expect(goal()).toBe('mission.tower.go.last');
+    go(0, -7); go(5, -2.6);
+    // With reduced motion on, the view never rolls: the picture dims and clears on the other floor.
+    useGameStore.setState({ juiceIntensity: 0 });
+    seconds(2);
+    expect(p.press(spot(glass('h1')))).toBe('attack');
+    let rolled = 0;
+    for (let i = 0; i < 60; i++) { p.frames(1); if (i === 2) p.lift(); rolled = Math.max(rolled, Math.abs(h.camera.rotation.z)); }
+    expect(rolled).toBeLessThan(0.05);
+    expect(feet().copy).toBe('up');
+    expect(Math.abs(feet().n - plan.ROOMS.hall.n[1]), 'on its feet').toBeLessThan(0.3);
+    useGameStore.setState({ juiceIntensity: 1 });
+    expect(goal()).toBe('mission.tower.go.out');
+    p.methods.hasPower = hasPower;
+    go(0, 1);
+    // The edge of the front door's passage: 5 m over the floor of the hall as it is found.
+    look(spot({ x: 0, n: 5.6, z: 9 }));
+    p.act(() => { setIntent('hook', true); p.step(); setIntent('hook', false); });
+    seconds(2.5);
+    const f = feet();
+    expect(Math.abs(f.n - plan.FRONT.n[1]), `in the doorway, at ${JSON.stringify(f)}`).toBeLessThan(0.3);
+    go(0, 14.6);
+    seconds(0.3);
+    expect(Math.abs(feet().n - plan.BALCONY.n[0]), 'on the balcony').toBeLessThan(0.3);
+    delete p.methods.hasPower;
+  });
+
+  it('a fall in the tower rises at its door, and nothing can be built in it', () => {
+    const inside = spot({ x: 0, n: 5, z: 0 });
+    expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
+    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe(true);
+    const outside = at(30, 2, 0);
+    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(false);
+  });
+});
+function localOf(e) { return run().local(e.position.x, e.position.y - 0.5, e.position.z); }

@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { WorldPointLight } from './lightPool.jsx';
 import { hearthGlowRef } from './hearthGlow.js';
+import { worldDelta } from '../game/worldClock.ts';
 
 const HubModels = React.lazy(() => import('./HubModels.jsx').catch((err) => {
   console.warn('[hub] the village did not load', err);
@@ -21,7 +22,7 @@ export const HubRender = React.memo(() => {
   const flame = useGameStore(hearthFlameOf);
   useFrame((_, delta) => {
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
-    const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3);
+    const k = 1 - Math.exp(-worldDelta(delta) * 3);
     hearthGlowRef.current += (hearthFlameOf(useGameStore.getState()) - hearthGlowRef.current) * k;
   });
   return (

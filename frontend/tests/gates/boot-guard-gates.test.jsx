@@ -4,7 +4,7 @@ import React from 'react';
 import { create } from 'zustand';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore';
-import { bootWorld } from '../../src/game/worldBoot.js';
+import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
@@ -70,9 +70,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => ({ ...(await importOrigi
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
-vi.mock('../../src/render/TitleDiorama.jsx', () => ({ TitleDiorama: () => null }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
@@ -264,6 +262,18 @@ describe('a world that breaks as it mounts does not trap the tab in a reload loo
     expect(at().crash, 'the world the note asked for did not mount').toBe(true);
     p.unload();
   }, 60000);
+
+  it('a page left while its scene is still downloading holds nothing: the next load continues the world', () => {
+    seedWorld('local_wait', 'Patient Vale', 9);
+    const saves = { listWorlds: () => [{ id: 'local_wait', name: 'Patient Vale', is_owner: true }], readWorld: () => buildSaveData({ ...useGameStore.getInitialState(), coins: 9 }, { position: { x: 0, y: 40, z: 0 } }) };
+    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind, 'SETUP: the world did not load').toBe('world');
+    leaveTabNote(useGameStore.getState(), sessionStorage); // F5 at the title
+    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind).toBe('world');
+    // PRESENCE: once the scene is about to mount, the same refresh holds the world.
+    attemptBoot(sessionStorage, useGameStore.getState()._bootAttempt);
+    leaveTabNote(useGameStore.getState(), sessionStorage);
+    expect(bootWorld({ store: useGameStore, session: sessionStorage, saves }).kind).toBe('held');
+  });
 
   it('a world that ran is continued on the next visit: its attempt was taken back', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });

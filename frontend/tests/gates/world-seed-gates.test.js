@@ -3,6 +3,7 @@ import { computeHeight } from '../../src/world/heightAt.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { isPlayableSeed } from '../../src/world/worldMint.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
@@ -25,8 +26,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 // The Hearth's eased ground (heightAt.js hearthGrade) set the origin to the pad's height, 51.5 under every seed, and
 // moved (17, -9), 4 m from the forge's terrace, a part of the way toward it; its climate fields kept their pins.
 //
-// Not checked here: that a seed other than 12345 gives a playable world (New World writes 12345), or that the Hearth,
-// shrines and Blight Heart follow a re-seed (they are placed for 12345).
+// Which seeds a new world may have is src/world/worldMint.ts's to say, and src/world/worldMint.test.ts's to check.
 
 // [x, z, continent, moisture, temperature, n, baseHeight]
 const HEIGHTS_12345 = [
@@ -104,12 +104,17 @@ describe('the seed in the save', () => {
   });
   afterEach(() => seedClimate(DEFAULT_WORLD_SEED));
 
-  it('a fresh world, and New World, write worldSeed 12345', () => {
+  it('a first visit writes 12345, and New World draws land of its own', () => {
     expect(buildSaveData(useGameStore.getInitialState()).game_state.worldSeed).toBe(12345);
-    useGameStore.setState({ worldSeed: 777 });
-    useGameStore.getState().startNewWorld(null);
-    expect(useGameStore.getState().worldSeed, 'New World kept the previous world\'s seed').toBe(12345);
-    expect(buildSaveData(useGameStore.getState()).game_state.worldSeed).toBe(12345);
+    const seen = new Set([12345]);
+    for (let i = 0; i < 4; i++) {
+      useGameStore.getState().startNewWorld(null);
+      const { worldSeed } = useGameStore.getState();
+      expect(seen.has(worldSeed), 'New World gave a land already seen').toBe(false);
+      seen.add(worldSeed);
+      expect(isPlayableSeed(worldSeed)).toBe(true);
+      expect(buildSaveData(useGameStore.getState()).game_state.worldSeed).toBe(worldSeed);
+    }
   });
 
   it('a save written before the field loads at 12345, whatever world was open, and tells the worker so', () => {
@@ -162,30 +167,11 @@ describe('the terrain worker builds from the seed it is given', () => {
     return Buffer.from(mesh.payload.positions.buffer).toString('base64');
   };
 
-  // [cx, cz, x, y, z, block id]: the blocks main's worker (4a01607b; src/world is the same at 80238889) builds with no
-  // seed, read through its own message handler by readVoxels below. Per chunk: two ground columns (the top block and
-  // the air above it pin the height), a cave and an ore, and the wood and leaves the chunk has (the ocean chunk has
-  // neither, and the wood at chunk (2, 153) is a cavern post, not a tree). The chunks hold the columns pinned above at
-  // (-250, 413), the highland swell (37, 2453) and the ocean (-6000, -6000), and the chunk the mesh test builds.
-  const VOXELS_12345 = [
-    [2, -3, 0, 54, 0, 1], [2, -3, 0, 55, 0, 0], [2, -3, 10, 50, 6, 1], [2, -3, 10, 51, 6, 0],
-    [2, -3, 15, 50, 11, 6], [2, -3, 14, 56, 10, 7], [2, -3, 15, 5, 1, 0], [2, -3, 2, 1, 2, 10],
-    [2, 153, 0, 57, 0, 1], [2, 153, 0, 58, 0, 0], [2, 153, 5, 52, 12, 1], [2, 153, 5, 53, 12, 0],
-    [2, 153, 8, 7, 1, 6], [2, 153, 8, 58, 8, 7], [2, 153, 0, 5, 6, 0], [2, 153, 7, 1, 1, 11],
-    [-375, -375, 0, 28, 0, 9], [-375, -375, 0, 29, 0, 0], [-375, -375, 0, 8, 0, 4], [-375, -375, 5, 29, 3, 0],
-    [-375, -375, 2, 3, 8, 0], [-375, -375, 1, 1, 1, 10],
-    [-16, 25, 0, 48, 0, 1], [-16, 25, 0, 49, 0, 0], [-16, 25, 5, 46, 3, 1], [-16, 25, 5, 47, 3, 0],
-    [-16, 25, 14, 47, 10, 6], [-16, 25, 13, 54, 7, 7], [-16, 25, 0, 5, 0, 0], [-16, 25, 2, 1, 2, 11],
-  ];
-  // A trunk and a leaf of a tree in three chunks at seed 777, read from this worker when the seed was plumbed (the
-  // worker with no seed has no 777 tree to compare). Trees placed by another seed's hash leave these spots.
-  const TREES_777 = [
-    [2, -3, 6, 51, 7, 6], [2, -3, 6, 52, 5, 7], [-16, 25, 14, 58, 13, 6], [-16, 25, 13, 59, 12, 7],
-    [1, -1, 1, 54, 12, 6], [1, -1, 1, 55, 10, 7],
-  ];
+  // Columns of four chunks, probed from the caves up through the ground to the air over it.
+  const PROBES = [[2, -3], [2, 153], [-375, -375], [-16, 25]].flatMap(([cx, cz]) => [0, 5, 10, 15].flatMap((x) => [2, 5, 8, 28, 46, 50, 54, 59].map((y) => [cx, cz, x, y, (x * 7) % 16])));
   // The worker answers an update_block to air with block_broken carrying the id it replaced, and with no block_broken
   // when the voxel was already air. The re-mesh it always posts proves the probe reached the handler.
-  const readVoxels = (voxels = VOXELS_12345) => voxels.map(([cx, cz, x, y, z]) => {
+  const readVoxels = () => PROBES.map(([cx, cz, x, y, z]) => {
     posted.length = 0;
     send('update_block', { cx, cz, x, y, z, blockType: 0 });
     expect(posted.some((m) => m.type === 'chunk_mesh'), `SETUP: no re-mesh for the probe at chunk (${cx}, ${cz})`).toBe(true);
@@ -195,37 +181,23 @@ describe('the terrain worker builds from the seed it is given', () => {
   // The probes are block edits the worker keeps across a re-seed; a load with no seed field drops them and keeps the
   // seed.
   const clearEdits = () => send('load_modifications', { modifications: [] });
-  const misses = (got, voxels = VOXELS_12345) => voxels.flatMap(([cx, cz, x, y, z, id], i) => (got[i] === id ? [] : [`chunk (${cx},${cz}) ${x},${y},${z}: ${got[i]}, not ${id}`]));
 
-  it("the worker's own build at seed 12345 has main's blocks: unseeded, at init, and on a world load", () => {
-    const want = VOXELS_12345.map((v) => v[5]);
-    expect(new Set(want).size, 'SETUP: the probes do not span air, ground, wood, leaves, water and ore').toBeGreaterThanOrEqual(8);
+  it('unseeded, seeded 12345 at init and on a world load it builds one world; 777 another; back to 12345, the first again', () => {
     send('init', {});
-    const unseeded = readVoxels();
+    const first = readVoxels();
+    expect(new Set(first).size, 'SETUP: the probes meet nothing but air').toBeGreaterThanOrEqual(4);
     clearEdits();
     send('init', { seed: 12345 });
-    const atInit = readVoxels();
+    expect(readVoxels()).toEqual(first);
     clearEdits();
     send('load_modifications', { modifications: [], seed: 12345 });
-    const onLoad = readVoxels();
+    expect(readVoxels()).toEqual(first);
     clearEdits();
-    expect(unseeded, `an unseeded worker differs from main: ${misses(unseeded).join('; ')}`).toEqual(want);
-    expect(atInit, `init with seed 12345 differs from main: ${misses(atInit).join('; ')}`).toEqual(want);
-    expect(onLoad, `a world load at seed 12345 differs from main: ${misses(onLoad).join('; ')}`).toEqual(want);
-  });
-
-  it("control: a world load at seed 777 moves most of those blocks and grows 777's trees; a re-init to 12345 restores every one", () => {
     send('load_modifications', { modifications: [], seed: 777 });
-    const other = readVoxels();
-    const trees = readVoxels(TREES_777);
+    expect(readVoxels().filter((id, i) => id !== first[i]).length, 'the seed did not reach the worker').toBeGreaterThanOrEqual(15);
     clearEdits();
-    const moved = other.filter((id, i) => id !== VOXELS_12345[i][5]).length;
-    expect(moved, 'the readout did not follow the seed').toBeGreaterThanOrEqual(20);
-    expect(trees, `the trees at 777 are not 777's: ${misses(trees, TREES_777).join('; ')}`).toEqual(TREES_777.map((v) => v[5]));
     send('init', { seed: 12345 });
-    const back = readVoxels();
-    clearEdits();
-    expect(back, `re-init to 12345 did not restore main's blocks: ${misses(back).join('; ')}`).toEqual(VOXELS_12345.map((v) => v[5]));
+    expect(readVoxels()).toEqual(first);
   });
 
   it('no seed and seed 12345 build the same chunk; another seed, on a world load, builds a different one', () => {

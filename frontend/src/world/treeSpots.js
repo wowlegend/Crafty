@@ -1,8 +1,8 @@
-// Which generated trees still stand, for the mesher and the tree field (render/treeField.js). The terrain worker keeps
+// Which generated trees still stand, for the mesher and the tree field (render/trees/forest.js). The terrain worker keeps
 // a record of every tree it grows (the cells it wrote and what it wrote there), and the tree stays a block structure in
 // the chunk's data: collision rules, picking, chopping and drops read those blocks as they always did. At mesh time a
-// tree whose trunk is whole is drawn as its authored model instead: its cells leave the copy the mesher reads, and its
-// spot joins the chunk's `trees` array. Break any trunk cell and the rest of the tree draws as cubes again.
+// tree whose trunk is whole is drawn as a grown tree instead (render/trees): its cells leave the copy the mesher reads, and its
+// spot joins the chunk's `trees` array. Break a trunk cell and the rest of the tree draws as cubes again.
 import { TREE_STRIDE } from './treeKinds.js';
 
 const WOOD = 6;
@@ -13,15 +13,20 @@ export function treeRecord(x, y, z, kind, seed, cells, vals) {
   return { x, y, z, kind, seed, cells: Int32Array.from(cells), vals: Uint8Array.from(vals) };
 }
 
-/** Whether a tree still stands: every trunk cell it wrote is still wood. */
+/** A trunk of more cells than this is a great tree's: it stands while this share of it does, so one cell cut from a trunk
+ *  three metres thick is a notch and not a fall. */
+const GREAT_CELLS = 40;
+const GREAT_STANDS = 0.7;
+
+/** Whether a tree still stands: every trunk cell it wrote is still wood (of a great tree, most of them). */
 export function treeStands(blocks, rec) {
-  let trunk = 0;
+  let trunk = 0, whole = 0;
   for (let i = 0; i < rec.cells.length; i++) {
     if (rec.vals[i] !== WOOD) continue;
     trunk += 1;
-    if (blocks[rec.cells[i]] !== WOOD) return false;
+    if (blocks[rec.cells[i]] === WOOD) whole += 1;
   }
-  return trunk > 0;
+  return trunk > 0 && whole >= (trunk > GREAT_CELLS ? trunk * GREAT_STANDS : trunk);
 }
 
 /**
@@ -29,15 +34,17 @@ export function treeStands(blocks, rec) {
  * stands on. A standing tree's cells that still hold what it wrote leave the drawn copy for `shape` (a cell the player
  * has since filled with something else is drawn), so the chunk's collider can still be built from them: the drawn mesh
  * and the trees' shape together are the solid the chunk was before. With no standing tree the chunk's own blocks are
- * returned, uncopied, and `shape` is null.
+ * returned, uncopied, and `shape` is null. `scratch` ({ drawn, shape }, each as long as `blocks`) is written and returned
+ * in place of two new arrays, for a caller done with the last answer.
  */
-export function standingTrees(blocks, records, { originX, originZ, footY }) {
+export function standingTrees(blocks, records, { originX, originZ, footY, scratch }) {
   const none = { drawn: blocks, spots: new Float32Array(0), shape: null };
   if (!records || records.length === 0) return none;
   const up = records.filter((rec) => treeStands(blocks, rec));
   if (up.length === 0) return none;
-  const drawn = blocks.slice();
-  const shape = new Uint8Array(blocks.length);
+  const { drawn, shape } = scratch ?? { drawn: new Uint8Array(blocks.length), shape: new Uint8Array(blocks.length) };
+  drawn.set(blocks);
+  shape.fill(0);
   const spots = new Float32Array(up.length * TREE_STRIDE);
   up.forEach((rec, t) => {
     for (let i = 0; i < rec.cells.length; i++) {

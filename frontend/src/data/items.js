@@ -1,53 +1,59 @@
-// S1C-M3 item registry — the single source of truth for item name / icon / rarity.
-// Keyed by a STABLE id (emoji-free). `icon` is an `Icon` primitive name (see
-// src/ui/primitives/Icon.jsx); `rarity` is one of common/rare/epic/legendary.
-//
-// T3 done: this registry is now the single source of truth — the former duplicated
-// getItemRarity was consolidated here (defined only in this file) and getItemEmoji
-// was removed under the zero-emoji gate.
-//
-// getItemRarity preserves CURRENT observed behavior (the T1 characterization
-// net) for plain names + lowercase blocks + equipment, while FIXING the
-// emoji-prefix + cross-file-divergence cases by routing through this registry.
+import { ALL_WEAPONS } from '../game/weapons.js';
+
+// The item registry: name, icon and rarity by a stable id. `icon` is an `Icon` primitive's name (ui/primitives/Icon.jsx).
+// One scale of rarity for everything a player owns, the crate's (game/weapons.js): what drops in every fight is common or
+// uncommon, so a purple or a gold light on the ground means something.
 
 export const ITEMS = {
   bone:               { name: 'Bone',                icon: 'bone',       rarity: 'common' },
-  leather:            { name: 'Leather',             icon: 'leather',    rarity: 'rare' },
-  iron_nugget:        { name: 'Iron Nugget',         icon: 'ore',        rarity: 'epic' },
+  leather:            { name: 'Leather',             icon: 'leather',    rarity: 'common' },
+  iron_nugget:        { name: 'Iron Nugget',         icon: 'ore',        rarity: 'uncommon' },
   emerald:            { name: 'Emerald',             icon: 'emerald',    rarity: 'epic' },
   arrow:              { name: 'Arrow',               icon: 'arrow',      rarity: 'common' },
   spider_eye:         { name: 'Spider Eye',          icon: 'eye',        rarity: 'common' },
   string:             { name: 'String',              icon: 'string',     rarity: 'common' },
   ender_pearl:        { name: 'Ender Pearl',         icon: 'pearl',      rarity: 'epic' },
   health_potion:      { name: 'Health Potion',       icon: 'potion',     rarity: 'rare' },
-  mana_potion:        { name: 'Mana Potion',         icon: 'potion',     rarity: 'epic' },
+  mana_potion:        { name: 'Mana Potion',         icon: 'potion',     rarity: 'rare' },
   diamond_gem:        { name: 'Diamond',             icon: 'diamond',    rarity: 'legendary' },
   golden_crown:       { name: 'Golden Crown',        icon: 'crown',      rarity: 'legendary' },
   star_fragment:      { name: 'Star Fragment',       icon: 'star',       rarity: 'legendary' },
   sword:              { name: 'sword',               icon: 'sword',      rarity: 'common' },
   wooden_shield:      { name: 'Wooden Shield',       icon: 'shield',     rarity: 'common' },
-  stone_sword:        { name: 'Stone Sword',         icon: 'sword',      rarity: 'rare' },
-  leather_helmet:     { name: 'Leather Helmet',      icon: 'helmet',     rarity: 'rare' },
-  leather_chestplate: { name: 'Leather Chestplate',  icon: 'chestplate', rarity: 'rare' },
-  leather_boots:      { name: 'Leather Boots',       icon: 'boots',      rarity: 'rare' },
-  iron_sword:         { name: 'Iron Sword',          icon: 'sword',      rarity: 'epic' },
-  iron_shield:        { name: 'Iron Shield',         icon: 'shield',     rarity: 'epic' },
-  iron_helmet:        { name: 'Iron Helmet',         icon: 'helmet',     rarity: 'epic' },
-  iron_chestplate:    { name: 'Iron Chestplate',     icon: 'chestplate', rarity: 'epic' },
-  iron_boots:         { name: 'Iron Boots',          icon: 'boots',      rarity: 'epic' },
-  diamond_sword:      { name: 'Diamond Sword',       icon: 'sword',      rarity: 'legendary' },
-  diamond_shield:     { name: 'Diamond Shield',      icon: 'shield',     rarity: 'legendary' },
-  diamond_helmet:     { name: 'Diamond Helmet',      icon: 'helmet',     rarity: 'legendary' },
-  diamond_chestplate: { name: 'Diamond Chestplate',  icon: 'chestplate', rarity: 'legendary' },
-  diamond_boots:      { name: 'Diamond Boots',       icon: 'boots',      rarity: 'legendary' },
+  stone_sword:        { name: 'Stone Sword',         icon: 'sword',      rarity: 'common' },
+  leather_helmet:     { name: 'Leather Helmet',      icon: 'helmet',     rarity: 'common' },
+  leather_chestplate: { name: 'Leather Chestplate',  icon: 'chestplate', rarity: 'common' },
+  leather_boots:      { name: 'Leather Boots',       icon: 'boots',      rarity: 'common' },
+  iron_sword:         { name: 'Iron Sword',          icon: 'sword',      rarity: 'uncommon' },
+  iron_shield:        { name: 'Iron Shield',         icon: 'shield',     rarity: 'uncommon' },
+  iron_helmet:        { name: 'Iron Helmet',         icon: 'helmet',     rarity: 'uncommon' },
+  iron_chestplate:    { name: 'Iron Chestplate',     icon: 'chestplate', rarity: 'uncommon' },
+  iron_boots:         { name: 'Iron Boots',          icon: 'boots',      rarity: 'uncommon' },
+  diamond_sword:      { name: 'Diamond Sword',       icon: 'sword',      rarity: 'rare' },
+  diamond_shield:     { name: 'Diamond Shield',      icon: 'shield',     rarity: 'epic' },
+  diamond_helmet:     { name: 'Diamond Helmet',      icon: 'helmet',     rarity: 'epic' },
+  diamond_chestplate: { name: 'Diamond Chestplate',  icon: 'chestplate', rarity: 'epic' },
+  diamond_boots:      { name: 'Diamond Boots',       icon: 'boots',      rarity: 'epic' },
   crown_dragon_king:  { name: 'Crown of the Dragon King', icon: 'crown',  rarity: 'legendary' },
   // Relics (game/relics.js): one goes in the relic slot and changes an Aspect verb.
   relic_ember_fang:   { name: 'Ember Fang',          icon: 'fire',       rarity: 'epic' },
   relic_lodestone:    { name: 'Lodestone',           icon: 'force',      rarity: 'epic' },
   relic_snare_knot:   { name: 'Snare Knot',          icon: 'string',     rarity: 'epic' },
   relic_prism_shard:  { name: 'Prism Shard',         icon: 'rune',       rarity: 'epic' },
+  relic_storm_anklet: { name: 'Storm Anklet', icon: 'lightning', rarity: 'epic' },
+  relic_last_word: { name: 'Last Word', icon: 'fire', rarity: 'legendary' },
+  relic_blood_cup: { name: 'Blood Cup', icon: 'health', rarity: 'epic' },
+  relic_echo_bell: { name: 'Echo Bell', icon: 'sound', rarity: 'epic' },
+  relic_winter_heart: { name: 'Winter Heart', icon: 'ice', rarity: 'epic' },
+  relic_glass_fang: { name: 'Glass Fang', icon: 'woundatk', rarity: 'legendary' },
+  relic_thorn_heart: { name: 'Thorn Heart', icon: 'shield', rarity: 'epic' },
+  relic_ghost_blades: { name: 'Ghost Blades', icon: 'sword', rarity: 'legendary' },
   dragon_scale:       { name: 'Dragon Scale',             icon: 'shield', rarity: 'epic' },
+  weapon_crate:       { name: 'Weapon Crate',        icon: 'chest-closed', rarity: 'legendary' },
 };
+// The crate's weapons and their giants (game/weapons.js), by the shape each kind has.
+const WEAPON_ICON = { sword: 'sword', knives: 'dagger', spear: 'arrow', axe: 'mace', great: 'sword', hammer: 'hammer' };
+for (const w of ALL_WEAPONS) ITEMS[`${w.giant ? 'giant-' : ''}${w.slug}`] = { name: w.name, icon: WEAPON_ICON[w.style], rarity: w.rarity };
 
 // Lookup maps built from ITEMS (clean display name -> id / rarity).
 export const NAME_TO_ID = {};
@@ -74,17 +80,13 @@ export function normalizeItemName(name) {
 }
 
 // Rarity by stable id OR (clean / emoji-prefixed) display name. Falsy -> common.
-// Resolution order: id -> exact clean name -> legacy substring fallback.
+// A block, or a name nobody knows, is common.
 export function getItemRarity(idOrName) {
   if (!idOrName) return 'common';
   if (ITEMS[idOrName]) return ITEMS[idOrName].rarity;
   const clean = normalizeItemName(idOrName);
   if (ITEMS[clean]) return ITEMS[clean].rarity;
   if (NAME_TO_RARITY[clean]) return NAME_TO_RARITY[clean];
-  // Legacy substring fallback (blocks + unknowns). Order matters.
-  if (clean.includes('Diamond')) return 'legendary';
-  if (clean.includes('Iron')) return 'epic';
-  if (clean.includes('Stone') || clean.includes('Leather')) return 'rare';
   return 'common';
 }
 

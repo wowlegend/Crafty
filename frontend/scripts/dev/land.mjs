@@ -11,32 +11,36 @@
  * Merge main yourself only for that: the train does it for every rider.
  *
  * A PR that edits .github/workflows is landed from here, because GitHub lets no workflow push such a commit: `go --wait`
- * merges main, pushes, reads its `ci ok` and fast-forwards main.
+ * merges the last car on the line (or main), pushes, reads its `ci ok` and fast-forwards main.
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, ciRuns, ciVerdict, failedJobs, git, sh, sleep, tryGit } from '../ci/_gh.mjs';
+import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
 const LAND = 'land';
 const STOPPED = 'land:stopped';
+const BY_HAND = 'land:by-hand';
 
 const open = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`);
 const has = (pr, name) => pr.labels.some((l) => l.name === name);
 const statusOf = (sha, context) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === context) || null;
 const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* not on it */ } };
 
-/** main's health as the full suite last said it: the newest commit on main that carries its status. */
+/** main's health as the full suite last said it, with what it is running now. */
 export function health() {
-  for (const c of api(`repos/${REPO}/commits?sha=main&per_page=30`)) {
-    const s = statusOf(c.sha, 'full suite');
-    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${c.sha.slice(0, 10)}: ${s.description}`;
+  const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=20`).workflow_runs;
+  const now = runs.find((r) => r.status === 'in_progress');
+  const going = now ? ` (running on ${now.head_sha.slice(0, 10)})` : '';
+  for (const r of runs) {
+    const s = r.status === 'completed' && r.conclusion !== 'cancelled' && statusOf(r.head_sha, 'full suite');
+    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${r.head_sha.slice(0, 10)}: ${s.description}${going}`;
   }
-  return 'full suite  no verdict on the last 30 commits';
+  return `full suite  no verdict yet${going}`;
 }
 
 /** The landing lines `orient` prints. */
@@ -52,7 +56,7 @@ export function landingLines() {
 
 function mine() {
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-  const pr = open().find((p) => p.head.ref === branch);
+  const pr = open().find((p) => p.head.ref === branch && p.head.repo?.full_name === p.base.repo.full_name); // not a fork's of the same name
   if (!pr) throw new Error(`no open PR has head ${branch}: open one first`);
   git('fetch', '--quiet', 'origin', 'main', branch);
   // The branch as git has it: the API can lag a push by some seconds.
@@ -60,35 +64,79 @@ function mine() {
   return { ...pr, head: { ...pr.head, sha: git('rev-parse', 'HEAD') } };
 }
 
-/** Merge main into this branch, the registry row by row. Throws on a real conflict. */
-function mergeMain() {
-  if (tryGit('merge-base', '--is-ancestor', 'origin/main', 'HEAD') !== null) return;
+const holds = (ref, sha = 'HEAD') => tryGit('merge-base', '--is-ancestor', ref, sha) !== null;
+
+/** Merge main, or the train's last car, into this branch, the registry row by row. False on a conflict, which it takes back. */
+function take(ref) {
   const ours = git('rev-parse', 'HEAD');
-  const base = git('merge-base', ours, 'origin/main');
-  if (tryGit('merge', '--no-ff', '--no-commit', 'origin/main') === null) throw new Error(`main conflicts: ${git('diff', '--name-only', '--diff-filter=U').split('\n').join(', ')}. Resolve, commit, push, go again`);
+  const base = git('merge-base', ours, ref);
+  if (tryGit('merge', '--no-ff', '--no-commit', ref) === null) {
+    tryGit('merge', '--abort');
+    return false;
+  }
   const at = (ref) => tryGit('show', `${ref}:${REGISTRY}`) || '';
-  writeFileSync(join(ROOT, REGISTRY), mergeRegistry(at(base), at(ours), at('origin/main')));
+  writeFileSync(join(ROOT, REGISTRY), mergeRegistry(at(base), at(ours), at(ref)));
   execFileSync('git', ['add', REGISTRY], { cwd: ROOT });
   git('commit', '--quiet', '-m', "Merge remote-tracking branch 'origin/main'");
+  return true;
 }
 
-/** The landing of a PR that edits a workflow. Same exit codes as `go --wait`. */
+/** The train's last car as it stands on GitHub, or main when none is on the line. */
+function tail() {
+  const cars = git('ls-remote', 'origin', 'refs/heads/land/car-*').split('\n').filter(Boolean).map((l) => l.split('\t'));
+  git('fetch', '--quiet', 'origin', 'main', ...cars.map(([, ref]) => ref));
+  const n = (ref) => Number(ref.split('-').pop());
+  return { ref: cars.sort((a, b) => n(b[1]) - n(a[1]))[0]?.[0] || 'origin/main', cars: cars.map(([sha]) => sha) };
+}
+
+/** The landing of a PR that edits a workflow, checked behind the cars on the line and not after them. Same exit codes as
+ *  `go --wait`. */
 async function byHand(pr, until) {
-  mergeMain();
+  // No car leaves while the label is on; it comes off when this one lands or is red.
+  api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${BY_HAND}`);
+  const push = (...how) => git('push', '--quiet', ...how, 'origin', 'HEAD');
   let sha = git('rev-parse', 'HEAD');
-  if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
+  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between.
+  let behind = tryGit('rev-parse', '-q', '--verify', 'refs/land/behind');
+  if (behind && !holds(behind)) behind = null;
+  let own = behind ? git('rev-parse', 'refs/land/own') : sha;
+  let again = null;
   for (; Date.now() < until; await sleep(15_000)) {
+    const { ref, cars } = tail();
+    if (behind && holds(behind, 'origin/main')) { behind = null; own = sha; }
+    if (behind && !cars.includes(behind)) {
+      // It was red: back to this branch without it. Nothing but the merge is lost, and only this branch had it.
+      git('reset', '--quiet', '--keep', own);
+      push(`--force-with-lease=${pr.head.ref}:${sha}`);
+      sha = own;
+      behind = null;
+    }
+    if (!holds(ref)) {
+      if (take(ref)) {
+        sha = git('rev-parse', 'HEAD');
+        if (ref === 'origin/main') own = sha;
+        else {
+          behind = ref;
+          git('update-ref', 'refs/land/behind', behind);
+          git('update-ref', 'refs/land/own', own);
+        }
+        push();
+      } else if (ref === 'origin/main') throw new Error('main conflicts with this branch: merge origin/main, resolve, commit, push, go again');
+      continue; // a conflict with a car waits until that one landed or is gone
+    }
     const v = ciVerdict(sha);
-    if (v === 'failure') return console.log(`red: ${failedJobs(sha)}`), 1;
-    if (v !== 'success') continue;
-    git('fetch', '--quiet', 'origin', 'main');
-    if (tryGit('merge-base', '--is-ancestor', 'origin/main', sha) === null) {
-      mergeMain();
-      sha = git('rev-parse', 'HEAD');
-      git('push', '--quiet', 'origin', 'HEAD');
+    if (v === 'failure' && again !== sha && !ownRed(sha)) {
+      console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
+      api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
+      again = sha;
+      await sleep(20_000);
       continue;
     }
+    if (v === 'failure' && behind) continue; // the car ahead may be the cause: it says so itself in a moment
+    if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;
+    if (v !== 'success') continue;
     git('push', '--quiet', 'origin', `${sha}:main`);
+    unlabel(pr.number, BY_HAND);
     return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}`), 0;
   }
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;

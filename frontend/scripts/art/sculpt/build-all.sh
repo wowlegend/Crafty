@@ -1,0 +1,18 @@
+#!/bin/sh
+# Rebuild the cast into src/render/models: `build-all.sh [who ...]`, every one with no name given (about half a minute each).
+# BPY_PYTHON names a Python with the README's packages. who:file[:map size[:triangles before fur]]
+here=$(cd "$(dirname "$0")" && pwd)
+models="$here/../../../src/render/models"
+py=${BPY_PYTHON:-python3}
+all="siltwarden:mob-siltwarden:2048:26000 duskhound:mob-duskhound:1024:11000 ox:mob-ox boar:mob-boar spider:mob-spider
+skitterling:mob-skitterling husk:mob-husk bonepicker:mob-bonepicker emberhusk:mob-emberhusk mossbrute:mob-mossbrute
+settler_a:mob-settler-a settler_b:mob-settler-b smith:hub-smith guide:hub-guide merchant:hub-merchant healer:hub-healer
+storm_pup:pet-storm-pup:1024:15000 storm_youth:pet-storm-youth:1024:15000 storm_grown:pet-storm-grown:1024:15000
+gloam:boss-gloam:1024:15000 storm_mother:pet-storm-mother:1024:15000 hand_r:hand-right:1024:9000 hand_l:hand-left:1024:9000"
+for pair in $all; do
+  IFS=: read -r who name size tris <<EOF
+$pair
+EOF
+  if [ $# -gt 0 ]; then case " $* " in *" $who "*) ;; *) continue ;; esac; fi
+  "$py" "$here/bake.py" "$who" "$models/$name.glb" --size "${size:-1024}" --tris "${tris:-16000}" | tail -1
+done
