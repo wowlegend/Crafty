@@ -25,6 +25,14 @@ describe('what flies about', () => {
       expect(quads(s), `${kind} hangs in the air`).toBe(0);
     }
   });
+  it('water thrown up falls back into it', () => {
+    const s = made();
+    s.splash(0, 0, 0, 1);
+    run(s, 0.1);
+    expect(quads(s)).toBeGreaterThan(20);
+    run(s, 2.5);
+    expect(quads(s)).toBe(0);
+  });
   it('has a bound, however much happens at once', () => {
     const s = made();
     for (let i = 0; i < 40; i++) s.burst({ x: i, y: 1, z: 0 }, '#ffffff', 200, 'fireball');
