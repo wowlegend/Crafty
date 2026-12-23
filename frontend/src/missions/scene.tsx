@@ -26,11 +26,11 @@ export function MissionScene() {
     <>
       {MISSIONS.map((m) => {
         const site = at && (m.id === id || m.id === at.within) ? missionRuns()[m.id]?.site() : null;
-        return site ? <m.Scene key={`${m.id}:${site.x}:${site.z}`} run={runOf(m.id)} /> : null;
+        return site ? <group name={`mission-${m.id}`} key={`${m.id}:${site.x}:${site.z}`}><m.Scene run={runOf(m.id)} /></group> : null;
       })}
       {MISSIONS.map((m) => {
         const far = missionRuns()[m.id]?.site();
-        return m.Far && far ? <m.Far key={`${m.id}:${far.x}:${far.z}`} run={runOf(m.id)} /> : null;
+        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><m.Far run={runOf(m.id)} /></group> : null;
       })}
       <PetScene />
       <Shot />
