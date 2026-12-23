@@ -2,6 +2,7 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { Panel, Button, Icon, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
+import './panels/panelStrings.js';
 
 // The Journal's feats tab: the achievements and the run's stats. An on-demand panel, so it rides the lazy panel chunk
 // (ui/panels/lazyPanels.js) and stays out of the boot chunk; the achievements themselves (QuestSystem.jsx ACHIEVEMENTS)
@@ -9,18 +10,18 @@ import { useT } from '../i18n/i18n.js';
 export const AchievementsPanel = React.memo(({ achievements, unlockedAchievements, stats, onClose }) => {
     const t = useT();
     const statCells = [
-        { value: stats.kills, label: 'Kills', color: 'text-danger' },
-        { value: stats.spells, label: 'Spells', color: 'text-spell-arcane' },
-        { value: stats.chests, label: 'Chests', color: 'text-accent' },
-        { value: stats.blocks_placed, label: 'Built', color: 'text-success' },
-        { value: stats.blocks_broken, label: 'Mined', color: 'text-info' },
-        { value: stats.deaths, label: 'Deaths', color: 'text-warn' },
+        { value: stats.kills, label: t('feats.kills'), color: 'text-danger' },
+        { value: stats.spells, label: t('panel.tab.spells'), color: 'text-spell-arcane' },
+        { value: stats.chests, label: t('feats.chests'), color: 'text-accent' },
+        { value: stats.blocks_placed, label: t('feats.built'), color: 'text-success' },
+        { value: stats.blocks_broken, label: t('feats.mined'), color: 'text-info' },
+        { value: stats.deaths, label: t('feats.deaths'), color: 'text-warn' },
     ];
 
     return (
         <Modal
             testId="achievements-panel"
-            label="Achievements"
+            label={t('panel.tab.feats')}
             className="absolute inset-0 z-50 under-tabs grid place-items-center bg-ink/75 animate-fade-in"
             onClose={onClose}
         >
@@ -35,7 +36,7 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
                     {/* Header bar */}
                     <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
                         <span className="flex items-center gap-2 font-display text-xl uppercase tracking-wide text-accent">
-                            <Icon name="star" size={24} className="text-accent" /> Achievements
+                            <Icon name="star" size={24} className="text-accent" /> {t('panel.tab.feats')}
                         </span>
                         <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
                             <Icon name="close" size={18} />
@@ -44,12 +45,12 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
 
                     <div className="p-5 overflow-y-auto">
                         <div className="text-text-muted text-xs mb-4 tabular-nums">
-                            {achievements.filter((a) => unlockedAchievements.has(a.id)).length} / {achievements.length} unlocked
+                            {t('feats.unlocked', { n: achievements.filter((a) => unlockedAchievements.has(a.id)).length, total: achievements.length })}
                         </div>
 
                         {[
-                            { key: 'feats', label: 'Feats', list: achievements.filter((a) => a.kind === 'feat') },
-                            { key: 'milestones', label: 'Milestones', list: achievements.filter((a) => a.kind !== 'feat') },
+                            { key: 'feats', label: t('feats.feats'), list: achievements.filter((a) => a.kind === 'feat') },
+                            { key: 'milestones', label: t('feats.milestones'), list: achievements.filter((a) => a.kind !== 'feat') },
                         ].filter((g) => g.list.length > 0).map((group) => (
                             <section key={group.key} data-testid={`achievements-${group.key}`} className="mb-4">
                                 <h3 className="font-display text-sm uppercase tracking-wide text-text mb-2">{group.label}</h3>
@@ -84,7 +85,7 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
                         {/* Stats summary */}
                         <div className="mt-5 pt-4 border-t-chrome border-ink">
                             <h3 className="flex items-center gap-1.5 font-display text-sm uppercase tracking-wide text-text mb-2">
-                                <Icon name="upgrade" size={16} className="text-text-muted" /> Stats
+                                <Icon name="upgrade" size={16} className="text-text-muted" /> {t('feats.stats')}
                             </h3>
                             <div className="grid grid-cols-3 gap-2 text-xs">
                                 {statCells.map(cell => (

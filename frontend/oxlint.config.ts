@@ -52,6 +52,22 @@ const GAME = [
   },
 ];
 
+// Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state
+// (`name: 'Wall'`, `setMessage('Saved')`); keep its key there, or call t() where it is set.
+const COPY = (() => {
+  const message = "say it through t(): a key in src/i18n/strings.js and zhStrings.js, or for a panel in src/ui/panels/panelStrings.js. "
+    + "A name that is the same in every language goes in as {'Crafty'}";
+  const words = '/[A-Za-z]{2}/';
+  const said = 'JSXAttribute[name.name=/^(aria-label|label|title|alt|placeholder)$/]';
+  const shown = `:matches(JSXElement, JSXFragment, ${said}) > JSXExpressionContainer`;
+  return [
+    { selector: `JSXText[value=${words}]`, message },
+    { selector: `${said} > Literal[value=${words}]`, message },
+    { selector: `${shown} > :matches(ConditionalExpression, LogicalExpression) > Literal[value=${words}]`, message },
+    { selector: `${shown} > TemplateLiteral > TemplateElement[value.raw=${words}]`, message },
+  ];
+})();
+
 // Git exports GIT_DIR to every hook, and the commit hook runs tests: a test that shells out to git with it works on the
 // CALLER's repository. One re-initialised the main checkout as bare.
 const RAW_GIT = (() => {
@@ -113,6 +129,12 @@ export default defineConfig({
       files: ['src/**'],
       excludeFiles: ['src/**/*.test.*'],
       rules: { 'crafty/never': ['error', ...GAME], 'crafty/frame-delta': 'error' },
+    },
+    // The debug overlay and the capture tools are never drawn for a player.
+    {
+      files: ['src/**/*.{jsx,tsx}'],
+      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.jsx'],
+      rules: { 'crafty/never': ['error', ...GAME, ...COPY] },
     },
     // The types already say these two of TypeScript, where a type's name is no value.
     { files: ['**/*.{ts,tsx}'], rules: { 'no-undef': 'off', 'no-redeclare': 'off' } },

@@ -9,6 +9,7 @@ import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 import '../../src/ui/panels/panelStrings.js'; // so do the panels'
+import '../../src/ui/panels/talentStrings.ts';
 
 // The night chunk's lines join STRINGS at run time (night/night.js installNight, through mergeStrings). They are merged
 // here the same way before anything is read, so the table below is the one t() reads once the night is in: a key that

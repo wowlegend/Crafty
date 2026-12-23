@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { m } from 'framer-motion';
+import './panels/panelStrings.js';
 import { useGameStore } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameSounds } from '../SoundManager';
@@ -19,7 +20,8 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
     addToInventory: state.addToInventory,
   })));
   const { playPickup } = useGameSounds();
-  const [tradeMessage, setTradeMessage] = useState('');
+  const [said, setSaid] = useState(null); // { text, ok } of the last trade
+  const setTradeMessage = (text, ok = true) => setSaid({ text, ok });
 
   const coins = gameState.coins || 0;
 
@@ -27,12 +29,12 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   // to inventory.blocks[name], the flat bucket GamePanels consumes potions from -> the bought item is usable.
   const executeCoinTrade = (resultItem, coinCost, resultCount = 1) => {
     if (!gameState.spendCoins(coinCost)) {
-      setTradeMessage(`Not enough Coins! Need ${coinCost}.`);
+      setTradeMessage(t('trade.short', { cost: coinCost }), false);
       return;
     }
     gameState.addToInventory(resultItem, resultCount);
     playPickup();
-    setTradeMessage(`Bought ${resultCount} ${resultItem} for ${coinCost} coins!`);
+    setTradeMessage(t('trade.bought', { n: resultCount, item: resultItem, cost: coinCost }));
   };
 
   const sell = (row) => {
@@ -42,14 +44,13 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   };
   const toSell = sellable(gameState);
 
-  // M6 #14: costColor/getColor were dead off-brand raw-Tailwind palette fields (never read in the JSX) -- removed.
   const trades = [
-    { type: 'coin', name: 'Coins to Health Potion', cost: 12, costItem: 'coins', get: 1, getItem: 'Health Potion' },
-    { type: 'coin', name: 'Coins to Mana Potion', cost: 10, costItem: 'coins', get: 1, getItem: 'Mana Potion' },
+    { cost: 12, get: 1, getItem: 'Health Potion' },
+    { cost: 10, get: 1, getItem: 'Mana Potion' },
   ];
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center bg-ink/75" label={villager?.npcName || "Villager Merchant"} onClose={onClose}>
+    <Modal className="fixed inset-0 z-modal flex items-center justify-center bg-ink/75" label={villager?.npcName || t('trade.merchant')} onClose={onClose}>
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -63,10 +64,10 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
             <div className="flex items-center gap-3">
               <Icon name="coins" size={22} className="text-accent" />
               <h2 className="font-display text-xl tracking-wide text-accent uppercase">
-                {villager?.npcName || 'Villager Merchant'}
+                {villager?.npcName || t('trade.merchant')}
               </h2>
             </div>
-            <Button variant="ghost" size="icon" text="text-text-muted" aria-label="Close" onClick={onClose} className="w-9 h-9">
+            <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
               <Icon name="close" size={18} />
             </Button>
           </div>
@@ -75,22 +76,22 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
             {/* Resources Panel */}
             <Panel variant="inset" className="p-3 mb-4 flex items-center justify-center gap-1.5 text-xs">
               <Icon name="coins" size={14} className="text-accent" />
-              <span className="text-accent font-bold uppercase tracking-wider">Coins</span>
+              <span className="text-accent font-bold uppercase tracking-wider">{t('trade.coins')}</span>
               <span className="font-display text-text text-sm tabular-nums">{coins}</span>
             </Panel>
 
             {/* Trade Message Feedback */}
-            {tradeMessage && (
+            {said && (
               <m.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="mb-4"
               >
                 <Toast
-                  status={tradeMessage.includes('Not enough') ? 'danger' : 'success'}
+                  status={said.ok ? 'success' : 'danger'}
                   className="w-full justify-center text-sm"
                 >
-                  {tradeMessage}
+                  {said.text}
                 </Toast>
               </m.div>
             )}
@@ -98,8 +99,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
             {/* Trades Scroll Area */}
             <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
               {trades.map((trade, idx) => {
-                const currentStock = coins;
-                const canTrade = currentStock >= trade.cost;
+                const canTrade = coins >= trade.cost;
 
                 return (
                   <Panel
@@ -108,9 +108,9 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                     className="flex items-center justify-between p-3"
                   >
                     <div className="flex flex-col">
-                      <span className="text-sm font-display tracking-wide text-text uppercase">{trade.name}</span>
+                      <span className="text-sm font-display tracking-wide text-text uppercase">{t('trade.coinsTo', { item: trade.getItem })}</span>
                       <span className="text-xs text-text-muted mt-0.5">
-                        Cost: <span className="font-bold text-text">{trade.cost} {trade.costItem}</span> (Have: {currentStock})
+                        {t('trade.cost', { cost: trade.cost, have: coins })}
                       </span>
                     </div>
 
@@ -125,7 +125,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                         disabled={!canTrade}
                         onClick={() => executeCoinTrade(trade.getItem, trade.cost, trade.get)}
                       >
-                        Trade
+                        {t('trade.trade')}
                       </Button>
                     </div>
                   </Panel>

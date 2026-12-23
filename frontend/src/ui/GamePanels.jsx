@@ -540,18 +540,17 @@ export const BuildingTools = React.memo(({ onClose }) => {
     // capped at MAX_CELLS (game/buildFootprint.js), so a label read off the slider alone promised a 10x10x10 cube that
     // built 4x4x4. The store keeps the size the player slid to, for the tools that reach it.
     const sizeOf = (id) => Math.max(1, Math.min(buildSize, MAX_SIZE[id] ?? 1, SLIDER_MAX));
-    const n = { wall: sizeOf('wall'), floor: sizeOf('floor'), cube: sizeOf('cube'), delete: sizeOf('delete') };
     // ToolIcon = lucide chrome glyph per build mode (app-chrome, not game-icon content).
     const tools = [
-        { id: 'single', name: 'Single Block', ToolIcon: Square, description: 'Place one block at a time' },
-        { id: 'wall', name: 'Wall Builder', ToolIcon: Layers, description: `Build ${n.wall}-high walls` },
-        { id: 'floor', name: 'Floor Builder', ToolIcon: Grid3x3, description: `Create ${n.floor}x${n.floor} floors` },
-        { id: 'cube', name: 'Cube Builder', ToolIcon: Box, description: `Build ${n.cube}x${n.cube}x${n.cube} cubes` },
-        { id: 'delete', name: 'Delete Tool', ToolIcon: Trash2, description: `Remove the blocks you placed, ${n.delete}x${n.delete}x${n.delete}` },
+        { id: 'single', ToolIcon: Square },
+        { id: 'wall', ToolIcon: Layers },
+        { id: 'floor', ToolIcon: Grid3x3 },
+        { id: 'cube', ToolIcon: Box },
+        { id: 'delete', ToolIcon: Trash2 },
     ];
 
     return (
-        <Modal testId="building-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label="Building Tools" onClose={onClose}>
+        <Modal testId="building-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('panel.buildingTools')} onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
@@ -604,8 +603,8 @@ export const BuildingTools = React.memo(({ onClose }) => {
                                             <tool.ToolIcon width={22} height={22} strokeWidth={2.5} className={isSelected ? 'text-accent' : 'text-text-muted'} aria-hidden />
                                         </Slot>
                                         <div className="min-w-0">
-                                            <div className="font-display font-bold text-sm text-text leading-tight">{tool.name}</div>
-                                            <div className="text-[11px] text-text-muted leading-tight">{tool.description}</div>
+                                            <div className="font-display font-bold text-sm text-text leading-tight">{t(`tool.${tool.id}`)}</div>
+                                            <div className="text-[11px] text-text-muted leading-tight">{t(`tool.${tool.id}.desc`, { n: sizeOf(tool.id) })}</div>
                                         </div>
                                     </div>
                                 </button>
@@ -647,7 +646,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
     })));
     const t = useT();
     return (
-        <Modal testId="settings-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label="Settings" onClose={onClose}>
+        <Modal testId="settings-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('ui.settings')} onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
@@ -669,7 +668,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 <div className="min-h-0 overflow-y-auto flex flex-col gap-3 px-5 pt-5 pb-5">
                     {/* Show Stats toggle */}
                     <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
-                        <span className="font-bold text-text">Show Stats (F3)</span>
+                        <span className="font-bold text-text">{t('panel.showStats')}</span>
                         <Button
                             variant={showStats ? 'primary' : 'secondary'}
                             size="sm"
@@ -812,7 +811,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         onClick={() => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }}
                         className="w-full gap-2"
                     >
-                        <Icon name="compass" size={18} className="flex-none" /> How to Play
+                        <Icon name="compass" size={18} className="flex-none" /> {t('panel.howToPlay')}
                     </Button>
 
                     {onOpenWorldManager && (
@@ -822,7 +821,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                             onClick={onOpenWorldManager}
                             className="w-full gap-2"
                         >
-                            <MapIcon width={18} height={18} strokeWidth={2.5} aria-hidden /> Manage Worlds
+                            <MapIcon width={18} height={18} strokeWidth={2.5} aria-hidden /> {t('panel.manageWorlds')}
                         </Button>
                     )}
                     {onOpenCredits && (
@@ -842,7 +841,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         className="w-full"
                         data-testid="settings-resume"
                     >
-                        Resume Game
+                        {t('panel.resume')}
                     </Button>
                 </div>
 

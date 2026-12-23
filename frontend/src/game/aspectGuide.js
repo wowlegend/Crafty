@@ -1,8 +1,8 @@
 /**
  * aspectGuide.js — the Aspect-UX clarity pass (2026-06-11, Kevin item 3): the "HOW IT PLAYS"
  * content for the four Aspect power loops, rendered as guide cards in the talent panel.
- * PURE data (testable; ids consistency-locked against ASPECT_TREES). Copy is EN-first by
- * design — the surrounding panel is EN-hardcoded; t()-routing is the recorded follow-up.
+ * PURE data (testable; ids consistency-locked against ASPECT_TREES). The words here are the English; the Chinese
+ * is in ui/panels/talentStrings.ts, and a touch device's lines in i18n/touchStrings.js.
  * Every price and limit is read from game/ember.js, so the guide cannot drift from the game.
  */
 import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, DAILY_BUILD_CAP } from './ember.js';
