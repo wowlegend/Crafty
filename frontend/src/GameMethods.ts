@@ -4,7 +4,7 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
-import type { BuildHit, MissionDoor } from './missions/contract.ts';
+import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
