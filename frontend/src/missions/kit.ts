@@ -2,6 +2,7 @@
 // (.claude/rules/coop.md), its guardians, its words, sounds and pay. missions/mirror/run.ts shows one built from it.
 import type { Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
+import type { ItemName } from '../data/items.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { BuiltSite, CardId, CompassMark, Local, MissionDeps, MissionId, Placed, Unread } from './types.ts';
@@ -25,7 +26,7 @@ interface Rules<Story, Event extends string> {
 type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shotFrames.ts) with its places in the site's frame. */
 export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
-export interface Reward { xp?: number; coins?: number; item?: string }
+export interface Reward { xp?: number; coins?: number; item?: ItemName }
 
 /** @param onChange hears of every move of the record, on every browser */
 export function missionKit<Story extends object, Site extends Placed, Event extends string>(

@@ -7,19 +7,24 @@ import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
-import type { aspectUnlockHint } from '../game/aspectHints.js';
+import type { aspectUnlockHint } from '../game/aspectHints.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { SpellId } from '../game/spells.ts';
+import type { Ranks, TalentId } from '../game/talentTree.ts';
+import type { Journal } from '../QuestSystem.tsx';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
+import type { BuildMode } from '../game/buildFootprint.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
-import type { RiftPowers } from '../game/relics.ts';
+import type { RelicName, RiftPowers } from '../game/relics.ts';
 import type { ArrowShot } from '../game/enemyProjectiles.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { WorldSave } from '../game/worldSaves.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
@@ -27,7 +32,8 @@ import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { Book } from '../fishing/book.ts';
 import type { CatchId } from '../fishing/fish.ts';
-import type { Rarity } from '../game/weapons.ts';
+import type { GiantName, Rarity, WeaponName } from '../game/weapons.ts';
+import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import type { LookoutWord } from '../travel/lookoutSpot.ts';
@@ -115,7 +121,9 @@ export interface QuestSpine { index: number; accepted: boolean; done: boolean }
 /** Where the story sends the player: to one of the Hearth's people, the nearest shrine or the dragon. */
 export type SpinePlace = { villager: Giver; shrine?: undefined; dragon?: undefined } | { shrine: true; villager?: undefined; dragon?: undefined } | { dragon: true; villager?: undefined; shrine?: undefined };
 export interface AbilityCooldown { ready: boolean; remaining: number; duration: number }
-export interface Chest { inventory: Record<string, number>; name?: string }
+/** How many of each a bag or a chest holds. */
+export type Counts = Partial<Record<BagKey, number>>;
+export interface Chest { inventory: Counts; name?: string }
 export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
@@ -156,6 +164,7 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
+  isPlayerInvincible: Published<() => boolean>;
   performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
@@ -166,14 +175,16 @@ interface Filled {
   damageLockouts: Record<string, number>;
 
   // What they carry and have learnt
-  equipment: Record<Slot, string | null>;
-  relicTiers: Record<string, number>;
+  equipment: Record<Slot, ItemName | null>;
+  relicTiers: Partial<Record<RelicName, number>>;
   crates: Crates;
   /** How far each giant weapon is tempered. */
-  weaponTemper: Record<string, number>;
-  inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
+  weaponTemper: Partial<Record<GiantName, number>>;
+  inventory: { blocks: Counts; tools: Counts; magic: Counts };
+  selectedBlock: BlockKey;
+  buildingMode: BuildMode;
   /** Ranks taken, by talent (game/talentTree.js). */
-  unlockedTalents: Record<string, number>;
+  unlockedTalents: Ranks;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
   aspectHint: ReturnType<typeof aspectUnlockHint>;
@@ -184,9 +195,9 @@ interface Filled {
   chests: Map<string, Chest>;
   /** The open chest's key in `chests`, 'x_y_z'. */
   activeChestCoords: string | null;
-  selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
+  selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
   /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
-  treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
@@ -194,11 +205,11 @@ interface Filled {
   clue: string | { key: Line; vars?: Vars } | null;
   powers: { id: string; icon: IconName; label: string }[];
   /** The Journal as it is saved (QuestSystem.jsx). */
-  questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
+  questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
-  spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
+  spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
   spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine | null): boolean; target(spine: QuestSpine | null): SpinePlace | null } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
@@ -302,6 +313,8 @@ interface Filled {
 
   qualityTier: Tier;
   renderDistancePin: Tier | null;
+  /** The player's own say on it; null follows the device. */
+  reducedMotionChoice: boolean | null;
 }
 
 /** A flag, or what turns the old one into it. */
@@ -309,7 +322,7 @@ type Flag = [show: boolean | ((was: boolean) => boolean)];
 /** A number, or what turns the old one into it. */
 type Amount = [to: number | ((was: number) => number)];
 
-/** What each action takes; what it answers is read off the store. An action with no line here takes anything. */
+/** What each action takes; what it answers is read off the store. One with no line here takes nothing. */
 interface Takes {
   setIsSpawnChunkLoaded: [loaded: boolean];
   setCaptureMode: [on: boolean];
@@ -332,17 +345,22 @@ interface Takes {
   setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
-  sellToMerchant: [item: string];
+  sellToMerchant: [item: ItemName];
+  buyForgeOffer: [offer: { id: string }];
   setFrostCharge: [charge: number];
-  forgeGiant: [weapon: string];
+  forgeGiant: [weapon: WeaponName];
   sellSpareWeapon: [weapon: string];
-  equipItem: [slot: Slot, item: string];
+  equipItem: [slot: Slot, item: ItemName];
   unequipItem: [slot: Slot];
-  addToInventory: [item: string, quantity?: number];
-  removeFromInventory: [item: string, quantity?: number];
-  consumeForPlacement: [block: string];
-  transferItem: [chest: string, item: string, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
-  spendTalentPoint: [talent: string];
+  addToInventory: [item: BagKey, quantity?: number];
+  removeFromInventory: [item: BagKey, quantity?: number];
+  consumeForPlacement: [block: BlockKey];
+  transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+  setActiveChestCoords: [chest: string | null];
+  setSelectedVillager: [villager: Filled['selectedVillager']];
+  spendTalentPoint: [talent: TalentId];
+  setAspectHint: [hint: Filled['aspectHint']];
+  setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
   spendEmber: [ember: number];
@@ -358,6 +376,7 @@ interface Takes {
   setFrameCap: [fps: number];
   setJuiceIntensity: [share: number];
   applyReducedMotion: [reduced: boolean];
+  setReducedMotion: [reduced: boolean];
   setSfxVolume: [share: number];
   setMusicVolume: [share: number];
   setMasterMuted: [muted: boolean];
@@ -380,17 +399,13 @@ interface Takes {
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];
   getSpellStats: [spell: SpellId];
-  setBuildingMode: [mode: string];
+  setBuildingMode: [mode: BuildMode];
   setBuildSize: [size: number];
-  setSelectedBlock: [block: string];
+  setSelectedBlock: [block: BlockKey];
 
-  setPlayerHealth: Amount;
-  setMaxHealth: [health: number];
   setMana: Amount;
-  setMaxMana: [mana: number];
-  setIsAlive: [alive: boolean];
   /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
-  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | number | null];
+  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | null];
   healPlayer: [amount: number];
   restoreMana: [amount: number];
   useMana: [amount: number];
@@ -413,8 +428,18 @@ interface Takes {
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
   addControlsCardMs: [ms: number];
-  saveActiveWorld: [at: Point | null];
+  saveActiveWorld: [at: Point];
+  /** A save as it was stored, and the slot it is from. */
+  loadWorldData: [save: WorldSave];
+  startNewWorld: [slot: string | null];
 }
+
+/**
+ * What the store's first state is held to where it is written: a field to its line in `Filled`, an action to its line in
+ * `Takes`, which is where its parameters get their types. `void`, since what an action answers is not asked here: it is read
+ * off the store, and asking while the store is being read goes round in a circle.
+ */
+export type Written = Filled & { [K in keyof Takes]: (...args: Takes[K]) => void } & Record<string, unknown>;
 
 type First = ReturnType<typeof firstState>;
 type OnlyIn<All, Part extends keyof All> = Part;

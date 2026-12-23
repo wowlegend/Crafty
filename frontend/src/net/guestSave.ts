@@ -7,6 +7,7 @@
 // touches. Pure.
 import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
+import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
@@ -18,7 +19,7 @@ const MAX_BLOCKS = 200000;
 type Obj = Record<string, any>;
 export interface WorldPart {
   world_data: { blocks: [string, number][] };
-  chests: unknown[];
+  chests: [string, Chest][];
   game_state: Obj;
   nightCount: number;
 }

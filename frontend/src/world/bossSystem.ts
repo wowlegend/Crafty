@@ -63,7 +63,7 @@ function entrance(tier: number) {
     const s = useGameStore.getState();
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
-        // The camera's own shake, never setScreenShake, which drives the red take-damage vignette.
+        // The camera's own shake, never screenShake, which drives the red take-damage vignette.
         shake: s.isCaptureMode ? null : () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
         bloom: s.isCaptureMode ? null : () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
         hitstop: s.isCaptureMode ? null : () => useGameStore.getState().triggerHitstop(ENTRANCE.hitstopMs),
