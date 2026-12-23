@@ -15,7 +15,7 @@ import { isInt, isObject } from './messages.ts';
 
 const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
-const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines'];
+const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines', 'ringAt'];
 const MAX_BLOCKS = 200000;
 const WORLDS_REMEMBERED = 20;
 
