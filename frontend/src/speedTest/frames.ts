@@ -76,6 +76,8 @@ export function watchFrames(page: Window & typeof globalThis = window) {
     },
     /** From now on, every picture is written down, until `stop` gives them back. */
     start() { ticks = []; open = null; },
+    /** How many so far. */
+    seen: () => ticks?.filter((t) => t.drew).length ?? 0,
     stop(): Frame[] { const got = ticks ?? []; ticks = null; return pictures(got); },
     /** How long apart the browser's own frames come, drawn on or not, over `ms`. */
     async beat(ms: number): Promise<number | null> {

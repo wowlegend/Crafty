@@ -3,7 +3,8 @@ import { useT, type Say } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { Button, Icon } from '../ui/primitives/index.ts';
 import { TitleBackdrop } from '../ui/title/TitleBackdrop.tsx';
-import { asText, hardest, limitOf, slowed, spare, type Scene, type SpeedResult } from './result.ts';
+import { asText, hardest, limitOf, slowed, spare, sure, type Scene, type SpeedResult } from './result.ts';
+import type { Range } from './card.ts';
 import { FRAME_MS } from './frames.ts';
 import { STEPS, type Step } from './run.ts';
 import './speed.css';
@@ -12,7 +13,7 @@ import './speed.css';
 export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; whole: boolean };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const stepName = (t: Say, step: Step) => t(step === 'parts' || step === 'tiers' ? `speed.step.${step}` : `speed.scene.${step}`);
+const stepName = (t: Say, step: Step) => (step === 'parts' ? t('speed.step.parts') : step === 'tiers' ? t('speed.step.tiers') : t(`speed.scene.${step}`));
 
 export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; onStart: () => void; onStop: () => void; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
@@ -58,20 +59,20 @@ function heat(t: Say, r: SpeedResult) {
   return lost < 0.05 ? t('speed.heat.same') : t('speed.heat.slower', { pct: pct(lost) });
 }
 
-/** How much of a sixtieth of a second it takes. */
-function Bar({ name, ms, t }: { name: string; ms: number | null; t: Say }) {
-  const full = ms === null ? 0 : Math.min(1, ms / FRAME_MS);
-  return <div className="speed-bar" data-full={full > 0.85 || undefined}><span>{name}</span><i><i style={{ transform: `scaleX(${full})` }} /></i><b>{ms === null ? t('speed.notTold') : t('speed.ms', { ms: ms.toFixed(1) })}</b></div>;
+const share = (ms: number) => Math.min(1, ms / FRAME_MS);
+/** How much of a sixtieth of a second it takes, and in a paler colour how far that reached at its longest. */
+function Bar({ name, ms, range, t }: { name: string; ms: number | null; range: Range | null; t: Say }) {
+  return <div className="speed-bar" data-full={(ms !== null && share(ms) > 0.85) || undefined}><span>{name}</span><i>{ms !== null && <><i data-most style={{ transform: `scaleX(${share(range?.[1] ?? ms)})` }} /><i style={{ transform: `scaleX(${share(ms)})` }} /></>}</i><b>{ms === null ? t('speed.notTold') : t('speed.ms', { ms: ms.toFixed(1) })}</b></div>;
 }
 function SceneRow({ s, t }: { s: Scene; t: Say }) {
-  const left = spare(s);
+  const left = spare(s), [lo, hi] = s.range.fps.map(Math.round);
   return (
     <li className="speed-scene">
       <h2>{t(`speed.scene.${s.id}`)}</h2>
-      <b>{t('speed.fps', { n: Math.round(s.fps) })}</b>
+      <b>{t('speed.fps', { n: lo === hi ? lo : t('speed.range', { lo, hi }) })}</b>
       <small>{t('speed.slow', { ms: Math.round(s.slow) })} · {s.stutters === 0 ? t('speed.stutters.none') : s.stutters === 1 ? t('speed.stutters.one') : t('speed.stutters.many', { n: s.stutters })}{left === null ? '' : ` · ${t('speed.spare', { pct: pct(left) })}`}</small>
-      <Bar name={t('speed.script')} ms={s.script} t={t} />
-      <Bar name={t('speed.card')} ms={s.card} t={t} />
+      <Bar name={t('speed.script')} ms={s.script} range={s.range.script} t={t} />
+      <Bar name={t('speed.card')} ms={s.card} range={s.range.card} t={t} />
     </li>
   );
 }
@@ -97,15 +98,15 @@ function Result({ result: r, whole, onLeave, onAgain }: { result: SpeedResult | 
     <div className="speed-page scroll" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
       <header>
         <h1>{verdict(t, r)}</h1>
-        <p>{[whole ? heat(t, r) : t('speed.stopped')].filter(Boolean).join(' ')}</p>
+        <p>{[whole ? heat(t, r) : t('speed.stopped'), r.lost.length > 0 && t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length })].filter(Boolean).join(' ')}</p>
       </header>
       <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
       <section className="speed-parts">
         {r.parts.length > 0 && <>
-          <h2>{t('speed.parts')}<small>{t('speed.parts.note')}</small></h2>
-          <ul>{r.parts.filter((p) => p.ms >= 0.1).map((p) => <li key={p.part}><span>{t(`speed.part.${p.part}`)}</span><i><i style={{ transform: `scaleX(${Math.max(0, p.ms) / most})` }} /></i><b>{p.ms.toFixed(1)}</b></li>)}</ul>
+          <h2>{t('speed.parts')}<small>{r.whole ? t('speed.parts.note', { lo: r.whole[0].toFixed(1), hi: r.whole[1].toFixed(1) }) : ''}</small></h2>
+          <ul>{r.parts.filter((p) => p.ms >= 0.1).map((p) => <li key={p.part} data-guess={!sure(p, r.whole) || undefined}><span>{t(`speed.part.${p.part}`)}</span><i><i style={{ transform: `scaleX(${Math.max(0, p.ms) / most})` }} /></i><b>{p.ms.toFixed(1)}</b></li>)}</ul>
         </>}
-        {r.tiers.length > 0 && <p className="speed-tiers">{r.tiers.map((x) => <span key={x.tier} data-now={x.tier === r.tier || undefined}>{t(`speed.tier.${x.tier}`)} <b>{t('speed.ms', { ms: x.card.toFixed(1) })}</b></span>)}</p>}
+        {r.tiers.length > 0 && <p className="speed-tiers">{r.tiers.map((x) => <span key={x.tier} data-now={x.tier === r.tier || undefined}>{t(`speed.tier.${x.tier}`)} <b>{x.card === null ? t('speed.tier.lost') : t('speed.ms', { ms: x.card.toFixed(1) })}</b></span>)}</p>}
         <p className="speed-device">{r.device.name} · {r.device.browser} · {r.api.split(' ')[0]} · {t(`speed.tier.${r.tier}`)} · {r.canvas.join(' \u00D7 ')} · {r.build}</p>
       </section>
       {copied === 'byHand' && <textarea ref={text} readOnly value={said} aria-label={t('speed.copyBy.hand')} />}
