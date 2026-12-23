@@ -4,7 +4,7 @@ import {
   FAR_WATER_SINK, FAR_OUTER, FAR_RECENTRE, FAR_CANOPY, FAR_CANOPY_HEIGHT, FAR_WATER_LINEAR,
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
   farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT, FAR_RINGS, FAR_SECTORS,
-  HORIZON_RINGS, HORIZON_SECTORS,
+  HORIZON_RINGS, HORIZON_SECTORS, seamDrop,
 } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
@@ -92,7 +92,7 @@ describe('where the ring sits', () => {
     expect(Math.max(...radii)).toBeCloseTo(FAR_OUTER, 4);
   });
 
-  it('bare land sits AT its real surface top — no sink, since loaded chunks punch it out instead', () => {
+  it('bare land sits AT its real surface top past the seam, and a hair under it where the loaded land can end', () => {
     // A sunk ring shows a step where it meets real terrain and a floor above a loaded seabed (R3.4-R3.6).
     expect(FAR_CANOPY.desert, 'the bare fixture is not bare').toBe(0);
     const { positions } = build(plain);
@@ -100,19 +100,22 @@ describe('where the ring sits', () => {
     for (let i = 0; i < positions.length; i += 3) {
       const [x, y, z] = [positions[i], positions[i + 1], positions[i + 2]];
       // Positions are float32: a vertex ON a block step (x = -210) reads back a hair to either side of it.
-      const onSurface = [x - 1e-3, x, x + 1e-3].some((xx) => Math.abs(y - top(plain(xx, z))) < 1e-6);
+      const onSurface = [x - 1e-3, x, x + 1e-3].some((xx) => Math.abs(y + seamDrop(Math.hypot(x, z), 0) - top(plain(xx, z))) < 2e-3);
       expect(onSurface, `vertex at (${x.toFixed(1)}, ${z.toFixed(1)}) y ${y} vs top ${top(plain(x, z))}`).toBe(true);
       checked++;
     }
     expect(checked).toBe(12 * 48);
   });
 
-  it('forest canopy lifts the silhouette everywhere by its coverage x the canopy height', () => {
+  it('forest canopy lifts the silhouette by its coverage x the canopy height past the seam, and never stands over the loaded land\'s edge', () => {
     const forest = (x) => ({ ...plain(x), biome: 'forest' });
     const bare = build(plain).positions, wooded = build(forest).positions;
     let lifted = 0;
     for (let i = 0; i < bare.length; i += 3) {
-      expect(wooded[i + 1] - bare[i + 1]).toBeCloseTo(FAR_CANOPY.forest * FAR_CANOPY_HEIGHT, 6);
+      const lift = wooded[i + 1] - bare[i + 1], r = Math.hypot(bare[i], bare[i + 2]);
+      if (r > 211) expect(lift).toBeCloseTo(FAR_CANOPY.forest * FAR_CANOPY_HEIGHT, 5);
+      // 125 m: the loaded square's corner at the high tier, the ring's centre at its furthest from the player.
+      if (r < 125) expect(wooded[i + 1], 'the ring stands over the edge: from the air the sky shows under it').toBeLessThan(top(plain(bare[i], bare[i + 2])));
       lifted++;
     }
     expect(lifted).toBe(12 * 48);
@@ -368,7 +371,7 @@ describe('smooth far hills', () => {
 
   it('every ring vertex carries the ground\'s own normal, within 1.5 degrees', () => {
     const v = farFieldVertices(args);
-    expect(v.positions[1], 'SETUP: the ring does not stand on the hill').toBeCloseTo(H(v.positions[0], v.positions[2]), 3);
+    expect(v.positions[1], 'SETUP: the ring does not stand on the hill').toBeCloseTo(H(v.positions[0], v.positions[2]) - seamDrop(INNER, 0), 3);
     let worst = 0, steepest = 0;
     for (let i = 0; i < FAR_RINGS * FAR_SECTORS * 3; i += 3) {
       const want = hillNormal(v.positions[i], v.positions[i + 2]);

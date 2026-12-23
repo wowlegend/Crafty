@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeTravel, stepTravel, movedTravel, travelPose, unloadedFloor, OPEN_CLEARANCE_M } from './travel.js';
+import { makeTravel, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
 import { updraftOf, UPDRAFT } from './updrafts.js';
 import { landmarkTop } from '../world/landmarkShapes.js';
 
@@ -78,5 +78,18 @@ describe('rising air', () => {
     expect(updraftOf(site, 0, crown + 2)).toBeGreaterThan(5);
     expect(updraftOf(site, 0, crown + UPDRAFT.over)).toBe(0);
     expect(updraftOf(site, UPDRAFT.radius, 60)).toBe(0);
+  });
+});
+
+describe('the land asked for ahead', () => {
+  it('leads a flight and never leaves the player\'s own chunk out of the square', () => {
+    const out = { x: 0, z: 0 };
+    stepTravel(makeTravel(), f({ press: true, vel: { x: 0, y: 0, z: -36 } }));
+    travelLead(4, 16, out);
+    expect(out.z).toBeLessThan(-20);
+    travelLead(2, 16, out);
+    expect(Math.hypot(out.x, out.z)).toBeLessThanOrEqual(16);
+    stepTravel(makeTravel(), f({}));
+    expect(travelLead(4, 16, out).z).toBeCloseTo(0);
   });
 });

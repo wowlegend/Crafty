@@ -10,12 +10,14 @@
 // keyMap gate now asserts BOTH directions.
 //   • `code` rows are keydown-handled — the anti-drift gate asserts each appears LIVE in a handler.
 //   • Move / mouse / wheel rows are informational (no `code`).
+//   • a row with `power` is taught once the player owns that way to travel (src/travel/powers.js).
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 export const KEY_MAP = [
   // --- Move (continuous intents, Components keydown) ---
   { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
   { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
+  { key: 'Space, Space', label: 'In the air: open or fold the Ember Kite', labelKey: 'controls.glide', group: 'Move', power: 'glider' },
   { key: 'Shift', label: 'Dodge-roll (at a lunge: perfect)', labelKey: 'controls.dodge', group: 'Move' },
   // --- Combat ---
   { key: 'LMB',   label: 'Attack (hold: heavy) / mine', labelKey: 'controls.attack', group: 'Combat' },

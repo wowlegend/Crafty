@@ -2,6 +2,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
+import { useGameStore } from '../store/useGameStore';
+import { t } from '../i18n/i18n.js';
 import { hasPower } from './powers.js';
 
 const load = () => import('./TravelRig.jsx');
@@ -10,9 +12,20 @@ const PARTS = {
   air: lazy(() => load().then((m) => ({ default: m.TravelAir }))),
 };
 
+const TOLD = 'crafty_kite_told';
+/** The first time a power is owned on this browser, say how it is used. */
+function teach(name) {
+  try {
+    if (localStorage.getItem(`${TOLD}_${name}`)) return;
+    localStorage.setItem(`${TOLD}_${name}`, '1');
+  } catch { /* storage blocked: say it again next time */ }
+  useGameStore.getState().addNotification?.(t(`notice.power.${name}`), 'quest');
+}
+
 /** `part`: 'view' beside the hands, 'air' in the world. A chunk that fails to load costs the look, not the flight. */
 export function TravelSlot({ part }) {
   const [owned, setOwned] = useState(false);
+  useEffect(() => { if (owned && part === 'air' && hasPower('glider')) teach('glider'); }, [owned, part]);
   // The power is granted outside React, once: asked twice a second until it is there.
   useEffect(() => {
     if (owned) return undefined;

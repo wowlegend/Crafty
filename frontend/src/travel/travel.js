@@ -14,7 +14,12 @@ const LOOKAHEAD_S = 0.45;
 const UNLOADED_CLEAR_M = 3;
 
 /** What the local player's travel looks like now, for the wing, the camera, the wind and the session's friends. */
-export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0 };
+export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0 };
+
+function clearPose() {
+  travelPose.mode = null;
+  travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = 0;
+}
 
 export const makeTravel = () => ({ mode: null, glide: null, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false });
 
@@ -99,10 +104,10 @@ export function stepTravel(tr, f) {
     travelPose.path = tr.glide.path;
     travelPose.bank = tr.glide.bank;
     travelPose.since = tr.glide.t;
+    travelPose.vx = tr.vel.x;
+    travelPose.vz = tr.vel.z;
   } else {
-    travelPose.mode = null;
-    travelPose.speed = 0;
-    travelPose.bank = 0;
+    clearPose();
   }
   return { on, vel: tr.vel, opened, closed };
 }
@@ -125,7 +130,19 @@ export const viewFov = () => 82 + Math.max(0, travelPose.speed - GLIDE.cruise) *
 export function resetTravel(tr) {
   close(tr);
   tr.guard = false;
-  travelPose.mode = null;
-  travelPose.speed = 0;
-  travelPose.bank = 0;
+  clearPose();
+}
+
+const LEAD_S = 0.8;
+/**
+ * How far ahead of a flyer the land is asked for, metres on x and z: a flight crosses a chunk in under half a second, and
+ * the ground it meets is the ground ahead. Kept a chunk short of the loaded square, so the player's own ground stays in it.
+ */
+export function travelLead(radius, chunk, out) {
+  const most = Math.max(0, radius - 1) * chunk;
+  const d = Math.hypot(travelPose.vx, travelPose.vz) * LEAD_S;
+  const k = travelPose.mode && d > 0 ? (LEAD_S * Math.min(d, most)) / d : 0;
+  out.x = travelPose.vx * k;
+  out.z = travelPose.vz * k;
+  return out;
 }

@@ -152,7 +152,20 @@ export function farColumn(s, means, reach = 0) {
   // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
   // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
   const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;
-  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, lift: cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+}
+
+// THE SEAM, FROM THE AIR. The canopy's height stood the ring up to 5 m over the loaded land's edge, and from a kite the
+// sky shone through under it, a white band round the whole square. So near the square the ring is bare ground and a
+// little under the land's own: from anywhere above, the land's edge then covers the seam. The loaded square's far corner
+// is 102 m out at the high tier, 125 with the ring's centre at its furthest from the player.
+const SEAM_FROM_M = 130;
+const SEAM_TO_M = 210;
+const SEAM_UNDER_M = 0.8;
+/** How much lower than farColumn's height the ring sits `r` metres out, for a column whose canopy is `lift` tall. */
+export function seamDrop(r, lift) {
+  const t = Math.min(1, Math.max(0, (r - SEAM_FROM_M) / (SEAM_TO_M - SEAM_FROM_M)));
+  return (1 - t * t * (3 - 2 * t)) * (lift + SEAM_UNDER_M);
 }
 
 /**
@@ -197,7 +210,7 @@ export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sector
       const a = (j / sectors) * Math.PI * 2;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       const col = farColumn(sample(x, z), means, reach);
-      positions[v] = x; positions[v + 1] = col.y; positions[v + 2] = z;
+      positions[v] = x; positions[v + 1] = col.lift === undefined ? col.y : col.y - seamDrop(r, col.lift); positions[v + 2] = z;
       colors[v] = col.r; colors[v + 1] = col.g; colors[v + 2] = col.b;
       v += 3;
     }
