@@ -146,6 +146,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     return foes(k).some((e) => by(e.position, box, WATCH_M));
   };
 
+  /** The next corner of the path up to the open jaw, for whoever is still below it: straight at the jaw is a cliff. */
+  const climb = () => { const y = me().y; return kit.here() ? at().climb.find((c) => c.y > y) : undefined; };
   /** The island whose sand the player stands on, or null. */
   const ashore = (): Isle | null => { const p = me(); return site()!.islands.find((i) => by(p, i, i.r + 7)) ?? null; };
   /** The island the player is on with its ship out of reach, or null. */
@@ -329,7 +331,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     goal(): Line | null {
       if (!site()) return null;
       const k = piece();
-      return stranded() ? 'mission.maps.go.whistle' : objective(record(), k, k ? barred(k) : false);
+      if (stranded()) return 'mission.maps.go.whistle';
+      const say = objective(record(), k, k ? barred(k) : false);
+      return say === 'mission.maps.go.cave' && climb() ? 'mission.maps.go.path' : say;
     },
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
     offer(): Line | null {
@@ -413,7 +417,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const k = piece()!;
       if (k === 'reef') return r.ghost >= BLOWS ? to(bottleAt(), 'compass.maps.bottle', 6) : to(ghost.shown() && kit.here() ? ghost.hull : w.isle('reef'), 'compass.maps.reef', 20);
       if (k === 'wreck') return to(r.wreck ? w.wreckBox : w.kegs, 'compass.maps.wreck');
-      return to(r.eyes === 3 ? w.caveBox : w.isle('skull'), 'compass.maps.skull', r.eyes === 3 ? 6 : 24);
+      if (r.eyes !== 3) return to(w.isle('skull'), 'compass.maps.skull', 24);
+      const up = climb();
+      return to(up ?? w.caveBox, 'compass.maps.skull', up ? 3 : 6);
     },
     away() { setTargets([]); },
     reset() {

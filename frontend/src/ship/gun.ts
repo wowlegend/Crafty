@@ -6,6 +6,7 @@ import { mobsQuery } from '../ecs/world.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { GUN } from './shipShape.js';
 import { players } from '../net/players.ts';
 import { leadsWorld } from '../net/role.ts';
@@ -45,6 +46,12 @@ export const onBlast = (cb: (at: Vec, r: number) => void) => { heard.add(cb); re
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Vector3();
 
+// How near the line of the look a thing must lie to be meant, radians. A thumb is wider than a mouse, and the one that aims
+// has to come off the glass to fire while the other turns her: so on touch what was picked out stays picked out, until the
+// look has gone well past it.
+const PICK = 0.075, THUMB_PICK = 0.12, THUMB_HOLD = 0.14;
+let held: Target | null = null;
+
 /** What the look falls on: a mob near the line of it, else the ground or the water. */
 function aim(camera: THREE.PerspectiveCamera) {
   camera.getWorldDirection(_f);
@@ -52,7 +59,8 @@ function aim(camera: THREE.PerspectiveCamera) {
   const h = ship.hull();
   const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
   _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19 + sx, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19 + sz);
-  let best: Vec | null = null, off = 0.075;
+  const thumb = isTouchDevice();
+  let best: Vec | null = null, off = thumb ? THUMB_PICK : PICK;
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (!(e.health > 0) || e.isAlly) continue;
     const dx = e.position.x - _q.x, dy = e.position.y - _q.y, dz = e.position.z - _q.z, d = Math.hypot(dx, dy, dz);
@@ -64,9 +72,11 @@ function aim(camera: THREE.PerspectiveCamera) {
   for (const t of targets) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
     if (d > FAR_M + 19) continue;
-    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
+    const kept = thumb && held !== null && (t === held || (t.x === held.x && t.z === held.z));
+    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d)) - (kept ? THUMB_HOLD : 0);
     if (a < off) { off = a; led = t; }
   }
+  held = led;
   if (led) {
     // One that sails is led: the ball comes down where it will be.
     const t = Math.hypot(led.x - h.x, led.z - h.z) / BALL_MPS;

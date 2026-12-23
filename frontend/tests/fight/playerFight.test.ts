@@ -5,7 +5,6 @@ import type { Mob } from '../../src/ecs/entity.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { damageBy } from '../../src/arms/bladeBooks.ts';
 import { ecs } from '../../src/ecs/world.ts';
-import { bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { PlayerFight, onBlow, playerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
@@ -66,6 +65,46 @@ it('a friend is told of the blows that go, each by its place in the string, and 
   run(2); look(); told.length = 0;
   f.press('heavy'); run(0.1); look();
   expect(told.map(([, heavy]) => heavy)).toEqual([true]);
+});
+
+describe('a press made as a blow lands', () => {
+  it.each(STYLES)('is the next cut of the string with the %s, however slow the machine and however long the blow holds', (style) => {
+    for (const fps of [1, 2, 5, 12, 30, 60, 120]) {
+      const e = husk(1.15, { health: 1e6, maxHealth: 1e6 }), { f, struck, run } = fighter(style), seen: string[] = [];
+      const landed = (n: number) => { for (let i = 0; i < 6 * fps + 12 && struck.length < n; i++) { run(0.5 / fps, fps); const c = f.me.move?.clip; if (c && c !== seen.at(-1)) seen.push(c); } };
+      f.press('light'); landed(1);
+      f.press('light'); landed(2);
+      expect([fps, seen.at(-1)]).toEqual([fps, 'light2']);
+      ecs.remove(e);
+    }
+  });
+});
+
+describe('a great blow of a monster', () => {
+  const brute = () => husk(2, { type: 'moss_brute', act: 'charge', actPhase: 'go' } as Partial<Mob>);
+  it('bowls the hero over, nobody strikes them while they lie, and a roll gets them up', () => {
+    const e = brute(), { f, run } = fighter();
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(1);
+    expect(f.me.reaction?.kind).toBe('knockdown');
+    run(0.4);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, 'mob:7', 100)).toBe(0);
+    f.dodge(1, 0);
+    expect(f.me.reaction).toBeNull();
+  });
+  it('held on a guard breaks it, and nobody falls who stood', () => {
+    const e = brute(), { f, run } = fighter();
+    f.guard(true); run(0.5);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(0.5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { run(0.05); seen.add(f.me.move?.clip ?? ''); }
+    expect(seen).toContain('guardBreak');
+    expect(seen).not.toContain('rise');
+  });
+  it('is no more than a sting where the move is a quick one', () => {
+    const e = husk(1.5, { act: 'swing' } as Partial<Mob>), { f } = fighter();
+    f.receive(6, 'melee', { x: 0, y: 1, z: 1.5 }, `mob:${e.id}`, 100);
+    expect(f.me.reaction?.kind).toBe('flinch');
+  });
 });
 
 describe('a guard', () => {
@@ -233,18 +272,18 @@ describe('a blade', () => {
 describe('with the game\'s own books', () => {
   const was = useGameStore.getState(), ahead = new PerspectiveCamera();
   ahead.rotation.y = Math.PI; ahead.updateMatrixWorld(); // the view goes along +z
-  afterEach(() => { useGameStore.setState(was, true); resetBossCombat(bossCombat); playerFight.behind = false; delete GameMethods.damageMob; delete GameMethods.mission; });
+  afterEach(() => { useGameStore.setState(was, true); playerFight.behind = false; delete GameMethods.damageMob; delete GameMethods.mission; });
   /** The game's own fighter and books, the hero running along yaw `goes` while the view looks along +z. */
   const blow = (style: Style, act: 'light' | 'heavy', goes: number | null, weapon = NAMED[style]) => {
-    const f = playerFight, dragon: number[] = [], struck: number[] = [], bolts: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
+    const f = playerFight, struck: number[] = [], bolts: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
     GameMethods.damageMob = (id, _n, kind) => { (kind === 'lightning' ? bolts : struck).push(id as number); return mobs.find((e) => e.id === id); };
-    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon }, bossActive: true, damageBoss: (n: number) => { dragon.push(n); }, getBossPosition: () => [0, 1, 0] } as never);
+    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon } } as never);
     f.kit = { style, moves: KITS[style] } as unknown as Kit;
     f.books = damageBy({ current: { translation: () => ({ x: 0, y: 0.95, z: 0 }) } } as never, (_way, reach) => reach);
     f.afoot(false); f.afoot(true); f.behind = true;
     const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) f.step(1 / 60, HERE, 0, 0, v[0], v[1]); };
     run(0.05); f.press(act); run(1.5);
-    return { dragon, struck, bolts };
+    return { struck, bolts };
   };
 
   it('Stormcaller\'s lightning leaps on once a blow, however many the blade goes through', () => {
@@ -260,15 +299,6 @@ describe('with the game\'s own books', () => {
       expect([style, off, blow(style, 'heavy', null).struck]).toEqual([style, off, [e.id]]);
       ecs.remove(e);
     }
-  });
-  it('seen from behind, a cut goes at the dragon where the hero runs at it, and not where the view does', () => {
-    const at = (x: number, z: number) => { Object.assign(bossCombat, { active: true, health: 100 }); for (const p of bossCombat.hitPoints) Object.assign(p, { x, y: 1.4, z }); };
-    at(3, 0);
-    expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
-    at(0, 3);
-    expect(blow('sword', 'light', Math.PI).dragon).toHaveLength(0);
-    // Circled with the view on it, the hero turns to it.
-    expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
   });
   it('seen from behind, a mission is told which way the hero has turned', () => {
     const tried: number[][] = [];

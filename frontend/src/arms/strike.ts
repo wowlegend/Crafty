@@ -158,21 +158,26 @@ function echo(s: Strike, id: EntityId, damage: number) {
   if (share) strikeLater(id, Math.round(damage * share / 100), 420, 'arcane', 'player-dot');
 }
 
-/** The dragon takes the blow, as a monster does: the freeze, the sound and the sparks at its body. */
-function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
+/** The dragon takes a blow of the player's blade: its damage, the weapon's art, and the heavy that brings a reeling one down
+ *  (game/bossCombat.js registerBossHeavy). Says what it dealt, or nothing where there is no dragon. */
+function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
-  if (!bp || !store.damageBoss) return false;
+  if (!bp || !store.damageBoss) return 0;
   const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
-  const juice = store.juiceIntensity ?? 1;
   store.damageBoss(damage);
   echo(s, BOSS_TARGET_ID, damage);
-  store.triggerHitstop?.(hitstopForHit(damage, juice));
-  // THE HEAVY CHAIN (game/bossCombat.js registerBossHeavy): a heavy on the staggered dragon refreshes the stagger, and
-  // the third knocks it down.
   if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
-    store.triggerHitstop?.(HITSTOP.crit * juice);
+    store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
     store.playSpatialSound?.('slam', bp, 0.8, 30);
   }
+  return damage;
+}
+
+/** And of anything else of theirs: the freeze, the sound and the sparks at its body. */
+function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
+  const damage = cutDragon(s, store, base, heavy), bp = store.getBossPosition?.();
+  if (!damage || !bp) return false;
+  store.triggerHitstop?.(hitstopForHit(damage, store.juiceIntensity ?? 1));
   store.playSpatialSound?.('hit:scale', bp, 1, 30);
   if (store.triggerGPUSparks) {
     const { color, count } = sparkFor(s.sparkType, s.isCrit);
@@ -309,7 +314,8 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     hitMob(s, e, damage, blow);
     landed = true;
   }
-  if (found.dragon && hitDragon(s, store, damage, !!h && (h.kind !== 'flurry' || s.last))) landed = true;
+  // On the ground the blade meets it limb by limb (bladeOnDragon); one in the air is struck as it goes by.
+  if (found.dragon && !(noMonsters && bossCombat.active && !bossCombat.airborne) && hitDragon(s, store, damage, !!h && (h.kind !== 'flurry' || s.last))) landed = true;
   if (s.frost) store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (h ? 1.5 : 1)));
 
   // The arts that reach past the blow.
@@ -355,6 +361,14 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: {
   const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
   if (ms && e.health > 0) stagger(e, ms);
   if (big && s.first && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
+  return true;
+}
+
+/** The player's own blade met the dragon. Says whether it could be hurt. */
+export function bladeOnDragon(s: Strike, base: number, great: boolean): boolean {
+  const store = useGameStore.getState();
+  if (!cutDragon(s, store, base, great)) return false;
+  if (s.moves.art === 'freeze') store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (s.heavy ? 1.5 : 1)));
   return true;
 }
 
