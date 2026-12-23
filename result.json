@@ -1,0 +1,7 @@
+{
+ "wrong": [
+  "play-sideways: the picture stops 110 px short of the bottom",
+  "play-sideways: the picture runs 110 px past the top of what can be seen",
+  "it could not be played to the end: TypeError: The provided value is non-finite @ @http://127.0.0.1:4223/:68:45"
+ ]
+}

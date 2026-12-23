@@ -1,0 +1,22 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 1402 ms, the world showed 13577 ms after the press; the picture stood still for 2755 ms at the longest and 32261 ms in all
+    2755 ms 0.1 s after Start; 2454 ms 13.5 s after Start; 1899 ms 3.6 s after Start; 1818 ms 17.5 s after Start; 1667 ms 30.7 s after Start
+::error title=A first visit, Start pressed at once::the world showed, after the press, in 13577 ms, and 4000 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still for 2755 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still, in all, for 32261 ms, and 5000 is as long as it may
+Start pressed after ten seconds: it could be pressed after 1323 ms, the world showed 2275 ms after the press; the picture stood still for 3948 ms at the longest and 22923 ms in all
+    3948 ms 18.0 s after Start; 1853 ms 16.1 s after Start; 1828 ms 4.3 s after Start; 1561 ms on the title; 1189 ms 6.6 s after Start
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 3948 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 22923 ms, and 5000 is as long as it may
+[29s] starting iPhone 17 Pro Max, iOS 26.5
+[231s] iPhone 17 Pro Max simulator, iOS 26.5
+[272s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[402s] in the world
+[402s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[525s] no picture of play-upright: xcrun simctl io 9B603F12-528C-46E8-A2AF-4A977AD71A16 took over 120 s
+[637s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; the picture stops 110 px short of the bottom; the picture runs 110 px past the top of what can be seen
+::error title=In an iPhone's Safari::play-sideways: the picture stops 110 px short of the bottom
+::error title=In an iPhone's Safari::play-sideways: the picture runs 110 px past the top of what can be seen
+::error title=In an iPhone's Safari::it could not be played to the end: TypeError: The provided value is non-finite @ @http://127.0.0.1:4223/:68:45
+
+3 wrong in an iPhone's Safari
