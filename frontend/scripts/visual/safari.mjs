@@ -15,6 +15,8 @@
  * build with CRAFTY_SAYS=1, which keeps them and changes nothing else (vite.config.js).
  *
  *   CRAFTY_SAYS=1 npm run build && node scripts/visual/safari.mjs [--only mac,iphone,ipad] [--build build] [--out dir] [--query renderer=webgl] [--minutes 7]
+ *   node scripts/visual/safari.mjs --query speed       the game's speed test (src/speedTest/) in each instead: does it get to
+ *                                                      the end, and what does its screen look like. Its numbers here are the Mac's.
  *   node scripts/visual/safari.mjs --only chrome,gtk     the same on Linux, to work on this script: Chromium with a touch
  *                                                        screen, and WebKitGTK (apt: webkit2gtk-driver xvfb) by its driver
  *   node scripts/visual/safari.mjs --read <job log> [--out dir]     the pictures out of a job's log
@@ -116,12 +118,9 @@ async function mac() {
   return {
     system, driver, noDriver, hands: 'mouse',
     go: () => goBy(driver, () => run('open', ['-a', 'Safari', URL_])),
-    // The screen shows what the card drew; the driver's own picture is the second try.
+    // The driver's own picture: on GitHub's Mac the screen's shows the window with an empty page.
     async picture(file) {
-      try { await run('screencapture', ['-x', file]); } catch (e) {
-        if (!driver) throw e;
-        writeFileSync(file, Buffer.from(await driver.ask('GET', '/screenshot', null, 20000), 'base64'));
-      }
+      try { writeFileSync(file, Buffer.from(await driver.ask('GET', '/screenshot', null, 20000), 'base64')); } catch { await run('screencapture', ['-x', file]); }
     },
     async close() {
       await driver?.close();
@@ -354,9 +353,39 @@ async function play(browser, page, say, shoot) {
   return r;
 }
 
+/** The game's own speed test: its one press, and then it plays by itself. */
+async function speedTest(browser, page, say, shoot) {
+  const r = { test: true }, end = Date.now() + BUDGET_MS, ask = (fn, value) => page.ask(fn, value, 20000);
+  const look = () => ask(() => { const s = window.__craftySpeed; return s && { done: s.done, is: s.at?.is, step: s.at?.step, text: s.text, stoppedAt: s.result?.stoppedAt }; });
+  let step = '', asked = 0;
+  try {
+    try { await browser.go(); } catch (e) { if (!browser.again) throw e; say(`${reason(e)}; asked for again`); await delay(5000); await browser.again(); }
+    while (Date.now() < end) {
+      const s = await look().catch(() => null); // busy, or not there yet
+      if (s?.done) { r.text = s.text; r.stoppedAt = s.stoppedAt; r.played = !!s.text && !s.stoppedAt; break; }
+      if (s?.is === 'asked' && asked < 3) {
+        const spot = await ask(inPage.where, 'speed-start');
+        if (spot.clear) {
+          if (!asked) { await delay(1500); await shoot('speed-asked'); }
+          await (asked++ === 0 && browser.driver ? browser.driver.press({ kind: browser.hands, ...spot }) : ask(inPage.press, { kind: browser.hands, ...spot })).catch((e) => say(reason(e)));
+        }
+      }
+      if (s?.step && s.step !== step) { step = s.step; say(step); if (step === 'fight') { await delay(4000); await shoot('speed-fight'); } }
+      await delay(1000);
+    }
+    if (!('played' in r)) r.stoppedAt = `not done in ${BUDGET_MS / 60000} minutes, at ${step || 'the start'}`;
+    await delay(1000);
+    r.fits = await ask(() => { const p = document.querySelector('.speed-page'); return p && [p.scrollWidth, p.scrollHeight, p.clientWidth, p.clientHeight]; });
+    await shoot('speed-result');
+  } catch (e) { r.stoppedAt = reason(e); await shoot('stopped'); }
+  r.errors = await page.ask(inPage.errorsSoFar, undefined, 20000).catch((e) => [`could not be read: ${reason(e)}`]);
+  return r;
+}
+
 /** What a browser's run comes to, in plain words. */
 function plainly(name, r) {
   if (r.couldNotTry) return `${name}: not tried. ${r.couldNotTry}`;
+  if (r.test) return `${name} (${r.system}): ${r.played ? 'the speed test ran to its end' : `the speed test STOPPED: ${r.stoppedAt}`}; its page ${r.fits}\n${r.text}\n  went wrong: ${r.errors?.slice(0, 6).join(' | ') || 'nothing'}`;
   const who = { real: 'a real press', script: "a script's press" };
   const lines = [`${name} (${r.system}): ${r.played ? 'plays' : `STOPPED: ${r.stoppedAt}`}`];
   if (r.title) lines.push(`the title came${r.inWorld ? `, and Start (${who[r.start]}) put the player in the world` : ''}`);
@@ -427,10 +456,11 @@ async function main() {
           const png = join(OUT, `${name}-${what}.png`);
           try { await browser.picture(png); pictures.push([`${name}-${what}`, await shrink(png, png.replace(/png$/, 'jpg'))]); } catch (e) { say(`no picture of ${what}: ${reason(e)}`); }
         };
-        r = await play(browser, page, say, shoot);
+        r = await (/^speed\b/.test(arg('query', '')) ? speedTest : play)(browser, page, say, shoot);
         Object.assign(r, { system: browser.system, simulator: browser.simulator, noDriver: browser.noDriver });
       } catch (e) { r = { couldNotTry: reason(e) }; } finally { await browser?.close().catch((e) => say(`closing: ${reason(e)}`)); for (const signal of ['SIGINT', 'SIGTERM']) process.removeListener(signal, stop); }
       results[name] = r;
+      if (r.text) console.log(`${name} (${r.system})\n${r.text}\nwent wrong: ${r.errors?.slice(0, 6).join(' | ') || 'nothing'}`); // before the pictures: a log that is cut short is cut at its end
       for (const [as, jpg] of pictures) console.log(`-----IMG ${as}\n${jpg.toString('base64').replace(/.{4000}/g, '$&\n')}\n-----END`);
       console.log(`SAFARI ${JSON.stringify({ name, ...r })}`);
     }

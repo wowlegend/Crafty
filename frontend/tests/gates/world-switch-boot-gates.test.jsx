@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { bossHide } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 /**
  * EVERY WORLD SWITCH IS A BOOT (deep audit 2026-10-30, seam S1 and lane L2; DECISIONS 2026-10-30 items 200-203).

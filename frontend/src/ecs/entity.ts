@@ -198,6 +198,9 @@ interface Body extends Marks {
   /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
   missionBoss?: boolean;
   missionSize?: number;
+  /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
+  missionSworn?: string;
+  missionLit?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
   /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
