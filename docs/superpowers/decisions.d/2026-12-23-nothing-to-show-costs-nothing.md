@@ -20,3 +20,8 @@ it later by its own state needs its own `<Static>`.
 were; the terrain's constant tables still are.
 
 Given up: an occluded sound's muffling is read ten times a second, not every frame. Its 80 ms glide hides the step.
+
+Counted on software WebGPU, high tier, about 90 chunks: by day 1,260 visible objects became 817 and 1,374 matrices built a
+walk became 715. The meadow's per-draw array uploads went from 27 a frame to 1 and its object blocks fell by about one a
+chunk drawn, so commit ac4be302's "300 object blocks" is too high. Mobs are now the most objects at night (about 670 of
+1,345).
