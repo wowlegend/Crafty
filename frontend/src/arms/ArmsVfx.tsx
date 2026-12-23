@@ -1,5 +1,5 @@
-// ArmsVfx.jsx — everything a swing leaves in the world, drawn: the frost and the ice it holds monsters in, the shards,
-// a thrown axe, a wave of light, cracked ground, bolts. A lazy chunk (ArmsSlot.jsx). It also steps arms/armsWorld.js, so
+// ArmsVfx.tsx — everything a swing leaves in the world, drawn: the frost and the ice it holds monsters in, the shards,
+// a thrown axe, a wave of light, cracked ground, bolts. A lazy chunk (ArmsSlot.tsx). It also steps arms/armsWorld.ts, so
 // a flight and its picture are one thing on one clock.
 //
 // Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
@@ -7,42 +7,45 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { mobsQuery } from '../ecs/world';
-import { useGameStore } from '../store/useGameStore';
-import { worldDelta, worldNow } from '../game/worldClock.js';
-import { playerPoint } from '../game/playerPoint.js';
-import { isFrozen } from '../game/frost.js';
-import { bodySizeOf } from '../game/mobSlide.js';
-import { weaponByName } from '../game/weapons.js';
-import { BASE_CAPSULE } from '../game/beasts.js';
+import type { Element } from '../store/gameState.ts';
+import type { Point, Triple } from '../types/place.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { isFrozen } from '../game/frost.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
+import { weaponByName } from '../game/weapons.ts';
+import { BASE_CAPSULE } from '../game/beasts.ts';
 import { heldBlade } from '../render/heldItems.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { CRACK_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { useRapier } from '@react-three/rapier';
-import { flights, pictures, stepArms, resetArms } from './armsWorld.js';
-import { FROST_FILL_S } from './strike.js';
+import { flights, pictures, stepArms, resetArms, type Picture } from './armsWorld.ts';
+import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
-import { GameMethods } from '../GameMethods';
+import { GameMethods } from '../GameMethods.ts';
 import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
 import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
-import { isTouchUIMode } from '../input/touchDevice.js';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 
 const SHARDS = 220;
 const ROCKS = 90;
 const ICE = 48;
 
 /** Light: vertex colours added to what is behind. `gain` over 1 is what the bloom picks up. */
-const light = (color, gain = 1.6) => new THREE.MeshBasicMaterial({
+const light = (color: string, gain = 1.6) => new THREE.MeshBasicMaterial({
   vertexColors: true, color: new THREE.Color(color).multiplyScalar(gain), transparent: true, opacity: 1, depthWrite: false,
   side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
 });
 
 /** A strip between two curves: `at(u, v)` gives a point, `lit(u, v)` its brightness. */
-function strip(n, rows, at, lit) {
-  const pos = [], col = [], index = [];
+type Spot = (u: number, v: number) => Triple;
+function strip(n: number, rows: readonly number[], at: Spot, lit: (u: number, v: number) => number) {
+  const pos: number[] = [], col: number[] = [], index: number[] = [];
   for (let i = 0; i <= n; i++) for (let j = 0; j < rows.length; j++) {
     const u = i / n, v = rows[j];
     pos.push(...at(u, v));
@@ -60,10 +63,10 @@ function strip(n, rows, at, lit) {
   return g;
 }
 const TAU = Math.PI * 2;
-const onGround = (r) => (u, v) => [Math.cos(u * TAU) * (r + v), 0, Math.sin(u * TAU) * (r + v)];
+const onGround = (r: number): Spot => (u, v) => [Math.cos(u * TAU) * (r + v), 0, Math.sin(u * TAU) * (r + v)];
 
 /** A ring on the ground: bright at its outer edge, dying away toward the middle. */
-const ringGeometry = (depth) => strip(72, [-depth, -depth * 0.35, 0, 0.03], onGround(1), (u, v) => (v > 0 ? 0 : 1 + v / depth) ** 2);
+const ringGeometry = (depth: number) => strip(72, [-depth, -depth * 0.35, 0, 0.03], onGround(1), (u, v) => (v > 0 ? 0 : 1 + v / depth) ** 2);
 /** A low wall of cold standing round it. */
 const wallGeometry = () => strip(72, [0, 0.4, 1], (u, v) => [Math.cos(u * TAU), v, Math.sin(u * TAU)], (u, v) => (1 - v) ** 2 * (0.7 + 0.3 * Math.sin(u * TAU * 23)));
 /** A blade's whole circle, brightest where it is now. */
@@ -77,7 +80,7 @@ const crescentGeometry = () => strip(40, [-0.5, -0.12, 0], (u, v) => {
 /** A lance of light along +Z, 1 long, two planes crossed. */
 function lanceGeometry() {
   const g = new THREE.BufferGeometry();
-  const pos = [], col = [], index = [];
+  const pos: number[] = [], col: number[] = [], index: number[] = [];
   for (const [ax, ay] of [[1, 0], [0, 1]]) {
     const o = pos.length / 3;
     for (const [z, w, l] of [[0, 0.02, 0], [0.55, 0.1, 0.5], [0.9, 0.12, 1.3], [1, 0.005, 1.6]]) {
@@ -93,8 +96,8 @@ function lanceGeometry() {
 }
 /** A lump of clear ice about a unit body: a rough crystal with spikes leaning out of its foot. */
 function iceGeometry() {
-  const parts = [];
-  const spike = (x, z, h, w, tilt, turn) => {
+  const parts: THREE.BufferGeometry[] = [];
+  const spike = (x: number, z: number, h: number, w: number, tilt: number, turn: number) => {
     const g = new THREE.CylinderGeometry(0.001, w, h, 5, 1).toNonIndexed();
     g.translate(0, h / 2, 0).rotateZ(tilt).rotateY(turn).translate(x, 0, z);
     parts.push(g);
@@ -133,7 +136,7 @@ function slabGeometry() {
 
 /** A sword of light, its point along +Y: white down the middle, blue at its edges, two planes crossed. */
 function ghostBlade() {
-  const pos = [], col = [], index = [];
+  const pos: number[] = [], col: number[] = [], index: number[] = [];
   // Along the blade: where, how wide, how bright. The last is its point; the bar low down is its guard.
   const rows = [[-0.62, 0.03, 0.2], [-0.42, 0.03, 0.7], [-0.4, 0.17, 0.9], [-0.34, 0.17, 0.9], [-0.32, 0.075, 1.2], [0.35, 0.065, 1.5], [0.62, 0.002, 1.8]];
   for (const [ax, az] of [[1, 0], [0, 1]]) {
@@ -152,7 +155,7 @@ const BOLT_POINTS = 9;
 function boltGeometry() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_POINTS * 4 * 3), 3));
-  const col = [], index = [];
+  const col: number[] = [], index: number[] = [];
   for (let i = 0; i < BOLT_POINTS; i++) for (let k = 0; k < 4; k++) col.push(1, 1, 1);
   for (let i = 0; i < BOLT_POINTS - 1; i++) for (const k of [0, 2]) { const a = i * 4 + k; index.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -160,7 +163,7 @@ function boltGeometry() {
   return g;
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-function writeBolt(geometry, p, flick) {
+function writeBolt(geometry: THREE.BufferGeometry, p: Extract<Picture, { kind: 'bolt' }>, flick: number) {
   const pos = geometry.getAttribute('position');
   _a.set(p.x, p.y, p.z);
   _b.set(p.tx, p.ty, p.tz);
@@ -185,7 +188,7 @@ function writeBolt(geometry, p, flick) {
 function build() {
   const root = new THREE.Group();
   root.name = 'arms-vfx';
-  const mesh = (geometry, material, n) => Array.from({ length: n }, () => {
+  const mesh = (geometry: THREE.BufferGeometry, material: THREE.MeshBasicMaterial, n: number) => Array.from({ length: n }, () => {
     const m = new THREE.Mesh(geometry, material.clone());
     m.visible = false;
     m.frustumCulled = false;
@@ -208,7 +211,7 @@ function build() {
       return m;
     }),
   };
-  const instanced = (geometry, material, n) => {
+  const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, n: number) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
     m.count = 0;
     m.frustumCulled = false;
@@ -238,10 +241,10 @@ function build() {
 }
 
 /** A burning rock, a thundercloud and a hole in the world, one of each, hidden until a spell calls it (cataclysm.ts). */
-function skyPieces(root) {
-  const add = (o) => { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); root.add(o); return o; };
+function skyPieces(root: THREE.Group) {
+  const add = (o: THREE.Group) => { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); root.add(o); return o; };
   /** A ball made uneven: each corner in or out by a noise of its place. */
-  const lump = (r, detail, rough, squash = 1) => {
+  const lump = (r: number, detail: number, rough: number, squash = 1) => {
     const g = new THREE.IcosahedronGeometry(r, detail);
     const p = g.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
@@ -252,11 +255,11 @@ function skyPieces(root) {
     g.computeVertexNormals();
     return g;
   };
-  const glow = (color, gain, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide });
+  const glow = (color: string, gain: number, opacity: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide });
   // The rock flies along +Y of its group, its fire streaming behind.
   const meteor = new THREE.Group();
   meteor.add(new THREE.Mesh(lump(1.5, 2, 0.09), new THREE.MeshStandardMaterial({ color: '#3A2118', emissive: '#FF4A08', emissiveIntensity: 0.32, roughness: 1, flatShading: true })));
-  for (const [w, l, o, c] of [[1.75, 7, 0.55, '#FF9A30'], [2.3, 11, 0.3, '#FF5A14']]) {
+  for (const [w, l, o, c] of [[1.75, 7, 0.55, '#FF9A30'], [2.3, 11, 0.3, '#FF5A14']] as const) {
     const tail = new THREE.Mesh(new THREE.ConeGeometry(w, l, 14, 1, true).rotateX(Math.PI).translate(0, -l / 2, 0), glow(c, 1.6, o));
     meteor.add(tail);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(w, 14, 7, 0, TAU, 0, Math.PI / 2), glow(c, 1.6, o));
@@ -276,21 +279,21 @@ function skyPieces(root) {
 }
 
 /** The axe's own model on its flight, fetched once. */
-function dressAxe(g, weapon) {
+function dressAxe(g: THREE.Group, weapon: string | null | undefined) {
   if (g.userData.weapon === weapon) return;
   g.userData.weapon = weapon;
   const url = heldBlade(weapon)?.model;
   if (!url) return;
   import('../render/handModel.jsx').then((kit) => kit.loadHeldModel(url)).then((gltf) => {
-    gltf.scene.traverse((o) => { if (o.isMesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
+    gltf.scene.traverse((o: THREE.Object3D) => { if (o instanceof THREE.Mesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
   }).catch(() => {});
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _k = new THREE.Vector3();
-const wob = (seed, i, k) => { const s = Math.sin(seed * 913.7 + i * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+const wob = (seed: number, i: number, k: number) => { const s = Math.sin(seed * 913.7 + i * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
 /** Lumps thrown from a point under gravity, into `mesh` from slot `n`. Returns the next slot. */
-function lumps(mesh, n, cap, p, age, count, { out, up, size, ring = 0, base = 0 }) {
+function lumps(mesh: THREE.InstancedMesh, n: number, cap: number, p: Point & { seed: number; life: number }, age: number, count: number, { out, up, size, ring = 0, base = 0 }: { out: number; up: number; size: number; ring?: number; base?: number }) {
   const s = age / 1000;
   for (let i = 0; i < count && n < cap; i++) {
     const a = wob(p.seed, i, 1) * TAU;
@@ -315,7 +318,7 @@ export function ArmsVfx() {
   // A beast form's power, and what it is called the first two times each form is worn.
   useEffect(() => {
     GameMethods.beastPower = startBeastPower;
-    const told = {};
+    const told: Partial<Record<Element, number>> = {};
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
     GameMethods.voidGrip = { seize, release, drop };
@@ -329,7 +332,7 @@ export function ArmsVfx() {
   }, []);
   useEffect(() => () => {
     resetArms();
-    kit.root.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    kit.root.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose(); } });
   }, [kit]);
 
   const clock = useMemo(() => ({ frost: 0, full: false, told: false, iceSaid: 0 }), []);
@@ -347,9 +350,9 @@ export function ArmsVfx() {
     if (froze && body && now > clock.iceSaid) { clock.iceSaid = now + 900; held.playSpatialSound?.('freeze', [body.x, body.y, body.z], 1.7, 12); }
 
     const { kinds, floe, ice, shards, rocks, axes, ghosts, meteor, cloud, hole } = kit;
-    for (const k in kinds) for (const m of kinds[k]) m.visible = false;
-    const used = {};
-    const next = (k) => { const m = kinds[k][used[k] = used[k] ?? 0]; used[k]++; if (m) m.visible = true; return m; };
+    for (const k in kinds) for (const m of kinds[k as keyof typeof kinds]) m.visible = false;
+    const used: Partial<Record<keyof typeof kinds, number>> = {};
+    const next = (k: keyof typeof kinds) => { const n = used[k] ?? 0, m = kinds[k][n]; used[k] = n + 1; if (m) m.visible = true; return m; };
     let nShard = 0, nRock = 0;
     for (const p of pictures) {
       const age = now - p.at;
@@ -444,7 +447,7 @@ export function ArmsVfx() {
     let nIce = 0;
     for (const e of mobsQuery.entities) {
       if (nIce >= ICE || !isFrozen(e, now) || e.dyingUntil) continue;
-      const left = e.frozenUntil - now;
+      const left = (e.frozenUntil ?? 0) - now;
       const [w, h, d] = bodySizeOf(e);
       const wide = Math.max(0.8, (w + d) / 2 + 0.25);
       // It cracks loose in its last moments: a shake that says the time is nearly up.
@@ -477,7 +480,7 @@ export function ArmsVfx() {
     ice.count = nIce;
     ice.visible = nIce > 0;
     if (nIce) ice.instanceMatrix.needsUpdate = true;
-    for (const [mesh, n] of [[shards, nShard], [rocks, nRock]]) {
+    for (const [mesh, n] of [[shards, nShard], [rocks, nRock]] as const) {
       mesh.count = n;
       mesh.visible = n > 0;
       if (n) mesh.instanceMatrix.needsUpdate = true;

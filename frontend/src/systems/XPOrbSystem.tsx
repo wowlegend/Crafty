@@ -1,13 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGameSounds } from '../SoundManager';
-import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.js';
-import { ecs } from '../ecs/world';
-import { GameMethods } from '../GameMethods';
-import { stepXPOrb, cutXPOrbs } from '../game/xpOrbStepper';
+import { useGameSounds } from '../SoundManager.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { playerPoint } from '../game/playerPoint.ts';
+import { ecs } from '../ecs/world.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { stepXPOrb, cutXPOrbs } from '../game/xpOrbStepper.ts';
 import { xpOrbsQuery } from '../ecs/world.ts';
-import { worldDelta } from '../game/worldClock.js';
-import { floorUnderPoint } from '../game/mobFloor.js';
+import { worldDelta } from '../game/worldClock.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 
 // XPOrbSystem -- XP-orb magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js).
 // Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.6); behavior unchanged. The shared
@@ -21,7 +21,7 @@ export const XPOrbSystem = () => {
     if (!camera || xpOrbsQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
-    const groundYAt = (x, z, y) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
+    const groundYAt = (x: number, z: number, y: number) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
 
     // The pool's bound: past it the orbs out of reach are banked at once and any the player is standing in are collected in
     // hand (see the stepper's cutXPOrbs).

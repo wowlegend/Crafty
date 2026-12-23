@@ -1,21 +1,22 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
-import { GameMethods } from './GameMethods';
-import { useGameStore } from './store/useGameStore';
-import { DamageNumber, ImpactShockwave } from './render/combatVfx';
-import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
-import { DeathFxRender } from './render/deathVfx';
-import { getItemRarity } from './data/items.js';
-import { MobModel } from './render/MobModel';
-import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
-import { SpawnerSystem } from './systems/SpawnerSystem';
-import { isRenderableMob } from './systems/corpseSweep.js';
-import { AIWorkerSystem } from './systems/AIWorkerSystem';
+import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world.ts';
+import { GameMethods, type Tint } from './GameMethods.ts';
+import { useGameStore } from './store/useGameStore.jsx';
+import { DamageNumber, ImpactShockwave } from './render/combatVfx.jsx';
+import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx.jsx';
+import { DeathFxRender } from './render/deathVfx.jsx';
+import { getItemRarity } from './data/items.ts';
+import { MobModel } from './render/MobModel.jsx';
+import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem.tsx';
+import { SpawnerSystem } from './systems/SpawnerSystem.tsx';
+import { isRenderableMob } from './systems/corpseSweep.ts';
+import { AIWorkerSystem } from './systems/AIWorkerSystem.tsx';
 import { xpOrbsQuery, lootDropsQuery } from './ecs/world.ts';
-import { useEntities } from './systems/_npcShared';
-import { XPOrbSystem } from './systems/XPOrbSystem';
-import { LootSystem } from './systems/LootSystem';
-import { CombatSystem } from './systems/CombatSystem';
+import { useEntities } from './systems/_npcShared.ts';
+import { XPOrbSystem } from './systems/XPOrbSystem.tsx';
+import { LootSystem } from './systems/LootSystem.tsx';
+import { CombatSystem, type DamageNumber as Numeral, type Shockwave } from './systems/CombatSystem.tsx';
+import type { Triple } from './types/place.ts';
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -53,11 +54,14 @@ export { getItemRarity };
 
 // LootSystem extracted -> src/systems/LootSystem.jsx (v6 de-monolith A1.7).
 
+interface Pop { id: number; position: Triple; color: Tint }
+interface DeathFx extends Pop { flashY: number }
+
 export const NPCSystem = React.memo(function NPCSystemRender() {
-  const [damageNumbers, setDamageNumbers] = useState([]);
-  const [shockwaves, setShockwaves] = useState([]);
-  const [lootPops, setLootPops] = useState([]);
-  const [deathFx, setDeathFx] = useState([]);
+  const [damageNumbers, setDamageNumbers] = useState<Numeral[]>([]);
+  const [shockwaves, setShockwaves] = useState<Shockwave[]>([]);
+  const [lootPops, setLootPops] = useState<Pop[]>([]);
+  const [deathFx, setDeathFx] = useState<DeathFx[]>([]);
   const damageId = useRef(0);
   const entities = useEntities(mobsQuery);
   const allies = useEntities(alliesQuery); // S2-B3-M5: bound creatures RENDER again (they left mobsQuery at bind)
@@ -66,7 +70,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const lootDrops = useEntities(lootDropsQuery);
   const blood = useGameStore((s) => s.bloodViews); // the blood moon's coins and crates (night/spoilsViews.tsx)
 
-  const removeDamageNumber = (id) => {
+  const removeDamageNumber = (id: number) => {
     setDamageNumbers(prev => prev.filter(d => d.id !== id));
   };
 
@@ -170,7 +174,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           position={wave.position}
           type={wave.type}
           big={wave.big}
-          onComplete={(id) => setShockwaves(prev => prev.filter(w => w.id !== id))}
+          onComplete={(id: number) => setShockwaves(prev => prev.filter(w => w.id !== id))}
         />
       ))}
 
@@ -180,7 +184,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           id={pop.id}
           position={pop.position}
           color={pop.color}
-          onComplete={(id) => setLootPops(prev => prev.filter(p => p.id !== id))}
+          onComplete={(id: number) => setLootPops(prev => prev.filter(p => p.id !== id))}
         />
       ))}
 
@@ -191,7 +195,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           position={fx.position}
           flashY={fx.flashY}
           color={fx.color}
-          onComplete={(id) => setDeathFx(prev => prev.filter(f => f.id !== id))}
+          onComplete={(id: number) => setDeathFx(prev => prev.filter(f => f.id !== id))}
         />
       ))}
     </group>
