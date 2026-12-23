@@ -14,16 +14,19 @@ import { MOB_TYPES } from './mobTypes.ts';
 
 /** A mob's body, `[wide, high, deep]` in metres: its own (a hybrid's), else its kind's. */
 const MAN: Triple = [0.8, 1.5, 0.6];
-export const bodySizeOf = (e: Pick<Mob, 'bodySize' | 'type'> & { missionSize?: number }): Readonly<Triple> => {
+type Sized = Pick<Mob, 'bodySize' | 'type' | 'missionSize'>;
+export const bodySizeOf = (e: Sized): Readonly<Triple> => {
   const own = e.bodySize || MOB_TYPES[e.type]?.bodySize || MAN, k = e.missionSize;
   return k ? [own[0] * k, own[1] * k, own[2] * k] : own;
 };
+/** How far its sides stand from its middle, metres. */
+export const bodyRadius = (e: Sized) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };
 
 /** A big body moves less: metres thrown, x this. */
 export function heft(e: Mob) {
   const [w, h, d] = bodySizeOf(e);
   const size = Math.cbrt(w * h * d);
-  const rank = e.elite === 'captain' ? 0.45 : e.elite ? 0.75 : 1;
+  const rank = e.elite === 'captain' || e.elite === 'bloodlord' ? 0.45 : e.elite ? 0.75 : 1;
   return rank * Math.min(1.5, Math.max(0.35, 0.85 / size));
 }
 

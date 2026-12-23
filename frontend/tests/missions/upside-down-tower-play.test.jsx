@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { hasPower } = await import('../../src/missions/powers.js');
+const { hasPower } = await import('../../src/missions/powers.ts');
 const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
 const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
