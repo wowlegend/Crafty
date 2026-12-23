@@ -37,14 +37,15 @@ const _t = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3
 /** The skin: BONES rings of ROUND, and a ridge of fin along the back. */
 export function skinGeometry() {
   const verts = BONES * (ROUND + 2), g = new THREE.BufferGeometry();
-  const col = new Float32Array(verts * 3), c = new THREE.Color(), k = { back: new THREE.Color(BACK), side: new THREE.Color(SIDE), belly: new THREE.Color(BELLY), fin: new THREE.Color(FIN), dark: new THREE.Color(DARK) };
+  const col = new Float32Array(verts * 3), c = new THREE.Color(), k = { back: new THREE.Color(BACK), side: new THREE.Color(SIDE), belly: new THREE.Color(BELLY), fin: new THREE.Color(FIN), scute: new THREE.Color('#B9743A'), dark: new THREE.Color(DARK) };
   const index = [];
   for (let i = 0; i < BONES; i++) {
     const at = i * (ROUND + 2);
     for (let j = 0; j < ROUND; j++) {
       const up = Math.sin((j / ROUND) * Math.PI * 2);
-      if (up > 0) c.copy(k.side).lerp(k.back, smooth(up * 1.4)); else c.copy(k.side).lerp(k.belly, smooth(-up * 1.7));
-      if (up > -0.2 && i % 4 < 2) c.lerp(k.dark, 0.5);
+      if (up > 0) c.copy(k.side).lerp(k.back, smooth(up * 1.4)); else c.copy(k.side).lerp(k.belly, smooth((-up - 0.45) * 5));
+      if (up > -0.5 && i % 4 < 2) c.lerp(k.dark, 0.5);
+      if (up < -0.6 && i % 2) c.lerp(k.scute, 0.55); // plates across the belly
       col.set([c.r, c.g, c.b], (at + j) * 3);
       if (i + 1 < BONES) { const a = at + j, b = at + ((j + 1) % ROUND), n = ROUND + 2; index.push(a, a + n, b, b, a + n, b + n); }
     }
@@ -110,6 +111,21 @@ const cone = (r, h, tip, x, y, z) => {
   return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, new THREE.Vector3(...tip).normalize())).translate(x, y, z);
 };
 const both = (f) => [f(1), f(-1)];
+const RAYS = [[-0.95, 1.35], [-0.45, 1.8], [0.05, 2.1], [0.55, 2.2], [1.05, 1.95], [1.5, 1.5]]; // the frill's ribs: angle, length
+const rib = (s, [a, l], k = 1) => new THREE.Vector3(s * Math.cos(a) * l * k, Math.sin(a) * l * k + 0.1, -0.35 - 0.5 * k);
+/** The frill on side `s`: a web of cloth-thin skin between its ribs, drawn in at each middle. */
+function frill(s) {
+  const at = [];
+  for (let i = 0; i + 1 < RAYS.length; i++) {
+    const root = new THREE.Vector3(s * 0.5, 0.1, -0.3), a = rib(s, RAYS[i]), b = rib(s, RAYS[i + 1]);
+    const mid = a.clone().add(b).multiplyScalar(0.5).lerp(root, 0.2);
+    for (const v of [root, a, mid, root, mid, b]) at.push(v.x, v.y, v.z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 /** The skull, looking down +z from where the neck ends, and the jaw, which opens about its own hinge at the origin. */
 export function headGeometry() {
@@ -119,16 +135,18 @@ export function headGeometry() {
     [ball(0.62, 0.86, 0.5, 1.7, 0, 0.12, 1.1), SIDE],
     [ball(0.3, 1.1, 0.7, 0.9, 0, 0.3, 1.9), BACK],
     ...both((s) => [ball(0.09, 1, 1, 1, s * 0.17, 0.46, 2.06), DARK]),
-    ...both((s) => [ball(0.3, 1.1, 0.5, 1.3, s * 0.5, 0.58, 0.55), BACK]),
+    ...both((s) => [new THREE.BoxGeometry(0.62, 0.2, 0.95).rotateZ(s * 0.5).translate(s * 0.5, 0.66, 0.68), DARK]), // the brows, drawn down between the eyes
     ...both((s) => [cone(0.17, 1.25, [s * 0.35, 0.75, -1], s * 0.42, 0.62, -0.1), '#FFE2A0']),
     ...both((s) => [cone(0.12, 0.8, [s * 0.9, 0.3, -1], s * 0.68, 0.2, -0.15), '#FFE2A0']),
-    ...both((s) => [ball(0.62, 0.08, 0.9, 1, s * 0.86, 0.05, -0.35), FIN]),
+    ...both((s) => [frill(s), FIN]),
+    ...[1, -1].flatMap((s) => RAYS.map((r) => [cone(0.07, r[1] * 1.12, rib(s, r).sub(new THREE.Vector3(s * 0.5, 0.1, -0.3)).toArray(), s * 0.5, 0.1, -0.3), '#FFE2A0'])),
     ...teeth(-0.06, -1, 5, 0.3),
   ]);
-  const eyes = joined(both((s) => [ball(0.17, 0.8, 1, 1, s * 0.6, 0.42, 0.72), '#FFD23A']));
+  const eyes = joined(both((s) => [ball(0.2, 0.8, 1, 1, s * 0.56, 0.42, 0.82), '#FFD23A']));
   const jaw = joined([
-    [ball(0.58, 0.84, 0.32, 1.75, 0, -0.08, 0.95), BELLY],
-    [ball(0.42, 0.7, 0.2, 1.7, 0, 0.06, 0.95), '#C2364A'],
+    [ball(0.56, 0.78, 0.26, 1.8, 0, -0.1, 0.98), SIDE],
+    [ball(0.42, 0.72, 0.16, 1.75, 0, 0.0, 1), '#8E1F36'],
+    [ball(0.2, 0.7, 0.3, 2.6, 0, 0.1, 1), '#F0607A'],
     ...teeth(0.02, 1, 4, 0.24).map(([g, c]) => [g.translate(0, 0, 0.1), c]),
   ]);
   return { skull, eyes, jaw };
