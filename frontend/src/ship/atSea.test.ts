@@ -5,6 +5,7 @@ import { GameMethods } from '../GameMethods';
 import { setActive, setIntent } from '../input/inputState.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { shipDoor } from './ship.ts';
+import { DECK } from './shipShape.ts';
 
 const camera = new THREE.PerspectiveCamera();
 const at = { x: 0, y: 0, z: 0 };
@@ -38,4 +39,11 @@ it('a world saved in full sail is loaded with her where she was, and its sailor 
   frame(); frame();
   expect(shipDoor.aboard()).toBe(true);
   expect(at.y).toBeGreaterThan(shipDoor.hull().y + 1);
+});
+
+it('her planks are found under whoever films over them, on each deck, and none beside her', () => {
+  GameMethods.ship = shipDoor;
+  frame();
+  const over = (x: number, y: number, z: number) => { const p = shipDoor.onShip({ x, y, z }, new THREE.Vector3()), h = shipDoor.planksUnder(p); return h === null ? null : Math.round((p.y - h) * 10) / 10; };
+  expect([over(0, DECK.waist + 2, 0), over(0, DECK.quarter + 2, 6), over(30, 5, 0)]).toEqual([2, 2, null]);
 });
