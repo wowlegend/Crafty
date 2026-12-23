@@ -1,0 +1,21 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+ok   first fight (29 s played in 9 s) {"weapon":"Twin Knives"} {"steps":886,"swings":19,"casts":7,"dodges":3,"roars":1,"metres":165}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":67,"at":"11","left":16} {"steps":63,"metres":18}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":284,"metres":52}
+STOP powers (96 s played in 13 s) {} {"steps":2904}
+::error title=The robot stopped at "powers" (keys)::the three rules were not seen: {"casts":0,"lit":0,"blows":0,"grown":0,"greats":0,"burst":0} | {"at":[12.9,53,-6],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (10 s played in 3 s) {"metres":65,"steps":134,"health":215} {"steps":299,"jumps":1,"metres":100}
+ok   first night (238 s played in 42 s) {"night":1,"level":6,"flameLow":0.25,"lit":true} {"steps":7206,"swings":130,"casts":32,"dodges":38,"heavies":3,"roars":3,"jumps":5,"metres":700}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       17s fell: {"at":[8.1,53,9],"health":"0/275","alive":false,"level":6,"coins":248,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (198 s played in 36 s) {"metres":113,"level":7} {"steps":6008,"swings":45,"casts":24,"dodges":13,"roars":4,"metres":571}
+ok   bell (110 s played in 23 s) {"walked":143,"level":8,"picks":2,"falls":1} {"steps":3337,"swings":8,"casts":5,"dodges":1,"roars":1,"jumps":13,"metres":369}
+       257s walked 143 m to the bell
+       289s a fireball at the low bell met nothing: 174 mana, {"x":160.0034942626953,"y":36.62018005371094,"z":41.08550262451172}, looking [-95,-0.1]
+ok   mirror (72 s played in 16 s) {"walked":168,"level":8,"falls":1} {"steps":2179,"swings":20,"casts":6,"dodges":4,"heavies":1,"jumps":17,"metres":411}
+       386s walked 168 m to the mirror
+  ... pup, 45 s: 20286 steps, {"at":[183.3,41.9,223],"health":"315/315","alive":true,"level":8,"coins":809,"day":true,"night":1,"story":{"index":4,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.call","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":false,"done":false,"way":7,"calm":0},"foes":[],"panel":[]}
+STOP pup (318 s played in 62 s) {} {"steps":9624,"swings":5,"casts":8,"dodges":1,"roars":1,"jumps":187,"metres":1194}
+::error title=The robot stopped at "pup" (keys)::walking to the den (165, 286), no nearer than 60.2 m for 100 s and 14 ways round | {"at":[187.8,41,212],"health":"315/315","alive":true,"level":8,"coins":809,"day":true,"night":1,"story":{"index":4,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.call","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":false,"done":false,"way":7,"calm":0},"foes":[],"panel":[]}
+  ... tower, 45 s: 4602 steps, {"at":[-159.9,92,394.9],"health":"282/315","alive":true,"level":8,"coins":784,"day":false,"night":2,"story":{"index":4,"accepted":false,"done":false},"missionHere":"tower","goal":"mission.tower.go.keeper","local":[-1.1,33.1,-6.9],"record":{"heard":false,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":false,"done":false,"stone":{"ix":4,"iz":4},"turns":6,"from":"down"},"foes":["moss_brute 1.5 m"],"panel":[]}
