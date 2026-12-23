@@ -15,7 +15,7 @@
 // it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
 // when it is named.
 //
-// FIGHT is six husks round a player who swings, casts the storm at them and wakes the Heart, once with the powers and once without.
+// FIGHT is six husks round a player who only swings, and again round one who also casts the storm at them with the Heart awake.
 // It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
@@ -415,12 +415,12 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
-/** Six husks, always six, round a player who never stops: a swing every 0.4 s, a bolt every 0.9 s, the Heart awake. */
+/** Six husks, always six, round a player who never stops: a swing every 0.4 s, and with the powers a bolt every 0.9 s and the Heart awake. */
 async function measureFight(browser, url, report) {
-  for (const [name, search] of [['plain', '&powers=off'], ['powers', '&powers=steel']]) {
+  for (const [name, search] of [['blade', ''], ['powers', '&powers=steel']]) {
     const p = await openPlay(browser, url, search);
     try {
-      await p.page.evaluate(() => {
+      await p.page.evaluate((powers) => {
         const lb = window.__craftyLookbook, store = window.useGameStore;
         lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
         const b = store.getState().playerRigidBodyRef.current.translation();
@@ -428,14 +428,14 @@ async function measureFight(browser, url, report) {
         let i = 0;
         window.__ppFight = setInterval(() => {
           const s = store.getState();
-          store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: 100 });
+          store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: powers ? 100 : 0 });
           lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
           for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
-          key('KeyR', 'keydown'); key('KeyR', 'keyup');
+          if (powers) { key('KeyR', 'keydown'); key('KeyR', 'keyup'); }
         }, 250);
         window.__ppSwing = setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
-        window.__ppBolt = setInterval(() => { key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
-      });
+        if (powers) window.__ppBolt = setInterval(() => { key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
+      }, name === 'powers');
       await delay(4000);
       const at = await scene(p, SCENE_S, { profile: has('--profile') });
       (report.fight ??= {})[name] = { ...at, perFrame: await census(p.page), husks: await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length), errors: p.errors };
