@@ -641,7 +641,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
     );
 });
 
-export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits }) => {
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenFriends, onOpenCredits }) => {
     const gameState = useGameStore(useShallow(state => ({
         lookSensitivity: state.lookSensitivity, setLookSensitivity: state.setLookSensitivity,
         juiceIntensity: state.juiceIntensity, setJuiceIntensity: state.setJuiceIntensity,
@@ -819,6 +819,11 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         <Icon name="compass" size={18} className="flex-none" /> How to Play
                     </Button>
 
+                    {onOpenFriends && (
+                        <Button variant="secondary" size="md" onClick={onOpenFriends} className="w-full gap-2" data-testid="settings-friends">
+                            <Icon name="heart" size={18} className="flex-none" /> {t('menu.friends')}
+                        </Button>
+                    )}
                     {onOpenWorldManager && (
                         <Button
                             variant="secondary"

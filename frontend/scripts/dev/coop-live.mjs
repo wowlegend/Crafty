@@ -31,7 +31,7 @@ try {
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
   if (side === 'host') {
-    await page.goto(`${SITE}/?coop`);
+    await page.goto(`${SITE}/`);
     await page.getByTestId('title-friends').click({ timeout: 60000 });
     await page.getByTestId('coop-open').click();
     const code = await page.getByTestId('coop-code').textContent({ timeout: 30000 });

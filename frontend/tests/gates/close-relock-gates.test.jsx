@@ -71,8 +71,6 @@ afterEach(() => { cleanup(); setActive(false); delete document.exitPointerLock; 
 
 const open = (flag) => act(() => { useGameStore.setState({ ...closed, [flag]: true }); });
 
-vi.mock('../../src/net/coopFlag.js', () => ({ COOP: true, JOIN_CODE: null })); // the friends panel
-
 describe('a panel closed by the player asks for the pointer once it is gone', () => {
   it('each PANEL_FLAG, by its own close control', async () => {
     const rows = [];
