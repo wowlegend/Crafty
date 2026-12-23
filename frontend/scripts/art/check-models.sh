@@ -10,7 +10,6 @@ py=${BPY_PYTHON:-python3}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 bad=0
-# The Shadow Dragon is built by its own script, on the same builder.
 for kind in forge stall watchtower cabin; do
   name="building-$kind"
   "$py" -I "$here/build-building.py" "$kind" "$tmp/$name.glb" >/dev/null 2>&1 || { echo "FAILED to build $kind"; bad=1; continue; }
