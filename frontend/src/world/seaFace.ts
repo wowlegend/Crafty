@@ -5,11 +5,16 @@
 // `sea` is the clock and the calm the surface was last drawn with: Ocean.jsx writes both, so a ship sits in the water one
 // sees and not in another moment's.
 import { SEA_LEVEL, STEEPNESS, WAVES } from './oceanProfile.js';
+import { depthHere } from './seaDepth.ts';
 
 /** The drawn sea now: its wave clock in seconds, and the harbour where it lies calm (`near` metres, open sea by `far`). */
 export const sea = { time: 4, calm: { x: 0, z: 0, near: 0, far: 0 } };
 /** How high the waves stand in the calm, as a share of the open sea's. */
 export const CALM_WAVES = 0.22;
+/** The same at the water's edge, and the metres of depth by which a shoal no longer holds them down. */
+export const SHOAL_WAVES = 0.2;
+export const SHOAL_TO = 6;
+const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 const T = (WAVES as number[][]).map(([dx, dz, length, amp, speed]) => {
   const l = Math.hypot(dx, dz), k = (Math.PI * 2) / length;
@@ -18,10 +23,9 @@ const T = (WAVES as number[][]).map(([dx, dz, length, amp, speed]) => {
 
 /** How high the waves stand at a place, 0 to 1. */
 export function swellAt(x: number, z: number) {
-  const { calm } = sea;
-  if (!(calm.far > 0)) return 1;
-  const t = Math.min(1, Math.max(0, (Math.hypot(x - calm.x, z - calm.z) - calm.near) / (calm.far - calm.near)));
-  return CALM_WAVES + (1 - CALM_WAVES) * t * t * (3 - 2 * t);
+  const { calm } = sea, shoal = SHOAL_WAVES + (1 - SHOAL_WAVES) * ease(depthHere(x, z) / SHOAL_TO);
+  if (!(calm.far > 0)) return shoal;
+  return shoal * (CALM_WAVES + (1 - CALM_WAVES) * ease((Math.hypot(x - calm.x, z - calm.z) - calm.near) / (calm.far - calm.near)));
 }
 
 /** The sea's face over (x, z) now, world y. */

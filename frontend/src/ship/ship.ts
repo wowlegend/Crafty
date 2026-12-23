@@ -82,7 +82,7 @@ const isBerth = (v: unknown): v is Berth => !!v && typeof v === 'object' && ['x'
 
 /** Put her where the world says she is: a new world, a load, a friend's word. */
 function settle() {
-  const s = useGameStore.getState() as unknown as { ship: unknown; worldLoadedAt: number };
+  const s = useGameStore.getState();
   if (s.ship === known && world === s.worldLoadedAt) return;
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
@@ -95,14 +95,15 @@ function settle() {
   sea.calm = { x: cove.x, z: cove.z, near: 70, far: 210 };
 }
 function save() {
-  known = { x: round(hull.x), z: round(hull.z), yaw: round(hull.yaw) };
-  useGameStore.setState({ ship: known } as object);
+  const ship = { x: round(hull.x), z: round(hull.z), yaw: round(hull.yaw) };
+  known = ship;
+  useGameStore.setState({ ship });
   savedAt = worldNow();
 }
 const round = (v: number) => Math.round(v * 100) / 100;
 
-const sound = (name: string, p: Vec, rate = 1, reach = 30) => (useGameStore.getState() as unknown as { playSpatialSound?: (...a: unknown[]) => void }).playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
-const shake = (k: number) => (useGameStore.getState() as unknown as { triggerCameraShake?: (k: number) => void }).triggerCameraShake?.(k);
+const sound = (name: string, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
+const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
 
 function takeWheel() {
   rider.steering = true;
@@ -126,12 +127,12 @@ function getOff() {
 }
 
 /** What the screen shows of her: `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' beside her, or null. */
-let shown: string | null = null;
+let shown: 'wheel' | 'near' | 'board' | null = null;
 function publish(near = false) {
   const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) ? 'near' : null) : near ? 'board' : null;
   if (word === shown) return;
   shown = word;
-  useGameStore.setState({ shipState: word } as object);
+  useGameStore.setState({ shipState: word });
 }
 
 /** Metres from (x, z) to her side, 0 within it. */
@@ -141,7 +142,7 @@ function besideHer(p: Vec) {
 }
 
 let look0 = { yaw: 0, pitch: 0, idle: 9 };
-const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 75 };
+const own = { position: new THREE.Vector3(), roll: 0, fov: 75 };
 let filmed = false;
 let back = 0; // how far the view has drawn back from the eye, 0 to 1
 
@@ -152,12 +153,13 @@ interface Frame { camera: THREE.PerspectiveCamera; dt: number; world: unknown; b
 function begin({ camera, dt, world: physics, body, ready }: Frame) {
   if (filmed) {
     camera.position.copy(own.position);
-    camera.quaternion.copy(own.quaternion);
+    // Its bearing is not: the mouse turned this camera since, and the turn is the player's.
+    camera.rotation.z = own.roll;
     camera.fov = own.fov;
     filmed = false;
   }
   settle();
-  const s = useGameStore.getState() as unknown as { isAlive: boolean; resumeSpawn: unknown; isDay: boolean; beastFormActive: boolean };
+  const s = useGameStore.getState();
   const input = getInput() as Record<string, boolean>;
   const live = isInputLive(s, input.active) as boolean;
 
@@ -301,7 +303,7 @@ function move(d: Vec, physics: unknown, body: Body) {
 
 /** The talk key: off the wheel, onto it, or aboard. */
 function use() {
-  const s = useGameStore.getState() as unknown as { isAlive: boolean; beastFormActive: boolean; beastCharging: boolean; playerRigidBodyRef?: { current: Body | null } };
+  const s = useGameStore.getState();
   if (rider.steering) {
     leaveWheel();
     Object.assign(rider.at, { x: 0, z: 6.2 });
@@ -327,11 +329,11 @@ function verb() {
 const PIVOT = { x: 0, y: 4.6, z: 1.6 };
 /** After the Player loop: with the wheel in hand the view stands back over her stern. The player's own camera, which aims and
  *  is looked about with, is given back before the next frame (begin). */
-function film(camera: THREE.PerspectiveCamera, dt: number) {
+function film(view: THREE.Camera, dt: number) {
+  const camera = view as THREE.PerspectiveCamera;
   back += ((rider.steering ? 1 : 0) - back) * (1 - Math.exp(-(rider.steering ? 3.4 : 6) * dt));
   if (!rider.steering && back < 0.02) { back = 0; return; }
   own.position.copy(camera.position);
-  own.quaternion.copy(camera.quaternion);
   own.fov = camera.fov;
   filmed = true;
   const v = Math.hypot(hull.vx, hull.vz), fast = Math.min(1, v / SAIL.gustTop);
@@ -345,6 +347,7 @@ function film(camera: THREE.PerspectiveCamera, dt: number) {
   camera.position.lerpVectors(own.position, _d, k);
   camera.fov = own.fov + (64 + 16 * fast * fast + (hull.gust > 0 ? 5 : 0) - own.fov) * k;
   camera.rotation.order = 'YXZ';
+  own.roll = camera.rotation.z;
   camera.rotation.z = hull.roll * 0.22 * k;
   camera.updateProjectionMatrix();
 }

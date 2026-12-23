@@ -17,7 +17,7 @@ const SIGHT = 1700;
 export function FarIsles({ material, means }) {
   const group = useMemo(() => new THREE.Group(), []);
   const built = useRef({ noise: null, count: 0, steps: null });
-  const clear = () => { for (const m of group.children) m.geometry.dispose(); group.clear(); };
+  const clear = () => { group.traverse((/** @type {any} */ m) => m.geometry?.dispose()); group.clear(); };
   useEffect(() => clear, []);
 
   useFrame(() => {

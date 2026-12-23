@@ -60,7 +60,7 @@ export async function loadShip(urls) {
     loader.loadAsync(urls.glb), picture(urls.color, true), picture(urls.normal), picture(urls.orm), picture(urls.sails, true), picture(urls.cloth, false, true), picture(urls.glass, true),
   ]);
   const geometry = {};
-  gltf.scene.traverse((o) => {
+  gltf.scene.traverse((/** @type {any} */ o) => {
     if (!o.isMesh) return;
     // Out of the file's whole steps into metres: every part then takes a plain pivot.
     const p = o.geometry.getAttribute('position'), q = new Float32Array(p.count * 3), s = o.scale.x;

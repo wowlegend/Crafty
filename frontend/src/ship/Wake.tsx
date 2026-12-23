@@ -16,22 +16,23 @@ import { gun } from './gun.ts';
 const hash = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** Foam as a picture: torn lace, thick in the middle of its own lumps, that tiles both ways. */
+/** Foam as a picture: torn lace of two sizes over a thin white, that tiles both ways. */
 function foamPicture() {
-  const S = 128;
-  const px = new Uint8Array(S * S * 4);
-  const pts = Array.from({ length: 46 }, (_, i) => [hash(i, 1) * S, hash(i, 2) * S]);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+  const S = 128, px = new Uint8Array(S * S * 4);
+  const lace = (x: number, y: number, cells: number, salt: number) => {
+    const size = S / cells, ci = Math.floor(x / size), cj = Math.floor(y / size);
     let a = 1e9, b = 1e9;
-    for (const [u, v] of pts) {
-      let dx = Math.abs(x - u), dy = Math.abs(y - v);
-      dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy);
-      const d = Math.hypot(dx, dy);
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+      const k = ((j + cells) % cells) * cells + ((i + cells) % cells) + salt;
+      const d = Math.hypot(x / size - i - hash(k, 1), y / size - j - hash(k, 2));
       if (d < a) { b = a; a = d; } else if (d < b) b = d;
     }
-    const lace = clamp01(1.25 - (b - a) / 6.5), i = (y * S + x) * 4;
+    return clamp01(1.15 - (b - a) * 2.1);
+  };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const wide = lace(x, y, 7, 0), fine = lace(x, y, 15, 900), i = (y * S + x) * 4;
     px[i] = px[i + 1] = px[i + 2] = 255;
-    px[i + 3] = 255 * clamp01(lace * lace * 1.1 + 0.18);
+    px[i + 3] = 255 * clamp01(0.16 + 0.75 * wide * wide + 0.6 * fine * fine * (0.35 + 0.65 * wide));
   }
   const t = new THREE.DataTexture(px, S, S);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -64,7 +65,7 @@ function ribbon(rows: number, cols: number) {
   const index: number[] = [];
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
     const a = r * cols + c, b = a + cols;
-    index.push(a, a + 1, b, b, a + 1, b + 1);
+    index.push(a, b, a + 1, b, b + 1, a + 1); // its face up
   }
   g.setIndex(index);
   return g;
@@ -84,7 +85,7 @@ export function Wake() {
   const trailMesh = useRef<THREE.Mesh>(null), sideMesh = useRef<THREE.Mesh>(null);
   const made = useMemo(() => {
     const foam = foamPicture(), drop = dropPicture();
-    const water = (opacity: number) => new THREE.MeshStandardMaterial({ map: foam, vertexColors: true, transparent: true, opacity, depthWrite: false, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+    const water = (opacity: number) => new THREE.MeshStandardMaterial({ map: foam, vertexColors: true, transparent: true, opacity, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     return {
       foam, drop, trail: ribbon(TRAIL, TRAIL_COLS), side: ribbon(SIDE * 2 + 1, 3), trailMat: water(0.92), sideMat: water(1),
       dropMat: new THREE.MeshLambertMaterial({ map: drop, transparent: true, depthWrite: false }),
@@ -137,10 +138,10 @@ export function Wake() {
         for (let c = 0; c < TRAIL_COLS; c++) {
           const t = (c / (TRAIL_COLS - 1)) * 2 - 1, i = r * TRAIL_COLS + c, x = p.x + p.nx * t * wide, z = p.z + p.nz * t * wide;
           P.setXYZ(i, x, seaFaceAt(x, z) + LIFT, z);
-          U.setXY(i, t * wide * 0.16 + 0.5, p.u * 0.16);
+          U.setXY(i, t * wide * 0.2 + 0.5, p.u * 0.2);
           // Two bright edges where the bow waves run, and the churn of her keel between them, which goes first.
           const edge = Math.exp(-((Math.abs(t) - 0.74) ** 2) / 0.02), mid = Math.exp(-(t * t) / 0.16) * (1 - old) ** 1.5;
-          C.setXYZW(i, 1, 1, 1, Math.abs(t) > 0.98 ? 0 : clamp01((edge * 0.75 + mid * 1.15) * strong * 1.25));
+          C.setXYZW(i, 1, 1, 1, Math.abs(t) > 0.98 ? 0 : clamp01((edge * 0.8 + mid * 1.3 + 0.12) * strong * 1.5));
         }
       }
       P.needsUpdate = U.needsUpdate = C.needsUpdate = true;
@@ -159,7 +160,7 @@ export function Wake() {
           const k = i * 3 + c;
           P.setXYZ(k, x, seaFaceAt(x, z) + LIFT + (c === 0 ? 0.1 : c === 1 ? 0.12 + drive * 0.5 * Math.exp(-along * 6) : 0), z);
           U.setXY(k, c * 0.5 * throwOut * 0.5, along * 4 * hand - made.run * 0.12);
-          C.setXYZW(k, 1, 1, 1, clamp01((c === 2 ? 0 : c === 1 ? 0.35 + drive * 0.9 : 0.5 + drive * 0.5) * (1.15 - along * 0.55)) * wet);
+          C.setXYZW(k, 1, 1, 1, clamp01((c === 2 ? 0 : c === 1 ? 0.35 + drive * 0.9 : 0.5 + drive * 0.5) * (1.15 - along * 0.55) * Math.min(1, (1 - along) * 5)) * wet);
         }
       }
       P.needsUpdate = U.needsUpdate = C.needsUpdate = true;

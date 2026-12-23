@@ -2,13 +2,16 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, uniform, varying, vec2, vec3, vec4, float, cos, sin, inversesqrt, min, max, pow, dot, mix, clamp, smoothstep,
   normalize, reflect, positionGeometry, normalLocal, normalView, positionViewDirection, cameraViewMatrix,
-  materialColor, materialEmissive, attribute,
+  materialColor, materialEmissive, attribute, texture, positionView,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { WAVES, STEEPNESS, CELL_KEEP, CELL_LOSE } from '../world/oceanProfile.js';
-import { CALM_WAVES } from '../world/seaFace.ts';
+import { CALM_WAVES, SHOAL_WAVES, SHOAL_TO } from '../world/seaFace.ts';
+import { depthPicture, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
+import { seaPicture } from './seaPicture.ts';
 import {
   OCEAN_SURFACE, FOAM_HEX, FOAM_WEIGHT, FRESNEL_WEIGHT, FRESNEL_POWER, GLINT_LOBE, NIGHT_DESAT, NIGHT_EMISSIVE_DIM,
+  SHALLOW_HEX, RIPPLES, SHALLOWS, SEEN_THROUGH,
 } from './oceanLook.js';
 
 // The ocean's material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -50,16 +53,17 @@ export function gerstnerNode(p, t, { waves = WAVES, q = STEEPNESS, ops = TSL_OPS
  * setupOutput instead. Foam is matte, so it suppresses both.
  */
 export class OceanNodeMaterial extends MeshStandardNodeMaterial {
-  constructor(params, u, foam) {
+  constructor(params, u, foam, bent) {
     super(params);
     this.oceanUniforms = u;
+    this.bent = bent;
     this.foam = foam;
   }
 
   setupOutput(builder, outputNode) {
     const u = this.oceanUniforms;
     const clear = float(1).sub(this.foam);
-    const n = normalize(normalView);
+    const n = this.bent;
     const v = positionViewDirection;
     const fres = pow(float(1).sub(max(dot(n, v), 0)), FRESNEL_POWER);
     const sky = mix(outputNode.rgb, u.skyHorizon, fres.mul(FRESNEL_WEIGHT).mul(clear));
@@ -84,27 +88,54 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
     uKeyLight: uniform(new THREE.Color(0, 0, 0)),
     uFoamColor: uniform(new THREE.Color(FOAM_HEX)),
     uNight: uniform(0),
+    uShallow: uniform(new THREE.Color(SHALLOW_HEX)),
+    uRipple: { value: seaPicture() },
+    uDepth: { value: depthPicture },
   };
   // The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample at the world point, then map the
   // displacement and the normal back into plane-local axes. The waves read the undisplaced grid point, so nothing
   // compounds frame to frame.
   const at = u.uCenter.add(vec2(positionGeometry.x, positionGeometry.y.negate()));
-  const swell = mix(float(CALM_WAVES), 1, smoothstep(u.uCalm.z, u.uCalm.w, at.sub(u.uCalm.xy).length()));
+  const metres = (texel) => texel.r.mul(RANGE_M).sub(SHOAL_M);
+  const under = metres(texture(depthPicture, at.div(SPAN_M)).level(0));
+  const swell = mix(float(CALM_WAVES), 1, smoothstep(u.uCalm.z, u.uCalm.w, at.sub(u.uCalm.xy).length()))
+    .mul(mix(float(SHOAL_WAVES), 1, smoothstep(0, SHOAL_TO, under))).toVar();
   const g = gerstnerNode(at, u.uTime, { cell: attribute('aCell', 'float'), swell });
   // Foam where real foam is: on the crests and on the steep faces, where the water actually breaks.
   const crest = smoothstep(0.85, 1.75, g.disp.y);
   const slope = smoothstep(0.05, 0.22, float(1).sub(g.nrm.y));
   const foam = varying(min(1, crest.mul(0.85).add(slope.mul(0.5))), 'vFoam');
-  const oFoam = clamp(foam, 0, 1).mul(FOAM_WEIGHT);
+  // The rest, term for term, is render/oceanLook.js's FOAM_INTO_ALBEDO and RIPPLES_BEND.
+  const vSea = varying(vec3(at.x.add(g.disp.x), at.y.add(g.disp.z), g.disp.y), 'vSea');
+  const picture = seaPicture();
+  const a = texture(picture, vSea.xy.mul(RIPPLES.a).add(vec2(...RIPPLES.driftA).mul(u.uTime))).rgb.toVar();
+  const b = texture(picture, vec2(vSea.y, vSea.x.negate()).mul(RIPPLES.b).add(vec2(...RIPPLES.driftB).mul(u.uTime))).rgb.toVar();
+  const rip = a.xy.sub(0.5).mul(2).add(vec2(float(0.5).sub(b.y), b.x.sub(0.5)).mul(1.6));
+  const depth = metres(texture(depthPicture, vSea.xy.div(SPAN_M))).toVar();
+  const pale = float(1).sub(smoothstep(SHALLOWS.from, SHALLOWS.to, depth)).toVar();
+  const glow = max(pale.mul(pale), smoothstep(0.1, 1.9, vSea.z).mul(0.42));
+  const away = positionView.length();
+  const shut = mix(smoothstep(...SEEN_THROUGH.deep, away), smoothstep(...SEEN_THROUGH.shallow, away), pale);
+  const alpha = mix(mix(0.5, 0.93, smoothstep(0, SHALLOWS.clear, depth)), 1, shut);
+  const lace = min(1, a.z.mul(0.65).add(b.z.mul(0.75)));
+  const coming = depth.add(a.x.sub(0.5).mul(1.1));
+  const falls = (from, to, x) => float(1).sub(smoothstep(to, from, x));
+  const surf = falls(0.75, 0.15, coming.add(sin(u.uTime.mul(0.9).add(b.y.mul(4))).mul(0.22)))
+    .add(smoothstep(0.72, 1, sin(coming.mul(3.1).add(u.uTime.mul(1.15)))).mul(falls(3.4, 0.7, depth)).mul(0.8));
+  const oFoam = clamp(foam.mul(lace.mul(1.1).add(0.25)).add(surf.mul(lace.mul(0.9).add(0.35))), 0, 1).mul(FOAM_WEIGHT).toVar();
+  const bent = normalize(normalView.add(cameraViewMatrix.mul(vec4(rip.x, 0, rip.y, 0)).xyz.mul(RIPPLES.bend))).toVar();
 
-  const material = new OceanNodeMaterial({ ...OCEAN_SURFACE, flatShading: false, transparent: true, opacity: 0.93 }, u, oFoam);
+  const material = new OceanNodeMaterial({ ...OCEAN_SURFACE, flatShading: false, transparent: true, opacity: 1 }, u, oFoam, bent);
+  material.normalNode = bent;
+  material.opacityNode = max(alpha, oFoam);
   material.positionNode = Fn(() => {
     normalLocal.assign(vec3(g.nrm.x, g.nrm.z.negate(), g.nrm.y));
     return vec3(positionGeometry.x.add(g.disp.x), positionGeometry.y.sub(g.disp.z), g.disp.y);
   })();
   // Foam goes into the albedo before lighting, so the light rig lights it: white by day, moonlit grey at night.
   // By night the water gives up chroma and glow first (oceanLook.js NIGHT_DESAT), as the classic patch does.
-  const water = mix(materialColor.rgb, vec3(dot(materialColor.rgb, vec3(0.2126, 0.7152, 0.0722))), u.uNight.mul(NIGHT_DESAT));
+  const lit = mix(materialColor.rgb, u.uShallow, glow).toVar();
+  const water = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), u.uNight.mul(NIGHT_DESAT));
   material.colorNode = vec4(mix(water, u.uFoamColor, oFoam), 1);
   material.emissiveNode = materialEmissive.mul(float(1).sub(u.uNight.mul(NIGHT_EMISSIVE_DIM))).mul(float(1).sub(oFoam));
   material.userData.shader = { uniforms: u };
