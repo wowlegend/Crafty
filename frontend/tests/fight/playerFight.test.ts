@@ -59,15 +59,25 @@ describe('a full charge', () => {
 
 describe('what runs on past the blade', () => {
   it.each([['spear', false], ['hammer', true]] as const)('of the %s meets each of those further off once, the nearer first, and the blow is over after the last', (style, ring) => {
-    const at = [1.1, 3, 4.4].map((z) => husk(z).id as number);
+    const at = [1.1, 3, 9.5].map((z) => husk(z).id as number);
     for (const fps of [5, 30, 60, 120]) {
       const { f, struck, run } = fighter(style), shares: number[] = [];
       let over = 0;
-      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 5, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
+      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 10, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
       f.press('heavy');
       run(2.5, fps);
       expect([fps, struck, over]).toEqual([fps, at, 3]);
       expect(shares[1]).toBeLessThan(shares[0]);
+    }
+  });
+  it('nobody in the middle of a pack is struck by both', () => {
+    for (let i = 0; i < 6; i++) husk(0.8 + i * 0.3).position.x = Math.sin(i * 2.4) * 1.6;
+    for (const fps of [15, 30, 60, 120]) {
+      const { f, struck, run } = fighter('hammer');
+      f.books = { ...f.books!, runs: () => ({ ring: true, far: 5, wide: 0, share: 0.5, toss: 0 }) };
+      f.press('heavy');
+      run(2.5, fps);
+      expect([fps, struck.length]).toEqual([fps, new Set(struck).size]);
     }
   });
 });

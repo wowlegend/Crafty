@@ -7,7 +7,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { film } from '../shot.ts';
 import type { Flat, Point } from '../../types/place.ts';
 import type { Statue } from './statues.ts';
-import { fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
+import { aimedAt, eyeAt, fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 
 /** The answers, in the order he asks: the lines are `secret.king.1` to `.3`. */
 export const ANSWERS: readonly Cast[] = ['fire', 'frost', 'storm'];
@@ -22,11 +22,7 @@ export const FLY = Object.freeze({ from: 900, to: 2500 });
 const HEAR_M = 15, AIM_M = 4, AGAIN_MS = 24000;
 
 /** Whether a cast from `from` along `dir` is said to his face. */
-export function saidTo(s: Statue, from: Point, dir: Point): boolean {
-  const f = fromStatue(s, FACE), dx = f.x - from.x, dy = s.y + FACE.up - from.y, dz = f.z - from.z;
-  const along = dx * dir.x + dy * dir.y + dz * dir.z;
-  return along > 0 && along < HEAR_M + 12 && Math.hypot(dx - dir.x * along, dy - dir.y * along, dz - dir.z * along) < AIM_M;
-}
+export const saidTo = (s: Statue, from: Point, dir: Point) => aimedAt({ ...fromStatue(s, FACE), y: s.y + FACE.up }, from, dir, HEAR_M + 12, AIM_M);
 
 export function makeKing({ found, ask, last, away, say, sound, once, later }: Shared) {
   let spoke = -1e9, saying = ''; // when he last asked this player, and what
@@ -56,7 +52,7 @@ export function makeKing({ found, ask, last, away, say, sound, once, later }: Sh
       sound('stoneLaugh', at(s, FACE), 1, 60);
       useGameStore.setState({ missionCard: null }); // the picture is of his crown
       later(FLY.to + 900, () => useGameStore.setState({ missionCard: { id: 'secret.king.won', at: worldNow() } }));
-      film([{ from: at(s, { x: 2.6, up: 3.4, z: 5.4 }), to: at(s, { x: 1, up: 5.6, z: 2.6 }), look: at(s, HANG), lookTo: at(s, { ...SETTING, up: SETTING.up - 1.4 }), ms: FLY.to + 900, title: 'secret.king.won' }]);
+      film([{ from: eyeAt(s, 2.6, 3.4, 5.4), to: eyeAt(s, 1, 5.6, 2.6), look: at(s, HANG), lookTo: at(s, { ...SETTING, up: SETTING.up - 1.4 }), ms: FLY.to + 900, title: 'secret.king.won' }]);
     },
     asked: (s, n, by, said) => {
       if (n >= ANSWERS.length || away(by, s) > HEAR_M + 5 || said !== ANSWERS[n]) return null;

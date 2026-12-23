@@ -1,3 +1,4 @@
+import { isSoftwareRasteriser } from '../render/softwareCard.ts';
 import * as THREE from 'three';
 import type { Rgb } from './biomeTable.ts';
 import { BLOCK_ID, BLOCK_NAME, type BlockName } from './blockIds.ts';
@@ -411,14 +412,6 @@ export const ANISOTROPY = 8;
 export interface TileStack extends THREE.CompressedArrayTexture { image: THREE.CompressedArrayTextureImageData & { data: Bytes } }
 /** three uploads levels of plain bytes as readily as compressed ones; its types name only the compressed formats. */
 export const PLAIN_LEVELS = THREE.RGBAFormat as THREE.PixelFormat as THREE.CompressedPixelFormat;
-
-/**
- * PURE. Whether a GL renderer string names a software rasteriser (SwiftShader, llvmpipe, softpipe, Microsoft's Basic
- * Render Driver): Chrome falls back to one on a blocklisted or absent GPU, and every e2e spec runs on SwiftShader.
- */
-export function isSoftwareRasteriser(renderer: unknown) {
-  return typeof renderer === 'string' && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
-}
 
 /**
  * Fit the block array's filtering to the renderer that draws it. A software rasteriser runs every anisotropic tap on
