@@ -24,6 +24,7 @@ import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeFo
 import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
+import { MISSION_CHESTS } from '../missions/sites.ts';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
@@ -180,7 +181,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -199,8 +200,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The save keys this build does not write, as loaded (game/saveSchema.js splitTombstone); buildSaveData writes them
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
-    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR).
-    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR] },
+    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
+    // over a chest of its (missions/missions.js clearGround).
+    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
     // (e.g. the character-closeup visual fixture). Default false -> HUD always shows
@@ -261,9 +263,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     isWebGLContextLost: false,
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
-    activeHostilesCount: 0,
     fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
-    setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
     // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
@@ -301,6 +301,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -447,17 +448,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         
         if (!found) return {};
 
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -483,19 +475,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -503,12 +483,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -554,6 +529,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+    titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -674,6 +651,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
+    arrowFlies: null, // the same
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
@@ -864,7 +842,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         
@@ -1485,6 +1464,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 lastNightfall: null,
                 siege: null,
                 shrineHold: null,
+                fightSize: 0,
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,

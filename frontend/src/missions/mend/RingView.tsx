@@ -1,4 +1,4 @@
-// Ring.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
+// RingView.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
 // pieces lying where they fell or standing in gold, and the five stones that lead away.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';

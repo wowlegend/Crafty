@@ -123,6 +123,8 @@ interface Body extends Marks {
   againAt?: number;
   /** How long the tell it is in takes, ms. */
   windupMs?: number;
+  /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
+  foiledAt?: number;
   /** Its body is thrown: drawn close on its place, not eased to it. */
   rushing?: boolean;
   /** An archer whose arrow would have met a wall holds it until then, world. */
@@ -136,6 +138,8 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  /** How high its drawn body and what it wears stand over its own point, metres (render/CharacterBody.jsx). */
+  bodyTop?: number;
   /** When it last cried out (audio/voicePick.ts). */
   criedAt?: number;
   wanderRoll?: number;

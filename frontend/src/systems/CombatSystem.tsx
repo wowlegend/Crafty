@@ -287,14 +287,14 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
     // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
     // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
     // instead of detonating on her face.
-    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds);
+    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
     // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
-    // feature; deleting the merchant is not.
+    // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>
-      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad);
+      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad, useGameStore.getState().getMobFloor);
 
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;

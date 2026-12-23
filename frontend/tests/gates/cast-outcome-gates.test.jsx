@@ -7,14 +7,15 @@
 // EnhancedMagicSystem mounted, the store's real castSpell called, the projectile read through the real test hook.
 //
 // WHAT THIS DOES NOT CHECK: the call site's use of either (tests/e2e/ember.spec.js drives F with an armed imbue, with and
-// without the mana for it), or the impact that turns imbueKind into a zone.
+// without the mana for it).
 //
 // Mutation-Proof: see the commit trailer.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 
-vi.mock('@react-three/fiber', async (orig) => ({ ...(await orig()), useFrame: () => {} }));
+const FRAME = vi.hoisted(() => ({ run: null }));
+vi.mock('@react-three/fiber', async (orig) => ({ ...(await orig()), useFrame: (fn) => { FRAME.run = fn; } }));
 vi.mock('../../src/render/spellVfx', () => ({
   EnhancedSpellProjectile: () => null,
   SpellImpactPop: () => null,
@@ -32,7 +33,10 @@ vi.mock('../../src/SoundManager', () => ({
 const { EnhancedMagicSystem } = await import('../../src/EnhancedMagicSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.js');
-const { armImbueCast, consumeImbueCast } = await import('../../src/game/elemancerChannel.js');
+const { armImbueCast, consumeImbueCast, consumeZoneRequest } = await import('../../src/game/elemancerChannel.js');
+
+const { bossCombat, resetBossCombat } = await import('../../src/game/bossCombat.js');
+const { tickZoneEffects } = await import('../../src/game/elementZones.js');
 
 const live = () => callTestHook('readProjectiles');
 const cast = (type = 'fireball') => {
@@ -109,6 +113,37 @@ describe('the projectile reports the element it carries', () => {
     armImbueCast('frozen');
     expect(cast().made.map((p) => p.imbueKind), 'the parked kind did not ride the cast').toEqual(['frozen']);
     expect(cast().made.map((p) => p.imbueKind), 'a plain cast carried an element').toEqual([null]);
+  });
+});
+
+describe('an imbued bolt that meets the dragon', () => {
+  /** Throw a burning bolt at a dragon 14 m ahead; the zone it asked for, and what that zone hurts. */
+  const thrown = (airborne) => {
+    const at = { x: 0, y: 40, z: -14 };
+    Object.assign(bossCombat, { active: true, health: 300, airborne });
+    Object.assign(bossCombat.position, at);
+    useGameStore.setState({ bossActive: true, getBossPosition: () => [at.x, at.y, at.z], damageBoss: () => {}, triggerHitstop: () => {},
+      getMobGroundLevel: () => 38, getMobFloor: null });
+    armImbueCast('burning');
+    cast();
+    let zone = null;
+    act(() => { for (let i = 0; i < 120 && !zone; i++) { FRAME.run({ clock: { elapsedTime: i / 60 } }, 1 / 60); zone = consumeZoneRequest(); } });
+    const hurt = [];
+    if (zone) tickZoneEffects([{ ...zone, radius: 2 }], [], (id) => hurt.push(id), bossCombat);
+    useGameStore.setState({ bossActive: false, getBossPosition: null });
+    resetBossCombat(bossCombat);
+    return { zone, hurt };
+  };
+  it('paints its zone under a dragon on the ground, which burns in it, and not where the bolt burst', () => {
+    const { zone, hurt } = thrown(false);
+    expect(zone?.pos).toEqual({ x: 0, y: 38, z: -14 });
+    expect(hurt).toHaveLength(1);
+  });
+  it('and under the bolt while the dragon flies, which no zone reaches', () => {
+    const { zone, hurt } = thrown(true);
+    expect(zone, 'the ember was spent on nothing').not.toBeNull();
+    expect(zone.pos.z).toBeGreaterThan(-13);
+    expect(hurt).toEqual([]);
   });
 });
 

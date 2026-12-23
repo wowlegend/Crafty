@@ -17,3 +17,6 @@ export function spellSlowFactor(entity: Pick<Mob, 'spellSlowUntil' | 'spellSlowM
   const m = entity.spellSlowMult;
   return typeof m === 'number' && m >= 0 && m <= 1 ? m : 1;
 }
+
+/** Frozen where it stands, until the ice lets go: it neither walks nor strikes. */
+export const heldByIce = (entity: Pick<Mob, 'spellSlowUntil' | 'spellSlowMult'> | null | undefined, now: number): boolean => spellSlowFactor(entity, now) === 0;

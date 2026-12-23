@@ -132,6 +132,8 @@ export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
 
 /** As far off as every blow of its arms still begins from, and no nearer than two bodies need to be told apart. */
 export const armsLength = (kind: Kind) => Math.min(1.7, ...Object.values(kind.moves).filter((m) => m.how === 'swing').map((m) => m.to - 0.15));
+/** The most any move multiplies a monster's own damage by. */
+export const HARDEST = Math.max(...[PLAIN, ...Object.values(KINDS)].flatMap((k) => Object.values(k.moves).map((m) => m.hurt ?? 1)));
 
 export const poolOf = (kind: Kind, move: Move): Pool | null => (
   move.how === 'hop' ? null : move.how === 'shoot' || move.how === 'lob' ? 'ranged' : kind.pool);

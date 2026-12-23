@@ -14,7 +14,7 @@
 // place); `stun` milliseconds, in which it neither moves nor strikes. `blink` sets the creature down behind the last foe
 // it struck. `heal` (hit points) and `allyHeal` (a share of each squad member's health) ride a burst or a heal.
 import type { Ally, EntityId, LootDrop, Mob } from '../ecs/entity.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import type { CreatureId } from './creatureIds.ts';
 import { ENGAGE_RADIUS, type Target } from './squadAI.ts';
 import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.ts';
@@ -80,7 +80,11 @@ const BLINK_PAST_M = 1.2;
 const PLAYER_MAGNET_M = 7;
 const FETCH_SET_DOWN_M = 1.5;
 
+// A skill reaches this far up and down, metres: over a step or down a bank, and not through a floor.
+const REACH_UP_M = 4;
+
 const dist2 = (a: Flat, b: Flat) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+const level = (from: Point, f: { position: Point; bodyRadius?: number }) => Math.abs(f.position.y - from.y) <= REACH_UP_M + (f.bodyRadius || 0);
 
 /** The foes the squad's skills can reach: alive, fighting and within the squad's engage radius of the player. */
 export function engagedFoes(hostiles: readonly Target[], playerPos: Flat): Target[] {
@@ -89,7 +93,8 @@ export function engagedFoes(hostiles: readonly Target[], playerPos: Flat): Targe
 }
 
 // The dragon is reached at its edge, where the squad stops to strike it (game/squadAI.js), not at its middle.
-const nearestTo = <T extends { position: Flat; bodyRadius?: number }>(from: Flat, foes: readonly T[], range: number): T[] => foes
+const nearestTo = <T extends { position: Point; bodyRadius?: number }>(from: Point, foes: readonly T[], range: number): T[] => foes
+  .filter((f) => level(from, f))
   .map((f) => ({ f, d: dist2(from, f.position) }))
   .filter((x) => x.d <= (range + (x.f.bodyRadius ?? 0)) ** 2)
   .sort((a, b) => a.d - b.d)
@@ -98,7 +103,7 @@ const nearestTo = <T extends { position: Flat; bodyRadius?: number }>(from: Flat
 /** The share of its health a foe has left; whole where nobody says how much it had. */
 const left = (f: Target) => (f.maxHealth ? f.health / f.maxHealth : 1);
 
-function pickTargets(skill: Attack, self: Flat, foes: readonly Target[], playerPos: Flat): Target[] {
+function pickTargets(skill: Attack, self: Point, foes: readonly Target[], playerPos: Point): Target[] {
   switch (skill.kind) {
     case 'strike': {
       const near = nearestTo(self, foes, skill.range);
@@ -130,7 +135,7 @@ function pickTargets(skill: Attack, self: Flat, foes: readonly Target[], playerP
       return foes.filter((f) => {
         const px = f.position.x - self.x, pz = f.position.z - self.z;
         const along = px * ux + pz * uz;
-        return along >= 0 && along <= skill.range + (f.bodyRadius ?? 0) && Math.abs(px * uz - pz * ux) <= skill.width + (f.bodyRadius ?? 0);
+        return level(self, f) && along >= 0 && along <= skill.range + (f.bodyRadius ?? 0) && Math.abs(px * uz - pz * ux) <= skill.width + (f.bodyRadius ?? 0);
       });
     }
     default:
@@ -153,7 +158,7 @@ function hitOn(skill: Attack, f: Target, i: number): Effect {
 
 interface SkillOptions {
   now: number;
-  playerPos: Flat;
+  playerPos: Point;
   playerAlive?: boolean;
   hurt?: boolean;
   drops?: readonly LootDrop[];

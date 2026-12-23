@@ -14,7 +14,7 @@ import { FISH_BY_ID } from './fish.ts';
 import { fishGeometry, wriggle } from './fishModel.js';
 import { fishPose } from './fishPose.ts';
 import type { Phase } from './line.ts';
-import Serpent from './Serpent.tsx';
+import Serpent from './SerpentView.tsx';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const LINKS = 26, DROPS = 26, ROD = 9, ROD_M = 1.5;
