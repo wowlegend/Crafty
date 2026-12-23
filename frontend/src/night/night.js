@@ -30,7 +30,7 @@ import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
 import { makeQuestSpine } from './questSpineRun.js';
 import { currentBeat } from './questSpine.js';
-import { SpineCard, SpineObjective } from './questSpineViews.jsx';
+import { SpineCard, SpineObjective, spineTarget } from './questSpineViews.jsx';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
@@ -151,7 +151,7 @@ export function installNight() {
   // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
   // its card and objective mount through the boot chunk's slots.
   const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
-  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
+  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard, Objective: SpineObjective, target: spineTarget, open: (sp) => !!currentBeat(sp) } });
   useGameStore.subscribe(spine.onStore);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.

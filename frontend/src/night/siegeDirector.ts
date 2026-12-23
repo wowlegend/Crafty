@@ -1,0 +1,385 @@
+// siegeDirector.ts: what a night brings, and when. Pure; night/siegeRun.ts runs it on the world clock and places it.
+//
+// A night is one idea: a row of NIGHTS. Its waves follow the fight, not the clock (nextWave), and every roll comes from
+// the world's seed and the night's number, so a reload and a friend's browser get the same night. Nothing is saved.
+import type { EntityId } from '../ecs/entity.ts';
+import type { EliteRank } from '../game/eliteRank.ts';
+import type { Rng } from '../game/simRandom.ts';
+import type { Flat } from '../types/place.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { WARD_RADIUS_M } from '../game/lights.ts';
+
+/** Where a side comes from: a bearing on the compass, radians, and how far to each side of it a member may stand. */
+export interface Sector { bearing: number; halfAngle: number }
+export interface Member {
+  type: string;
+  role: 'wave' | 'lord' | 'captain';
+  /** After a player from the start, or for the Hearth's fire until it is struck. */
+  hunts: boolean;
+  elite: EliteRank | null;
+  /** Whom it comes with, and which sector from. */
+  group: number;
+  side: number;
+  /** Seconds after its wave's launch. */
+  afterS: number;
+}
+export interface Wave { index: number; members: Member[] }
+/** `breath` and `wait` in seconds; `tough` multiplies every member's health. */
+export interface NightPlan {
+  night: number; theme: string; blood: boolean; sectors: Sector[]; waves: Wave[];
+  tough: number; breath: number; wait: number; total: number;
+}
+/** How many waves have launched, when the last did and when it was thinned out, ms of world time. */
+export interface Pace { launched: number; at: number; thinnedAt: number | null }
+/** What the horn reads of a mob. */
+export interface HornRow extends Flat {
+  id: EntityId; health: number; isStatic?: boolean; isAggro?: boolean; natural?: boolean; passive?: boolean;
+  /** Of the siege, or of a shrine's hold: never sent off. */
+  siegeRole?: string;
+}
+/** How a marcher's way has gone so far. */
+export interface Track {
+  mode: 'march' | 'side' | 'lost';
+  fromX: number; fromZ: number; since: number;
+  tries: number; side: number; until: number; sideX: number; sideZ: number;
+  goalX: number; goalZ: number; best: number;
+}
+/** The same, with the point it walks to now. */
+export interface March extends Track { anchorX: number; anchorZ: number }
+
+/** Goals a group can have. Without one it hunts the nearest player. */
+type Goal = 'fire' | 'lord';
+type Group = readonly [type: string, count: number, goal?: Goal];
+interface Night { captain: string; breath: number; wait: number; waves: readonly (readonly Group[])[]; grow?: readonly Group[] }
+const FIRE = 'fire'; // walks to the Hearth's brazier and puts the flame out, until it is struck
+const LORD = 'lord'; // hunts, and is captain-grade: a hard fight in the middle of the night
+
+/**
+ * The nights. A wave is its groups in the order they come, two at a time and from alternate sides:
+ * [type, how many, goal]. The `captain` follows the last wave, and its death ends the night. `breath`: seconds between a
+ * wave thinned out and the next. `wait`: the longest from one wave to the next, however many still stand. `grow`: the
+ * groups later rounds of the same idea add.
+ */
+export const NIGHTS: Readonly<Record<string, Night>> = Object.freeze({
+  // Night 1. Slow, plain foes: what a wave is, and that some go for the fire.
+  husks: {
+    captain: 'emberhusk', breath: 5, wait: 38,
+    waves: [
+      [['zombie', 2], ['zombie', 1, FIRE]],
+      [['zombie', 2], ['emberhusk', 1], ['zombie', 1, FIRE]],
+      [['emberhusk', 1], ['zombie', 1], ['zombie', 2, FIRE]],
+      [['zombie', 2], ['emberhusk', 1], ['zombie', 1, FIRE]],
+    ],
+  },
+  // Night 2. Fast ones: pairs that dash through while the spiders leap from the other side.
+  hounds: {
+    captain: 'duskhound', breath: 3.5, wait: 28,
+    waves: [
+      [['duskhound', 2], ['zombie', 2, FIRE]],
+      [['spider', 2], ['duskhound', 2], ['zombie', 1, FIRE]],
+      [['duskhound', 2], ['duskhound', 2], ['zombie', 1, FIRE]],
+      [['spider', 3], ['zombie', 2], ['zombie', 1, FIRE]],
+      [['duskhound', 2], ['spider', 2], ['zombie', 1, FIRE]],
+    ],
+  },
+  // Night 3. Big and small: a brute to give ground to, and a swarm that does not let you.
+  walls: {
+    captain: 'moss_brute', breath: 3.5, wait: 28,
+    waves: [
+      [['zombie', 2], ['skitterling', 3]],
+      [['moss_brute', 1], ['zombie', 2], ['emberhusk', 1, FIRE]],
+      [['emberhusk', 2], ['skitterling', 4], ['zombie', 1, FIRE]],
+      [['moss_brute', 1, FIRE], ['zombie', 2], ['skitterling', 3]],
+      [['zombie', 2, FIRE], ['emberhusk', 2]],
+    ],
+  },
+  // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.js), under three lords.
+  blood: {
+    captain: 'moss_brute', breath: 4, wait: 34,
+    waves: [
+      [['zombie', 2], ['emberhusk', 1]],
+      [['emberhusk', 1, LORD], ['duskhound', 2]],
+      [['spider', 2], ['zombie', 2, FIRE]],
+      [['duskhound', 1, LORD], ['skeleton', 1], ['zombie', 2]],
+      [['zombie', 1], ['emberhusk', 1, FIRE]],
+    ],
+    grow: [['duskhound', 2], ['skeleton', 1], ['moss_brute', 1], ['emberhusk', 2]],
+  },
+  // From night 5 these four come round, in an order the seed deals.
+  archers: {
+    captain: 'skeleton', breath: 3.5, wait: 28,
+    waves: [
+      [['zombie', 3], ['skeleton', 2]],
+      [['emberhusk', 2], ['skeleton', 2], ['zombie', 2, FIRE]],
+      [['moss_brute', 1, LORD], ['skeleton', 2]],
+      [['zombie', 3], ['skeleton', 3], ['emberhusk', 1, FIRE]],
+      [['emberhusk', 2, FIRE], ['skeleton', 2], ['zombie', 2]],
+    ],
+    grow: [['duskhound', 2], ['skeleton', 2], ['moss_brute', 1], ['emberhusk', 2]],
+  },
+  swarm: {
+    captain: 'spider', breath: 3, wait: 26,
+    waves: [
+      [['skitterling', 4], ['skitterling', 3]],
+      [['spider', 1], ['skitterling', 4], ['zombie', 1, FIRE]],
+      [['spider', 1, LORD], ['skitterling', 4]],
+      [['spider', 2], ['skitterling', 4], ['emberhusk', 1, FIRE]],
+      [['skitterling', 3], ['skitterling', 3]],
+    ],
+    grow: [['spider', 2], ['moss_brute', 1], ['duskhound', 1]],
+  },
+  brutes: {
+    captain: 'moss_brute', breath: 3.5, wait: 32,
+    waves: [
+      [['moss_brute', 1, FIRE], ['zombie', 3]],
+      [['emberhusk', 2], ['skeleton', 1], ['zombie', 1, FIRE]],
+      [['moss_brute', 1, LORD], ['zombie', 2]],
+      [['moss_brute', 1, FIRE], ['emberhusk', 2], ['skeleton', 1]],
+      [['moss_brute', 1], ['zombie', 2], ['emberhusk', 1, FIRE]],
+    ],
+    grow: [['skeleton', 2], ['duskhound', 2], ['moss_brute', 1], ['emberhusk', 2]],
+  },
+  pack: {
+    captain: 'duskhound', breath: 3.5, wait: 28,
+    waves: [
+      [['duskhound', 2], ['duskhound', 2]],
+      [['spider', 2], ['duskhound', 2], ['zombie', 2, FIRE]],
+      [['duskhound', 1, LORD], ['duskhound', 2], ['skeleton', 1]],
+      [['spider', 3], ['duskhound', 2], ['emberhusk', 2, FIRE]],
+      [['duskhound', 2], ['spider', 2], ['zombie', 1, FIRE]],
+    ],
+    grow: [['skeleton', 2], ['spider', 2], ['moss_brute', 1], ['duskhound', 2]],
+  },
+});
+const OPENING: Readonly<Record<number, string>> = Object.freeze({ 1: 'husks', 2: 'hounds', 3: 'walls' });
+const ROUND = Object.freeze(['archers', 'swarm', 'brutes', 'pack']);
+/** The first night of the round. */
+const ROUND_FROM = 5;
+
+/** Seconds from the horn to the first wave. */
+export const FIRST_WAVE_S = 2;
+/** A wave's groups come two at a time, one from each side, this many seconds between one two and the next: a player has
+ *  something at their back at once. The captain comes this long after the last wave's last group. */
+const GROUP_GAP_S = 3;
+const CAPTAIN_GAP_S = 4;
+/** A wave is thinned out once about this share of it, or less, still stands: 1 of 3 or 4, 2 of 5 to 7. */
+const THINNED = 1 / 3;
+/** The night's monsters stand this many times their type's health: `first` on night 1 and `aNight` more each night after,
+ *  `most` at the end. A player's blow gains about 8 % a level and a monster's health gains nothing, so without this a
+ *  later night is cut down before any of it gets to do what it does. An elite's rank multiplies on top. */
+const TOUGH = Object.freeze({ first: 2, aNight: 0.2, most: 4.5 });
+export const toughness = (night: number) => Math.min(TOUGH.most, TOUGH.first + TOUGH.aNight * Math.max(0, night - 1));
+/** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
+const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });
+/** A new group joins every so many nights: an ordinary night's, and a blood moon's, which stays few. */
+const GROW_EVERY = Object.freeze({ round: 2, blood: 4 });
+/** Ember elites from night 5: one, and one more a night, no more than these. */
+const MOST_EMBERS = 6;
+
+/** The horn clears room only among mobs farther than this from the player, metres. */
+export const CLEAR_BEYOND_M = 30;
+/** A marcher that moves less than `moveM` in `windowMs` of world time sidesteps `sideM` for `sideMs`; after `tries`
+ *  sidesteps it gives its goal up. */
+export const STUCK = Object.freeze({ moveM: 1.5, windowMs: 6000, sideM: 8, sideMs: 4000, tries: 2 });
+/** A marcher this near its goal has arrived, metres: it holds, and the Hearth's flame drains (night/hearthFlame.js). */
+export const ARRIVED_M = 3;
+/** A rise at a light routs the siege about it: every marcher within `radiusM` runs for `ms`, toward a point `runM` out,
+ *  so a player does not rise among the marchers that killed them. */
+export const ROUT = Object.freeze({ radiusM: WARD_RADIUS_M, ms: 8000, runM: 24 });
+
+/** Where a marcher at (x, z) routed from the light at `from` runs to: straight out from it, ROUT.runM away. */
+export function routPoint(x: number, z: number, from: Flat): Flat {
+  const dx = x - from.x;
+  const dz = z - from.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 1e-6 ? dx / d : 1;
+  const uz = d > 1e-6 ? dz / d : 0;
+  return { x: from.x + ux * ROUT.runM, z: from.z + uz * ROUT.runM };
+}
+
+/** A seeded generator in [0, 1) (Park-Miller), from the world's seed and the night. */
+function rngFor(seed: number, night: number): Rng {
+  let s = (((seed | 0) ^ Math.imul(night | 0, 0x9e3779b1)) >>> 0) % 2147483647 || 1;
+  return () => (s = (s * 48271) % 2147483647) / 2147483647;
+}
+
+/** Round `k`'s four themes in the order the seed deals them. */
+function deal(seed: number, k: number) {
+  const rng = rngFor(seed, 7919 + k);
+  const out = [...ROUND];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The theme of night `night`: the first three are always the same, a blood moon is its own, and the rest come round. */
+export function themeFor({ night, seed = 0, blood = false }: { night: number; seed?: number; blood?: boolean }) {
+  if (blood) return 'blood';
+  if (OPENING[night]) return OPENING[night];
+  const n = Math.max(0, night - ROUND_FROM);
+  const k = Math.floor(n / ROUND.length);
+  const order = deal(seed, k);
+  // Never the same idea on both sides of a round's end.
+  if (k > 0 && order[0] === deal(seed, k - 1)[ROUND.length - 1]) [order[0], order[1]] = [order[1], order[0]];
+  return order[n % ROUND.length];
+}
+
+/** How far out a type stands, metres, the fast ones further, so a wave's two sides arrive together. Within the ground
+ *  streamed around a player at the lowest settings. */
+export const standOff = (type: string) => Math.min(26, Math.max(19, 8 + 5.5 * MOB_TYPES[type].speed));
+/** And up to this much further, metres. */
+export const STAND_DEPTH_M = 3;
+
+/**
+ * The land under a bearing from (cx, cz): how many of three probes, at 32, 40 and 48 m out, stand above the sea.
+ * `surfaceAt(x, z)` is the generator's own surface, so the score is the same after a reload. Bearings follow the compass:
+ * 0 north (-Z), clockwise.
+ */
+export function landScoreFrom(surfaceAt: (x: number, z: number) => { surfaceY: number }, cx = 0, cz = 0) {
+  return (bearing: number) => [32, 40, 48].filter((r) => surfaceAt(cx + r * Math.sin(bearing), cz - r * Math.cos(bearing)).surfaceY > SEA_LEVEL).length;
+}
+
+/** How far either side of its bearing a sector reaches: where there is land on it, and where the search must be wide. */
+export const SECTOR_HALF = Object.freeze({ land: Math.PI / 6, widened: Math.PI / 3 });
+
+/**
+ * The two sides a night comes from, as sectors { bearing, halfAngle }, the better land first: two of the eight compass
+ * points at least 90 degrees apart, both on land before one, opposite each other before beside each other, the seed
+ * settling a tie. With land on one side only, that side alone, wide.
+ */
+export function chooseBearings({ night, seed = 0, landScore }: { night: number; seed?: number; landScore: (bearing: number) => number }): Sector[] {
+  const rng = rngFor(seed, night);
+  const points = Array.from({ length: 8 }, (_, k) => ({ k, bearing: (k * Math.PI) / 4, land: landScore((k * Math.PI) / 4) }));
+  let best = { score: -1, pair: [points[0], points[4]] };
+  for (const a of points) {
+    for (const b of points) {
+      const apart = Math.min(b.k - a.k, 8 - (b.k - a.k));
+      if (b.k <= a.k || apart < 2) continue;
+      const wide = a.land >= 2 && b.land >= 2 ? apart : 0; // a thin strip of land earns its pair no width
+      const score = 1000 * (Number(a.land > 0) + Number(b.land > 0)) + 100 * wide + 10 * (a.land + b.land) + rng();
+      if (score > best.score) best = { score, pair: b.land > a.land || (b.land === a.land && score % 1 < 0.5) ? [b, a] : [a, b] };
+    }
+  }
+  const landed = best.pair.filter((p) => p.land > 0);
+  if (landed.length === 2) return landed.map((p) => ({ bearing: p.bearing, halfAngle: SECTOR_HALF.land }));
+  return (landed.length ? landed : best.pair).map((p) => ({ bearing: p.bearing, halfAngle: SECTOR_HALF.widened }));
+}
+
+/**
+ * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, tough, waves, total }, breath
+ * and wait in seconds, `tough` what every member's health is multiplied by. A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side,
+ * afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
+ * is the last member of the last wave.
+ */
+export function planNight({ night, seed = 0, blood = false, landScore = () => 0 }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number }): NightPlan {
+  const theme = themeFor({ night, seed, blood });
+  const { captain, breath, wait, waves: rows, grow = [] } = NIGHTS[theme];
+  const sectors = chooseBearings({ night, seed, landScore });
+  const past = Math.max(0, night - ROUND_FROM + 1); // 1 on the round's first night
+  const groups = rows.map((w) => [...w]);
+  // What joins goes to the middle of the night first and never to its first wave: it still opens on its own idea.
+  const joins = Math.min(grow.length, Math.floor(past / (blood ? GROW_EVERY.blood : GROW_EVERY.round)));
+  const n = groups.length - 1;
+  for (let i = 0; i < joins; i++) groups[n - ((i + 1) % n)].push(grow[i]);
+
+  const rank = (lord: boolean): EliteRank | null => (blood ? (lord ? 'bloodlord' : 'blood') : lord ? 'captain' : null);
+  const arrives = (group: number) => Math.floor(group / 2) * GROUP_GAP_S;
+  const waves: Wave[] = groups.map((list, index) => ({
+    index,
+    members: list.flatMap(([type, count, goal], group) => Array.from({ length: count }, () => ({
+      type, role: goal === LORD ? 'lord' as const : 'wave' as const, hunts: goal !== FIRE, elite: rank(goal === LORD),
+      group, side: (index + group) % sectors.length, afterS: arrives(group),
+    }))),
+  }));
+  const last = waves[n];
+  const tail = groups[n].length;
+  last.members.push({
+    type: captain, role: 'captain', hunts: true, elite: rank(true),
+    group: tail, side: (last.index + tail) % sectors.length, afterS: arrives(tail - 1) + CAPTAIN_GAP_S,
+  });
+
+  // The ember elites, one to a wave from the last back and round again.
+  let embers = blood || night < ROUND_FROM ? 0 : Math.min(MOST_EMBERS, past);
+  for (let i = waves.length - 1; embers > 0; i = (i + waves.length - 1) % waves.length, embers--) {
+    const m = waves[i].members.find((x) => x.role === 'wave' && !x.elite);
+    if (m) m.elite = 'ember';
+  }
+  const later = Math.max(0, night - ROUND_FROM);
+  return {
+    night, theme, blood, sectors, waves, tough: toughness(night),
+    breath: Math.max(Math.min(breath, QUICKEN.leastBreath), breath - later * QUICKEN.breath),
+    wait: Math.max(Math.min(wait, QUICKEN.leastWait), wait - later * QUICKEN.wait),
+    total: waves.reduce((s, w) => s + w.members.length, 0),
+  };
+}
+
+/** The night's pace at the horn, `now` in ms of world time. */
+export const hornPace = (now: number): Pace => ({ launched: 0, at: now, thinnedAt: null });
+
+/**
+ * The pace after a look at the fight: { launched, at, thinnedAt }, `launched` one more when the next wave comes now. The
+ * first comes FIRST_WAVE_S after the horn. Every later one comes a breath after the wave before it is thinned out, or
+ * `plan.wait` seconds after it if that is sooner. `standing` counts the last wave's members alive and still to arrive.
+ */
+export function nextWave(plan: Pick<NightPlan, 'waves' | 'wait' | 'breath'>, pace: Pace, { now, standing }: { now: number; standing: number }): Pace {
+  if (pace.launched >= plan.waves.length) return pace;
+  const since = (now - pace.at) / 1000;
+  let thinnedAt: number | null = null;
+  let due = since >= FIRST_WAVE_S;
+  if (pace.launched > 0) {
+    if (standing <= Math.round(plan.waves[pace.launched - 1].members.length * THINNED)) thinnedAt = pace.thinnedAt ?? now;
+    due = since >= plan.wait || (thinnedAt !== null && (now - thinnedAt) / 1000 >= plan.breath);
+  }
+  return due ? { launched: pace.launched + 1, at: now, thinnedAt: null } : { ...pace, thinnedAt };
+}
+
+/**
+ * Room for the night's waves: the ids of the mobs to retire (through the death dissolve, no kill) so that `free` slots
+ * become `need`. Only a mob the player is not fighting and will not miss: farther than CLEAR_BEYOND_M, the farthest first.
+ */
+export function hornClearance(mobs: readonly HornRow[], { px, pz, free, need }: { px: number; pz: number; free: number; need: number }) {
+  const dist = (m: HornRow) => Math.hypot(m.x - px, m.z - pz);
+  return mobs
+    .filter((m) => !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0 && dist(m) > CLEAR_BEYOND_M)
+    .sort((a, b) => dist(b) - dist(a))
+    .slice(0, Math.max(0, need - free))
+    .map((m) => m.id);
+}
+
+/** The day's own hostiles the horn sends off, whatever room the night needs: far ones not hunting the player. The night's
+ *  pressure is this file's to set, so what the day happened to leave standing does not add to it. */
+export function hornSweep(mobs: readonly HornRow[], { px, pz }: { px: number; pz: number }) {
+  return mobs
+    .filter((m) => m.natural && !m.passive && !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0
+      && Math.hypot(m.x - px, m.z - pz) > CLEAR_BEYOND_M)
+    .map((m) => m.id);
+}
+
+/**
+ * One director tick of a marcher's way to `goal` (the Hearth's fire, a player), in world time: `track` (null for a new
+ * marcher) and where it stands. Returns the next track, with its `mode` and its anchor: 'march' at the goal; 'side', a few
+ * metres to one side, when it has stood still too long (the sides alternate); 'lost' when sidestepping did not help.
+ * Only a gain on its nearest approach clears the count: walking back to the same wall is not progress.
+ */
+export function marchStep(track: Track | null | undefined, { x, z, now, goal }: { x: number; z: number; now: number; goal: Flat }): March {
+  const d = Math.hypot(x - goal.x, z - goal.z);
+  const fresh = { fromX: x, fromZ: z, since: now };
+  let t: Track = track ?? { ...fresh, mode: 'march', tries: 0, side: 1, until: 0, sideX: 0, sideZ: 0, goalX: goal.x, goalZ: goal.z, best: d };
+  // A goal that moved starts a new approach.
+  if (Math.hypot(t.goalX - goal.x, t.goalZ - goal.z) > ARRIVED_M) t = { ...t, goalX: goal.x, goalZ: goal.z, best: d };
+  const march = (patch?: Partial<Track>): March => ({ ...t, ...patch, mode: 'march', anchorX: goal.x, anchorZ: goal.z });
+  if (t.mode === 'side') return now < t.until ? { ...t, anchorX: t.sideX, anchorZ: t.sideZ } : march(fresh);
+  if (d <= ARRIVED_M) return march({ ...fresh, tries: 0, best: d });
+  if (now - t.since < STUCK.windowMs) return march();
+  if (Math.hypot(x - t.fromX, z - t.fromZ) >= STUCK.moveM) {
+    return march({ ...fresh, tries: t.best - d >= STUCK.moveM ? 0 : t.tries, best: Math.min(t.best, d) });
+  }
+  if (t.tries >= STUCK.tries) return { ...march(), mode: 'lost' };
+  const side = -t.side;
+  const sideX = x - ((goal.z - z) / d) * STUCK.sideM * side;
+  const sideZ = z + ((goal.x - x) / d) * STUCK.sideM * side;
+  return { ...t, mode: 'side', tries: t.tries + 1, side, until: now + STUCK.sideMs, sideX, sideZ, anchorX: sideX, anchorZ: sideZ };
+}

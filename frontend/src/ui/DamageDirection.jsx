@@ -1,35 +1,29 @@
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
 
-/**
- * DamageDirection -- the combat-legibility cue: a red glow at the screen edge pointing toward the most
- * recent incoming hit (store.lastHitDir.angle: 0=top, +pi/2=right, -pi/2=left, +/-pi=bottom). The glow
- * CENTRE is placed on the screen perimeter from the angle (aspect-ratio robust -- no rotation). Fades
- * ~0.8s via framer-motion in play (re-keyed per hit). Capture-determinism: under capture it renders at a
- * FIXED opacity and only when the `hitDir` capture-opt is set (the 18 normal baselines pass no opt -> null,
- * exactly like the touch overlay's showTouch). Mounted in the HUD next to DamageOverlay.
- */
+const EDGE = { position: 'fixed', inset: 0, pointerEvents: 'none' };
+
+/** Where the last blow came from: a red glow at that edge of the screen (store.lastHitDir.angle: 0 the top, +pi/2 the right,
+ *  +/-pi the bottom), gone in under a second. Its centre is put on the screen's edge from the angle, so no shape of screen
+ *  bends it. */
 export default function DamageDirection() {
   const hit = useGameStore((s) => s.lastHitDir);
-  const capture = isCaptureMode();
-  const angle = capture ? getCaptureOpts().hitDir : hit?.angle;
-  if (angle == null) return null;
-
-  // gradient centre on the screen perimeter: 0=top, +pi/2=right, -pi/2=left, +/-pi=bottom
-  const gx = 50 + 50 * Math.sin(angle);
-  const gy = 50 - 50 * Math.cos(angle);
-  const bg = `radial-gradient(60% 60% at ${gx}% ${gy}%, rgba(225,32,32,0.66), rgba(220,38,38,0.2) 32%, transparent 58%)`;
-  const base = { position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 38, background: bg };
-
-  if (capture) return <div style={{ ...base, opacity: 0.9 }} />;
+  if (hit?.angle == null) return null;
+  const x = 50 + 50 * Math.sin(hit.angle);
+  const y = 50 - 50 * Math.cos(hit.angle);
   return (
-    <m.div
-      key={hit.t}
-      initial={{ opacity: 0.85 }}
-      animate={{ opacity: 0 }}
-      transition={{ duration: 0.8, ease: 'easeOut' }}
-      style={base}
-    />
+    <m.div key={hit.t} data-testid="hit-from" className="hud-edge" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.8, ease: 'easeOut' }}
+      style={{ ...EDGE, zIndex: 38, background: `radial-gradient(46% 46% at ${x}% ${y}%, rgb(232 58 40 / 0.72), rgb(214 40 30 / 0.24) 46%, transparent 74%)` }} />
+  );
+}
+
+/** A blow from nowhere in particular too (a fall, a burn): the whole edge flinches, by how hard it was. */
+export function DamageFlash() {
+  const on = useGameStore((s) => s.damageFlash);
+  if (!on) return null;
+  const hard = Math.min(1, useGameStore.getState().screenShake || 0);
+  return (
+    <m.div data-testid="hit-flash" className="hud-edge" initial={{ opacity: 0.8 }} animate={{ opacity: 0 }} transition={{ duration: 0.3 }}
+      style={{ ...EDGE, zIndex: 40, background: `radial-gradient(74% 74% at 50% 50%, transparent 62%, rgb(214 40 30 / ${(0.2 + 0.4 * hard).toFixed(2)}))` }} />
   );
 }

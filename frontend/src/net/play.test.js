@@ -276,6 +276,24 @@ describe('two browsers in one world', () => {
     expect(Math.abs(guest.find(14).waveAt + lead - e.waveAt)).toBeLessThan(250);
   });
 
+  it('a mission\'s boss a friend calls far from the leader is cracked, fought and counted on the leader\'s word all the same', () => {
+    guest.camera.position.x = 305;
+    host.mob('zombie', 15, 300, 0, { mission: 'mirror', keeper: true, again: 2, crusted: true, damage: 34 });
+    run(1500);
+    expect(guest.find(15), 'the friend knows it for what it is').toMatchObject({ keeper: true, again: 2, damage: 34, crusted: true });
+    expect(guest.find(15).remote).toBeUndefined();
+    const held = host.find(15);
+    expect(held, 'the leader still holds it, so it can open it, and calls no second').toMatchObject({ remote: true, again: 2 });
+    held.crusted = false;
+    run(1000);
+    expect(guest.find(15).crusted).toBe(false);
+    const kills = [];
+    host.GameMethods.killMob = (m, source) => kills.push([m.id, m.again, source]);
+    guest.role.net.killed(guest.find(15), 'player');
+    run(300);
+    expect(kills, 'its fall is counted where the count is kept').toEqual([[15, 2, 'friend']]);
+  });
+
   it('the dragon is one dragon: the friend has the leader\'s place for it, its health and what it winds up', () => {
     host.store.setState({ bossActive: true, bossHealth: 420 });
     Object.assign(host.bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.now() + 900 });

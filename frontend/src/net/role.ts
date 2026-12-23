@@ -8,7 +8,7 @@
 // on a shared thing (ring the bell, light the shrine) calls act(), which runs the handler on the leader wherever the
 // press was made. Alone, both cost a comparison and behave as if this file were not here.
 
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { me } from './players.ts';
@@ -65,11 +65,12 @@ export function setNetRole(next: Role, send: Send | null = null) {
  */
 interface Session {
   /** A blow landed here on a remote mob. */
-  hit(mob: Mob, damage: number, type: string, source?: DamageSource): void;
+  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource): void;
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
-  arrow(from: Triple, to: Triple): void;
+  /** Archer `id` looses at `to`, for `damage`. */
+  arrow(from: Triple, to: Triple, id: number, damage: number): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A mob was bound into this player's squad. */

@@ -4,12 +4,15 @@ import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
 import { SunFlash } from './SunFlash.tsx';
+import { CallStones } from './CallStones.tsx';
+import { Shot } from './Shot.tsx';
 import { missionRuns } from './live.js';
 import { MISSIONS } from './list.ts';
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
   const sun = useGameStore((s) => s.missions?.mirror?.done === true);
+  const won = useGameStore((s) => s.gameWon);
   const Scene = MISSIONS.find((m) => m.id === id)?.Scene;
   const site = missionRuns()[id]?.site?.();
   return (
@@ -20,6 +23,8 @@ export function MissionScene() {
         return at ? <m.Far key={`${m.id}:${at.x}:${at.z}`} run={missionRuns()[m.id]} /> : null;
       })}
       <PetScene />
+      <Shot />
+      {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>
   );

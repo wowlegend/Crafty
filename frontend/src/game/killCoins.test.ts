@@ -3,11 +3,12 @@ import { killCoins } from './killCoins.js';
 import { killXP } from './killReward.js';
 import { MOB_TYPES } from './mobTypes.ts';
 import { CRATE_PRICE } from './crates.ts';
+import type { EliteRank } from './eliteRank.ts';
 
 // What a night's kills are worth, in crates, over the types a night draws from by their own weights. A lord is a big one:
 // the two that lead.
 const HOSTILE = Object.keys(MOB_TYPES).filter((t) => !MOB_TYPES[t].passive && t !== 'moss_brute');
-const mean = (types: string[], rank: string | null) => {
+const mean = (types: string[], rank: EliteRank | null) => {
   const w = (t: string) => MOB_TYPES[t].weight ?? 1;
   return types.reduce((s, t) => s + killCoins(t, rank) * w(t), 0) / types.reduce((s, t) => s + w(t), 0);
 };
@@ -36,7 +37,7 @@ describe('what a night pays in coins', () => {
   });
 
   it('an animal and a Settler pay nothing at any rank, and the other ranks still follow their XP', () => {
-    for (const t of ['pig', 'cow', 'villager']) for (const rank of [null, 'blood', 'bloodlord']) expect(killCoins(t, rank)).toBe(0);
+    for (const t of ['pig', 'cow', 'villager']) for (const rank of [null, 'blood', 'bloodlord'] as const) expect(killCoins(t, rank)).toBe(0);
     expect(killCoins('zombie', 'captain')).toBe(Math.round(killXP('zombie', 'captain') / 9));
   });
 });

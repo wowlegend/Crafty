@@ -57,6 +57,10 @@ describe('serializeBossState — only what cannot be re-derived', () => {
     expect(serializeBossState({ bossHealth: NaN }).health).toBe(MAX);
     expect(serializeBossState({}).health).toBe(MAX);
   });
+
+  it('writes a junk kill night as tonight, so a slain dragon is never due at once', () => {
+    for (const bad of [NaN, undefined, -2]) expect(serializeBossState({ bossTier: 2, bossKillNight: bad, nightCount: 31 }).killNight).toBe(31);
+  });
 });
 
 describe('hydrateBossState — a reload must not change the fight', () => {
@@ -166,6 +170,13 @@ describe('hydrateBossState — tiers', () => {
     expect(hydrateBossState({ ...fight, active: false }, { gameWon: true, nightCount: 7 }), 'no level to vouch for it').toMatchObject(slain);
     expect(hydrateBossState({ ...fight, tier: 0, killNight: 0 }, { nightCount: 0, level: 5 }), 'tier 0 is the first fight, never a return')
       .toMatchObject({ active: true, health: 700, defeated: false, tier: 0 });
+  });
+
+  it('a dragon its stone called is fought on after a reload, its return due or not', () => {
+    const called = { bossActive: true, bossHealth: 300, bossDefeated: false, bossTier: 1, bossKillNight: 4, dragonCalled: true };
+    const save = JSON.parse(JSON.stringify(serializeBossState(called)));
+    expect(hydrateBossState(save, { gameWon: true, nightCount: 4, level: 5 })).toMatchObject({ active: true, health: 300, defeated: false, called: true });
+    expect(serializeBossState({ ...called, bossActive: false, bossDefeated: true }), 'a call not yet answered is asked again').not.toHaveProperty('called');
   });
 
   it('a slain tier waits: defeated, inactive, its kill night kept', () => {
