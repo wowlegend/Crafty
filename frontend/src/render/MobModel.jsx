@@ -304,8 +304,7 @@ const MobModel = React.memo(({ entity }) => {
   );
 
   return (
-    // name and userData.entity: what the lookbook's frame() counts as a mob drawn in view, and the live mob it draws
-    // (render/lookbookSeam.js), matched by identity, not by where the two stand.
+    // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}>
         {creature ? (
