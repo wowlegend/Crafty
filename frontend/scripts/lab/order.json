@@ -1,88 +1,488 @@
 {
  "fetch": [
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=bark",
-   "to": "acg/bark.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark016.png",
+   "to": "Bark016.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=planks",
-   "to": "acg/planks.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark014.png",
+   "to": "Bark014.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=wood%20beam",
-   "to": "acg/wood-beam.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark015.png",
+   "to": "Bark015.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=rock",
-   "to": "acg/rock.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark012.png",
+   "to": "Bark012.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=brick",
-   "to": "acg/brick.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark001.png",
+   "to": "Bark001.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=stone%20wall",
-   "to": "acg/stone-wall.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark013.png",
+   "to": "Bark013.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=moss",
-   "to": "acg/moss.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark006.png",
+   "to": "Bark006.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=forest%20ground",
-   "to": "acg/forest-ground.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark007.png",
+   "to": "Bark007.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=path",
-   "to": "acg/path.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks040.png",
+   "to": "Planks040.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=gravel",
-   "to": "acg/gravel.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor064.png",
+   "to": "WoodFloor064.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=grass",
-   "to": "acg/grass.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks037A.png",
+   "to": "Planks037A.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=sand",
-   "to": "acg/sand.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor043.png",
+   "to": "WoodFloor043.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=leather",
-   "to": "acg/leather.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor062.png",
+   "to": "WoodFloor062.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=fabric",
-   "to": "acg/fabric.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor040.png",
+   "to": "WoodFloor040.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=iron",
-   "to": "acg/iron.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor041.png",
+   "to": "WoodFloor041.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=gold",
-   "to": "acg/gold.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks023A.png",
+   "to": "Planks023A.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=bone",
-   "to": "acg/bone.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks039.png",
+   "to": "Planks039.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=snow",
-   "to": "acg/snow.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor039.png",
+   "to": "WoodFloor039.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=roof%20tiles",
-   "to": "acg/roof-tiles.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground111.png",
+   "to": "Ground111.png"
   },
   {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=fur",
-   "to": "acg/fur.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock064.png",
+   "to": "Rock064.png"
   },
   {
-   "url": "https://api.polyhaven.com/assets?t=textures",
-   "to": "ph.json"
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock063.png",
+   "to": "Rock063.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock058.png",
+   "to": "Rock058.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground068.png",
+   "to": "Ground068.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock051.png",
+   "to": "Rock051.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock030.png",
+   "to": "Rock030.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock060.png",
+   "to": "Rock060.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock035.png",
+   "to": "Rock035.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock061.png",
+   "to": "Rock061.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock062.png",
+   "to": "Rock062.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock020.png",
+   "to": "Rock020.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground107.png",
+   "to": "Ground107.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks097.png",
+   "to": "Bricks097.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks060.png",
+   "to": "Bricks060.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks100.png",
+   "to": "Bricks100.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks089.png",
+   "to": "Bricks089.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks051.png",
+   "to": "Bricks051.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks074.png",
+   "to": "Bricks074.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Tiles143.png",
+   "to": "Tiles143.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks112B.png",
+   "to": "Bricks112B.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks085.png",
+   "to": "Bricks085.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks094.png",
+   "to": "Bricks094.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks066.png",
+   "to": "Bricks066.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground037.png",
+   "to": "Ground037.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/PavingStones138.png",
+   "to": "PavingStones138.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass007.png",
+   "to": "Grass007.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Moss002.png",
+   "to": "Moss002.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock059.png",
+   "to": "Rock059.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/PavingStones139.png",
+   "to": "PavingStones139.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground106.png",
+   "to": "Ground106.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/ScatteredLeaves009.png",
+   "to": "ScatteredLeaves009.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground085.png",
+   "to": "Ground085.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground086.png",
+   "to": "Ground086.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground078.png",
+   "to": "Ground078.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground067.png",
+   "to": "Ground067.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground082S.png",
+   "to": "Ground082S.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground082L.png",
+   "to": "Ground082L.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground071.png",
+   "to": "Ground071.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground072.png",
+   "to": "Ground072.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground076.png",
+   "to": "Ground076.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground081.png",
+   "to": "Ground081.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow012.png",
+   "to": "Snow012.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Pathway004.png",
+   "to": "Pathway004.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground069.png",
+   "to": "Ground069.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground030.png",
+   "to": "Ground030.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground110.png",
+   "to": "Ground110.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground108.png",
+   "to": "Ground108.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel043.png",
+   "to": "Gravel043.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel041.png",
+   "to": "Gravel041.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground079S.png",
+   "to": "Ground079S.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel023.png",
+   "to": "Gravel023.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass005.png",
+   "to": "Grass005.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass004.png",
+   "to": "Grass004.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass001.png",
+   "to": "Grass001.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow015.png",
+   "to": "Snow015.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass008.png",
+   "to": "Grass008.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass006.png",
+   "to": "Grass006.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass003.png",
+   "to": "Grass003.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass002.png",
+   "to": "Grass002.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground054.png",
+   "to": "Ground054.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground080.png",
+   "to": "Ground080.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground093C.png",
+   "to": "Ground093C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground097.png",
+   "to": "Ground097.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground102.png",
+   "to": "Ground102.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground093A.png",
+   "to": "Ground093A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather037.png",
+   "to": "Leather037.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather038.png",
+   "to": "Leather038.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather039.png",
+   "to": "Leather039.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather030.png",
+   "to": "Leather030.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather026.png",
+   "to": "Leather026.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather034C.png",
+   "to": "Leather034C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather027.png",
+   "to": "Leather027.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather033A.png",
+   "to": "Leather033A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric087.png",
+   "to": "Fabric087.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric086.png",
+   "to": "Fabric086.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric085.png",
+   "to": "Fabric085.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric084.png",
+   "to": "Fabric084.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Carpet016.png",
+   "to": "Carpet016.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric083.png",
+   "to": "Fabric083.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric081C.png",
+   "to": "Fabric081C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric061.png",
+   "to": "Fabric061.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric082A.png",
+   "to": "Fabric082A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric030.png",
+   "to": "Fabric030.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal055A.png",
+   "to": "Metal055A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal053C.png",
+   "to": "Metal053C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal041A.png",
+   "to": "Metal041A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal052C.png",
+   "to": "Metal052C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal053B.png",
+   "to": "Metal053B.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal041B.png",
+   "to": "Metal041B.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048A.png",
+   "to": "Metal048A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048C.png",
+   "to": "Metal048C.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048B.png",
+   "to": "Metal048B.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal034.png",
+   "to": "Metal034.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow014.png",
+   "to": "Snow014.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow013.png",
+   "to": "Snow013.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow010A.png",
+   "to": "Snow010A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles013A.png",
+   "to": "RoofingTiles013A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles014A.png",
+   "to": "RoofingTiles014A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles012A.png",
+   "to": "RoofingTiles012A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles014B.png",
+   "to": "RoofingTiles014B.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles011A.png",
+   "to": "RoofingTiles011A.png"
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles015A.png",
+   "to": "RoofingTiles015A.png"
   }
  ],
  "animate": [],
