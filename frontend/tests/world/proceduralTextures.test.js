@@ -1,7 +1,8 @@
+import { isSoftwareRasteriser } from '../../src/render/softwareCard.ts';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  createProceduralVoxelTextures, fitFilteringToRenderer, isSoftwareRasteriser, ANISOTROPY,
+  createProceduralVoxelTextures, fitFilteringToRenderer, ANISOTROPY,
 } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { TEXTURE_LAYER_COUNT, FACE_VARIANTS } from '../../src/world/materialGrammar.js';
