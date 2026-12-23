@@ -85,6 +85,8 @@ interface Session {
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A hanging mob another browser runs is thrown from here (powers/bodies.ts). */
   throws(mob: Mob, way: { x: number; z: number }, size: number): void;
+  /** This player's hand would close on a mob another browser runs: it is asked for, and run here once it comes. */
+  takes(mob: Mob): void;
   /** A mob was bound into this player's squad. */
   taken(mob: Mob): void;
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
@@ -109,5 +111,5 @@ interface Session {
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, throws: null, save: null,
+  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null,
 };

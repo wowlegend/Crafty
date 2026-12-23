@@ -18,7 +18,7 @@ import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
-import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
+import { asks, fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
 import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts';
@@ -65,6 +65,14 @@ function looksAt(far: number): Point {
   return _b.copy(eye.dir).multiplyScalar(hit?.toi ?? far).add(eye.at);
 }
 
+/** In a friendly battle: whether a spell from `from` to `to` met the other player on its way (net/duelRun.ts). */
+function meetsRival(from: Point, to: Point, r: number) {
+  if (!net.boltHits) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)));
+  for (let i = 1; i <= n; i++) if (net.boltHits({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n, z: from.z + ((to.z - from.z) * i) / n }, r)) return true;
+  return false;
+}
+
 const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz' | 'life' | 'r'>, from: Point = eye.hand) => {
   const it: Flight = { x: from.x, y: from.y, z: from.z, born: worldNow(), hit: new Set(), worth: 1, by: 'player', size: 1, ...f };
   flights.push(it);
@@ -94,6 +102,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     const to = e ? chest(e) : { ...looksAt(26) };
     show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
     sound('zap', from, 0.8, 30);
+    meetsRival(from, to, 1.2);
     if (woundDragon(to, 2.2, blow, 'storm')) return;
     show('burst', 'storm', to, 260, 0.9);
     if (!e) return;
@@ -118,8 +127,9 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
 /** The great spell being held, if one is. `u` runs 0 to 1 as it gathers, for the drawing. */
 export const held: { el: Cast | null; from: number; to: Point | null; own: boolean } = { el: null, from: 0, to: null, own: true };
 
-const STREAM = { m: 9, arc: 0.36, everyMs: 110, worth: 0.26 };
-let streamed = 0;
+/** `rivalMs`: a blow of it counts this often in a friendly battle, where each takes as much as a whole spell. */
+const STREAM = { m: 9, arc: 0.36, everyMs: 110, worth: 0.26, rivalMs: 500 };
+let streamed = 0, seared = 0;
 function stream() {
   const now = worldNow();
   if (now < streamed) return;
@@ -134,6 +144,7 @@ function stream() {
     lightUp(e, 'fire', 'player', 0.4);
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
+  if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
   woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire');
   // It licks the ground where it falls.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
@@ -150,7 +161,7 @@ function ridge() {
   const dx = eye.dir.x / flat, dz = eye.dir.z / flat, b = playerBody()?.translation();
   if (!b) return;
   const seen = new Set<Mob>();
-  let y = b.y - 0.9;
+  let y = b.y - 0.9, met = false;
   sound('freeze', b, 0.8, 40);
   S().triggerCameraShake?.(1.1);
   for (let m = 1.8, i = 0; m <= RIDGE.m; m += RIDGE.everyM, i++) {
@@ -171,6 +182,7 @@ function ridge() {
         world.hurt(e, world.blow('player') * RIDGE.worth, { el: 'frost', by: 'player', force: 4, from: { x: x - dx, y, z: z - dz }, toss: 1.6, stagger: 700 });
         lightUp(e, 'frost', 'player', 1);
       }
+      met ||= meetsRival(at, at, 1.8);
       woundDragon(at, 1.6, world.blow('player') * RIDGE.worth, 'frost');
     });
   }
@@ -242,6 +254,7 @@ function arrive() {
     world.hurt(e, world.blow('player') * STEP.ringWorth, { el: 'storm', by: 'player', force: 3, from: at, stagger: 500 });
     lightUp(e, 'storm', 'player', 0.8);
   }
+  meetsRival(at, at, STEP.ring);
   woundDragon(at, STEP.ring, world.blow('player') * 1.8, 'storm');
   hooks.arrived('storm');
 }
@@ -315,17 +328,19 @@ function letGo(el: Cast) {
 }
 
 // ---- the hand (void, held): it takes whoever is in view, or a stone out of the ground, and throws it when it is let go
-/** What the hand holds: a body (bodies.ts carries it) or a stone. */
-export const hand: { mob: Mob | null; rock: Point | null; since: number } = { mob: null, rock: null, since: 0 };
-const HAND_M = 3.4;
-function takeHold() {
-  const e = aimed(16, 0.4);
+/** What the hand holds: a body (bodies.ts carries it) or a stone; `wants` is a body a friend's
+ *  browser has been asked for, and `toss` the way it is to go if the hand let go before it came. */
+export const hand: { mob: Mob | null; rock: Point | null; wants: Mob | null; toss: Point | null; since: number } = { mob: null, rock: null, wants: null, toss: null, since: 0 };
+const HAND_M = 3.4, WAIT_MS = 600;
+function takeHold(e = aimed(16, 0.4)) {
   hand.since = worldNow();
+  hand.wants = hand.toss = null;
   if (e && grip(e)) {
     hand.mob = e;
     show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 520, 1.8);
     show('motes', 'void', chest(e), 420, 1.2);
-  } else {
+  } else if (e && asks(e)) hand.wants = e;
+  else {
     const b = playerBody()?.translation();
     if (!b) return;
     const x = b.x + eye.dir.x * 2.4, z = b.z + eye.dir.z * 2.4, g = floorAt(x, z, b.y) ?? b.y - 0.9;
@@ -340,6 +355,7 @@ export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const e = hand.mob, k = hand.rock;
   hand.mob = hand.rock = null;
   if (held.el === 'void') held.el = null;
+  if (hand.wants) hand.toss = { x: dir.x, y: dir.y, z: dir.z };
   if (!e && !k) return false;
   const at = aimedPast(e);
   const from = e ? e.position : k!, to = at ? chest(at) : { x: eye.at.x + dir.x * 24, y: eye.at.y + dir.y * 24, z: eye.at.z + dir.z * 24 };
@@ -365,6 +381,12 @@ function aimedPast(but: Mob | null) {
 }
 /** Every frame it holds something: before the eye, and never through the ground. */
 function carryHeld(dt: number) {
+  if (hand.wants) {
+    const e = hand.wants, way = hand.toss, late = worldNow() - hand.since > WAIT_MS;
+    if (e.remote && !late) return;
+    takeHold(late ? null : e);
+    if (way) throwHeld(way);
+  }
   if (!hand.mob && !hand.rock) return;
   const far = HAND_M + (hand.mob ? bodyRadius(hand.mob) : 0.3), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
   const g = floorAt(x, z, eye.at.y) ?? -Infinity, y = Math.max(g + 0.9, eye.at.y + eye.dir.y * far - 0.4 + Math.sin(worldNow() * 0.005) * 0.1), k = 1 - Math.exp(-dt * 12);
@@ -428,6 +450,8 @@ function endHeavy(f: Flight) {
   for (const e of nearest(at, r, undefined, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
 }
 
+/** What counts in a friendly battle: the spells everyone has, and nothing a rune throws. */
+const duels = (f: Flight) => f.by === 'player' && !f.rival && f.el !== 'steel' && (f.kind === 'ball' || f.kind === 'spear' || f.kind === 'star' || f.kind === 'rock');
 const solid = (f: Flight) => {
   if (f.kind === 'beast') return false;
   const g = floorAt(f.x, f.z, f.y);
@@ -446,6 +470,12 @@ export function stepFlights(dt: number) {
     if (f.kind === 'star') { const k = Math.exp(-0.9 * dt); f.vx *= k; f.vy *= k; f.vz *= k; }
     for (let k = 0; k < n && !f.over; k++) {
       f.x += (f.vx * dt) / n; f.y += (f.vy * dt) / n; f.z += (f.vz * dt) / n;
+      if (duels(f) && meetsRival(f, f, f.kind === 'star' ? 1.6 : f.r + 1)) {
+        f.rival = true;
+        if (f.kind === 'ball') { endBall(f); break; }
+        if (f.kind === 'star') { endStar(f); break; }
+        show('burst', f.el, f, 300, 1);
+      }
       if (f.kind === 'star') { if (solid(f)) f.y += 0.3; continue; }
       if (solid(f)) {
         if (f.kind === 'ball') endBall(f);
@@ -516,7 +546,7 @@ export function stepPatches() {
 export function clearSpells() {
   releaseAll();
   held.el = null;
-  hand.mob = hand.rock = null;
+  hand.mob = hand.rock = hand.wants = hand.toss = null;
   step.on = false;
   spikes.length = 0;
   queued = null;

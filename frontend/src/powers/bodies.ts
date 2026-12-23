@@ -55,6 +55,13 @@ export function grip(e: Mob) {
   e.liftedUntil = worldNow() + 60000;
   return true;
 }
+const asked = new WeakMap<Mob, number>();
+/** For one another browser runs: it is asked for, and can be gripped once it is here. Whether it may come. */
+export function asks(e: Mob) {
+  if (!e.remote || !light(e) || !net.takes) return false;
+  if (worldNow() - (asked.get(e) ?? -Infinity) > 600) { asked.set(e, worldNow()); net.takes(e); }
+  return true;
+}
 export function heldAt(e: Mob, x: number, y: number, z: number, k: number) {
   const l = loose.get(e);
   if (!l?.inHand) return false;
@@ -141,6 +148,7 @@ export function stepBodies(dt: number, w: World) {
   const now = worldNow();
   for (const l of [...loose.values()]) {
     const { e } = l;
+    if (e.remote) { loose.delete(e); e.gripped = false; continue; } // another browser runs it now, and says how it hangs
     if (e.dyingUntil || !mobsQuery.entities.includes(e)) { letGo(l); continue; }
     e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + 300);
     e.snapSync = true;

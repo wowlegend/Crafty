@@ -400,7 +400,7 @@ export function makeFx(looks: Looks) {
     }
     for (const [e, l] of seeds) l.forEach((sd, i) => { const a = i * 2.4 + 0.5, k = 0.8 + 0.2 * Math.sin(now * 0.012 + i); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].glow, 0.34 * k, 0.05); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].core, 0.14 * k, 0.05); });
     // The hand's hold: three strands from the palm round what it has.
-    const to = hand.mob ? middle(hand.mob, heightOf(hand.mob)) : hand.rock;
+    const e = hand.mob ?? hand.wants, to = e ? middle(e, heightOf(e)) : hand.rock;
     if (to) {
       const from = hands.hand;
       for (let i = 0; i < 3; i++) {

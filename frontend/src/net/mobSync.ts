@@ -7,6 +7,8 @@
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
 import { isPlayerSource } from '../combat/damageSource.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { isMighty } from '../powers/elements.ts';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -292,8 +294,9 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
 
   /** Once a second, and at once when this browser is about to stop: hand each mob to the browser that should run it. */
   function settle() {
-    const all = everyone();
+    const all = everyone(), leaving = all.some((p) => p.id === self() && p.away);
     for (const e of mine()) {
+      if (e.gripped && !leaving) continue; // in a hand, hanging or thrown: it goes once it is on its feet
       const to = ownerFor(e.position.x, e.position.z, self(), all);
       if (to !== self()) give(e, to);
     }
@@ -615,6 +618,14 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const e = find(id);
       if (isMine(e) && (!host || near(from, e.position))) retireMob(e);
     },
+    // Only what a hand can lift is given: no guardian, and none in another's (powers/bodies.ts grip lifts it for a minute).
+    take(from, { id, b }) {
+      if (!may(from)) return;
+      const r = host ? named(id) : undefined, by = host ? from : isInt(b) ? b : 0;
+      if (r) { if (r.owner !== from) send(r.owner, { t: 'take', id: r.id, b: from }); return; }
+      const e = find(id), hangs = (e?.liftedUntil ?? 0) - worldNow();
+      if (isMine(e) && e.health > 0 && (!e.gripped || (hangs > 0 && hangs < 30000)) && isHostile(e) && !e.crusted && !isMighty(e) && near(by, e.position)) give(e, by);
+    },
   };
 
   /** What this browser's verbs left on the copy of a mob that its runner has not heard of. */
@@ -664,6 +675,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
+  net.takes = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'take', id: e.id }); };
   net.taken = (e) => {
     if (e.remote) {
       send(known.get(e.id)?.owner ?? 0, { t: 'bound', id: e.id });
@@ -716,7 +728,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
       holds.stop();
-      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

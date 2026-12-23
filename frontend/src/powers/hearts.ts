@@ -5,7 +5,8 @@ import { alliesQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { fling, grip, heightOf, heldAt } from './bodies.ts';
+import { asks, fling, grip, heightOf, heldAt } from './bodies.ts';
+import { awake } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
 import { grow, lightUp, mayHold, nearest, world } from './deeds.ts';
 import { CAST } from './elements.ts';
@@ -50,7 +51,13 @@ const prism: Woken = {
 // ---- void: everything near circles you, and each swing throws one
 const round: Mob[] = [];
 const ROUND_M = 3.1, MOST = 7;
-const take = (e: Mob) => { if (round.length < MOST && !round.includes(e) && mayHold(e) && !e.elite && !e.dyingUntil && grip(e)) { round.push(e); lightUp(e, 'void', 'player', 0.5); show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 480, 1.7); } };
+const take = (e: Mob) => {
+  if (round.length >= MOST || round.includes(e) || !mayHold(e) || e.elite || e.dyingUntil) return;
+  if (!grip(e)) { asks(e); return; }
+  round.push(e);
+  lightUp(e, 'void', 'player', 0.5);
+  show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 480, 1.7);
+};
 const voidHeart: Woken = {
   wakes() {
     round.length = 0;
@@ -64,7 +71,8 @@ const voidHeart: Woken = {
   step(dt) {
     const p = me(), now = worldNow();
     if (!p) return;
-    for (const e of nearest(p, 4.6, undefined, 4)) take(e);
+    // The first second reaches as far as the waking did, for those a friend's browser has to send over.
+    for (const e of nearest(p, now - awake.from < 1000 ? 10 : 4.6, undefined, 4)) take(e);
     round.forEach((e, i) => {
       const a = now * 0.0021 + (i / round.length) * Math.PI * 2, r = ROUND_M + bodyRadius(e);
       if (e.dyingUntil || !heldAt(e, p.x + Math.cos(a) * r, p.y + 0.5 + 0.35 * Math.sin(now * 0.002 + i * 1.7), p.z + Math.sin(a) * r, 1 - Math.exp(-dt * 7))) round.splice(i, 1);
