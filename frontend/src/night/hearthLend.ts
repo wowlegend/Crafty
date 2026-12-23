@@ -2,7 +2,8 @@
 // for a player who has the roar but not the fire for it, so the first siege's hardest wave meets the beast at least once.
 // Night 1 only: from night 2 the bar is the player's to earn (dawn empties it, game/ember.js). Pure, so its truth table
 // is driven whole in hearthLend.test.js; the siege director (night/siegeRun.js) asks it once per night.
-import { EMBER_MAX } from '../game/ember.js';
+import type { GameState } from '../store/gameState.ts';
+import { EMBER_MAX } from '../game/ember.ts';
 
 /** The wave (1-based, as EVENTS.siegeWave names it) whose placement the Hearth lends at. */
 export const LEND_WAVE = 3;
@@ -10,7 +11,7 @@ export const LEND_WAVE = 3;
 export const LEND_NOTICE = 'notice.hearthLends';
 
 /** Whether the Hearth lends the roar now: night 1, the roar learned, the Hearth lit with flame, and the bar not full. */
-export function lendsRoar({ night, unlockedTalents, hearthLit, hearthFlame, ember }) {
+export function lendsRoar({ night, unlockedTalents, hearthLit, hearthFlame, ember }: Pick<GameState, 'unlockedTalents' | 'hearthLit' | 'hearthFlame' | 'ember'> & { night: number }): boolean {
   return night === 1
     && (unlockedTalents?.wildheart_roar ?? 0) > 0
     && hearthLit === true && hearthFlame > 0
