@@ -8,9 +8,9 @@ const FRAME = 1000 / 60;
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }] = await Promise.all([
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }] = await Promise.all([
     import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
-    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'),
   ]);
   const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
   camera.rotation.order = 'YXZ';
@@ -20,7 +20,7 @@ async function browser() {
   useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
   GameMethods.ship = shipDoor;
   inputs.setActive(true);
-  const b = { store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  const b = { store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
   b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
@@ -115,6 +115,23 @@ describe('one ship, two browsers', () => {
     expect(walked.z).toBeLessThan(stood.z - 1);
   });
 
+  it('on machines that draw a frame or two a second the friend is still aboard at the end of it', () => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    net.a.rtt = net.b.rtt = 2600;
+    host.keys = { moveF: true };
+    for (let i = 0; i < 1200; i++) {
+      clock += FRAME;
+      net.deliver();
+      if (i % 40 === 0) host.frame(clock, 0.1);
+      if (i % 75 === 0) guest.frame(clock, 0.1);
+    }
+    expect(Math.hypot(host.ship.hull().vx, host.ship.hull().vz)).toBeGreaterThan(8);
+    expect(guest.ship.aboard()).toBe(true);
+    expect(apart()).toBeLessThan(30);
+  });
+
   it('a friend takes the wheel and feels it at once; the leader and she agree, and she is the leader\'s again when they let go', () => {
     beside(guest); run(0.3);
     expect(guest.store.getState().shipState).toBe('board');
@@ -200,6 +217,15 @@ describe('one ship, two browsers', () => {
     expect(seen).toBeGreaterThan(5);
     run(4);
     expect(blasts).toEqual({ host: 2, guest: 0 });
+  });
+
+  it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {
+    const was = { ...host.ship.hull() }, words = guest.encodeVessel('ship', 0, 1e9, Array.from({ length: 17 }, () => 500));
+    for (const buf of [words, words.slice(0, 40), guest.encodeVessel('ship', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }
+    guest.role.act('ship.fire', { at: [was.x, 30, was.z], v: [0, 1, 0], left: 1 });
+    run(1);
+    expect(Math.hypot(host.ship.hull().x - was.x, host.ship.hull().z - was.z)).toBeLessThan(0.1);
+    expect(host.gun.balls.some((b) => b.on)).toBe(false);
   });
 
   it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {
