@@ -151,7 +151,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 @keyframes meadow-settle { from { transform: scale(1.055); } to { transform: none; } }
 [data-calm] .meadow img, .meadow-rest img { animation: none; }
 .title-shade { position: absolute; inset: 0; background:
-  linear-gradient(90deg, rgb(5 14 20 / 0.74), rgb(5 14 20 / 0.5) 20%, transparent 44%),
+  linear-gradient(90deg, rgb(5 14 20 / 0.74), rgb(5 14 20 / 0.48) 20%, rgb(5 14 20 / 0.16) 36%, transparent 52%),
   linear-gradient(0deg, rgb(5 14 20 / 0.5), transparent 16%); }
 /* Left alone, the fire holds still too. */
 .title-rests * { animation-play-state: paused !important; }
