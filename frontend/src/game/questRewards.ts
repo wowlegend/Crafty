@@ -7,12 +7,14 @@
 // Clamped + NaN-safe so a malformed quest entry can never grant a negative/NaN reward. Consumed by
 // QuestSystem.claimQuest. Locked by questRewards.test.js + quest-rewards-gates.
 
+import type { BagKey } from '../data/items.ts';
+
 /** Default coin payout as a fraction of a quest's xp reward (when no explicit coinReward). */
 export const QUEST_COIN_RATE = 0.4;
 
 /** What a quest says it pays, as its row or a save has it. */
-export interface Paying { readonly xpReward?: number; readonly coinReward?: number; readonly itemReward?: { readonly item: string; readonly count?: number } | null }
-export interface Reward { xp: number; coins: number; item: { item: string; count: number } | null }
+export interface Paying { readonly xpReward?: number; readonly coinReward?: number; readonly itemReward?: { readonly item: BagKey; readonly count?: number } | null }
+export interface Reward { xp: number; coins: number; item: { item: BagKey; count: number } | null }
 /** Normalize a quest's full reward bundle. */
 export function questRewards(quest: Paying | null | undefined): Reward {
   const q: Paying = quest || {};
