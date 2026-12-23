@@ -14,7 +14,6 @@ on:
   pull_request:
     branches: [main]
     paths: &look_paths
-      - '.github/workflows/look.yml'
       - 'frontend/src/**'
       - 'frontend/public/**'
       - 'frontend/index.html'
@@ -28,7 +27,8 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write # a run whose PR has landed cancels itself
+  pull-requests: read
 
 concurrency:
   group: look-${{ github.event_name }}-${{ github.ref }}
@@ -45,6 +45,15 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
+      # The account has five macOS runners. A PR that landed while this waited for one is shot on main instead.
+      - name: Still open
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q .state)" = open ] && exit 0
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"; sleep 60
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
