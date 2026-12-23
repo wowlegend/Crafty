@@ -9,6 +9,7 @@ import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import FarWorker from './farLand.worker.js?worker';
 import { getClimateSeed } from './climate.js';
+import { ringSpot } from './ringSpot.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.js';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches } from './farPatches.js';
 import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLandMaps.js';
@@ -124,11 +125,11 @@ export function FarLand({ renderDistance }) {
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
 
-    const seed = getClimateSeed();
-    if (s.seed !== seed) {
-      s.seed = seed; s.generation += 1; s.asked = '';
+    const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring}`;
+    if (s.world !== world) {
+      s.world = world; s.generation += 1; s.asked = '';
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
-      s.worker.postMessage({ type: 'seed', seed, generation: s.generation });
+      s.worker.postMessage({ type: 'seed', seed, ring, generation: s.generation });
     }
     const want = Array.from({ length: FAR_LEVELS }, (_, l) => `${levelOrigin(x, l)},${levelOrigin(z, l)}`).join(' ');
     if (s.asked !== want) { s.asked = want; s.worker.postMessage({ type: 'place', x, z }); }

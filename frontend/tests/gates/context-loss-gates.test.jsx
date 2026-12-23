@@ -278,7 +278,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     expect(useGameStore.getState().terrainWorker).toBe(worker);
     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
     // The save holds no seed, so the world it loads is seed 12345 (world/worldSeed.js).
-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345 } });
+    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } });
     // A remount publishes again: the worker already holds these edits, so nothing is resent.
     const again = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(null);
@@ -291,7 +291,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     useGameStore.getState().setTerrainWorker(worker);
     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
     useGameStore.getState().loadWorldData(editedSave());
-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345 } }]);
+    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } }]);
     const next = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(next);
     expect(next.postMessage).not.toHaveBeenCalled();
