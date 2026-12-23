@@ -26,6 +26,8 @@ import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
+import { StructureColliders } from './StructureColliders.jsx';
+import { LAND_ONLY } from './structureColliders.js';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
@@ -206,7 +208,7 @@ const TargetOutline = () => {
         // Every world query here passes EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris
         // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
-        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed());
+        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
         if (hit) {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
@@ -695,6 +697,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HomeAnchorRender />
             <HubRender />
             <LandmarkField />
+            <StructureColliders />
             <HoldRingSlot />
             <MissionSlot />
             <FarBeacon />
