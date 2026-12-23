@@ -213,7 +213,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {
       if (done()) return;
-      await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: 2.6, limit: 90, what: `the ${role}` });
+      await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: Math.max(1.1, 2.6 - i * 0.4), limit: 90, what: `the ${role}` });
       await face(() => { const v = villager(role).position; return { x: v.x, y: v.y + 1, z: v.z }; });
       const toast = document.body.textContent.includes('Nobody near enough');
       await talk();
