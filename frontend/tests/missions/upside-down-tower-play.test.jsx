@@ -260,9 +260,9 @@ describe('the Upside-Down Tower, start to finish', () => {
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {
     const inside = spot({ x: 0, n: 5, z: 0 });
     expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
-    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe(true);
+    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe('tower-sheds');
     const outside = at(30, 2, 0);
-    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(false);
+    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(null);
   });
 });
 function localOf(e) { return run().local(e.position.x, e.position.y - 0.5, e.position.z); }
