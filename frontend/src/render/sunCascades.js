@@ -28,6 +28,18 @@ let makeCascades = null;
 export function setSunCascadeFactory(make) { makeCascades = make; }
 export const sunCascadeFactory = () => makeCascades;
 
+/**
+ * Free a cascades node and the shadow maps of its lights. three's CSMShadowNode.dispose (r187) takes its lights out of
+ * the scene but leaves each cascade's ShadowNode and its shadow target on the GPU, so every mount of the cascades (a
+ * tier change onto high) left three maps and their depth behind. Each light's shadow holds its map (ShadowNode sets
+ * `shadow.map`); the per-cascade ShadowNodes (CSMShadowNode's `_shadowNodes`, r187) hold their shadow materials.
+ */
+export function disposeCascades(node) {
+  for (const light of node.lights ?? []) light.shadow?.dispose();
+  for (const sn of node._shadowNodes ?? []) sn.dispose?.();
+  node.dispose();
+}
+
 /** PURE. The data CSMShadowNode is built with: its splits are read through `live`, so a tier change moves them in place. */
 export function cascadeData(live) {
   return {

@@ -77,7 +77,8 @@ jobs:
         if: steps.webgpu.outputs.candidate != ''
         continue-on-error: true
         run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer webgpu
-      # The dragon arena (lookbook --sets dragon) is shot only when a PR touches the dragon or this file, so the
+      # The dragon arena (lookbook --sets dragon) is shot only when a PR touches the dragon, the guiding beams that stand
+      # over its lair (world/beaconFade.js) or this file, so the
       # authored dragon gets seen on a real GPU (REVIEW:v2:dragon-real-gpu-look) without every look run paying for it.
       # Unjudged: no baseline holds it. look-publish puts it on the sheet as frames-dragon/ with each frame's verdict.
       - name: Does this change touch the dragon
@@ -85,7 +86,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           git fetch -q --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-          if git diff --name-only FETCH_HEAD HEAD | grep -qiE 'dragon|^\.github/workflows/look\.yml$'; then
+          if git diff --name-only FETCH_HEAD HEAD | grep -qiE 'dragon|beacon|^\.github/workflows/look\.yml$'; then
             echo "touched=yes" >> "$GITHUB_OUTPUT"; echo "the change touches the dragon: shooting the dragon arena"
           else
             echo "the change does not touch the dragon: no dragon arena"

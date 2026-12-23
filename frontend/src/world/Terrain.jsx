@@ -22,6 +22,7 @@ import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
 import { Cube, Emissive } from '../render/mascots/voxelKit';
 import { blightHeartSite } from './blightHeart.js';
+import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
@@ -345,10 +346,18 @@ const FarBeacon = () => {
         const place = (core, halo, tx, tz, baseY) => {
             const dx = tx - pp.x, dz = tz - pp.z;
             const dist = Math.hypot(dx, dz);
-            const vis = dist > 0.5;
+            // A beam steps aside once the player has arrived (world/beaconFade.js): beside the camera it is a wall.
+            const fade = beaconFade(dist);
+            const vis = fade > 0;
             const f = vis ? Math.min(dist, BEACON_CLAMP) / dist : 0;
             const x = pp.x + dx * f, z = pp.z + dz * f;
-            for (const r of [core, halo]) { if (r.current) { r.current.visible = vis; r.current.position.set(x, baseY, z); } }
+            for (const r of [core, halo]) {
+                if (!r.current) continue;
+                r.current.visible = vis;
+                r.current.position.set(x, baseY, z);
+                r.current.userData.opacity ??= r.current.material.opacity; // the opacity the material was made with
+                r.current.material.opacity = r.current.userData.opacity * fade;
+            }
         };
         // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
         const lit = useGameStore.getState().litShrines;
