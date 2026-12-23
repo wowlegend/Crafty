@@ -107,7 +107,7 @@ describe('windupStart', () => {
   /** A worker reply moving mob `id` to `windupUntil`, every other field as the mob holds it. */
   const reply = (e, windupUntil) => ({ data: { type: 'TICK_RESULT', attacks: [], updates: [{
     id: e.id, x: e.position.x, z: e.position.z, rotation: 0, isAggro: true, targetX: 0, targetZ: 0, isMoving: false,
-    lastAttackTime: 0, windupUntil, moveTimer: 0, wanderRoll: 0, isCoverSeeking: false, chargeX: 0, chargeZ: 0, chargeAt: 0, chargeReadyAt: 0,
+    lastAttackTime: 0, windupUntil, moveTimer: 0, wanderRoll: 0, act: windupUntil ? 'swing' : '', actPhase: windupUntil ? 'windup' : '', actAt: 0, readyAt: 0, windupMs: 380, rushing: false,
   }] } });
 
   it('is emitted once when a windup begins, at the mob, and not for a windup held, ended, or cancelled by a stagger', async () => {

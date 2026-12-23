@@ -77,8 +77,6 @@ describe('R4a — block id round-trip (the hotbar must not lie)', () => {
       ...UNPLACEABLE,
     ];
     for (const name of declared) {
-      // snow/cactus are worldgen-only voxels (no BLOCK_TYPES entry) — allow those two explicitly.
-      if (name === 'snow' || name === 'cactus') continue;
       expect(known.has(name), `${name} is declared in blockIds but is not a BLOCK_TYPES entry`).toBe(true);
     }
   });

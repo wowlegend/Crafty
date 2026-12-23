@@ -6,19 +6,16 @@
 // A site has its own frame: local (x, z) with +z facing the Hearth, turned by quarter turns so its stone stays on the
 // grid. `y` is the height of the land laid flat round it, and `floor` the height its rooms' own h = 0 stands at.
 
-import { isLandmarkChunk } from '../world/landmarks.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { isLandmarkChunk } from '../world/landmarks.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
 import { TOWER_SITE } from './tower/site.ts';
-import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import type { BuiltSite, SitePlan } from './types.ts';
 import type { Flat } from '../types/place.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
 
-/** A world's own noise (world/worldNoise.js), which is what tells one world from another. */
-export type Noise = (x: number, z: number) => number;
-/** The land's height at a column before any mission shapes it. */
-export type LandAt = (x: number, z: number) => number;
 /** Where a site's frame stands and how it is turned. */
 type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
 /** Something a site keeps clear of; `apart` when not the usual distance. */
@@ -224,6 +221,13 @@ function siteAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
     return { plan, p: toLocal(site, wx + 0.5, wz + 0.5) };
   }
   return null;
+}
+
+/** How firmly a mission's own ground holds a column against anything else that would shape it: 1 on its flat, 0 past its reach. */
+export function missionHold(noise2D: Noise, wx: number, wz: number, landAt: LandAt): number {
+  const on = siteAt(noise2D, wx, wz, landAt);
+  if (!on || on.plan.sea) return 0;
+  return 1 - smooth01(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
 }
 
 /** Whether a column lies in a mission's bowl: sand there. */

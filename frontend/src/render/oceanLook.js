@@ -33,7 +33,7 @@ export const FRESNEL_POWER = 3;
 export const GLINT_LOBE = Object.freeze([0.9, 0.99]);
 /** The glint's colour per unit of key light (keyColor x keyIntensity). At the noon key this matches the luminance the
  *  fixed highlight band had, and it stays under the bloom threshold on lit water, which no glint is cleared to cross. */
-export const GLINT_GAIN = 0.1;
+export const GLINT_GAIN = 0.069;
 /** Water over sand (sRGB), and what a wave's crest lets through. */
 export const SHALLOW_HEX = '#5FEBD2';
 /** The picture's scale on the water, tiles to the metre, and how each of its two layers drifts, tiles to the second. */

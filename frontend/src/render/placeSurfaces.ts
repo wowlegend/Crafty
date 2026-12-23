@@ -1,0 +1,53 @@
+// placeSurfaces.ts: the photographs the built places wear (scripts/art/bake-place-surfaces.py), ten layers in two array
+// textures. One plain texel a layer stands in until they have come, so a house is its painted colours first.
+import * as THREE from 'three';
+
+const LAYERS = 10;
+const base = import.meta.env.BASE_URL;
+
+function strip(data: Uint8ClampedArray | Uint8Array, side: number, colour: boolean) {
+  const t = new THREE.DataArrayTexture(data as Uint8Array<ArrayBuffer>, side, side, LAYERS);
+  t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = side > 1;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+const plain = (rgb: number[], colour: boolean) => strip(new Uint8Array(LAYERS * 4).map((_, i) => rgb[i % 4]), 1, colour);
+
+/** The two as they are now: read `.value` through a texture node, which `onPlaceSurfaces` tells to change. */
+export const placeSurfaces = { color: plain([188, 188, 188, 255], true), relief: plain([128, 128, 190, 255], false) };
+
+const waiting = new Set<() => void>();
+let asked = false;
+
+async function fetchStrip(name: 'color' | 'relief') {
+  const res = await fetch(`${base}surfaces/places.${name}.webp`);
+  if (!res.ok) throw new Error(`${res.status}`);
+  const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const { width, height } = bitmap;
+  // `npm run draw` hands its pixels over with the picture.
+  let { data } = bitmap as ImageBitmap & { data?: Uint8ClampedArray };
+  if (!data) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    const to = canvas.getContext('2d', { willReadFrequently: true })!;
+    to.drawImage(bitmap, 0, 0);
+    data = to.getImageData(0, 0, width, height).data;
+  }
+  bitmap.close();
+  placeSurfaces[name] = strip(data, width, name === 'color');
+}
+
+/** Calls `then` once the photographs have come, asking for them the first time. */
+export function onPlaceSurfaces(then: () => void) {
+  waiting.add(then);
+  if (asked) return;
+  asked = true;
+  Promise.all([fetchStrip('color'), fetchStrip('relief')]).then(
+    () => { for (const f of waiting) f(); },
+    (err) => console.warn('[places] their surfaces did not load', err),
+  );
+}

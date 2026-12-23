@@ -2,7 +2,7 @@
 import type { Object3D } from 'three';
 import { LivingBody, type Told } from '../../motion/life.ts';
 import type { Motion } from '../../motion/pack.ts';
-import { EMOTE_MS } from './emotes.js';
+import { EMOTE_MS } from './emotes.ts';
 
 /** What of a friend's record (net/play.ts) their body shows. */
 export interface FriendRecord {
