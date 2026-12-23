@@ -17,6 +17,10 @@ import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
  *  this order, each clear of the ones before, so an earlier one never moves. */
 export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE, TOWER_SITE]);
 
+/** The name a save records once the chests a mission's land buried have given their things back (missions.js freeChests); a
+ *  new world has them all from the start. */
+export const missionChests = (id) => `chests.missions.${id}`;
+export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
 
 const smooth01 = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 

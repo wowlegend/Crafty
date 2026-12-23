@@ -16,6 +16,8 @@ import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './w
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
+import { MISSION_CHESTS, missionChests } from './sites.js';
+import { leadsWorld } from '../net/role.js';
 import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, setMissionRuns } from './live.js';
 import { makeSunstone } from './sunstone.ts';
@@ -77,17 +79,22 @@ export function makeMissions(deps) {
     mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
   };
 
-  /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. */
+  /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. Once a world and
+   *  mission, by the save's record of what it has run: a chest dug into the mountain since is its owner's to find there. */
   const freeChests = () => {
+    if (!leadsWorld()) return;
     const s = getState();
-    if (!s.chests?.size) return;
-    const kept = new Map(s.chests);
-    for (const [key, chest] of s.chests) {
-      if (!takenByMission(...key.split('_').map(Number))) continue;
+    const ran = s._tombstone?.migrated ?? [];
+    const due = MISSION_CHESTS.filter((name) => !ran.includes(name));
+    if (!due.length) return;
+    const chests = new Map(s.chests);
+    for (const [key, chest] of s.chests ?? []) {
+      const id = takenByMission(...key.split('_').map(Number));
+      if (!id || !due.includes(missionChests(id))) continue;
       for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-      kept.delete(key);
+      chests.delete(key);
     }
-    if (kept.size !== s.chests.size) setState({ chests: kept });
+    setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
   };
 
   const tick = () => {
