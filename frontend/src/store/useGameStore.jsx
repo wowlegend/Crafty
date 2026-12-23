@@ -675,6 +675,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
@@ -1465,6 +1467,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 missionHere: null,
                 missionCard: null,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,

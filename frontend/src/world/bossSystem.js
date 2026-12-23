@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
+import { THE_END } from '../missions/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';
 import { shrineWard } from '../game/frontier.js';
@@ -82,8 +83,8 @@ function slain(tier) {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // VICTORY for the FIRST dragon only, by the tier it had when it fell.
-        ['victory', () => { if (tier === 0) useGameStore.setState({ victoryPending: true }); }],
+        // VICTORY for the FIRST dragon only, by the tier it had when it fell, while the story ends with it (missions/story.ts).
+        ['victory', () => { if (tier === 0 && THE_END === 'dragon') useGameStore.setState({ victoryPending: true }); }],
     ];
 }
 
@@ -196,8 +197,9 @@ export const useBossSystem = (playerLevel) => {
             if (bossSpawned.current || isWorldFrozenNow() || !leadsWorld()) return;
             if (bossTier > 0 && bossDefeated) {
                 const s = useGameStore.getState();
-                if (!bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;
-                if (!returnAnnounced.current) {
+                // Its stone calls it at once (missions/rematch.ts); on its own it comes when its nights and levels are due.
+                if (!s.dragonCalled && !bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;
+                if (!returnAnnounced.current && !s.dragonCalled) {
                     returnAnnounced.current = true;
                     preloadDragon();
                     bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
@@ -298,7 +300,7 @@ export const useBossSystem = (playerLevel) => {
                 dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), HITSTOP.boss + SLOWMO.ms + 100);
             }],
             ['deactivate', () => writeEncounter({ active: false })],
-            ['defeated', () => writeEncounter({ defeated: true })],
+            ['defeated', () => { useGameStore.setState({ dragonCalled: false }); writeEncounter({ defeated: true }); }],
             ...slain(bossTier),
             // C3: the next dragon is a tier stronger, and its return is counted from TONIGHT. Before the win
             // latch, isolated like every effect here, so a throwing reward cannot strand the tier either.
@@ -310,7 +312,7 @@ export const useBossSystem = (playerLevel) => {
                 bossSpawned.current = false;
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
-            ['win', () => store.markGameWon && store.markGameWon()], // S9c: the persisted win — LAST + idempotent
+            ['win', () => { if (THE_END === 'dragon') store.markGameWon?.(); }], // S9c: the persisted win, LAST and idempotent
         ]);
     }, [bossActive, bossHealth, stats, bossTier]);
 
