@@ -91,7 +91,7 @@ type Stars = NonNullable<ReturnType<typeof createStars>>;
  *  is its own, and shows by day too. */
 function writeStar(stars: Stars, n: number, m: Mark, at: THREE.Vector3) {
   if (n >= STARS) return n;
-  const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null || m.kind === 'guardian' ? EMBER : COLD;
+  const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null ? EMBER : COLD;
   at.toArray(stars.geometry.getAttribute('aBase').array as Float32Array, n * 3);
   (stars.geometry.getAttribute('aPuff').array as Float32Array).set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : m.guide ? 0.4 : 0], n * 4);
   return n + 1;

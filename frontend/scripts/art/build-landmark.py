@@ -40,6 +40,9 @@ LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.
 IVY = Mat('#6F9A40', '#3E6A35', '#93B452', drift=0.6, patch=(0.8, 0.8), wind=0.12)
 TIMBER = Mat('#9A6B42', '#5E3E27', '#B07E4C', drift=0.5, patch=(0.7, 0.7), stone=0.0, skin='wood')
 CLOTH = Mat('#E0662E', '#B8452A', '#F08A44', drift=0.3, patch=(0.8, 0.4), skin='cloth')
+STATUE = Mat('#DBD6CE', '#A29C94', '#DDD0B8', drift=0.3, patch=(3.4, 0.5), stone=0.65, skin='rock')
+ROOT = Mat('#B4875E', '#6E4E38', '#C2935E', drift=0.3, patch=(2.2, 0.8), stone=0.35, skin='bark')
+SKULL = Mat('#E9DDC2', '#A08C70', '#F0DFB4', drift=0.3, patch=(2.4, 0.6), stone=0.3, skin='plaster')
 CREAM = Mat('#F3E7CC', '#CDBB99', drift=0.2, patch=(0.8, 0.4), skin='cloth')
 THATCH = Mat('#D0AC62', '#94733C', '#DDBE7A', drift=0.5, patch=(0.5, 0.8), skin='bark')
 OBSIDIAN = Mat('#332A44', '#140F1E', '#4A3560', drift=0.5, patch=(2.4, 0.9), skin='cliff')
@@ -492,53 +495,20 @@ def mask(k, w, h):
         k.tube([at(s * 0.44, -0.11), at(s * 0.45, -0.30), at(s * 0.40, -0.56), at(s * 0.34, -0.74)], [w * 0.018, w * 0.016, w * 0.012, w * 0.004], EMBER, seg=5)
 
 
+def seat(k, x, y, r, squash=(1, 1), h=0.35, **kw):
+    """The ground stone a statue stands on, down into the land."""
+    with k.frame((x, y, 0)):
+        k.lathe([(r * 1.03, -FOOT), (r, 0), (r * 0.99, h * 0.7), (r * 0.95, h), (0.3, h)], PALE_DARK, seg=22, squash=squash, **kw)
+
+
 def guardian(k):
-    """One of the Kindlers' keepers, sunk to the waist, still holding out its hands."""
-    B = Vector((0, 17, 0))
-
-    def body():
-        with k.frame(tuple(B)):
-            # a cloak that falls from narrow shoulders to a wide hem, gone into the ground
-            k.lathe([(15.5, -FOOT), (14.6, 0), (12.4, 6), (10.6, 13), (9.2, 20), (7.6, 25.5), (4.4, 29.5), (3.0, 31)], PALE, seg=26, squash=(1.0, 0.74))
-            for s, z in ((-1, 25.6), (1, 24.6)):
-                k.ball((s * 7.4, -0.6, z - 1.0), 3.7, PALE, sub=3, squash=(1.1, 0.95, 0.82))
-            # the hood: a pointed cowl, its opening deep, its tip falling back
-            k.ball((0, -0.4, 35.0), 5.0, PALE, sub=3, squash=(0.92, 0.84, 1.18))
-            k.tube([(0, 3.4, 27), (0, 3.6, 33), (0, 2.6, 39), (0, 1.4, 43.0), (0, 2.6, 46.4), (0, 5.0, 48.4)], [5.0, 5.4, 4.7, 3.1, 1.7, 0.5], PALE, seg=14)
-            k.tube([(5.0 * math.sin(a), -5.6 - 0.9 * math.cos(a), 35.2 + 6.6 * math.cos(a) * (1.18 if math.cos(a) > 0 else 1.0)) for a in [math.radians(-150 + 300 * i / 16) for i in range(17)]], [(1.7, 1.15)] * 17, PALE, seg=8)
-            # sleeves, wide at the wrist, reaching down and in to the hands
-            for s, z0 in ((-1, 24.5), (1, 23.5)):
-                k.tube([(s * 8.4, -1, z0), (s * 12.0, -5.5, 16.5), (s * 11.6, -11.0, 8.6), (s * 7.6, -15.0, 4.0)], [3.1, 3.3, 3.7, 3.5], PALE, seg=12)
-        # cupped hands: palms on their sides, fingers curved up round the middle
-        for s in (-1, 1):
-            k.ball((s * 5.6, 1.6, 1.6), 2.9, PALE, sub=3, squash=(0.8, 1.2, 1.15))
-            for j in range(4):
-                a = math.radians(-58 + 33 * j)
-                c, n = math.cos(a), math.sin(a)
-                k.tube([(s * 5.2 * c, 5.2 * n + 0.8, 0.4), (s * 5.9 * c, 5.9 * n + 0.6, 3.2), (s * 5.3 * c, 5.3 * n + 0.4, 5.8), (s * 4.3 * c, 4.3 * n + 0.2, 7.5 - 0.4 * abs(j - 1.5))], [1.25, 1.2, 1.0, 0.62], PALE, seg=8)
-
-    def folds(p, n):
-        # The cloak's folds, deep and few, and a hollow for the face under the hood.
-        x, y, z = p[0], p[1] - 17, p[2]
-        d = 0.0
-        if z < 27 and y > -8.5 and abs(x) < 15:
-            a = math.atan2(y, x)
-            d += 0.55 * math.sin(a * 13 + 0.5 * math.sin(z * 0.22)) * (1 - smooth(17, 27, z)) * (1 - abs(n[2]))
-        return d
-    k.sculpt(body, 0.42, 6000, PALE, wear=0.22, wear_size=3.0, soften=1, carve=folds)
-    with k.frame((0, B.y - 6.1, 35.0), rot(x=13)):
-        mask(k, 8.4, 12.0)
+    """A knight of the First Kindlers on one knee behind its sword, keeping what lies before it."""
+    y = 13.5
+    seat(k, 0, y, 9.6, (1, 0.98), 0.9)
+    k.carved('kneeling-knight', (0, y, 0.9), 18.0, STATUE, 13000, sink=1.0)
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
-    k.ball((0, 0, 9.6), 1.5, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
-    tree(k, (-7.8, B.y + 0.2, 27.0), 7.5, -1.0)
-    tree(k, (8.4, B.y + 0.8, 26.0), 4.6, 0.6)
-    for i in range(9):
-        a = 0.4 + i * 0.6
-        if math.sin(a) < 0.1:  # its front is bare: the folds and the hands are what is seen
-            continue
-        ivy(k, [(math.cos(a) * 9.6, B.y + math.sin(a) * 7.0, 20), (math.cos(a) * 11.6, B.y + math.sin(a) * 8.6, 12), (math.cos(a) * 12.9, B.y + math.sin(a) * 9.6, 3 + 5 * rnd(i, 2))], 1.7, i)
-    rubble(k, 11, 27, 22, (1.0, 3.2), keep=lambda x, y: abs(x) > 5 or y > 3)
+    rubble(k, 11, 25, 20, (0.8, 2.6), keep=lambda x, q: abs(x) > 5 or q > 3)
 
 
 def temple(k):
@@ -607,7 +577,8 @@ def temple(k):
             k.tube([(math.cos(a) * 5.5, math.sin(a) * 5.5, 30), (math.cos(a) * r, math.sin(a) * r, 24.5), (math.cos(a) * (r + 0.8), math.sin(a) * (r + 0.8), 17), (math.cos(a) * (r + 1.0), math.sin(a) * (r + 1.0), 9 + 4 * rnd(i, 7))], [0.7, 0.75, 0.6, 0.25], TIMBER, seg=6)
             ivy(k, [(math.cos(a + 0.2) * r, math.sin(a + 0.2) * r, 26), (math.cos(a + 0.2) * (r + 0.5), math.sin(a + 0.2) * (r + 0.5), 11 + 7 * rnd(i, 8))], 1.3, i)
     k.ball((0, 16.0, 8.6), 1.2, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
-    rubble(k, 8, 27, 24, (0.9, 3.0), keep=lambda x, y: (abs(x) > 5.5 or y < -9) and math.hypot(x, y - 25) > 18.5)
+    lions(k, 7.6, 3.9, 2.3, 780)
+    rubble(k, 8, 27, 24, (0.9, 3.0), keep=lambda x, y: (abs(x) > 11 or y < -9) and math.hypot(x, y - 25) > 18.5)
 
 
 def gate(k):
@@ -636,37 +607,74 @@ def gate(k):
     k.box((2.8, -5.4, 0.25), (1.8, 1.6, 1.5), PALE, r=rot(x=-14, y=30, z=80), bevel=0.14, wonk=0.06)
     for i in range(9):
         k.lathe([(0.7, -0.3), (0.68, 0.06), (0.5, 0.11)], RUBBLE, at=(0.5 * math.sin(i * 2.1), -5.6 + i * 1.4, 0), seg=8, squash=(1.2, 0.8), wonk=0.09, r=rot(z=i * 47))
-    rubble(k, 5, 10.5, 9, (0.4, 1.2), keep=lambda x, y: abs(x) > 2.6)
+    lions(k, 4.4, -7.2, 1.55, 2600)
+    rubble(k, 5, 10.5, 9, (0.4, 1.2), keep=lambda x, y: abs(x) > 2.6 and y > -4)
 
 
 def head(k):
-    """A keeper's head, fallen, looking at the sky with its eyes still lit."""
+    """The great head of a sleeper, a fifth of it in the ground, laid down where its statue fell."""
+    y = 10.2
+    seat(k, 0, y, 5.0, h=0.2)
+    k.carved('sleeping-face', (0, y, 0), 6.0, STATUE, 9000, sink=2.7)
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
-    q = 0.8  # the guardian's own head, at four fifths
-    with k.frame((0.8, 8.6, 3.7), rot(z=-14) @ rot(x=-26) @ rot(y=21)):
-        def skull():
-            k.ball((0, -0.4 * q, 0), 5.0 * q, PALE, sub=3, squash=(0.92, 0.84, 1.18))
-            k.tube([(0, 3.4 * q, -7 * q), (0, 3.6 * q, -2 * q), (0, 2.6 * q, 4 * q), (0, 1.4 * q, 8 * q), (0, 2.6 * q, 10.6 * q)], [4.6 * q, 5.4 * q, 4.7 * q, 3.1 * q, 1.4 * q], PALE, seg=14)
-            k.tube([(5.0 * q * math.sin(a), (-5.6 - 0.9 * math.cos(a)) * q, q * (0.2 + 6.6 * math.cos(a) * (1.18 if math.cos(a) > 0 else 1.0))) for a in [math.radians(-150 + 300 * i / 16) for i in range(17)]], [(1.7 * q, 1.15 * q)] * 17, PALE, seg=8)
-            k.ball((0, -2.9 * q, 1.4 * q), 5.4 * q, PALE, sub=3, squash=(1.0, 0.45, 1.2))
-            k.box((0, 0.6, -6.6 * q), (5.6 * q, 5.2 * q, 3.4), PALE, bevel=0.6, wonk=0.4)
-        k.sculpt(skull, 0.24, 2300, PALE, wear=0.18, wear_size=2.0, soften=1)
-        with k.frame((0, -6.1 * q, -0.2)):
-            mask(k, 8.4 * q, 12.0 * q)
+    ivy(k, [(-4.6, y + 1.5, 8.6), (-6.2, y + 0.6, 5.6), (-6.7, y - 0.6, 2.0)], 1.0, 1)
+    rubble(k, 5, 12, 14, (0.5, 1.5), keep=lambda x, q: abs(x) > 3 or q > 0)
 
-    def hand():
-        with k.frame((-6.8, 3.6, 0), rot(z=30)):
-            k.box((0, 0, 0.6), (2.6, 1.7, 3.6), PALE, bevel=0.6)
-            for j in range(4):
-                x = -1.15 + j * 0.78
-                k.tube([(x, 0, 1.8), (x * 1.15, -0.1, 3.7), (x * 1.2, -0.8, 5.2 - 0.3 * abs(j - 1.5)), (x * 1.1, -1.7, 5.6 - 0.3 * abs(j - 1.5))], [0.52, 0.48, 0.42, 0.28], PALE, seg=8)
-            k.tube([(1.3, 0, 0.8), (2.3, -0.4, 1.9), (2.3, -1.1, 3.1)], [0.6, 0.52, 0.32], PALE, seg=8)
-    k.sculpt(hand, 0.17, 700, PALE, wear=0.1, wear_size=1.0, soften=1)
-    for i in range(6):
-        a = 0.3 + i * 0.5
-        ivy(k, [(math.cos(a) * 3.0, 9.5 + math.sin(a) * 2.8, 7.0), (math.cos(a) * 4.6, 9.5 + math.sin(a) * 4.2, 4.2), (math.cos(a) * 5.0, 9.5 + math.sin(a) * 4.8, 1.0)], 0.75, i)
-    rubble(k, 5.5, 12.5, 15, (0.4, 1.5), keep=lambda x, y: abs(x) > 2.8 or y > 4)
+
+def king(k):
+    """A crowned head that has come down whole: it leans, and its neck is in the ground."""
+    y = 8.4
+    seat(k, 0, y, 3.0, h=0.2)
+    k.carved('king-head', (0.4, y, 0), 5.6, STATUE, 7500, r=rot(y=-7, z=9), sink=2.0)
+    top = dais(k, 3.4, steps=2, blocks=14)
+    altar(k, top)
+    ivy(k, [(2.4, y + 1.6, 9.2), (3.2, y + 1.4, 6.2), (3.4, y + 0.9, 2.2)], 0.9, 3)
+    rubble(k, 5, 11, 14, (0.5, 1.5), keep=lambda x, q: abs(x) > 3 or q > 0)
+
+
+def spirit(k):
+    """What the oldest forests grew to watch over them: an antlered elder of living root, sitting."""
+    y = 7.6
+    seat(k, 0, y, 3.6, h=0.25)
+    k.carved('forest-spirit', (0, y, 0.1), 5.2, ROOT, 9500, sink=0.3)
+    altar(k, 0.05)
+    for i in range(7):
+        a = 0.5 + i * 0.36
+        k.tube([(math.cos(a) * 2.8, y + math.sin(a) * 2.6, 0.9), (math.cos(a) * 4.6, y + math.sin(a) * 4.4, 0.35 + 0.3 * rnd(i, 5)), (math.cos(a) * 6.6, y + math.sin(a) * 6.0, -0.7)], [0.5, 0.36, 0.12], ROOT, seg=7)
+    ivy(k, [(-2.2, y + 1.8, 7.2), (-2.9, y + 1.9, 4.6), (-3.2, y + 1.7, 1.6)], 0.8, 4)
+    rubble(k, 5, 10, 9, (0.4, 1.2), keep=lambda x, q: abs(x) > 3 or q > 0)
+
+
+def skull(k):
+    """A dragon's skull where it fell, picked clean: the way to the living one."""
+    y = 9.4
+    seat(k, 0, y, 3.4, h=0.12)
+    k.carved('dragon-skull', (0, y, 0), 5.4, SKULL, 8000, r=rot(z=-6), sink=0.5)
+    for i, (x, q, h, lean) in enumerate(((-6.4, 9.5, 5.6, 1.9), (-7.0, 13.4, 6.4, 2.2), (6.8, 11.6, 6.0, -2.0), (6.6, 15.4, 5.2, -1.8), (-6.2, 17.0, 4.6, 1.6))):
+        k.tube([(x, q, -1.6), (x * 1.12, q + 0.3, h * 0.45), (x + lean * 0.5, q + 0.5, h * 0.85), (x + lean * 1.5, q + 0.5, h)], [0.62, 0.5, 0.36, 0.12], SKULL, seg=8)
+    rubble(k, 5, 11, 10, (0.4, 1.2), mat=BONE, keep=lambda x, q: abs(x) > 3 or q > 0)
+
+
+def owl(k):
+    """A small roadside shrine: an owl on its post, and a bowl of embers before it."""
+    y = 4.4
+    seat(k, 0, y, 1.9, h=0.5, fine=True)
+    k.carved('owl-pillar', (0, y, 0.45), 3.3, STATUE, 6000, sink=0.1, fine=True)
+    k.carved('owl-pillar', (0, y, 0.45), 3.3, STATUE, 420, sink=0.1, fused=True, solid=False).far_only = True
+    for s in (-1, 1):
+        k.box((s * 2.2, y + 0.4, 0.2), (1.1, 1.3, 1.5), PALE_DARK, bevel=0.1, wonk=0.05, fine=True)
+        k.lathe([(0.12, 0.9), (0.46, 1.02), (0.52, 1.3), (0.42, 1.3), (0.34, 1.16), (0.05, 1.12)], PALE, at=(s * 2.2, y + 0.4, 0), seg=12, fine=True)
+        k.ball((s * 2.2, y + 0.4, 1.32), 0.26, EMBER, sub=1, squash=(1, 1, 1.1), crease=20)
+    rubble(k, 3.4, 7, 8, (0.3, 0.8), keep=lambda x, q: abs(x) > 2.4 or q > 0)
+
+
+def lions(k, x, y, scale, tris):
+    """A pair of keepers, one either side of the way in, each on its block."""
+    for s in (-1, 1):
+        w = scale * 1.12
+        k.box((s * x, y, 0.45 - FOOT / 2), (w, scale * 1.75, 0.9 + FOOT), PALE_DARK, bevel=0.12, wonk=0.04)
+        k.carved('guardian-lion', (s * x, y, 0.88), scale, STATUE, tris, r=rot(z=s * 5))
 
 
 def waypost(k):
@@ -799,7 +807,8 @@ KINDS = {
     'shrine': (shrine, 1050, 3, 5), 'spire': (spire, 1350, 5, 9), 'circle': (circle, 1350, 7, 9),
     'eldertree': (eldertree, 1700, 11, 10), 'beacon': (beacon, 1350, 13, 9), 'bridge': (bridge, 1650, 17, 9),
     'guardian': (guardian, 1500, 19, 9), 'temple': (temple, 1700, 23, 9), 'gate': (gate, 675, 29, 4),
-    'head': (head, 750, 31, 4), 'waypost': (waypost, 630, 37, 3), 'lair': (lair, 1700, 41, 10),
+    'head': (head, 750, 31, 4), 'king': (king, 700, 43, 4), 'spirit': (spirit, 750, 47, 4), 'skull': (skull, 750, 53, 4), 'owl': (owl, 640, 59, 3),
+    'waypost': (waypost, 630, 37, 3), 'lair': (lair, 1700, 41, 10),
 }
 
 

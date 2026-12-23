@@ -19,6 +19,7 @@ Blender is Z-up and a front faces -Y; the file is written Y-up with the front fa
 """
 import json
 import math
+import os
 import struct
 import subprocess
 
@@ -395,6 +396,43 @@ class Kit:
         self.at = old
         return part
 
+    def carved(self, shape, at, scale, mat, tris, r=None, sink=0.0, fused=False, **kw):
+        """A carved thing from scripts/art/shapes/<shape>.npz (2.2 m high, on its base, looking along -Y), `scale` times as
+        big, `sink` metres of it in the ground, thinned to `tris` triangles. The light still falls on it as on the fine one:
+        it keeps the fine shape's normals and the dark of its hollows. `fused` closes it over what is carved deep first: a few
+        hundred triangles would all go inside."""
+        d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shapes', shape + '.npz'))
+        V, N, dark = d['v'] / 10000, d['n'] / 127, d['dark'] / 255
+        me = bpy.data.meshes.new(shape)
+        me.from_pydata(V.tolist(), [], d['f'].tolist())
+        ob = bpy.data.objects.new(shape, me)
+        bpy.context.scene.collection.objects.link(ob)
+        have = len(d['f'])
+        if fused:
+            m = ob.modifiers.new('r', 'REMESH')
+            m.mode, m.voxel_size = 'VOXEL', 0.05
+            whole = self._applied(ob)
+            whole.calc_loop_triangles()
+            have = len(whole.loop_triangles)
+        m = ob.modifiers.new('d', 'DECIMATE')
+        m.ratio, m.use_collapse_triangulate = min(1.0, tris / have), True
+        me2 = self._applied(ob)
+        bpy.data.objects.remove(ob)
+        tree = KDTree(len(V))
+        for i, p in enumerate(V):
+            tree.insert(p, i)
+        tree.balance()
+        own = np.array([tuple(v.co) for v in me2.vertices])
+        near = [tree.find(p)[1] for p in own]
+        R = r or Matrix.Identity(3)
+        T = Vector(at) - Vector((0, 0, sink))
+        part = self.add([tuple(R @ (Vector(p) * scale) + T) for p in own], [tuple(p.vertices) for p in me2.polygons], mat, 0.5, crease=180, **kw)
+        turn = np.array(self.at[0]) @ np.array(R)
+        part.soft = N[near] @ turn.T
+        hollow = {tuple(np.round(p, 4)): dark[i] for p, i in zip(part.V, near)}
+        part.colour = lambda p, n: mat.paint(p, n, 0.5, 0) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
+        return part
+
     def hull(self, voxel, tris):
         """What the player bumps into: the solid parts fused and simplified, as (positions, triangles). Leaves, cloth and
         lights are walked through; so is anything smaller than a step."""
@@ -553,7 +591,6 @@ def pack(path):
 
 
 def report(path, tris, verts):
-    import os
     print(f'{os.path.basename(path)}: {tris} triangles, {verts} vertices, {os.path.getsize(path) / 1024:.0f} KB')
 
 
