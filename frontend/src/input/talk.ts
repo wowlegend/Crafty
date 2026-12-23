@@ -103,8 +103,8 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
-  const cam = store.gameCamera;
-  const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
+  const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
+  const villager = at ? nearestVillager(at.x, at.z) : null;
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
@@ -161,7 +161,7 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
-  const v = store.gameCamera && nearestVillager(store.gameCamera.position.x, store.gameCamera.position.z);
+  const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   const at = store.playerPosition;
   if (at && store.treasureChestsList?.some(({ position: q }) => Math.hypot(q[0] - at.x, q[1] - at.y, q[2] - at.z) < CHEST_RANGE)) return { act: 'chest' };
