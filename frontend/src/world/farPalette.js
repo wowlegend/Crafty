@@ -1,49 +1,31 @@
 // farPalette.js: what each biome's land looks like from afar, as data. The ground colours are the sunlit albedo a slope
-// of that biome averages to (grass tips, not soil), the tree table is what a forest's crowns average to. The far land
+// of that biome averages to (grass tips, not soil). The far land
 // (world/farLevels.js) blends these by climate, so a border is a gradient tens of metres wide, never a line.
 import { BIOME_NAMES, pickBiome } from './biomeTable.js';
-import { TREE_KIND } from './treeKinds.js';
 
-/** sRGB ground colour; `arid` 0 grey rock to 1 sandstone and rust; `trees` the share of the generator's rolls (one
- *  column in fifty) that grow one; `kind` which. */
+/** sRGB ground colour; `arid` 0 grey rock to 1 sandstone and rust; `conifer` how many of its trees are pines. */
 export const FAR_BIOME = Object.freeze({
-  snow: { ground: '#EEF3FA', arid: 0, trees: 1, kind: TREE_KIND.snowpine },
-  taiga: { ground: '#87AB55', arid: 0, trees: 1, kind: TREE_KIND.pine },
-  plains: { ground: '#9DC44C', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
-  forest: { ground: '#84B142', arid: 0, trees: 1, kind: TREE_KIND.oak },
-  meadow: { ground: '#A9CD52', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
-  swamp: { ground: '#83934C', arid: 0.1, trees: 1, kind: TREE_KIND.willow },
-  jungle: { ground: '#72B442', arid: 0.15, trees: 1, kind: TREE_KIND.jungle },
-  savanna: { ground: '#CDBA66', arid: 0.6, trees: 0.5, kind: TREE_KIND.acacia },
-  desert: { ground: '#E5CF98', arid: 0.8, trees: 0, kind: -1 },
-  mesa: { ground: '#D09A66', arid: 1, trees: 0, kind: -1 },
+  snow: { ground: '#EEF3FA', arid: 0, conifer: 1 },
+  taiga: { ground: '#87AB55', arid: 0, conifer: 0.9 },
+  plains: { ground: '#9DC44C', arid: 0.1, conifer: 0 },
+  forest: { ground: '#84B142', arid: 0, conifer: 0 },
+  meadow: { ground: '#A9CD52', arid: 0.1, conifer: 0 },
+  swamp: { ground: '#83934C', arid: 0.1, conifer: 0 },
+  jungle: { ground: '#72B442', arid: 0.15, conifer: 0 },
+  savanna: { ground: '#CDBA66', arid: 0.6, conifer: 0 },
+  desert: { ground: '#E5CF98', arid: 0.8, conifer: 0 },
+  mesa: { ground: '#D09A66', arid: 1, conifer: 0 },
 });
-
-/** Per kind (world/treeKinds.js): the crown's colour from afar (sRGB) and its radius, metres. */
-export const FAR_TREE = Object.freeze({
-  oak: { crown: '#7FA63E', radius: 2.6 },
-  pine: { crown: '#4F7F4A', radius: 1.9 },
-  snowpine: { crown: '#A9C0C4', radius: 1.9 },
-  acacia: { crown: '#A3A648', radius: 3.0 },
-  jungle: { crown: '#5E9C3C', radius: 3.4 },
-  willow: { crown: '#7C8F48', radius: 2.8 },
-  bush: { crown: '#7FA63E', radius: 1.0 },
-});
-/** The generator roots a tree on this share of columns, before a biome's own thinning (terrain.worker.js). */
-export const TREE_ROLL = 0.02;
 
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const hexLinear = (hex) => [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
 
 /** The climate square the table spans on both axes, and its texels a side. */
 const LO = -0.1, HI = 1.1, S = 96;
-/** Channels per entry: linear rgb, snow, arid, trees (crowns' share of the ground), conifer (how much of them is). */
-export const CLIMATE_CHANNELS = 7;
+/** Channels per entry: linear rgb, snow, arid, conifer. */
+export const CLIMATE_CHANNELS = 6;
 /** How far, in climate units, a border is softened to each side. */
 const SOFT = 0.032;
-
-const CONIFERS = new Set([TREE_KIND.pine, TREE_KIND.snowpine]);
-const CROWN_RADII = Object.values(FAR_TREE).map((t) => t.radius);
 
 /**
  * The biomes as a smooth function of climate: pickBiome over the (temperature, moisture) square, once for the coast and
@@ -52,8 +34,7 @@ const CROWN_RADII = Object.values(FAR_TREE).map((t) => t.radius);
 export function climateTable() {
   const rows = BIOME_NAMES.map((name) => {
     const b = FAR_BIOME[name];
-    const r = b.kind >= 0 ? CROWN_RADII[b.kind] : 0;
-    return [...hexLinear(b.ground), name === 'snow' ? 1 : 0, b.arid, Math.min(1, b.trees * TREE_ROLL * Math.PI * r * r), CONIFERS.has(b.kind) ? 1 : 0];
+    return [...hexLinear(b.ground), name === 'snow' ? 1 : 0, b.arid, b.conifer];
   });
   const table = [new Float32Array(S * S * CLIMATE_CHANNELS), new Float32Array(S * S * CLIMATE_CHANNELS)];
   const reach = Math.max(1, Math.round((SOFT / (HI - LO)) * (S - 1)));

@@ -1,93 +1,123 @@
 import { MeshBasicNodeMaterial, RenderTarget } from 'three/webgpu';
-import { attribute, positionGeometry, normalGeometry, vec3, vec4, smoothstep, sqrt } from 'three/tsl';
+import { attribute, texture, uv, vec3, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { TREE_KINDS } from './treeKinds.js';
-import { treeBound } from '../render/treeField.js';
+import { FAR_SHAPES } from './farTrees.js';
+import { leafTexture } from '../render/trees/treeGeometry.js';
 
-// Pictures of the game's own tree models, for the trees too far to draw as models: each kind seen from eight sides, level
-// and from above, its colour in one sheet and its shape (the model's own normals, and how high up the crown) in another. They
-// are taken from the loaded models once, so a new model is a new far tree with nothing to keep in step. WebGPU path only.
+// Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
+// kind in FAR_SHAPES shapes seen from four sides, level and from above, its colour in one sheet and in another the way its
+// leaves face and how much sky they see. They are drawn once from the very arrays the near trees are, so a change to a tree
+// is a change to its far self with nothing to keep in step. WebGPU path only.
 
-export const ATLAS_SIDES = 8;
-/** The two heights a tree is seen from, radians over the ground. */
-export const ATLAS_LIFTS = Object.freeze([0.03, 0.72]);
-export const ATLAS_COLUMNS = ATLAS_SIDES * ATLAS_LIFTS.length;
-/** A picture's half width in bounding radii: a margin keeps neighbours out of each other's coarser mips. */
-export const ATLAS_MARGIN = 1.06;
+export const ATLAS_SIDES = 4;
+/** The heights a tree is seen from, radians over the ground. */
+export const ATLAS_LIFTS = Object.freeze([0.03, 0.7]);
+export const ATLAS_COLUMNS = FAR_SHAPES * ATLAS_LIFTS.length * ATLAS_SIDES;
+/** The kinds with pictures: every one but the great trees, which the near forest draws at any distance. */
+export const ATLAS_KINDS = TREE_KINDS.filter((k) => k !== 'great');
+/** A picture's half width in the tree's own radii: a margin keeps neighbours out of each other's coarser mips. */
+const MARGIN = 1.05;
 
-const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4();
+const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
 
-function meanColour(geometry) {
-  const c = geometry.getAttribute('color'), p = geometry.getAttribute('position');
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox, foot = min.y + (max.y - min.y) * 0.45;
-  const sum = [0, 0, 0]; let n = 0;
-  for (let i = 0; i < p.count; i += 3) {
-    if (p.getY(i) < foot) continue;
-    sum[0] += c.getX(i); sum[1] += c.getY(i); sum[2] += c.getZ(i); n += 1;
+/** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.js treeGeometry's. */
+function geometryOf(grown) {
+  const g = new THREE.BufferGeometry();
+  const place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0));
+  g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
+  g.setAttribute('facing', new THREE.InterleavedBufferAttribute(look, 4, 0, true));
+  g.setAttribute('tint', new THREE.InterleavedBufferAttribute(look, 4, 4, true));
+  g.setAttribute('skin', new THREE.InterleavedBufferAttribute(look, 4, 12, true));
+  g.setIndex(new THREE.BufferAttribute(grown.index, 1));
+  return g;
+}
+
+/** A crown's mean linear colour, as the leaves' vertices carry it. */
+function crownTone(grown) {
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let o = 0; o < grown.look.length; o += 16) {
+    if (grown.look[o + 13] < 128) continue;
+    const seen = grown.look[o + 7] / 255;
+    for (let c = 0; c < 3; c++) sum[c] += (grown.look[o + 4 + c] / 255) ** 2 * seen;
+    n += seen;
   }
   return n ? sum.map((v) => v / n) : [0.2, 0.3, 0.1];
 }
 
 /**
- * The two sheets, `size` texels a picture, from `geometries` (render/TreeField.jsx loadTreeGeometries: { kind: geometry
- * with position, normal and colour }). Returns { colour (its square root, alpha the silhouette), shape (normal, height),
- * bounds: per kind [the sphere's middle over the foot, its radius], means: per kind a crown's mean linear colour }.
+ * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the painted
+ * layers' mip levels (both from render/trees/treeModels.worker.js). Returns { colour (its square root; alpha the
+ * silhouette), shape (facing; alpha the sky seen), bounds: a Vector2 for each kind's shapes in turn (the picture's middle
+ * over the foot, its half width), tones: { kind: a crown's mean linear colour } }.
  */
-export function bakeTreeAtlas(renderer, geometries, size) {
-  const rows = TREE_KINDS.length;
+export function bakeTreeAtlas(renderer, shapes, layers, size) {
+  const rows = ATLAS_KINDS.length;
   const make = () => {
-    const rt = new RenderTarget(ATLAS_COLUMNS * size, rows * size, { depthBuffer: true, type: THREE.UnsignedByteType, generateMipmaps: true, samples: 0 });
+    const rt = new RenderTarget(ATLAS_COLUMNS * size, rows * size, { depthBuffer: true, type: THREE.UnsignedByteType, samples: 0 });
     rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
     rt.texture.magFilter = THREE.LinearFilter;
     rt.texture.generateMipmaps = true;
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const bounds = [], means = [];
-  const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
-  const trash = [];
+  const leaves = leafTexture(layers), trash = [leaves];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
-  TREE_KINDS.forEach((kind, row) => {
-    const geometry = geometries[kind];
-    if (!geometry) { bounds.push(new THREE.Vector2(1, 1)); means.push([0.2, 0.3, 0.1]); return; }
-    const { cy, r } = treeBound(geometry);
-    bounds.push(new THREE.Vector2(cy, r));
-    const mean = meanColour(geometry);
-    means.push(mean);
-    geometry.computeBoundingBox();
-    const tall = geometry.boundingBox.max.y, scale = 0.5 / (r * ATLAS_MARGIN);
-    const paints = {
-      colour: vec4(sqrt(attribute('color', 'vec3')), 1),
-      shape: vec4(normalGeometry.mul(0.5).add(0.5), smoothstep(0, tall, positionGeometry.y)),
-    };
-    // Behind each picture its own mean colour at no opacity, so a leaf's edge never mixes with black in a coarser mip.
-    const grounds = { colour: vec4(...mean.map(Math.sqrt), 0), shape: vec4(vec3(0.5, 0.8, 0.5), 0.6) };
-    for (const [name, scene] of Object.entries(scenes)) {
-      const add = (g, colorNode) => {
-        const material = new MeshBasicNodeMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending, fog: false });
-        material.colorNode = colorNode;
-        const mesh = new THREE.InstancedMesh(g, material, ATLAS_COLUMNS);
-        mesh.frustumCulled = false;
-        trash.push(material, mesh);
-        scene.add(mesh);
-        return mesh;
-      };
-      const back = add(quad, grounds[name]), tree = add(geometry, paints[name]);
-      for (let i = 0; i < ATLAS_COLUMNS; i++) {
-        const side = ((i % ATLAS_SIDES) / ATLAS_SIDES) * Math.PI * 2, lift = ATLAS_LIFTS[Math.floor(i / ATLAS_SIDES)];
-        // The model turned so that the eye's side faces +z, tipped so that the eye looks down on it, then set in its square.
-        _m.makeScale(scale, scale, scale).multiply(_r.makeRotationX(lift)).multiply(_t.makeRotationY(-side)).multiply(_t.makeTranslation(0, -cy, 0));
-        _m.premultiply(_t.makeTranslation(i + 0.5, row + 0.5, 0));
-        tree.setMatrixAt(i, _m);
-        back.setMatrixAt(i, _m.makeTranslation(i + 0.5, row + 0.5, -10));
+  const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
+  const bounds = [], tones = {};
+
+  // The tree material's own paint (render/trees/treeNodeMaterial.js), less what each tree adds of its own.
+  const tint = attribute('tint', 'vec4'), skin = attribute('skin', 'vec4'), leaf = step(0.5, skin.y);
+  const texel = texture(leaves, uv()).depth(int(skin.x.mul(255).add(0.5)));
+  const c = tint.rgb.mul(tint.rgb), v = texel.r.sub(0.5).mul(2), h = texel.g.sub(0.5).mul(2);
+  const paint = mix(
+    c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))),
+    c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.2, 0.03, -0.24).mul(h))), leaf,
+  );
+  const cut = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
+  const paints = { colour: vec4(sqrt(paint.max(0)), 1), shape: vec4(attribute('facing', 'vec4').xyz, tint.a) };
+  const flat = (colorNode, maskNode = null) => {
+    const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending, fog: false });
+    m.colorNode = colorNode;
+    m.maskNode = maskNode;
+    trash.push(m);
+    return m;
+  };
+  const treePaint = { colour: flat(paints.colour, cut), shape: flat(paints.shape, cut) };
+
+  ATLAS_KINDS.forEach((kind, row) => {
+    for (let s = 0; s < FAR_SHAPES; s++) {
+      const grown = shapes.get(`${kind}-${s}`);
+      if (!grown) { bounds.push(new THREE.Vector2(1, 1)); continue; }
+      const half = Math.hypot(grown.height / 2, grown.reach) * MARGIN, middle = grown.height / 2;
+      bounds.push(new THREE.Vector2(middle, half));
+      const tone = crownTone(grown);
+      if (s === 0) tones[kind] = tone;
+      const geometry = geometryOf(grown);
+      trash.push(geometry);
+      // Behind each picture its own crown's colour at no opacity, so a leaf's edge never mixes with black in a coarser mip.
+      const grounds = { colour: flat(vec4(...tone.map((x) => Math.sqrt(x * 0.8)), 0)), shape: flat(vec4(0.5, 0.75, 0.5, 0.6)) };
+      for (const [name, scene] of Object.entries(scenes)) {
+        const n = ATLAS_LIFTS.length * ATLAS_SIDES;
+        const back = new THREE.InstancedMesh(quad, grounds[name], n), tree = new THREE.InstancedMesh(geometry, treePaint[name], n);
+        for (let i = 0; i < n; i++) {
+          const x = s * n + i + 0.5, y = row + 0.5, side = ((i % ATLAS_SIDES) / ATLAS_SIDES) * Math.PI * 2;
+          // Turned so that the eye's side faces +z, tipped so that the eye looks down on it, then set in its square.
+          _m.makeTranslation(0, -middle, 0).premultiply(_r.makeRotationY(-side)).premultiply(_r.makeRotationX(ATLAS_LIFTS[Math.floor(i / ATLAS_SIDES)]));
+          _m.premultiply(_r.makeScale(0.5 / half, 0.5 / half, 0.5 / half)).premultiply(_r.makeTranslation(x, y, 0));
+          tree.setMatrixAt(i, _m);
+          back.setMatrixAt(i, _m.makeTranslation(x, y, -10));
+        }
+        for (const mesh of [back, tree]) { mesh.frustumCulled = false; scene.add(mesh); trash.push(mesh); }
       }
     }
   });
-  const out = { colour: make(), shape: make(), bounds, means };
-  const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled };
-  const tone = renderer.toneMapping;
+
+  const out = { colour: make(), shape: make(), bounds, tones };
+  const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };
   try {
     renderer.setMRT(null);
     renderer.autoClear = true;
@@ -102,7 +132,7 @@ export function bakeTreeAtlas(renderer, geometries, size) {
     renderer.setMRT(before.mrt);
     renderer.autoClear = before.autoClear;
     renderer.shadowMap.enabled = before.shadows;
-    renderer.toneMapping = tone;
+    renderer.toneMapping = before.tone;
     for (const t of trash) t.dispose();
   }
   return out;

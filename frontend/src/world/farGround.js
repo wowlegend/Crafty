@@ -1,16 +1,26 @@
 import {
-  Fn, If, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
 import { FAR_SEA_Y } from './farLevels.js';
-import { hexLinear, FAR_TREE } from './farPalette.js';
+import { hexLinear, FAR_BIOME } from './farPalette.js';
+import * as THREE from 'three';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
 // is flat enough to hold it, with a crisp edge; sand runs along the water. Only the WebGPU path imports this module.
 
 const c3 = (hex) => vec3(...hexLinear(hex));
+/** A crown's mean colour over a green meadow, among pines and under snow: the trees' own, once their pictures are taken. */
+const crowns = {
+  oak: uniform(new THREE.Color().setRGB(...hexLinear('#6F9A38'))), pine: uniform(new THREE.Color().setRGB(...hexLinear('#4F7F4A'))),
+  snowpine: uniform(new THREE.Color().setRGB(...hexLinear('#93AEB4'))),
+};
+export function setCrownTones(tones) {
+  for (const [kind, u] of Object.entries(crowns)) if (tones[kind]) u.value.setRGB(...tones[kind]);
+}
+const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
 const cloth = (p) => texture(cloths.cloth, p);
 const slopes = (p) => texture(cloths.slope, p).mul(2).sub(1);
 /** `tex` at `at`, read only where `when` holds and `otherwise` elsewhere: most ground is neither cliff nor wood, and a read
@@ -113,8 +123,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const crown = mix(roof.rg, roof2.rg, smoothstep(-0.05, 0.05, roof2.b.sub(roof.b))).mul(2).sub(1);
   // Dense wood is crowns nearly everywhere with dark gaps between; thin wood is crowns here and there over grass.
   const shown = smoothstep(0.02, 0.14, top.sub(float(1).sub(wood).mul(0.72)).sub(mid.a.sub(0.5).mul(0.25))).toVar('shown');
-  const broadleaf = g.mul(vec3(0.60, 0.76, 0.52)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
-  const needles = mix(c3(FAR_TREE.pine.crown), c3('#93AEB4'), snow.mul(0.75));
+  // A drier or a wetter land's trees follow its ground's hue.
+  const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
+  const needles = mix(crowns.pine, crowns.snowpine, snow);
   const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top)));
   const floorShade = mix(1, 0.42, wood);
   return {

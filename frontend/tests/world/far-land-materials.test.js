@@ -22,8 +22,8 @@ const scene = () => {
   s.add(sun, new W.HemisphereLight());
   return s;
 };
-async function build(geometry, name, material) {
-  geometry.setAttribute(name, new W.InstancedBufferAttribute(new Float32Array(PATCH_STRIDE * 2), PATCH_STRIDE));
+async function build(geometry, names, material) {
+  for (const name of names) geometry.setAttribute(name, new W.InstancedBufferAttribute(new Float32Array(PATCH_STRIDE * 2), PATCH_STRIDE));
   const mesh = new W.Mesh(geometry, material);
   mesh.receiveShadow = true;
   return buildNodeMesh(W.WGSLNodeBuilder, mesh, scene(), undefined, { fogNode: createHeightFogNode() });
@@ -37,14 +37,14 @@ describe('the far land\'s shaders', () => {
     g.setAttribute('position', new W.BufferAttribute(grid.position, 3));
     g.setAttribute('normal', new W.BufferAttribute(grid.position, 3));
     g.setIndex(new W.BufferAttribute(grid.index, 1));
-    const { fragment, logged } = await build(g, 'farPatch', createFarLandNodeMaterial({ step, cut: cutting ? cut() : null }));
+    const { fragment, logged } = await build(g, ['farPatch'], createFarLandNodeMaterial({ step, cut: cutting ? cut() : null }));
     expect(logged).toEqual([]);
     expect(textures(fragment)).toBeLessThanOrEqual(MAX_TEXTURES);
   });
 
   it('trees', async () => {
-    const atlas = { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.map(() => new W.Vector2(3, 4)) };
-    const { fragment, logged } = await build(new W.PlaneGeometry(2, 2), 'farTree', createFarTreeNodeMaterial({ atlas, reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut() }));
+    const atlas = { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) };
+    const { fragment, logged } = await build(new W.PlaneGeometry(2, 2), ['farTree', 'farTreeLook'], createFarTreeNodeMaterial({ atlas, reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut() }));
     expect(logged).toEqual([]);
     expect(textures(fragment)).toBeLessThanOrEqual(MAX_TEXTURES);
   });

@@ -20,8 +20,8 @@ import { FarTrees } from './FarTrees.jsx';
 /** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
 export const FAR_TIERS = Object.freeze({
   low: { step: 2, trees: [200, 420] },
-  med: { step: 2, trees: [380, 900] },
-  high: { step: 1, trees: [600, 1500] },
+  med: { step: 2, trees: [420, 1100] },
+  high: { step: 1, trees: [720, 1700] },
 });
 
 function patchMesh(grid, material, name) {

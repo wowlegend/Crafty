@@ -31,7 +31,7 @@ const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LO
 const ARGS = {
   createFarLandNodeMaterial: () => [{ cut: cut() }],
   createFarTreeNodeMaterial: () => [{
-    atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.map(() => new W.Vector2(3, 4)) },
+    atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
     reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
   }],
 };
