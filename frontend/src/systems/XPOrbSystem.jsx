@@ -5,13 +5,13 @@ import { playerPoint } from '../game/playerPoint.js';
 import { ecs } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { stepXPOrb, cutXPOrbs } from '../game/xpOrbStepper';
-import { xpOrbsQuery } from './_npcShared';
+import { xpOrbsQuery } from '../ecs/world.ts';
 import { worldDelta } from '../game/worldClock.js';
 import { floorUnderPoint } from '../game/mobFloor.js';
 
 // XPOrbSystem -- XP-orb magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js).
 // Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.6); behavior unchanged. The shared
-// xpOrbsQuery comes from ./_npcShared (A1.5).
+// xpOrbsQuery comes from ecs/world.ts.
 export const XPOrbSystem = () => {
   const { camera } = useThree();
   const { playPickup } = useGameSounds();

@@ -55,7 +55,7 @@ describe('the dragon body loop', () => {
 describe('the dragon body held clip', () => {
   it('scrubs a windup by how far through it the fight is, for each move its own tell', () => {
     for (const [move, clip, end] of [
-      ['bite', 'windup_bite', DRAGON_CLIP_S.windup_bite], ['diveBite', 'windup_bite', DRAGON_CLIP_S.windup_bite],
+      ['bite', 'windup_bite', DRAGON_CLIP_S.windup_bite], ['swoop', 'windup_bite', DRAGON_CLIP_S.windup_bite],
       ['fireball', 'windup_breath', DRAGON_CLIP_S.windup_breath], ['lava', 'windup_breath', DRAGON_CLIP_S.windup_breath],
       ['roar', 'roar', ROAR_PEAK_S], ['summon', 'roar', ROAR_PEAK_S],
     ]) {

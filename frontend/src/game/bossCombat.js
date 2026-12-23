@@ -46,11 +46,32 @@ export function createBossCombat() {
     aimY: 0,
     aimZ: 0,
     aimHeading: 0,
+    // And where it stood as it began.
+    fromX: 0,
+    fromY: 0,
+    fromZ: 0,
     staggerUntil: 0,
     knockdownUntil: 0,
     immuneUntil: 0,
     heavyChain: 0,
     cooldowns: {},
+    // Where the machine is (game/dragonMoves.js): its stance and when it leaves it, its place in the sky's programme, the
+    // world ms it may next move at, a strike that lasts and whether it has hit, and whether a phase has just broken.
+    stance: 'sky',
+    stanceUntil: 0,
+    step: 0,
+    nextAt: 0,
+    moveFrom: 0,
+    strike: null,
+    strikeUntil: 0,
+    struck: false,
+    bites: 0,
+    closeSince: 0,
+    unreachedSince: 0,
+    enraged: false,
+    // How near its balance is to breaking, 0 to 1 (strainBoss), and the world ms it last took strain.
+    strain: 0,
+    strainAt: 0,
     // The world ms the killing blow landed while the slain dragon collapses (render/BossEntity.jsx), 0 otherwise: the
     // death clip's clock.
     dyingAt: 0,
@@ -87,6 +108,33 @@ export function withBossTarget(mobs, rec = bossCombat, now = worldNow()) {
   return [...mobs, rec];
 }
 
+/** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
+ *  iron sword wins in about a minute and a half. */
+export const BOSS_HIDE = 7.7;
+/** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
+ *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
+export const STRAIN_SHARE = 0.07;
+export const BREAK_MS = 4600;
+const COUNTER = 1.7;
+const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 3500;
+
+/** The strain left at `now`: what the bar shows (ui/BossHealthBar.jsx). */
+export function strainNow(rec, now) {
+  return Math.max(0, rec.strain - Math.max(0, now - rec.strainAt - STEADY_AFTER_MS) / 1000 * STEADY_PER_S);
+}
+
+/** A blow worth `share` of its health lands on it: true when that breaks its balance and it comes down. */
+export function strainBoss(rec, share, now) {
+  if (rec.staggerUntil > now || rec.knockdownUntil > now || now < rec.strainAt || rec.move === 'rage' || rec.enraged) return false;
+  rec.strain = strainNow(rec, now) + (share / STRAIN_SHARE) * (rec.move ? COUNTER : 1);
+  rec.strainAt = now;
+  if (rec.strain < 1) return false;
+  rec.strain = 0;
+  rec.staggerUntil = now + BREAK_MS;
+  rec.strainAt = rec.staggerUntil + HOLDS_MS;
+  return true;
+}
+
 const _targets = [];
 /** bossTargets' options for the systems that reach the dragon only while it is down (zones, the squad, its skills). */
 export const ON_THE_GROUND = Object.freeze({ groundOnly: true });
@@ -116,10 +164,10 @@ export function registerBossHeavy(rec, now) {
   if (rec.knockdownUntil > now) return 'ignored';
   if (!(rec.staggerUntil > now)) { rec.heavyChain = 0; return 'ignored'; }
   rec.heavyChain += 1;
-  rec.staggerUntil = now + STAGGER_MS;
+  rec.staggerUntil = Math.max(rec.staggerUntil, now + STAGGER_MS);
   if (rec.heavyChain >= KNOCKDOWN_HEAVIES) {
     rec.knockdownUntil = now + KNOCKDOWN_MS;
-    rec.staggerUntil = rec.knockdownUntil;
+    rec.staggerUntil = Math.max(rec.staggerUntil, rec.knockdownUntil);
     rec.immuneUntil = rec.knockdownUntil + RECOVER_IMMUNE_MS;
     rec.heavyChain = 0;
     return 'knockdown';
