@@ -26,4 +26,6 @@ export const VOICES: Voices = {
     let last = 0;
     return synth(ctx, 0.9, (t, k) => { const n = noise(), hi = n - last * 0.7; last = n; return (hi * 0.5 * Math.exp(-t * 6) + bell(880 - 300 * k, t, 5) * 0.4) * (1 - k); });
   },
+  // The sunstone thrown: a bright chord that opens all at once and hangs in the air.
+  sunFlash: (ctx) => synth(ctx, 1.3, (t, k) => (bell(659, t, 3.2) * 0.3 + bell(988, t, 4) * 0.28 + bell(1319, t, 5) * 0.2 + noise() * 0.5 * Math.exp(-t * 26)) * Math.min(1, t * 240) * (1 - k)),
 };

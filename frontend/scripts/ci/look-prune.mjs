@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml's judge job) and First Night takes
- * (refs/first-night/<sha>-take-<n>, first-night-awaiting.yml's played job) that nothing reads any more.
+ * (refs/first-night/<sha>-take-<n>) that nothing reads any more.
  *
  * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never
  * garbage: the repo grows by every sheet forever unless something deletes them. A sheet is read by a session judging
