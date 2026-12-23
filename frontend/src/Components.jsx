@@ -121,7 +121,8 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
-import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
+import { MOUNTS, rideEye, rideLoco, rideNow, rideSight, riding, rodeInto, stepRide } from './pets/ride.ts';
+import { landStands } from './world/loadedChunks.js';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
@@ -1493,10 +1494,12 @@ export const Player = ({ isWorldBuilt }) => {
     }
     if (mounted && !dodge.isActive && !trip?.on) {
       camera.rotation.order = 'YXZ';
-      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, delta);
-      desiredVelX = v.x;
-      desiredVelZ = v.z;
-      planarVelRef.current = dodgeBurst(v.x, v.z);
+      const { heading } = rideNow(), sight = rideSight();
+      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, delta, landStands(currentTrans.x - Math.sin(heading) * sight, currentTrans.z - Math.cos(heading) * sight));
+      const pace = swimming ? SWIM_SPEED : 1;
+      desiredVelX = v.x * pace;
+      desiredVelZ = v.z * pace;
+      planarVelRef.current = dodgeBurst(desiredVelX, desiredVelZ);
     }
     if (trip?.on) {
       // A dodge in the air slips the kite sideways, with the roll's own i-frames.
