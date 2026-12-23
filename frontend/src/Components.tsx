@@ -371,11 +371,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     landStrike(s, { camera, body, wallAt });
   }, [camera, wallAt]);
 
-  // The new fight (fight/playerFight.ts) times its own string and lands its own blows; the game hears of a swing as it always did.
+  // The new fight (fight/playerFight.ts) times its own string and lands its own blows.
   const fightPress = useCallback((heavy: boolean) => {
     playerFight.press(heavy ? 'heavy' : 'light');
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
-    noteSwing(heavy ? 0 : 1, heavy);
     lastAttackTime.current = performance.now();
   }, []);
 
@@ -1120,6 +1119,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       endString(); // and so does the light string, with any buffered press
       blowsRef.current.length = 0; // and a heavy blade still on its way down
       resetStance(); // and so does the stance: no fight carries across a respawn
+      playerFight.afoot(false); // nor the blow that killed, half felt
       dropMotion(); // every dead frame: the blow that killed shoves after it has
       transformCamRef.current.active = false; // a form's view behind the body ends with it
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -1675,7 +1675,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
       if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
-      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
+      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ,
+        delta > 0 ? bodyDt / delta : 1); // what freezes the world, the dragon struck, holds the swing with it
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }
     }
