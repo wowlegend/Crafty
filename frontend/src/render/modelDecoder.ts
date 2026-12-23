@@ -9,11 +9,11 @@ const real = () => (loading ??= import('three/examples/jsm/libs/meshopt_decoder.
   return MeshoptDecoder;
 }, (error) => { loading = null; throw error; }));
 
-/** What GLTFLoader.setMeshoptDecoder takes: it asks for `supported` and calls decodeGltfBufferAsync. */
+/** What GLTFLoader.setMeshoptDecoder takes: it asks for `supported` and calls decodeGltfBufferAsync, whatever its type wants. */
 export const MeshoptDecoder = {
   supported: true,
   decodeGltfBufferAsync: (...args: Parameters<Real['decodeGltfBufferAsync']>) => real().then(async (decoder) => {
     await decoder.ready;
     return decoder.decodeGltfBufferAsync(...args);
   }),
-};
+} as unknown as Real;

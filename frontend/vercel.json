@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "build",
+  "github": { "autoJobCancelation": false },
   "git": {
     "deploymentEnabled": {
       "**": false,
-      "main": true
+      "main": false
     }
   },
   "headers": [

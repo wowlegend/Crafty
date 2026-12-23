@@ -526,7 +526,7 @@ describe('each sees the other', () => {
 
   it('every weapon in the game in the other\'s hand, and an empty hand', async () => {
     const weapons = [...new Set([...WEAPON_LINE, ...ALL_WEAPONS.map((a) => a.name), null])];
-    const { heldBlade } = await w.host.page.load('/src/render/heldItems.js');
+    const { heldBlade } = await w.host.page.load('/src/render/heldItems.ts');
     const bad = [];
     for (const weapon of weapons) {
       for (const p of w.both) p.store.setState({ equipment: { ...p.S().equipment, weapon } });
