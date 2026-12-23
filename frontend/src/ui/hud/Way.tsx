@@ -1,11 +1,10 @@
-// The way: the compass strip, the one line that says what to do, and under it a clue while one is held.
+// The way: the compass strip, the one line that says what to do.
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../QuestSystem.tsx';
 import { GameMethods } from '../../GameMethods.ts';
-import { Icon } from '../primitives/index.ts';
 import type { MissionId } from '../../missions/types.ts';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
@@ -42,23 +41,12 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   );
 });
 
-/** A clue the player holds (the store's `clue`: a line, or a dictionary key with its `vars`), null until one is given. */
-export const ClueLine = React.memo(() => {
-  const t = useT();
-  const clue = useGameStore((s) => s.clue);
-  if (!clue) return null;
-  return (
-    <div data-testid="clue-line" className="clue halo"><Icon name="clue" size={20} /><span>{typeof clue === 'string' ? clue : t(clue.key, clue.vars)}</span></div>
-  );
-});
-
-/** `children` hang under it in the same column (the fight: HUD.jsx), so a long clue moves them down instead of meeting them. */
+/** `children` hang under it in the same column (the fight: HUD.jsx), so a long line moves them down instead of meeting them. */
 export const Way = ({ quests, treasureChests, bossSystem, children }: CompassSources & { quests: readonly Quest[]; children?: ReactNode }) => (
   <div className="way" data-testid="hud-way">
     <Compass treasureChests={treasureChests} bossSystem={bossSystem} />
     <i className="compass-needle" />
     <ObjectiveLine quests={quests} />
-    <ClueLine />
     {children}
   </div>
 );

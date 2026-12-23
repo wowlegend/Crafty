@@ -9,7 +9,7 @@ test.use({ lean: 'blind' });
 // size a player holds, with everything the HUD can carry up at once, no two pieces meet, none lies over the crosshair and
 // none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
 
-const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'clue-line', 'radial-minimap', 'coin-readout'];
+const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
@@ -26,9 +26,8 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      binds: true,
+      binds: 2,
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
-      clue: 'The bell rings where the river goes under the hill',
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });
 }

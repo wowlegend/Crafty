@@ -24,6 +24,7 @@ const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -34,8 +35,7 @@ import { kindOf } from '../game/mobMoves.ts';
 import { makeChaseWays } from '../game/chaseWays.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { DECOY } from '../game/mobPrey.ts';
-import type { Prey } from '../game/mobPrey.ts';
+import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
@@ -144,7 +144,7 @@ export const AIWorkerSystem = () => {
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
-    const worker = workerRef.current = new AIWorker();
+    const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
       const { type, updates, attacks } = e.data;
@@ -301,7 +301,7 @@ export const AIWorkerSystem = () => {
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
-    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z }, tickDelta));
+    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {

@@ -212,7 +212,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     };
   }, []);
 
-  const binds = useGameStore((s) => s.binds);
+  const binds = useGameStore((s) => s.binds > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).

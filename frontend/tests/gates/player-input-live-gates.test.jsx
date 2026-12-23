@@ -176,7 +176,7 @@ const SURFACES = [
 /** One mount: stand, raise the gate, put the surface up (or none), drive the verb. */
 function measure(verb, surface) {
   standPlayer();
-  act(() => { useGameStore.setState({ binds: true, ember: EMBER_MAX }); });
+  act(() => { useGameStore.setState({ binds: 2, ember: EMBER_MAX }); });
   setActive(true);
   if (surface) act(() => { useGameStore.setState(surface.write); });
   const gates = { active: getInput().active, inputLive: isInputLive(useGameStore.getState(), getInput().active), alive: useGameStore.getState().isAlive };
@@ -219,7 +219,7 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
 
   it('on touch, X typed into World Manager\'s name field, or pressed under VICTORY, raises no toast; in play it does', async () => {
     h.touch = true;
-    act(() => { useGameStore.setState({ binds: false }); });
+    act(() => { useGameStore.setState({ binds: 0 }); });
     render(<Player isWorldBuilt />);
     setActive(true); // touch play: MenuSystem's enterPlay raises the gate, and nothing on this path drops it
     const rows = {};

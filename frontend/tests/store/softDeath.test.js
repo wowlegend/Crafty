@@ -15,7 +15,7 @@ const KNOWN = {
   currentXP: 42,
   totalXP: 1337,
   equipment: { head: 'Iron Helmet', chest: null, boots: null, weapon: 'Diamond Sword', offhand: 'Iron Shield', relic: 'Ember Fang' },
-  binds: true,
+  binds: 2,
   coins: 250,
   inventory: { blocks: { grass: 64, 'Iron Sword': 1, Emerald: 5, Lodestone: 1 }, tools: { pickaxe: 1 }, magic: {} },
 };
@@ -65,7 +65,7 @@ describe('soft death: respawn keeps ALL progression + inventory + coins (LOCKED)
     expect(s.level).toBe(KNOWN.level);
     expect(s.currentXP).toBe(KNOWN.currentXP);
     expect(s.totalXP).toBe(KNOWN.totalXP);
-    expect(s.binds).toBe(true);
+    expect(s.binds).toBe(2);
     expect(wornAdds(s, 'roarSec'), 'a death changed what the relic does').toBe(longer);
 
     // --- EQUIPMENT unchanged ---

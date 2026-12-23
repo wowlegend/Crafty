@@ -17,6 +17,7 @@ import { isConsumable, consumeEffect } from '../../game/consumables.ts';
 import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
+import { HeroPicker } from './HeroPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
 
@@ -125,6 +126,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
               );
             })}
           </div>
+          <HeroPicker />
         </div>
 
         <div className="menu-col">

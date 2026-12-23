@@ -108,11 +108,10 @@ export function PowersRig({ looks }: { looks: Looks }) {
   useEffect(() => {
     hooks.thrown = thrown;
     Object.assign(hooks, { arrived, replaces, sent, planted: plant });
-    let pressed = 0;
-    const which = (n?: number) => (n === undefined ? CAST[pressed] : CAST[n]);
+    let held: number | null = null; // what the key with no number holds: tapping another element's own key meanwhile is not its end
     const door: PowersDoor = {
-      press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
-      release(n) { release(which(n)); },
+      press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
+      release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
       releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),

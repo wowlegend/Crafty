@@ -3,19 +3,23 @@
  * counts one it cancels or skips. With a deployment per landing they were gone by noon on 23 Dec 2026. Room comes back one at
  * a time, about every fourteen minutes (a hundredth of a day: 11:19:52 taken, six refused, 11:34:32 taken again).
  *
- * So a push to main deploys only when vercel.json says so in that very commit. The train (train.mjs) switches it on in one car
- * at most every twenty minutes, which carries every landing since the last: slower than room comes back, so some gathers for
- * the guard, which undoes a broken game at once.
+ * So a push to main deploys only when vercel.json says so in the very commit it ends on. Every car of the train (train.mjs)
+ * ends in two commits, one that deploys and one that does not. When a car has passed and a version is due, main is moved to the
+ * first and then to the second; when none is due, straight to the second. So what goes live has always passed, and no PR that
+ * fails can hold it back. One version in twenty minutes is slower than room comes back, so some gathers for the guard, which
+ * undoes a broken game at once.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { REPO, api, git, tryGit } from './_gh.mjs';
 
 export const SITE = 'https://crafty-game.vercel.app/';
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
 const GAP = 20 * MIN;
-const ON = 'Live: every landing so far';
+const ON = 'Goes live from here, when a version is due';
 const OFF = 'Not a live version';
+const ASKED = 'refs/live/asked'; // the last commit Vercel was asked for
 
 /** PURE. The commit a page of the game was built from, or null: vite.config.js writes it there. */
 export const builtFrom = (html) => /<meta name="build" content="([0-9a-f]{7,40})/.exec(html)?.[1] ?? null;
@@ -29,9 +33,9 @@ export async function liveCommit() {
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
  *  game can be played by the last full suite: a version known not to waits for its repair, an hour at most. */
-export function room({ made, refused = 0, good = true }, now = Date.now()) {
-  return now - refused >= GAP && now - Math.max(0, ...made) >= (good ? GAP : 60 * MIN);
-}
+export const room = (books, now = Date.now()) => now >= next(books);
+/** PURE. When that is. */
+export const next = ({ made, refused = 0, good = true }) => Math.max(refused + GAP, Math.max(0, ...made) + (good ? GAP : 60 * MIN));
 
 const file = () => join(git('rev-parse', '--show-toplevel'), 'frontend/vercel.json');
 const SWITCH = /("main": )(true|false)/;
@@ -47,21 +51,39 @@ export function setLive(on) {
   git('commit', '--quiet', '-m', on ? ON : OFF, '--', file());
 }
 /** PURE. Whether a commit is only the switch. */
-export const isSwitch = (subject) => subject === ON || subject === OFF;
+export const isSwitch = (subject) => subject === ON || subject === OFF || subject === 'Live: every landing so far'; // its name until 24 Dec 2026
+
+/** End the checked-out commit in the two: { on, off }, one that deploys and one that does not. */
+export function pair() {
+  setLive(false); // a push that ends where main already is deploys nothing
+  setLive(true);
+  const on = git('rev-parse', 'HEAD');
+  setLive(false);
+  return { on, off: git('rev-parse', 'HEAD') };
+}
+
+const vercel = (sha) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'Vercel');
+/** Move main to a commit that deploys, and wait until Vercel has heard: it builds what main ends on when it looks. */
+export function publish(on) {
+  git('push', '--quiet', 'origin', `${on}:refs/heads/main`);
+  asks(on);
+  for (let i = 0; i < 12 && !vercel(on); i++) execFileSync('sleep', [String(MIN / 20_000)]);
+}
+/** Remember it, so a refusal is seen and tried again. */
+export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 
 /** What `room` asks, from GitHub: Vercel's deployments, its last word on a version that asked, and the full suite's. */
 export function ledger() {
   const all = api(`repos/${REPO}/deployments?per_page=100`);
-  const said = (sha, context) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === context);
-  const asked = tryGit('log', '-1', '--format=%H', '--fixed-strings', `--grep=${ON}`, 'origin/main');
-  const vercel = asked && said(asked, 'Vercel');
-  const refused = vercel?.state === 'failure' && /rate limited/i.test(vercel.description) ? Date.parse(vercel.updated_at) : 0;
+  const asked = (tryGit('ls-remote', 'origin', ASKED) || '').split('\t')[0];
+  const said = asked && vercel(asked);
+  const refused = said?.state === 'failure' ? Date.parse(said.updated_at) : 0;
   let good = true;
   for (const r of api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs) {
-    const verdict = r.conclusion !== 'cancelled' && said(r.head_sha, 'full suite');
+    const verdict = r.conclusion !== 'cancelled' && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
     if (verdict) { good = !/broke the game|NOTHING IS TESTED/.test(verdict.description); break; }
   }
-  return { made: all.map((d) => Date.parse(d.created_at)), last: all[0]?.sha, refused, good };
+  return { made: all.map((d) => Date.parse(d.created_at)), last: all[0]?.sha, asked, refused, why: refused ? said.description : '', good };
 }
 
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js'].map((f) => `:/frontend/${f}`);

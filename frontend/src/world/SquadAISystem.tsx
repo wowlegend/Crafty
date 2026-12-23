@@ -4,7 +4,6 @@ import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { bound, releaseOverCap } from '../game/allegiance.ts';
-import { BASE_SQUAD_CAP } from '../game/soulbind.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
@@ -41,7 +40,7 @@ export function SquadAISystem() {
     if (alliesQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     // R1.4: the cap is an invariant held every tick, not only by the snare gate that stops new binds.
-    releaseOverCap(ecs, bound(alliesQuery.entities), BASE_SQUAD_CAP);
+    releaseOverCap(ecs, bound(alliesQuery.entities), store.binds);
     if (alliesQuery.entities.length === 0) return;
     const p = me();
     const now = state.clock.elapsedTime;
