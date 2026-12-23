@@ -12,6 +12,8 @@ import type { MissionDeps } from '../types.ts';
 import { film } from '../shot.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { RING } from './arcs.ts';
+import { stepHeight } from './shards.ts';
+import { riding } from '../../pets/ride.ts';
 
 /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
 export const PARTS = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
@@ -28,7 +30,7 @@ export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math
 /** A piece's joining, ms from its own start; `each` between one's and the next's. */
 export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
 
-const HOME_M = 32, NEAR_M = 1.05, SEAL_M = 3.4, LEAVE_MS = 420;
+const HOME_M = 32, NEAR_M = 1.05, SEAL_M = 5.2, LEAVE_MS = 420;
 
 export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
   let began: { at: number; ids: Part[] } | null = null;
@@ -62,17 +64,23 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */
   const way = (): Part | 'home' | null => {
-    if (getState().missionShot || getState().journey) return null;
+    if (getState().missionShot || getState().journey || riding()) return null; // Talk gets a rider down
     if (home()) {
       const q = p(), i = PARTS.findIndex((_, k) => { if (k > 4) return false; const w = wayAt(k); return Math.hypot(q.x - w.x, q.z - w.z) < NEAR_M && q.y < 4; });
       return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] : null;
     }
     const m = me();
-    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M + 3 && Math.abs(m.y - at.y) < 5) ? 'home' : null;
+    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) ? 'home' : null;
   };
 
   return {
     way,
+    stepsAt(x: number, z: number) {
+      const dx = Math.abs(x - HOME_RING.x), dz = z - HOME_RING.z, r = Math.hypot(dx, dz);
+      if (r > STEPS.ends[0]) return null;
+      // Through the ring there is a way, and beside it the two pieces that stand in the steps.
+      return Math.abs(dz) < 0.7 && dx > 1.7 && dx < 3.8 ? Infinity : HOME_RING.y + stepHeight(r, STEPS.ends, STEPS.rise);
+    },
     age: (id: Part) => { const i = began?.ids.indexOf(id) ?? -1; return i >= 0 ? now() - began!.at - i * JOIN.each : joined()[id] === true ? Infinity : -1; },
     done,
     offer() { const to = way(); return to && `act.go.${to}`; },
@@ -84,12 +92,14 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         if (!at) return false;
         leaving = at;
       }
+      if (getState().beastFormActive) getState().exitBeastForm?.(); // the landing fits a person
       setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
       getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);
       return true;
     },
     tick() {
       const s = getState(), j = s.journey;
+      if (j && s.isAlive === false) { leaving = null; setState({ journey: null }); return; }
       if (j && leaving && now() - j.at > LEAVE_MS) {
         const { yaw, ...at } = leaving;
         leaving = null;
@@ -98,7 +108,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });
       const ids = waits();
-      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
+      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || s.siege || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
       since ??= now();
       if (now() - since < 1100) return;
       show(ids);
