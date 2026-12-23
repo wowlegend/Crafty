@@ -161,6 +161,12 @@ export function createChunkStreamer({ request, unload, publish }) {
       for (const p of landing.values()) { batch.push(p); if (batch.length >= n) break; }
       land(batch);
     },
+    /** Lands the one that has waited longest. Returns whether more wait. */
+    landOne() {
+      const [first] = landing.values();
+      if (first) land([first]);
+      return landing.size > 0;
+    },
     /** Lands everything waiting (the page stopped drawing, or play has not begun). */
     landAll() { land([...landing.values()]); },
     /** Drops the chunks out of reach of where follow() last stood. */

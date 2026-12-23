@@ -1,7 +1,7 @@
 import {
   distance, Fn, attribute, property, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
-  modelWorldMatrix, cameraPosition, cameraViewMatrix, materialColor, materialEmissive, dFdx, dFdy, If,
+  renderGroup, modelWorldMatrix, cameraPosition, cameraViewMatrix, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
@@ -46,14 +46,16 @@ export function createTerrainNodeMaterial() {
   };
   const wetness = uniform(0).onFrameUpdate(() => skyWeather.wetness);
   const biomeCount = BIOME_TINT.length / 3;
-  const biomeTint = uniformArray(Array.from({ length: biomeCount }, (_, i) => new THREE.Vector3().fromArray(BIOME_TINT, i * 3)), 'vec3');
-  const tintMask = uniformArray(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT)), 'float');
+  const biomeTint = array(Array.from({ length: biomeCount }, (_, i) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
+  const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
   // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
-  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float');
+  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
-  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column, never interpolated: flat).
+  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
+  // Every table is read here and what it says is carried flat, packed four to a slot: a face has one block and one biome, a
+  // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
   const vColor = attribute('color', 'vec3');
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
   const blockIndex = clamp(int(vColor.x.add(0.5)), int(0), int(BLOCK_LAYER_COUNT - 1));

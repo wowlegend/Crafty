@@ -20,7 +20,7 @@ function rig({ refuse = () => false, mobsAt = [] } = {}) {
     getState: () => state,
     setState: (p) => { state = { ...state, ...p }; },
     spawn: (x, z, type, y, opts) => {
-      if (refuse(placed.length)) return null;
+      if (refuse(placed.length, x, z)) return null;
       const m = { id: nextId++, type, position: { x, z }, health: 10, ...opts.tag, group: opts.group, source: opts.source };
       mobs.push(m);
       placed.push(m);
@@ -56,6 +56,20 @@ describe('the hold, run', () => {
     r.at(19800);
     expect(r.placed.map((m) => m.type)).toEqual([...w1, ...w2]);
     expect(r.state.notes).toEqual([HOLD_NOTICE.begun, HOLD_NOTICE.wave]);
+  });
+
+  it('a member whose spot has a tree on it stands beside it, and holds nobody up', () => {
+    const [w1, w2] = shrineWaves(0);
+    let tree = null;
+    r = rig({ refuse: (n, x, z) => { tree ??= [x, z]; return Math.hypot(x - tree[0], z - tree[1]) < 3; } });
+    r.run.begin(SITE);
+    for (let t = 250; t <= 20000; t += 250) r.at(t);
+    expect(r.placed.map((m) => m.type)).toEqual([...w1, ...w2]);
+    for (const m of r.placed) {
+      const d = Math.hypot(m.position.x - SITE.x, m.position.z - SITE.z);
+      expect(d).toBeGreaterThanOrEqual(HOLD.spawnRing[0] - 0.01);
+      expect(d).toBeLessThanOrEqual(HOLD.spawnRing[1] + 0.01);
+    }
   });
 
   it('held to the end: the shrine is lit, its mobs dissolve without a reward, and the hold is over', () => {

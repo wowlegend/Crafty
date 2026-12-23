@@ -67,96 +67,40 @@ export const useSimpleExperience = () => {
   };
 };
 
-// XP Gain Visual Component
+/** What was just earned, over the belt: the gains still in the air as one number, so a cleared pack is one line. */
 export const SimpleXPGainVisual = ({ xpGains }) => {
+  const t = useT();
+  const sum = xpGains.reduce((n, g) => n + g.amount, 0);
+  const last = xpGains.at(-1);
   return (
-    <div className="absolute inset-0 pointer-events-none z-40">
-      <AnimatePresence>
-        {xpGains.map(gain => (
-          <m.div
-            key={gain.id}
-            initial={{
-              opacity: 0,
-              scale: 0.5,
-              y: 20
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: -50
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.5,
-              y: -100
-            }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
-          >
-            <div
-              className="px-3 py-1 rounded-md border-chrome border-ink shadow-elev-md text-text-inverse leading-none"
-              style={{ background: 'linear-gradient(180deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-deep)))' }}
-            >
-              <span className="font-display text-base tabular-nums">+{gain.amount}</span>
-              <span className="text-[10px] font-bold tracking-widest opacity-85 ml-1">XP</span>
-            </div>
-          </m.div>
-        ))}
-      </AnimatePresence>
-    </div>
+    <AnimatePresence>
+      {last && (
+        <m.div key="gain" data-testid="xp-gain" className="gain halo" style={{ x: '-50%' }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.22 }}>
+          <m.span key={last.id} style={{ display: 'inline-block' }} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.18 }}>{t('notice.xp', { n: sum })}</m.span>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };
 
-// The level-up banner: a celebration at the screen's centre, drawn apart from the notification stack (a toast would
-// put it in the corner); its two lines are dictionary keys, so it reads in the player's language (DECISIONS 2026-10-29
-// item 92).
+/** A level gained: its number over the fight, a moment, and gone. One at a time; two levels at once show the last. */
 export const SimpleLevelUpEffect = ({ levelUpEffects, onEffectComplete }) => {
-  const t = useT();
-  return (
-    <div className="absolute inset-0 pointer-events-none z-50">
-      <AnimatePresence>
-        {levelUpEffects.map(effect => (
-          <m.div
-            key={effect.id}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.5 }}
-            transition={{ duration: 2, ease: "easeOut" }}
-            onAnimationComplete={() => onEffectComplete && onEffectComplete(effect.id)}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            {/* gold radial burst behind the banner (bold-flat accent; bloom-free CSS) */}
-            <m.div
-              initial={{ scale: 0, opacity: 0.55 }}
-              animate={{ scale: [0, 1.6, 2.2], opacity: [0.55, 0.22, 0] }}
-              transition={{ duration: 1.4, ease: 'easeOut' }}
-              className="absolute w-80 h-80 rounded-full"
-              style={{ background: 'radial-gradient(circle, rgba(var(--ui-accent), 0.5) 0%, transparent 64%)' }}
-            />
-            <div className="text-center relative">
-              {/* LEVEL UP — gold sticker banner in the display face + ink frame (S1-C bold-flat) */}
-              <m.div
-                initial={{ scale: 0 }}
-                animate={{ scale: [0, 1.22, 1] }}
-                transition={{ duration: 0.9, times: [0, 0.6, 1], ease: 'easeOut' }}
-                className="inline-block font-display text-text-inverse leading-none px-6 py-2 rounded-lg border-chrome border-ink shadow-elev-md tracking-wide"
-                style={{ fontSize: '3.25rem', background: 'linear-gradient(180deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-deep)))' }}
-              >
-                {t('hud.levelUp')}
-              </m.div>
-              <m.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45, duration: 0.7 }}
-                className="font-display text-accent-raise mt-3 tabular-nums"
-                style={{ fontSize: '1.9rem', textShadow: '2px 2px 0 rgb(var(--ui-ink))' }}
-              >
-                {t('hud.levelReached', { level: effect.level })}
-              </m.div>
-            </div>
-          </m.div>
-        ))}
-      </AnimatePresence>
-    </div>
-  );
+  const last = levelUpEffects.at(-1);
+  return <AnimatePresence>{last && <LevelUp key={last.id} level={last.level} onDone={() => levelUpEffects.forEach((e) => onEffectComplete?.(e.id))} />}</AnimatePresence>;
 };
+
+function LevelUp({ level, onDone }) {
+  const t = useT();
+  const done = useRef(onDone);
+  done.current = onDone;
+  // Opening a panel takes the whole HUD away. A level that has been on screen is told then too, or it would play again from
+  // the start on the way back; one won behind a panel has not been, and still gets its moment.
+  useEffect(() => () => done.current(), []);
+  return (
+    <m.div data-testid="level-up" className="levelup" initial={{ opacity: 0, scale: 1.18 }} animate={{ opacity: [0, 1, 1, 0], scale: [1.18, 1, 1, 0.99] }}
+      transition={{ duration: 2.8, times: [0, 0.1, 0.8, 1], ease: 'easeOut' }} onAnimationComplete={() => done.current()}>
+      <div className="levelup-n">{t('hud.levelReached', { level })}</div>
+      <div className="levelup-rule" />
+    </m.div>
+  );
+}

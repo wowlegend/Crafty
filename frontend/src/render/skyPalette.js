@@ -46,10 +46,27 @@ const BOSS = {
   near0: lit(['#FF5A2A', 1.7]), near1: lit(['#D8383C', 1.05]), near2: lit(['#7A2C5C', 0.8]), far1: lit(['#C03440', 0.95]), far2: lit(['#5C2858', 0.75]),
   sunlit: lit(['#C08CE0', 0.62]), shade: lit(['#6C4C90', 0.8]), halo: parse('#000000'), ember: lit(['#FF4A20', 1.1]),
 };
+/** A blood moon's night, at the keys it is up for: embers low down, plum above, and the red moon on the clouds. */
+const BLOOD = {
+  night: {
+    near0: parse('#56161C'), near1: parse('#3E1220'), near2: parse('#230D1C'), far1: parse('#3E1220'), far2: parse('#230D1C'),
+    sunlit: lit(['#FF5A44', 0.34]), shade: lit(['#3C1C38', 0.5]), halo: parse('#000000'), ember: parse('#000000'),
+  },
+  blue: {
+    near0: parse('#B03A30'), near1: parse('#7A2A3A'), near2: parse('#3E1830'), far1: parse('#6A2438'), far2: parse('#34162E'),
+    sunlit: lit(['#FF6A4C', 0.44]), shade: lit(['#4A2444', 0.55]), halo: lit(['#C04A38', 0.1]), ember: parse('#000000'),
+  },
+  glow: {
+    near0: parse('#FF7444'), near1: parse('#D0504C'), near2: parse('#7C3C6C'), far1: parse('#8C4460'), far2: parse('#4C3468'),
+    sunlit: lit(['#FF7450', 0.8]), shade: lit(['#6C3C64', 0.6]), halo: lit(['#FF6A38', 0.75]), ember: parse('#000000'),
+  },
+};
 const FIELDS = Object.freeze(Object.keys(BOSS));
 
 /** Where each key sits on the sun's height. */
 const AT = [['night', -0.42], ['blue', -0.17], ['glow', -0.015], ['golden', 0.11], ['late', 0.26], ['day', 0.5]];
+
+const _lo = new THREE.Color(), _hi = new THREE.Color();
 
 export function makeSkyPalette() {
   return Object.fromEntries(FIELDS.map((f) => [f, new THREE.Color()]));
@@ -62,9 +79,9 @@ const greyed = (c, a, tone) => {
 
 /**
  * The palette at cycle fraction `f` under a sky `exposure`, written into `out`. `grey` (0..1) is how far cloud has closed
- * over it, and `boss` (0..1) how far the boss's sky has taken it.
+ * over it, `boss` (0..1) how far the boss's sky has taken it, and `blood` (0..1) how much of a blood moon's night it is.
  */
-export function sampleSkyPalette(f, { exposure = 1, grey = 0, boss = 0 } = {}, out = makeSkyPalette()) {
+export function sampleSkyPalette(f, { exposure = 1, grey = 0, boss = 0, blood = 0 } = {}, out = makeSkyPalette()) {
   const { s } = solarPhase(f);
   let i = 0;
   while (i < AT.length - 2 && s > AT[i + 1][1]) i++;
@@ -72,7 +89,9 @@ export function sampleSkyPalette(f, { exposure = 1, grey = 0, boss = 0 } = {}, o
   const [hi, sHi] = AT[i + 1];
   const t = Math.min(1, Math.max(0, (s - sLo) / (sHi - sLo)));
   for (const k of FIELDS) {
-    out[k].lerpColors(KEYS[lo][k], KEYS[hi][k], t).multiplyScalar(exposure);
+    if (blood > 0) out[k].lerpColors(_lo.copy(KEYS[lo][k]).lerp((BLOOD[lo] ?? KEYS[lo])[k], blood), _hi.copy(KEYS[hi][k]).lerp((BLOOD[hi] ?? KEYS[hi])[k], blood), t);
+    else out[k].lerpColors(KEYS[lo][k], KEYS[hi][k], t);
+    out[k].multiplyScalar(exposure);
     greyed(out[k], grey * 0.8, k === 'sunlit' ? 0.62 : 0.86);
     out[k].lerp(BOSS[k], boss);
   }

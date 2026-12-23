@@ -50,7 +50,6 @@ function setInstances(mesh, { data, count }) {
   let buffer = mesh.userData.buffer;
   if (buffer?.array !== data) {
     buffer = new THREE.InstancedInterleavedBuffer(data, PROP_STRIDE, 1);
-    buffer.setUsage(THREE.DynamicDrawUsage);
     mesh.userData.buffer = buffer;
     g.setAttribute('iAt', new THREE.InterleavedBufferAttribute(buffer, 4, 0));
     g.setAttribute('iStand', new THREE.InterleavedBufferAttribute(buffer, 4, 4));

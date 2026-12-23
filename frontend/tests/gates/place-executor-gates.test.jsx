@@ -83,7 +83,7 @@ describe('placeAtHit spends the block it places', () => {
     useGameStore.setState({ selectedBlock: 'chest' });
     withBlocks({ chest: 0 });
     expect(await placeAtHit(hitAt(), emptyWorld())).toBe(0);
-    expect(notes.map((n) => n.text), 'the refusal of a forged block does not point at the Forge').toEqual(['No Wooden Chest left — Mara\'s Forge makes more']);
+    expect(notes.map((n) => n.text), 'the refusal of a forged block does not point at the Forge').toEqual(['No Wooden Chest left. Mara\'s Forge makes more.']);
   });
 
   it('a footprint the stack cannot cover places what it affords and debits exactly that', async () => {

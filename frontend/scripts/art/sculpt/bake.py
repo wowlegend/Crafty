@@ -7,7 +7,8 @@ surface's own normal, its paint, and the relief of what it is made of (matter.py
 low one. The character's file says what its paint is made of, `MATTER = {'#9EBEB2': 'stone', ...}` with '*' for the rest, and
 `grain(p)` which way its fur, hair or grain runs, and
 `FINE = {'head': 0.5}` which shells wear their detail smaller. `DEPTH = 0.4`: how much darker the hairs of a coat are than its skin (1, less on a pale one). `APART = True`: what glows stays a mesh of its own, in vertex
-colour, for the game to light (the hands' stones, a blade's fire).
+colour, for the game to light (the hands' stones, a blade's fire). `DYED = ('tunic',)`: the shells whose cloth the game dyes; their
+vertices carry a colour with no alpha.
 
 The normal map's basis is the one three.js derives from the UVs when a mesh has no tangents."""
 import argparse
@@ -268,7 +269,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     from build import SUFFIX
     t0 = time.time()
     cast = importlib.import_module(who)
-    ch, apart = cast.make(), getattr(cast, 'APART', False)
+    ch, apart, dyed = cast.make(), getattr(cast, 'APART', False), getattr(cast, 'DYED', ())
     with ProcessPoolExecutor(4, get_context('spawn'), _load, (who, tris, fine)) as pool:
         got = sorted(pool.map(_surface, range(len(ch.shells))), key=lambda r: r[0])
         print(f'  clay {time.time() - t0:.0f}s, {sum(len(g[3]) for g in got)} triangles')
@@ -333,8 +334,9 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
             det = np.maximum(tt * bb - tb * tb, 1e-6)
             tx = np.stack([(x * bb - y * tb) / det, (y * tt - x * tb) / det, np.maximum((nn * N).sum(1), 0.05)], 1)
             tx[:, 1] *= -1  # glTF's green points up the picture; three turns it back
-            img['normal'][px] = tx / np.linalg.norm(tx, axis=1, keepdims=True)
-            img['albedo'][px] = al
+            tx /= np.linalg.norm(tx, axis=1, keepdims=True)
+            img['normal'][px] = np.where(np.isfinite(tx).all(1, keepdims=True), tx, [0, 0, 1])  # a sliver of a triangle has no basis
+            img['albedo'][px] = np.nan_to_num(al, nan=0.2)
             if glows_[0]:
                 img['normal'][px] = [0, 0, 1]
             img['orm'][px] = np.stack([A * (1 - 0.45 * cav), ro, me], 1)
@@ -379,6 +381,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     parts = {}
     for g, vm, ti, uv in pieces:
         parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 't': ti, 'lock': np.full(len(vm), ch.shells[g[0]].kind == 'glow' and len(ti) < 900)})
+        if dyed:
+            parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = np.tile([1.0, 1, 1, 0 if ch.shells[g[0]].name in dyed else 1], (len(vm), 1))
     meshes = []
     for kind, ps in parts.items():
         base = np.cumsum([0] + [len(p['v']) for p in ps])

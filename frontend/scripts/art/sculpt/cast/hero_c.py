@@ -1,9 +1,9 @@
-"""Hero C, in violet: a deep hood with a long tasselled tip, copper braids hanging out of it before the shoulders."""
+"""Hero C: a deep hood with a long tasselled tip, copper braids hanging out of it before the shoulders."""
 from _hero import *  # noqa: F403
 
 HAIR, HAIR2, HAIR3 = '#C8602E', '#96401F', '#E07F42'
-PALETTE = dict(cloth='#7253A8', light='#9C82CE', deep='#4C3782', cape='#5F4597', trim='#F0CE86', scarf='#E6D6F2', scarf2='#C6B0E0')
 FACE = dict(skin='#F3C6A4', skin2='#DE9C7C', blush='#EC8068', lip='#9A3A3C', iris='#5E9A54', lash='#4A2218', brow=HAIR2, jaw=0.96, wide=1.02, nose=0.88, wing=0.9, eye=1.08, smile=0.044, smirk=0.02)
+MATTER, DYED = matter(FACE, HAIR, HAIR2, HAIR3), DYED  # noqa: F405
 
 
 class Hood(Shell):
@@ -65,4 +65,4 @@ def hair(r, h, C):
 
 
 def make():
-    return make_hero(PALETTE, dict(name='hero-c', face=FACE, hair=hair))
+    return make_hero({}, dict(name='hero-c', face=FACE, hair=hair))
