@@ -229,6 +229,11 @@ test('a finger starts the game without asking for the pointer, sees every contro
       s.setTimeOfDay?.(0.5);
       window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth, ember: 100,
         unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1 } });
+      // Nothing near enough to hit the player out of the hold.
+      const cam = window.__threeCamera;
+      for (const m of window.__craftyTest.call('readMobs') || []) {
+        if (!m.passive && Math.hypot(m.x - cam.position.x, m.z - cam.position.z) < 32) window.GameMethods?.damageMob?.(m.id, 99999, 'physical', 'ally');
+      }
       window.__roar = { formAt: null };
       window.useGameStore.subscribe((st, prev) => {
         if (st.beastFormActive && !prev.beastFormActive && window.__roar.formAt === null) window.__roar.formAt = performance.now();
