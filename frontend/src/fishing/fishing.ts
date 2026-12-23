@@ -56,6 +56,9 @@ let at: (Point & { dx: number; dz: number }) | null = null; // where it was made
 let deck: { place: Vector3; turn: number } | null = null;
 let held = false, keyHeld = false, looked = 0;
 let spot: Spot | null = null;
+/** Line come in since the reel last clicked, metres. */
+let wound = 0;
+const CLICK_M = 0.3;
 
 const state = () => useGameStore.getState();
 const say = (voice: VoiceName, where: Triple, rate = 1, reach = 30) => state().playSpatialSound?.(voice, where, rate, reach);
@@ -156,7 +159,11 @@ function step(dt: number) {
   }
   // A fish already out of the water is caught, whatever comes at its angler.
   if (line.phase !== 'land' && (!troll(at) || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !(line.prey.monster && line.phase === 'fight' ? hands(s) : free(s)))) { say('lineIn', floatPlace()); stop(); return; }
+  const out = line.dist;
   const what = stepLine(line, held || keyHeld, dt, Math.random);
+  // The reel under the hand: quick while line comes in, a crawl against a run, and higher as the line tightens.
+  if (line.phase === 'fight') wound += Math.max(0, out - line.dist);
+  if (wound >= CLICK_M) { wound = 0; say('reelClick', [p.x, p.y - 0.5, p.z], 0.85 + 0.5 * line.tension); }
   const heard = what && HEARD[what], told = what && TOLD[what];
   if (heard) say(heard, floatPlace(), 1, 34);
   if (told) s.addNotification?.(told, 'info');

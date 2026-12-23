@@ -35,7 +35,7 @@ export interface Messages {
   bye: { r: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
-  look: { i?: PlayerId; w: string | null; l: number; b: string | null };
+  look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };

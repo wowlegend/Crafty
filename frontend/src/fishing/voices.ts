@@ -25,6 +25,7 @@ export const FISHING_VOICES = {
   splashCast: (ctx: BaseAudioContext) => synth(ctx, 0.75, (t, noise) => noise(0.3 + 0.5 * bump(t, 0.09, 0.05)) * (1.3 * bump(t, 0.09, 0.05) + 0.22 * Math.exp(-t * 3) * Math.pow(Math.max(0, Math.sin(TAU * (60 - 38 * t) * t)), 8))),
   splash: (ctx: BaseAudioContext) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.35) * Math.exp(-t * 16) + plip(t, 0.02, 520, 0.6) + plip(t, 0.1, 760, 0.3)),
   nibble: (ctx: BaseAudioContext) => synth(ctx, 0.3, (t) => plip(t, 0, 880, 0.5) + plip(t, 0.09, 1100, 0.3)),
+  reelClick: (ctx: BaseAudioContext) => synth(ctx, 0.06, (t, noise) => noise(0.8) * Math.exp(-t * 260) + 0.5 * Math.sin(TAU * 1900 * t) * Math.exp(-t * 190), 0.16),
   // The one to act on: a deep gulp and a bright drop over it.
   biteDown: (ctx: BaseAudioContext) => synth(ctx, 0.7, (t, noise) => 0.8 * Math.sin(TAU * (210 - 210 * t) * t) * Math.exp(-t * 9) + 0.7 * noise(0.4) * Math.exp(-t * 11) + note(t, 0.05, 1174, 0.3, 9)),
   strike: (ctx: BaseAudioContext) => synth(ctx, 0.35, (t, noise) => noise(0.5) * bump(t, 0.03, 0.02) + 0.6 * Math.sin(TAU * (240 + 500 * t) * t) * Math.exp(-t * 14)),

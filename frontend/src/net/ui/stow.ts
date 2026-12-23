@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Style } from '../../game/weapons.ts';
 
 const STOW_S = 0.16;
-/** On the back: where the fist would be from the chest, metres, and the way the weapon points from there. A blade hangs hilt up over the shoulder, a head stands up. */
-const DOWN = { at: [-0.17, 0.2, -0.2], to: [0.5, -0.87, 0] }, UP = { at: [0.1, -0.16, -0.2], to: [-0.42, 0.9, 0] }, HIPS = { at: [-0.12, -0.2, -0.19], to: [0.9, -0.42, 0] };
+/** On the back, over the cloak: where the fist would be from the chest, metres, and the way the weapon points from there. A blade hangs hilt up over the shoulder, a head stands up. */
+const DOWN = { at: [-0.17, 0.2, -0.27], to: [0.5, -0.87, 0] }, UP = { at: [0.1, -0.16, -0.27], to: [-0.42, 0.9, 0] }, HIPS = { at: [-0.12, -0.2, -0.24], to: [0.9, -0.42, 0] };
 const PLACE: Readonly<Record<Style, { at: number[]; to: number[] }>> = { sword: DOWN, great: DOWN, hammer: UP, axe: UP, spear: UP, knives: HIPS };
 const _m = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion();
 

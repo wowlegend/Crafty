@@ -88,8 +88,8 @@ const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0
 /** The end of a foe: in close and low, from the side. */
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
-/** Behind the wings of the dragon the player is. */
-const WINGED: Stand = { back: 8.4, side: 0, up: 3.3, round: 0, fov: 2, nod: 0 };
+/** Behind the wings of the dragon the player is, and off to one side: its fire and whom it burns are past its neck. */
+const WINGED: Stand = { back: 8.6, side: 3.8, up: 3.9, round: 0, fov: 2, nod: 0 };
 /** How far down it looks past the dragon's wings, or over a giant's shoulder: what they fight is on the ground. */
 const LOOKS_DOWN = 0.12;
 /** Below the face: close over the diver, so that the lens is under it too. */
