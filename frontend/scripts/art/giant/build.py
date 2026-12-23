@@ -6,7 +6,7 @@
 library (textures/ and leaves/; NOTICE says what is taken from it), NODE24 a node that runs .ts. See it with preview.mjs.
 
 kit.py is the bench (noise, the patch that is both mesh and picture, atlases), crab.py the animal, land.py the ground, props.py
-what stands on it, leaf.py the green, glow.py what gives light, scene.py where everything goes, pack.mjs the file."""
+what stands on it, leaf.py the green, glow.py what gives light, scene.py where everything goes, pack.mjs the file. Then gold.ts lays the gold in the new model's cracks."""
 import json
 import os
 import subprocess
