@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SPELL_ORDER, spellLabelKey, spellAccent } from './spellPicker.js';
-import { SPELL_TYPES } from '../game/spells.js';
+import { SPELL_TYPES } from '../game/spells.ts';
 import { STRINGS } from '../i18n/strings.js';
 
 describe('spellPicker — the roster is DERIVED, not retyped', () => {

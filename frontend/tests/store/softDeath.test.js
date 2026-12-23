@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { foldVerbMods } from '../../src/game/verbMods.js';
+import { foldVerbMods } from '../../src/game/verbMods.ts';
 
 // M3b-T4: LOCK soft death (Kevin's decision = the EXISTING behavior, no penalty).
 // This is a CHARACTERIZATION test: damage the player to death via damagePlayer, then

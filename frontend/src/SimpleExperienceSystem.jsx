@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import React, { useState, useEffect, useRef } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { GameMethods } from './GameMethods';
-import { xpForLevel } from './game/progression.js';
+import { xpForLevel } from './game/progression.ts';
 import { useT } from './i18n/i18n.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 

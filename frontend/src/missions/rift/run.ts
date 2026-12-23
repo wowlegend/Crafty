@@ -9,7 +9,7 @@ import { EVENTS, on } from '../../game/eventBus.ts';
 import { CRATE } from '../../game/crates.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
-import { placeBody } from '../../game/kinematicMove.js';
+import { placeBody } from '../../game/kinematicMove.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { pickRelic } from '../../arms/relicPowers.ts';

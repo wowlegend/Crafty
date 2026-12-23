@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {
   MIN_STRIKE_GAP_MS, STRIKE_SPREAD_MS, FLASH_ATTACK_MS, FLASH_END_MS, FLASH_PEAK, FLASH_COLOR, FLASH_HEMI_GAIN,
   nextStrikeIn, flashAt, flashLight, thunderDelayMs, hemiWithFlash,
-} from '../../src/game/lightning.js';
+} from '../../src/game/lightning.ts';
 import { sampleMood, MOOD_GRADE } from '../../src/render/mood.js';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';

@@ -6,7 +6,7 @@
 // `t` to the world (net/worldSync.js), the mobs (net/mobSync.js) or here.
 import { travelPose } from '../travel/travel.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { deeds } from '../game/playerDeeds.js';
+import { deeds } from '../game/playerDeeds.ts';
 import { BEAST_FORMS } from '../game/beasts.ts';
 import { getItemSlot } from '../game/equipment.ts';
 import type { Triple } from '../types/place.ts';
@@ -20,7 +20,7 @@ import { me, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';

@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
-import { xpForLevel } from '../../src/game/progression.js';
+import { xpForLevel } from '../../src/game/progression.ts';
 import { killXP } from '../../src/game/killReward.ts';
 import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from '../../src/game/beastTransform.ts';
 import { ROAR_COST } from '../../src/game/ember.ts';

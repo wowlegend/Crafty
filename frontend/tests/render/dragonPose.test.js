@@ -4,8 +4,8 @@ import { describe, it, expect } from 'vitest';
 import {
   dragonPose, makeDragonMemory, makeDragonPose, DRAGON_CLIP_S, ROAR_PEAK_S, DRAGON_HIT_MS,
 } from '../../src/render/dragonPose.js';
-import { createBossCombat } from '../../src/game/bossCombat.js';
-import { DRAGON_MOVES, windUp } from '../../src/game/dragonMoves.js';
+import { createBossCombat } from '../../src/game/bossCombat.ts';
+import { DRAGON_MOVES, windUp } from '../../src/game/dragonMoves.ts';
 
 const DT = 1 / 60;
 const AIM = { x: 0, y: 0, z: 10 };

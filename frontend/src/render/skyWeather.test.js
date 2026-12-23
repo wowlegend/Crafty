@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { skyWeather, weatherTheAir } from './skyWeather.js';
 import { holdWeather, advanceWeather } from './weatherFront.js';
-import { WEATHER, WEATHER_FIELDS } from '../game/weather.js';
+import { WEATHER, WEATHER_FIELDS } from '../game/weather.ts';
 import { sampleSkyPalette } from './skyPalette.js';
 
 const TEMPERATE = { cold: 0, dry: 0 };

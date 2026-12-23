@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isCaptureMode } from '../devtest/captureMode.ts';
-import { isDuskApproaching } from '../game/dayPhase.js';
+import { isDuskApproaching } from '../game/dayPhase.ts';
 import { duskNotice } from '../game/ember.ts';
 import { isTouchUIMode } from '../input/touchDevice.ts';
 

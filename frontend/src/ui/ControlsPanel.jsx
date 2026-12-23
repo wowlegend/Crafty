@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon, Key } from './primitives/index.ts';
-import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
+import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.ts';
 import { hasPower } from '../travel/powers.ts';
 import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice';

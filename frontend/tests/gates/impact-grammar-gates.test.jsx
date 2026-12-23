@@ -14,7 +14,7 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { mountR3F } = await import('./_r3f.jsx');
 const G = await import('../../src/render/impactGrammar.js');
 const P = await import('../../src/render/ImpactPools.jsx');
-const { SPELL_TYPES } = await import('../../src/game/spells.js');
+const { SPELL_TYPES } = await import('../../src/game/spells.ts');
 
 const at = (x, y, z) => ({ x, y, z });
 const flat = () => 63;

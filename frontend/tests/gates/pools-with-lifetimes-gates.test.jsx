@@ -68,8 +68,8 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 import { tIn } from '../../src/i18n/i18n.ts';
 import { useTreasureChests } from '../../src/QuestSystem.jsx';
 import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
-import { LOOT_TABLES } from '../../src/data/lootTables.js';
-import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZones.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.ts';
+import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZones.ts';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

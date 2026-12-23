@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planarBasis, dodgeDirection, dodgeSpeed, isDodgeInvincible } from './dodge.js';
+import { planarBasis, dodgeDirection, dodgeSpeed, isDodgeInvincible } from './dodge.ts';
 
 // Characterization of the dodge-mechanic math extracted from the Player loop (S3 de-monolith).
 // Pins the exact behavior so the extraction is byte-equivalent + the math is locked going forward.

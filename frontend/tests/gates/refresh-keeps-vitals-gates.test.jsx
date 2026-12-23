@@ -37,7 +37,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => {} }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
 const SPAWN_GRACE_MS = 5200; // store damagePlayer ignores a hit inside 5000 ms of the spawn
@@ -149,7 +149,7 @@ describe('a refresh keeps the player\'s health and mana', () => {
     sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true }));
     const p = await pageLoad();
     const s = p.S();
-    const { deriveMaxStats, levelAttributes } = await import('../../src/game/progression.js');
+    const { deriveMaxStats, levelAttributes } = await import('../../src/game/progression.ts');
     expect({ maxHealth: s.maxHealth, maxMana: s.maxMana }, 'a new world\'s caps are not level 1\'s derived ones')
       .toEqual(deriveMaxStats(1, levelAttributes(1)));
     expect({ hp: s.playerHealth, mana: s.mana }, 'a new world started below its maximum').toEqual({ hp: s.maxHealth, mana: s.maxMana });

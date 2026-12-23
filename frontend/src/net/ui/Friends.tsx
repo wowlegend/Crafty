@@ -14,7 +14,7 @@ import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } f
 import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { BASE_CAPSULE } from '../../game/beasts.ts';
-import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
+import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { cleanName, colourHex, nameText } from '../names.ts';

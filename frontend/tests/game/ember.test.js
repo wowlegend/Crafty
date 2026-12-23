@@ -7,7 +7,7 @@ import {
   clampEmber, canAfford, emberForKill, emberForPlace, dailyCap, accrueBuild, readBuildDay, migrateBanks, emberFromSave,
   emberMarks, duskNotice,
 } from '../../src/game/ember.ts';
-import { KEY_MAP } from '../../src/game/keyMap.js';
+import { KEY_MAP } from '../../src/game/keyMap.ts';
 import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 
 // EMBER (DECISIONS 2026-10-28 W1-H item 5; plan docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar

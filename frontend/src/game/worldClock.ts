@@ -19,7 +19,7 @@ import { gameIsUp } from '../input/inputLive.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.ts';
 import { frameStep } from './frameStep.ts';
-import { slowMoScale, slowMoLost } from './slowMo.js';
+import { slowMoScale, slowMoLost } from './slowMo.ts';
 import { inSession } from '../net/role.ts';
 
 let scale = 1;

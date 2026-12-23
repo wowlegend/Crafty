@@ -3,7 +3,7 @@ import App from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary.jsx';
 import { useGameStore } from './store/useGameStore';
 import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
-import { sessionStore } from './game/worldSwitch.js';
+import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
 import { invitedTo } from './net/invited.ts';
 

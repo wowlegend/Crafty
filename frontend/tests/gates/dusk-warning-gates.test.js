@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { halfCycleFraction, isDuskApproaching } from '../../src/game/dayPhase.js';
+import { halfCycleFraction, isDuskApproaching } from '../../src/game/dayPhase.ts';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
 
 describe('day-phase math (pure)', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { motionIntensity } from './a11y.js';
+import { motionIntensity } from './a11y.ts';
 
 describe('motionIntensity (reduced-motion -> feedback-intensity dial)', () => {
   it('returns 0 when the user prefers reduced motion (kills shake/hitstop)', () => {

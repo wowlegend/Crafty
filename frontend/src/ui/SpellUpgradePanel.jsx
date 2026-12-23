@@ -10,7 +10,7 @@ import { Button, Icon, Key, Panel } from './primitives/index.ts';
 import { MenuPage } from './menu/MenuPage.jsx';
 import { ASPECT_TREES, canUnlockTalent, talentBlockedBy } from '../game/talentTree.js';
 import { GRAB_COST, IMBUE_COST, ROAR_COST, SNARE_COST } from '../game/ember.ts';
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP } from '../game/keyMap.ts';
 
 /** How long a first respec press stays armed before it quietly disarms. */
 export const RESPEC_ARM_MS = 3000;

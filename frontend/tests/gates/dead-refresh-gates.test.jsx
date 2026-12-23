@@ -38,7 +38,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => {} }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
 const WORLD = 'local_far';

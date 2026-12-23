@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { buildSaveData, asRespawned } from '../game/saveSchema.ts';
 import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
 import { forgetLoad, latestOwnedWorld } from '../game/worldBoot.js';
-import { readPrologueEligible } from '../game/prologueFlags.js';
+import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { joinedSave, homeSave } from './guestSave.ts';
 import { net, setNetRole } from './role.ts';
 import { nameText } from './names.ts';

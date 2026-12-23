@@ -15,7 +15,7 @@ import { stampMissions, wardAt } from '../missions/stamp.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.js';
 import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
-import { linearRgbToHex } from '../game/colorHex.js';
+import { linearRgbToHex } from '../game/colorHex.ts';
 import { columnTops, GRASS_CODE } from './grassField.js';
 import { meadowClumps, standingGround, MEADOW_LAYERS } from './meadow.js';
 import { generateMesh } from './mesher.js';

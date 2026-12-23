@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.ts';
 import { ITEMS } from '../../src/data/items.js';
-import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
+import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.ts';
 import { GOODS, WEAPON_LINE } from '../../src/game/forge.ts';
 import { RETIRED_INVENTORY_KEYS, RETIRED_QUESTS } from '../../src/game/saveSchema.ts';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';

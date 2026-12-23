@@ -11,8 +11,8 @@ async function browser() {
   vi.resetModules();
   const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
     import('../store/useGameStore'), import('./play.ts'), import('../ecs/world'), import('../game/mobTypes.ts'), import('./role.ts'),
-    import('./players.ts'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.ts'),
-    import('../game/bossCombat.js'), import('./dragonFeed.ts'), import('../game/eventBus.ts'),
+    import('./players.ts'), import('../game/playerDeeds.ts'), import('../GameMethods'), import('three'), import('../game/worldClock.ts'),
+    import('../game/bossCombat.ts'), import('./dragonFeed.ts'), import('../game/eventBus.ts'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });

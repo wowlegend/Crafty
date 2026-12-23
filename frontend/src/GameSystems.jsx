@@ -3,8 +3,8 @@ import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { MAGIC } from './theme/tokens.js';
 import { isWorldFrozenNow, worldNow } from './game/worldClock.ts';
-import { getStance } from './game/combatStance.js';
-import { regenTick, REGEN_PERIOD_MS } from './game/vitality.js';
+import { getStance } from './game/combatStance.ts';
+import { regenTick, REGEN_PERIOD_MS } from './game/vitality.ts';
 
 
 const GameSystemsContext = createContext();

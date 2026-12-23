@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { makeHurl, stepHurl, stepHurlChunked, resolveSlam, resolveAnvil, ANVIL_RANGE, ANVIL_MULT, HURL_SPEED, HURL_TTL_SEC, HURL_HIT_RADIUS, HURL_KNOCK, SLAM_RADIUS, SLAM_DAMAGE_MULT, HURL_DAMAGE, adoptHurlRequest, flightSlot, MAX_FLIGHTS } from './hurl';
-import { requestHurl, consumeHurlRequest } from './hurlChannel.js';
-import { GRAB_COOLDOWN_SEC, GRAB_CHARGE_SEC } from './voidhand.js';
-import { VERB_BASE } from './verbMods.js';
+import { requestHurl, consumeHurlRequest } from './hurlChannel.ts';
+import { GRAB_COOLDOWN_SEC, GRAB_CHARGE_SEC } from './voidhand.ts';
+import { VERB_BASE } from './verbMods.ts';
 import { ASPECT_TREES } from './talentTree.js';
 import { RELICS, RELIC_MAX_TIER } from './relics.ts';
 
@@ -33,6 +33,15 @@ describe('hurl core (S2-B2-M3)', () => {
     expect(r.hit.pos.x).toBeCloseTo(h.position.x, 5);
     const mag = Math.hypot(r.hit.dir.x, r.hit.dir.y, r.hit.dir.z);
     expect(mag).toBeCloseTo(1, 3); // normalized flight dir for knockback + the M4 wall ray
+  });
+
+  it('flies on through a monster already dead, which stays in the world while it dissolves, to the live one behind it', () => {
+    const fallen = { ...mob('fallen', 2, 10, 0), health: 0, dyingUntil: 1600 };
+    const live = { ...mob('live', 6, 10, 0), health: 50 };
+    const h = makeHurl({ x: 0, y: 10, z: 0 }, { x: 1, y: 0, z: 0 });
+    let r = { done: false, hit: null };
+    for (let i = 0; i < 60 && !r.done; i++) r = stepHurlChunked(h, 1 / 60, [fallen, live]);
+    expect(r.hit?.id).toBe('live');
   });
 
   it('misses mobs outside the radius and expires at TTL', () => {

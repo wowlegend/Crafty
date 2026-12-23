@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { srgbToLinear, linearToSrgb, linearRgbToHex } from './colorHex.js';
+import { srgbToLinear, linearToSrgb, linearRgbToHex } from './colorHex.ts';
 
 // Regression (2026-06-28 audit, MEDIUM): block-break debris built its hex from the LINEAR BLOCK_COLORS
 // floats, but THREE.Color(hex) reads the string as sRGB -> debris rendered double-darkened. The hex

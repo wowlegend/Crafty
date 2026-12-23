@@ -23,7 +23,7 @@ import { glassDealt } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { nextSpawnId } from './_npcShared.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
-import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
+import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { simStream } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';

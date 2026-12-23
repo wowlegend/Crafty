@@ -11,9 +11,9 @@ import { isPointInCone } from '../combat/cone.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { peekStep, swingShape } from '../game/meleeString.js';
+import { peekStep, swingShape } from '../game/meleeString.ts';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.ts';
-import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
+import { bossCombat, bossHitByCone } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC, type ClickAim } from './verbRouter.ts';
 

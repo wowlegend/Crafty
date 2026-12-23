@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { TIERS } from './quality';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode';
 import { registerTestHook } from '../devtest/testBridge.ts';
-import { fallsOn } from '../game/weather.js';
+import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';
 import { getClimateSeed, surfaceBlockAt } from '../world/climate.js';

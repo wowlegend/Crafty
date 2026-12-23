@@ -5,7 +5,7 @@ import {
   offscreenWindups, chevronPlacement, touchBottomInsetPx,
   CHEVRON_MAX, CHEVRON_RANGE_M, ON_SCREEN_MARGIN,
   TOP_INSET_PX, SIDE_INSET_PX, BOTTOM_INSET_DESKTOP_PX,
-} from './windupChevrons.js';
+} from './windupChevrons.ts';
 
 const NOW = 100000; // the world clock, ms
 const PLAYER = { x: 0, y: 0, z: 0 };

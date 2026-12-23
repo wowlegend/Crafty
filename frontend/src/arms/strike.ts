@@ -14,7 +14,7 @@ import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.js';
+import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
 import { hitstopForHit } from '../game/hitstop.ts';
 import { HITSTOP } from '../game/trauma.ts';

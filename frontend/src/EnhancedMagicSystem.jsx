@@ -13,7 +13,7 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
+import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.ts';
 import { net } from './net/role.ts';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';

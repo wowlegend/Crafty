@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeInventoryKeys } from './invNormalize.js';
+import { normalizeInventoryKeys } from './invNormalize.ts';
 import { normalizeItemName } from '../data/items.js';
 
 // Save-migration: legacy saves keyed inventory items by an emoji-prefixed name; the registry decoupled

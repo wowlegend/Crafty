@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { RELICS } from '../../src/game/relics.ts';
-import { VERB_BASE } from '../../src/game/verbMods.js';
+import { VERB_BASE } from '../../src/game/verbMods.ts';
 import { getItemSlot } from '../../src/game/equipment.ts';
 import { buildSaveData } from '../../src/game/saveSchema.ts';
 

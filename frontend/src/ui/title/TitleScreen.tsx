@@ -10,11 +10,11 @@ import { useT } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { lastPlayedText } from '../lastPlayed.ts';
-import { goToWorld } from '../../game/worldSwitch.js';
+import { goToWorld } from '../../game/worldSwitch.ts';
 import { net } from '../../net/role.ts';
-import { recoverFromContextLoss } from '../../game/contextRecovery.js';
-import { sessionStore } from '../../game/worldSwitch.js';
-import { reloadPage } from '../../game/pageReload.js';
+import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
+import { sessionStore } from '../../game/worldSwitch.ts';
+import { reloadPage } from '../../game/pageReload.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
 

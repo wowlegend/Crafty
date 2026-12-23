@@ -4,8 +4,8 @@ import {
   returnToSpawn, followBlindDrop,
   spawnSpot, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, SPAWN_EYE_OFFSET, SPAWN_FREEZE_Y,
 } from './spawnPlacement.ts';
-import { CONTROLLER_OFFSET } from './kinematicMove.js';
-import { stance } from './stanceState.js';
+import { CONTROLLER_OFFSET } from './kinematicMove.ts';
+import { stance } from './stanceState.ts';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
 import { DEEP_FLOOR } from '../world/oceanProfile.js';
 

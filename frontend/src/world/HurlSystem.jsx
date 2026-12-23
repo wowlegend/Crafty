@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { mobsQuery } from '../ecs/world';
-import { bossTargets } from '../game/bossCombat.js';
+import { bossTargets } from '../game/bossCombat.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel';
 import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS } from '../game/hurl';

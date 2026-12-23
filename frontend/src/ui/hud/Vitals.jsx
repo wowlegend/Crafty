@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX, emberMarks } from '../../game/ember.ts';
-import { KEY_MAP } from '../../game/keyMap.js';
+import { KEY_MAP } from '../../game/keyMap.ts';
 import { weaponMoves } from '../../game/weapons.ts';
 import { cooldownFraction } from '../../input/aspectWheel.js';
 import { Icon } from '../primitives/index.ts';

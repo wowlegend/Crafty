@@ -10,7 +10,7 @@ vi.mock('../SoundManager.jsx', () => ({ registerVoices: () => {} }));
 const { installFishing } = await import('./fishing.js');
 const { GameMethods } = await import('../GameMethods');
 const { useGameStore } = await import('../store/useGameStore');
-const { deeds } = await import('../game/playerDeeds.js');
+const { deeds } = await import('../game/playerDeeds.ts');
 const { setActive } = await import('../input/inputState.ts');
 const { fishPose } = await import('./fishPose.ts');
 const { FISH_BY_ID, TIDEWYRM } = await import('./fish.ts');

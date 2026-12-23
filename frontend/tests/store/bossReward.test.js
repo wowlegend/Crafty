@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ITEMS, getItemRarity } from '../../src/data/items.js';
-import { BOSS_LOOT } from '../../src/game/bossConfig.js';
+import { BOSS_LOOT } from '../../src/game/bossConfig.ts';
 
 // bossReward: the Shadow Dragon kill grants BOSS_LOOT (world/bossSystem's kill handler loops over it).
 // These tests are now COUPLED to that actual drop via the shared BOSS_LOOT constant — previously they

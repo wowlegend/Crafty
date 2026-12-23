@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { moveKinematic } from '../../src/game/kinematicMove.js';
+import { moveKinematic } from '../../src/game/kinematicMove.ts';
 import { frameStep, MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.ts';
 import { BASE_CAPSULE } from '../../src/game/beasts.ts';
 

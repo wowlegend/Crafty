@@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
 import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
-import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
+import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { WorldPointLight } from './lightPool.jsx';
 import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.js';
 

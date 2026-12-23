@@ -21,7 +21,7 @@ import { render, cleanup } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { STRINGS } from '../../src/i18n/strings.js';
 import { tIn } from '../../src/i18n/i18n.ts';
-import { KEY_MAP } from '../../src/game/keyMap.js';
+import { KEY_MAP } from '../../src/game/keyMap.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel } from '../../src/ui/panels/panelBundle.js';

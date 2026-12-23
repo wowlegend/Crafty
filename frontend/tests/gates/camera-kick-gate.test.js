@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KICK_PROFILES } from '../../src/game/cameraKick.js';
+import { KICK_PROFILES } from '../../src/game/cameraKick.ts';
 
 describe('camera-kick profiles are all dispatched (game-feel)', () => {
   it('KICK_PROFILES defines melee/cast/slam/land', () => {

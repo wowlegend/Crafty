@@ -24,7 +24,7 @@ describe('a roster that breaks the stance\'s floor', () => {
     const { useGameStore } = await import('../../src/store/useGameStore.jsx');
     expect(typeof useGameStore.getState().loadWorldData, 'the store did not load').toBe('function');
 
-    const stance = await import('../../src/game/combatStance.js');
+    const stance = await import('../../src/game/combatStance.ts');
     expect(stance.STANCE_ROSTER_VIOLATION, 'SETUP: the mocked roster did not break RETREAT_FLOOR').toMatch(/crawler pursues at 1\.5\) is under RETREAT_FLOOR/);
     expect(stance.STANCE_CAPS.slowest, 'SETUP: the caps were not read from the mocked roster').toBe('crawler');
     expect(stance.STANCE_CAPS.retreat, 'the retreat cap was not held at the floor').toBe(stance.RETREAT_FLOOR);

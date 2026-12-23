@@ -42,7 +42,7 @@ vi.mock('../../src/store/useGameStore', () => ({
 vi.mock('../../src/input/inputState', () => ({ getInput: () => ({ active }) }));
 vi.mock('../../src/devtest/captureMode', () => ({ isCaptureMode: () => capture }));
 
-const { useDayNightClock } = await import('../../src/game/useDayNightClock.js');
+const { useDayNightClock } = await import('../../src/game/useDayNightClock.ts');
 const dayNight = await import('../../src/game/dayNight.ts');
 
 const Host = ({ isWorldBuilt = true, isAlive = true }) => {

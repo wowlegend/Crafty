@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { isHostile } from '../../src/combat/targeting.ts';
-import { bossCombat } from '../../src/game/bossCombat.js';
+import { bossCombat } from '../../src/game/bossCombat.ts';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
 /** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;

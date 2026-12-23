@@ -7,7 +7,7 @@
  * unreachable on the stated iPad target. Same shape as X1 (the Aspect verbs), not a missing convenience:
  * a voxel action-RPG whose magic system is three-quarters inaccessible on half its platforms.
  *
- * DERIVED FROM `SPELL_TYPES`, NEVER RETYPED. `src/game/spells.js` is the roster of record — the module the
+ * DERIVED FROM `SPELL_TYPES`, NEVER RETYPED. `src/game/spells.ts` is the roster of record — the module the
  * projectile, damage, targeting and VFX paths all read. Ordering off `Object.keys` means a fifth spell
  * appears in the picker the moment it exists, with no second list to forget.
  *
@@ -18,7 +18,7 @@
  *
  * Same purity contract as `touchMath.js` / `aspectWheel.js`: no React, no DOM, no Three.
  */
-import { SPELL_TYPES } from '../game/spells.js';
+import { SPELL_TYPES } from '../game/spells.ts';
 
 /** Spell ids in roster order — the same order Digit1-4 selects them in. */
 export const SPELL_ORDER = Object.keys(SPELL_TYPES);

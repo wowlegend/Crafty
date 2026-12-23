@@ -25,7 +25,7 @@ import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { tickWorldClock } from '../../src/game/worldClock.ts';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.js';
+import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.ts';
 import { ecs, mobsQuery } from '../../src/ecs/world.ts';
 
 const frameLoops = vi.hoisted(() => []);
@@ -150,7 +150,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
         playerPosition: { x: lair.x, y: 40, z: lair.z }, gameWon: false, isCaptureMode: false, getMobGroundLevel: null,
         bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
       });
-      const { useBossSystem } = await import('../../src/world/bossSystem.js');
+      const { useBossSystem } = await import('../../src/world/bossSystem.ts');
       renderHook(() => useBossSystem(BOSS_BASE_LEVEL));
       hold();
       advance(4600);
@@ -175,9 +175,9 @@ describe.each([
   });
 
   it('outlives a hold longer than its life, and then expires on world time', async () => {
-    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
-    const { requestZone } = await import('../../src/game/elemancerChannel.js');
-    const { ZONE_DEFS } = await import('../../src/game/elementZones.js');
+    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.tsx');
+    const { requestZone } = await import('../../src/game/elemancerChannel.ts');
+    const { ZONE_DEFS } = await import('../../src/game/elementZones.ts');
     const life = ZONE_DEFS.burning.ttl;
     render(<ElementZoneSystem />);
     const loop = frameLoops[frameLoops.length - 1];

@@ -10,6 +10,7 @@ import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
+import type { SpellId } from '../game/spells.ts';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
 import type { RiftPowers } from '../game/relics.ts';
@@ -223,11 +224,11 @@ interface Filled {
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
   spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
-  friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
+  friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
-  getBossPosition: Published<() => any>;
+  getBossPosition: Published<() => Triple | null>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
   /** The creature that turns up here now, or null; the roster's chunk brings these three. */
@@ -237,7 +238,8 @@ interface Filled {
   legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
-  castSpell: Published<(spell?: string) => boolean | undefined>;
+  activeSpell: SpellId;
+  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
@@ -283,6 +285,8 @@ interface Takes {
   setGetMobFloor: [fn: Filled['getMobFloor']];
   setPlayerPosition: [at: Point];
 
+  /** The whole of it; the tier and the night of the kill only when given, so no other write moves them. */
+  setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
   sellToMerchant: [item: string];
@@ -331,8 +335,8 @@ interface Takes {
   setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
-  setActiveSpell: [spell: string];
-  getSpellStats: [spell: string];
+  setActiveSpell: [spell: SpellId];
+  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: string];
   setBuildSize: [size: number];
   setSelectedBlock: [block: string];

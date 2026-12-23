@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tierRarityBonus, tierLootChance, RARITY_BONUS_CAP } from '../../src/game/lootTier.js';
+import { tierRarityBonus, tierLootChance, RARITY_BONUS_CAP } from '../../src/game/lootTier.ts';
 
 // S7 Slice 3 (REWARD side): far from spawn = rarer drops. The zone-tier boosts the drop CHANCE of
 // NON-common loot rows (common staples keep their rates). Pure -> testable +

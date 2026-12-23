@@ -37,7 +37,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => {} }));
 vi.mock('../../src/input/touchDevice.ts', async (importOriginal) => ({ ...(await importOriginal()), isTouchDevice: () => true }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay

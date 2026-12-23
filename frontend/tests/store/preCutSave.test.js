@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { SAVE_VERSION, RETIRED_QUEST_IDS, buildSaveData, splitTombstone, migrateRetired, attributePointsHeld } from '../../src/game/saveSchema.ts';
-import { xpForLevel } from '../../src/game/progression.js';
+import { xpForLevel } from '../../src/game/progression.ts';
 import { tIn } from '../../src/i18n/i18n.ts';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 

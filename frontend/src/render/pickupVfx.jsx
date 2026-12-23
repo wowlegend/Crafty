@@ -6,7 +6,7 @@ import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getItemRarity } from '../data/items.js';
-import { rarityBeam } from '../game/lootJuice.js';
+import { rarityBeam } from '../game/lootJuice.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { worldDelta } from '../game/worldClock.ts';
 

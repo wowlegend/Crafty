@@ -2,7 +2,7 @@
 // pool of decal meshes is render/BossEntity.jsx's, shown and hidden from its one frame loop. Every size and angle comes
 // from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
 import { windupRamp } from '../game/attackTelegraph.ts';
-import { DRAGON_MOVES } from '../game/dragonMoves.js';
+import { DRAGON_MOVES } from '../game/dragonMoves.ts';
 
 /** The unit geometry of each decal shape (scaled by the decal's radius), as RingGeometry argument lists (inner, outer,
  *  theta segments, rings, theta start, theta length), shared by the meshes and the gate that proves them: the roar's and

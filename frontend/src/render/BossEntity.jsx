@@ -11,16 +11,16 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
-import { BOSS_CONFIG } from '../game/bossConfig.js';
-import { bossTierStats, tierDamage } from '../game/bossTier.js';
-import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
-import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.js';
-import { flyDragon, LANDED_Y } from '../game/dragonFlight.js';
+import { BOSS_CONFIG } from '../game/bossConfig.ts';
+import { bossTierStats, tierDamage } from '../game/bossTier.ts';
+import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
+import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
+import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
 import { DragonFire, makeFire } from './DragonFire.jsx';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
-import { dragonCollapse } from '../game/slowMo.js';
-import { destroyVoxelsInRadius } from '../world/bossSmash.js';
+import { dragonCollapse } from '../game/slowMo.ts';
+import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
@@ -487,7 +487,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 showDecal(decalFor(ev, rec.position), ev.until, ev.until - now);
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
-                s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
+                // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
+                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the

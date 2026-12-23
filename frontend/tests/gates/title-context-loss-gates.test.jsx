@@ -6,7 +6,7 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 // "Graphics were reset by the system" with a second button over its own. Now the painting stands in, the page reloads by
 // itself once if the browser has not brought them back, and Start is a way back too.
 const reload = vi.fn();
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => reload() }));
 import { useGameStore } from '../../src/store/useGameStore';
 import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
 import { TitleScreen } from '../../src/ui/title/TitleScreen.tsx';

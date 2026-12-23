@@ -8,7 +8,7 @@ import { dragonEdge } from './characterStyle';
 import { skyLevel } from './skyLight.js';
 import { drawAs, foldFar } from './characterInstance.js';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat } from '../game/bossCombat.ts';
 import { lookbookDragonHold } from './lookbookState.js';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.js';
 import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dragonPose.js';

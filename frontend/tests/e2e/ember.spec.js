@@ -5,8 +5,8 @@ import { bankForKill } from '../../src/game/mobBank.ts';
 import { EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.ts';
 import { ANTICIPATION_SEC } from '../../src/game/beastTransform.ts';
 import { FUSE_CHANNEL_SEC } from '../../src/game/soulbind.ts';
-import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
-import { KIND_BY_SPELL } from '../../src/game/elemancer.js';
+import { MAX_HOLD_SEC } from '../../src/game/voidhand.ts';
+import { KIND_BY_SPELL } from '../../src/game/elemancer.ts';
 import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.ts';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).

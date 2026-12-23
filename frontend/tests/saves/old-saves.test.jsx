@@ -29,7 +29,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
 const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
@@ -37,7 +37,7 @@ const { missionRuns } = await import('../../src/missions/live.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.ts');
 const { idForBlock } = await import('../../src/world/blockIds.js');
-const { deriveMaxStats } = await import('../../src/game/progression.js');
+const { deriveMaxStats } = await import('../../src/game/progression.ts');
 const { litLights } = await import('../../src/game/lights.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
