@@ -31,17 +31,25 @@ try {
   const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/live-${name}.png` }); } };
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
-  // Every link the game makes, kept to be asked how it went.
+  // How every link the game makes is getting on, once a second: a link that failed is closed, and has nothing left to tell.
   await page.addInitScript(() => {
     const Real = window.RTCPeerConnection;
     window.__links = [];
-    window.RTCPeerConnection = class extends Real { constructor(...a) { super(...a); window.__links.push(this); } };
+    window.RTCPeerConnection = class extends Real {
+      constructor(...a) {
+        super(...a);
+        const told = window.__links[window.__links.length] = { state: 'new' };
+        setInterval(async () => {
+          if (this.connectionState === 'closed') return;
+          const all = [...(await this.getStats()).values()];
+          const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
+          told.state = this.connectionState;
+          told.pairs = all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`);
+        }, 1000);
+      }
+    };
   });
-  const told = async () => console.log(`[${side}] links:`, await page.evaluate(async () => JSON.stringify(await Promise.all(window.__links.map(async (pc) => {
-    const all = [...(await pc.getStats()).values()];
-    const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
-    return { state: pc.connectionState, ice: pc.iceConnectionState, pairs: all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`) };
-  })))).catch(String));
+  const told = async () => console.log(`[${side}] links:`, await page.evaluate(() => JSON.stringify(window.__links)).catch(String));
 
   // What the network outside makes of this machine: one port for every server lets friends in, a new one for each does not.
   await page.goto(`${SITE}/api/coop`);
