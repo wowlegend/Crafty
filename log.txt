@@ -1,0 +1,25 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (40 s played in 8 s) {"weapon":"Galewing Knives"} {"steps":1217,"swings":23,"casts":13,"dodges":5,"roars":1,"jumps":7,"metres":179}
+ok   first errand (5 s played in 1 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":152,"jumps":1,"metres":38}
+STOP mine and forge (8 s played in 2 s) {} {"steps":233,"metres":52}
+::error title=The robot stopped at "mine and forge" (touch)::no act-prompt on the screen
+ok   watchtower (7 s played in 3 s) {"metres":27,"steps":80,"health":235} {"steps":220,"jumps":1,"metres":41}
+STOP first night (7 s played in 2 s) {} {"steps":199,"metres":49}
+::error title=The robot stopped at "first night" (touch)::no act-prompt on the screen
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-41,10],"roseAt":[2,2],"coinsLost":-3,"mobs":16} {"steps":102,"falls":1,"metres":3}
+       14s fell: {"at":[-40.8,44.7,10.5],"health":"0/260","alive":false,"level":4,"coins":104,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (185 s played in 23 s) {"metres":113,"level":6} {"steps":5592,"swings":35,"casts":19,"dodges":12,"roars":3,"metres":456}
+ok   bell (237 s played in 40 s) {"walked":183,"level":8,"picks":3,"falls":1} {"steps":7190,"swings":60,"casts":14,"dodges":11,"heavies":1,"roars":3,"jumps":68,"metres":783}
+       375s walked 183 m to the bell
+ok   mirror (46 s played in 10 s) {"walked":166,"level":8,"falls":1} {"steps":1400,"swings":4,"casts":4,"dodges":1,"heavies":2,"jumps":6,"metres":332}
+       492s walked 166 m to the mirror
+ok   pup (167 s played in 32 s) {"metres":511,"rode":456,"rodeFor":31} {"steps":5071,"swings":77,"casts":21,"dodges":15,"roars":5,"jumps":14,"falls":1,"metres":1522}
+       642s fell: {"at":[65.5,50.8,451.2],"health":"0/340","alive":false,"level":8,"coins":750,"day":false,"night":1,"story":{"index":1,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.cry","record":{"heard":true,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":5,"calm":0},"foes":["emberhusk 1 m"],"panel":[]}
+ok   tower (120 s played in 21 s) {"walked":400,"level":9,"falls":2} {"steps":3630,"swings":20,"casts":5,"dodges":3,"jumps":6,"metres":644}
+       759s walked 400 m to the tower
+STOP captain (40 s played in 9 s) {} {"steps":1221,"swings":1,"casts":1,"jumps":7,"metres":419}
+::error title=The robot stopped at "captain" (touch)::no act-prompt on the screen
+ok   dragon (136 s played in 27 s) {"tries":1,"level":10,"weapon":"Galewing Knives"} {"steps":4117,"swings":94,"casts":16,"dodges":5,"heavies":4,"roars":2,"jumps":1,"metres":1224}
+
+robot (touch): 12 of 15 legs, 17 min of play in 3.2 min; stopped at "mine and forge", "first night", "captain"
