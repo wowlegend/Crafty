@@ -20,9 +20,9 @@ export interface Room {
   /** The host's alone. */
   secret: string;
 }
-/** A friend at the door: their name as list indexes, and a WebRTC offer. */
-export interface Knock { id: string; slot: number; name: { first: number; second: number; colour: number }; offer: string }
-type Ticket = object;
+/** A friend at the door: their name as list indexes, and a WebRTC offer. `who` is their browser, the same at every knock. */
+export interface Knock { id: string; slot: number; who?: string; name: { first: number; second: number; colour: number }; offer: string }
+export type Ticket = object;
 
 export class SignalError extends Error {
   kind: Why;
@@ -67,9 +67,9 @@ export async function pollRoom({ code, secret }: Room): Promise<Knock[]> {
   return knocks.filter((k: Knock) => !answered.has(k.id));
 }
 
-/** Let a friend in with this browser's answer, or turn them away with null. */
-export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, sdp: string | null) {
-  await call('answer', { code, secret, id, slot, sdp: sdp ?? null });
+/** Let a friend in with this browser's answer, or turn them away with null, and say when it is only for want of room. */
+export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, sdp: string | null, why?: 'full') {
+  await call('answer', { code, secret, id, slot, sdp, why });
   answered.add(id);
 }
 
@@ -77,12 +77,15 @@ export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, s
 export const closeRoom = ({ code, secret }: Room): Promise<void> => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
 
 /** Ask to be let in; the ticket is what waitAnswer takes. */
-export async function knock(code: string, { name, offer }: Pick<Knock, 'name' | 'offer'>): Promise<Ticket> {
-  return (await call('knock', { code: normalizeCode(code), name, offer })).ticket;
+export async function knock(code: string, { name, offer, who }: Pick<Knock, 'name' | 'offer' | 'who'>): Promise<Ticket> {
+  return (await call('knock', { code: normalizeCode(code), name, offer, who })).ticket;
 }
 
+/** Go away from the door unanswered. Never throws, and outlives the page. */
+export const leaveDoor = (ticket: Ticket): Promise<void> => call('leave', ticket, { keepalive: true }).then(() => {}, () => {});
+
 /** What became of a knock. On `gone`, knock again. */
-export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'refused' | 'gone' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
+export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'gone' } | { state: 'refused'; why?: 'full' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
 
 /** What to give RTCPeerConnection. Inside a live room it may hold a relay; it never fails, STUN alone is the least. */
 export async function iceServers(code: string | null): Promise<RTCIceServer[]> {
