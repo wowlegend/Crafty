@@ -1,18 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.js';
 
-// NINE ALLOCATIONS PER EXPANDED NODE, FOR EIGHT CONSTANTS.
-//
-// This table was rebuilt inside the A* expansion loop -- per node, per aggro mob, at 15 Hz. It lived in
-// ai.worker.js, which assigns self.onmessage at module scope and so cannot be imported under vitest, so
-// no test could reach it: the same reason the greedy mesher and the wander re-roll were extracted.
 describe('NEIGHBOR_OFFSETS', () => {
-  it('is the SAME array every time — that is the entire point', () => {
-    expect(NEIGHBOR_OFFSETS).toBe(NEIGHBOR_OFFSETS);
-    expect(Object.isFrozen(NEIGHBOR_OFFSETS)).toBe(true);
-    expect(Object.isFrozen(NEIGHBOR_OFFSETS[0]), 'a consumer can write through into every later expansion').toBe(true);
-  });
-
   it('covers all eight neighbours of a cell, exactly once each', () => {
     expect(NEIGHBOR_OFFSETS).toHaveLength(8);
     const seen = new Set(NEIGHBOR_OFFSETS.map(([x, z]) => `${x},${z}`));

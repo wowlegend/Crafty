@@ -22,9 +22,19 @@ export function api(path, ...more) {
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Do what may be done twice, up to three times, while GitHub answers 5xx. */
+function again(call) {
+  for (let left = 2; ; left--) {
+    try { return call(); } catch (e) {
+      if (!left || !/HTTP 5\d\d/.test(String(e.stderr))) throw e;
+      execFileSync('sleep', ['3']);
+    }
+  }
+}
+
 export function setStatus(sha, state, context, description) {
   const url = process.env.GITHUB_RUN_ID ? ['-f', `target_url=https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`] : [];
-  api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url);
+  again(() => api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url));
 }
 
 // The runs that play: a PR's own push starts one that does not.
@@ -64,7 +74,7 @@ export function failedJobs(sha) {
   return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.filter((j) => j.conclusion !== 'success' && j.name !== 'ci ok').map((j) => j.name).join(', ') || 'timed out';
 }
 
-export const dispatch = (workflow, ref) => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`);
+export const dispatch = (workflow, ref) => again(() => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`));
 
 /** The Playwright reports a full suite's machines left (full.yml's results-* artifacts). */
 export function fullReports(runId) {
