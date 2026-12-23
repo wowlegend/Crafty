@@ -30,7 +30,7 @@
 // re-meshes. The cut costs one pairwise cast per unindexed collider, on a frame that has any: every placement and every
 // chunk mount or rebuild makes one. Each cast allocates in Rapier's JS binding (two velocity vectors it frees, and a hit
 // object when it hits); a frame with no unindexed collider allocates nothing here.
-import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.js';
+import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.ts';
 
 /** A placement numbering: each call returns the next seq, from 1. */
 export function createEditSeq() {

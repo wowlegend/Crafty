@@ -2,7 +2,7 @@
 // tree chunk's and the terrain worker's.
 import { greatTreesNear } from '../../world/treePlanting.js';
 import { columnSurface } from '../../world/columnSurface.js';
-import { makeWorldNoise, vegRandom } from '../../world/worldNoise.js';
+import { makeWorldNoise, vegRandom } from '../../world/worldNoise.ts';
 
 let world = null;
 

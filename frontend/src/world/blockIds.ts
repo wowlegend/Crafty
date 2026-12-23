@@ -1,4 +1,4 @@
-// blockIds.js — THE single source of truth for the block-name <-> worker-id mapping (R4a).
+// blockIds.ts — THE single source of truth for the block-name <-> worker-id mapping (R4a).
 //
 // WHY THIS EXISTS:
 // The name->id map (the PLACE path) and the id->name map (the MINE path) were maintained as two independent
@@ -25,7 +25,7 @@
  * colour AND its texture layer will render it untextured; no test holds
  * the three together.
  */
-export const BLOCK_ID = Object.freeze({
+export const BLOCK_ID = {
   air: 0,
   grass: 1,
   dirt: 2,
@@ -55,16 +55,20 @@ export const BLOCK_ID = Object.freeze({
   // toll cracks. Stamped by the worker, never in a hand or a hotbar.
   tidestone: 17,
   crackstone: 18,
-});
+} as const;
+/** A voxel's name, air included. */
+export type VoxelName = keyof typeof BLOCK_ID;
+export type BlockId = (typeof BLOCK_ID)[VoxelName];
+/** A block the engine draws, as it is mined and carried. */
+export type BlockName = Exclude<VoxelName, 'air'>;
 
 /** id -> name. Derived, never hand-written. `air` is excluded (0 means "no block"). */
-export const BLOCK_NAME = Object.freeze(
+export const BLOCK_NAME: Readonly<Record<number, BlockName>> =
   Object.fromEntries(
     Object.entries(BLOCK_ID)
       .filter(([name]) => name !== 'air')
-      .map(([name, id]) => [id, name]),
-  ),
-);
+      .map(([name, id]) => [id, name as BlockName]),
+  );
 
 /**
  * Aliases: distinct inventory/BLOCK_TYPES entries that the engine renders as an existing voxel.
@@ -73,46 +77,40 @@ export const BLOCK_NAME = Object.freeze(
  *   chest      -> wood     (the chest's identity lives in the `chests` Map, not the voxel)
  *   flower_*   -> leaves   (foliage voxel)
  */
-export const BLOCK_ALIAS = Object.freeze({
+export const BLOCK_ALIAS: Readonly<Record<string, BlockName>> = {
   birch_wood: 'wood',
   chest: 'wood',
   flower_red: 'leaves',
   flower_yellow: 'leaves',
-});
+};
 
 /**
  * Blocks that exist in BLOCK_TYPES (and some in the hotbar!) but that the ENGINE CANNOT PLACE — no id, no
  * colour, no texture layer. They must be REFUSED, not silently turned into stone.
  * Removing entries from here is the R4b slice: give them real ids + texture layers (+ glass transparency).
  */
-export const UNPLACEABLE = Object.freeze([
+export const UNPLACEABLE: readonly string[] = [
   // `lava` is a BLOCK_TYPES entry with no voxel id, no colour and no texture layer. It is worldgen/hazard
   // flavour, is NOT in HOTBAR_BLOCKS, and giving the player a placeable lava block is a design decision
   // (Kevin's), not a bug fix. It is REFUSED rather than silently substituted with stone.
   'lava',
   'tidestone',
   'crackstone',
-]);
+];
 
 /**
- * Resolve a block NAME to the worker id to place.
- * @param {string} name
- * @returns {number|null} the voxel id, or NULL when the engine cannot place it (caller must refuse — do NOT
- *          substitute a default; a silent default is exactly the bug this module exists to kill).
+ * Resolve a block NAME, as the inventory writes it, to the worker id to place: NULL when the engine cannot place it (caller
+ * must refuse — do NOT substitute a default; a silent default is exactly the bug this module exists to kill).
  */
-export function idForBlock(name) {
+export function idForBlock(name: string | null | undefined): BlockId | null {
   if (!name) return null;
   if (UNPLACEABLE.includes(name)) return null;
   const resolved = BLOCK_ALIAS[name] || name;
-  const id = BLOCK_ID[resolved];
+  const id = BLOCK_ID[resolved as VoxelName]; // undefined for an item that is no block
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/**
- * Resolve a worker id back to the block name (what the player receives when they mine it).
- * @param {number} id
- * @returns {string|null}
- */
-export function blockForId(id) {
+/** Resolve a worker id back to the block name (what the player receives when they mine it). */
+export function blockForId(id: number): BlockName | null {
   return BLOCK_NAME[id] || null;
 }

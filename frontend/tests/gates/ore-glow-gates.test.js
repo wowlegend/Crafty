@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { ORE_GLOW, BLOCK_GLOW, oreGlowTable, nuggetMask, nightFactor, oreGlowGlsl, oreGlowTexture, GLOW_LAYERS } from '../../src/world/oreGlow.js';
 
 /**

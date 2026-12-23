@@ -4,9 +4,9 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
 import { buildFootprint } from '../../src/game/buildFootprint.js';
-import { idForBlock, blockForId } from '../../src/world/blockIds.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../../src/world/chunkLayout.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { idForBlock, blockForId } from '../../src/world/blockIds.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 import { debrisBursts, DEBRIS_BLOCKS_PER_EDIT } from '../../src/world/debrisBursts.js';
 

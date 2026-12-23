@@ -12,7 +12,7 @@
 //     subsurface pass; here it is one term, no new texture.
 // Both read uTime / uSunDir, which the terrain drives from the capture-aware clock, so capture stays deterministic.
 // The GLSL is GENERATED from the constants below, and a node test evaluates it against the JS twins.
-import { BLOCK_ID } from './blockIds.js';
+import { BLOCK_ID } from './blockIds.ts';
 
 /** The leaves layer (layer index == block code). */
 export const LEAF_LAYER = BLOCK_ID.leaves;

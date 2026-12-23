@@ -8,7 +8,7 @@ import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.js';
 import { hearthDistance } from './homeAnchor.js';
 import { treelessAt } from './treeless.js';
-import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 
 const GRASS = 1, DIRT = 2, SAND = 4, SNOW = 5;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

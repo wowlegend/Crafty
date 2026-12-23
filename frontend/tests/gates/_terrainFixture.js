@@ -10,7 +10,7 @@
 // continent the player spawns on.
 import { createNoise2D } from 'simplex-noise';
 import { computeHeight } from '../../src/world/heightAt.js';
-import { pickBiome, BIOME_ID } from '../../src/world/biomeTable.js';
+import { pickBiome, BIOME_ID } from '../../src/world/biomeTable.ts';
 
 const lcg = (seed) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
 

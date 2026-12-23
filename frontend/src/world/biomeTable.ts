@@ -33,7 +33,15 @@
 //
 // FRESH OBJECT: every call returns a NEW object (spread) — the worker reassigns surfaceBlock for the
 // beach band, so the result must not share a frozen/singleton instance.
-export const BIOMES = {
+import type { BlockId } from './blockIds.ts';
+
+interface Row {
+  surfaceBlock: BlockId;
+  secondaryBlock: BlockId;
+  flora: string;
+  tint: string;
+}
+const ROWS = {
   // Cold
   snow:    { surfaceBlock: 5, secondaryBlock: 3, flora: 'pine',        tint: '#eaf3ff' }, // snow / stone — icy spires
   taiga:   { surfaceBlock: 1, secondaryBlock: 2, flora: 'pine',        tint: '#9fb89a' }, // cool-green boreal grass + pines
@@ -47,7 +55,13 @@ export const BIOMES = {
   savanna: { surfaceBlock: 1, secondaryBlock: 2, flora: 'savanna',     tint: '#c2b466' }, // grass / dirt — dry golden veld
   desert:  { surfaceBlock: 4, secondaryBlock: 4, flora: 'cactus',      tint: '#dccf8a' }, // sand / sand — dunes + cacti
   mesa:    { surfaceBlock: 4, secondaryBlock: 2, flora: 'none',        tint: '#b06a3c' }, // sand over dirt — rust badlands
-};
+} as const satisfies Record<string, Row>;
+export type BiomeName = keyof typeof ROWS;
+/** What grows in a biome (world/treePlanting.ts WOODS). */
+export type Flora = (typeof ROWS)[BiomeName]['flora'];
+export interface Biome extends Row { flora: Flora; name: BiomeName }
+/** Each row takes its own name below. */
+export const BIOMES = ROWS as Readonly<Record<BiomeName, Biome>>;
 
 // Multi-axis biome selection. Order matters: the two HARD CORNERS run FIRST (byte-identical to the
 // legacy branch) so the climate/visual pins hold; the temperate/hot variety fills the middle, using
@@ -74,16 +88,18 @@ export const BIOMES = {
 // `{ ...BIOMES.x }`, so this makes the biome's identity travel with every pick WITHOUT touching any of
 // pickBiome's branches — the alternative was a parallel name-returning function that would have had to
 // mirror that branch ladder and could drift from it.
-for (const [k, v] of Object.entries(BIOMES)) v.name = k;
+for (const [k, v] of Object.entries(BIOMES)) v.name = k as BiomeName;
 
-export const BIOME_NAMES = Object.keys(BIOMES);
-export const BIOME_ID = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i]));
+export const BIOME_NAMES = Object.keys(BIOMES) as readonly BiomeName[];
+export const BIOME_ID = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Readonly<Record<BiomeName, number>>;
 /** Whose tint a column's ground takes: its own biome's, but a beach is golden in every biome, and under a jungle's green its
  *  sand was olive. */
-export const groundBiomeId = (biome, surfaceBlock) => (surfaceBlock === BIOMES.desert.surfaceBlock && BIOMES[biome]?.surfaceBlock !== surfaceBlock ? BIOME_ID.desert : BIOME_ID[biome] ?? 0);
+export const groundBiomeId = (biome: BiomeName, surfaceBlock: number) => (surfaceBlock === BIOMES.desert.surfaceBlock && BIOMES[biome]?.surfaceBlock !== surfaceBlock ? BIOME_ID.desert : BIOME_ID[biome] ?? 0);
 
+/** Red, green and blue, each about 0..1. */
+export type Rgb = [r: number, g: number, b: number];
 /** PURE. '#rrggbb' -> [r,g,b] in 0..1, the form a shader uniform wants. */
-export function hexToRgb01(hex) {
+export function hexToRgb01(hex: unknown): Rgb {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
   if (!m) return [1, 1, 1]; // unknown -> white, i.e. tint is a no-op rather than a black world
   const n = parseInt(m[1], 16);
@@ -106,14 +122,14 @@ export const BIOME_TINT_RGB = new Float32Array(
  * unreachable by every gate this repo has, so the only safe place for the maths is somewhere a node test
  * can drive it.
  */
-export function tintPreservingLuminance(rgb, strength, out = [0, 0, 0]) {
+export function tintPreservingLuminance(rgb: Readonly<Rgb>, strength: unknown, out: Rgb = [0, 0, 0]): Rgb {
   const L = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   const s = L > 0 ? Math.min(1, Math.max(0, Number(strength) || 0)) : 0;
   for (let i = 0; i < 3; i++) out[i] = s > 0 ? 1 + ((rgb[i] / L) - 1) * s : 1;
   return out;
 }
 
-export function pickBiome(temperature, moisture, continent) {
+export function pickBiome(temperature: number, moisture: number, continent: number): Biome {
   const coastal = continent < 0; // near a continental edge (low/zero continent noise)
 
   // --- HARD CORNER 1: cold -> snow (preserves climate.test.js [0,-40] snow + biome-snow baseline) ---
@@ -178,7 +194,7 @@ export function pickBiome(temperature, moisture, continent) {
  */
 export const BIOME_TINT_STRENGTH = 0.35;
 
-export function biomeTintTable(strength = BIOME_TINT_STRENGTH) {
+export function biomeTintTable(strength: unknown = BIOME_TINT_STRENGTH) {
   const out = new Float32Array(BIOME_NAMES.length * 3);
   for (let i = 0; i < BIOME_NAMES.length; i++) {
     const m = tintPreservingLuminance(
@@ -215,16 +231,13 @@ export const BIOME_TINT = biomeTintTable();
  * meant — a fully-occluded corner sits at 55% — in every mood, and the only thing the sky changes is
  * whether that 55% reads blue (daylight) or warm (dusk).
  *
- * @param {[number,number,number]} skyRgb the mood's skyMid, 0..1 per channel
- * @param {number} strength 0 = neutral grey (exactly the old behaviour), 1 = full sky hue
- * @param {number} floor
- * @param {[number,number,number]} [out] written and returned; `skyRgb` itself will do
- * @returns {[number,number,number]} the AO floor colour to mix toward at vAO = 0
+ * `skyRgb` is the mood's skyMid, 0..1 per channel; `strength` 0 = neutral grey, 1 = full sky hue; `out` is written and
+ * returned (`skyRgb` itself will do): the AO floor colour to mix toward at vAO = 0.
  */
 export const AO_FLOOR = 0.55;
 export const AO_SKY_STRENGTH = 0.6;
 
-export function aoFloorColor(skyRgb, strength = AO_SKY_STRENGTH, floor = AO_FLOOR, out = [0, 0, 0]) {
+export function aoFloorColor(skyRgb: Readonly<Rgb>, strength = AO_SKY_STRENGTH, floor = AO_FLOOR, out: Rgb = [0, 0, 0]): Rgb {
   tintPreservingLuminance(skyRgb, strength, out);
   for (let i = 0; i < 3; i++) out[i] *= floor;
   return out;

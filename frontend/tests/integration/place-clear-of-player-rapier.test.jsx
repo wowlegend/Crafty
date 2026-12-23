@@ -7,7 +7,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineTarget } from '../../src/world/buildTarget.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
-import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, chunkOf } from '../../src/world/chunkLayout.js';
+import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, chunkOf } from '../../src/world/chunkLayout.ts';
 import { moveKinematic } from '../../src/game/kinematicMove.js';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
 import { BASE_MOVE_SPEED, JUMP_VELOCITY, GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';

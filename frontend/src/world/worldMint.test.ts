@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
-import { makeWorldNoise } from './worldNoise.js';
+import { makeWorldNoise } from './worldNoise.ts';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { columnSurface } from './columnSurface.js';
 import { isSeaColumn } from './oceanProfile.js';

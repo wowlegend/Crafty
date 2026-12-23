@@ -4,9 +4,9 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
 import { destroyVoxelsInRadius } from '../../src/world/bossSmash.js';
-import { idForBlock, blockForId } from '../../src/world/blockIds.js';
-import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { idForBlock, blockForId } from '../../src/world/blockIds.ts';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
 // THE STORE'S RECORD AND THE WORKER'S VOXELS AGREE, WHATEVER LANDS BETWEEN AN EDIT AND ITS ANSWER (DECISIONS 2026-10-31

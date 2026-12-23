@@ -6,8 +6,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { BuildingTools } from '../../src/ui/GamePanels.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
-import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
 // EVERY BUILDING TOOL DOES WHAT ITS LABEL SAYS (DECISIONS 2026-10-31 items 231-233, 271, 273). The "Delete Tool - Remove

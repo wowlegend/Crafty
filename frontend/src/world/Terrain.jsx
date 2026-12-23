@@ -38,7 +38,7 @@ import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { createGroundIndex } from './groundIndex.js';
-import { groundMode } from './groundMode.js';
+import { groundMode } from './groundMode.ts';
 import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';

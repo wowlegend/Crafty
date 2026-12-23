@@ -7,7 +7,7 @@
 // at an island's landing.
 import { siteYaw, toLocal, toWorld } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
 import { SEA_R, SHORE_EDGE } from './seaSite.js';
 import { BERTH, DOCK, ISLANDS, OLD_MAN, REEF_GAPS, SLEEPER_SHELF, TAVERN, coveBeach, coveShore, islandAt } from './seaLand.js';
 import { seaPlace } from './seaColumn.js';

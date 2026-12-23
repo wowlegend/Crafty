@@ -5,11 +5,11 @@
 // NATURAL GROUND is a cell that still holds the terrain pass's own block: the worker keeps one bit a cell per chunk
 // (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
 // stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
 import { sectionMasks } from './caveCull.js';
 import { columnSurface } from './columnSurface.js';
-import { groundBiomeId } from './biomeTable.js';
+import { groundBiomeId } from './biomeTable.ts';
 
 const WATER = 9;
 const STONE = 3;

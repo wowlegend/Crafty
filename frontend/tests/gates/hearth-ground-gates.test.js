@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance } from '../../src/world/homeAnchor.js';
 import { TREE_STRIDE } from '../../src/world/treeKinds.js';
 import { STEP_UP } from '../../src/game/localPath.js';

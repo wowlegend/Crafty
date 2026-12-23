@@ -10,7 +10,7 @@
 // THE FRAME is missions/sites.ts's: local (x, z) with +z toward the Hearth, turned by quarter turns.
 import { toLocal } from '../missions/sites.ts';
 import { SEA_LEVEL, oceanGroundY, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN } from '../world/oceanProfile.js';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
 import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.js';
 import { armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, ease, islandAt, mix, seabedOff, smax, smin } from './seaLand.js';
 

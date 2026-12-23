@@ -9,7 +9,7 @@ import { LOAD_FIT_SPAN } from './formFit.js';
 import { BASE_CAPSULE } from './beasts.js';
 import { placeBody, CONTROLLER_OFFSET } from './kinematicMove.js';
 import { resetStance } from './stanceState.js';
-import { chunkOf } from '../world/chunkLayout.js';
+import { chunkOf } from '../world/chunkLayout.ts';
 import { nearestLit, type Light } from './lights.ts';
 import { SHRINE_RISE_M } from './frontier.ts';
 

@@ -1,6 +1,6 @@
 // Builds the drawn water's maps and its two tiling pictures off the main thread: about a tenth of a second each, more on
 // a phone.
-import { makeWorldNoise } from './worldNoise.js';
+import { makeWorldNoise } from './worldNoise.ts';
 import { buildWaterMap } from './waterMap.js';
 import { rippleTile, webTile } from '../render/waterTextures.js';
 

@@ -1,6 +1,6 @@
 // landMessages.ts — what the page and the land's worker (terrain.worker.js) say to each other. A message with a chunk (cx, cz)
 // names its cells inside that chunk; one without names world cells.
-import type { groundMode } from './groundMode.js';
+import type { groundMode } from './groundMode.ts';
 
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }

@@ -11,8 +11,8 @@
 // unindexed verts + 2 tris per merged quad, returning transferable typed arrays. Winding is
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
 // which is how the terrain once went see-through.
-import { cornerAO } from './vertexAO.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.js';
+import { cornerAO } from './vertexAO.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.ts';
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
 // type + dir, which is exactly why AO and biome could not be in it.

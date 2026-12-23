@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { mineTarget } from '../../src/world/buildTarget.js';
 import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.js';

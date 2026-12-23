@@ -6,7 +6,7 @@ import { castBuildRay } from '../../src/world/buildRay.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
-import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
+import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.ts';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 

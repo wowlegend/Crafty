@@ -10,7 +10,7 @@
 // to it, and the top steps up to the air over it, unless the player's own edits (store.worldBlocks: a placed block, or 0
 // where one was mined) say the cell is not what generation left.
 import { surfaceBlockAt } from './climate.js';
-import { groundMode, GROUND_SMOOTH } from './groundMode.js';
+import { groundMode, GROUND_SMOOTH } from './groundMode.ts';
 
 // On cube ground every hit is on a face, and a hit read off a face (a verb handed a point inside a cell, as the e2e
 // harness hands place()) means that cell; only the page's smooth ground changes the rule.

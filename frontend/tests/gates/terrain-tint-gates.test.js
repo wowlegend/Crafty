@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { biomeTintGlsl, biomeTintMask, BIOME_TINTED_BLOCKS } from '../../src/world/terrainTint.js';
-import { BIOME_NAMES, BIOME_TINT } from '../../src/world/biomeTable.js';
-import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BIOME_NAMES, BIOME_TINT } from '../../src/world/biomeTable.ts';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import {
   TEXTURE_LAYER_COUNT, BLOCK_LAYER_COUNT, FACE_VARIANTS, FACE_ROLE, faceLayer, variantLayer,
 } from '../../src/world/materialGrammar.js';

@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { surfaceBlockAt } from '../../src/world/climate.js';
-import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.ts';
 import { createCellEdits } from '../../src/world/cellEdits.js';
 
 /**

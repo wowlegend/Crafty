@@ -2,7 +2,7 @@
 // worker (which fills the voxels) and the main-thread climate sampler (footsteps, ambience, landmarks, the far field)
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
-import { pickBiome } from './biomeTable.js';
+import { pickBiome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { inMissionBowl, missionIsle } from '../missions/sites.ts';

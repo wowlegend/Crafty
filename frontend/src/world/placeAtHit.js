@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { BLOCK_TYPES } from './Blocks';
-import { idForBlock } from './blockIds';
+import { idForBlock } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
-import { CHUNK_HEIGHT } from './chunkLayout.js';
+import { CHUNK_HEIGHT } from './chunkLayout.ts';
 import { GOODS } from '../game/forge.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { recordPlaced } from './blockRecord.js';

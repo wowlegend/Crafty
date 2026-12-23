@@ -3,8 +3,8 @@
 // every player lands on; the shore round them and the land behind the cove are the world's own (pirateSea.js).
 //
 // A height here is `up`: metres of the ground a foot stands on over the sea's level, negative under water.
-import { makeWorldNoise } from '../world/worldNoise.js';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { makeWorldNoise } from '../world/worldNoise.ts';
+import { BLOCK_ID } from '../world/blockIds.ts';
 
 const { sand: SAND, stone: STONE, dirt: DIRT } = BLOCK_ID;
 const shape = makeWorldNoise(417).noise2D;

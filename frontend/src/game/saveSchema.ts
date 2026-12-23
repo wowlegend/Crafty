@@ -7,7 +7,7 @@
 import { normalizeInventoryKeys } from './invNormalize.js';
 import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
-import { resolveWorldSeed } from '../world/worldSeed.js';
+import { resolveWorldSeed } from '../world/worldSeed.ts';
 import { BASE_CAPSULE } from './beasts.js';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';

@@ -13,7 +13,7 @@
 //   library n 24..35  a gallery along the west; the plate that frees the next hatch is on the gallery's underside
 //   works   n 12..22  a stone on rails: one runs along x on the floor, the other along z on the ceiling
 //   hall    n  0..10  the tortoise; the treasure's alcove (-z); the front door (+z), high in the air as it is found
-import { BLOCK_ID } from '../../world/blockIds.js';
+import { BLOCK_ID } from '../../world/blockIds.ts';
 import { AIR, UNTOUCHED, box, rasterize, planCell, type Blueprint, type BoxWrite, type Span } from '../blueprint.ts';
 
 export type Copy = 'up' | 'down';

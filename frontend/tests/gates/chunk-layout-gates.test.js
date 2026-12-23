@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf,
-} from '../../src/world/chunkLayout.js';
+} from '../../src/world/chunkLayout.ts';
 import { generateMesh } from '../../src/world/mesher.js';
 
 /**

@@ -6,7 +6,7 @@ import { paintLeafLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leaf
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
 import { plantChunk } from '../../src/world/treePlanting.js';
-import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
 import { createLoadedTrees } from '../../src/world/loadedTrees.js';
