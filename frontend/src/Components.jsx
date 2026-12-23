@@ -1950,7 +1950,7 @@ export const Player = ({ isWorldBuilt }) => {
     eyeIs(eye);
     if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
-      const face = (at) => (GameMethods.ship?.footing?.() ? null : waterAt(world, rapier, at, body, mine));
+      const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at) => (deck ? deck.planksUnder(at) : waterAt(world, rapier, at, body, mine));
       if (filmed || !body) skipFight(eye);
       else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
@@ -1958,7 +1958,7 @@ export const Player = ({ isWorldBuilt }) => {
         face,
       });
       // Under water is where the picture is taken, which may be over a diver's head.
-      if (steppedRef.current && !filmed && fightLook.out) underRef.current = eye.position.y < (face(eye.position) ?? -Infinity);
+      if (steppedRef.current && !filmed && fightLook.out) underRef.current = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
     }
     // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) go by
     // it. The title's and a film's are not, wherever the player's own eye is.
