@@ -2,8 +2,13 @@
 // player's own (`pup` in the store, saved with the player): { name, stage, wins }. It cannot be lost: nothing hurts it,
 // it takes no place in the squad, and one left behind catches up.
 
+export type Stage = 1 | 2 | 3;
+export interface Pup { name: string | null; stage: Stage; wins: number }
+interface Biter { scale: number; speed: number; bite: number; everyMs: number; reach: number; howlMs?: undefined }
+export interface Howler extends Omit<Biter, 'howlMs'> { howlMs: number; howlReach: number; howlHit: number; howlMost: number }
+
 /** The three stages: how big it is, how fast, how hard it bites and how often, and what it learned. */
-export const STAGES = Object.freeze({
+export const STAGES: Readonly<Record<Stage, Readonly<Biter | Howler>>> = Object.freeze({
   1: Object.freeze({ scale: 0.5, speed: 10, bite: 10, everyMs: 1500, reach: 1.7 }),
   2: Object.freeze({ scale: 0.95, speed: 13, bite: 24, everyMs: 1200, reach: 2.2 }),
   3: Object.freeze({ scale: 1.7, speed: 17, bite: 46, everyMs: 1000, reach: 3, howlMs: 9000, howlReach: 10, howlHit: 34, howlMost: 5 }),
@@ -11,15 +16,15 @@ export const STAGES = Object.freeze({
 /** Fights won at its side that each growth asks for, and no more than that once its mission is done. */
 export const GROW_WINS = Object.freeze({ 2: 12, 3: 40 });
 
-export const newPup = () => ({ name: null, stage: 1, wins: 0 });
+export const newPup = (): Pup => ({ name: null, stage: 1, wins: 0 });
 
 /** A save's pup, made whole, or null for none. */
-export function livePup(raw) {
+export function livePup(raw: { [K in keyof Pup]?: unknown } | null | undefined): Pup | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   return {
     name: typeof raw.name === 'string' && raw.name.length <= 24 ? raw.name : null,
-    stage: Object.hasOwn(STAGES, raw.stage) ? Number(raw.stage) : 1,
-    wins: Number.isInteger(raw.wins) && raw.wins > 0 ? raw.wins : 0,
+    stage: Object.hasOwn(STAGES, raw.stage as PropertyKey) ? Number(raw.stage) as Stage : 1,
+    wins: Number.isInteger(raw.wins) && (raw.wins as number) > 0 ? raw.wins as number : 0,
   };
 }
 
@@ -27,7 +32,7 @@ export function livePup(raw) {
  * The stage a pup has earned. It grows by fighting beside its player, and the story never waits for that: the
  * Upside-Down Tower brings the second stage and the treasure island the third, so it stands full grown before the giant.
  */
-export function stageOf(pup, missions = {}) {
+export function stageOf(pup: Pup, missions: { tower?: { done?: unknown }; maps?: { island?: unknown } } = {}): Stage {
   const tower = missions.tower?.done === true, island = missions.maps?.island === true;
   const second = pup.stage >= 2 || tower || island || pup.wins >= GROW_WINS[2];
   const third = pup.stage >= 3 || island || (second && tower && pup.wins >= GROW_WINS[3]);

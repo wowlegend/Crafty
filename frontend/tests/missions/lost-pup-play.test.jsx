@@ -34,10 +34,10 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
-const { LAST, LEGS } = await import('../../src/missions/pup/rules.js');
-const { stonesOf } = await import('../../src/missions/pup/run.js');
-const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.js');
-const { pet, stepPet } = await import('../../src/pets/petBrain.js');
+const { LAST, LEGS } = await import('../../src/missions/pup/rules.ts');
+const { stonesOf } = await import('../../src/missions/pup/run.ts');
+const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.ts');
+const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');

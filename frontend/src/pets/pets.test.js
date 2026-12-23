@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkName, NAME_IDEAS } from './names.js';
-import { GROW_WINS, livePup, newPup, stageOf } from './pup.js';
-import { MOUNTS, dismount, mount, rideEye, rideNow, stepRide } from './ride.js';
+import { checkName, NAME_IDEAS } from './names.ts';
+import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
+import { MOUNTS, dismount, mount, rideEye, rideNow, stepRide } from './ride.ts';
 
 const rot = (s) => s.replace(/[a-z]/gi, (c) => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b); });
 

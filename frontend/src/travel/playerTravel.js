@@ -12,7 +12,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
 import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
-import { riding } from '../pets/ride.js';
+import { riding } from '../pets/ride.ts';
 import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
 

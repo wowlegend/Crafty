@@ -16,4 +16,4 @@ export { FrameStats } from '../../render/FrameStats.jsx';
 export { AchievementsPanel } from '../AchievementsPanel.jsx';
 export { ControlsPanel } from '../ControlsPanel.jsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.jsx';
-export { PupNamePanel } from '../PupNamePanel.jsx';
+export { PupNamePanel } from '../PupNamePanel.tsx';

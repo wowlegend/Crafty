@@ -5,27 +5,32 @@ import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
 import { missionSites } from '../sites.js';
-import { findTrail } from './trail.js';
+import { findTrail, type Noise2D, type Spot, type Trail } from './trail.ts';
 
-const byNoise = new WeakMap();
+export interface PupSite extends Trail {
+  /** The land's height. */
+  ground(x: number, z: number): number;
+}
+
+const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
 /** The Lost Pup's place in the world of `noise2D`: trail.js findTrail's answer, with `ground(x, z)` the land's height. */
-export function pupSite(noise2D) {
+export function pupSite(noise2D: Noise2D): PupSite | null {
   if (!byNoise.has(noise2D)) {
-    const ground = (x, z) => {
+    const ground = (x: number, z: number) => {
       const c = columnSurface(noise2D, Math.round(x), Math.round(z));
       return { y: c.surfaceY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
     };
-    const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))), LAIR_SITE]);
-    byNoise.set(noise2D, trail && Object.freeze({ ...trail, ground: (x, z) => columnSurface(noise2D, x, z).groundY }));
+    const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
+    byNoise.set(noise2D, trail && Object.freeze({ ...trail, ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
   }
-  return byNoise.get(noise2D);
+  return byNoise.get(noise2D) as PupSite | null;
 }
 
 const CLEAR_M = 4, REST_CLEAR_M = 8;
 
 /** Whether a column is one the trail keeps bare of trees: a trunk hides in that storm until it is walked into. */
-export function onPupTrail(noise2D, x, z) {
+export function onPupTrail(noise2D: Noise2D, x: number, z: number): boolean {
   const d = Math.hypot(x, z);
   if (d < 130 || d > 660) return false; // the rings and the way walked from them (trail.js)
   const site = pupSite(noise2D);

@@ -101,7 +101,7 @@ function StarterChoice({ t, onChosen }) {
   );
 }
 
-/** The storm pup the player keeps (pets/pup.js): its name, how far it has grown, and a way to name it again. */
+/** The storm pup the player keeps (pets/pup.ts): its name, how far it has grown, and a way to name it again. */
 function PupRow({ pup, t, onRename }) {
   return (
     <Panel variant="inset" bg="bg-slot" className="p-3 flex items-center justify-between gap-3" data-testid="field-guide-pup">

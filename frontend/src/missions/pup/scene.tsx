@@ -9,23 +9,30 @@ import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { TIERS } from '../../render/quality.js';
 import { lightningFlashRef } from '../../render/mood.js';
-import { HoundBody } from '../../pets/HoundBody.jsx';
-import { MOUNTS, riding } from '../../pets/ride.js';
-import { STAGES } from '../../pets/pup.js';
-import { STEP_M } from './trail.js';
-import { LAST, LEGS, sanitize } from './rules.js';
-import { stonesOf, windOver } from './run.js';
+import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
+import { MOUNTS, riding } from '../../pets/ride.ts';
+import { STAGES } from '../../pets/pup.ts';
+import { STEP_M, type Spot } from './trail.ts';
+import { LAST, LEGS, sanitize } from './rules.ts';
+import { stonesOf, windOver, type PupRun } from './run.ts';
+
+type At = [number, number, number];
+type Disc = [x: number, z: number, rx: number, rz: number];
+interface Print { x: number; z: number; yaw: number; leg: number }
+type Shell = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+type Flecks = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+interface RunProps { run: PupRun }
 
 const DAY = new THREE.Color('#DCE8F4'), NIGHT = new THREE.Color('#33415E'), FLASH = new THREE.Color('#FFFFFF');
-const SHELLS = [[11, 0.2], [17, 0.34], [26, 0.52], [38, 0.8]]; // metres from the eye, and how much of what is past it each hides
+const SHELLS: [number, number][] = [[11, 0.2], [17, 0.34], [26, 0.52], [38, 0.8]]; // metres from the eye, and how much of what is past it each hides
 const FLAKES = 900, BOX = 26;
 
 /** The storm: the air whitening with distance, and snow driven across it. It rides on the camera. */
-function Storm({ run }) {
+function Storm({ run }: RunProps) {
   const camera = useThree((s) => s.camera);
-  const air = useRef(null), snow = useRef(null);
+  const air = useRef<THREE.Group>(null), snow = useRef<Flecks>(null);
   const tier = useGameStore((s) => s.qualityTier);
-  const count = Math.round(FLAKES * (TIERS[tier] || TIERS.low).weather);
+  const count = Math.round(FLAKES * (TIERS[tier as keyof typeof TIERS] || TIERS.low).weather);
   const flakes = useMemo(() => Array.from({ length: FLAKES }, (_, i) => [((i * 0.754877) % 1) * BOX, ((i * 0.569840) % 1) * BOX, ((i * 0.431) % 1) * BOX, 0.7 + ((i * 0.317) % 1) * 0.6]), []);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0), c: new THREE.Color(), off: new THREE.Vector3() }), []);
   useFrame((_, delta) => {
@@ -36,15 +43,15 @@ function Storm({ run }) {
     const g = run.gust();
     air.current.position.copy(camera.position);
     tmp.c.copy(useGameStore.getState().isDay ? DAY : NIGHT).lerp(FLASH, Math.min(0.8, (lightningFlashRef.current || 0) * 0.5));
-    air.current.children.forEach((m, i) => { m.material.opacity = Math.min(0.97, SHELLS[i][1] * k * (1 + g * 0.35)); m.material.color.copy(tmp.c); });
+    (air.current.children as Shell[]).forEach((m, i) => { m.material.opacity = Math.min(0.97, SHELLS[i][1] * k * (1 + g * 0.35)); m.material.color.copy(tmp.c); });
     // The wind the snow rides: hard and level in a gust, falling between them.
-    const n = run.windyLeg(), pts = run.site().points;
+    const n = run.windyLeg(), pts = run.site()!.points;
     const w = n ? windOver(pts[n - 1], pts[n]) : { x: 0.8, z: 0.6 };
     const speed = 9 + 22 * g;
     tmp.v.set(w.x * speed, -5 + 2 * g, w.z * speed);
     tmp.off.addScaledVector(tmp.v, dt);
     tmp.q.setFromUnitVectors(tmp.x, tmp.p.copy(tmp.v).normalize());
-    const wrap = (v) => ((v % BOX) + BOX) % BOX - BOX / 2;
+    const wrap = (v: number) => ((v % BOX) + BOX) % BOX - BOX / 2;
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     for (let i = 0; i < count; i++) {
       const [x, y, z, s] = flakes[i];
@@ -73,8 +80,8 @@ function Storm({ run }) {
 }
 
 /** Discs on the ground, as one geometry facing up: [x, z, radius x, radius z] each, the foot's front at +z. */
-function printShape(discs) {
-  const pos = [], idx = [];
+function printShape(discs: Disc[]) {
+  const pos: number[] = [], idx: number[] = [];
   for (const [x, z, rx, rz] of discs) {
     const at = pos.length / 3, n = 12;
     pos.push(x, 0, z);
@@ -87,13 +94,13 @@ function printShape(discs) {
   g.setIndex(idx);
   return g;
 }
-const PAW = [[0, -0.05, 0.13, 0.11], [-0.14, 0.1, 0.05, 0.07], [-0.05, 0.17, 0.05, 0.075], [0.05, 0.17, 0.05, 0.075], [0.14, 0.1, 0.05, 0.07]];
-const HOOF = [[-0.075, 0, 0.06, 0.17], [0.075, 0, 0.06, 0.17]];
+const PAW: Disc[] = [[0, -0.05, 0.13, 0.11], [-0.14, 0.1, 0.05, 0.07], [-0.05, 0.17, 0.05, 0.075], [0.05, 0.17, 0.05, 0.075], [0.14, 0.1, 0.05, 0.07]];
+const HOOF: Disc[] = [[-0.075, 0, 0.06, 0.17], [0.075, 0, 0.06, 0.17]];
 
 /** Every print of the trail, and of the ox's that crosses it: { x, z, yaw, leg } in the world. */
-function trailPrints(points) {
-  const paws = [], hooves = [];
-  const along = (a, b, n, gap, side, bend, out, leg, from = 0) => {
+function trailPrints(points: readonly Spot[]) {
+  const paws: Print[] = [], hooves: Print[] = [];
+  const along = (a: Spot, b: Spot, n: number, gap: number, side: number, bend: number, out: Print[], leg: number, from = 0) => {
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), steps = Math.floor(d / gap);
     for (let i = from; i < steps; i++) {
       const u = i / steps, sway = Math.sin(u * Math.PI) * bend, foot = i % 2 ? side : -side;
@@ -110,14 +117,14 @@ function trailPrints(points) {
 }
 
 /** Prints on the ground, each laid when the player comes near enough to need it, and the wind's to cover. */
-function Prints({ run, list, discs }) {
-  const mesh = useRef(null);
+function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[] }) {
+  const mesh = useRef<Flecks>(null);
   const geometry = useMemo(() => printShape(discs), [discs]);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), t: new THREE.Quaternion(), p: new THREE.Vector3(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), s: new THREE.Vector3(1, 1, 1), at: 0, laid: 0 }), []);
-  const spots = useRef([]);
+  const spots = useRef<boolean[]>([]);
   useFrame(({ camera }) => {
     if (!mesh.current) return;
-    const { getMobFloor } = useGameStore.getState(), ground = run.site().ground, r = run.record();
+    const { getMobFloor } = useGameStore.getState(), ground = run.site()!.ground, r = run.record();
     const fades = run.windyLeg() ? run.gust() : 0;
     mesh.current.material.opacity = 0.62 * (1 - fades * 0.9);
     if (!getMobFloor || tmp.laid === list.length) { mesh.current.count = r.found ? 0 : tmp.laid; return; }
@@ -148,7 +155,7 @@ function Prints({ run, list, discs }) {
 const rock = { color: '#7C8796', roughness: 0.95 };
 
 /** A boulder: a rough ball, squashed, half sunk. */
-function Boulder({ at, r, squash = 0.8, turn = 0 }) {
+function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?: number; turn?: number }) {
   return (
     <group position={at} rotation={[0, turn, 0]}>
       <mesh scale={[r, r * squash, r * 0.9]} castShadow receiveShadow><dodecahedronGeometry args={[1, 1]} /><meshStandardMaterial {...rock} flatShading /></mesh>
@@ -159,7 +166,7 @@ function Boulder({ at, r, squash = 0.8, turn = 0 }) {
 }
 
 /** A standing stone, broad enough to hide behind. `yaw` turns its face to the wind. */
-function StandingStone({ at, yaw }) {
+function StandingStone({ at, yaw }: { at: At; yaw: number }) {
   return (
     <group position={at} rotation={[0, yaw, 0]}>
       <mesh position={[0, 1.3, 0]} rotation={[0.05, 0, 0.04]} castShadow receiveShadow><cylinderGeometry args={[0.8, 1.15, 3.6, 6]} /><meshStandardMaterial {...rock} flatShading /></mesh>
@@ -171,7 +178,7 @@ function StandingStone({ at, yaw }) {
 
 const BARK = [[0.86, 1.8], [0.86, -1.8], [1.14, -1.8], [1.2, -0.6], [1.12, 0.5], [1.18, 1.8], [0.86, 1.8]].map(([x, y]) => new THREE.Vector2(x, y));
 /** The hollow log the pup hid in, open toward the way the player comes. */
-function HollowLog({ at, yaw }) {
+function HollowLog({ at, yaw }: { at: At; yaw: number }) {
   return (
     <group position={at} rotation={[0, yaw, 0]}>
       <mesh position={[0, 0.85, 1.6]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
@@ -192,8 +199,8 @@ function HollowLog({ at, yaw }) {
 
 const SPARKS = 7;
 /** Blue sparks that fly from the player toward the whimper, so a player with the sound off can follow it too. */
-function Sparks({ run }) {
-  const mesh = useRef(null);
+function Sparks({ run }: RunProps) {
+  const mesh = useRef<Flecks>(null);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), from: new THREE.Vector3(), of: -1 }), []);
   useFrame(({ camera }) => {
     if (!mesh.current) return;
@@ -205,7 +212,7 @@ function Sparks({ run }) {
     for (let i = 0; i < SPARKS; i++) {
       const u = Math.min(1, Math.max(0, (t - i * 0.16) / 2.1)), life = Math.sin(Math.PI * u);
       const x = tmp.from.x + (dx / d) * (2 + reach * u) + Math.sin(t * 5 + i * 2) * 0.35, z = tmp.from.z + (dz / d) * (2 + reach * u) + Math.cos(t * 4 + i) * 0.35;
-      tmp.p.set(x, Math.max(run.site().ground(x, z) + 0.7, tmp.from.y - 0.5 - u * 0.5) + Math.sin(t * 6 + i) * 0.2, z);
+      tmp.p.set(x, Math.max(run.site()!.ground(x, z) + 0.7, tmp.from.y - 0.5 - u * 0.5) + Math.sin(t * 6 + i) * 0.2, z);
       mesh.current.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s.setScalar(0.001 + life * (0.13 - i * 0.008))));
     }
     mesh.current.instanceMatrix.needsUpdate = true;
@@ -218,15 +225,15 @@ function Sparks({ run }) {
   );
 }
 
-export function PupScene({ run }) {
-  const site = run.site();
+export function PupScene({ run }: RunProps) {
+  const site = run.site()!;
   const raw = useGameStore((s) => s.missions?.pup);
   const r = useMemo(() => sanitize(raw), [raw]);
   const { paws, hooves } = useMemo(() => trailPrints(site.points), [site]);
   const g = site.ground;
   useFrame((_, delta) => run.frame(worldDelta(delta)));
   const readMother = useMemo(() => {
-    const at = {};
+    const at = {} as HoundAt;
     return () => {
       const m = run.mother;
       if (!m.placed || riding() === 'mother') return null;
@@ -235,7 +242,7 @@ export function PupScene({ run }) {
     };
   }, [run]);
   const readCub = useMemo(() => {
-    const at = {};
+    const at = {} as HoundAt;
     return () => {
       const c = run.cub;
       if (run.record().pet || !c.x) return null;
