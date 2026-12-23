@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { hasPower } = await import('../../src/missions/powers.js');
+const { hasPower } = await import('../../src/missions/powers.ts');
 const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
 const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
@@ -260,9 +260,9 @@ describe('the Upside-Down Tower, start to finish', () => {
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {
     const inside = spot({ x: 0, n: 5, z: 0 });
     expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
-    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe(true);
+    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe('tower-sheds');
     const outside = at(30, 2, 0);
-    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(false);
+    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(null);
   });
 });
 function localOf(e) { return run().local(e.position.x, e.position.y - 0.5, e.position.z); }

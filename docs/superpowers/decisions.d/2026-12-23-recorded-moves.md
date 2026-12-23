@@ -1,0 +1,22 @@
+# Fighters move by recorded motion
+
+Asked on 2026-12-23: every blow and every hit must feel authentic, like the best action games. Those games record people. So
+the moves of a fighter are now cut from motion-capture recordings, not keyed by hand or posed by formula. The Husk is the
+first body in the game to move this way, then the Moss Brute, the Bonepicker and the Ember Husk; the hero's sets for all six kinds
+of weapon are made (`moves/hero.py` and one file a weapon) and are next.
+
+- **Source:** 1,703 fighting and walking recordings of Adobe's Mixamo, on one skeleton. Better than the generated motion and the free
+  packs tried beside them: whole weapon sets, real weight, clean feet. NOTICE says where they come from.
+- **How a move is made:** `frontend/scripts/art/motion`. A move is a line in `moves/<body>.py`: which recording, and which of its
+  frames falls at which millisecond. The recording's limbs are laid on our own skeleton by where the hands and soles go, so a short
+  or a stooped body strikes the same place. `make.py` packs a body's whole set: about 2 KB a second, fetched with its model.
+- **How it plays:** `src/motion/body.ts`. A clip takes the body at once and what is left of the old pose dies away on top, so
+  a blow keeps its snap; a struck body also gives by a spring, the way the blow went. It runs on the body's own clock, so one
+  fighter can be held alone. A step of it costs under 2 microseconds on a server's processor.
+- **How a monster uses it:** `src/render/recorded.ts` reads the stamps the fight already writes. The wind-up is timed backwards
+  from the moment the blow lands, so a change to a wind-up's length needs no new clip.
+- A recorded leap can cover three metres. The world holds a mob's place while it swings, so its body goes at most 0.9 m ahead of
+  that place, however far the recording went. A dying body falls where its feet take it.
+- A blow that finds nobody there is swung all the same, and misses. It used to be dropped in mid-air.
+- The whole-body tilt and squash of a struck mob are off for a recorded body: it bends by itself.
+- A body with no pack, or whose pack does not come, plays the clips in its model as before.

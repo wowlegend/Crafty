@@ -13,8 +13,8 @@ export const FAR_BIOME = Object.freeze({
   swamp: { ground: '#83934C', arid: 0.1, conifer: 0 },
   jungle: { ground: '#72B442', arid: 0.15, conifer: 0 },
   savanna: { ground: '#CDBA66', arid: 0.6, conifer: 0 },
-  desert: { ground: '#E5CF98', arid: 0.8, conifer: 0 },
-  mesa: { ground: '#D09A66', arid: 1, conifer: 0 },
+  desert: { ground: '#EBD6A8', arid: 0.8, conifer: 0 },
+  mesa: { ground: '#D6A67E', arid: 1, conifer: 0 },
 });
 
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -25,7 +25,7 @@ const LO = -0.1, HI = 1.1, S = 96;
 /** Channels per entry: linear rgb, snow, arid, conifer. */
 export const CLIMATE_CHANNELS = 6;
 /** How far, in climate units, a border is softened to each side. */
-const SOFT = 0.032;
+const SOFT = 0.016;
 
 /**
  * The biomes as a smooth function of climate: pickBiome over the (temperature, moisture) square, once for the coast and

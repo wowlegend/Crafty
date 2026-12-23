@@ -21,12 +21,12 @@ const { castBuildRay } = await import('../../src/world/buildRay.js');
 const { mineAtHit } = await import('../../src/world/mineAtHit.js');
 const { raycastFloor, raycastTop } = await import('./rapierGroundProbes.js');
 const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.js');
-const { makeMissions } = await import('../../src/missions/missions.js');
-const { missionRuns } = await import('../../src/missions/live.js');
+const { makeMissions } = await import('../../src/missions/missions.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { growPet } = await import('../../src/pets/petBrain.ts');
-const { sitesHere } = await import('../../src/missions/ward.js');
+const { sitesHere } = await import('../../src/missions/ward.ts');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
-const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.js');
+const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.ts');
 
 
 /**

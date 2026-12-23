@@ -4,7 +4,7 @@
 import { MOB_TYPES } from '../game/mobTypes.ts';
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
-// nouns below are written by hand and the nametag stays English in every locale, so they can differ from it.
+// nouns are written by hand, and a nametag reads the same keys (game/creatureName.ts).
 const IRREGULAR_PLURAL = Object.freeze({ Ox: 'Oxen' });
 const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap(([type, { displayName }]) => [
   [`mob.${type}.one`, displayName],
@@ -332,6 +332,7 @@ export const STRINGS = {
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
+    'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
     // World manager.
     'spell.fire': 'Flame Bolt',
     'spell.ice': 'Frost',

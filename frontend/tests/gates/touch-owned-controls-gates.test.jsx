@@ -16,8 +16,8 @@ import { getInput, setActive } from '../../src/input/inputState.js';
 //
 // The real App on a touch device, with only the two 3D scenes stubbed. Each control gets a one-finger touchstart and
 // touchend dispatched on it, as p15d of the 2026-10-30 audit did; the reading is whether the game cancelled them. jsdom
-// synthesizes no click, so this does not show a click arriving: the e2e taps (tests/e2e/touch-controls.spec.js, the gear;
-// tests/e2e/death-pointer-lock.spec.js, Respawn) do that in Chromium. The control case is a touch on the world, which the
+// synthesizes no click, so this does not show a click arriving: the e2e taps (tests/e2e/panel-fit.spec.js, the gear;
+// tests/e2e/gameplay-flow.spec.js, Respawn) do that in Chromium. The control case is a touch on the world, which the
 // router must still own and cancel.
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));

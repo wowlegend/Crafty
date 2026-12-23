@@ -1,0 +1,98 @@
+// A monster with recorded moves, driven by the stamps the fight writes: its blow lands when the game says so, and it gives the
+// way it was struck. It reads the packs that ship, on the models that ship.
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Object3D, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { readMotion } from '../../src/motion/pack.ts';
+import { makeRecorded, sideOf, stepRecorded } from '../../src/render/recorded.ts';
+
+const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const unzip = (at) => { const b = gunzipSync(new Uint8Array(read(at))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+
+/** The bones of a model, as three would build them. */
+function skeleton(at) {
+  const glb = read(at), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
+  const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
+  doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
+  const root = new Object3D();
+  for (const n of nodes) if (!n.parent) root.add(n);
+  return root;
+}
+
+const BODIES = ['mob-husk', 'mob-bonepicker', 'mob-emberhusk', 'mob-mossbrute'];
+const DT = 1 / 60;
+
+describe.each(BODIES)('%s', (name) => {
+  const motion = readMotion(unzip(`motion/packs/${name}.bin`));
+  const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
+  const mob = (more = {}) => ({ rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new Vector3(), ...more });
+
+  it('has a bone for every joint that moves, and no pose that is not a turn', () => {
+    const { root } = stand();
+    for (const j of motion.joints) expect(root.getObjectByName(j), j).toBeTruthy();
+    for (const c of motion.clips.values()) for (let i = 0; i < c.turns.length; i += 4) expect(Math.abs(Math.hypot(c.turns[i], c.turns[i + 1], c.turns[i + 2], c.turns[i + 3]) - 1)).toBeLessThan(2e-3);
+  });
+
+  it('brings every blow down as its windup runs out, however long the game gives it', () => {
+    for (const windup of [380, 600, 900]) {
+      const { me } = stand(), e = mob();
+      let now = 1000;
+      for (let k = 0; k < me.blows.length * 2; k++) {
+        const until = e.windupUntil = now + windup;
+        for (; now < until; now += DT * 1000) stepRecorded(me, e, DT, 0, now, now);
+        e.windupUntil = 0;
+        e.lastAttackTime = now;
+        const { clip, ms } = me.body;
+        expect(clip?.live, `blow ${k}`).toBeTruthy();
+        expect(Math.abs(ms - clip.live[0]), `${clip.name} after ${windup} ms`).toBeLessThan(40);
+        for (const end = now + 2200; now < end; now += DT * 1000) stepRecorded(me, e, DT, 0, now, now);
+        expect(me.body.clip).toBeNull();
+      }
+    }
+  });
+
+  it('lets its arm down when the blow is called off, and never swings while it reels', () => {
+    const { me } = stand(), e = mob({ windupUntil: 1380 });
+    stepRecorded(me, e, DT, 0, 1000, 1000);
+    expect(me.body.clip?.live).toBeTruthy();
+    e.windupUntil = 0;
+    stepRecorded(me, e, DT, 0, 1100, 1100);
+    expect(me.body.clip).toBeNull();
+    Object.assign(e, { windupUntil: 1700, staggerUntil: 1900 });
+    stepRecorded(me, e, DT, 0, 1200, 1200);
+    expect(me.body.clip?.name).toMatch(/^stagger/);
+  });
+
+  it('gives the way it was struck, whichever way it faces', () => {
+    for (const turn of [0, 1.2, -2.5]) {
+      const { root, me } = stand(), head = root.getObjectByName('head'), was = new Vector3(), is = new Vector3();
+      const e = mob({ rotation: turn });
+      stepRecorded(me, e, DT, 0, 1000, 1000);
+      root.updateMatrixWorld(true);
+      head.getWorldPosition(was);
+      e.lastHit = 1016;
+      e.hitDirection.set(-Math.sin(turn), 0, -Math.cos(turn)); // struck from ahead: it goes back
+      for (let k = 1; k <= 5; k++) stepRecorded(me, e, DT, 0, 1000 + k * 16.7, 1000 + k * 16.7);
+      root.updateMatrixWorld(true);
+      head.getWorldPosition(is);
+      expect(is.z).toBeLessThan(was.z - 0.02);
+    }
+  });
+
+  it('falls once, and stays down', () => {
+    const { root, me } = stand(), e = mob({ dyingUntil: 3000 }), hipsY = () => { root.updateMatrixWorld(true); return root.getObjectByName('hips').getWorldPosition(new Vector3()).y; };
+    stepRecorded(me, mob(), DT, 0, 1000, 1000);
+    const stood = hipsY();
+    for (let k = 0; k < 120; k++) expect(stepRecorded(me, e, DT, 0, 1400 + k * 16.7, 1400)).toBe(true);
+    expect(hipsY()).toBeLessThan(stood * 0.5); // on its back, a brute's chest is a hill of its own
+  });
+});
+
+it('reads a blow by the struck body\'s own sides', () => {
+  expect(sideOf(0, -1, 0).side).toBe('F'); // facing +z, pushed back
+  expect(sideOf(0, 1, 0).side).toBe('B');
+  expect(sideOf(-1, 0, 0).side).toBe('L'); // pushed to its right: it came from its left
+  expect(sideOf(1, 0, 0).side).toBe('R');
+  expect(sideOf(-1, 0, Math.PI / 2).side).toBe('F');
+});

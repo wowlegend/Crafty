@@ -1,10 +1,9 @@
 // canvasPace — how often the GAME canvas draws, decided in one place (plan
 // docs/superpowers/plans/2026-09-23-crafty-perf-heat-ipad.md, Task 3).
 //
-// The title films the world from a slow arc (render/titleView.js): 30 fps shows its drift smoothly and leaves the rest of
-// each frame to the land still being built. A title nobody has touched for a minute drops to 10: a phone left on it must
-// not warm the pocket it is in.
-
+// The title's picture covers the canvas, so nobody sees these frames: they build the land and its shaders. 30 a second leaves
+// the rest of each to that work, and a title left alone for ten seconds drops to 5, so a phone or a laptop resting on it
+// stays cool and silent.
 //
 // THE TIER GOVERNOR READS ONLY A RATE THE MACHINE SET. drei's PerformanceMonitor (GameScene) judges the renderer by
 // the frames it counts per 250 ms window, and behind the title every window reads TITLE_FPS — under any bound. Left
@@ -17,8 +16,8 @@
 /** Frames a second the game canvas draws behind the title. */
 export const TITLE_FPS = 30;
 /** The same once nobody has touched the title for TITLE_IDLE_MS. */
-export const TITLE_IDLE_FPS = 10;
-export const TITLE_IDLE_MS = 60_000;
+export const TITLE_IDLE_FPS = 5;
+export const TITLE_IDLE_MS = 10_000;
 
 // PACING BEYOND THE TITLE (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item g). A panel covers the
 // canvas with a full-screen bg-ink/75 scrim (ui/menu/GearPage.jsx): the world stays visible through it, so it keeps moving,

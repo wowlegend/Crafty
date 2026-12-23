@@ -17,37 +17,23 @@ import { giantAwakens, giantTier } from './tiers.ts';
 import type { GiantSite as Site } from './where.ts';
 import { makeRig } from './rig.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
-import { placeBody } from '../../game/kinematicMove.js';
-import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
-import { tossPlayer, travelPose } from '../../travel/travel.js';
-import { HOOK } from '../../travel/hook.js';
+import type { GameState } from '../../store/gameState.ts';
+import type { VoiceName } from '../../audio/voiceNames.ts';
+import { act as request, leadsWorld, onAct } from '../../net/role.ts';
+import { me, players } from '../../net/players.ts';
+import { placeBody } from '../../game/kinematicMove.ts';
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { tossPlayer, travelPose } from '../../travel/travel.ts';
+import { HOOK } from '../../travel/hook.ts';
 import { dismount, riding } from '../../pets/ride.ts';
-import { hasPower } from '../powers.js';
-import { getWeaponBaseDamage } from '../../game/equipment.js';
+import { hasPower } from '../powers.ts';
+import { getWeaponBaseDamage } from '../../game/equipment.ts';
 
 interface Xyz { x: number; y: number; z: number }
-interface GiantGame {
-  giantFight?: Fight | null;
-  isAlive?: boolean;
-  maxHealth?: number;
-  nightCount?: number;
-  juiceIntensity?: number;
-  weaponTemper?: unknown;
-  equipment?: { weapon?: unknown };
-  pup?: { stage: number; name?: string } | null;
-  missions?: Record<string, { done?: boolean }>;
-  damagePlayer?(amount: number, source: string, from: Xyz, key: string): void;
-  playSpatialSound?(name: string, at: number[], rate?: number, reach?: number): void;
-  triggerCameraShake?(weight: number): void;
-  triggerHitstop?(ms: number): void;
-  triggerGPUSparks?(at: Xyz, color: string, count?: number, type?: string): void;
-  addNotification?(key: string, kind: string, more?: object): void;
-  playerRigidBodyRef?: { current?: { translation(): Xyz } | null };
-}
+type GiantGame = Partial<Pick<GameState, 'giantFight' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
+  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
 
@@ -66,8 +52,7 @@ export type GiantRun = ReturnType<typeof makeGiant>;
 export function makeGiant(deps: MissionDeps<GiantGame>) {
   const { getState, setState, now } = deps;
   const id = 'giant';
-  const kit: MissionKit<GiantStory, Site> & { sound(name: string, p: object, rate?: number, reach?: number): void; near(p: Flat, m: number): boolean }
-    = missionKit(id, { sanitize, step: stepStory, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH }, deps, changedTo);
   const { record, ask, site, near } = kit;
 
   const pose = makePose(), want = makePose(), rig = makeRig();
@@ -104,7 +89,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   };
   type Mine = ReturnType<typeof mine>;
 
-  const sound = (name: string, p: Xyz, rate = 1, reach = 60) => { if (near(me(), 220)) { const w = toWorld(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); } };
+  const sound = (name: VoiceName, p: Xyz, rate = 1, reach = 60) => { if (near(me(), 220)) { const w = toWorld(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); } };
   const quake = (p: Flat, weight: number, reach = 90) => { const e = toArena(me()), d = Math.hypot(e.x - p.x, e.z - p.z); if (d < reach) getState().triggerCameraShake?.(weight * (1 - d / reach)); };
   const puff = (kind: Puff['kind'], p: Xyz, r = 1) => { if (puffs.length > 60) puffs.shift(); puffs.push({ kind, ...toWorld(p), r, at: now() }); };
   const face = () => ({ ...offBody({ x: 0, y: -1, z: 26 }) });
@@ -176,7 +161,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         return [[out, () => sound('hurl', face(), 0.7, 70)] as const, [out + B.volley.fly, () => land({ ...p }, 'rock', REACH.rock, HURT.rock)] as const];
       }).sort((a, b) => a[0] - b[0]);
       case 'storm': return f.spots.map((p, i) => [B.storm.first + i * B.storm.every, () => land({ ...p }, 'bolt', REACH.bolt, HURT.bolt)] as const);
-      case 'beam': return [[0.05, () => sound('magicCharge', bodyTop(), 0.7, 110)], [B.beam.warn, () => { sound('magicExplosion', bodyTop(), 0.6, 110); quake(pose, 0.8, 140); }]];
+      case 'beam': return [[0.05, () => sound('rune', bodyTop(), 0.5, 110)], [B.beam.warn, () => { sound('magicExplosion', bodyTop(), 0.6, 110); quake(pose, 0.8, 140); }]];
       case 'buck': return [
         [0.05, () => { sound('gateOpen', { ...at0(), y: 8 }, 0.9, 70); shudderFelt(); }],
         [B.buck.throw, () => { sound('slam', { ...at0(), y: 8 }, 0.7, 70); quake(pose, 1.6, 60); const m = mine(); if (m.stands) shakeOff(m); }],

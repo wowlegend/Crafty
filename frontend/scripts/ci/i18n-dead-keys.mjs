@@ -19,10 +19,10 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
@@ -51,7 +51,7 @@ export function tableKeys() {
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
 export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
-  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.js'
+  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts'
   : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.js' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
 
 export function report() {

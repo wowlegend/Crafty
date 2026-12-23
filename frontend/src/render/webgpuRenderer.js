@@ -5,8 +5,9 @@ import { setFarLandComponent } from '../world/FarField.jsx';
 import { FarLand } from '../world/FarLand.jsx';
 import { setWaterSurface } from './Ocean.jsx';
 import { WaterSurface } from './WaterSurface.jsx';
-import { setMeadowMaterial } from './Meadow.jsx';
-import { createMeadowNodeMaterial } from './meadowNodeMaterial.js';
+import { setCoverMaterials } from './GroundCover.jsx';
+import { createGrassNodeMaterial } from './grassNodeMaterial.js';
+import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.js';
 import { setSkyDomeMaterialFactory } from './skyDome.js';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.js';
 import { setSkyLife } from './skyLifeSlot.js';
@@ -34,7 +35,13 @@ import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { installUniformArena } from './uniformArena.js';
 import { makeSunCascades } from './sunCascadesNode.js';
-import { setSunCascadeFactory } from './sunCascades.js';
+import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.js';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.js';
+import { hearthFireNodes } from './hearthFireNode.js';
+import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.js';
+import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
+import { setSkyLightInstaller } from './skyLightSlot.ts';
+import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
 import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
 
@@ -54,7 +61,7 @@ export async function createWebGPURenderer(defaults, options) {
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
   setWaterSurface(WaterSurface);
-  setMeadowMaterial(createMeadowNodeMaterial());
+  setCoverMaterials({ grass: createGrassNodeMaterial, props: createCoverPropNodeMaterial });
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
   setSkyLife(SkyLife, createSunNodeMaterial);
   setSparkMaterialFactory(createSparkNodeMaterial);
@@ -69,6 +76,12 @@ export async function createWebGPURenderer(defaults, options) {
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
+  setPlaceMaterialFactory(createPlaceNodeMaterial);
+  setHearthFireFactory(hearthFireNodes);
+  // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
+  setShadowSoftener(/** @type {any} */ (renderer.backend).isWebGPUBackend ? softenSunShadow : fitShadowBias);
+  setSkyLightInstaller(installSkyLight);
+  shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);
   return renderer;
 }

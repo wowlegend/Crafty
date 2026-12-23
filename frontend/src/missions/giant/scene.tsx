@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
-import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { stepCarriers } from '../../game/movingGround.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';

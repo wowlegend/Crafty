@@ -17,7 +17,7 @@ import { renderHook, render } from '@testing-library/react';
  * Now each effect is built once per mount and disposed on unmount, GameScene keeps them mounted, and a per-frame driver
  * toggles the LIVE instances in place. This drives the REAL postprocessing classes; nothing here models them.
  * BLIND SPOT: that GameScene's PostFX no longer re-renders on a tier step (its props) is the e2e's
- * (tests/e2e/post-fx-once.spec.js, construction counts across 20 tier steps).
+ * (tests/e2e/quality-tiers.spec.js, construction counts across tier steps).
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/render/postFx.jsx and src/render/BloomSpikeDriver.jsx, receipts in
  * the commit:
@@ -44,6 +44,7 @@ const {
   postFxBuilds, useBloomOnce, useGodRaysOnce, applyPostTier, setGodRaysOn, setBloomMipmap, liveEffects, PostTierDriver,
 } = await import('../../src/render/postFx.jsx');
 const { BloomSpikeDriver } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BLOOM_BASE } = await import('../../src/render/bloomIntensity.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -221,16 +222,16 @@ describe('the drivers follow the LIVE effects in the composer', () => {
   });
 
   it('a spike after the chain is rebuilt drives the NEW Bloom — the old driver latched the first one it found', () => {
-    const a = new BloomEffect({ intensity: 0.95 });
+    const a = new BloomEffect({ intensity: BLOOM_BASE });
     const composer = { passes: [{ effects: [a] }] };
     render(<EffectComposerContext.Provider value={{ composer }}><BloomSpikeDriver /></EffectComposerContext.Provider>);
     expect(frameCallbacks.length, 'SETUP: the driver registered no frame callback').toBe(1);
     frameCallbacks[0]();
-    const b = new BloomEffect({ intensity: 0.95 });
+    const b = new BloomEffect({ intensity: BLOOM_BASE });
     composer.passes = [{ effects: [b] }]; // a tier step rebuilt the chain
     useGameStore.setState({ bloomSpikeUntil: performance.now() + 60 });
     frameCallbacks[0]();
     expect(b.intensity, 'the spike went to the disposed Bloom').toBeGreaterThan(1.5);
-    expect(a.intensity, 'the dead Bloom was driven').toBe(0.95);
+    expect(a.intensity, 'the dead Bloom was driven').toBe(BLOOM_BASE);
   });
 });

@@ -4,6 +4,8 @@ import { createVoiceMaker } from './audio/voiceMaker.js';
 import { glide } from './audio/glide.js';
 import { steadyNoise } from './audio/noise.js';
 import { createMasterBus } from './audio/masterBus';
+import { fightLine } from './audio/fightLine.ts';
+import { weaponMoves } from './game/weapons.ts';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
@@ -46,10 +48,15 @@ export const useSounds = () => {
   return context;
 };
 
+// Opening the sound device holds the page, three quarters of a second on a machine that has to start it, so App has it wait
+// for the title (openAfterMs). A press comes sooner: Safari opens sound only inside one.
+const GESTURES = ['pointerdown', 'keydown'];
+
 /** The wind's share of its noise: a murmur under the music. */
 const WIND_LEVEL = 0.06;
 
-export const SoundProvider = ({ children }) => {
+/** `openAfterMs`: how long the sound device waits; 0 opens it as this mounts. */
+export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [volume, setVolume] = useState(0.5);
@@ -143,7 +150,16 @@ export const SoundProvider = ({ children }) => {
   useEffect(() => stopWind, []);
 
   useEffect(() => {
-    // Initialize Web Audio API
+    if (openAfterMs === 0) return startAudio();
+    let end = null;
+    const begin = () => { waiting(); end = startAudio(); };
+    const id = setTimeout(begin, openAfterMs);
+    const waiting = () => { clearTimeout(id); for (const on of GESTURES) window.removeEventListener(on, begin, true); };
+    for (const on of GESTURES) window.addEventListener(on, begin, true);
+    return () => { waiting(); end?.(); };
+  }, []);
+
+  function startAudio() {
     try {
       audioContext.current = new (window.AudioContext || window.webkitAudioContext)();
     } catch (error) {
@@ -178,26 +194,28 @@ export const SoundProvider = ({ children }) => {
       maker?.stop();
       if (liveBank === bank) liveBank = null;
     };
-  }, []);
+  }
 
   // SFX overhaul Slice 2: lazily build ONE master bus + limiter on the shared ctx and route every voice
   // (music pad/arp + every SFX) through it, so the SUMMED mix is limited before the speakers instead of
   // each voice hitting destination directly (which let peaks sum + clip when many sounds fired at once).
-  // Returns the bus INPUT node (or null if there's no ctx -> callers fall back to destination so audio
+  // Returns the bus's WORLD node (or null if there's no ctx -> callers fall back to destination so audio
   // is never silenced). Rebuilt if the ctx is swapped.
   const getMasterBus = () => {
     if (!audioContext.current) return null;
     if (!masterBusRef.current || masterBusRef.current.ctx !== audioContext.current) {
       const bus = createMasterBus(audioContext.current);
-      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input } : null;
+      masterBusRef.current = bus ? { ctx: audioContext.current, ...bus } : null;
       // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
       if (masterBusRef.current?.input?.gain) {
         const st = useGameStore.getState();
         masterBusRef.current.input.gain.value = audioGain(st.sfxVolume ?? 1, st.masterMuted || false);
       }
     }
-    return masterBusRef.current ? masterBusRef.current.input : null;
+    return masterBusRef.current ? masterBusRef.current.world : null;
   };
+  /** Where the soundtrack goes (ui/MusicPlayer.jsx): past the limiter, through the gain a heavy blow dips. */
+  const getMusicBus = () => { getMasterBus(); return masterBusRef.current?.music ?? null; };
 
   const generateSounds = () => {
     if (!audioContext.current) return;
@@ -259,6 +277,15 @@ export const SoundProvider = ({ children }) => {
     import('./audio/recordedVoices.js')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => { /* the synth voices play on */ });
+    getMasterBus();
+    const { input, world, music } = masterBusRef.current ?? {};
+    if (!input) return;
+    import('./audio/fightAudio.ts')
+      .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
+        ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
+        health: () => useGameStore.getState().maxHealth,
+      }))
+      .catch(() => { /* a fight sounds as it did before */ });
   };
 
   const playBackgroundMusic = () => {
@@ -277,6 +304,7 @@ export const SoundProvider = ({ children }) => {
     resumeAudio,
     audioContext: audioContext.current,
     getMasterBus,
+    getMusicBus,
     sounds: sounds.current
   };
 
@@ -287,9 +315,20 @@ export const SoundProvider = ({ children }) => {
   );
 };
 
+// A purse of coins lands over half a second: the run climbs, and two in one frame are one clink.
+const coinRun = { at: -Infinity, n: 0 };
+const COIN_GAP_MS = 35, COIN_RUN_MS = 450;
+
 // Sound effect hooks for different actions
 export const useGameSounds = () => {
   const { playSound } = useSounds();
+  const playCoin = () => {
+    const now = performance.now(), since = now - coinRun.at;
+    if (since < COIN_GAP_MS) return;
+    coinRun.n = since < COIN_RUN_MS ? Math.min(coinRun.n + 1, 9) : 0;
+    coinRun.at = now;
+    playSound('coin', 2 ** (coinRun.n / 12));
+  };
   const spatialTrigger = useGameStore(state => state.playSpatialSound);
 
   return {
@@ -306,9 +345,16 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
+    playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
-    playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),
+    playSwing: (heavy) => {
+      const moves = weaponMoves(useGameStore.getState().equipment?.weapon);
+      const landsIn = heavy ? moves.heavy.landMs : moves.landMs;
+      if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
+      else playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14);
+    },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
     playDefeat: () => playSound('defeat'),
     // Enhanced magic sounds

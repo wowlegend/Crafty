@@ -1,0 +1,216 @@
+// missions.ts — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.ts), and gives the game its
+// one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
+// answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import type { GameState } from '../store/gameState.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { makeShapesAhead } from './pieces.tsx';
+import { GameMethods } from '../GameMethods';
+import { useGameStore } from '../store/useGameStore';
+import { registerVoices } from '../SoundManager.jsx';
+import { mergeStrings } from '../night/nightStrings.js';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
+import { registerTestHook } from '../devtest/testBridge.js';
+import { isCaptureMode } from '../devtest/captureMode';
+import { notifyDenied } from '../ui/denyToast.js';
+import { mobsQuery } from '../ecs/world';
+import { retireMob } from '../game/retireMob.js';
+import { on, EVENTS } from '../game/eventBus.js';
+import { players } from '../net/players.js';
+import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.ts';
+import { climateNoise } from '../world/climate.js';
+import { findPupSite } from './pup/where.ts';
+import { MISSION_STRINGS } from './strings.ts';
+import { MISSION_VOICES } from './voices.ts';
+import { MISSIONS } from './list.ts';
+import type { MissionDeps, MissionDoor, MissionRun } from './types.ts';
+import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
+import { missionRuns, rematches, setMissionRuns } from './live.ts';
+import { makeRematches } from './rematch.ts';
+import { makeSunstone } from './sunstone.ts';
+import { makeMend } from './mend/mend.ts';
+import { makeRing } from './mend/ring.ts';
+import { sealShapes } from './mend/Seal.tsx';
+import { ringShapes } from './mend/Ring.tsx';
+import { hasPower } from './powers.ts';
+import { Journey, MissionCard, MissionObjective } from './hud.tsx';
+import { overdue } from './shot.ts';
+import { MissionScene } from './scene.tsx';
+import { RiftLine } from './rift/hud.tsx';
+
+/** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
+const WAKE_M = 80;
+/** The longest one stay in a mission keeps the day: past it, whoever lives there has their nights back. */
+const HOLD_DAY_MS = 12 * 60 * 1000;
+const REST_M = 105;
+const TICK_MS = 250;
+
+/** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
+export function makeMissions(deps: MissionDeps<GameState>) {
+  setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
+  const all = Object.values(missionRuns());
+  const { getState, setState } = deps;
+  let heldFrom: number | null = null; // since when the day has waited
+  const sunstone = makeSunstone(deps, () => all);
+  const again = makeRematches(deps, () => all);
+  rematches.beaten = again.beaten;
+  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend);
+  let told = getState().missions; // the records as they last were
+
+  const here = () => {
+    const p = getState().playerPosition;
+    if (!p) return null;
+    const was = getState().missionHere;
+    for (const run of all) if (run.claims?.()) return run.id;
+    for (const run of all) {
+      const c = run.middle(), wake = run.wake ?? WAKE_M;
+      if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
+    }
+    // A mission that has the player wherever they go, past the others' ground (a ride home, a giant that walks) says so with holds().
+    for (const run of all) if (run.holds?.()) return run.id;
+    return null;
+  };
+
+  /** Whether the player has been told of a mission or walked into it. */
+  const known = (run: MissionRun) => { const r = run.record?.(); return !!r && !!(r.heard || r.seen); };
+  /** The mission the player is at. */
+  const hereRun = () => { const id = getState().missionHere; return id ? missionRuns()[id] ?? null : null; };
+  /** The missions, that one before the rest. */
+  const hereFirst = () => { const run = hereRun(); return run ? [run, ...all] : all; };
+
+  const door: MissionDoor = {
+    waterFace: (x, y, z) => {
+      for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
+      return null;
+    },
+    struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
+    swing(at, dir, heavy, wallAt) {
+      const landed = all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean);
+      return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
+    },
+    flashFx: sunstone.fx,
+    clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
+    ward: wardHere,
+    fills: builtAt,
+    /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
+     *  Hearth. Only while everyone is, never the night, and no longer than HOLD_DAY_MS at a time. */
+    holdsDay() {
+      const s = getState();
+      const waits = !!s.missionHere && s.isDay !== false && players().every((p) => all.some((run) => {
+        const r = run.record?.(), c = run.middle();
+        return r?.seen && !r.done && c && (run.inside ? run.inside(p) : Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M));
+      }));
+      if (!waits) { heldFrom = null; return false; }
+      heldFrom ??= deps.now();
+      return deps.now() - heldFrom < HOLD_DAY_MS;
+    },
+    aimsPast(at, dir, hit, blocks) {
+      // A block the player set down is theirs to mine, whatever stands behind it.
+      if (hit && (blocks?.get(hit.targetCoords) ?? 0) > 0) return false;
+      return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
+    },
+    softCells,
+    /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
+    sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
+    use: () => all.some((run) => run.use?.()) || again.use() || touchPet() || ring.use(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer() ?? ring.offer(); },
+    stones: again.stones,
+    mend, ring,
+    stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
+    catches: () => all.some((run) => run.catches?.()),
+    riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
+    /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
+     *  Nothing else calls while they are in the middle of one. */
+    mark() {
+      const here = hereRun(), r = here?.record?.();
+      if (r?.seen && !r.done) return here?.mark?.() ?? null;
+      for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
+      return null;
+    },
+    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.jsx). */
+    mended: () => all.filter((run) => run.record?.().done).map((run) => run.middle()).filter((at) => at !== null),
+    /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
+     *  have heard of and not done. `at` is null while it means the player to find their own way. */
+    road() {
+      for (const run of hereFirst()) {
+        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id, at: run.mark?.() ?? null };
+      }
+      return null;
+    },
+  };
+
+  /**
+   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. A block that was
+   * built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player built, and it
+   * took the wall.
+   */
+  const clearGround = () => {
+    const s = getState();
+    const cell = (key: string) => key.split('_').map(Number) as [x: number, y: number, z: number];
+    if (s.chests?.size) {
+      const kept = new Map(s.chests);
+      for (const [key, chest] of s.chests) {
+        if (!takenByMission(...cell(key))) continue;
+        for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
+        kept.delete(key);
+      }
+      if (kept.size !== s.chests.size) setState({ chests: kept });
+    }
+    if (s.worldBlocks?.size) {
+      const kept = new Map([...s.worldBlocks].filter(([key]) => wardHere(...cell(key)) !== 'stone'));
+      if (kept.size !== s.worldBlocks.size) s.setWorldBlocks(kept);
+    }
+  };
+
+  const tick = () => {
+    const id = here();
+    const was = getState().missionHere;
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
+    for (const run of all) run.tick();
+    again.tick();
+    mend.tick();
+    ring.tick();
+    overdue();
+  };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+}
+
+/** The one place that takes a search, found between frames before the missions ask for it. */
+export const findSites = () => findPupSite(climateNoise());
+
+/** Install the missions; called once per page by missions/missionLoader.js. */
+export function installMissions() {
+  makeShapesAhead([...ringShapes, ...sealShapes]);
+  mergeStrings(MISSION_STRINGS);
+  registerVoices(MISSION_VOICES);
+  for (const m of MISSIONS) {
+    if (m.words) mergeStrings(m.words);
+    if (m.voices) registerVoices(m.voices);
+  }
+  const store = useGameStore;
+  const { door, tick, changed, reset } = makeMissions({
+    getState: store.getState,
+    setState: store.setState,
+    methods: GameMethods,
+    deny: notifyDenied,
+    sites: sitesHere,
+    mobs: () => mobsQuery.entities as Mob[],
+    remove: retireMob,
+    now: worldNow,
+  });
+  GameMethods.mission = door;
+  GameMethods.hasPower = hasPower;
+  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  let loadedAt = store.getState().worldLoadedAt;
+  reset();
+  store.subscribe((s, prev) => {
+    if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; reset(); return; }
+    if (s.missions !== prev.missions) { changed(); growPet(); }
+  });
+  on(EVENTS.mobKill, (_type, _at, source, entity) => {
+    if (entity) for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (source === 'player' || source === 'ally') growPet(true);
+  });
+  setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);
+  registerTestHook('missions', missionRuns);
+  return { chunk: 'crafty:missions-chunk' };
+}

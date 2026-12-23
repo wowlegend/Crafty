@@ -123,6 +123,7 @@ const SCREENS = {
       window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
         unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
         clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
+      import('/src/GameMethods.ts').then((g) => { g.GameMethods.mission.mended = () => [{ x: -16, z: -22 }]; }); // a mission's place, near enough for the map
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
     });
@@ -159,6 +160,16 @@ const SCREENS = {
     await page.waitForTimeout(250);
   },
   // The crate's reel at rest and turning, then what stops under the needle: a mythic one, then a common one.
+  // A controller in hand: every hint shows its button. One of each maker, in turn.
+  pad: async (page) => {
+    for (const maker of ['xbox', 'playstation', 'nintendo']) {
+      await page.evaluate(async (m) => { (await import('/src/input/pad.ts')).setPadHeld(m); }, maker);
+      await store(page, { ...CLOSED, showControls: true }); await page.waitForTimeout(900);
+      await shot(page, `pad-${maker}`);
+    }
+    await page.evaluate(async () => { (await import('/src/input/pad.ts')).setPadHeld(null); });
+    return true;
+  },
   crate: async (page) => {
     for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
       await store(page, { ...CLOSED, showCrates: false });
