@@ -204,8 +204,9 @@ async function surfaceDismisses(flag) {
   if (flag === 'endingPending') {
     const { EndingScreen } = await import('./ending/EndingScreen.tsx');
     useGameStore.setState({ endingPending: true });
-    render(createElement(SoundProvider, null, createElement(MotionProvider, null, createElement(EndingScreen))));
-    fireEvent.click(await endingChoice('stay'));
+    fireEvent.click(await endingChoice('stay', () => {
+      render(createElement(SoundProvider, null, createElement(MotionProvider, null, createElement(EndingScreen))));
+    }));
     cleanup();
     return useGameStore.getState().endingPending === false;
   }

@@ -64,7 +64,7 @@ const ALLOWED = [
 ].map(([label, code]) => [label, fixture(code, PROBE), fixture(code, SPEC)]);
 
 const inJsdom = fixture('document.exitPointerLock = () => {};', 'tests/gates/x-gates.test.js');
-const waits = ['await vi.waitFor(() => x());', "await screen.findByRole('button');", "await screen.findAllByTestId('a');", 'await waitFor(() => x());'].map((code) => fixture(code, 'tests/gates/x-gates.test.js'));
+const waits = ['await vi.waitFor(() => x());', "await screen.findByRole('button');", "await screen.findAllByTestId('a');", 'await waitFor(() => x());'].map((code, i) => fixture(code, i ? 'tests/gates/x-gates.test.js' : 'tests/_support/x.js'));
 const waitsNot = fixture("await whenLoaded(() => screen.queryByRole('button'));\n[1].find((n) => n);", 'src/x.test.js');
 const rawGit = fixture("import { execFileSync } from 'node:child_process';\nexecFileSync('git', ['status']);\n", SPEC);
 
