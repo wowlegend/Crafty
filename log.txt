@@ -1,0 +1,5 @@
+ok   title (0 s played in 1 s) {} {"steps":2}
+STOP first fight (0 s played in 0 s) {} {}
+::error title=The robot stopped at "first fight" (touch)::a new player should find the Hearth cold | {"at":[-2.1,53,2.4],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5 m","zombie 12.6 m","emberhusk 12.7 m","zombie 16.4 m"],"panel":[]}
+ok   first errand (4 s played in 4 s) {"level":1,"coins":13,"at":"12","left":13} {"steps":108,"jumps":2,"metres":21}
+ok   mine and forge (9 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":null} {"steps":279,"metres":57}
