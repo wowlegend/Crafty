@@ -14,12 +14,16 @@ delete Element.prototype.animate;
 // Nothing is drawn unless a picture is asked for, from the first frame on: a software renderer is minutes behind after a
 // few frames of the title, and every later call into it waits for them.
 let blind = true;
-for (const C of [window.WebGL2RenderingContext]) {
-  for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) {
-    const real = C.prototype[name];
-    C.prototype[name] = function draw(...a) { if (!blind) real.apply(this, a); };
-  }
-}
+const mute = (gl, names) => { for (const name of names) { const real = gl[name]; gl[name] = function draw(...a) { if (!blind) real.apply(this, a); }; } };
+const GL = window.WebGL2RenderingContext.prototype;
+mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer', 'generateMipmap']);
+// The land is one BatchedMesh (world/landMesh.js), and that is drawn through an extension.
+const getExtension = GL.getExtension;
+GL.getExtension = function ask(name) {
+  const ext = getExtension.call(this, name);
+  if (name === 'WEBGL_multi_draw' && ext && !ext.muted) { mute(ext, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']); ext.muted = true; }
+  return ext;
+};
 
 let player = null;
 window.__robot = {
