@@ -24,8 +24,9 @@ describe('Biome table gate (World-M3)', () => {
     expect(column).toMatch(/let \{ surfaceBlock, secondaryBlock \}/);
     // and the reassignment it exists to permit is still there
     expect(column).toMatch(/surfaceBlock = SAND;/);
-    // the worker fills its voxels from that column, not a pick of its own
-    expect(worker).toMatch(/= columnSurface\(noise2D, worldX, worldZ\)/);
+    // the worker fills its voxels from that column (read once a chunk by smoothChunk.js chunkSurface), not a pick of its own
+    expect(worker).toMatch(/= chunkSurface\(noise2D, cx, cz\)/);
+    expect(strip(read('world/smoothChunk.js'))).toMatch(/= columnSurface\(noise2D,/);
   });
   it('the inline temperature/moisture biome branch is GONE (moved into pickBiome)', () => {
     for (const src of [worker, column]) {

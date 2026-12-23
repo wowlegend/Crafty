@@ -14,10 +14,11 @@ import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { columnTops, GRASS_CODE } from './grassField.js';
-import { meadowClumps, standingGround } from './meadow.js';
+import { meadowClumps, standingGround, MEADOW_LAYERS } from './meadow.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
+import { packMesh, packIndices } from './chunkPayload.js';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.js';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, meadowGround } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
@@ -66,10 +67,13 @@ const loadedKeys = new Set();
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
 // retires a placed cell's stand-in collider only on a mesh of its chunk stamped at or past the cell's seq.
 let lastEditSeq = 0;
-// What the game holds of each chunk it was sent: its meadow's digest, and whether its trees are the ones it has. A re-mesh
+// What the game holds of each chunk it was sent: its meadow's digest and layers, and whether its trees are the ones it has. A re-mesh
 // leaves out the meadow and the trees an edit did not touch (world/chunkStreamer.js keepUnchanged puts back the ones
 // that stand), so the game rebuilds no grass, no tree and no tree collider for them.
 const sentMeadow = new Map();
+// How many of the meadow's layers the game's quality tier draws at most (`meadow_layers`), so how many are built and sent:
+// two at low, four at medium, all twelve at high.
+let meadowLayers = MEADOW_LAYERS;
 const treesHeld = new Set();
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
@@ -104,6 +108,7 @@ self.onmessage = function(e) {
 
   if (type === 'init') {
     smoothGround = !!payload && payload.ground === GROUND_SMOOTH;
+    meadowLayers = payload?.meadowLayers ?? MEADOW_LAYERS;
     loadedKeys.clear(); // a new worker's game has loaded nothing yet
     seedWorld(payload && payload.seed);
     self.postMessage({ type: 'init_done' });
@@ -112,14 +117,9 @@ self.onmessage = function(e) {
     const { cx, cz } = payload;
     const key = `${cx}_${cz}`;
     
-    let blocks = chunks.get(key);
-    if (!blocks) {
-      blocks = generateChunkData(cx, cz);
-      chunks.set(key, blocks);
-    }
     if (smoothGround) loadedKeys.add(key);
     forgetSent(key); // the game asks for a chunk it does not hold
-    postChunkMesh(cx, cz, key, blocks);
+    postChunkMesh(cx, cz, key);
   }
   // A removal's block_broken carries back who asked for it (`source`) and what they are owed in place of the block
   // (`drop`), so the main thread pays, counts and sounds the block this broke, never a click that broke nothing
@@ -136,7 +136,7 @@ self.onmessage = function(e) {
       if (blockType === 0 && prevBlock !== 0) {
         self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
-      postChunkMesh(cx, cz, key, blocks);
+      postChunkMesh(cx, cz, key);
       if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
     }
   }
@@ -157,7 +157,7 @@ self.onmessage = function(e) {
       const cx = chunkOf(c.x), cz = chunkOf(c.z);
       const key = `${cx}_${cz}`;
       const blocks = chunkBlocks(cx, cz, key);
-      named.set(key, { cx, cz, blocks });
+      named.set(key, [cx, cz]);
       const x = c.x - cx * CHUNK_SIZE, z = c.z - cz * CHUNK_SIZE;
       const index = getIndex(x, c.y, z);
       const prevBlock = blocks[index];
@@ -168,8 +168,14 @@ self.onmessage = function(e) {
       applied.push(i);
     });
     self.postMessage({ type: 'cells_edited', payload: { id, applied, broken } });
-    for (const [key, { cx, cz, blocks }] of named) postChunkMesh(cx, cz, key, blocks);
+    for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
+  }
+  // The tier changed. Stepped down, the chunks there keep the layers they have and draw fewer; stepped up, each chunk with
+  // too few is sent its meadow again, one a turn, so an edit waits for one of them at most.
+  else if (type === 'meadow_layers') {
+    meadowLayers = payload.layers;
+    if (!regrowing) regrowNext();
   }
   else if (type === 'unload') {
     const { cx, cz } = payload;
@@ -281,40 +287,54 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 /** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
 const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
 
-/** A chunk's mesh, with its meadow (an edit regrows it as generation grows it) and its trees where the game does not hold
- *  them already, stamped with the last placement seq applied. */
-function postChunkMesh(cx, cz, key, chunkBlocksAll) {
+/** The chunk's ground, cubes, meadow and standing trees, from its blocks as they are now. */
+function buildChunk(cx, cz, key) {
   // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
   // cells still collide, as their own trimesh (`treeShape`).
-  const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
+  const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocks(cx, cz, key), treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), scratch: treeScratch,
   });
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, layersUsed(blocks));
-  const meadow = chunkMeadow(cx, cz, key, blocks, topCodes, topYs, meshData);
-  const payload = {
-    cx, cz,
-    positions: meshData.positions,
-    normals: meshData.normals,
-    colors: meshData.colors,
-    uvs: meshData.uvs,
-    indices: meshData.indices,
-    ao: meshData.ao,
-    editSeq: lastEditSeq,
-    kept: []
-  };
+  return { meshData, meadow: chunkMeadow(cx, cz, key, blocks, topCodes, topYs, meshData), trees, shape };
+}
+
+/** A chunk's mesh, with its meadow (an edit regrows it as generation grows it) and its trees where the game does not hold
+ *  them already, stamped with the last placement seq applied. */
+function postChunkMesh(cx, cz, key) {
+  const { meshData, meadow, trees, shape } = buildChunk(cx, cz, key);
+  const payload = { cx, cz, ...packMesh(meshData), editSeq: lastEditSeq, kept: [] };
   const digest = arrayDigest(meadow.origins);
-  if (sentMeadow.get(key) !== digest) {
+  if (sentMeadow.get(key)?.digest !== digest) {
     payload.meadow = meadow;
-    sentMeadow.set(key, digest);
+    sentMeadow.set(key, { digest, layers: heldLayers(meadow) });
   } else payload.kept.push('meadow');
   if (!treesHeld.has(key)) {
     const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
     payload.trees = trees;
-    payload.treeShape = treeShape ? { positions: treeShape.positions, indices: treeShape.indices } : null;
+    payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
     treesHeld.add(key);
   } else payload.kept.push('trees', 'treeShape');
   self.postMessage({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
+}
+
+/** A chunk with no grass has every layer it will ever have. */
+const heldLayers = (meadow) => (meadow.columns > 0 ? meadow.layers : MEADOW_LAYERS);
+
+let regrowing = false;
+/** Sends the first chunk whose meadow has fewer layers than the tier draws its whole one, and comes back for the next. */
+function regrowNext() {
+  regrowing = false;
+  for (const [key, { layers }] of sentMeadow) {
+    if (layers >= meadowLayers) continue;
+    const [cx, cz] = key.split('_').map(Number);
+    const { meadow } = buildChunk(cx, cz, key);
+    sentMeadow.set(key, { digest: arrayDigest(meadow.origins), layers: heldLayers(meadow) });
+    self.postMessage({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
+    regrowing = true;
+    setTimeout(regrowNext, 0);
+    return;
+  }
 }
 
 /** Every typed array's buffer in a message, to hand over rather than copy. */
@@ -356,7 +376,7 @@ function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
   } else {
     groundAt = (lx, lz) => topYs[Math.floor(lx) + Math.floor(lz) * CHUNK_SIZE] + 1;
   }
-  return meadowClumps({ grass, size: CHUNK_SIZE, originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, groundAt, biomeIds: biomeChunks.get(key), biomeTint: BIOME_TINT });
+  return meadowClumps({ grass, size: CHUNK_SIZE, originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, groundAt, biomeIds: biomeChunks.get(key), biomeTint: BIOME_TINT, layers: meadowLayers });
 }
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */
@@ -416,7 +436,7 @@ function seamNeighbours(cx, cz, x, z) {
 /** Re-mesh a loaded chunk; one the game has not loaded has no mesh to correct. */
 function remeshIfLoaded(cx, cz) {
   const key = `${cx}_${cz}`;
-  if (loadedKeys.has(key) && chunks.has(key)) postChunkMesh(cx, cz, key, chunks.get(key));
+  if (loadedKeys.has(key) && chunks.has(key)) postChunkMesh(cx, cz, key);
 }
 
 const DUNGEON_BLUEPRINT = [];
