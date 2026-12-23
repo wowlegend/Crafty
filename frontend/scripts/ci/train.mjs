@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+/**
+ * THE LANDING TRAIN. Every open PR labelled `land` is merged onto main together, checked once, and landed together.
+ *
+ * Run by .github/workflows/land.yml whenever a PR gets the label; `node scripts/dev/land.mjs go` puts the label on. It
+ * loops until no labelled PR is left:
+ *   1. merge main and every labelled PR, oldest first, into `land/train`. One that conflicts is stopped, the rest go on.
+ *   2. run ci.yml on that exact commit (a lone PR already holding main uses its own run) and read `ci ok`.
+ *   3. green: main moves to it. Red: a PR whose own run is red is stopped; with none to blame, half the riders wait
+ *      for the next round, so a bad pairing is found in a few rounds; a lone rider that is red is stopped.
+ * A stopped PR loses the label, gains `land:stopped`, and carries the reason in the `landing` status on its head.
+ *
+ * The token GitHub gives a workflow may not push a commit that edits .github/workflows, so a PR that does is landed by
+ * its own session (land.mjs go does it), never here.
+ */
+import { writeFileSync } from 'node:fs';
+import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
+import { REPO, api, ciRuns, ciVerdict, dispatch, failedJobs, git, setStatus, sh, sleep, tryGit, waitForCi } from './_gh.mjs';
+
+export const LAND = 'land';
+export const STOPPED = 'land:stopped';
+const TRAIN = 'land/train';
+const log = (s) => console.log(`[train] ${s}`);
+
+/**
+ * PURE. After a red round: whom to stop and whom to carry on with. `own` maps a PR number to its own run's verdict
+ * ('success', 'failure', or null when it has none).
+ */
+export function afterRed(numbers, own) {
+  if (numbers.length === 1) return { stop: numbers, next: [] };
+  const red = numbers.filter((n) => own[n] === 'failure');
+  if (red.length) return { stop: red, next: numbers.filter((n) => !red.includes(n)) };
+  return { stop: [], next: numbers.slice(0, Math.ceil(numbers.length / 2)) };
+}
+
+function labelled() {
+  return api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`)
+    .filter((p) => p.labels.some((l) => l.name === LAND) && p.head.repo?.full_name === p.base.repo.full_name)
+    .map((p) => ({ number: p.number, title: p.title, sha: p.head.sha, branch: p.head.ref }));
+}
+
+const status = (sha, state, description) => setStatus(sha, state, 'landing', description);
+
+function unlabel(n, name) {
+  try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* already gone */ }
+}
+
+function stop(pr, why) {
+  log(`#${pr.number} stopped: ${why}`);
+  status(pr.sha, 'failure', why);
+  unlabel(pr.number, LAND);
+  api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${STOPPED}`);
+}
+
+/** Merge one PR into the checked-out train. Returns null, or why it cannot ride. */
+function board(pr) {
+  git('fetch', '--quiet', 'origin', pr.sha);
+  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return 'edits a workflow: land it from its session with land.mjs go';
+  const ours = git('rev-parse', 'HEAD');
+  try {
+    git('merge', '--no-ff', '--no-commit', pr.sha);
+  } catch {
+    const files = (tryGit('diff', '--name-only', '--diff-filter=U') || '').split('\n').filter(Boolean);
+    tryGit('merge', '--abort');
+    return files.length ? `conflicts with main or a PR ahead of it: ${files.map((f) => f.split('/').pop()).join(', ')}` : 'does not merge';
+  }
+  const base = git('merge-base', ours, pr.sha);
+  const at = (ref) => tryGit('show', `${ref}:${REGISTRY}`) || '';
+  if (at(pr.sha) !== at(base) && at(ours) !== at(base)) {
+    writeFileSync(REGISTRY, mergeRegistry(at(base), at(ours), at(pr.sha)));
+    git('add', REGISTRY);
+  }
+  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', `Land #${pr.number}: ${pr.title}`);
+  return null;
+}
+
+async function round(only) {
+  const prs = labelled().filter((p) => !only || only.includes(p.number));
+  if (!prs.length) return { done: !only };
+  git('fetch', '--quiet', '--prune', 'origin', 'main');
+  git('checkout', '--quiet', '--force', '-B', TRAIN, 'origin/main');
+  const riders = [];
+  for (const pr of prs) {
+    const why = board(pr);
+    if (why) stop(pr, why); else riders.push(pr);
+  }
+  if (!riders.length) return {};
+  // A lone PR that already holds main is its own train: its own run is the check, and main fast-forwards to it.
+  const alone = riders.length === 1 && tryGit('merge-base', '--is-ancestor', 'origin/main', riders[0].sha) !== null && ciRuns(riders[0].sha).some((r) => r.conclusion !== 'cancelled');
+  const sha = alone ? riders[0].sha : git('rev-parse', 'HEAD');
+  log(`${riders.map((p) => `#${p.number}`).join(' ')} at ${sha.slice(0, 10)}${alone ? ', on its own run' : ''}`);
+  for (const p of riders) status(p.sha, 'pending', `on the train at ${sha.slice(0, 10)} with ${riders.length - 1} other(s)`);
+  if (!alone) {
+    git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${TRAIN}`);
+    dispatch('ci.yml', TRAIN);
+  }
+  if ((await waitForCi(sha)) !== 'success') {
+    const jobs = failedJobs(sha);
+    log(`red at ${sha.slice(0, 10)}: ${jobs}`);
+    const { stop: out, next } = afterRed(riders.map((p) => p.number), Object.fromEntries(riders.map((p) => [p.number, ciVerdict(p.sha)])));
+    for (const p of riders) if (out.includes(p.number)) stop(p, `red: ${jobs}`);
+    return next.length ? { only: next } : {};
+  }
+  try {
+    git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
+  } catch (e) {
+    log(`main did not take ${sha.slice(0, 10)}, trying again: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    await sleep(10_000);
+    return { retry: true };
+  }
+  for (const p of riders) {
+    unlabel(p.number, LAND);
+    status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`);
+  }
+  log(`landed ${riders.map((p) => `#${p.number}`).join(' ')}: main is ${sha.slice(0, 10)}`);
+  // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand.
+  for (const wf of ['full.yml', 'look.yml']) {
+    try { dispatch(wf, 'main'); } catch (e) { log(`${wf} did not start: ${e.message.split('\n')[0]}`); }
+  }
+  return {};
+}
+
+if (import.meta.main) {
+  let only = null;
+  let refused = 0;
+  for (;;) {
+    const r = await round(only);
+    if (r.done) break;
+    only = r.only || null;
+    refused = r.retry ? refused + 1 : 0;
+    if (refused >= 3) throw new Error('main refused three pushes in a row');
+  }
+  log('no PR is waiting to land');
+}
