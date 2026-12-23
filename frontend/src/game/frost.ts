@@ -7,7 +7,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
-const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4 };
+const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
 /** How far the shards of a shattered monster fly, and the share of its health they deal to one that is not frozen. */
 export const SHARD_RADIUS = 4.2;
 export const SHARD_SHARE = 0.25;

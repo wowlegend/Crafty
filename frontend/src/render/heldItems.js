@@ -5,7 +5,7 @@ import stoneUrl from './models/sword-stone.glb?url';
 import ironUrl from './models/sword-iron.glb?url';
 import diamondUrl from './models/sword-diamond.glb?url';
 import wandUrl from './models/wand.glb?url';
-import { weaponByName } from '../game/weapons.js';
+import { weaponByName } from '../game/weapons.ts';
 
 // A crate weapon's model joins by its file: models/arm-<slug>.glb (game/weapons.js), no line here.
 const ARMS = import.meta.glob('./models/arm-*.glb', { query: '?url', import: 'default', eager: true });

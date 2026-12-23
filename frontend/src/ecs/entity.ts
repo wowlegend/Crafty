@@ -91,6 +91,8 @@ interface Body extends Marks {
   natural?: boolean;
   siegeRole?: string;
   siegeWave?: number;
+  /** Of the siege, and after the players from the start: the rest go for the Hearth until struck. */
+  hunts?: boolean;
   /** The shrine whose relighting it is here to stop. */
   holdKey?: string;
   marchX?: number;
