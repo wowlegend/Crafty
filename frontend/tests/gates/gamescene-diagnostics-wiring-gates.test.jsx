@@ -8,7 +8,7 @@ import { render, cleanup } from '@testing-library/react';
  * player gets it back only if GameScene's onCreated put the listeners on the canvas and the device R3F really made:
  * glDiagnostics hears the loss, game/contextRecovery.js frees the pointer and holds the panel up until three has drawn
  * again. The real GameScene is mounted with R3F's Canvas stubbed: it hands onCreated a fake renderer over a real <canvas>
- * and mounts none of the scene. A real loss on a real canvas is tests/e2e/context-loss.spec.js and device-loss.spec.js.
+ * and mounts none of the scene. A real loss on a real canvas is tests/e2e/context-loss.spec.js and renderer-webgpu.spec.js.
  */
 const h = vi.hoisted(() => ({ gl: null, created: 0 }));
 vi.mock('@react-three/fiber', async (importOriginal) => {

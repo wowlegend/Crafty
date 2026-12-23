@@ -11,8 +11,7 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 /**
  * W3-A N8, RESPAWN AT THE LIT LIGHT NEAREST THE FALL (the First Night brief; game/spawnPlacement.js respawnAnchor and
  * besideLightGround; the Player's respawn, Components.jsx). The Hearth is the origin spawn's own plinth, so a fall nearest
- * it, or with no light lit, rises at the origin corner; a fall nearest a lantern rises on the column beside it. The
- * game-level proof is tests/e2e/first-night.spec.js beat (f), where a real death rises within 3 m of the lantern.
+ * it, or with no light lit, rises at the origin corner; a fall nearest a lantern rises on the column beside it.
  */
 const lit = { hearthLit: true, hearthFlame: 1 };
 const LANTERN = { x: 40, y: 52, z: 7 }; // a placed lantern's cell (world/lanternIndex.js)
