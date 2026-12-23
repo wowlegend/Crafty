@@ -4,13 +4,11 @@
 // fails to load, BossEntity draws the box dragon.
 import dragonUrl from './models/boss-dragon.glb?url';
 import { characterModel, loadCharacterModel } from './characterModels.ts';
+import { askAgain } from '../utils/askAgain.ts';
 
 export const DRAGON_MODEL_URL = dragonUrl;
 
-async function fetchDragon(url: string) {
-  const { loadDragon } = await import('./DragonBody.jsx');
-  return loadDragon(url);
-}
+const fetchDragon = (url: string) => askAgain(async () => (await import('./DragonBody.tsx')).loadDragon(url));
 
 /** The loaded dragon, `{ gltf, Body }`, or null while it loads or after it failed. */
 export const dragonModel = () => characterModel(DRAGON_MODEL_URL);

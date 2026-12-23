@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
+import { askAgain } from '../utils/askAgain.ts';
 
 /** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */
 const LAID_M = 16;
@@ -16,7 +17,7 @@ export const placeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecod
  *   wind, when it glows); in the village also loc, where each vertex lies on its photograph. The mesh named `solid` has positions alone: what the player bumps into.
  */
 export type Place = Partial<Record<string, THREE.BufferGeometry>>;
-export async function loadPlace(url: string, load: (url: string) => Promise<{ scene: THREE.Object3D }> = (u) => placeLoader().loadAsync(u)): Promise<Place> {
+export async function loadPlace(url: string, load: (url: string) => Promise<{ scene: THREE.Object3D }> = (u) => askAgain(() => placeLoader().loadAsync(u))): Promise<Place> {
   const { scene } = await load(url);
   scene.updateMatrixWorld(true);
   const out: Place = {};
