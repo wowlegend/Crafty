@@ -6,7 +6,7 @@
  */
 import { FORM_DURATION_SEC } from './beastTransform.js';
 import { MAX_HOLD_SEC } from './voidhand.js';
-import { SLAM_RADIUS } from './hurl.js';
+import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.js';
 import { talentNode } from './talentTree.js';
 import { relicByName, RELIC_MAX_TIER } from './relics.js';

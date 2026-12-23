@@ -14,7 +14,7 @@ import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
-import { heavyChargeLevel } from '../game/heavyAttack.js';
+import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';

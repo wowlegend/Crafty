@@ -7,7 +7,7 @@
  */
 import { bankForKill } from './mobBank.ts';
 import { isPlainObject } from './saveSchema.ts';
-import { KEY_MAP } from './keyMap.js';
+import { KEY_MAP, type AspectVerb } from './keyMap.ts';
 
 export const EMBER_MAX = 100;
 
@@ -100,7 +100,6 @@ export function emberFromSave(progression: unknown) {
 
 /** The ranks taken, by talent (store unlockedTalents). */
 type Ranks = Readonly<Record<string, number>> | null | undefined;
-export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
 const PRICE: Record<AspectVerb, number> = { grab: GRAB_COST, imbue: IMBUE_COST, snare: SNARE_COST, roar: ROAR_COST };
 
 /**
@@ -110,7 +109,7 @@ const PRICE: Record<AspectVerb, number> = { grab: GRAB_COST, imbue: IMBUE_COST, 
 export function emberMarks(unlockedTalents: Ranks) {
   const out: { verb: AspectVerb | 'fuse'; cost: number }[] = [];
   for (const r of KEY_MAP) {
-    const verb = r.verb as AspectVerb | undefined;
+    const { verb } = r;
     if (!verb || !r.talent || !((unlockedTalents?.[r.talent] ?? 0) > 0)) continue;
     out.push({ verb, cost: PRICE[verb] });
     if (r.verb === 'snare') out.push({ verb: 'fuse', cost: FUSE_COST });

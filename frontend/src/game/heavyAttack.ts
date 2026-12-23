@@ -1,4 +1,4 @@
-// heavyAttack.js — HOLD TO CHARGE a heavy melee swing (spec docs/superpowers/specs/2026-09-23-crafty-heavy-melee-design.md).
+// heavyAttack.ts — HOLD TO CHARGE a heavy melee swing (spec docs/superpowers/specs/2026-09-23-crafty-heavy-melee-design.md).
 //
 // EXTERNAL-BASELINE-R2's #1 gap: three genre leaders shipped a held/charged heavy attack beside the light one this year,
 // and Crafty's melee was one instant cone check. The tap stays EXACTLY today's light swing, fired on press — a light
@@ -8,6 +8,8 @@
 // Module state, read transiently (Game-Loop Isolation): the controller presses/releases/cancels it from input events,
 // the walk and the FPV hand read it per frame. Times are the REAL clock (performance.now): the player's hold is real
 // time, and a hitstop must not stretch a charge.
+
+import type { PressSource } from '../store/gameState.ts';
 
 /** Held past a tap before the charge begins, ms — a deliberate hold, not a slow click. */
 export const HEAVY_HOLD_MS = 280;
@@ -24,7 +26,7 @@ export const HEAVY_SHOVE_MULT = 2.5;
 export const HEAVY_WALK_MULT = 0.55;
 
 let pressedAt = 0; // 0 = nothing held
-let pressedBy = null; // WHICH input holds the charge: 'mouse', 'key' or 'touch' (R9.3; 'touch' since Phase 0c)
+let pressedBy: PressSource | null = null; // WHICH input holds the charge (R9.3)
 
 /**
  * WHEN THE INPUT HAPPENED, not when its handler ran. A handler runs when the main thread is free, so a lift that came
@@ -39,8 +41,8 @@ let pressedBy = null; // WHICH input holds the charge: 'mouse', 'key' or 'touch'
  * clock — positive and not after `now`; anything else (no event, 0, an epoch-ms stamp from an engine on another clock)
  * keeps the handler's `now`, which is the behaviour every caller had before. (undefined and NaN fail both comparisons.)
  */
-function inputTime(stamp, now) {
-  return stamp > 0 && stamp <= now ? stamp : now;
+function inputTime(stamp: number | undefined, now: number): number {
+  return stamp !== undefined && stamp > 0 && stamp <= now ? stamp : now;
 }
 
 /**
@@ -48,7 +50,7 @@ function inputTime(stamp, now) {
  * tapped during a mouse hold) is ignored — it must not restart the charge or take it over. `at`, when the caller has the
  * press event, is its own time (see inputTime): the charge counts from the finger, not from the handler.
  */
-export function pressHeavy(now, source = 'mouse', at) {
+export function pressHeavy(now: number, source: PressSource = 'mouse', at?: number) {
   if (pressedAt === 0) {
     pressedAt = inputTime(at, now) || 1;
     pressedBy = source;
@@ -70,21 +72,21 @@ export function isHeavyHeld() {
  * the finger held for was dropped silently. The heavy's own gate is the charge, a hold of at least
  * HEAVY_HOLD_MS + HEAVY_CHARGE_MS, which already outlasts the cooldown, and a press throws at most one.
  */
-export function meleeRefusal(heavy, now, lastAt, cooldownMs) {
+export function meleeRefusal(heavy: boolean, now: number, lastAt: number, cooldownMs: number): 'charging' | 'cooldown' | null {
   if (heavy) return null;
   if (isHeavyHeld()) return 'charging';
   return now - lastAt < cooldownMs ? 'cooldown' : null;
 }
 
 /** The charge so far, in [0, 1]: 0 until HEAVY_HOLD_MS, 1 once ready. */
-export function heavyChargeLevel(now) {
+export function heavyChargeLevel(now: number): number {
   if (pressedAt === 0) return 0;
   const t = now - pressedAt - HEAVY_HOLD_MS;
   return t <= 0 ? 0 : Math.min(1, t / HEAVY_CHARGE_MS);
 }
 
 /** Is a heavy ready to throw? */
-export function isHeavyReady(now) {
+export function isHeavyReady(now: number): boolean {
   return pressedAt !== 0 && now - pressedAt >= HEAVY_HOLD_MS + HEAVY_CHARGE_MS;
 }
 
@@ -93,7 +95,7 @@ export function isHeavyReady(now) {
  * the input that holds it (R9.3): a T tapped during a mouse hold released the MOUSE's charge on its keyup. `at`, when
  * the caller has the lift event, is its own time: a tap whose lift is handled late is still a tap.
  */
-export function releaseHeavy(now, source = 'mouse', at) {
+export function releaseHeavy(now: number, source: PressSource = 'mouse', at?: number): boolean {
   if (pressedAt === 0 || source !== pressedBy) return false;
   const ready = isHeavyReady(inputTime(at, now));
   pressedAt = 0;
@@ -108,6 +110,6 @@ export function cancelHeavy() {
 }
 
 /** The walk multiplier: HEAVY_WALK_MULT while CHARGING (past the hold threshold), 1 otherwise — never on a tap. */
-export function heavyWalkMult(now) {
+export function heavyWalkMult(now: number): number {
   return pressedAt !== 0 && now - pressedAt > HEAVY_HOLD_MS ? HEAVY_WALK_MULT : 1;
 }

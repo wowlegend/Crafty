@@ -16,7 +16,7 @@
 import { describe, it, expect } from 'vitest';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { TERMINAL_VELOCITY } from '../../src/game/locomotion.js';
+import { TERMINAL_VELOCITY } from '../../src/game/locomotion.ts';
 import { freshStorePerTest, TOL } from './chaosPlay/suite.js';
 import {
   makeSession, tick, writeSave, loadSave, deepestSolid, escape, enterForm, finishSession, mulberry32, LOAD_RELEASE_FRAMES,

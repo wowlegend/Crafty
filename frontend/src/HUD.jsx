@@ -6,7 +6,7 @@ import { blightHeartSite } from './world/blightHeart.js';
 import { GameMethods } from './GameMethods';
 import { dragonFell } from './missions/story.ts';
 import { weaponMoves } from './game/weapons.js';
-import { dayPhase } from './game/dayPhase.js';
+import { dayPhase } from './game/dayPhase.ts';
 import { useT } from './i18n/i18n.js';
 import React, { useRef, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';

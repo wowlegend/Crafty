@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ACCEL_RATE, DECEL_RATE, COYOTE_TIME, JUMP_BUFFER,
   rampAxis, rampVelocity, coyoteOk, bufferOk,
-} from './gameFeel.js';
+} from './gameFeel.ts';
 
 describe('gameFeel constants', () => {
   it('exposes tuned ramp + grace windows', () => {

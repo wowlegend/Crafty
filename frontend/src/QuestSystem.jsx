@@ -1,7 +1,7 @@
 import { useGameStore } from './store/useGameStore';
 import { subscribeMobKill } from './game/mobKillBus.js';
 import { EVENTS, emit, on } from './game/eventBus.js';
-import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.js';
+import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.ts';
 import { questMatches } from './game/questMatch.js';
 import { killXP } from './game/killReward.js';
 import { GameMethods } from './GameMethods';
@@ -100,6 +100,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
+/** @type {readonly import('./game/feats.ts').Mark[]} */
 const MILESTONES = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },

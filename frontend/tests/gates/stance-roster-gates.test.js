@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import {
   MIN_CLOSING_RATE, RETREAT_FLOOR, STANCE_ROSTER_VIOLATION, deriveStanceCaps, pursuers, pursuitSpeed,
-} from '../../src/game/combatStance.js';
+} from '../../src/game/combatStance.ts';
 
 /** Each pursuer whose own retreat cap (pursuit speed - MIN_CLOSING_RATE) is under RETREAT_FLOOR, as "type retreat". */
 function floorBreakers(roster) {

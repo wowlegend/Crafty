@@ -7,7 +7,7 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { loadNight } from '../night/nightLoader.js';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.js';
-import { getStance } from '../game/combatStance.js';
+import { getStance } from '../game/combatStance.ts';
 import { worldNow } from '../game/worldClock.js';
 import { playerPoint } from '../game/playerPoint.js';
 import { landmarkAt } from '../world/shrines.js';

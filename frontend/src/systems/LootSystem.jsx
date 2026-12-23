@@ -8,7 +8,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
 import { getItemRarity } from '../data/items.js';
 import { relicByName } from '../game/relics.js';
-import { rarityBeam } from '../game/lootJuice.js';
+import { rarityBeam } from '../game/lootJuice.ts';
 import { lootDropsQuery } from '../ecs/world.ts';
 import { worldDelta } from '../game/worldClock.js';
 import { floorUnderPoint } from '../game/mobFloor.js';

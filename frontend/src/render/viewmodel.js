@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { RenderPass } from 'postprocessing';
 import { REAL_RIM } from './characterStyle.js';
 import { realMaterial } from './realMaterial.js';
-import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
+import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { ELEMENT_COLOR } from './beastForms.ts';

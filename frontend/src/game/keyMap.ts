@@ -1,4 +1,4 @@
-// keyMap.js — the binding SINGLE SOURCE OF TRUTH (UX-legibility interleave, 2026-06-13).
+// keyMap.ts — the binding SINGLE SOURCE OF TRUTH (UX-legibility interleave, 2026-06-13).
 // CombatInstructions + the keyMap.test anti-drift gate both consume this, so the HUD can never
 // again advertise a key with no handler (the "M - Magic" lie that prompted this pass).
 //
@@ -13,7 +13,21 @@
 //   • a row with `power` is taught once the player owns that way to travel (src/travel/powers.js).
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
-export const KEY_MAP = [
+export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
+export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
+export interface KeyRow {
+  readonly key: string;
+  readonly code?: string;
+  readonly label: string;
+  readonly labelKey: string;
+  readonly group: KeyGroup;
+  readonly power?: 'glider' | 'hook';
+  readonly verb?: AspectVerb;
+  readonly talent?: string;
+  /** Not on the controls panel. */
+  readonly panelHide?: boolean;
+}
+export const KEY_MAP: readonly KeyRow[] = [
   // --- Move (continuous intents, Components keydown) ---
   { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
   { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
@@ -44,6 +58,6 @@ export const KEY_MAP = [
 ];
 
 // Display order of the groups in the controls panel.
-export const KEY_GROUPS = ['Move', 'Combat', 'Aspects', 'Panels'];
+export const KEY_GROUPS: readonly KeyGroup[] = ['Move', 'Combat', 'Aspects', 'Panels'];
 /** Each group's heading key, for the controls panel. */
-export const KEY_GROUP_LABEL_KEYS = { Move: 'controls.group.move', Combat: 'controls.group.combat', Aspects: 'controls.group.aspects', Panels: 'controls.group.panels' };
+export const KEY_GROUP_LABEL_KEYS: Readonly<Record<KeyGroup, string>> = { Move: 'controls.group.move', Combat: 'controls.group.combat', Aspects: 'controls.group.aspects', Panels: 'controls.group.panels' };

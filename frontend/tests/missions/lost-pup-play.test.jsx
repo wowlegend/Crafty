@@ -39,7 +39,7 @@ const { stonesOf } = await import('../../src/missions/pup/run.ts');
 const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.ts');
 const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');
-const { placeBody } = await import('../../src/game/kinematicMove.js');
+const { placeBody } = await import('../../src/game/kinematicMove.ts');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 
 const near = (s) => { const d = Math.hypot(s.x, s.z); return { x: -(s.x / d) * 24, z: -(s.z / d) * 24 }; }; // the Hearth's side of the den

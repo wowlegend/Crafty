@@ -15,6 +15,7 @@ export const RARITY_TIERS = RARITY_ORDER;
 // accent from RARITY_FILL (e.g. legendary -> '#FFC23D').
 // `aura` = the soft glow-shell radius (world units) around the drop gem; it too climbs with
 // tier so a legendary's halo reads bigger/brighter up close (the iter-163 loot-aura interleave).
+type Rarity = keyof typeof BEAM_LOOK;
 const BEAM_LOOK = {
   common:    { height: 1.6, intensity: 0.12, aura: 0.42 },
   uncommon:  { height: 2.0, intensity: 0.17, aura: 0.47 },
@@ -29,8 +30,8 @@ const BEAM_LOOK = {
 // derived from intensity and CAPPED at 0.38 so the additive bloom-shell always reads as a soft
 // glow, never a solid coloured ball (the taste guard — the shell is toneMapped:false so the global
 // Bloom blows it into a halo, mirroring the spellVfx outer-glow-shell technique).
-export function rarityBeam(rarity) {
-  const tier = BEAM_LOOK[rarity] ? rarity : 'common';
+export function rarityBeam(rarity: string | null | undefined) {
+  const tier = rarity && Object.hasOwn(BEAM_LOOK, rarity) ? rarity as Rarity : 'common';
   return {
     color: RARITY_FILL[tier].ring,
     height: BEAM_LOOK[tier].height,

@@ -5,7 +5,7 @@ import { _roots, addEffect } from '@react-three/fiber';
 import { installLookbookSeam } from './lookbookSeam.js';
 import { useGameStore } from '../store/useGameStore';
 import { setActive, getActiveSnapshot } from '../input/inputState.js';
-import { cycleFraction } from '../game/dayPhase.js';
+import { cycleFraction } from '../game/dayPhase.ts';
 import { glInfo, contextLossCount } from './glDiagnostics.js';
 import { ecs, mobsQuery } from '../ecs/world.js';
 import { skyFrameRef } from './mood.js';

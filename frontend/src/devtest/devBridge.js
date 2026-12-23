@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { setActive, getInput } from '../input/inputState';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { readSnareState } from '../game/snareChannel';
-import { getStance, readMoveTarget } from '../game/combatStance.js';
+import { getStance, readMoveTarget } from '../game/combatStance.ts';
 import { readString } from '../game/meleeString.js';
 import { worldNow } from '../game/worldClock.js';
 import { EVENTS, on } from '../game/eventBus.js';

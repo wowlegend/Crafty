@@ -18,7 +18,7 @@
  * Same purity contract as `touchMath.js` / `inputState.js` — no React, no DOM, no Three — so the ring's
  * geometry and its unlock-gating are unit-testable in node with zero GPU.
  */
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP } from '../game/keyMap.ts';
 
 /**
  * The four Aspect verbs, in KEY_MAP order. A row qualifies when it is in the Aspects group AND carries both

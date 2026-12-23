@@ -1,12 +1,12 @@
-// dayPhase.js — PURE day/night PHASE math for HUD legibility (no React/Three; node-testable).
+// dayPhase.ts — PURE day/night PHASE math for HUD legibility (no React/Three; node-testable).
 // Builds on dayNight.js: each half-cycle (one day half OR one night half) spans HALF_CYCLE_UNITS
 // gameTime units. Used by the dusk pre-warning (and, later, a day-phase dial) so the player can read
 // "how much day is left" — the actionable half of the onboarding promise "build by day, survive the night".
-import { HALF_CYCLE_UNITS, CYCLE_UNITS } from './dayNight.js';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS } from './dayNight.ts';
 
 // Fraction [0,1) through the CURRENT half-cycle for a gameTime value. Handles negative / nullish / NaN
 // (clamps to a real fraction so a resumed or uninitialized clock never throws).
-export function halfCycleFraction(gameTime) {
+export function halfCycleFraction(gameTime: number | null | undefined): number {
   const t = Number(gameTime);
   if (!Number.isFinite(t)) return 0;
   const into = ((t % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS; // positive modulo
@@ -17,7 +17,7 @@ export function halfCycleFraction(gameTime) {
 // Gated on the caller's `isDay` (the store's authoritative phase, robust to the crossing logic) so it can
 // never fire at night. leadFraction is a share of the day half, so the warning scales with the day length
 // (game/dayNight.js DAY_LENGTH_SECONDS): 0.18 of a 240 s day half is the last 43 s. Pure.
-export function isDuskApproaching(gameTime, isDay, leadFraction = 0.18) {
+export function isDuskApproaching(gameTime: number | null | undefined, isDay: boolean, leadFraction = 0.18): boolean {
   if (!isDay) return false;
   const lf = Math.min(Math.max(Number(leadFraction) || 0, 0), 1);
   return halfCycleFraction(gameTime) >= (1 - lf);
@@ -26,7 +26,7 @@ export function isDuskApproaching(gameTime, isDay, leadFraction = 0.18) {
 // Fraction [0,1) through the FULL day+night cycle (CYCLE_UNITS) -> drives the day-phase dial's sun/moon
 // orbit angle. isDayAtUnit makes t=0 the day's start, so cycleFraction 0=dawn, 0.25=noon, 0.5=dusk
 // (night start), 0.75=midnight. Same finite-guard as above.
-export function cycleFraction(gameTime) {
+export function cycleFraction(gameTime: number | null | undefined): number {
   const t = Number(gameTime);
   if (!Number.isFinite(t)) return 0;
   return (((t % CYCLE_UNITS) + CYCLE_UNITS) % CYCLE_UNITS) / CYCLE_UNITS;
@@ -37,7 +37,7 @@ export function cycleFraction(gameTime) {
 // Pure geometry (no DOM) so a node test can assert the LIVED marker position. |vertical| dominates -> the
 // sky/ground poles (top/bottom); otherwise the horizon sides (right/left) by the horizontal sign.
 /** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function markerQuadrant(rotationDeg) {
+export function markerQuadrant(rotationDeg: number): 'top' | 'bottom' | 'right' | 'left' {
   const r = ((Number(rotationDeg) || 0) * Math.PI) / 180;
   const x = Math.sin(r);
   const y = -Math.cos(r);
@@ -50,7 +50,7 @@ export function markerQuadrant(rotationDeg) {
 // (Game-Loop-Isolation + determinism). isDay is echoed straight from the store's authoritative phase
 // (matches sky/lighting); duskApproaching delegates to isDuskApproaching so the dial's "night soon" cue
 // fires on the EXACT same predicate as the DuskWarning toast (no divergence). All finite-guarded.
-export function dayPhase(gameTime, isDay, nightCount = 0, duskLead = 0.18) {
+export function dayPhase(gameTime: number | null | undefined, isDay: boolean, nightCount = 0, duskLead = 0.18) {
   const cf = cycleFraction(gameTime);
   const hf = halfCycleFraction(gameTime);
   const dusk = isDuskApproaching(gameTime, isDay, duskLead);

@@ -26,7 +26,7 @@ import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
 import { isPlayerSource } from '../combat/damageSource.js';
 import { glassDealt } from '../game/relics.js';
 import { requestZone } from '../game/elemancerChannel.ts';
-import { requestHurl } from '../game/hurlChannel.js';
+import { requestHurl } from '../game/hurlChannel.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it

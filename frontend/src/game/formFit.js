@@ -11,7 +11,7 @@
 // every collider. Where none does, a form is refused; the base shape is restored regardless (no form outlives its end).
 
 import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider } from './beasts.js';
-import { placeBody } from './kinematicMove.js';
+import { placeBody } from './kinematicMove.ts';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it
 // The furthest sideways shift. Kept under the narrowest capsule's width (the comet's 0.6 m): a trimesh is hollow, so a

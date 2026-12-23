@@ -8,7 +8,7 @@ import { Button } from './ui/primitives/Button.jsx';
 import { MAGIC } from './theme/tokens.js';
 import { useT } from './i18n/i18n.js';
 import { isWorldFrozenNow, worldNow } from './game/worldClock.js';
-import { getStance } from './game/combatStance.js';
+import { getStance } from './game/combatStance.ts';
 import { regenTick, REGEN_PERIOD_MS } from './game/vitality.js';
 import { EVENTS, emit } from './game/eventBus.js';
 
