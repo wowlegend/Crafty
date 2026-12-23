@@ -75,7 +75,7 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
     expect(style, 'the touch joystick knob must render').not.toBeNull();
     // (1) FILL: bare `var(--ui-accent)` = "201 168 106" is an invalid color -> transparent on HEAD.
     expect(style.bg, 'the knob fill is transparent (invalid bare-channel color)').not.toBe('rgba(0, 0, 0, 0)');
-    expect(style.bg, 'the knob fill should be the gold accent').toBe('rgb(201, 168, 106)');
+    expect(style.bg, 'the knob fill should be the ember accent (theme/tokens.js)').toBe('rgb(255, 176, 74)');
     // (2) BORDER: `border: 4px solid <invalid-channels>` drops the whole shorthand -> width 0 on HEAD.
     expect(style.borderWidth, 'the knob ink border was dropped (invalid bare-channel color)').toBe('4px');
   });

@@ -212,6 +212,7 @@ export const ZH_STRINGS = {
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚',
   'combat.perfectDodge': '完美闪避！',
+  'combat.counter': '反击！',
   'a11y.panels': '面板',
   'a11y.aspects': '化身之力',
   'a11y.aspectLocked': '{aspect}（未解锁，点击打开天赋）',

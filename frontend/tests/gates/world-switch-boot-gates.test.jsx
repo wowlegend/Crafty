@@ -171,7 +171,7 @@ describe('the context-loss resume keeps the world it saved', () => {
     expect(p.S().coins, 'SETUP: New World did not boot a fresh world').toBe(0);
     act(() => { p.S().setIsWebGLContextLost(true); });
     const reloads = globalThis.__reloads.length;
-    fireEvent.click(screen.getByTestId('context-loss-resume'));
+    fireEvent.click(screen.getByTestId('title-start'));
     expect(globalThis.__reloads.length, 'the tap did not reload').toBe(reloads + 1);
     expect(p.saves.listWorlds(), 'a loss on the title saved a world nobody played').toHaveLength(1);
     p.unload();
