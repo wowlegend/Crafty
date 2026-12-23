@@ -2,14 +2,11 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { missionRuns } from './live.js';
-import { BellScene } from './bell/scene.jsx';
-import { MirrorScene } from './mirror/scene.jsx';
-
-const SCENES = { bell: BellScene, mirror: MirrorScene };
+import { MISSIONS } from './list.js';
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
-  const Scene = SCENES[id];
-  const run = missionRuns()[id];
-  return Scene && run?.site() ? <Scene key={`${id}:${run.site().x}:${run.site().z}`} run={run} /> : null;
+  const Scene = MISSIONS.find((m) => m.id === id)?.Scene;
+  const site = missionRuns()[id]?.site?.();
+  return Scene && site ? <Scene key={`${id}:${site.x}:${site.z}`} run={missionRuns()[id]} /> : null;
 }
