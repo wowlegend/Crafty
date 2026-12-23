@@ -291,17 +291,10 @@ export const WeatherSystem = () => {
       const dummy = weatherDummy(); // declared state, not whatever the previous loop left
       fireflyData.forEach((f, i) => {
         if (!isDay) {
-          const wobbleX = Math.sin(time * 0.5 + f.seed) * 0.05;
-          const wobbleY = Math.cos(time * 0.8 + f.seed) * 0.03;
-          const wobbleZ = Math.sin(time * 0.4 + f.seed * 1.5) * 0.05;
-
-          // In capture mode the per-frame drift accumulation is suppressed so the
-          // firefly cloud holds a fixed, repeatable pose (positions stay at seeded base).
-          if (!capture) {
-            f.x += wobbleX;
-            f.y += wobbleY;
-            f.z += wobbleZ;
-          }
+          // The drift, up to 3 m a second (in capture no time passes, so the cloud holds its seeded pose).
+          f.x += Math.sin(time * 0.5 + f.seed) * 3 * delta;
+          f.y += Math.cos(time * 0.8 + f.seed) * 1.8 * delta;
+          f.z += Math.sin(time * 0.4 + f.seed * 1.5) * 3 * delta;
 
           // Reposition if drifts too far from player
           if (Math.abs(f.x) > 15 || Math.abs(f.y - 5) > 8 || Math.abs(f.z) > 15) {

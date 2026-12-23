@@ -34,7 +34,7 @@ export const TRAVEL_VOICES = {
     return { cut: 0.3 - 0.5 * t, loud: 0.8 * slaps, thump: 0 };
   }),
   // The line running out: a whip of air, rising, with the reel's quick ticks under it.
-  hookThrow: (ctx) => cloth(ctx, 0.42, (t) => {
+  hookShot: (ctx) => cloth(ctx, 0.42, (t) => {
     const whip = Math.exp(-Math.pow((t - 0.05) / 0.035, 2)), run = t > 0.05 ? Math.exp(-(t - 0.05) * 9) : 0;
     const tick = Math.pow(Math.max(0, Math.sin(2 * Math.PI * (46 - 40 * t) * t)), 12);
     return { cut: 0.25 + 0.6 * whip, loud: 0.9 * whip + run * (0.18 + 0.5 * tick), thump: 0 };
