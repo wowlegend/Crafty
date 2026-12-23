@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { loadGiantBody } from '/src/missions/giant/body.ts';
 import * as PLAN from '/src/missions/giant/plan.ts';
-import { sampleMood } from '/src/render/mood.js';
+import { sampleMood } from '/src/render/mood.ts';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = 1.7;
