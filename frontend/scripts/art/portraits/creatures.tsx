@@ -2,7 +2,7 @@
 // white, so make.py can tell the picture from what is behind it. See make.py.
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { CREATURE_TYPES } from '/src/game/creatureIds.js';
+import { CREATURE_TYPES } from '/src/game/creatureIds.ts';
 
 const COLS = 7, ROWS = 4, FOV = 6;
 

@@ -25,13 +25,13 @@ export const ControlsPanel = ({ onClose, onBack }) => {
     <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} onBack={onBack}>
       <div className="menu-scroll controls" data-testid="controls-list">
         {isTouchDevice()
-          ? TOUCH.map(([group, rows]) => (
+          ? /** @type {[string, string[][]][]} */ (TOUCH).map(([group, rows]) => (
             <section key={group}>
               <Heading>{t(group)}</Heading>
               {rows.filter(([, , power]) => !power || hasPower(power)).map(([icon, label]) => <div key={label} className="control"><span className="control-touch"><Icon name={icon} size={22} /></span><span>{t(label)}</span></div>)}
             </section>
           ))
-          : KEY_GROUPS.map((group) => [group, KEY_MAP.filter((r) => r.group === group && !r.panelHide && (!pad || padForKey(r.key)) && (!r.power || hasPower(r.power)))]).filter(([, rows]) => rows.length > 0).map(([group, rows]) => (
+          : KEY_GROUPS.map((group) => ({ group, rows: KEY_MAP.filter((r) => r.group === group && !r.panelHide && (!pad || padForKey(r.key)) && (!r.power || hasPower(r.power))) })).filter(({ rows }) => rows.length > 0).map(({ group, rows }) => (
             <section key={group} data-controls-group={group}>
               <Heading>{t(KEY_GROUP_LABEL_KEYS[group])}</Heading>
               {rows.map((r) => (
