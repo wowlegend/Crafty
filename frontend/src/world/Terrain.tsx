@@ -17,7 +17,7 @@ import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.t
 import { HubRender } from '../render/HubRender.tsx';
 import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.ts';
-import { carrierOf } from '../game/movingGround.ts';
+import { movesAbout } from '../game/movingGround.ts';
 import { placeAtHit } from './placeAtHit.ts';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.ts';
 import { createCellEdits } from './cellEdits.ts';
@@ -30,6 +30,7 @@ import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
 import { createLand } from './land.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createGroundIndex } from './groundIndex.ts';
+import { floorWithSteps } from '../game/mobFloor.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../ui/panels/lazyPanels.ts';
 
@@ -119,7 +120,7 @@ const TargetOutline = () => {
         // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
         const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
-        if (hit && !carrierOf(hit.collider)) { // a ship's deck or a giant's shell holds no block
+        if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
@@ -246,8 +247,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
         // spell asks with no clearance: it needs no room to stand. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
-            const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z) ?? null;
-            const floor = steps !== null && steps > (land ?? -Infinity) && Math.abs(steps - feet) < 3 ? steps : steps === Infinity ? steps : land;
+            const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z, feet) ?? null;
+            const floor = floorWithSteps(land, steps, feet);
             return (clearance !== 0 || reach === 0) && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });
         useGameStore.getState().setGetGroundRev(ground.rev);

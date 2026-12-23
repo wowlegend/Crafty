@@ -7,16 +7,16 @@ import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, nearest, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
-import { PLACES, familyOf, placeOf, type Family, type Place } from './runes.ts';
+import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
 import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
 import { weave } from './runes/weave.ts';
-import { wild } from './runes/wild.ts';
+import { stepSeeds, wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
 import type { Flat } from '../types/place.ts';
@@ -43,13 +43,20 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
   if (h) call(h as NonNullable<Deed[K]>, 3);
 }
 
+const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relic?.[0] === r;
+/** `change` what is worn: a rune taken off ends what it has under way, the Riser's flight or the orbs, for nothing else will. */
+export function dress(change: () => void) {
+  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers);
+  change();
+  for (const r of was) if (!answers(r)) DEEDS[familyOf(r)][placeOf(r)].clear?.();
+}
+
+/** The blow under way. A thrown axe takes its own with it (arms/strike.ts), since another may begin before it is back. */
 let now_: Blow | null = null;
-let burst = false;
 
 /** The blade comes down, before anyone is met. True when a power has taken the blow for its own. */
 export function down(b: Blow): boolean {
   now_ = b;
-  burst = false;
   if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
   // No rune is quicker than a giant's arm.
   if (woken('giant') && HEARTS_DO.giant!.down!(b, 3)) { now_ = null; return true; }
@@ -59,19 +66,17 @@ export function down(b: Blow): boolean {
   return taken;
 }
 /** It meets `e`, before the wound. */
-export function meets(e: Mob, way: Way) {
-  const b = now_;
+export function meets(e: Mob, way: Way, b = now_) {
   if (!b) return;
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
-  if (!burst) emit(EVENTS.verbUsed, 'break');
-  burst = true;
+  if (!b.burst) emit(EVENTS.verbUsed, 'break');
+  b.burst = true;
   each('meets', (f, n) => f(e, way, b, true, n));
 }
 /** And after it. */
-export function met(e: Mob, way: Way) {
-  const b = now_;
+export function met(e: Mob, way: Way, b = now_) {
   if (!b || !mayHold(e) || e.dyingUntil) return;
   if (!b.heavy) {
     // One that hangs is sent off; among those thrown up with you, or drawn in, it hangs on.
@@ -83,13 +88,12 @@ export function met(e: Mob, way: Way) {
   each('met', (f, n) => f(e, way, b, n));
 }
 /** The swing is over; `landed` when it met something. */
-export function done(landed: boolean) {
-  const b = now_;
-  now_ = null;
+export function done(landed: boolean, b = now_) {
+  if (b === now_) now_ = null;
   if (!b) return;
-  if (landed) feed(burst ? MANA.burst : MANA.swing);
+  if (landed) feed(b.burst ? MANA.burst : MANA.swing);
   each('done', (f, n) => f(b, landed, n));
-  if (landed && burst && !woken('blade')) emptyBlade();
+  if (landed && b.burst && !woken('blade')) emptyBlade();
 }
 
 /** A quick spell is thrown: true when a rune throws it in its own way. */
@@ -123,13 +127,12 @@ export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 /** The Heart is full, and wakes. */
 export function awaken(): boolean {
   if (woken()) return false;
-  if (becomesBeast(build.heart)) return GameMethods.roar!();
+  if (becomesBeast(build.heart) || (S().beastFormActive && GameMethods.roar)) return GameMethods.roar!();
   if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
   // Neither is anybody's rider.
   if ((build.heart === 'dragon' || build.heart === 'giant') && riding()) dismount();
   const ms = awakeMs(build.heart);
   Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + ms });
-  setWoken(awake.until);
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
     const at = { x: b.x, y: b.y - 0.85, z: b.z };
@@ -154,6 +157,7 @@ export function stepMoments(dt: number) {
   each('step', (f, n) => f(dt, n));
   stepForm(dt);
   stepWard();
+  stepSeeds();
   if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
 }
 export function clearMoments() {
