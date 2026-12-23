@@ -26,11 +26,10 @@ import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
-import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
-import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
+import { FrameStats, lazySlot, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -51,8 +50,8 @@ import { useSquadPersistence } from './world/useSquadPersistence.ts';
 import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
-// Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+// Rain and what flies about wait for the world, as the arms' pictures do.
+const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
 const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
@@ -428,8 +427,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <PositionTracker />
 
         <Suspense fallback={null}>
-          <GPUSparkSystem />
-          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
+          <ScatterView />
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             <SpatialAudioController />
             <MinecraftWorld />
