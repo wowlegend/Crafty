@@ -28,7 +28,7 @@
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolveObjectURL } from 'node:buffer';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -41,11 +41,22 @@ const TOOLS = join(APP, 'node_modules/.cache/crafty-draw');
 const SCENE = 'virtual:scene', SCENE_FILE = join(APP, 'src/draw-scene.tsx');
 const NEEDS = ['webgpu@0.6.2', 'sharp@0.35.1', '@napi-rs/canvas@1.2.1'];
 
-async function tools() {
-  if (!NEEDS.every((n) => existsSync(join(TOOLS, 'node_modules', n.replace(/@[^@]*$/, ''))))) {
-    console.error(`draw: fetching ${NEEDS.join(' and ')}, once`);
-    execFileSync('npm', ['install', '--prefix', TOOLS, '--no-audit', '--no-fund', '--silent', ...NEEDS], { stdio: 'inherit' });
+/** Fetch what is missing, beside its place and moved there whole: two drawings that start together never read half of it. */
+export function fetchTools() {
+  const whole = () => NEEDS.every((n) => existsSync(join(TOOLS, 'node_modules', n.replace(/@[^@]*$/, ''))));
+  if (whole()) return;
+  console.error(`draw: fetching ${NEEDS.join(' and ')}, once`);
+  const own = `${TOOLS}-${process.pid}`;
+  execFileSync('npm', ['install', '--prefix', own, '--no-audit', '--no-fund', '--silent', ...NEEDS], { stdio: 'inherit' });
+  if (!whole()) {
+    rmSync(TOOLS, { recursive: true, force: true });
+    try { renameSync(own, TOOLS); return; } catch { /* another put its own there in between */ }
   }
+  rmSync(own, { recursive: true, force: true });
+}
+
+async function tools() {
+  fetchTools();
   const from = createRequire(join(TOOLS, 'x.js'));
   const [webgpu, sharp, paper] = await Promise.all(['webgpu', 'sharp', '@napi-rs/canvas'].map((n) => import(pathToFileURL(from.resolve(n)).href)));
   return { webgpu, sharp: sharp.default, paper: paper.default ?? paper };

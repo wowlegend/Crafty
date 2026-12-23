@@ -8,4 +8,4 @@ friends hear of it in the `look` message.
 - **The first-person hands belong to the hero** (`cast/_hand.py dress`): their skin, glove, bracer and sleeve. The gold plate and the ember
   stones are gone, since gold is for magic. The beast colour they carried went with them: in a beast's form the hands have not been drawn
   since the camera stands behind it.
-- **The light on a hero's edge is as strong as what it lies on** (`uRimOwn`). The same light on everything turned dark hair grey.
+- **The light on a hero's edge takes the colour of what it lies on** (`uRimOwn`). The same light on everything turned dark hair grey.

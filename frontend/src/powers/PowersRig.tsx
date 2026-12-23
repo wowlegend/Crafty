@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -27,7 +28,7 @@ import { giveLessons } from './lessons.ts';
 import { powersAsked } from './on.ts';
 import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
-import { stepFields } from './fields.ts';
+import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
@@ -47,13 +48,15 @@ export interface PowersDoor {
   done(landed: boolean): void;
   dodging(on: boolean): void;
   awaken(): boolean;
-  /** A blow of `by` was parried, or dodged at the last moment. */
-  parried(by: Mob | null): void;
+  /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
+  parried(by: Mob | null, from?: Flat | null): void;
   /** A friend has hung it in the air, or thrown it; this browser runs it. */
   hung(e: Mob, ms: number): void;
   flung(e: Mob, way: Way, size: number): void;
   /** The player hangs in the air among those a blow threw up. */
   floats(): boolean;
+  /** A blow met the likeness that stood in for the player (Decoy). */
+  fooled(at: readonly [number, number, number]): void;
 }
 
 const SEEN_M = 55;
@@ -80,7 +83,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
-      releaseAll, down, meets, met, done, dodging, awaken, floats, parried,
+      releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled,
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;

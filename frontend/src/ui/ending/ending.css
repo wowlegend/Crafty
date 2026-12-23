@@ -22,8 +22,6 @@
 .ending-mote { left: 52%; top: 62%; width: var(--s); height: var(--s); border-radius: 50%; background: #FFD27A; box-shadow: 0 0 8px 2px rgb(255 170 60 / 0.75); }
 @keyframes ending-drift { from { translate: var(--x) var(--y); opacity: 0; } 10%, 78% { opacity: 1; } to { translate: calc(var(--x) + var(--dx)) calc(var(--y) + var(--dy)); opacity: 0; } }
 @keyframes ending-tumble { from { rotate: 1 0.5 0.8 0deg; } to { rotate: 1 0.5 0.8 360deg; } }
-.ending-sparks { position: absolute; left: 0; width: 100%; bottom: 0; height: 40%; }
-[data-tale='dragon'] .ending-glow { display: none; }
 .ending-shade { position: fixed; inset: 0; pointer-events: none; background:
   linear-gradient(180deg, rgb(8 58 122 / 0.52), rgb(8 58 122 / 0.32) 17%, transparent 30%),
   linear-gradient(0deg, rgb(9 20 24 / 0.9), rgb(12 26 28 / 0.55) 13%, rgb(12 26 28 / 0.14) 22%, transparent 28%); }
@@ -154,7 +152,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ending-paint { animation: none; }
-  .ending-dawn, .ending-adrift, .ending-sparks { display: none; }
+  .ending-dawn, .ending-adrift { display: none; }
   .ending-glow { animation: none; opacity: 0.6; }
   .ending-kicker, .ending-title, .ending-line, .ending-fact, .ending-choices, .ending-ask { --at: 0s; animation: ending-show 0.4s ease-out both; }
   .ending-choice { transition: none; }

@@ -7,7 +7,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { isTouchDevice, isTouchUIMode } from './input/touchDevice.ts';
 import { setActive } from './input/inputState.ts';
 import { requestGameLock } from './input/pointerLock.ts';
-import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem.jsx';
+import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from './SimpleExperienceSystem.jsx';
 import { useHudMode, type HudMode } from './ui/hudLayout.ts';
 import { bloodMoonUp } from './game/bloodMoon.ts';
 import { Vitals } from './ui/hud/Vitals.tsx';
@@ -149,12 +149,11 @@ interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   experienceSystem: {
     playerLevel: number; xpProgress: number;
     xpGains: { id: number; amount: number }[];
-    levelUpEffects: LevelUp[]; setLevelUpEffects: (next: (was: LevelUp[]) => LevelUp[]) => void;
+    levelUpEffects: LevelGained[]; setLevelUpEffects: (next: (was: LevelGained[]) => LevelGained[]) => void;
   };
   questSystem: { quests: readonly Quest[]; notifications: ComponentProps<typeof NotificationStack>['notifications'] };
   bossSystem: BossSystem;
 }
-interface LevelUp { id: number; level: number }
 
 export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, experienceSystem, questSystem, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
