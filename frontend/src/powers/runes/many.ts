@@ -1,6 +1,7 @@
 // many.ts: the family of never being alone: beasts at your side, shades of yourself, a statue that casts.
 import type { Mob } from '../../ecs/entity.ts';
-import { alliesQuery, mobsQuery } from '../../ecs/world.ts';
+import { alliesQuery, ecs, mobsQuery } from '../../ecs/world.ts';
+import { isBindable } from '../../game/allegiance.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { bladeHolds, inHand } from '../caster.ts';
 import { breakIt, grow, lightUp, nearest, world } from '../deeds.ts';
@@ -12,6 +13,10 @@ import { flights, later, middle, show } from '../stage.ts';
 import { heightOf } from '../bodies.ts';
 import { flat, me, onFloor, wave, type Blow, type Deed } from './kit.ts';
 import { bites, goesOff, pounds, slash, sound } from '../weight.ts';
+import { raiseFallen } from '../../world/squadPersistence.ts';
+
+/** How long what has fallen lies there before it gets up. */
+const LIES_MS = 650;
 
 const beside = (e: Mob, back = 1.4) => {
   const p = me() ?? e.position, x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1, side = Math.random() < 0.5 ? 1 : -1;
@@ -122,11 +127,21 @@ export const many: Record<Place, Deed> = {
   /** Rise: it gets up and fights for you a while. */
   kill: {
     killed(e, n) {
-      if (e.missionBoss || [...mobsQuery.entities].filter((m) => m.riseFor).length >= 1 + n) return;
-      raiseDead(e, 9000 + 3000 * n);
+      if (e.missionBoss || e.mission || !isBindable(e.type)) return;
+      const el = bladeHolds() ?? 'steel', ms = 9000 + 3000 * n;
+      later(LIES_MS, () => {
+        if ([...alliesQuery.entities].filter((a) => a.riseFor).length >= 1 + n) return;
+        const body = raiseFallen(e.type, e.position, worldNow() + ms);
+        if (!body) return;
+        e.dyingUntil = 1; // the one that lay there is the one that stands
+        const at = () => ({ x: body.position.x, y: body.position.y - 0.45, z: body.position.z });
+        show('ring', el, at(), 620, 2.6); show('burst', el, { ...at(), y: at().y + 0.8 }, 420, 1.4); sound('aggroGrowl', body.position, 0.75, 26);
+        later(ms, () => {
+          if (!alliesQuery.has(body)) return; // another world has been loaded
+          show('burst', el, { ...at(), y: at().y + 0.7 }, 460, 1.4);
+          ecs.remove(body);
+        });
+      });
     },
   },
 };
-/** Set by the rig, which can make a body. */
-export let raiseDead: (e: Mob, ms: number) => void = () => {};
-export const setRaise = (f: typeof raiseDead) => { raiseDead = f; };
