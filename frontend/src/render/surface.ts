@@ -2,7 +2,7 @@
 // scripts/art/bake-surfaces.py) laid over any mesh from three sides, so it needs no texture map of its own. Sizes are
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
-import { makeHeldSky } from './heldLook.js';
+import { heldSky } from './heldLook.js';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -11,6 +11,7 @@ const KINDS = {
   tiles: { tile: 2.4, bump: 1, rough: 0.55, metal: 0 },
   marble: { tile: 2.2, bump: 0.8, rough: 0.32, metal: 0 },
   rock: { tile: 2.4, bump: 1.3, rough: 0.85, metal: 0 },
+  worn: { tile: 2.2, bump: 0.9, rough: 0.84, metal: 0 },
   metal: { tile: 1.3, bump: 0.8, rough: 0.34, metal: 0.85 },
   wood: { tile: 1.1, bump: 1, rough: 0.6, metal: 0 },
   bark: { tile: 1.4, bump: 1.2, rough: 0.95, metal: 0 },
@@ -55,8 +56,9 @@ function picture(name: string, colour: boolean) {
 /** Settles once these kinds' pictures are here, or are known not to come: until then they would draw black. */
 export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { picture(n, n.endsWith('color')); return arriving.get(n); })));
 
-/** The sky metal mirrors. Whoever shows metal paints it from the sky's frame as the day turns. */
-export const mirroredSky = makeHeldSky();
+/** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.jsx repaints it as the day turns). Three filters each
+ *  such picture in a hundred passes, so there is one. */
+export const mirroredSky = heldSky();
 
 function classic({ map, relief, tile, bump, rough, square, params }: SurfaceRecipe) {
   const m = new THREE.MeshStandardMaterial({ ...params, roughness: rough });

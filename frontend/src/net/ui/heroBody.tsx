@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from '../../render/cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { characterModel, loadCharacterModel } from '../../render/characterModels.js';
 import { drawAs } from '../../render/characterInstance.js';

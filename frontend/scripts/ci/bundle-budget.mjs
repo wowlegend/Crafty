@@ -33,9 +33,10 @@ const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_
 // Budgets are the measured 2026-07-13 sizes + ~8% headroom. Tightening them is a deliberate act;
 // RAISING one to make a red build go green is a reward-hack and is forbidden (CLAUDE.md, Invariants).
 const BUDGETS = [
-  { name: 'rapier', max: 2_420_000, actualAtWrite: 2_236_813 }, // WASM physics — the giant, and it is inert
-  // The ceiling keeps about 72 KB of headroom over the chunk without N8AO (DECISIONS 2026-10-28 item 29).
-  { name: 'r3f', max: 760_000, actualAtWrite: 687_959 },
+  // Rapier's script alone; its WebAssembly is a file beside it (vite.config.js streamRapier), checked below.
+  { name: 'rapier', max: 154_000, actualAtWrite: 142_451 },
+  // React Three Fiber, drei and @react-three/rapier. The WebGL post chain is not here (checked below).
+  { name: 'r3f', max: 227_000, actualAtWrite: 210_390 },
   // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
   { name: 'index', max: 730_000, actualAtWrite: 681_840 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
@@ -166,7 +167,7 @@ if (splitMissing.length) {
 // other chunk, the same one for every marker — the presence half proves the split happened rather than the panel
 // having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
 // back into the boot chunk; this is what sees that.
-const LAZY_PANEL_MARKERS = ['inventory-modal', 'progression-panel']; // GamePanels, SpellUpgradePanel
+const LAZY_PANEL_MARKERS = ['inventory-modal', 'progression-panel']; // menu/GearPage, SpellUpgradePanel
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
 // A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
 // ("inventory-modals") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
@@ -269,37 +270,53 @@ for (const marker of ZH_MARKERS) {
   }
 }
 
-// THREE'S WEBGPU BUILD (render/webgpuRenderer.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
-// that only the flag reaches, of three.webgpu.js and the TSL module (three.tsl.js) it imports. Each marker is an error
-// message only one of the two carries, which survives minification. PRESENT in some chunk proves the import is built
-// (the check is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled
-// it into what every player downloads (the `three` group once took three.tsl.js: +201 KB at boot); ABSENT from the
-// built service worker's precache proves the offline copy does not fetch it either.
-const WEBGPU_MARKERS = ['WGSLNodeBuilder:', 'TSL: Invalid layout type.'];
+// EACH RENDERER'S OWN CODE. three's WebGPU build (three.webgpu.js and the TSL module it imports) is a dynamic import only a
+// page that draws with WebGPU makes; pmndrs' post chain is one only a page that draws with WebGL makes. Each marker is a
+// string only that code carries, which survives minification. PRESENT in some chunk proves the import is built (the check
+// is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled it into what
+// every player downloads (the `three` group once took three.tsl.js: +201 KB at boot); PRESENT in the built service
+// worker's precache proves the game starts offline on either.
+const RENDERER_MARKERS = [
+  { renderer: 'webgpu', markers: ['WGSLNodeBuilder:', 'TSL: Invalid layout type.'] },
+  { renderer: 'webgl', markers: ['GodRaysMaterial', 'BrightnessContrastEffect'] },
+];
 {
   const swFile = join(OUT_DIR, '..', 'sw.js');
   const precache = existsSync(swFile) ? JSON.parse(readFileSync(swFile, 'utf8').split('\n')[0].replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache : null;
-  let bad = 0;
-  const seen = new Set();
-  for (const marker of WEBGPU_MARKERS) {
-    const holders = holdersOf(marker);
-    holders.forEach((c) => seen.add(c.file));
-    if (holders.length === 0) {
-      console.error(`✘ webgpu: "${marker}" is in no chunk; three's WebGPU build is not built, so nothing here reads it`);
-      bad += 1;
-    } else if (inBoot(holders).length) {
-      console.error(`✘ webgpu: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
-      bad += 1;
-    } else if (!precache) {
-      console.error('✘ webgpu: build/sw.js is missing or has no precache line, so the offline copy cannot be checked');
-      bad += 1;
-    } else if (holders.some((c) => precache.includes(`/assets/${c.file}`))) {
-      console.error(`✘ webgpu: the offline copy precaches "${marker}" (${holders.map((c) => c.file).join(', ')})`);
-      bad += 1;
+  if (!precache) {
+    console.error('✘ renderers: build/sw.js is missing or has no precache line, so the offline copy cannot be checked');
+    failed = true;
+  } else for (const { renderer, markers } of RENDERER_MARKERS) {
+    let bad = 0;
+    const seen = new Set();
+    for (const marker of markers) {
+      const holders = holdersOf(marker);
+      holders.forEach((c) => seen.add(c.file));
+      if (holders.length === 0) {
+        console.error(`✘ ${renderer}: "${marker}" is in no chunk; its code is not built, so nothing here reads it`);
+        bad += 1;
+      } else if (inBoot(holders).length) {
+        console.error(`✘ ${renderer}: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
+        bad += 1;
+      } else if (holders.some((c) => !precache.includes(`/assets/${c.file}`))) {
+        console.error(`✘ ${renderer}: the offline copy lacks "${marker}" (${holders.map((c) => c.file).join(', ')}), so the game would not start offline`);
+        bad += 1;
+      }
     }
+    if (bad) failed = true;
+    else console.log(`✓ ${renderer}: its own code only in ${[...seen].join(', ')}, not at boot, and kept offline`);
   }
-  if (bad) failed = true;
-  else console.log(`✓ webgpu: ${WEBGPU_MARKERS.length} markers of three's WebGPU build only in ${[...seen].join(', ')}, none at boot or in the precache`);
+
+  // RAPIER'S WEBASSEMBLY streams from one file the page asks for beside the scene; no script carries it as base64.
+  const RAPIER_WASM_MAX = 1_700_000;
+  const wasm = readdirSync(OUT_DIR).filter((f) => f.endsWith('.wasm'));
+  const inlined = chunks.filter((c) => textOf(c).includes('AGFzbQEAAAAB'));
+  const page = readFileSync(join(OUT_DIR, '..', 'index.html'), 'utf8');
+  const size = wasm.length === 1 ? statSync(join(OUT_DIR, wasm[0])).size : 0;
+  if (wasm.length !== 1 || inlined.length || size > RAPIER_WASM_MAX || !page.includes(`/assets/${wasm[0]}`) || !precache?.includes(`/assets/${wasm[0]}`)) {
+    console.error(`✘ rapier wasm: want one .wasm of at most ${kb(RAPIER_WASM_MAX)}, asked for by index.html, kept offline, and in no script; got ${wasm.map((f) => f).join(', ') || 'none'} (${kb(size)}), inlined in ${inlined.map((c) => c.file).join(', ') || 'none'}`);
+    failed = true;
+  } else console.log(`✓ rapier wasm: ${wasm[0]} ${kb(size)}, asked for by the page and kept offline, in no script`);
 }
 
 // ROOM IN THE BOOT CHUNK (W3-A C0, DECISIONS 2026-11-01 (W3-A PR C) item 480): code nothing needs before the world is
@@ -368,7 +385,7 @@ if (n8aoHolders.length) {
 // (projection/node/create-projection-node.mjs, nowhere else), and `dragElastic`, a drag prop read by framer-motion's
 // gestures/drag (VisualElementDragControls.mjs and utils/constraints.mjs, nowhere else). Neither is in `domAnimation`'s
 // code, in this game's source or in any chunk of the lazy build; each came back in the chunk that held the mutant
-// (index for `motion` in ui/GameHud.jsx, the lazy panel chunk for `motion` in ui/panels/ForgePanel.jsx).
+// (index for `motion` in ui/hud/News.jsx, the lazy panel chunk for `motion` in ui/panels/ForgePanel.jsx).
 // The controls make the absence mean something: `animationState` (motion-dom's animation state, a field the animation
 // feature reads) and `whileHover` (the hover gesture's prop) are in `domAnimation`'s own code, so both must be found in
 // some chunk; a minifier that renames properties or changes how it quotes finds them nowhere, and fails here instead of

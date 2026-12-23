@@ -34,7 +34,7 @@ function fakeRenderer(canvas, webgpu) {
 }
 
 /**
- * Mount `element` in an R3F root. Returns { store, three(), step(n, dt), unmount() }. `step` advances the root's clock by
+ * Mount `element` in an R3F root. Returns { store, three(), render(next), step(n, dt), unmount() }. `step` advances the root's clock by
  * `dt` seconds per frame (default 1/60) and runs `n` frames (default 1); every useFrame sees exactly that delta.
  * `webgpu: true` mounts it in a canvas whose renderer reads as three's WebGPURenderer.
  */
@@ -52,6 +52,7 @@ export async function mountR3F(element, { width = 800, height = 600, webgpu = fa
   return {
     store,
     three: () => store.getState(),
+    render: (next) => { root.render(next); },
     async step(n = 1, dt = 1 / 60) {
       for (let i = 0; i < n; i++) {
         t += dt;

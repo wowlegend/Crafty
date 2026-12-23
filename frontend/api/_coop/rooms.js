@@ -7,6 +7,9 @@
 //  - a friend who writes a place reads it back, and takes another when someone else got there last;
 //  - a miss is read again before it counts, because a write, or a read that timed out, looks the same as nothing there.
 
+/** Why a friend was turned away, where the host's browser says more than no. */
+const WHYS = ['full'];
+
 /** No vowels, so no words; no letter or digit that is easily read as another. */
 export const CODE_ALPHABET = 'CDFHJKMNPQRTVWXY2346789';
 export const CODE_LENGTH = 6;
@@ -166,17 +169,17 @@ export function createRooms({
       const knocks = [];
       held.forEach((k, slot) => {
         // A friend who lost a place in a tie may have left a second copy of the same knock behind.
-        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, name: k.name, offer: k.offer, again: k.again ?? null });
+        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, who: k.who, name: k.name, offer: k.offer, again: k.again ?? null });
       });
       return { knocks };
     },
 
-    async answer({ code, secret, slot, id, sdp }) {
-      if (!isInt(slot, MAX_FRIENDS - 1) || !ID_SHAPE.test(id) || !(sdp === null || isSdp(sdp))) throw bad();
+    async answer({ code, secret, slot, id, sdp, why }) {
+      if (!isInt(slot, MAX_FRIENDS - 1) || !ID_SHAPE.test(id) || !(sdp === null || isSdp(sdp)) || !(why === undefined || WHYS.includes(why))) throw bad();
       await needHost(code, secret);
       const held = await settle(() => liveKnock(code, slot), MISS_WAITS);
       if (held?.id !== id) throw gone();
-      await store.set(answerKey(code, id), { sdp }, KNOCK_TTL);
+      await store.set(answerKey(code, id), { sdp, why }, KNOCK_TTL);
       await store.delete(knockKey(code, slot));
       return {};
     },
@@ -187,10 +190,13 @@ export function createRooms({
       return {};
     },
 
-    /** `again`: the id of this friend's knock that was let in and could not connect. The host knows it by that. */
-    async knock({ code, name, offer, again = null }) {
-      const who = readName(name);
-      if (!isSdp(offer) || !(again === null || ID_SHAPE.test(again))) throw bad();
+    /**
+     * `who` is the same each time one browser knocks, so that a host can turn it away for good. `again`: the id of this
+     * friend's knock that was let in and could not connect. The host knows it by that.
+     */
+    async knock({ code, name, offer, who, again = null }) {
+      const called = readName(name);
+      if (!isSdp(offer) || !(who === undefined || ID_SHAPE.test(who)) || !(again === null || ID_SHAPE.test(again))) throw bad();
       await needRoom(code);
       const id = base64url(random(12));
       const tried = new Set();
@@ -201,7 +207,7 @@ export function createRooms({
         const slot = free.map((s) => [random(1)[0], s]).sort((a, b) => a[0] - b[0])[0][1];
         tried.add(slot);
         const at = now();
-        await store.set(knockKey(code, slot), { id, at, name: who, offer, again }, KNOCK_TTL);
+        await store.set(knockKey(code, slot), { id, at, who, name: called, offer, again }, KNOCK_TTL);
         // The first look waits, so that a friend who saw this place free at the same moment has written by then.
         let mine = false;
         for (const ms of WRITE_WAITS) {
@@ -216,11 +222,18 @@ export function createRooms({
       throw new Refusal('full', 409);
     },
 
+    /** The friend went away: the place is free. The id is known to them and the host alone. */
+    async leave({ code, slot, id }) {
+      if (!CODE_SHAPE.test(code) || !isInt(slot, MAX_FRIENDS - 1) || !ID_SHAPE.test(id)) throw bad();
+      if ((await liveKnock(code, slot))?.id === id) await store.delete(knockKey(code, slot));
+      return {};
+    },
+
     async wait({ code, slot, id, at }) {
       if (!isInt(slot, MAX_FRIENDS - 1) || !ID_SHAPE.test(id) || !isInt(at, Number.MAX_SAFE_INTEGER)) throw bad();
       if (!CODE_SHAPE.test(code)) return { state: 'gone' };
       const answer = () => store.get(answerKey(code, id));
-      const told = ({ sdp }) => (sdp ? { state: 'answer', sdp } : { state: 'refused' });
+      const told = ({ sdp, why }) => (sdp ? { state: 'answer', sdp } : { state: 'refused', why });
       const given = await answer();
       if (given) return told(given);
       if (at + KNOCK_TTL * 1000 <= now()) return { state: 'gone' };
@@ -293,7 +306,7 @@ export function createLimiter({ now = Date.now, capacity = 60, perSecond = 2, ma
   };
 }
 
-const COST = { open: 10, knock: 5, ice: 5, renew: 1, poll: 1, answer: 1, close: 1, wait: 1 };
+const COST = { open: 10, knock: 5, ice: 5, renew: 1, poll: 1, answer: 1, close: 1, leave: 1, wait: 1 };
 
 const reply = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });

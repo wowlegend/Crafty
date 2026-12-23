@@ -11,7 +11,7 @@
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { me } from './players.ts';
+import { inCompany, me } from './players.ts';
 import type { Player } from './players.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
@@ -26,8 +26,8 @@ const handlers = new Map<string, Handler>();
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => role !== 'guest';
-/** Whether friends share this world now. */
-export const inSession = () => role !== 'solo';
+/** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
+export const inSession = () => role === 'guest' || inCompany();
 
 /**
  * Handle the action `name`, `system.action`, on the leader; one owner each. `args` came from a friend's browser, so check it
@@ -69,7 +69,8 @@ interface Session {
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
-  arrow(from: Triple, to: Triple): void;
+  /** Archer `id` looses at `to`, for `damage`. */
+  arrow(from: Triple, to: Triple, id: number, damage: number): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A mob was bound into this player's squad. */

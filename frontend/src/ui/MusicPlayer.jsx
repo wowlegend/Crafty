@@ -44,7 +44,7 @@ export default function MusicPlayer() {
     const tracks = {};
     for (const [key, src] of Object.entries(MUSIC)) {
       const el = new Audio(src);
-      el.loop = true; el.preload = AHEAD.has(key) ? 'auto' : 'none';
+      el.loop = true; el.preload = 'none';
       const source = audioContext.createMediaElementSource(el);
       const gain = audioContext.createGain();
       gain.gain.value = 0;
@@ -62,6 +62,14 @@ export default function MusicPlayer() {
       };
     }
     tracksRef.current = tracks;
+    // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
+    // track is fetched only by being played.
+    const stream = (s) => {
+      if (s.isSpawnChunkLoaded) for (const key of AHEAD) tracks[key].el.preload = 'auto';
+      return s.isSpawnChunkLoaded;
+    };
+    let offBuilt = () => {};
+    if (!stream(useGameStore.getState())) offBuilt = useGameStore.subscribe((s) => { if (stream(s)) offBuilt(); });
     // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next one, the
     // Start tap included. The same gesture plays and pauses each other track once, because WebKit lifts an element's
     // gesture restriction when it is played inside one (HTMLMediaElement::play), so a later dusk or boss crossfade can
@@ -86,6 +94,7 @@ export default function MusicPlayer() {
       }
     });
     return () => {
+      offBuilt();
       offGesture();
       cancelAnimationFrame(fadeRef.current);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }
