@@ -212,7 +212,7 @@ const CELL_KEY = /^-?\d+_-?\d+_-?\d+$/;
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
  * into the same throw.
  * @param {unknown} blocks a save's world_data.blocks
- * @returns {Array<[string, unknown]>}
+ * @returns {Array<[string, number]>} (what each cell holds is taken as it was saved)
  */
 export function liveBlocks(blocks) {
   return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0])) : [];
