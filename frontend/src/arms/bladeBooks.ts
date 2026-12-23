@@ -3,6 +3,7 @@
 import type { RefObject } from 'react';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Mob } from '../ecs/entity.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import type { Move } from '../fight/types.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
@@ -24,15 +25,18 @@ function strikeOf(move: Move): Strike {
 }
 
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {
+  let fresh = false; // a swing is one blow landed, however many it goes through
   return {
     hurt(e: Mob, share, _blow, move) {
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
       if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
     },
     swung(move) {
       const st = useGameStore.getState(), camera = st.gameCamera, s = strikeOf(move);
+      fresh = true;
       if (!body.current || !camera) return false;
       s.felt = playerFight.felt;
       // A full charge of Everfrost freezes everything about the player.

@@ -316,7 +316,6 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean): boole
   const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
   if (ms && e.health > 0) stagger(e, ms);
   if (big && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
-  GameMethods.blowLanded?.(e);
   return true;
 }
 

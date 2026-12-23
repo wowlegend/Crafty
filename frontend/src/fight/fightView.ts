@@ -62,6 +62,19 @@ interface Stand { back: number; side: number; up: number; round: number; fov: nu
 const WALK: Stand = { back: 2.9, side: 0.55, up: 0.16, round: 0, fov: -4, nod: 0.04 };
 const FIGHT: Stand = { back: 2.45, side: 0.92, up: -0.06, round: 0.42, fov: -17, nod: 0.05 };
 const WORK: Stand = { back: 1.7, side: 0.62, up: 0.08, round: 0, fov: -8, nod: 0 };
+/** An upright phone sees a third of the width: hero and foe can't stand side by side there, so the eye goes up and back and the foe stands beyond the hero. */
+const TALL: Stand[] = [
+  { back: 4.4, side: 0.4, up: 0.95, round: 0.32, fov: -9, nod: 0.22 },
+  { back: 2.7, side: 0.4, up: 0.5, round: 0, fov: -8, nod: 0.08 },
+  { back: 4.2, side: 0.3, up: 0.8, round: 0, fov: -6, nod: 0.16 },
+];
+const WIDE = [FIGHT, WORK, WALK], mix: Stand = { ...WALK };
+/** The stand for this shape of picture: all of the upright one below 0.6 wide, all of the wide one from a square on. */
+function pick(which: number, aspect: number): Stand {
+  const t = Math.max(0, Math.min(1, (1 - aspect) / 0.4)), a = WIDE[which], b = TALL[which];
+  for (const k of Object.keys(mix) as (keyof Stand)[]) mix[k] = a[k] + (b[k] - a[k]) * t;
+  return mix;
+}
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
 const FAR = 60;
@@ -90,10 +103,10 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
   if (behind || k > 0) {
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const stand = gap < 4.5 + tall * 0.5 ? FIGHT : performance.now() < fightLook.workUntil ? WORK : WALK, big = stand === FIGHT ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const fighting = gap < 4.5 + tall * 0.5, stand = pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ease = 1 - Math.exp(-dt * 5);
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
-    now.back += (stand.back + big + (stand === FIGHT ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
     now.up += (stand.up + big * 0.3 - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
@@ -103,7 +116,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
     lastYaw = rotation.y;
     let wantRound = 0, shoulder = 1;
-    if (stand === FIGHT && foe) {
+    if (fighting && foe) {
       const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.min(1, 1.9 / Math.max(1, gap * 0.7));
       if (Math.abs(off) < 1.1) {
         const r = off + wide, l = off - wide;
@@ -132,7 +145,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
-    const lift = stand === FIGHT ? Math.max(0, boom - FIGHT.back) * 0.3 : 0;
+    const lift = fighting ? Math.max(0, boom - stand.back) * 0.3 : 0;
     right += across * k; up += (now.up + rise * 0.95 + lift - sp * boom) * k; ahead -= cp * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
