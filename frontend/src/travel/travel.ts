@@ -179,6 +179,7 @@ function fling(tr: Travel, v: Readonly<Point>) {
   tr.climb = null;
   tr.t = 0;
   tr.blocked = 0;
+  tr.guard = true; // a giant throws a player further than a slow phone's land has come
   tr.vel.x = v.x; tr.vel.y = v.y; tr.vel.z = v.z;
 }
 

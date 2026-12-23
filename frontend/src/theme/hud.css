@@ -228,6 +228,9 @@ button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; 
 .hud[data-hud='phone'] button.act { left: 16px; bottom: calc(var(--b) + 62px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; }
 button.act.cut { position: absolute; }
 .act[data-away], button.act[data-away] { opacity: 0.86; }
+/* at her wheel the ship herself is behind it: it goes down to the belt, small */
+.hud[data-hud='keys'] .act[data-away] { bottom: calc(var(--b) + 82px); font-size: 17px; }
+.hud[data-hud='keys'] .act[data-away] .keycap { font-size: 14px; }
 
 /* Over the words while somebody speaks. */
 .hud[data-hud='keys']:has(.says) .act { bottom: calc(50% - 100px); }
@@ -262,8 +265,9 @@ button.sea-map.cut { position: absolute; }
 
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
 
+.hud[data-hud='keys'] .ship-keys { top: auto; bottom: calc(var(--b) + 116px); }
 /* the thumbs hold her wheel and the button that lets go of it is under the sight, so there her keys are told above it */
-.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 66px); width: min(420px, 50vw); font-size: 17px; }
+.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 80px); width: min(420px, 50vw); font-size: 17px; }
 .hud[data-hud='tall'] .ship-keys { top: calc(var(--t) + 116px); }
 .hud[data-hud='phone'] .ship-keys { top: calc(var(--t) + 200px); width: 76vw; }
 
