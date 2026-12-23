@@ -70,7 +70,8 @@ export interface Messages {
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
   strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
-  arrow: { p: Triple; q: Triple; d: number; id: number };
+  /** Archer `i` looses from `p` at `q`, for `d`. */
+  arrow: { p: Triple; q: Triple; i: number; d: number };
   bound: { id: number };
 }
 
