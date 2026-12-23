@@ -18,22 +18,23 @@
 // pool's 6 is one more than today's 5-beacon steady state; at low (2) and med (4) it is fewer. The point is the constant.
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
-import { useGameStore } from '../store/useGameStore';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { useFrame, type ThreeElements } from '@react-three/fiber';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import type { Tier } from './tierGovernor.ts';
 
 /** Pool lights per quality tier. */
-export const POOL_SIZE = { low: 2, med: 4, high: 6 };
+export const POOL_SIZE: Readonly<Record<Tier, number>> = { low: 2, med: 4, high: 6 };
 
-const requests = new Set();
+const requests = new Set<LightRequest>();
 
 // Every point light the world draws with: the pool's and the always-mounted ones (WorldPointLight). The first-person
 // hands take the strongest of them at the eye (render/viewmodel.js mirrorPointLights). An array, so a frame's walk
 // over it allocates no iterator.
-const worldLights = [];
+const worldLights: THREE.PointLight[] = [];
 
 /** Register a world point light for the hands to take; returns the unregister. */
-export function registerWorldLight(light) {
+export function registerWorldLight(light: THREE.PointLight) {
   worldLights.push(light);
   return () => {
     const i = worldLights.indexOf(light);
@@ -49,20 +50,38 @@ export function worldPointLights() {
 /** A <pointLight> that is always mounted (the Hearth's brazier, the danger fill, the phantom block's), registered so the
  *  hands take it. Its props are named, not spread, so no caller can switch on a point light's six-pass shadow;
  *  `ref` is the light. */
-export const WorldPointLight = forwardRef(function WorldPointLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2 }, ref) {
-  const light = useRef(null);
-  useImperativeHandle(ref, () => light.current, []);
-  useLayoutEffect(() => registerWorldLight(light.current), []);
+export const WorldPointLight = forwardRef<THREE.PointLight, LightProps>(function WorldPointLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2 }, ref) {
+  const light = useRef<THREE.PointLight>(null);
+  useImperativeHandle(ref, () => light.current as THREE.PointLight, []);
+  useLayoutEffect(() => (light.current ? registerWorldLight(light.current) : undefined), []);
   return <pointLight ref={light} position={position} color={color} intensity={intensity} distance={distance} decay={decay} />;
 });
 
+/** What a light is asked to be: a light's own props, by name, so none can switch on a point light's six-pass shadow. */
+interface LightProps {
+  position?: ThreeElements['group']['position'];
+  color?: THREE.ColorRepresentation;
+  intensity?: number;
+  /** 0 reaches for ever. */
+  distance?: number;
+  decay?: number;
+}
+export interface LightRequest {
+  anchor: THREE.Object3D | null;
+  world: THREE.Vector3;
+  color: THREE.Color;
+  intensity: number; distance: number; decay: number;
+  score: number;
+  lightsHands: boolean;
+}
+
 /** A request: where (anchor), what colour, how bright, how far it reaches (0 = unbounded), its decay. */
-export function makeLightRequest() {
+export function makeLightRequest(): LightRequest {
   return { anchor: null, world: new THREE.Vector3(), color: new THREE.Color(), intensity: 0, distance: 0, decay: 2, score: 0, lightsHands: true };
 }
 
-/** @returns {() => void} unregister */
-export function registerPooledLight(req) {
+/** Returns the unregister. */
+export function registerPooledLight(req: LightRequest) {
   requests.add(req);
   return () => requests.delete(req);
 }
@@ -72,19 +91,16 @@ export function pooledLightCount() {
   return requests.size;
 }
 
-const byScore = (a, b) => a.score - b.score;
-const candidates = [];
+const byScore = (a: LightRequest, b: LightRequest) => a.score - b.score;
+const candidates: LightRequest[] = [];
 const camPos = new THREE.Vector3();
 
 /**
  * The per-frame job. Finds every lit, anchored request's WORLD position, ranks by (distance to the camera - reach), gives
- * the first `lights.length` to the pool and darkens the rest of the pool.
- * @param {Iterable<object>} reqs
- * @param {THREE.Camera} camera
- * @param {THREE.PointLight[]} lights the pool (its length is the pool size)
- * @returns {object[]} the requests that got a light, in pool order
+ * the first `lights.length` to the pool and darkens the rest of the pool. Returns the requests that got a light, in pool
+ * order.
  */
-export function poolFrame(reqs, camera, lights) {
+export function poolFrame(reqs: Iterable<LightRequest>, camera: THREE.Camera, lights: readonly (THREE.PointLight | null | undefined)[]) {
   camera.getWorldPosition(camPos);
   candidates.length = 0;
   for (const r of reqs) {
@@ -117,13 +133,13 @@ export function poolFrame(reqs, camera, lights) {
 export function PointLightPool() {
   const tier = useGameStore((s) => s.qualityTier);
   const n = POOL_SIZE[tier] ?? POOL_SIZE.low;
-  const lights = useRef([]);
+  const lights = useRef<(THREE.PointLight | null)[]>([]);
   useFrame(({ camera }) => {
     lights.current.length = n;
     poolFrame(requests, camera, lights.current);
   });
   useLayoutEffect(() => {
-    const offs = lights.current.slice(0, n).filter(Boolean).map(registerWorldLight);
+    const offs = lights.current.slice(0, n).filter((l) => !!l).map(registerWorldLight);
     return () => { for (const off of offs) off(); };
   }, [n]);
   useEffect(() => {
@@ -147,8 +163,8 @@ export function PointLightPool() {
  * first-person hands (render/viewmodel.js mirrorPointLights): a light inside the player's own body, which in the world
  * would stand between it and the hands.
  */
-export const PooledLight = forwardRef(function PooledLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2, lightsHands = true }, ref) {
-  const anchor = useRef(null);
+export const PooledLight = forwardRef<Pick<LightRequest, 'intensity'>, LightProps & { lightsHands?: boolean }>(function PooledLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2, lightsHands = true }, ref) {
+  const anchor = useRef<THREE.Group>(null);
   const req = useMemo(makeLightRequest, []);
   useLayoutEffect(() => { req.color.set(color); }, [req, color]);
   useLayoutEffect(() => { req.intensity = intensity; }, [req, intensity]);

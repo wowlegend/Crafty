@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { EffectComposerContext } from '@react-three/postprocessing';
 import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
-import { skyFrameRef } from './mood';
+import { skyFrameRef } from './mood.ts';
 import { liveEffect } from './liveEffect.js';
 
 // MoodGradeDriver -- writes the colour grade (saturation/brightness/contrast) onto the LIVE HueSaturation +

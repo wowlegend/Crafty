@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { TIERS } from './quality';
-import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode';
-import { registerTestHook } from '../devtest/testBridge.js';
-import { fallsOn } from '../game/weather.js';
-import { createStormBed } from '../audio/stormBed.js';
-import { getAudioBridge } from '../audio/audioBridge.js';
-import { getClimateSeed, surfaceBlockAt } from '../world/climate.js';
-import { realDelta } from '../game/worldClock.js';
-import { skyWeather } from './skyWeather.js';
-import { advanceWeather, holdWeather } from './weatherFront.js';
-import { skyLife } from './skyLifeSlot.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { TIERS } from './quality.js';
+import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import { fallsOn } from '../game/weather.ts';
+import { createStormBed } from '../audio/stormBed.ts';
+import { getAudioBridge } from '../audio/audioBridge.ts';
+import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
+import { realDelta } from '../game/worldClock.ts';
+import { skyWeather } from './skyWeather.ts';
+import { advanceWeather, holdWeather } from './weatherFront.ts';
+import { skyLife } from './skyLifeSlot.ts';
+import type { WeatherKind } from '../game/weather.ts';
 
 // THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
 // render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
@@ -25,12 +26,12 @@ const FAIR = { cold: 0, dry: 0 };
 export default function WeatherLoop() {
   const Sky = skyLife();
   const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false }), []);
-  const bed = useRef(null);
-  const told = useRef('fair');
+  const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number }) | null>(null);
+  const told = useRef<'fair' | 'rain' | 'snow' | 'dust' | 'clear'>('fair');
   const heard = useRef(0); // the boost the store last heard from here: a value pinned there by a test stands until it changes
 
   useEffect(() => {
-    if (import.meta.env.DEV) registerTestHook('holdWeather', (kind) => { holdWeather(kind); return skyWeather.held; });
+    if (import.meta.env.DEV) registerTestHook('holdWeather', (kind: WeatherKind | null) => { holdWeather(kind); return skyWeather.held; });
     return () => bed.current?.stop();
   }, []);
 
@@ -91,8 +92,8 @@ const BOX = 36;
 
 /** Rain or snow under WebGL: a box of streaks or flakes round the player, wrapped as they fall. */
 function PlainFall() {
-  const rain = useRef();
-  const snow = useRef();
+  const rain = useRef<THREE.InstancedMesh>(null);
+  const snow = useRef<THREE.InstancedMesh>(null);
   const tier = useGameStore((s) => s.qualityTier);
   const count = Math.round(400 * (TIERS[tier] || TIERS.low).weather);
   const drops = useMemo(() => {
@@ -102,7 +103,7 @@ function PlainFall() {
   const t = useRef(0);
   useFrame(({ camera }, delta) => {
     t.current += realDelta(delta);
-    for (const [ref, amount, speed] of [[rain, skyWeather.rain, 18], [snow, skyWeather.snow, 3]]) {
+    for (const [ref, amount, speed] of [[rain, skyWeather.rain, 18], [snow, skyWeather.snow, 3]] as const) {
       const mesh = ref.current;
       if (!mesh) continue;
       mesh.visible = amount > 0.05;
@@ -111,7 +112,7 @@ function PlainFall() {
       const c = camera.position;
       for (let i = 0; i < mesh.count; i++) {
         const [x, y, z, pace] = drops[i];
-        const wrap = (v, eye) => ((((v - eye) % BOX) + BOX) % BOX) - BOX / 2 + eye;
+        const wrap = (v: number, eye: number) => ((((v - eye) % BOX) + BOX) % BOX) - BOX / 2 + eye;
         _at.position.set(wrap(x, c.x), wrap(y - t.current * speed * pace, c.y), wrap(z, c.z));
         _at.updateMatrix();
         mesh.setMatrixAt(i, _at.matrix);
@@ -121,10 +122,10 @@ function PlainFall() {
   });
   return (
     <group>
-      <instancedMesh ref={rain} args={[null, rainMaterial, count]} frustumCulled={false} visible={false}>
+      <instancedMesh ref={rain} args={[undefined, rainMaterial, count]} frustumCulled={false} visible={false}>
         <boxGeometry args={[0.02, 1.0, 0.02]} />
       </instancedMesh>
-      <instancedMesh ref={snow} args={[null, snowMaterial, count]} frustumCulled={false} visible={false}>
+      <instancedMesh ref={snow} args={[undefined, snowMaterial, count]} frustumCulled={false} visible={false}>
         <planeGeometry args={[0.09, 0.09]} />
       </instancedMesh>
     </group>

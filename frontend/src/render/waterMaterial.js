@@ -95,6 +95,7 @@ export function waterVertex() {
 /**
  * The surface's material at a tier: `mirror` steps of the reflection's march (0: the sky alone), and `detail` 2 all, 1 without
  * the second flowing layer's price, 0 the plainest.
+ * @param {{ wakes?: ReturnType<typeof import('./waterWakes.ts').createWakes>, tier?: import('./tierGovernor.ts').Tier }} [of]
  */
 export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
   const steps = { high: 14, med: 7, low: 0 }[tier] ?? 7;

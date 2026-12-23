@@ -4,8 +4,8 @@
 // than the pool already does; the far ones still glow through the terrain's emissive pane (world/oreGlow.js).
 // The list's identity changes only when a lantern is placed or mined, so this renders on those edits alone.
 import { memo } from 'react';
-import { useGameStore } from '../store/useGameStore';
-import { PooledLight } from './lightPool.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { PooledLight } from './lightPool.tsx';
 
 /** The flame's light: the Hearth's colour, a little dimmer and a little wider, reaching most of the ward's 16 m. */
 export const LANTERN_LIGHT = Object.freeze({ color: '#FFB050', intensity: 1.4, distance: 12 });

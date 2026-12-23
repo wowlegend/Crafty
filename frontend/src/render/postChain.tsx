@@ -3,12 +3,12 @@
 import React from 'react';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { BLOOM_THRESHOLD } from './hdrGain.js';
-import { MoodGradeDriver } from './MoodGradeDriver';
-import { BloomSpikeDriver } from './BloomSpikeDriver';
+import { BLOOM_THRESHOLD } from './hdrGain.ts';
+import { MoodGradeDriver } from './MoodGradeDriver.ts';
+import { BloomSpikeDriver } from './BloomSpikeDriver.ts';
 import { viewmodelPass } from './viewmodelPass.js';
-import { setPostFx } from './postFxSlot.jsx';
-import { SUN_SHAFTS } from './sunShafts.js';
+import { setPostFx } from './postFxSlot.tsx';
+import { SUN_SHAFTS } from './sunShafts.ts';
 import { Bloom, GodRays, PostTierDriver, ComposerPixelRatioSync } from './postFx.jsx';
 
 // THE POST-PROCESSING CHAIN, BUILT ONCE (plan 2026-09-23-crafty-perf-heat-ipad, Task 2). @react-three/postprocessing

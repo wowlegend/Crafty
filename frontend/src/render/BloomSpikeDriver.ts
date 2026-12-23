@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { EffectComposerContext } from '@react-three/postprocessing';
 import { BloomEffect } from 'postprocessing';
-import { bloomIntensityNow } from './bloomIntensity.js';
+import { bloomIntensityNow } from './bloomIntensity.ts';
 import { liveEffect } from './liveEffect.js';
 
 // BloomSpikeDriver -- S1-D-M1 transient bloom-spike on spell impact, driven off the store's
