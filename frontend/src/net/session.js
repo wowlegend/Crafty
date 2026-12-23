@@ -60,6 +60,7 @@ export const currentPlay = () => play;
 
 // DEV-only: the friends' records and the link's delay, for tests/e2e/coop.spec.js.
 if (import.meta.env.DEV) {
+  registerTestHook('readWire', (id) => play?.link(id)?.wire());
   registerTestHook('readFriends', () => (play?.friends ?? []).map((f) => ({
     id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, away: f.away, swings: f.swings, emote: f.emote?.kind ?? null, rtt: play.link(f.id)?.rtt ?? null,
   })));
