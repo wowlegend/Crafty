@@ -22,3 +22,7 @@ freezes everything, and two of a kind forged into a giant.
 
 `node scripts/play/film.mjs --weapon "Reaver" --do heavy --group zombie+zombie` films any swing in a contact sheet in
 about fifteen seconds.
+
+**Room at boot.** The weapons' own code took boot past its size ceiling. The ceiling stayed. What went: the old procedural
+music, which had been playing silently under the recorded tracks (four oscillators and a timer forty times a second), and
+the synth voices and the rain, which now load right behind the first frame instead of with it.

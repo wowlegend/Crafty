@@ -5,7 +5,7 @@ import { useSounds } from '../SoundManager';
 import { isCaptureMode } from '../devtest/captureMode';
 import { onUserGesture } from '../audio/audioRecovery.js';
 
-// ElevenLabs-generated background music (replaces the muted procedural pad/arp — PROC_MUSIC_GAIN=0 in
+// ElevenLabs-generated background music (it replaced a procedural pad, once in
 // SoundManager). Picks the track by context (boss > night/day) and SMOOTH-crossfades between them.
 // musicEnabled-gated; capture-safe (under capture no track starts, and a gesture pauses one already playing); renders
 // nothing.
