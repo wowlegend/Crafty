@@ -122,7 +122,7 @@ import { denyAspectPress } from './input/aspectDeny.ts';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.ts';
-import { travelPlayer } from './travel/playerTravel.ts';
+import { handsFull, travelPlayer } from './travel/playerTravel.ts';
 import { TravelSlot } from './travel/TravelSlot.tsx';
 import { FishingSlot } from './fishing/FishingSlot.tsx';
 
@@ -1454,7 +1454,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = aboard?.steering ? null : travelPlayer(travelRef.current, {
+    const trip = aboard?.steering ? handsFull(travelRef.current, input) : travelPlayer(travelRef.current, {
       over: aboard?.over, dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });

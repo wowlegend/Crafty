@@ -19,7 +19,7 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, noteKite, noteHook, hookCue, travelPose, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 
 const FEET_M = 0.9; // the base capsule's half height
@@ -188,6 +188,17 @@ const frame: TravelFrame = {
 };
 
 const HOOK_VOICE: Record<HookWord, VoiceName | null> = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', hung: null, leapt: 'jump', let: 'hookLoose' };
+
+/** A frame with the ship's wheel in their hands: no hook is out or offered, and a key pressed now is not kept for when they let go. */
+export function handsFull(tr: Travel, input: Readonly<Input>) {
+  noteKite(tr, input.kite, takePress('kite'));
+  noteHook(tr, input.hook, takePress('hook'));
+  tr.pressed = tr.hookPressed = false;
+  tr.next = null;
+  travelPose.line = 0;
+  hookCue.on = false;
+  return null;
+}
 
 /** This frame's travel, or null when nothing of it is on and nothing carries over. */
 export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
