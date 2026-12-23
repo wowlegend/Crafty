@@ -41,6 +41,7 @@ export function createTreeStage({ group, webgpu, grow }) {
     mesh.name = `trees-${d.key}`;
     mesh.frustumCulled = false; // the forest has already asked the view about every tree
     mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = 1 + d.level; // after the land and the near trees first: what they hide is not shaded
     meshes.set(d.key, mesh);
     group.add(mesh);
     return mesh;
@@ -70,7 +71,10 @@ export function createTreeStage({ group, webgpu, grow }) {
         grew ||= !had;
         painter.fill(mesh, d);
       }
-      if (painter?.uniforms) painter.uniforms.time.value = time;
+      if (painter?.uniforms) {
+        painter.uniforms.time.value = time;
+        painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
+      }
       if (cast || grew) markShadowCastersChanged();
     },
     dispose() {

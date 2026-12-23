@@ -11,7 +11,7 @@ import { VARIANTS } from './growTree.js';
 const NATURE = {
   oak: [0.82, 1.22, 0.06, 0.55], birch: [0.8, 1.18, 0.05, 0.5], maple: [0.8, 1.2, 0.06, 0.6], pine: [0.72, 1.24, 0.025, 0.35], snowpine: [0.7, 1.2, 0.025, 0.25],
   jungle: [0.8, 1.2, 0.05, 0.45], acacia: [0.85, 1.25, 0.05, 0.4], willow: [0.85, 1.2, 0.04, 0.4], palm: [0.8, 1.2, 0.05, 0.4], snag: [0.8, 1.3, 0.08, 0.2],
-  sapling: [0.7, 1.35, 0.08, 0.7], great: [0.95, 1.1, 0.01, 0.2],
+  sapling: [0.7, 1.35, 0.08, 0.7], great: [1.2, 1.38, 0.01, 0.2],
 };
 /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
 const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.5], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4] };
@@ -38,7 +38,7 @@ export function makeTree(x, y, z, kindNo, seed) {
 /** Where a tree of a hero's ten metres crosses from near to mid and from mid to far, metres from the eye, by tier. */
 export const LEVEL_AT = { low: [9, 24], med: [15, 36], high: [21, 48] };
 /** The span a crossing takes, as a share of its distance. */
-const CROSSING = 0.22;
+const CROSSING = 0.15;
 /** Seconds a newly loaded tree takes to grow in. By size and not by dither: the temporal filter locks onto the sky it saw
  *  through a dithered trunk and leaves it there as white specks. */
 const COME_IN = 0.8;

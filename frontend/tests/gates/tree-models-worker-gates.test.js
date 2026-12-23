@@ -3,13 +3,12 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { TREE_STRIDE, TREE_KINDS } from '../../src/world/treeKinds.js';
 import { loadTerrainWorker, workerVerbIo, readVoxel } from '../_support/terrainWorker.js';
 
-// A STANDING TREE IS DRAWN AS ITS MODEL, AND A FELLED ONE AS ITS BLOCKS (world/treeSpots.js, render/TreeField.jsx). The
+// A STANDING TREE IS DRAWN AS ITS MODEL, AND A FELLED ONE AS ITS BLOCKS (world/treeSpots.js, render/trees). The
 // real terrain worker grows a chunk on cube ground; each tree it grew rides the chunk_mesh as a spot, its cells leave the
 // drawn mesh for their own collision trimesh (`treeShape`), and its blocks stay in the chunk's data, so mining a trunk
 // cell still breaks wood. Once one trunk cell is gone the tree's spot leaves and the rest of it is drawn as cubes again.
 //
-// WHAT THIS DOES NOT CHECK: how the models look (the lookbook frames), the instanced field's slots (tests/render/
-// treeField.test.js) or the smooth ground's foot (smooth-ground-physics-gates builds a chunk's tree collider).
+// WHAT THIS DOES NOT CHECK: how the trees look (the lookbook frames), which draw holds each (tests/render/trees.test.js) or the smooth ground's foot (smooth-ground-physics-gates builds a chunk's tree collider).
 
 const CX = 2, CZ = -3, WOOD = 6;
 let io;
