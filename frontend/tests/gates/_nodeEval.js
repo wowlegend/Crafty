@@ -2,7 +2,7 @@
 // constants, + - * /, the math functions listed in MATH, a ReferenceNode (read live from its object, as three reads it
 // before a draw) and one component of a node the caller supplies a value for (`inputs`: node -> { x, y, z }). Any other
 // node throws, so a factor that grows a term this cannot read fails loud rather than evaluating to something else.
-import { ReferenceNode } from 'three/tsl';
+import { ReferenceNode } from 'three/webgpu';
 
 const MATH = {
   negate: (a) => -a,

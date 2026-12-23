@@ -42,44 +42,49 @@ export const MAGIC = {
   arcane: '#B36BFF', nature: '#7FE0A0', default: '#46E0FF',
 };
 
-// ── UI design-system tokens (S1-C "bold-flat", the 2026-06-01 UI-system brief §9). ──
-// SoT for chrome. Derived into CSS vars + Tailwind by src/theme/cssVars.js.
-// Bold-flat = SOLID saturated fills · uniform 4px near-black ink on every chrome
-// element · hard blur-0 offset shadows · radius <=14 · NO glass/blur/gradient-chrome.
+// ── The interface's own tokens: FIRELIGHT (2026-12-23). ──
+// It is night in the frontier and everything that matters is lit by the Hearth. Surfaces are night-blue stone, text is
+// moonlight, and one hot colour, ember, marks what is live: the thing you are on, the thing you can press, the thing
+// that is yours. Magic is the shrines' pale green-blue. Corners are cut one cube deep (theme/firelight.css `.cut`).
+// src/theme/cssVars.js derives the CSS variables and Tailwind's names from here.
 export const UI = {
   color: {
-    ink: '#120E0B',
-    // Warm charcoal surface ladder (the HUD lane, DECISIONS 2026-10-29 item 95): the world's ember and gold palette reads
-    // against a warm dark; the navy it replaced read as a second, cold palette laid over the game.
-    panel:      '#2A2420',   // modal / main card body
-    panelRaise: '#38302A',   // header bar / raised surface
-    panelFrame: '#302924',   // HUD panel / toast / hotbar frame fill
-    panelInset: '#181411',   // deep page background / behind-panels
-    well:       '#2D2621',   // inset well (paper-doll, deep grooves)
-    slot:       '#3D342C',   // empty slot / tile / statbox / spell-ring fill (the key lighter step)
-    control:    '#4A3F35',   // icon-button / close / secondary-button fill
-    track:      '#100D0B',   // stat-bar / xp track groove
+    ink: '#070D12',
+    panel:      '#13212A',   // modal / main card body
+    panelRaise: '#1B2E39',   // header bar / raised surface
+    panelFrame: '#15242E',   // HUD panel / toast / hotbar frame fill
+    panelInset: '#0D181F',   // deep page background / behind-panels
+    well:       '#101C24',   // inset well (paper-doll, deep grooves)
+    slot:       '#1E323D',   // empty slot / tile / statbox / spell-ring fill (the key lighter step)
+    control:    '#26404D',   // icon-button / close / secondary-button fill
+    track:      '#091116',   // stat-bar / xp track groove
     // text
-    text:       '#ECECEF',
-    textMuted:  '#A8A096',
-    textInverse:'#231708',   // text on gold fills
-    // warm-gold accent
-    accent:     '#C9A86A',
-    accentRaise:'#E4C892',   // gold-hi
-    accentDeep: '#9A8049',   // gold-deep (gradient stop)
+    text:       '#F6F0E2',
+    textMuted:  '#A9BAC0',
+    textInverse:'#2A1204',   // text on ember fills
+    // edges: the hairline round a surface, and the same edge catching light
+    line:       '#3A5664',
+    lineRaise:  '#6C8C9A',
+    magic:      '#7FE9D3',   // the shrines, objectives, anything the old powers made
+    // ember
+    accent:     '#FFB04A',
+    accentRaise:'#FFD492',   // the ember at its brightest
+    accentDeep: '#C75B1B',   // the ember where it cools
     // status
-    danger:  '#FF4D6E',
-    success: '#7FE0A0',
-    warn:    '#F2B33D',
-    info:    '#5AA9FF',
-    ember:'#FF9A2E',      // the one Aspect meter's bar (game/ember.js): ember-gold, between spell.fire and warn
-    resonance:'#F5D76E',  // ELEMANCER — white-gold catalyst (the armed imbue reticle)
-    // rarity (border / inner-ring / text color)
+    danger:  '#FF6A5C',
+    success: '#93DB7A',
+    warn:    '#FFC857',
+    info:    '#62C4F4',
+    ember:'#FF8A2B',      // the one Aspect meter's bar (game/ember.js): ember-gold, between spell.fire and warn
+    resonance:'#F5E3A1',  // ELEMANCER — white-gold catalyst (the armed imbue reticle)
+    // rarity: a colour and, everywhere it shows, a row of cubes that counts it (RARITY_ORDER, ui/primitives/Rarity.jsx)
     rarity: {
-      common:    '#9C948A',
-      rare:      '#4F9BE0',
-      epic:      '#B36BFF',
+      common:    '#A9BAC0',
+      uncommon:  '#8FD672',
+      rare:      '#62B2F7',
+      epic:      '#C58BFF',
       legendary: '#FFC23D',
+      mythic:    '#FF5D8F',
     },
     // spell-state glows (mirror MAGIC; fire-warm dominant)
     spell: {
@@ -92,36 +97,23 @@ export const UI = {
     // stat-row icon tints (comp)
     statIcon: { atk: '#FF8A5C', def: '#46E0FF', spd: '#7FE0A0', crit: '#FFE066' },
   },
-  // `color.gray` (an 8-value neutral ramp, commented "kept") and `space` (a 5-value spacing scale) were
-  // DELETED 2026-08-11. Neither had a single consumer: gray was not even in COLOR_VARS, so unlike every
-  // sibling colour it was never emitted as a CSS var, and `space` reached neither TW_SCALES nor the
-  // Tailwind config while every component uses Tailwind's own spacing. A token that nothing reads is not
-  // a design system, it is a second opinion nobody consults -- and the whole point of this file is to be
-  // the ONE opinion. The gate in tokens-reach.test.js now fails on a new orphan.
-  radius: { sm: 6, md: 10, lg: 14 },          // <=14 cap (§9)
-  // `hairline: 1.5` DELETED 2026-08-12. It reached nothing: cssVars emits only --ui-border-chrome and
-  // TW_SCALES.borderWidth carries only `chrome`, so no component could ever have used it. Its comment
-  // promised a "gold hairline accent" that was never built — a token describing a design decision
-  // nobody implemented, which is worse than an absent token because it reads as available.
-  border: { chrome: 4 },                      // 4px ink everywhere
-  // hard offset shadows (blur 0, spread 0) — the bold-flat signature. The md value
-  // is the S1-C `5px 5px 0 0 #0b0e14` recolored to the ink var.
+  radius: { sm: 3, md: 4, lg: 6 },            // small: the cut corner carries the shape
+  border: { chrome: 2 },
   elevation: {
-    sm: '3px 3px 0 0 rgb(var(--ui-ink))',
-    md: '5px 5px 0 0 rgb(var(--ui-ink))',
-    lg: '6px 6px 0 0 rgb(var(--ui-ink))',
-    xl: '10px 10px 0 0 rgb(var(--ui-ink))',
+    sm: '0 1px 0 0 rgb(var(--ui-ink) / 0.7)',
+    md: '0 2px 0 0 rgb(var(--ui-ink) / 0.7), 0 6px 14px -4px rgb(var(--ui-ink) / 0.6)',
+    lg: '0 10px 30px -6px rgb(var(--ui-ink) / 0.75)',
+    xl: '0 24px 80px -10px rgb(var(--ui-ink) / 0.9)',
   },
   type: {
     family: {
-      display:    "'Lilita One', system-ui, sans-serif",
-      body:       "'Space Grotesk', system-ui, sans-serif",
-      displayCjk: "'Smiley Sans', '得意黑', 'Lilita One', sans-serif",
-      bodyCjk:    "'Alibaba PuHuiTi 3.0', '阿里巴巴普惠体', 'Space Grotesk', sans-serif",
+      display: "'Grenze', 'XiaoWei Core', 'XiaoWei Rest', 'Songti SC', serif",
+      body:    "'Alegreya Sans', 'PuHuiTi Core', 'PuHuiTi Rest', 'PingFang SC', 'Microsoft YaHei', sans-serif",
     },
-    size:   { xs: 12, sm: 14, base: 16, md: 18, lg: 22, xl: 28, xxl: 36, display: 48 },
+    // Alegreya Sans is small on its body, so the scale runs a step above the usual; nothing a player reads is under 13.
+    size:   { xs: 13, sm: 15, base: 17, md: 19, lg: 23, xl: 30, xxl: 38, display: 52 },
     weight: { regular: 400, medium: 500, bold: 700, black: 900 },
-    leading:{ tight: 1.05, snug: 1.2, normal: 1.4 },
+    leading:{ tight: 1.02, snug: 1.25, normal: 1.45 },
   },
   z: { scene: 1, hud: 100, panel: 200, modal: 300, toast: 400, tooltip: 500, devOverlay: 9000 },
   motion: {
@@ -134,13 +126,16 @@ export const UI = {
   },
 };
 
-// Rarity TILE fills (bold-flat comp): a flat-saturated 2-stop vertical gradient +
-// a thin colored INNER ring + the 2-tone icon color. Consumed by the Slot primitive
-// (inline style — gradients don't map to the single-color --ui-* var layer).
+// Rarity tiles: a two-stop fill, the edge's colour and the icon's (ui/primitives/Slot.jsx).
 export const RARITY_FILL = {
-  common:    { from: '#4A4038', to: '#352D27', ring: 'rgba(196,184,170,0.65)', icon: '#F1EBE3' },
-  rare:      { from: '#1F5A92', to: '#143A60', ring: '#4F9BE0',               icon: '#A6D6FF' },
-  epic:      { from: '#4F2C7C', to: '#301A4E', ring: '#B36BFF',               icon: '#DEBEFF' },
-  legendary: { from: '#A06E12', to: '#523807', ring: '#FFC23D',               icon: '#FFE9A8' },
-  gear:      { from: '#594516', to: '#312610', ring: 'rgba(201,168,106,0.72)', icon: '#E9CF95' },
+  common:    { from: '#263D49', to: '#1A2C36', ring: '#5D7885', icon: '#E6EEF0' },
+  uncommon:  { from: '#32632F', to: '#1A351D', ring: '#8FD672', icon: '#E2FBD6' },
+  rare:      { from: '#1F5688', to: '#14314F', ring: '#62B2F7', icon: '#CBE6FF' },
+  epic:      { from: '#593088', to: '#301B4D', ring: '#C58BFF', icon: '#EBD7FF' },
+  legendary: { from: '#9C6410', to: '#4C2C08', ring: '#FFC23D', icon: '#FFEBB4' },
+  mythic:    { from: '#A21F55', to: '#3E0D2C', ring: '#FF5D8F', icon: '#FFE0EA' },
+  gear:      { from: '#5A3A1A', to: '#2C1D10', ring: '#FFB04A', icon: '#FFE0B0' },
 };
+
+/** The rarities from the plainest up: a rarity's place here is how many cubes mark it. */
+export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
