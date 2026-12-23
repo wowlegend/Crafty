@@ -9,7 +9,7 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { GameMethods } from '../GameMethods.ts';
+import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { requestZone } from '../game/elemancerChannel.js';
@@ -23,10 +23,10 @@ import { stagger } from './strike.ts';
 
 /** The numbers: `mult` on the form's own blow, `ms` how long the move carries the body, `mps` how fast. */
 export const POWERS = Object.freeze({
-  fire: Object.freeze({ mult: 1.7, ms: 360, mps: 27, reach: 2.1, spark: 'fireball' }),
-  ice: Object.freeze({ mult: 1.1, ms: 640, mps: 15, reach: 2.5, spark: 'iceball', stamp: 5.5, holdMs: 2200 }),
-  lightning: Object.freeze({ mult: 1.7, upMs: 430, ms: 720, radius: 4.5, spark: 'lightning', bolts: 5, boltMult: 0.9, far: 16 }),
-  arcane: Object.freeze({ mult: 1.6, ms: 520, pull: 9.5, radius: 6.5, spark: 'arcane', staggerMs: 1500 }),
+  fire: Object.freeze({ mult: 1.7, ms: 360, mps: 27, reach: 2.1, spark: 'fireball' as const }),
+  ice: Object.freeze({ mult: 1.1, ms: 640, mps: 15, reach: 2.5, spark: 'iceball' as const, stamp: 5.5, holdMs: 2200 }),
+  lightning: Object.freeze({ mult: 1.7, upMs: 430, ms: 720, radius: 4.5, spark: 'lightning' as const, bolts: 5, boltMult: 0.9, far: 16 }),
+  arcane: Object.freeze({ mult: 1.6, ms: 520, pull: 9.5, radius: 6.5, spark: 'arcane' as const, staggerMs: 1500 }),
 });
 /** After one, the next waits this long. */
 export const POWER_REST_MS = 1600;
@@ -76,7 +76,7 @@ export function startBeastPower(form: string, dealt: number, camera: THREE.Camer
 }
 
 interface Blow { away?: Flat | null; shove?: number; toss?: number; staggerMs?: number }
-function hurt(e: Mob, damage: number, spark: string, { away = null, shove = 0, toss = 0, staggerMs = 0 }: Blow = {}) {
+function hurt(e: Mob, damage: number, spark: DamageKind, { away = null, shove = 0, toss = 0, staggerMs = 0 }: Blow = {}) {
   if (!GameMethods.damageMob?.(e.id, Math.round(damage), spark)) return;
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
   if (away) slideMob(e, e.position.x - away.x, e.position.z - away.z, shove, worldNow(), toss);

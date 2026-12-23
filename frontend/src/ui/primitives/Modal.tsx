@@ -1,4 +1,5 @@
-import { forwardRef, useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
+import type { ComponentProps, CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useIsPresent } from 'framer-motion';
 import { isCaptureMode } from '../../devtest/captureMode';
 
@@ -16,15 +17,16 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * layer reads as a control that owns its touches (input/touchOwnership.js), nor take the pointer, or the first touch on
  * the world after a close goes to the fading panel. Leaving, it takes no pointer and claims nothing.
  */
-export function useSurfaceProps(style) {
+export function useSurfaceProps(style?: CSSProperties): { 'aria-modal'?: 'true'; style?: CSSProperties } {
   const present = useIsPresent();
   return present ? { 'aria-modal': 'true', style } : { style: { ...style, pointerEvents: 'none' } };
 }
 
-export const Modal = forwardRef(function Modal(
-  { onClose, label, className, testId, dismissOnBackdrop = true, children, style, onPointerDown, ...props }, ref) {
-  const dialogRef = useRef(null);
-  const prevFocus = useRef(null);
+type ModalProps = ComponentProps<'div'> & { onClose?: () => void; label: string; testId?: string; dismissOnBackdrop?: boolean };
+
+export function Modal({ onClose, label, className, testId, dismissOnBackdrop = true, children, style, onPointerDown, ref, ...props }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const prevFocus = useRef<HTMLElement>(null);
   const surface = useSurfaceProps(style);
   // Where the pointer went down. A backdrop click closes only when its press began on the backdrop: a tap that opened
   // this panel (a touch tray row, which unmounts under the finger) lands its click on the new backdrop, and a drag that
@@ -32,31 +34,31 @@ export const Modal = forwardRef(function Modal(
   const downOnBackdrop = useRef(false);
 
   useEffect(() => {
-    prevFocus.current = typeof document !== 'undefined' ? document.activeElement : null;
+    prevFocus.current = document.activeElement as HTMLElement | null;
     // capture-gated: a programmatically-focused tabIndex=-1 container is ring-free, but gating the call
     // guarantees the 3 captured modal frames (inventory/achievements/progression-open) stay byte-identical.
     if (!isCaptureMode()) dialogRef.current?.focus();
     return () => { try { prevFocus.current?.focus?.(); } catch { /* element gone */ } };
   }, []);
 
-  const onKeyDown = useCallback((e) => {
+  const onKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     const root = dialogRef.current;
     if (!root) return;
-    const items = Array.from(root.querySelectorAll(FOCUSABLE));
+    const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
     if (items.length === 0) { e.preventDefault(); return; }
     const first = items[0];
     const last = items[items.length - 1];
-    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const active = document.activeElement;
     if (e.shiftKey && (active === first || active === root)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
   }, []);
 
-  const handlePointerDown = (e) => {
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     downOnBackdrop.current = e.target === e.currentTarget;
     onPointerDown?.(e);
   };
-  const handleClick = (e) => {
+  const handleClick = (e: MouseEvent) => {
     const began = downOnBackdrop.current;
     downOnBackdrop.current = false;
     if (began && e.target === e.currentTarget) onClose?.();
@@ -79,4 +81,4 @@ export const Modal = forwardRef(function Modal(
       {children}
     </div>
   );
-});
+}
