@@ -76,6 +76,17 @@ describe('the sky that metal mirrors', () => {
     expect(sky.paint(sampleMood(0, 0.75))).toBe(true);
     expect(top(sky)).toBeLessThan(noon * 0.6);
   });
+
+  it('is repainted in play a few rows a frame, from the frame it began with, and changes only when it is whole', () => {
+    const whole = makeHeldSky(), bit = makeHeldSky();
+    for (const sky of [whole, bit]) sky.paint(sampleMood(0, 0.25));
+    whole.paint(sampleMood(0, 0.4));
+    const { version } = bit.texture;
+    const done = [0.4, 0.5, 0.6, 0.7].map((t) => bit.paint(sampleMood(0, t), 16));
+    expect(done).toEqual([false, false, false, true]);
+    expect(bit.texture.version).toBe(version + 1);
+    expect(bit.texture.image.data).toEqual(whole.texture.image.data);
+  });
 });
 
 describe('the hands', () => {
