@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (35 s played in 8 s) {"weapon":"Watchman's Pike"} {"steps":1054,"swings":24,"casts":12,"dodges":7,"roars":2,"jumps":1,"metres":210}
+ok   first errand (3 s played in 1 s) {"level":3,"coins":69,"at":"10","left":16} {"steps":101,"metres":26}
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":323,"swings":1,"metres":53}
+ok   watchtower (22 s played in 3 s) {"metres":180,"steps":522,"health":245} {"steps":674,"metres":214}
+
+robot (touch): 5 of 5 legs, 1 min of play in 0.3 min
