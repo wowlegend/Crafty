@@ -155,8 +155,8 @@ export function walkAgainstWalls(fromX: number, fromZ: number, toX: number, toZ:
 /**
  * The mob's grid of FLOORS in the one framing above: each column's floor as the mob's feet see it
  * (game/mobFloor.js) — Infinity where it cannot stand, so A* and clampMove treat it as a wall; a column the
- * probe knows nothing about reads as level with the mob. AIWorkerSystem builds every aggro mob's grid through
- * mobGridsAt, which calls this.
+ * probe knows nothing about reads as level with the mob. AIWorkerSystem builds one for every mob that is going
+ * somewhere.
  * On smooth ground a column's floor slopes, and settleOnGround judges a step from where the feet are. So each column
  * reads at its cellCentre, the point a mob steers to in it, and the mob's own cell reads as its feet: read at the
  * corner, a lip 1.6 m over the dip beside it planned as a 0.7 m step the snap then refused, every tick (J1 seed 2).
