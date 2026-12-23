@@ -36,7 +36,8 @@ const XpEdge = ({ level, xpProgress }) => {
   );
 };
 
-const MinecraftHotbar = React.memo(({ gameState, level, xpProgress }) => {
+/** @typedef {{ gameState: import('../store/hudState.ts').HudState, level: number, xpProgress: number }} HotbarProps */
+const MinecraftHotbar = React.memo((/** @type {HotbarProps} */ { gameState, level, xpProgress }) => {
   const mode = useHudMode();
   const compact = mode.compactHotbar;
   if (!gameState) return null;
@@ -89,6 +90,7 @@ const MinecraftHotbar = React.memo(({ gameState, level, xpProgress }) => {
   );
 });
 
+/** @param {HotbarProps} props */
 export const GameUI = ({ gameState, level, xpProgress }) => {
   const t = useT();
   return (

@@ -1,5 +1,5 @@
 import { World, type Query } from 'miniplex';
-import type { Entity, LootDrop, Mob, XpOrb } from './entity.ts';
+import type { Ally, Entity, LootDrop, Mob, XpOrb } from './entity.ts';
 
 /** Everything that stands in the world and is not terrain. */
 export const ecs = new World<Entity>();
@@ -10,8 +10,8 @@ const all = <T>(...needs: (keyof Entity)[]) => ecs.with(...needs) as unknown as 
 export const mobsQuery = all<Mob>('isMob', 'position', 'type');
 // Allies are a separate archetype and deliberately not 'isMob', so every hostile surface (the AI worker, the cull, the spawn
 // cap, the melee cone) leaves them out by the query itself.
-export const alliesQuery = all<Mob>('isAlly', 'position', 'type');
+export const alliesQuery = all<Ally>('isAlly', 'position', 'type');
 // A friend's squad, drawn beside them here and nothing more (net/partySync.js).
-export const companionsQuery = all<Mob>('isCompanion', 'position', 'type');
+export const companionsQuery = all<Ally>('isCompanion', 'position', 'type');
 export const lootDropsQuery = all<LootDrop>('isLootDrop', 'position', 'item', 'xp');
 export const xpOrbsQuery = all<XpOrb>('isXPOrb', 'position', 'amount');
