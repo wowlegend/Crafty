@@ -216,7 +216,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     };
 
     // three tells of a shader that will not compile and carries on without the thing it drew.
-    const broken = new Set(), told = console.error;
+    const broken = new Set(), told = console.error, warned = console.warn;
+    console.warn = (...a) => { if (/did not load/.test(String(a[0]))) broken.add(a.map(String).join(' ')); warned(...a); };
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
@@ -280,12 +281,13 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
     const px = await read();
     // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
-    // aside), beyond what changes by itself between two frames of the same moment, and `light` is how bright those are.
+    // aside), beyond what changes by itself between two frames of the same moment, `light` is how bright those are, and `dark` how many of them are
+    // as good as black.
     const frame = async () => { shoot(t); await wait(0); return read(); };
     const apart = (a, b) => {
-      let n = 0, light = 0;
-      for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; }
-      return { share: n / (width * height), light: n ? light / n / 765 : 0 };
+      let n = 0, light = 0, dark = 0;
+      for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
+      return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
     const seen = {};
     for (const part of parts) {
@@ -298,7 +300,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
         const without = await frame();
         for (const [o, mask] of its) o.layers.mask = mask;
         const by = apart(before, without);
-        seen[part] = { share: its.length ? Math.max(0, by.share - apart(before, await frame()).share) : 0, light: by.light };
+        seen[part] = { share: its.length ? Math.max(0, by.share - apart(before, await frame()).share) : 0, light: by.light, dark: by.dark };
       }
     }
     const shaders = [];
