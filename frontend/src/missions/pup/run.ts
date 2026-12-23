@@ -43,7 +43,11 @@ export type PupRun = ReturnType<typeof makePup>;
 export function makePup(deps: MissionDeps<PupGame>) {
   const { getState, setState, now } = deps;
   const id = 'pup';
-  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit: MissionKit<PupStory, PupSite> = missionKit(id, {
+    sanitize, step, fresh: FRESH, leads: ['heard', 'way', 'found', 'pack'],
+    // The trail runs further than one circle round its middle, and the way home ends at the Hearth.
+    reaches: (p: Spot, event: string) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
+  }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site } = kit;
   const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };

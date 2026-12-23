@@ -12,21 +12,21 @@ export const SITES = {
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, { createPlay }, { ecs, mobsQuery }, { mobEntity }, role, players, { GameMethods }, THREE, clock, { makeSpawnMob }, { retireMob }, missions, { missionRuns }, { hasPower }, { EVENTS, emit }] = await Promise.all([
+  const [{ useGameStore }, { createPlay }, { ecs, mobsQuery }, { mobEntity }, role, players, { GameMethods }, THREE, clock, { makeSpawnMob }, { retireMob }, missions, { missionRuns }, { hasPower }, { EVENTS, emit }, { startSiegeDirector }] = await Promise.all([
     import('../../src/store/useGameStore'), import('../../src/net/play.js'), import('../../src/ecs/world'), import('../../src/game/mobTypes.js'),
     import('../../src/net/role.js'), import('../../src/net/players.js'), import('../../src/GameMethods'), import('three'), import('../../src/game/worldClock.js'),
     import('../../src/systems/spawnMob.js'), import('../../src/game/retireMob.js'), import('../../src/missions/missions.js'), import('../../src/missions/live.js'), import('../../src/missions/powers.js'),
-    import('../../src/game/eventBus.js'),
+    import('../../src/game/eventBus.js'), import('../../src/night/siegeRun.js'),
   ]);
   const store = useGameStore;
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
-  const b = { store, role, players, ecs, mobsQuery, GameMethods, camera, hasPower, now: clock.worldNow, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
+  const b = { store, role, players, ecs, mobsQuery, GameMethods, camera, hasPower, now: clock.worldNow, leaderNow: clock.leaderNow, emit: (name, ...a) => emit(EVENTS[name], ...a), heard: [], startSiege: startSiegeDirector, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
   const spawner = makeSpawnMob({
     getState: store.getState, add: (e) => ecs.add(e), liveCount: () => mobsQuery.entities.filter((e) => !e.remote).length, liveTypes: () => [],
     player: () => camera.position, now: clock.worldNow, idBase: () => players.me().id * 1e6,
   });
   store.setState({
-    gameCamera: camera, gameStarted: true, spawnMob: spawner.spawnMob, addNotification: (key) => b.said.push(key),
+    gameCamera: camera, gameStarted: true, spawnMob: spawner.spawnMob, addNotification: (key) => b.said.push(key), playSpatialSound: (name) => b.heard.push(name),
     grantXP: (n) => { b.got.xp += n; }, addCoins: (n) => { b.got.coins += n; }, addToInventory: (item) => { b.got.items.push(item); },
   });
   b.missions = missions.makeMissions({

@@ -10,7 +10,7 @@ export const WARDEN = Object.freeze({
 /** What the spawned brute wears. Its health grows with the player, so it is a fight at any level. */
 export function wardenTag(level, now) {
   const health = 340 + 26 * Math.max(1, level);
-  return { warden: true, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden' };
+  return { warden: true, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health };
 }
 
 /** The Toll reached it: whether that cracked a crust it was wearing. */

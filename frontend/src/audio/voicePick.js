@@ -39,6 +39,7 @@ export const hitVoice = (mobType) => `hit:${BONE.has(mobType) ? 'bone' : mobType
 /** What a mob says when it is struck: its last breath, or a cry, at most one each HURT_GAP_MS so a flurry is not a chorus.
  *  Null while it holds its breath. A creature with no voice of its own (hit, not hurt) is silent: the blow still lands loud. */
 const HURT_GAP_MS = 550;
+const SNARL_GAP_MS = 2500;
 export function painVoice(mob, now) {
   if (mob.health <= 0) return `death:${mob.type}`;
   if (now - (mob.criedAt ?? -Infinity) < HURT_GAP_MS) return null;
@@ -46,6 +47,14 @@ export function painVoice(mob, now) {
   return `hurt:${mob.type}`;
 }
 export const noticeVoice = (mobType) => `aggroGrowl:${mobType}`;
+/** The snarl of a mob that has just noticed someone, or null when another has only now snarled: a pack turning is not a wall
+ *  of growls, whoever's browser runs each of them. */
+let snarledAt = -Infinity;
+export function noticeCry(mobType, now) {
+  if (now - snarledAt <= SNARL_GAP_MS) return null;
+  snarledAt = now;
+  return noticeVoice(mobType);
+}
 
 const MATERIAL = Object.freeze({
   grass: 'dirt', dirt: 'dirt', sand: 'sand', snow: 'snow', wood: 'wood', leaves: 'leaves', cactus: 'leaves', glass: 'glass', lantern: 'glass',

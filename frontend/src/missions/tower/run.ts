@@ -74,7 +74,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   const { getState, now, mobs, remove } = deps;
   const id = 'tower';
   const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: string, p: Local, rate?: number, reach?: number): void }
-    = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+    = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'turn', 'works', 'hall', 'keeper'] }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site, near, world } = kit;
 
   // What this browser is showing, none of it saved: `carry` a turn it has heard of and its player has not made yet.
@@ -136,10 +136,10 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   };
 
   /** Turn the tower for everyone in the copy `from`, on the world's leader. */
-  onAct('missions.tower.turn', (args) => {
+  onAct('missions.tower.turn', (args, by) => {
     const from: Copy = args?.from === 'down' ? 'down' : 'up';
     const t = now();
-    if (t - ledAt < sandMs() * 0.9) return;
+    if (!near(by, REACH_M) || t - ledAt < sandMs() * 0.9) return;
     ledAt = t;
     ask('turn', from);
     const e = keeper();
@@ -161,10 +161,9 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   /** Stand the tortoise on the hall's floor of `copy`. */
   function setDown(e: Keeper, copy: Copy, p: { x: number; z: number }, rotation: number) {
     const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
-    e.position.set(w.x, w.y + 0.5, w.z);
-    e.rotation = rotation;
-    e.snapSync = true;
+    kit.stand(e, { x: w.x, y: w.y + 0.5, z: w.z }, rotation);
   }
+  onAct('missions.tower.wake', (_, by) => { const e = keeper(); if (e && near(by, REACH_M)) e.missionAsleep = false; });
 
   /** The glass within `reach` of an eye at `p`, facing `dir` when given. */
   const glassBy = (p: Own, reach: number, dir: Own | null = null) => {
@@ -289,7 +288,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   }
 
   return {
-    id, site, world, local: kit.local, record, ask, changed: kit.changed, keeper, body, awake, shut, mine, place, stone, wave,
+    id, guardian: 'The Slabback', site, world, local: kit.local, record, ask, changed: kit.changed, keeper, body, awake, shut, mine, place, stone, wave,
     turnedAt: () => turnedAt, sandMs, struck: () => struck,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     goal(): string | null {
@@ -319,7 +318,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       const t = now();
       if (t - (mob.clangAt || 0) < 400) return;
       mob.clangAt = t;
-      if (mob.missionAsleep) mob.missionAsleep = false;
+      if (mob.missionAsleep) request('missions.tower.wake');
       getState().playSpatialSound?.('clang', [mob.position.x, mob.position.y, mob.position.z], 0.8, 24);
       kit.say('mission.tower.said.shell');
     },
@@ -365,7 +364,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       if (!e) {
         const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
         const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
-        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
+        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
         overUntil = 0;
         return;
       }

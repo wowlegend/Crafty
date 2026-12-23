@@ -22,6 +22,8 @@ type Send = (name: string, args: unknown) => boolean;
 
 let role: Role = 'solo';
 let toLeader: Send | null = null;
+/** How far the leader's world clock stands ahead of this browser's, ms, as its last packets had it; 0 on the leader's own. */
+let ahead = 0;
 const handlers = new Map<string, Handler>();
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
@@ -53,9 +55,13 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
   return true;
 }
 
+export const leaderAhead = () => ahead;
+export const setLeaderAhead = (ms: number) => { ahead = ms; };
+
 /** The session (net/) sets the role, and for a guest how an action reaches the leader. */
 export function setNetRole(next: Role, send: Send | null = null) {
   role = next;
+  ahead = 0;
   toLeader = next === 'guest' ? send : null;
 }
 

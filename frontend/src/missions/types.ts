@@ -43,6 +43,8 @@ export interface CompassMark extends Flat { key: string; hideWithin?: number }
 /** A mission's run: what missions.js asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
   id: string;
+  /** What its guardian is called, in English: no name crosses to a friend's browser, so each gives it its own (missions.js). */
+  guardian?: string;
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
   /** Four times a second, near or far. */
@@ -127,6 +129,7 @@ export interface MissionKit<Story, Site> {
   say(key: string): void;
   mine(): object[];
   sweep(which: (mob: object) => boolean): void;
+  stand(mob: object, at: Point, rotation: number): void;
   place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;
 }
 

@@ -63,8 +63,9 @@ export interface Messages {
   /** The leader's word on what it is here for, and where it stands and its turn `r` when a mission has moved it. */
   lead: { id: number; f: Record<string, unknown>; p?: Triple; r?: number };
   retire: { id: number };
-  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
-  hit: { id: number; d: number; y: string; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
+   *  `a` when it was made to turn on someone. */
+  hit: { id: number; d: number; y: string; o?: boolean; a?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
