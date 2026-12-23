@@ -1,0 +1,8 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (28 s played in 6 s) {"weapon":"Militia Sword"} {"steps":858,"swings":16,"casts":7,"dodges":2,"roars":1,"jumps":2,"metres":122}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"9","left":16} {"steps":30,"metres":8}
+STOP mine and forge (9 s played in 2 s) {} {"steps":283,"jumps":1,"metres":52}
+::error title=The robot stopped at "mine and forge" (touch)::no act-prompt on the screen
+ok   watchtower (6 s played in 2 s) {"metres":26,"steps":73,"health":205} {"steps":169,"metres":37}
+
+robot (touch): 4 of 5 legs, 1 min of play in 0.2 min; stopped at "mine and forge"
