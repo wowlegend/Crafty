@@ -58,7 +58,7 @@ async function mount(type, { elite = null, juice = 1 } = {}) {
   const h = await mountR3F(<MobModel entity={entity} />);
   await h.step(1);
   const root = h.three().scene.children[0];
-  const model = root.children[0];
+  const model = root.children[0].children[0]; // inside the group that makes a giant of it
   const parts = [];
   const hulls = [];
   model.traverse((o) => {
@@ -77,7 +77,7 @@ const sig = (m) => {
 describe('the mounted MobModel wears the contact sequence', () => {
   it('the drawn model names the mob it draws, so the lookbook matches a model to its own mob, not to one nearby', async () => {
     const { h, entity, model } = await mount('zombie');
-    const root = model.parent;
+    const root = model.parent.parent;
     expect(root.name, 'the group the lookbook counts').toBe('mob');
     expect(root.userData.entity, 'the model\'s own mob').toBe(entity);
     await h.unmount();
@@ -169,26 +169,16 @@ describe('the mounted MobModel wears its tones', () => {
   });
 });
 
-describe('the mounted MobModel draws an elite', () => {
-  // Move E: an ember elite wears a three-box crest, the captain adds a two-box banner (a pole and a flag). Each box is
-  // drawn with no shadow; the ember boxes carry a warm glow.
-  for (const [rank, extra, ember] of [['ember', 3, 3], ['captain', 5, 4]]) {
-    it(`an elite draws its crest${rank === 'captain' ? ' and banner' : ''} (${rank}), with no shadow and with its glow`, async () => {
-      const plain = await mount('zombie');
-      const plainSigs = new Set(plain.parts.map(sig));
-      const plainCast = plain.parts.filter((m) => m.castShadow).length;
-      await plain.h.unmount();
-      const elite = await mount('zombie', { elite: rank });
-      const added = elite.parts.filter((m) => !plainSigs.has(sig(m)));
-      expect(plainCast, 'the presence twin: the plain zombie\'s parts cast shadows').toBe(plain.parts.length);
-      expect(added.length, `the ${rank}'s boxes drawn`).toBe(extra);
-      for (const m of added) expect(m.castShadow, `an elite box casts a shadow: ${sig(m)}`).toBe(false);
-      const glowing = added.filter((m) => m.material.emissive.getHex() !== 0 && m.material.emissiveIntensity > 0);
-      expect(glowing.length, `the ${rank}'s ember boxes glow`).toBe(ember);
-      for (const m of glowing) expect(m.material.color.getHex(), 'a glowing box is ember').toBe(hex('#FF7A2A'));
-      const plainGlow = elite.parts.filter((m) => plainSigs.has(sig(m)) && m.material.emissive.getHex() !== 0);
-      expect(plainGlow.length, 'no plain part glows').toBe(0);
-      await elite.h.unmount();
-    });
-  }
+describe('the mounted MobModel draws a blood lord', () => {
+  it('a third taller, its feet on the ground where any mob\'s are', async () => {
+    const span = async (elite) => {
+      const m = await mount('zombie', { elite });
+      const { min, max } = new THREE.Box3().setFromObject(m.model);
+      await m.h.unmount();
+      return { low: min.y, tall: max.y - min.y };
+    };
+    const plain = await span(null), lord = await span('bloodlord');
+    expect(lord.tall / plain.tall).toBeGreaterThan(1.25);
+    expect(lord.low).toBeCloseTo(plain.low, 1);
+  });
 });

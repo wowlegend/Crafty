@@ -4,16 +4,17 @@
 //
 // The mending waits for someone to see it: a mission can end far from its place (the pup's does, at the Hearth), and a
 // world from before this has missions already done. Which are mended is the world's: the missions' records' `mend`.
-import { act, leadsWorld, onAct } from '../../net/role.js';
-import { me } from '../../net/players.js';
+import { act, leadsWorld, onAct } from '../../net/role.ts';
+import { me } from '../../net/players.ts';
 import { climateNoise } from '../../world/climate.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { loadedTrees } from '../../world/loadedTrees.js';
 import { TREE_KIND } from '../../world/treeKinds.js';
 import { blockingSurfaceUp } from '../../input/inputLive.js';
 import type { GameState } from '../../store/gameState.ts';
-import type { MissionDeps, MissionRun } from '../types.ts';
-import { missionPlan, siteYaw, toWorld } from '../sites.js';
+import type { MissionDeps, MissionRun, Placed } from '../types.ts';
+import type { Flat } from '../../types/place.ts';
+import { missionPlan, siteYaw, toWorld } from '../sites.ts';
 import { film } from '../shot.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
@@ -30,7 +31,6 @@ export interface Place { id: string; x: number; y: number; z: number; yaw: numbe
 
 const ground = (x: number, z: number) => columnSurface(climateNoise(), x, z).groundY;
 
-interface Foe { id: number; mission?: string; isAlly?: boolean; isNPC?: boolean; passive?: boolean; isBoss?: boolean; health: number; position: { x: number; z: number } }
 /** How far the light of a mending reaches: no monster stays in it. */
 const LIGHT_M = 26;
 
@@ -46,12 +46,13 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
   /** The stones of this world, each found once. */
   const places = (): Place[] => {
     known = runs().flatMap((run) => {
-      const site = run.site?.() as { x: number; z: number; turn?: number; seal?: { x: number; z: number } } | null | undefined, plan = missionPlan(run.id);
+      const site = run.site() as Placed & { turn?: number; seal?: Flat } | null, plan = missionPlan(run.id);
       if (!site || !(plan?.seal || site.seal)) return [];
       const was = known.find((k) => k.site === site);
       if (was) return [was];
       // A place with no frame of its own says where in the world its stone is, facing the Hearth as the sites do.
-      const at = plan?.seal ? toWorld(site, plan.seal.x, plan.seal.z) : site.seal!, yaw = plan?.seal ? siteYaw(site) : Math.atan2(-at.x, -at.z);
+      const frame = { ...site, turn: site.turn ?? 0 };
+      const at = plan?.seal ? toWorld(frame, plan.seal.x, plan.seal.z) : site.seal!, yaw = plan?.seal ? siteYaw(frame) : Math.atan2(-at.x, -at.z);
       // Level with the ground's middle height round its steps, whose feet go deep.
       const y = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + ground(at.x + Math.cos(i * 1.047) * 3.4, at.z + Math.sin(i * 1.047) * 3.4), 0) / 6 + 0.3;
       return [{ site, place: { id: run.id, x: at.x, y, z: at.z, yaw } }];
@@ -66,7 +67,7 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
 
   const begin = (p: Place) => {
     began[p.id] = now();
-    if (leadsWorld()) for (const e of [...(mobs as () => Foe[])()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && !e.isBoss && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) (remove as (e: Foe) => void)(e);
+    if (leadsWorld()) for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
     const top = STONE.ends.length * STONE.rise, mid = top + STONE.r;
     film([
       { from: world(p, -4.6, 1.3, 6.6), to: world(p, -2.2, 1.7, 7), look: world(p, 0, 1.2, 0), lookTo: world(p, 0, mid - 0.2, 0), ms: 3100 },

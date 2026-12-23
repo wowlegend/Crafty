@@ -1,5 +1,5 @@
 // seaColumn.js — the pirate sea a column at a time: what world/heightAt.js, the terrain worker and the far field ask of it.
-// Pure, and a function of the world's own noise (as missions/sites.js is), so each of them is told the same sea. The places
+// Pure, and a function of the world's own noise (as missions/sites.ts is), so each of them is told the same sea. The places
 // in it, by name, are pirateSea.js's, which the page loads only when something is about to happen there.
 //
 // heightAt asks seaAt (is this column the sea's, and how) and then either seaColumn (the open water and the islands, where
@@ -7,8 +7,8 @@
 // Both answer a computeHeight record, so whatever reads a column reads the sea with no word of its own. A column far from
 // the sea costs a few compares and allocates nothing.
 //
-// THE FRAME is missions/sites.js's: local (x, z) with +z toward the Hearth, turned by quarter turns.
-import { toLocal } from '../missions/sites.js';
+// THE FRAME is missions/sites.ts's: local (x, z) with +z toward the Hearth, turned by quarter turns.
+import { toLocal } from '../missions/sites.ts';
 import { SEA_LEVEL, oceanGroundY, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN } from '../world/oceanProfile.js';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.js';
