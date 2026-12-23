@@ -14,6 +14,8 @@ import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle.ts'
 import { TIERS } from './quality.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
 import { bossTierStats, tierDamage } from '../game/bossTier.ts';
+import { dragonFoe } from '../fight/dragonFoe.ts';
+import { fightHurts } from '../fight/hurts.ts';
 import { bossCombat, den, dragonPrey, FIGHT_M, resetBossCombat } from '../game/bossCombat.ts';
 import { stepDragon, dragonCtx, tellMs, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
 import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
@@ -398,6 +400,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         // rather than spending them (review #4, R5.4: a wall-clock cooldown expired inside the freeze and fired a
         // burst of attacks on the first frame after it, and the lava's warning window was eaten).
         if (isWorldFrozen()) return;
+        // And a blade in it holds it where it stands, unless it is about something.
+        if (!rec.move && !rec.strike && performance.now() < dragonFoe.heldUntil) return;
 
         const now = worldNow();
         const phase = tierPhases[bossPhase] ?? tierPhases[0]!;
@@ -497,8 +501,9 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
                 // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
+                fightHurts.stood = false;
                 if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ], ev.move === 'breath' ? `breath ${breathTick.current = 1 - breathTick.current}` : undefined);
-                if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
+                if (ev.knockback && !fightHurts.stood) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the
                 // mark its windup showed, not to wherever the player has moved since.
@@ -682,7 +687,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 {model && (
                     <model.Body
                         gltf={model.gltf}
-                        flashing={isFlashing}
                         edgeColor={edgeColor}
                         bossPhase={bossPhase}
                         glowIntensity={HEAD_REST_GLOW}

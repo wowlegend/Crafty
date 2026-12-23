@@ -10,7 +10,7 @@ import { skyFrameRef } from '../../render/mood.js';
 import { stepCarriers } from '../../game/movingGround.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 import { Chest } from '../props.jsx';
-import { GILT, Post, type Look } from '../pieces.tsx';
+import { Jewel } from './treasure.tsx';
 import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
 import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
@@ -109,14 +109,7 @@ function Body({ run }: RunProps) {
   );
 }
 
-// The treasure: a stone as big as a head, cut like a jewel, with the gold that mends the world inside it.
-const HEART: Look = { ...GILT, glow: '#FFC24A', glowing: 1.6 };
-const TREASURE = (
-  <group>
-    <Post r={0.02} r1={0.36} h={0.42} look={HEART} position={[0, 0, 0]} sides={8} />
-    <Post r={0.36} r1={0.2} h={0.16} look={HEART} position={[0, 0.29, 0]} sides={8} />
-  </group>
-);
+const TREASURE = <Jewel />;
 /** The chest on its crown while it sleeps, and in the hollow of its shell once it is won. */
 function Treasure({ run }: RunProps) {
   const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);

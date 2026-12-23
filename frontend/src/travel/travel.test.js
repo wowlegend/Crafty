@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
+import { makeTravel, noteKite, stepTravel, tossPlayer, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
 import { handsFull } from './playerTravel.ts';
 import { biteHook, throwHook } from './hook.js';
 import { updraftOf, liftTop, UPDRAFT } from './updrafts.js';
@@ -86,6 +86,15 @@ describe('land that has not arrived', () => {
     expect(stepTravel(tr, f({ ...fall, down: true })).vel.y).toBeGreaterThan(-1);
     stepTravel(tr, f({ grounded: true }));
     expect(stepTravel(tr, f(fall)).vel.y).toBe(-30);
+  });
+  it('holds up whoever is thrown there too, till the land is in: the giant\'s first throw went through ground still on its way and home', () => {
+    const tr = makeTravel(), over = { pos: { x: 0, y: 52, z: 0 }, vel: { x: 0, y: -30, z: 0 } };
+    tossPlayer({ x: 10, y: 0, z: 0 });
+    stepTravel(tr, f({ ...over, pos: { x: 0, y: 80, z: 0 } }));
+    for (let i = 0; i < 90; i++) stepTravel(tr, f({ ...over, ready: () => false }));
+    expect(tr.vel.y).toBeGreaterThan(0);
+    for (let i = 0; i < 90; i++) stepTravel(tr, f(over));
+    expect(tr.vel.y, 'down as soon as there is ground').toBeLessThan(-5);
   });
   it('looks ahead of the flight, not only under it', () => {
     const ready = (x, z) => z > -5;

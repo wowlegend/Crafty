@@ -64,7 +64,7 @@ export function WornDragon({ read, mouth }: { read: () => Flown | null; mouth?: 
   const { gltf, Body: Drawn } = model;
   return (
     <group ref={group} visible={false} name="worn-dragon">
-      <Drawn gltf={gltf} flashing={false} edgeColor={EDGE} bossPhase={0} glowIntensity={0.6} headMatRef={glow} holdRamp={0} poses={poses} />
+      <Drawn gltf={gltf} edgeColor={EDGE} bossPhase={0} glowIntensity={0.6} headMatRef={glow} holdRamp={0} poses={poses} />
     </group>
   );
 }

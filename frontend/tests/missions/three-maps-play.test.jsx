@@ -155,10 +155,15 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
   it('the beach leads up to the open jaw, and what rattles in the cave can be reached and beaten', () => {
     const w = spots(), out = p.site().cove.yaw, skull = w.isle('skull');
     land(skull.land.shore);
+    // Straight at the jaw is a cliff, so the compass points up the path, corner by corner, and then into the cave.
+    const pointed = () => { const m = p.run().mark(); return [m.x, m.z]; }, flat = (v) => [v.x, v.z];
+    expect(pointed(), 'from the beach').toEqual(flat(skull.spots.turn));
+    expect(goal()).toBe('mission.maps.go.path');
     // The way a foot would take: the trodden path, up the east side and in along the ledge.
     goTo(...local(skull.spots.path), { within: 2.2, limit: 14 });
     const c = Math.cos(out), n = Math.sin(out);
     for (const [a, b] of [[20, 22], [15.5, 16.5], [5, 15.5]]) goTo(...local({ x: skull.x + a * c + b * n, z: skull.z - a * n + b * c }), { within: 1.6, limit: 14 });
+    expect(pointed(), 'on the ledge').toEqual(flat(w.caveBox));
     goTo(...local(skull.spots.cave), { within: 2.2, limit: 8 });
     goTo(...local(w.gate), { within: 1.5, limit: 8 });
     seconds(0.6);

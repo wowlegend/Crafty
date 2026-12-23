@@ -3,12 +3,14 @@ import { nametagFor } from '../../src/game/nametagData.js';
 import { VERB_BASE } from '../../src/game/verbMods.js';
 
 describe('nametagFor', () => {
-  it('hostile mob -> name + health bar + danger color, only within range', () => {
+  it('a common hostile wears a bar once it is hurt, and no name; one that is somebody wears both from the start', () => {
     const tag = nametagFor({ type: 'zombie', health: 30, maxHealth: 60, passive: false, isAlly: false }, 20);
-    expect(tag.text).toBeTruthy();
-    expect(tag.showBar).toBe(true);
+    expect([tag.visible, tag.text, tag.showBar]).toEqual([true, '', true]);
     expect(tag.hpFrac).toBeCloseTo(0.5);
-    expect(tag.visible).toBe(true);
+    expect(nametagFor({ type: 'zombie', health: 60, maxHealth: 60, passive: false }, 20).visible).toBe(false);
+    const elite = nametagFor({ type: 'zombie', health: 60, maxHealth: 60, passive: false, elite: 'champion' }, 20);
+    expect([elite.visible, elite.showBar]).toEqual([true, true]);
+    expect(elite.text).toBeTruthy();
   });
   it('beyond the LOD range -> not visible', () => {
     expect(nametagFor({ type: 'zombie', health: 30, maxHealth: 60, passive: false }, 999).visible).toBe(false);

@@ -7,7 +7,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import type { Move } from '../fight/types.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
-import { BOSS_BODY_RADIUS, bossCombat } from '../game/bossCombat.ts';
+import { bossCombat } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
 import { wrap } from '../fight/fighter.ts';
@@ -17,7 +17,8 @@ import { weaponMoves } from '../game/weapons.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
-import { bladeMeets, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
+import type { Great } from '../fight/dragonFoe.ts';
+import { bladeMeets, bladeOnDragon, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
 
 /** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
 const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
@@ -29,7 +30,7 @@ function strikeOf(move: Move): Strike {
   return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true };
 }
 
-export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {
+export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books & { dragon: NonNullable<Great['hurt']> } {
   let fresh = false; // a swing is one blow landed, however many it goes through
   let open = false, met = false; // and one for the powers, from the edge going live until it has gone through everyone
   return {
@@ -42,6 +43,13 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
     },
+    dragon(share, _blow, move) {
+      const reeled = isStaggered(bossCombat, worldNow()), s = strikeOf(move);
+      if (!bladeOnDragon(s, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      met = true; fresh = false;
+      if (!(useGameStore.getState().bossHealth > 0)) return 'killed';
+      return !reeled && isStaggered(bossCombat, worldNow()) ? 'broke' : null;
+    },
     ends(e, share) {
       const st = useGameStore.getState(), m = weaponMoves(st.equipment?.weapon);
       return e.health > 0 && e.health <= e.maxHealth * 0.4 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
@@ -53,7 +61,6 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
         const to = Math.atan2(p.x - from.x, p.z - from.z), d = Math.hypot(p.x - from.x, p.z - from.z) - r, off = Math.abs(wrap(to - way)), cost = d + off * 1.5;
         if (d < 4.2 && off < wide && Math.abs(p.y - from.y - 1) < 3.2 && cost < least) { least = cost; yaw = to; }
       };
-      if (bossCombat.active && bossCombat.health > 0) for (const p of bossCombat.hitPoints) tried(p, BOSS_BODY_RADIUS);
       for (const p of net.rivals?.() ?? []) tried(p, 0.4);
       return yaw;
     },
