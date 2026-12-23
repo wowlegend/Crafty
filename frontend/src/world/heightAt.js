@@ -181,10 +181,11 @@ const RIVER_REACH = 0.4;
 /**
  * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
  * it), strength (0..1; 1 where the bed lies fully under the water), reach (metres from the line at which the river
- * stops being read, on the same estimate as dist) }. Strength 0, dist and reach Infinity where none is near.
+ * stops being read, on the same estimate as dist), flowX / flowZ (the unit direction its water runs; the drawn water reads
+ * it) }. Strength 0, dist and reach Infinity where none is near.
  */
 export function riverAt(noise2D, worldX, worldZ, continent) {
-  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity };
+  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
   const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
@@ -203,7 +204,8 @@ export function riverAt(noise2D, worldX, worldZ, continent) {
   const dist = Math.abs(v) / g;
   const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
   const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
-  return { dist, halfWidth, strength, reach: RIVER_REACH / g };
+  // Along the line with the noise's high ground on one hand, so the whole length runs one way and never turns on itself.
+  return { dist, halfWidth, strength, reach: RIVER_REACH / g, flowX: -gz / g, flowZ: gx / g };
 }
 
 /** Share of the reach a valley may span: its banks reach the land's own height before the early out drops the river. */
