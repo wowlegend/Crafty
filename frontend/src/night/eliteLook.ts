@@ -8,14 +8,15 @@
 // The crest is sized to the head and seated clear of what the head already wears (SEAT); a type whose own head boxes
 // are a crest (the ember husk's charred crown, marked `crest` in mobFeatures) wears that crest in ember instead, so the
 // two never stack. tests/gates/elite-clearance-gates.test.js holds every hostile type to this, and the nametag over it.
-import { MOB_TYPES } from '../game/mobTypes.js';
-import { mobFeatures } from '../game/mobFeatures.js';
+import type { Mob } from '../ecs/entity.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { mobFeatures, type FeatureBox, type MobDims } from '../game/mobFeatures.ts';
 
 const CREST_HEAD_W = 0.7; // the crest is authored on a zombie's 0.7 m head and scales with the head's width
 // Where the crest sits on a head that already wears something, in fractions of the head: `back` toward the head's back
 // (behind a duskhound's ears and a skitterling's antennae, which rise from its front half), `spread` its side boxes'
 // offset (0.3 by default; between the ears), `lift` its base over the head's top (onto the moss brute's crown).
-const SEAT = {
+const SEAT: Record<string, { back?: number; spread?: number; lift?: number }> = {
   duskhound: { back: 0.3, spread: 0.17 },
   skitterling: { back: 0.3 },
   moss_brute: { lift: 0.2 },
@@ -23,10 +24,10 @@ const SEAT = {
 
 /** The feature boxes MobModel draws on a mob of `type` with dims `d`: the type's own (mobFeatures) and, for an elite
  *  `rank` ('ember' or 'captain'), its crest and the captain's banner. */
-export function drawnFeatures(type, rank, d) {
+export function drawnFeatures(type: string, rank: string | null | undefined, d: MobDims): FeatureBox[] {
   const own = mobFeatures(type, d);
   if (rank !== 'ember' && rank !== 'captain') return own;
-  const out = own.map((f) => (f.crest ? { ...f, tone: 'ember', elite: true } : f));
+  const out = own.map((f): FeatureBox => (f.crest ? { ...f, tone: 'ember', elite: true } : f));
   if (!own.some((f) => f.crest)) {
     const s = SEAT[type] || {};
     const k = d.headW / CREST_HEAD_W;
@@ -56,7 +57,7 @@ const TAG_OVER_TOP = 0.26; // the anchor over the silhouette's top: the 0.12 m b
 /** Where `entity`'s nametag sits over its origin: NAMETAG_Y, or higher so its bar clears the head, every feature box,
  *  and an elite's crest and banner. A box's top is taken unrotated: a tilted box's exact top is up to 0.15 m higher (a
  *  moss brute's shoulder slab), and none reaches a tag today; the clearance gate measures every type's exact tops. */
-export function nametagY(entity) {
+export function nametagY(entity: Pick<Mob, 'type' | 'elite' | 'bodySize' | 'headSize'>): number {
   const t = MOB_TYPES[entity.type] || MOB_TYPES.pig;
   const [bodyW, bodyH, bodyD] = entity.bodySize || t.bodySize;
   const [headW, headH, headD] = entity.headSize || t.headSize;

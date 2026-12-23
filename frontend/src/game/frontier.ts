@@ -4,6 +4,8 @@
 // (game/lights.js): its ward keeps natural hostiles off a wide ring, and a fall nearest it rises beside it. The record is
 // the store's litShrines, chunk keys `${cx}_${cz}`, saved with the world (game/saveSchema.js liveShrines).
 
+import type { Flat } from '../types/place.ts';
+
 const CHUNK = 16;
 
 /** No natural hostile spawns within this of a lit shrine, metres: wide enough to clear the spawner's 28 m floor round a
@@ -21,13 +23,13 @@ export const SHRINE_WARD_MAX = 3;
 export const SHRINE_WARD_HP = 0.10;
 
 /** How many lit shrines ward the dragon: the count, clamped to 0..SHRINE_WARD_MAX; anything not a count gives 0. */
-export function shrineWard(n) {
-  return Number.isFinite(n) && n > 0 ? Math.min(SHRINE_WARD_MAX, Math.floor(n)) : 0;
+export function shrineWard(n: unknown): number {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.min(SHRINE_WARD_MAX, Math.floor(n)) : 0;
 }
 
 /** Where a shrine key's crystal stands on the ground plane (the landmark's own centre, world/shrines.js), or null for
  *  anything that is not a key. */
-export function shrinePoint(key) {
+export function shrinePoint(key: unknown): Flat | null {
   const m = typeof key === 'string' ? /^(-?\d+)_(-?\d+)$/.exec(key) : null;
   return m ? { x: Number(m[1]) * CHUNK + CHUNK / 2, z: Number(m[2]) * CHUNK + CHUNK / 2 } : null;
 }
