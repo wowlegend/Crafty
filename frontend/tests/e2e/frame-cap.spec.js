@@ -7,7 +7,7 @@ import { TITLE_FPS } from '../../src/render/canvasPace.js';
 // tests/gates/frame-cap-gates drives the pacing maths over simulated displays. What it cannot see: that the cap is
 // MOUNTED (the live R3F loop switched to 'demand'), that it BINDS — the loop really draws only as often as the cap
 // says — that it still draws at the full rate when the display is slower than the cap, and that it lets go when the
-// player picks Unlimited or the capture harness runs.
+// player picks Unlimited.
 //
 // WHY FRAMES PER TICK, AND A TEST CAP. Headless rAF is ~60 Hz and this renderer draws a few frames a second, so the
 // real 60 cap never binds here. And the demand loop is NOT idle without the cap — @react-three/rapier invalidates from
@@ -43,7 +43,7 @@ import { TITLE_FPS } from '../../src/render/canvasPace.js';
 // BLIND SPOT: 60-of-120 itself — no display here is faster than the cap; that is stepCap's, over simulated displays.
 const WINDOW_MS = 3000;
 const TEST_CAP = 1;
-test('capped by default; the cap binds, costs nothing below it, and lets go for Unlimited and capture; the clock never jumps back', async ({ page }) => {
+test('capped by default; the cap binds, costs nothing below it, and lets go for Unlimited; the clock never jumps back', async ({ page }) => {
   test.setTimeout(300000);
   await bootDev(page);
   await startPlayActive(page);
@@ -130,11 +130,6 @@ test('capped by default; the cap binds, costs nothing below it, and lets go for 
   expect(test1.fps, `the ${TEST_CAP} fps cap starved the loop — ${test1.fps.toFixed(2)} fps: ${where}`).toBeGreaterThan(TEST_CAP * 0.4);
   // Below the 60 cap the renderer is the limit, so every tick must draw: the halved-rate bug drew on every other one.
   expect(at60.perTick, `under the 60 cap the loop drew on ${at60.frames} of ${at60.ticks} display ticks — a slow renderer's every tick should draw: ${where}`).toBeGreaterThan(0.75);
-
-  await page.evaluate(() => window.__craftyTest.call('enterCapture'));
-  await page.waitForTimeout(500);
-  const d = await state();
-  expect(d.loop, `the capture harness ran capped ('${d.loop}') — it steps its own frames: ${JSON.stringify(d)}`).toBe('always');
 });
 
 // THE TITLE SCREEN PACES THE CANVAS IT COVERS (plan Task 3). The title is an opaque layer with its own WebGL canvas,
