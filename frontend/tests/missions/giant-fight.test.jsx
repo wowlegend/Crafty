@@ -34,6 +34,7 @@ const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
 const { begin, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
 const { shellTop } = await import('../../src/missions/giant/plan.ts');
 
+const { act: request } = await import('../../src/net/role.ts');
 const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
 const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { newPup } = await import('../../src/pets/pup.ts');
@@ -55,6 +56,8 @@ describe('the giant', () => {
   it('sleeps as a hill a player can climb to its chest', () => {
     p.giant({});
     p.place({ x: 20, y: GROUND, z: 60 });
+    act(() => { request('missions.giant', { event: 'heard' }); });
+    expect(p.S().missionCard, 'the call to it is a card, as every mission\'s').toMatchObject({ title: 'mission.giant.title', text: 'mission.giant.heard' });
     p.seconds(0.4);
     expect(p.climb(() => p.where().r < 4, 40), on()).toBe(true);
     expect(p.run.goal()).toBe('mission.giant.go.open');
