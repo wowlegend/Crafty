@@ -43,8 +43,8 @@ export interface Books {
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5;
-/** Faster than this is a run. */
-const RUNS_MPS = 9;
+/** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
+const RUNS_MPS = 4.6;
 /** A press waits this long for its turn. */
 const KEEP_MS = 320;
 const STRING_MS = 420;
@@ -253,7 +253,7 @@ export class PlayerFight {
     this.pitch = pitch; this.look = yaw;
     me.poise = Math.max(0, me.poise - dt * 18);
     this.airborne = this.grounded ? 0 : this.airborne + dt;
-    this.ran = Math.hypot(vx, vz) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
+    this.ran = vx * Math.sin(yaw) + vz * Math.cos(yaw) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
     out.x = out.z = 0; out.walk = 1; out.yaw = 0;
