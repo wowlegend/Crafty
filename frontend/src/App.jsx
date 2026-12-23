@@ -59,7 +59,7 @@ function App() {
   }, []);
   return (
     <MotionProvider>
-      <SoundProvider>
+      <SoundProvider openAfterMs={900}>
         <GameAppWrapper />
       </SoundProvider>
     </MotionProvider>
