@@ -1,0 +1,125 @@
+// run.ts: the test from the first step to the last.
+import { _roots, type RootState } from '@react-three/fiber';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { glInfo } from '../render/glDiagnostics.ts';
+import { gpuSpeed } from '../render/deviceTest.ts';
+import { pixelBudgetDpr } from '../render/pixelBudget.ts';
+import { openCard } from './card.ts';
+import { deviceOf } from './device.ts';
+import type { Frames } from './frames.ts';
+import { sceneOf, type SceneId, type SpeedResult } from './result.ts';
+import { home, keepUp, PLAY, settled } from './scenes.ts';
+import type { Tier } from '../render/tierGovernor.ts';
+
+export type Step = SceneId | 'parts' | 'tiers';
+export const STEPS: readonly Step[] = ['walk', 'fight', 'night', 'parts', 'again', 'tiers'];
+
+const store = useGameStore.getState;
+/** Seconds: a scene plays this long before it is timed, and is timed this long. */
+const LEAD = 2.5, TIMED = 12;
+
+export class Left extends Error {}
+
+/** The game's own root: the one whose camera the player looks through. */
+function stage() {
+  const cam = store().gameCamera;
+  for (const { store: root } of _roots.values()) if (root.getState().camera === cam) return root;
+  throw new Error('the scene is not there');
+}
+
+/** How fast the script runs: rounds of a fixed task a millisecond, about a tenth of a second long. */
+function scriptSpeed(clock: () => number) {
+  const kept = new Float64Array(512);
+  const rounds = (ms: number) => {
+    const from = clock();
+    let n = 0, x = 0.5;
+    do { for (let i = 0; i < 20000; i++) { x = Math.sin(x * 1.7 + i) * 0.5 + 0.5; kept[i & 511] += x; } n += 1; } while (clock() - from < ms);
+    return n / (clock() - from);
+  };
+  rounds(40); // compiled, and the chip awake
+  return rounds(80);
+}
+
+/** The step a clock counts in: the smallest it was seen to take. */
+function clockStep(clock: () => number) {
+  let least = Infinity;
+  for (let seen = 0, last = clock(), i = 0; seen < 12 && i < 3e6; i++) { const now = clock(); if (now > last) { least = Math.min(least, now - last); last = now; seen += 1; } }
+  return Math.round(least * 1000) / 1000;
+}
+
+const today = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+export interface Asked { quick: boolean; left: AbortSignal; at(step: Step): void; keep(result: SpeedResult): void }
+
+/** Plays and times the lot. The world is built and in play when this is called. */
+export async function run(frames: Frames, { quick, left, at, keep }: Asked): Promise<SpeedResult> {
+  const wait = (s: number) => new Promise<void>((done, stop) => {
+    left.throwIfAborted();
+    const timer = setTimeout(() => { left.removeEventListener('abort', off); done(); }, s * 1000);
+    const off = () => { clearTimeout(timer); stop(left.reason); };
+    left.addEventListener('abort', off, { once: true });
+  });
+  const root = stage(), three = (): RootState => root.getState();
+  const card = openCard(three(), frames), unfollow = frames.follow(three(), root), fed = keepUp();
+  const tier = store().qualityTier as Tier;
+  // One picture setting from the first scene to the last, and the pace players have.
+  useGameStore.setState({ qualityTier: tier, setQualityTier: () => {}, frameCap: 60 });
+
+  const chips = async () => {
+    frames.hold();
+    try { return { card: card && await gpuSpeed(navigator.gpu, frames.clock), script: scriptSpeed(frames.clock) }; } finally { frames.go(); }
+  };
+  const began = frames.clock();
+  const { innerWidth: w, innerHeight: h, devicePixelRatio: dpr } = window;
+  const drawn = () => {
+    const gl = glInfo(), budget = pixelBudgetDpr({ tier, devicePixelRatio: dpr, cssWidth: w, cssHeight: h });
+    return { api: gl?.renderer ?? '?', canvas: (gl?.canvas ?? [0, 0]) as [number, number], shaded: card ? [Math.round(w * budget), Math.round(h * budget)] as const : null };
+  };
+  const result: SpeedResult = {
+    at: today(), build: document.querySelector<HTMLMetaElement>('meta[name=build]')?.content.slice(0, 8) ?? 'none', device: deviceOf({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints }),
+    screen: [w, h, dpr], ...drawn(), tier, beat: null, cap: 60, clock: clockStep(frames.clock), scenes: [], parts: [], tiers: [], chips: [], minutes: 0,
+  };
+  const wrote = () => { result.minutes = (frames.clock() - began) / 60000; keep(result); };
+
+  try {
+    home();
+    await wait(quick ? 0.5 : 1.5);
+    result.beat = Math.round(1000 / (await frames.beat(700) ?? NaN)) || null;
+    result.chips.push(await chips());
+    for (const step of STEPS) {
+      if (quick && step === 'tiers') continue;
+      at(step);
+      if (step === 'parts') {
+        home();
+        await wait(1.5);
+        if (card) result.parts = await card.parts(quick ? 1 : 3);
+      } else if (step === 'tiers') {
+        result.chips.push(await chips()); // before the settings that this device was not meant to draw
+        wrote();
+        home();
+        for (const other of ['low', 'med', 'high'] as const) {
+          if (!card) break;
+          useGameStore.setState({ qualityTier: other, renderDistancePin: null });
+          await wait(1);
+          await settled();
+          left.throwIfAborted();
+          result.tiers.push({ tier: other, card: (await card.frame(3)).card });
+          wrote();
+        }
+      } else {
+        const end = await PLAY[step]();
+        try {
+          await wait(quick ? 0.5 : LEAD);
+          frames.start();
+          await wait(quick ? 2 : TIMED);
+          const seen = frames.stop(), alone = card && await card.frame(quick ? 1 : 4);
+          const scene = sceneOf(step, seen, alone?.card ?? null);
+          if (scene) result.scenes.push(scene);
+        } finally { frames.stop(); end(); }
+      }
+      wrote();
+    }
+    if (quick) { result.chips.push(await chips()); wrote(); }
+    return result;
+  } finally { fed(); unfollow(); }
+}
