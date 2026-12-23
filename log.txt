@@ -1,0 +1,7 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (53 s played in 11 s) {"weapon":"Wood Axe"} {"steps":1616,"swings":15,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":192}
+ok   first errand (1 s played in 0 s) {"level":4,"coins":90,"at":"10","left":19} {"steps":33,"metres":8}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":284,"metres":52}
+ok   watchtower (7 s played in 1 s) {"metres":31,"steps":61,"health":235} {"steps":212,"metres":65}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.3 min
