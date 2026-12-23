@@ -87,8 +87,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       return null;
     },
     struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
-    swing(at, dir, heavy, wallAt) {
-      const landed = all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean);
+    /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
+    swing(at, dir, heavy, wallAt, turned) {
+      const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
+      const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
     flashFx: sunstone.fx,
