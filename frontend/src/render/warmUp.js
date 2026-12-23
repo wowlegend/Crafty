@@ -4,7 +4,7 @@
 import { useGameStore } from '../store/useGameStore';
 
 /** Drawn frames a pool stays in the scene for. */
-export const WARM_FRAMES = 30;
+export const WARM_FRAMES = 8;
 
 /** One pool's warm-up. Call the result once a frame: true while the pool must stay visible though it is empty. */
 export function makeWarmUp(frames = WARM_FRAMES) {

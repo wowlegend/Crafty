@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
@@ -51,12 +51,13 @@ export function meadowGeometry(meadow) {
 /** One chunk's meadow. */
 function MeadowChunkView({ cx, cz, meadow }) {
   const geometry = useMemo(() => meadowGeometry(meadow), [meadow]);
+  const ref = useRef(null);
   useEffect(() => {
-    const entry = { geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns: meadow.columns, layers: meadow.layers };
+    const entry = { mesh: ref.current, geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns: meadow.columns, layers: meadow.layers };
     live.add(entry);
     return () => { live.delete(entry); geometry.dispose(); };
   }, [geometry, cx, cz, meadow]);
-  return <mesh geometry={geometry} material={currentMeadowMaterial()} receiveShadow />;
+  return <mesh ref={ref} geometry={geometry} material={currentMeadowMaterial()} matrixAutoUpdate={false} receiveShadow />;
 }
 export const MeadowChunk = React.memo(MeadowChunkView);
 
@@ -80,7 +81,10 @@ export function MeadowDriver() {
     const positions = uniforms.entityPositions.value;
     for (let i = 0; i < slots.length; i++) positions[i].set(slots[i][0], slots[i][1], slots[i][2]);
     const cam = state.camera.position;
-    for (const e of live) e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row, e.layers) * e.columns;
+    for (const e of live) {
+      e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row, e.layers) * e.columns;
+      e.mesh.visible = e.geometry.instanceCount > 0;
+    }
   });
   return null;
 }
