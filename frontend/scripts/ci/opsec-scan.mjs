@@ -13,6 +13,7 @@
  *                  layout. The repo's own path is NOT exempt: it is the same disclosure. No file has an
  *                  allowance (no per-file ledger, no `--write` freezing what the tree holds): an allowed
  *                  file is where the next leak would pass unseen.
+ *   WORDS        — the few that `BLOCKED_WORDS` holds, as hashes.
  *   SECRETS      — the shapes that are catastrophic rather than embarrassing.
  *   ATTRIBUTION  — agent footers the estate forbids in git history.
  * Deliberately NOT refused: the operator's FIRST NAME. It appears in ~196 files as design attribution
@@ -38,33 +39,40 @@
  * the same file with a relative path exited 0.
  */
 import { execSync } from 'node:child_process';
+import { createHash, scryptSync } from 'node:crypto';
 import { readFileSync, lstatSync, readlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/**
- * The names this repo must never publish, assembled from char codes so the literal does not appear in
- * the tree. That indirection is the point, not cleverness: a BLOCK rule spelling out the string it
- * blocks re-introduces exactly what it exists to remove, and `git grep` would find it in the gate.
- * The gate is EXEMPT from its own scan (it holds every pattern), but the tree is not, and a reader
- * grepping for the name should find nothing.
- *
- * Added 2026-09-22 after a full public-repo audit found an operator family member's given name in 24
- * tracked files / 49 lines, twice paired with an age. Those were renamed fix-forward (design constraint
- * `<name>-floor` -> `kid-floor`, save-slot fixture -> "Skyhold Keep"); this rule is what stops the next
- * one, since the original entered through ordinary design prose that no reviewer would think to flag.
- */
-export const PRIVATE_NAMES = [String.fromCharCode(77, 97, 114, 99, 117, 115)];
+/** Words this repo never publishes, kept as hashes so that the file does not say them. A quick hash lets one word in four thousand through to
+ *  the slow one, or a scan of every word in the tree would take minutes. `node scripts/ci/opsec-scan.mjs --hash < file` prints the row of a word. */
+const SALT = '0cf4c6c97709a9be58c8214c42e5d1dd';
+const quick = (word) => createHash('sha256').update(SALT + word).digest().readUInt16BE(0) >> 4;
+const slow = (word) => scryptSync(word, SALT, 32, { N: 2 ** 14, r: 8, p: 1 }).toString('hex');
+export const hashWord = (word) => { const w = word.trim().toLowerCase(); return [quick(w), slow(w)]; };
+const BLOCKED_WORDS = [[286, '527e977ce8966d69afda866ef75072b4448924ea5f8beacca2ba9de1328cf3fc']];
+
+/** The rule that refuses the words of `rows`: whole words in any case, also as part of a longer name with a hyphen or an underscore. */
+export function wordRule(rows) {
+  const known = new Map();
+  return {
+    id: 'blocked-word',
+    severity: 'BLOCK',
+    re: /[A-Za-z]+/g,
+    is(match) {
+      const word = match.toLowerCase();
+      if (!known.has(word)) {
+        const q = quick(word), near = rows.filter((row) => row[0] === q);
+        known.set(word, near.length > 0 && near.some((row) => row[1] === slow(word)));
+      }
+      return known.get(word);
+    },
+    why: 'a word this repo never publishes; it is not printed here, since this log is public too',
+    fix: 'say it another way',
+  };
+}
 
 export const RULES = [
-  {
-    id: 'child-name',
-    severity: 'BLOCK',
-    // Case-insensitive, word-bounded: the possessive form ("<name>'s Castle") is covered by the bare
-    // name, and \b keeps it off substrings inside unrelated identifiers.
-    re: new RegExp(`\\b(?:${PRIVATE_NAMES.join('|')})\\b`, 'gi'),
-    why: "publishes an operator family member's given name on a PUBLIC repo — the audit that prompted this rule found it in ordinary design prose, which is why a human reviewer will not catch it",
-    fix: 'use the role, not the person: `kid-floor` for the accessibility constraint, a neutral fixture name in tests. NEVER ratcheted — there is no acceptable count',
-  },
+  wordRule(BLOCKED_WORDS),
   {
     id: 'home-path',
     severity: 'BLOCK',
@@ -106,16 +114,17 @@ export const EXEMPT = [
 
 /** PURE. Scan one file's text; returns findings. Comments are NOT stripped — a home path in a comment
  *  is published exactly as loudly as one in code. */
-export function scanText(text, file) {
+export function scanText(text, file, rules = RULES) {
   const out = [];
-  for (const rule of RULES) {
+  for (const rule of rules) {
     rule.re.lastIndex = 0;
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       const re = new RegExp(rule.re.source, rule.re.flags);
       let m;
       while ((m = re.exec(lines[i])) !== null) {
-        out.push({ file, line: i + 1, rule: rule.id, severity: rule.severity, match: m[0].slice(0, 60), why: rule.why, fix: rule.fix });
+        if (rule.is && !rule.is(m[0])) continue;
+        out.push({ file, line: i + 1, rule: rule.id, severity: rule.severity, match: rule.is ? '(not shown)' : m[0].slice(0, 60), why: rule.why, fix: rule.fix });
       }
     }
   }
@@ -183,7 +192,9 @@ export function verdict(findings, scanned, { all = false } = {}) {
   return { code: 1, line: `${head}\n${body}\n\nThis repo is PUBLIC. A push is not reversible: force-push does NOT erase history on GitHub.` };
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv.includes('--hash')) {
+  console.log(JSON.stringify(hashWord(readFileSync(0, 'utf8'))));
+} else if (import.meta.main) {
   const all = process.argv.includes('--all');
   let files;
   try {

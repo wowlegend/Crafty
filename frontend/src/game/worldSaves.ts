@@ -5,7 +5,7 @@
  * (quota / parse / private-mode). No React/store imports.
  */
 import type { Stored } from './saveSchema.ts';
-import { STARTING_BAG } from './startingBag.ts';
+import { UNPLAYED } from './startingBag.ts';
 
 /** What the index says of a world beside its id. */
 export interface WorldMeta { name?: string | null; created_at?: string; saved_at?: string; is_owner?: boolean; is_public?: unknown }
@@ -83,7 +83,7 @@ export const KEEP_EMPTY_SLOTS = 3;
 export const unnamed = (w: { name?: string | null | undefined } | null | undefined) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
 const count = (v: unknown) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
 /** More of anything in the bag than a new world gives. */
-const gathered = (bag: Readonly<Record<string, number>> = {}) => Object.entries(bag).some(([item, n]) => n > ((STARTING_BAG as Record<string, number>)[item] ?? 0));
+const gathered = (bag: Readonly<Record<string, number>> = {}) => Object.entries(bag).some(([item, n]) => n > (UNPLAYED[item] ?? 0));
 // Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest claimed, no shrine
 // reached (reaching one grants nothing, store reachShrine), and none of what comes with no XP: a catch, an opened crate, a thing
 // picked up, a creature or the pup at heel, a mission begun, the ship sailed, something to travel with. A save with no

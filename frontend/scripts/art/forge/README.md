@@ -21,6 +21,9 @@ close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-ey
   `node scripts/visual/item-pictures.mjs health-potion,emerald --python bpyenv/bin/python` puts `src/ui/arms/<slug>.webp`, 6 to 21 KB, and no
   model ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
   this much blue sky, plain gold goes green.
+- **The same things as they lie on the ground** (`src/render/models/drops.glb`, drawn by `src/drops/goods.ts`): `drops.py out.glb all --png /tmp/png`
+  thins those models to about 800 triangles each, paints them on one picture and packs the file, 90 s. A new thing that monsters drop goes in
+  its `NAMES`; until then it lies there as a bundle.
 - **Kinds:** `paint` is baked; `ice` is see-through; `glow` and `veil` are light, solid and added. A part with a `node` named `shard-*`
   drifts in the hand. `extras={'light': 'breathe' | 'ember' | 'storm'}` moves the light (`src/render/heldLook.ts`).
 - **Rarity is shape first:** black it out and it must still say what it is. Then light, then colour.

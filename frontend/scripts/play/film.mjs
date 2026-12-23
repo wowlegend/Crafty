@@ -5,7 +5,7 @@
  * swing lasts a fifth of a second: this is how to see it on a machine that draws two frames a second.
  *
  *   node scripts/play/film.mjs --weapon "Everfrost" --do heavy --group zombie+zombie+moss_brute --at 0,60,120,200,300,500
- *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night
+ *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night  --hour 12  --health 40 (theirs)
  *            --set '{"frostCharge":1}' (store fields)  --look -8 (pitch, degrees)  --size 640x400  --cols 3  --out sheet.jpg
  *            --url http://... (a server already up)  --renderer webgpu  --query '&powers=steel' (more of the address)
  *            --clip 4 --fps 30 --out fight.mp4 (seconds of it as a film at its true speed, in place of a sheet; needs ffmpeg)
@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs';
 import { installSteppedClock } from './_steppedClock.js';
 import { serveVite } from '../visual/_serve.mjs';
 import { llvmpipeChromium, localChromium, softwareLaunch } from '../visual/local-eyes.mjs';
+import { grabInit } from '../visual/_grab.mjs';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '640x400').split('x').map(Number);
@@ -39,6 +40,7 @@ try {
   browser = await chromium.launch(launch);
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
+  if (renderer === 'webgpu') await page.addInitScript(grabInit); // its canvas reads black by toDataURL
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); window.__e2eLean = 'blind'; });
   if (!arg('opening')) await page.addInitScript(() => localStorage.setItem('crafty_onboarded', '1'));
@@ -67,9 +69,9 @@ try {
     for (const due of o.at) {
       for (; t < due; t += 33) { if (t > 700) bot.tick(performance.now(), 0.033); await clock.step(33); }
       window.__craftyTest.call('leanScene', { see: true });
-      const step = clock.step(17);
+      const step = window.__grabStep ? null : clock.step(17);
       t += 17;
-      frames.push(canvas.toDataURL('image/jpeg', 0.86));
+      frames.push(step ? canvas.toDataURL('image/jpeg', 0.86) : await window.__grabStep(() => clock.step(17), 0.9));
       window.__craftyTest.call('leanScene', { blind: true });
       await step;
     }
@@ -89,7 +91,7 @@ try {
     const run = async (ms) => { for (let t = 0; t < ms; t += 33) await clock.step(33); };
     setActive(true);
     useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon: o.weapon ?? s.equipment.weapon }, hearthLit: true, hearthFlame: 1, ambientGroups: { place: () => null }, _spawnTime: 0, playerHealth: s.maxHealth }));
-    if (o.night) window.__craftyTest.call('setTimeOfDay', 0.75);
+    if (o.hour !== null) window.__craftyTest.call('setTimeOfDay', o.hour / 24);
     for (const e of [...mobsQuery.entities]) if (!e.isStatic) ecs.remove(e);
     const rb = S().playerRigidBodyRef.current;
     // Open ground, away from the Hearth's walls.
@@ -106,7 +108,7 @@ try {
       const id = S().spawnMob(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d, type);
       return mobsQuery.entities.find((e) => e.id === id);
     }).filter(Boolean);
-    for (const e of mobs) { e.rotation = yaw; e.speed = 0; } // they stand for their picture
+    for (const e of mobs) { e.rotation = yaw; e.speed = 0; if (o.health) e.health = o.health; } // they stand for their picture
     if (o.set) useGameStore.setState(o.set);
     await run(o.settle);
     cam.rotation.set(o.look * Math.PI / 180, yaw, 0);
@@ -126,16 +128,16 @@ try {
         if (o.act === 'string' && t > next) { next = t + 120; press('mouseup'); press('mousedown'); }
       }
       window.__craftyTest.call('leanScene', { see: true });
-      const step = clock.step(o.one);
+      const step = window.__grabStep ? null : clock.step(o.one);
       t += o.one;
-      frames.push(canvas.toDataURL('image/jpeg', 0.86));
+      frames.push(step ? canvas.toDataURL('image/jpeg', 0.86) : await window.__grabStep(() => clock.step(o.one), 0.9));
       window.__craftyTest.call('leanScene', { blind: true });
       await step;
     }
     return { frames, mobs: mobs.map((e) => `${e.type} ${Math.round(e.health)}/${e.maxHealth} at ${[e.position.x - p.x, e.position.y - p.y, e.position.z - p.z].map((v) => v.toFixed(1))}`), charge: S().frostCharge };
   }, {
     one: clip ? 1000 / fps : 17, weapon: arg('weapon'), act: arg('do', 'light'), group: arg('group', 'zombie').split('+').filter(Boolean), dist: Number(arg('dist', 3)), spread: Number(arg('spread', 60)), stagger: Number(arg('stagger', 0.8)),
-    look: Number(arg('look', -6)), yaw: Number(arg('yaw', 180)), x: Number(arg('x', 0)), z: Number(arg('z', 8)), night: process.argv.includes('--night'), at, settle: Number(arg('settle', 700)), set: arg('set') ? JSON.parse(arg('set')) : null,
+    look: Number(arg('look', -6)), yaw: Number(arg('yaw', 180)), x: Number(arg('x', 0)), z: Number(arg('z', 8)), hour: process.argv.includes('--night') ? 18 : arg('hour') && Number(arg('hour')), health: arg('health') && Number(arg('health')), at, settle: Number(arg('settle', 700)), set: arg('set') ? JSON.parse(arg('set')) : null,
   });
   if (clip) {
     const { spawnSync } = await import('node:child_process');

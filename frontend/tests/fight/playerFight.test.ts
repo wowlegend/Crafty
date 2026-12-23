@@ -12,6 +12,7 @@ import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import type { Vec3 } from '../../src/fight/types.ts';
 import { deeds } from '../../src/game/playerDeeds.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
+import { bossCombat } from '../../src/game/bossCombat.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -58,15 +59,25 @@ describe('a full charge', () => {
 
 describe('what runs on past the blade', () => {
   it.each([['spear', false], ['hammer', true]] as const)('of the %s meets each of those further off once, the nearer first, and the blow is over after the last', (style, ring) => {
-    const at = [1.1, 3, 4.4].map((z) => husk(z).id as number);
+    const at = [1.1, 3, 9.5].map((z) => husk(z).id as number);
     for (const fps of [5, 30, 60, 120]) {
       const { f, struck, run } = fighter(style), shares: number[] = [];
       let over = 0;
-      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 5, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
+      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 10, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
       f.press('heavy');
       run(2.5, fps);
       expect([fps, struck, over]).toEqual([fps, at, 3]);
       expect(shares[1]).toBeLessThan(shares[0]);
+    }
+  });
+  it('nobody in the middle of a pack is struck by both', () => {
+    for (let i = 0; i < 6; i++) husk(0.8 + i * 0.3).position.x = Math.sin(i * 2.4) * 1.6;
+    for (const fps of [15, 30, 60, 120]) {
+      const { f, struck, run } = fighter('hammer');
+      f.books = { ...f.books!, runs: () => ({ ring: true, far: 5, wide: 0, share: 0.5, toss: 0 }) };
+      f.press('heavy');
+      run(2.5, fps);
+      expect([fps, struck.length]).toEqual([fps, new Set(struck).size]);
     }
   });
 });
@@ -137,6 +148,22 @@ describe('a guard', () => {
     expect(blow(guarding(0.05).f, 'melee', `mob:${e.id}`)).toBe(0);
     expect(e.staggerUntil).toBeGreaterThan(worldNow() + 1000);
     expect(blow(guarding(0.05).f, 'projectile', 'mob:7')).toBe(0);
+  });
+  it('pressed in the very frame a blow lands turns it away', () => {
+    const e = husk(1.8), { f } = fighter();
+    f.guard(true);
+    expect(blow(f, 'melee', `mob:${e.id}`)).toBe(0);
+  });
+  it('turns to whoever strikes next, seen from behind the hero', () => {
+    husk(1.2);
+    const e = husk(-2, { windupUntil: worldNow() + 400 }), { f, run } = fighter();
+    f.behind = true;
+    f.guard(true);
+    run(0.5);
+    expect(blow(f, 'melee', `mob:${e.id}`, { x: 0, y: 1, z: -2 })).toBeCloseTo(0.15);
+  });
+  it('never turns a stamp that shakes the island, however well timed', () => {
+    expect(blow(guarding(0.05).f, 'Isleback', 'Isleback', undefined, 30)).toBe(0.5);
   });
   it('that turned one blow away still stands for the next, and may be raised anew for it', () => {
     const a = husk(1.8), b = husk(1.8);

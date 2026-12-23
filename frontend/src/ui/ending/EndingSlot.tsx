@@ -2,10 +2,11 @@
 // while they are down, and the death screen has the page.
 import { Suspense, lazy, useEffect, useState, type ComponentType, type LazyExoticComponent } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { PanelBoundary } from '../panels/lazyPanels.js';
+import { PanelBoundary } from '../../utils/late.ts';
 import { closeEnding, loadEnding } from './ending.ts';
 
 const RETRY_MS = [800, 2400];
+// oxlint-disable-next-line crafty/never -- a fresh one an attempt
 const fresh = (): LazyExoticComponent<ComponentType> => lazy(() => loadEnding().then((m: typeof import('./EndingScreen.tsx')) => ({ default: m.EndingScreen })));
 let Screen = fresh();
 
