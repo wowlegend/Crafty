@@ -1,50 +1,44 @@
 import { useRef, useEffect } from 'react';
+import type { Mob } from '../ecs/entity.ts';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { mobsQuery } from '../ecs/world';
+import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
-import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.js';
-import { mobGridsAt, snapMob } from '../game/localPath.js';
-import { groundForMover } from '../game/mobFloor.js';
-import { strikesToApply, holdStagger } from '../game/perfectDodge.js';
-import { playerSensePoint } from './playerSensePoint.js';
+import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
+import { mobGridsAt, snapMob } from '../game/localPath.ts';
+import { groundForMover } from '../game/mobFloor.ts';
+import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
+import { playerSensePoint } from './playerSensePoint.ts';
 
 // The point the tick posts, and the one an arrow or a leap aims at: scratch, written in place.
 const _sense = { x: 0, y: 0, z: 0 };
 const _target = { x: 0, y: 0, z: 0 };
 
 /** The player a mob's attack is meant for: this browser's (null), or a friend's record (net/players.js). */
-const friendPrey = (attack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
+const friendPrey = (attack: MobAttack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
 
 // Per-frame scratch + ground cadence for the ambient hub-NPC routine below: its lerp moves each NPC a few centimetres.
 const _npcTarget = { x: 0, z: 0 };
 const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
-import { spellSlowFactor } from '../game/freeze.js';
-// `?worker` — Vite's worker import, the SAME construction src/world/Terrain.jsx has always used for
-// terrain.worker.js (which imports ten modules). This replaced `new Worker(new URL(...))`, whose only
-// practical consequence here was that ai.worker.js was hand-maintaining inline COPIES of three pure
-// modules because a comment claimed a "classic Worker cannot import". Vite bundles the worker either
-// way; the copies were never necessary. See ai.worker.js's header.
-import AIWorker from '../workers/ai.worker.js?worker';
-import { drainKnockback } from '../game/captureRest.js';
-import { isSliding, stepSlides } from '../game/mobSlide.js';
-import { worldDelta, worldNow } from '../game/worldClock.js';
-import { takeTick } from '../game/frameStep.js';
-import { damageArgsForAttack } from '../game/mobDamage.js';
-import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
-import { EVENTS, emit } from '../game/eventBus.js';
-import { noticeVoice } from '../audio/voicePick.js';
-import { simSeed } from '../game/simRandom.js';
-import { net } from '../net/role.js';
-import { players } from '../net/players.js';
+import { spellSlowFactor } from '../game/freeze.ts';
+import AIWorker from '../workers/ai.worker.ts?worker';
+import { drainKnockback } from '../game/captureRest.ts';
+import { isSliding, stepSlides } from '../game/mobSlide.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { takeTick } from '../game/frameStep.ts';
+import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
+import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { noticeVoice } from '../audio/voicePick.ts';
+import { simSeed } from '../game/simRandom.ts';
+import { net } from '../net/role.ts';
+import { players } from '../net/players.ts';
 
-// AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
-// knockback main-thread, and runs the ambient hub-NPC routine. Extracted VERBATIM from
-// SimplifiedNPCSystem.jsx (v6 de-monolith A1.4); behavior unchanged. The three module consts below
-// are AIWorker-only and moved with it. The Worker URL is now `../workers/...` (file in src/systems/).
+// AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
+// is after), spends the shoves on this thread, and walks the hub's people through their day.
 
-// S2-B2-pre-M2 perf: the AI worker bridge ticks at this rate, not render rate (see AIWorkerSystem).
+/** The mind's rate, not the screen's (see the second useFrame below). */
 const AI_TICK_SEC = 1 / 15;
 
 // Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
@@ -54,26 +48,26 @@ let _lastAggroGrowl = -Infinity;
 export const AIWorkerSystem = () => {
   const tickAccumRef = useRef(0);
   const { camera } = useThree();
-  const workerRef = useRef();
+  const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
-    workerRef.current = new AIWorker();
+    const worker = workerRef.current = new AIWorker();
 
-    workerRef.current.onmessage = (e) => {
+    worker.onmessage = (e: MessageEvent<MindReply>) => {
       const { type, updates, attacks } = e.data;
       if (type === 'TICK_RESULT') {
         const store = useGameStore.getState();
 
         // Handle attacks — minus any from a mob the player's perfect dodge staggered after this reply was computed.
-        const byId = (id) => mobsQuery.entities.find((ent) => ent.id === id);
+        const byId = (id: number) => mobsQuery.entities.find((ent) => ent.id === id);
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
           const friend = friendPrey(attack);
           if (attack.type === 'projectile') {
             // Phase 12: Archer System - Spawn Arrow
             if (store.spawnEnemyProjectile) {
               const p = friend ?? playerSensePoint(camera, _target);
-              store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z]);
-              net.arrow?.(attack.position, [p.x, p.y, p.z]);
+              store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z], { damage: attack.damage, key: mobLockoutKey(attack) });
+              net.arrow?.(attack.position, [p.x, p.y, p.z], attack.id, attack.damage);
             }
           } else if (attack.type === 'leap') {
             // Phase 12: Leap System - Physics Impulse
@@ -106,7 +100,7 @@ export const AIWorkerSystem = () => {
         }
 
         // Apply updates
-        const entityMap = new Map();
+        const entityMap = new Map<number, Mob>();
         for (const entity of mobsQuery.entities) {
           if (entity.health <= 0 || entity.remote) continue;
           entityMap.set(entity.id, entity);
@@ -141,7 +135,7 @@ export const AIWorkerSystem = () => {
             if (entity.gripped) entity.position.y = gripY; // in Voidhand's hand, or thrown from it (arms/voidGrip.ts)
             else snapMob(entity, store.getMobFloor, store.getMobGroundLevel, worldNow());
             // A windup the stagger above has not cancelled, and not the one already winding: its voice plays at the mob.
-            if (entity.windupUntil > 0 && entity.windupUntil !== windupBefore) {
+            if ((entity.windupUntil ?? 0) > 0 && entity.windupUntil !== windupBefore) {
               emit(EVENTS.windupStart, entity.type, [entity.position.x, entity.position.y, entity.position.z], entity);
             }
           }
@@ -149,15 +143,11 @@ export const AIWorkerSystem = () => {
       }
     };
 
-    return () => {
-      if (workerRef.current) {
-        workerRef.current.terminate();
-      }
-    };
+    return () => worker.terminate();
   }, []);
 
   // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
-  // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.js), stops and turns
+  // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.ts), stops and turns
   // to a player who comes near, and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
   // class). Capture-suppressed -> NPCs freeze + don't even spawn in capture, so baselines are byte-stable.
   const npcProbeFrame = useRef(0);
@@ -177,7 +167,7 @@ export const AIWorkerSystem = () => {
     const follow = npcFollowT(delta); // per SECOND, not per frame: the pace no longer depends on the refresh rate
     let i = 0;
     for (const e of mobsQuery.entities) {
-      if (!e || !e.isNPC) continue;
+      if (!e?.isNPC || e.homeX === undefined || e.homeZ === undefined) continue;
       routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay);
       if (capture) {
         e.position.x = _npcTarget.x;
@@ -247,7 +237,7 @@ export const AIWorkerSystem = () => {
     const store = useGameStore.getState();
     const getMobFloor = store.getMobFloor;
     const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
-      let grids = { heightGrid: null, sightGrid: null };
+      let grids: Omit<Parameters<typeof buildMobPayload>[1], 'speed'> = { heightGrid: null, sightGrid: null };
       if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
         // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
         // over a column is not a wall in it (review #6, R7.1) — and the sight grid beside it, which keeps a wall's
@@ -265,7 +255,7 @@ export const AIWorkerSystem = () => {
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
-    workerRef.current.postMessage({
+    const tick: MindTick = {
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
       players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
@@ -275,7 +265,8 @@ export const AIWorkerSystem = () => {
       // The worker is its own module realm, so the run's seed (game/simRandom.js, `?seed=`) reaches its wander
       // re-roll only by message: a replayed seed then replays where an idle mob strolls, not only what spawned.
       wanderSeed: `sim:${simSeed()}`,
-    });
+    };
+    workerRef.current.postMessage(tick);
   });
 
   return null;

@@ -17,7 +17,7 @@
 export const MAX_FRAME_STEP_SEC = 0.25;
 
 /** The frame's step, seconds: the frame's delta, capped. 0 for a negative or non-finite delta. */
-export function frameStep(delta) {
+export function frameStep(delta: number): number {
   return delta > 0 ? Math.min(delta, MAX_FRAME_STEP_SEC) : 0;
 }
 
@@ -27,7 +27,7 @@ export function frameStep(delta) {
  * seconds, or 0 when it is not yet due. The remainder is carried, not dropped: dropping it lost the AI up to a tick on
  * every frame that crossed the cap, which the player (stepped every frame) never lost.
  */
-export function takeTick(acc, minTickS) {
+export function takeTick(acc: { current: number }, minTickS: number): number {
   if (!(acc.current >= minTickS)) return 0;
   const tick = Math.min(acc.current, MAX_FRAME_STEP_SEC);
   acc.current -= tick;

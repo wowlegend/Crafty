@@ -26,7 +26,7 @@ import { PERFECT_WINDOW_MS, STAGGER_MS, RIPOSTE_MULT } from '../../src/game/perf
 //   K1 Components.jsx: applyPerfectDodge removed from the dodge start -> "the perfect press staggered nothing"
 //   K2 perfectDodge.js: the window check dropped (every windup counts) -> the CONTROL: "an EARLY press staggered"
 //   K3 CombatSystem.jsx: the riposte removed -> "a hit on the staggered zombie dealt 1.00x"
-// NOT CAUGHT HERE, by design: K4, ai.worker.js ignoring the stagger. It SURVIVES this spec: since R8.1 the main
+// NOT CAUGHT HERE, by design: K4, ai.worker.ts ignoring the stagger. It SURVIVES this spec: since R8.1 the main
 // thread's holdStagger zeroes a staggered mob's windup on every reply, and strikesToApply drops its strikes — three
 // layers, and from the running game only the first one that fails is visible. tests/gates/perfect-dodge-gates drives
 // the REAL worker and kills K4 (mutate.sh, RED). `rewound` below still catches the worker AND holdStagger both broken.
