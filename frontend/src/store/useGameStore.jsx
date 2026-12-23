@@ -673,6 +673,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
@@ -1077,7 +1079,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
@@ -1474,6 +1476,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,

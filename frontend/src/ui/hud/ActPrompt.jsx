@@ -10,7 +10,9 @@ import { Icon, Key } from '../primitives/index.js';
 import { useHudMode } from '../hudLayout.js';
 
 const LOOK_MS = 200;
-const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship' };
+const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull' };
+/** A name that is itself a line of the tables, with what goes in it. */
+const named = (t, v) => (typeof v === 'string' ? t(v) : t(v.key, v.vars));
 
 export const ActPrompt = React.memo(() => {
   const t = useT();
@@ -19,14 +21,14 @@ export const ActPrompt = React.memo(() => {
   useEffect(() => {
     const look = () => setNear((was) => {
       const now = actNear(useGameStore.getState());
-      return now?.act === was?.act && now?.who === was?.who && now?.line === was?.line ? was : now;
+      return now?.act === was?.act && now?.who === was?.who && now?.line === was?.line && now?.vars?.n === was?.vars?.n ? was : now;
     });
     look();
     const id = setInterval(look, LOOK_MS);
     return () => clearInterval(id);
   }, []);
   if (!near) return null;
-  const line = near.line ? t(near.line) : t(`act.${near.act}`, { who: npcName(t, near.role, near.who) });
+  const line = near.line ? t(near.line, near.vars && { ...near.vars, boss: named(t, near.vars.boss) }) : t(`act.${near.act}`, { who: npcName(t, near.role, near.who) });
   const away = near.line === 'ship.word.wheel' ? '' : undefined; // at the wheel the sea ahead is what matters
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   // It acts on the click, not the lift: a panel that opened under the finger would take the click that follows the lift.

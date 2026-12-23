@@ -51,8 +51,8 @@ describe('the full suite\'s machines', () => {
     expect(deal(['a', 'b', 'new'], took, 2).flat().sort()).toEqual(['a', 'b', 'new']);
     expect(deal(['a', 'b', 'c'], new Map(), 2)).toEqual([['a', 'c'], ['b']]);
   });
-  it('counts a retried test once', () => {
-    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(4);
+  it('counts a retried test with its retry', () => {
+    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(13);
   });
 });
 
