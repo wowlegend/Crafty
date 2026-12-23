@@ -348,7 +348,7 @@ export const PERSISTED_KEYS = Object.freeze([
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook',
-  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
+  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ] as const);
 /** What buildSaveData may read: a field not listed above would be saved and never cause a save. */

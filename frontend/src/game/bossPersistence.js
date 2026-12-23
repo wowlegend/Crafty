@@ -49,7 +49,7 @@ export function phaseForHealth(health, maxHealth) {
  * The save payload for the encounter. Health is coerced here rather than at load, because a NaN survives
  * `JSON.stringify` as `null` and comes back as a boss with no health at all.
  */
-export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossTier, bossKillNight, nightCount } = {}) {
+export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossTier, bossKillNight, nightCount, dragonCalled } = {}) {
   const tier = nat(bossTier, 0);
   return {
     health: num(bossHealth, bossTierStats(tier).health),
@@ -59,6 +59,8 @@ export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossT
     // The night of the last kill — the return cadence counts from it. A junk value is written as TONIGHT, the
     // rule hydrate applies too: writing 0 (a valid night) would make a slain dragon due at once (QUEUE R4.4).
     killNight: nat(bossKillNight, tier >= 1 ? nat(nightCount, 0) : 0),
+    // A dragon its stone called (missions/rematch.ts) fights before its return is due: the load is told so.
+    ...(dragonCalled && !bossDefeated ? { called: true } : {}),
   };
 }
 
@@ -96,7 +98,7 @@ export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount
   // whose nights and level never fall. So a save that does not hold its return due by its own progression holds no return
   // fight: it holds the context-loss resume's wipe of a slain dragon, however it was written since (DECISIONS 2026-10-31
   // items 250 and 290). It loads slain, its return due as the kill set it, on every load.
-  if (tier >= 1 && !bossCanReturn({ tier, killNight, nightCount, level })) return slain;
+  if (tier >= 1 && saved.called !== true && !bossCanReturn({ tier, killNight, nightCount, level })) return slain;
 
   const health = Math.min(Math.max(num(saved.health, max), 0), max);
 
@@ -106,7 +108,7 @@ export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount
   // encounter resets and the player fights it again at the lair. A repeated fight beats an unwinnable save.
   if (health <= 0) return untouched;
 
-  return { active: !!saved.active, health, defeated: false, phase: phaseForHealth(health, max), tier, killNight };
+  return { active: !!saved.active, health, defeated: false, phase: phaseForHealth(health, max), tier, killNight, ...(saved.called === true ? { called: true } : {}) };
 }
 
 /**

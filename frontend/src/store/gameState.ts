@@ -14,6 +14,7 @@ import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { CallStone } from '../missions/rematch.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -156,6 +157,8 @@ interface Filled {
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
+  /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
+  callStone: CallStone | null;
   missionViews: any;
 
   /** The friendly battle, or null. */
