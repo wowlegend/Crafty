@@ -1,22 +1,23 @@
 #!/usr/bin/env node
 /**
- * `npm run draw`: draw a piece of the game to a PNG in a few seconds, with no browser and no graphics card, by the game's
- * own WebGPU renderer (render/webgpuRenderer.js), its materials, its photographed surfaces and its models.
+ * `npm run draw`: a picture of a piece of the game in a few seconds, with no browser and no graphics card, by the game's own
+ * WebGPU renderer (render/webgpuRenderer.js), its materials, its photographed surfaces, its models and its scenes.
  *
- *   node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--wgsl]
+ *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--finish] [--wgsl]
  *
- * scene.tsx is any file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, settle }, which
- * fills the scene or returns a React element for it (@react-three/fiber mounts that). Import the game by '/src/...':
+ * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day }, which fills
+ * the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
  *
  *   import { Rock } from '/src/missions/pieces.tsx';
- *   export default ({ scene, THREE }) => {
- *     scene.add(new THREE.DirectionalLight('#fff', 3), new THREE.HemisphereLight('#bfe0ff', '#7a6a50', 1));
+ *   export default ({ day, model, scene }) => {
+ *     day();                                       // a noon sun with shadows, sky light and grass
  *     return <Rock look={{ kind: 'rock', color: '#8a8f98' }} />;
  *   };
  *
- * `model('hand-left')` loads src/render/models/hand-left.glb. --time is the seconds of frames run before the picture.
- * It draws on the processor (Mesa's lavapipe, or the machine's own card where it has one), so a frame's time says nothing.
- * The post chain is not in it: no bloom, no grade.
+ * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
+ * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
+ * shader beside the picture. A shader that does not compile says so and exits 1.
+ * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,12 +46,11 @@ async function tools() {
 async function page({ webgpu, sharp }, width, height) {
   const { JSDOM } = await import('jsdom');
   const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: 'http://localhost/?renderer=webgpu', pretendToBeVisual: true });
-  for (const k of ['window', 'document', 'localStorage', 'sessionStorage', 'location', 'HTMLElement', 'HTMLCanvasElement', 'Element', 'Node', 'requestAnimationFrame', 'cancelAnimationFrame']) {
-    Object.defineProperty(globalThis, k, { value: k === 'window' ? window : window[k], configurable: true, writable: true });
-  }
-  Object.assign(globalThis, webgpu.globals, { self: globalThis, addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window) });
+  // Node keeps its own URL, Blob and fetch.
+  for (const k of Object.getOwnPropertyNames(window)) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
+  Object.assign(globalThis, webgpu.globals, { window, self: globalThis, addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window) });
   const gpu = webgpu.create([]);
-  for (const nav of [window.navigator]) Object.defineProperty(nav, 'gpu', { value: gpu, configurable: true });
+  Object.defineProperty(window.navigator, 'gpu', { value: gpu, configurable: true });
   Object.defineProperty(globalThis, 'navigator', { value: window.navigator, configurable: true });
   globalThis.matchMedia = window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
 
@@ -59,6 +59,7 @@ async function page({ webgpu, sharp }, width, height) {
     const p = decodeURIComponent(new URL(url, 'http://localhost/').pathname);
     return [join(APP, 'public', p), join(APP, p), p.replace(/^\/@fs/, '')].find((f) => existsSync(f));
   };
+  globalThis.Request = class extends Request { constructor(at, how) { super(typeof at === 'string' ? new URL(at, 'http://localhost/').href : at, how); } };
   const webFetch = globalThis.fetch;
   globalThis.fetch = window.fetch = async (input, init) => {
     const url = String(input?.url ?? input);
@@ -70,7 +71,6 @@ async function page({ webgpu, sharp }, width, height) {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data, close() {} };
   };
-  globalThis.Image = window.Image;
   // three hands a picture to the card by a call only a browser's own pictures can take.
   const queue = webgpu.globals.GPUQueue.prototype;
   queue.copyExternalImageToTexture = function copy({ source, flipY }, to, size) {
@@ -80,19 +80,46 @@ async function page({ webgpu, sharp }, width, height) {
     this.writeTexture({ texture: to.texture, mipLevel: to.mipLevel, origin: to.origin }, data, { bytesPerRow: w * 4, rowsPerImage: h }, [w, h]);
   };
 
+  // The page's screen: a texture this can read back, so what is drawn takes the same way out as in a browser.
   const canvas = window.document.querySelector('canvas');
   Object.assign(canvas, { width, height });
-  canvas.getContext = () => ({ configure() {}, unconfigure() {}, getCurrentTexture() { throw new Error('draw: there is no screen, only the target'); } });
-  return canvas;
+  let screen = null, card = null;
+  canvas.getContext = () => ({
+    canvas,
+    configure({ device, format }) {
+      card = device;
+      const use = webgpu.globals.GPUTextureUsage;
+      screen ??= device.createTexture({ size: [width, height], format, usage: use.RENDER_ATTACHMENT | use.COPY_SRC | use.TEXTURE_BINDING });
+    },
+    unconfigure() {},
+    getCurrentTexture: () => screen,
+  });
+  /** The screen's pixels, four bytes each, from the top. */
+  const read = async () => {
+    const row = Math.ceil(width * 4 / 256) * 256, use = webgpu.globals.GPUBufferUsage;
+    const buffer = card.createBuffer({ size: row * height, usage: use.COPY_DST | use.MAP_READ });
+    const go = card.createCommandEncoder();
+    go.copyTextureToBuffer({ texture: screen }, { buffer, bytesPerRow: row }, [width, height]);
+    card.queue.submit([go.finish()]);
+    await buffer.mapAsync(webgpu.globals.GPUMapMode.READ);
+    const raw = new Uint8Array(buffer.getMappedRange()), px = new Uint8Array(width * height * 4), swap = screen.format.startsWith('bgra');
+    for (let y = 0; y < height; y++) px.set(raw.subarray(y * row, y * row + width * 4), y * width * 4);
+    for (let k = 0; k < px.length; k += 4) { if (swap) [px[k], px[k + 2]] = [px[k + 2], px[k]]; px[k + 3] = 255; }
+    buffer.unmap();
+    return px;
+  };
+  return { canvas, read };
 }
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false } = {}) {
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false } = {}) {
   const kit = await tools();
-  const canvas = await page(kit, width, height);
+  const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
   const server = await createServer({
     root: APP, configFile: false, logLevel: 'error', appType: 'custom', oxc: { jsx: { runtime: 'automatic' } },
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null, fs: { strict: false } }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     // The scene is read as if it lay in src/, so it finds the game and its packages from wherever it is.
     plugins: [{ name: 'draw:scene', enforce: 'pre', resolveId: (id) => (id === SCENE ? SCENE_FILE : null), load: (id) => (id === SCENE_FILE ? readFileSync(file, 'utf8') : null) }],
   });
@@ -109,72 +136,95 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       return img;
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer.js');
-    const renderer = await createWebGPURenderer({ canvas, antialias: false });
+    const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.NeutralToneMapping; // render/createdRenderer.js
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, width / height, 0.05, 2000);
     camera.position.set(2.4, 1.8, 3.6);
     camera.lookAt(0, 0.5, 0);
-    const pending = [];
-    THREE.DefaultLoadingManager.onStart = () => pending.push(new Promise((ok) => { THREE.DefaultLoadingManager.onLoad = ok; }));
-    const settle = async () => { for (let n = -1; n !== pending.length;) { n = pending.length; await Promise.all(pending); await new Promise((r) => { setTimeout(r, 20); }); } };
-    const model = async (name) => {
-      const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-      return (await new GLTFLoader().loadAsync(`/src/render/models/${name}.glb`)).scene;
+
+    let loading = 0;
+    THREE.DefaultLoadingManager.onStart = () => { loading = 1; };
+    THREE.DefaultLoadingManager.onLoad = () => { loading = 0; };
+    /** Until nothing has been on its way, nor mounted, for a few looks in a row. */
+    const settle = async () => {
+      for (let still = 0, was = -1; still < 5;) {
+        await wait(16);
+        let n = 0;
+        scene.traverse(() => { n++; });
+        still = loading || n !== was ? 0 : still + 1;
+        was = n;
+      }
     };
+    const model = async (name) => {
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+      return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/src/render/models/${name}.glb`)).scene;
+    };
+    const day = () => {
+      scene.background = new THREE.Color('#9cc7e8');
+      const sun = Object.assign(new THREE.DirectionalLight('#fff2d8', 3.4), { castShadow: true });
+      sun.position.set(4, 6, 5);
+      sun.shadow.mapSize.set(2048, 2048);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7fae5a', roughness: 1 }));
+      ground.receiveShadow = true;
+      scene.add(sun, new THREE.HemisphereLight('#bfe0ff', '#7a6a50', 1.4), ground);
+    };
+
+    // three tells of a shader that will not compile and carries on without the thing it drew.
+    const broken = new Set(), told = console.error;
+    console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
+
     const { default: fill } = await load(SCENE);
-    const element = await fill({ THREE, scene, camera, renderer, model, settle });
+    let element = await fill({ THREE, scene, camera, renderer, model, day });
+    if (typeof element !== 'object') element = null;
+    // Frames before the last run the scene and are not drawn: a frame costs the processor a tenth of a second.
+    const onScreen = renderer.render;
+    renderer.render = () => {};
     let step = () => {};
-    if (element && typeof element === 'object') {
-      const { createRoot, extend, act } = await import('@react-three/fiber');
+    let shoot = () => renderer.render(scene, camera);
+    if (element || finish) {
+      const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
+      const Finish = finish ? (await load('/src/render/nodePostFx.jsx')).NodePostFX : null;
       extend(THREE);
-      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
       const root = createRoot(canvas);
-      const held = Object.assign(Object.create(renderer), { render() {} });
-      await root.configure({ gl: held, scene, camera, frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
-      let store;
-      await act(async () => { store = root.render(element); });
-      step = (t) => store.getState().advance(t);
+      await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish)));
+      step = shoot = (t) => store.getState().advance(t);
     }
     await settle();
-    for (let t = 0; t <= time; t += 1 / 60) step(t);
+    let t = 0;
+    for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
     await settle();
-
-    const target = new THREE.RenderTarget(width, height, { samples: 4, type: THREE.HalfFloatType });
-    const shown = new THREE.RenderTarget(width, height, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
-    renderer.setRenderTarget(target);
-    await renderer.compileAsync(scene, camera);
-    renderer.render(scene, camera);
-    // To the screen's own colours, by the same tone curve the page has.
-    const quad = new THREE.QuadMesh(new THREE.NodeMaterial());
-    const { texture, renderOutput } = await import('three/tsl');
-    quad.material.fragmentNode = renderOutput(texture(target.texture), renderer.toneMapping, THREE.SRGBColorSpace);
-    renderer.setRenderTarget(shown);
-    quad.render(renderer);
-    const px = new Uint8Array(await renderer.readRenderTargetPixelsAsync(shown, 0, 0, width, height));
+    renderer.render = onScreen;
+    // Twice: what looks at the last frame has one to look at.
+    for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
+    const px = await read();
     const shaders = [];
     if (wgsl) {
       const meshes = [];
       scene.traverseVisible((o) => { if (o.isMesh) meshes.push(o); });
       for (const m of meshes) { const s = await renderer.debug.getShaderAsync(scene, camera, m); shaders.push(`// ${m.name || m.type} ${m.material.type}\n${s.vertexShader}\n${s.fragmentShader}`); }
     }
-    return { px, width, height, shaders, png: () => kit.sharp(px, { raw: { width, height, channels: 4 } }).flatten({ background: '#000' }).png().toBuffer() };
+    return { px, width, height, shaders, broken: [...broken], png: () => kit.sharp(px, { raw: { width, height, channels: 4 } }).png().toBuffer() };
   } finally {
     await server.close();
   }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.noDeprecation = true;
   const args = process.argv.slice(2);
   const opt = (name, otherwise) => { const i = args.indexOf(`--${name}`); return i < 0 ? otherwise : args.splice(i, 2)[1]; };
-  const wgsl = args.includes('--wgsl') && !!args.splice(args.indexOf('--wgsl'), 1);
+  const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 && !!args.splice(i, 1); };
+  const wgsl = flag('wgsl'), finish = flag('finish');
   const [width, height] = opt('size', '960x540').split('x').map(Number);
   const out = opt('out', 'draw.png'), time = Number(opt('time', 0));
-  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--wgsl]'); process.exit(2); }
-  const pic = await draw(args[0], { width, height, time, wgsl });
+  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--finish] [--wgsl]'); process.exit(2); }
+  const pic = await draw(args[0], { width, height, time, wgsl, finish });
   writeFileSync(out, await pic.png());
   if (wgsl) writeFileSync(`${out}.wgsl`, pic.shaders.join('\n\n'));
-  console.log(`draw: ${out}`);
-  process.exit(0); // the card's own threads would keep Node up
+  console.log(`draw: ${out}${pic.broken.length ? `, but ${pic.broken.length} thing(s) went wrong on the way` : ''}`);
+  process.exit(pic.broken.length ? 1 : 0); // the card's own threads would keep Node up
 }
