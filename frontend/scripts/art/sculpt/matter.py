@@ -166,6 +166,45 @@ def _chitin(S):
     return S.k * (-0.0016 * (1 - smooth(0.0, 0.28, a)) + 0.0020 * noise(S.p, 0.07 * S.k, 92) + 0.0006 * noise(S.p, 0.012 * S.k, 93))
 
 
+def _plates(S):
+    """(how far over its neighbour a scale stands, 0 to 1; which scale it is) for scales that lie along S.f, each over the next."""
+    k = S.k * 0.050
+    q = S.p / k
+    i = np.floor(q).astype(np.int64)
+    best, high, who = np.full(len(q), 9.0), np.zeros(len(q)), np.zeros(len(q))
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                c = i + np.array([dx, dy, dz])
+                j = 0.5 + 0.55 * (np.stack([_hash(c, 151), _hash(c, 152), _hash(c, 153)], 1) - 0.5)
+                d = q - (c + j)
+                on = (d * S.f).sum(1)
+                r = np.linalg.norm(d - on[:, None] * S.f * 0.35, axis=1) + 0.10 * on
+                near = r < best
+                best, high, who = np.where(near, r, best), np.where(near, 0.5 + 0.55 * on, high), np.where(near, _hash(c, 154), who)
+    return np.clip(high, 0, 1) * smooth(0.95, 0.45, best), who
+
+
+def _scales(S):
+    h, _ = _plates(S)
+    return S.k * (0.0110 * h + 0.0008 * noise(S.p, 0.010 * S.k, 155))
+
+
+def _scales_tint(S, t):
+    h, who = _plates(S)
+    return t * (0.62 + 0.55 * h)[:, None] * (1 + 0.22 * (who[:, None] - 0.5) * np.array([1.0, 0.6, 1.4]))
+
+
+def _sail(S):
+    v = ridge(S.p + 0.03 * S.k * np.stack([noise(S.p, 0.08 * S.k, s) for s in (161, 162, 163)], 1), 0.26 * S.k, 164)
+    return S.k * (0.0040 * v + 0.0020 * noise(S.p, 0.05 * S.k, 165) + 0.0006 * noise(S.p, 0.010 * S.k, 166))
+
+
+def _sail_tint(S, t):
+    v = ridge(S.p + 0.03 * S.k * np.stack([noise(S.p, 0.08 * S.k, s) for s in (161, 162, 163)], 1), 0.26 * S.k, 164)
+    return t * (1 - 0.32 * v)[:, None] * (1 + 0.12 * noise(S.p, 0.20 * S.k, 167))[:, None]
+
+
 def _bark(S):
     g = _strand(S, 0.026, 100)
     return S.k * (0.0110 * g + 0.0040 * fbm(S.p, 0.05 * S.k, 3, 101))
@@ -197,6 +236,8 @@ TABLE = {
     'skin': (_skin, 0.0006, (0.46, 0.58), 0.0, 0.05, (0.86, 0.62, 0.56)),
     'bone': (_bone, 0.003, (0.52, 0.86), 0.0, 0.12, (0.62, 0.50, 0.38)),
     'chitin': (_chitin, 0.002, (0.42, 0.70), 0.0, 0.12, (0.55, 0.52, 0.62)),
+    'scales': (_scales, 0.006, (0.34, 0.66), 0.0, 0.12, (0.66, 0.58, 0.70)),
+    'sail': (_sail, 0.004, (0.46, 0.62), 0.0, 0.10, (0.70, 0.55, 0.62)),
     'bark': (_bark, 0.010, (0.85, 0.98), 0.0, 0.18, (0.48, 0.42, 0.38)),
     'straw': (_straw, 0.004, (0.72, 0.95), 0.0, 0.12, (0.52, 0.42, 0.28)),
     'smooth': (_smooth, 0.001, (0.28, 0.40), 0.0, 0.0, (0.9, 0.9, 0.9)),
@@ -228,7 +269,7 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint}
+TINTS = {'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint}
 
 
 def sample(name, S, eps):
