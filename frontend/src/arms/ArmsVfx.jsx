@@ -283,7 +283,7 @@ function dressAxe(g, weapon) {
   const url = heldBlade(weapon)?.model;
   if (!url) return;
   import('../render/handModel.jsx').then((kit) => kit.loadHeldModel(url)).then((gltf) => {
-    gltf.scene.traverse((o) => { if (o.isMesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
+    gltf.scene.traverse((/** @type {any} */ o) => { if (o.isMesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
   }).catch(() => {});
 }
 

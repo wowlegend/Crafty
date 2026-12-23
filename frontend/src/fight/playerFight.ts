@@ -396,10 +396,10 @@ function inView(yaw: number, dir: Vec3): Vec3 {
 }
 const BLOW: Move = { id: 'mob.blow', clip: '', live: [[0, 1]], next: 1, out: 1, end: 1, step: [[0, 0]], turn: 0, path: [[0, -0.3, 1.2, 0.5, 0, 0, 1]], edge: [0, 0.1], blow: { damage: 1, force: 2, poise: 20, kind: 'claw' } };
 
-const bends = new WeakMap<Mob, Bend>();
+const bends = new WeakMap<Partial<Omit<Mob, 'id'>>, Bend>();
 /** How `e` gives way to blows: its drawn body lays this over whatever it is doing. */
 export function bendOf(e: Mob): Bend { let b = bends.get(e); if (!b) { b = new Bend(); bends.set(e, b); } return b; }
-export const bendIf = (e: Mob | null | undefined) => (e ? bends.get(e) : undefined);
+export const bendIf = (e: Partial<Omit<Mob, 'id'>> | null | undefined) => (e ? bends.get(e) : undefined);
 
 const told = new Set<(l: Landed) => void>();
 /** Tells the lights and the sounds of something no edge did. */
