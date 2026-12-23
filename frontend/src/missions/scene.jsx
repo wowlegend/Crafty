@@ -3,8 +3,9 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { missionRuns } from './live.js';
 import { BellScene } from './bell/scene.jsx';
+import { MirrorScene } from './mirror/scene.jsx';
 
-const SCENES = { bell: BellScene };
+const SCENES = { bell: BellScene, mirror: MirrorScene };
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
