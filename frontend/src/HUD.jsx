@@ -8,6 +8,7 @@ import { useT } from './i18n/i18n.js';
 import React, { useRef, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { GameUI } from './ui/GameHud';
+import { Crosshair } from './ui/Crosshair.jsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions';
 import { isTouchUIMode } from './input/touchDevice';
 import {
@@ -472,14 +473,8 @@ export function HUD({
         }} />
       )}
 
-      {isPointerLocked && (
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30">
-          <div className="w-6 h-6">
-            <div className="absolute top-1/2 left-1/2 w-4 h-0.5 bg-white transform -translate-x-1/2 -translate-y-1/2 shadow-lg"></div>
-            <div className="absolute top-1/2 left-1/2 w-0.5 h-4 bg-white transform -translate-x-1/2 -translate-y-1/2 shadow-lg"></div>
-          </div>
-        </div>
-      )}
+      {/* It shows what a left click would do from this aim (ui/Crosshair.jsx, input/reticle.js). */}
+      {isPointerLocked && <Crosshair />}
     </>
   );
 }
