@@ -3,14 +3,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { registerVoices } from '../SoundManager.jsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
 import { getToonGradient } from '../render/characterStyle.js';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
-import { TRAVEL_VOICES } from './voices.js';
-
-registerVoices(TRAVEL_VOICES);
 
 const WARM = new THREE.Color('#FFB04A');
 const SEEN_M = 70; // past this only the shaft of light is worth drawing
