@@ -9,6 +9,7 @@ import { ShutDoor } from '../ShutDoor.tsx';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { casterMoved } from '../../render/shadowSchedule.js';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
@@ -72,6 +73,7 @@ function StandingMirror({ run, name }) {
     const cur = head.current.rotation.y;
     const gap = Math.atan2(Math.sin((to - cur) * 2), Math.cos((to - cur) * 2)) / 2; // either face will do
     head.current.rotation.y = cur + gap * Math.min(1, worldDelta(delta) * 9);
+    casterMoved(head.current);
   });
   return (
     <group position={[at.x, 0, at.z]}>
@@ -92,7 +94,7 @@ const SUN_GLASS = { ...GLASS, glow: '#FFE3A0', glowing: 0.35 };
 /** The great mirror over the roof, turning slowly with the day. */
 function SunMirror() {
   const glass = useRef(null);
-  useFrame(() => { if (glass.current) glass.current.rotation.y = 0.35 * Math.sin(worldNow() / 9000); });
+  useFrame(() => { if (glass.current) { glass.current.rotation.y = 0.35 * Math.sin(worldNow() / 9000); casterMoved(glass.current); } });
   const { at, radius } = SUN_MIRROR;
   return (
     <group ref={glass} position={[at.x, at.h, at.z]}>
@@ -133,6 +135,7 @@ function Door({ door, open }) {
     if (!slab.current) return;
     const to = open ? -(height + 0.4) : 0, step = worldDelta(delta) * 2.2;
     slab.current.position.y += Math.max(-step, Math.min(step, to - slab.current.position.y));
+    casterMoved(slab.current);
   });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, across === 'z' ? Math.PI / 2 : 0, 0]}>

@@ -17,6 +17,7 @@ import { BASE_CAPSULE } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
+import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import { FriendKite } from '../../travel/FriendKite.jsx';
@@ -382,6 +383,7 @@ export function stepMotion(m, f, dt, now) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
+const SHADOW_M = 80; // past the sun's shadow at any tier
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture(width, height, draw) {
@@ -553,6 +555,7 @@ function Friend({ f }) {
     root.current.position.set(x, feet, z);
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
+    if (dist < SHADOW_M) { if (m.arc > 0.01) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && Object.hasOwn(BEASTS, f.beast) ? f.beast : null;
     const form = el && BEASTS[el];

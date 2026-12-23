@@ -10,7 +10,7 @@ import WaterMapWorker from '../world/waterMap.worker.js?worker';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
 import { getClimateSeed } from '../world/climate.js';
-import { sea, rideSwell, seaFaceAt } from '../world/seaFace.ts';
+import { sea, rideSwell } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.js';
@@ -183,8 +183,8 @@ export function WaterSurface() {
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
-    // In a storm's trough a swimmer's head, or the ship's view, is in the air below the level the sea rests at.
-    const under = y < Math.min(SEA_LEVEL, seaFaceAt(x, z)) - 0.05;
+    // As the body and the sound have it (Components.jsx): a cave, a room on the sea bed and a storm's trough are dry.
+    const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     for (const [ref, on] of /** @type {const} */ ([[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]])) {
       const m = ref.current;
       if (!m) continue;

@@ -34,9 +34,9 @@ const STATES = ['explore', 'dusk', 'obsidian']; // index === integer mood
 
 // Per-state lighting scalars (tunable). Colours are sourced from tokens.PALETTE.
 export const MOOD_SCALARS = {
-  explore:  { ambientIntensity: 0.90, sunIntensity: 1.90, fogDensity: 0.0025, fillIntensity: 0.35, hemiIntensity: 0.55, sunPos: [-55, 48, -52] },
-  dusk:     { ambientIntensity: 0.62, sunIntensity: 0.85, fogDensity: 0.0120, fillIntensity: 0.45, hemiIntensity: 0.30, sunPos: [-30, 40, -50] },
-  obsidian: { ambientIntensity: 0.38, sunIntensity: 0.35, fogDensity: 0.0200, fillIntensity: 0.85, hemiIntensity: 0.12, sunPos: [-50, 30, -50] },
+  explore:  { ambientIntensity: 0.90, sunIntensity: 1.90, fogDensity: 0.0025, hemiIntensity: 0.55, sunPos: [-55, 48, -52] },
+  dusk:     { ambientIntensity: 0.62, sunIntensity: 0.85, fogDensity: 0.0120, hemiIntensity: 0.30, sunPos: [-30, 40, -50] },
+  obsidian: { ambientIntensity: 0.38, sunIntensity: 0.35, fogDensity: 0.0200, hemiIntensity: 0.12, sunPos: [-50, 30, -50] },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,21 +130,20 @@ const BLOOD_LEAF = new THREE.Color(0.46, 0.2, 0.4);
 const PLAIN_LEAF = new THREE.Color(1, 1, 1);
 // The boss state (mood 1..2, t2): every colour and scalar lerps to it, so at mood 2 the obsidian look replaces the
 // script at ANY hour. Only the key's DIRECTION stays the clock's (and its intensity keeps the horizon fade).
-const OBSIDIAN_FILL = '#FF3B5C';
 const OB = {
   ambient: new THREE.Color(PALETTE.obsidian.skyMid), fog: new THREE.Color(PALETTE.obsidian.fog),
   skyTop: new THREE.Color(PALETTE.obsidian.skyTop), skyMid: new THREE.Color(PALETTE.obsidian.skyMid),
   skyHorizon: new THREE.Color(PALETTE.obsidian.skyHorizon), hemiSky: new THREE.Color(PALETTE.obsidian.skyMid),
-  hemiGround: new THREE.Color(PALETTE.obsidian.fog), sun: new THREE.Color(PALETTE.obsidian.sun), fill: new THREE.Color(OBSIDIAN_FILL),
+  hemiGround: new THREE.Color(PALETTE.obsidian.fog), sun: new THREE.Color(PALETTE.obsidian.sun),
 };
 
 /** A fresh SkyFrame (persistent Colors and arrays). `skyFrameRef.current` is one; `sampleMood`'s scratch is another. */
 export function makeSkyFrame() {
   return {
-    ambient: new THREE.Color(), fog: new THREE.Color(), fill: new THREE.Color(),
+    ambient: new THREE.Color(), fog: new THREE.Color(),
     skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(),
     hemiSky: new THREE.Color(), hemiGround: new THREE.Color(),
-    ambientIntensity: 0, fogDensity: 0, fillIntensity: 0, hemiIntensity: 0, sunPos: [0, 0, 0],
+    ambientIntensity: 0, fogDensity: 0, hemiIntensity: 0, sunPos: [0, 0, 0],
     grade: { saturation: 0, brightness: 0, contrast: 0 },
     keyDir: [0, 1, 0], keyColor: new THREE.Color(), keyIntensity: 0, keyIsMoon: false,
     moonDir: [0, -1, 0], sunDir: [0, 1, 0], sunColor: new THREE.Color(),
@@ -214,8 +213,6 @@ export function sampleMood(mood, cycle, out = _scratch, blood = 0) {
   greyToward(out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
   greyToward(out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
   greyToward(out.skyHorizon.copy(sc.sky.horizon).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyHorizon, t2);
-  out.fill.copy(OB.fill);
-  out.fillIntensity = ob.fillIntensity * t2; // the base has no fill light
 
   out.keyColor.copy(k.keyColor).lerp(OB.sun, t2);
   out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), ob.sunIntensity * k.fade, t2);

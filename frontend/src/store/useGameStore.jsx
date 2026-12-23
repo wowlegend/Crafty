@@ -523,6 +523,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The world is behind the title and has no picture yet, or waits for a new shader (render/nodePostFx.jsx, WebGPU only).
+    pictureHeld: false,
     // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
     titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
