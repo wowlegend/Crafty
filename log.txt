@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... first fight, 45 s: 8750 steps, {"at":[-72.4,56.3,141.8],"health":"15/190","alive":true,"level":2,"coins":41,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 4.3 m","zombie 5.1 m","spider 5.1 m","zombie 5.5 m"],"panel":[]}
+STOP first fight (497 s played in 80 s) {} {"steps":15074,"swings":19,"casts":12,"dodges":6,"roars":2,"jumps":27,"falls":1,"metres":3472}
+       321s fell: {"at":[-61.3,53.9,123.6],"health":"0/190","alive":false,"level":2,"coins":41,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.2 m","zombie 3.4 m","zombie 3.5 m","zombie 3.6 m"],"panel":[]}
+::error title=The robot stopped at "first fight" (phone)::the first fight ended with no crate opened | {"at":[26.2,55.7,-7.4],"health":"210/210","alive":true,"level":3,"coins":55,"day":true,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (phone): 1 of 3 legs, 8 min of play in 1.4 min; stopped at "first fight"

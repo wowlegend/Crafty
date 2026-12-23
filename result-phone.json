@@ -1,0 +1,44 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.3375,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the first fight ended with no crate opened | {\"at\":[26.2,55.7,-7.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 497.442,
+   "real": 79.65179999999992,
+   "did": {
+    "steps": 15074,
+    "swings": 19,
+    "casts": 12,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 27,
+    "falls": 1,
+    "metres": 3472
+   },
+   "said": [
+    "321s fell: {\"at\":[-61.3,53.9,123.6],\"health\":\"0/190\",\"alive\":false,\"level\":2,\"coins\":41,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\",\"zombie 3.4 m\",\"zombie 3.5 m\",\"zombie 3.6 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
