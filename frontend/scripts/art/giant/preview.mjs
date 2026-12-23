@@ -1,7 +1,7 @@
 // See the giant without the game or a GPU: loads src/missions/giant/body.ts as the game does, stands it on a beach in the
 // game's own daylight and tone curve, and shoots it from where a player stands.
 //   node scripts/art/giant/preview.mjs <out dir> [--views hero,side,...] [--size 1280x720] [--time 0.25] [--renderer webgl|webgpu] [--tier 0] [--state broken]
-// The views and their names are in previewPage.js. Runs on Node 24 (it strips the types itself).
+// The views and their names are in previewPage.js. Runs on Node 24 (it strips the types itself); CRAFTY_LIBRARY as for build.py.
 import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const page0 = `<!doctype html><body style="margin:0"><script type="importmap">{"
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
   if (p === '/') { res.setHeader('content-type', 'text/html'); res.end(page0); return; }
-  const f = p.startsWith('/lib/') ? join('/mnt/project-files/crafty-tools/library', p.slice(5)) : join(app, p);
+  const f = p.startsWith('/lib/') ? join(process.env.CRAFTY_LIBRARY ?? '', p.slice(5)) : join(app, p);
   if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
   res.setHeader('content-type', url.searchParams.has('url') ? 'text/javascript' : TYPES[extname(f)] ?? 'application/octet-stream');
   if (url.searchParams.has('url')) res.end(`export default ${JSON.stringify(p)};`);
