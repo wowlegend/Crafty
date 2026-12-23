@@ -2,12 +2,12 @@
 // card-parts.mjs: what one thing costs the graphics card, in the real game: how long a frame keeps the card busy with it and
 // without it, in turn, a few times over. The card alone, as card.mjs has it: frames are written with nothing sent, sent at once,
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
-//   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,storm,night] [--software]
+//   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
 //   --shots <dir> [--cases 'points 0.67']   no timing: the same moments drawn each way, in motion, as pictures
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
-import { SCENES } from './_scenes.mjs';
+import { SCENES as TIMED } from './_scenes.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; }, list = (k, d) => arg(k, d).split(',');
 const software = process.argv.includes('--software');
@@ -74,6 +74,12 @@ async function on({ share = 1, grass = 'plain', frames = 30 }) {
   for (let i = 0; i < frames; i++) { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); await queue.onSubmittedWorkDone(); }
   window.__clock = clock;
 }
+/** And the crowd of the night by day, with powers thrown into it. */
+const SCENES = { ...TIMED, fight: {
+  async enter(p) { const made = await TIMED.night.enter(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
+  async act(p) { for (const key of ['Digit3', 'Digit1', 'Digit2']) { await p.page.keyboard.press(key, { delay: 60 }); await delay(250); } },
+  leave: (p) => TIMED.night.leave(p),
+} };
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
 
 const shots = arg('--shots', ''), only = arg('--cases', ''), cases = Object.entries(CASES).filter(([name]) => !only || only.split(',').includes(name));
@@ -83,14 +89,16 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: '&grass=thick&points=1' });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: arg('--search', '&grass=thick&points=1') });
     for (const place of list('--places', 'field,night')) try {
       if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
+          for (let i = 0; i < Number(arg('--frames', '1')); i++) {
           await SCENES[place]?.act?.(p);
           await p.page.evaluate(on, how);
-          try { await p.page.screenshot({ path: join(shots, `${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}.png`), timeout: 90000 }); } finally { await p.page.evaluate(() => { window.__pp.go(); }); }
+          try { await p.page.screenshot({ path: join(shots, `${arg('--label', '')}${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}${i || ''}.png`), timeout: 90000 }); } finally { await p.page.evaluate(() => { window.__pp.go(); }); }
+          }
         }
         if (place !== 'field') await SCENES[place].leave?.(p);
         continue;

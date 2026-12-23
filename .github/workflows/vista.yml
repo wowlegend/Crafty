@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cost]
+        what: [cost, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,10 +113,13 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
-          if [ ${{ matrix.what }} = cost ]; then node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,village --rounds 2 --cases 'no shadow on it,no fog,no light,no paint,no ambient,flat'
+          if [ ${{ matrix.what }} = cost ]; then
+            node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field --cases 'thick grass,its choosing,its marking,its drawing,its leaves'
+            node scripts/perf/card-parts.mjs --screens phone --tiers med --places field --cases 'thick grass,its choosing,its marking,its drawing,its leaves'
           else
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens laptop --tiers high --places storm,night,walk
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens phone --tiers med,low --places storm,night,walk
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens laptop --tiers high --places fight,walk --search '&points=1' --frames 3
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens phone --tiers med --places fight --search '&points=1'
+            node scripts/perf/card-parts.mjs --shots ../vista-out --label thick- --cases 'thick grass' --screens laptop --tiers high --places walk --frames 2
           fi
           uptime
       - name: Publish the pictures
