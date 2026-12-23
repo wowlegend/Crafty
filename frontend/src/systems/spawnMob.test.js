@@ -3,6 +3,7 @@ import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM, homeCalm
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
+import { PACK } from '../night/firstFight.js';
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -134,6 +135,14 @@ describe('the spawn door (W3-A N2)', () => {
       if (w.spawnMob(60 + i, 0, 'zombie', null, { source: 'dungeon' }) !== null) stood += 1;
     }
     expect(stood).toBe(ROOM_HEADROOM);
+  });
+
+  it('stands a new player\'s whole first fight in a world already full, whatever the refill has spent', () => {
+    const w = world({ hearthLit: false });
+    const cap = siegeParams(0, 0).maxMobs;
+    for (let i = 0; i < cap; i++) w.spawnMob(40 + i, 0, 'pig', null, { source: 'boot' });
+    expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' }), 'SETUP: the world is not full').toBeNull();
+    for (const type of ['zombie', ...PACK, 'moss_brute']) expect(w.spawnMob(9, 0, type, null, { source: 'kindle' }), type).not.toBeNull();
   });
 
   it('logs every game spawn, the last 64, and no dev placement', () => {

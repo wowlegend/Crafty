@@ -7,7 +7,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
-import { groundForMover } from '../game/mobFloor.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 
@@ -26,10 +26,11 @@ import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { castHazard } from '../game/mobHazards.ts';
+import { kindOf } from '../game/mobMoves.ts';
 import { makeChaseWays } from '../game/chaseWays.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
 import type { Prey } from '../game/mobPrey.ts';
@@ -37,20 +38,17 @@ import type { GameState } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { noticeVoice } from '../audio/voicePick.ts';
+import { noticeCry } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { players } from '../net/players.ts';
+import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
 // is after), spends the shoves on this thread, and walks the hub's people through their day.
 
 /** The mind's rate, not the screen's (see the second useFrame below). */
 const AI_TICK_SEC = 1 / 15;
-
-// Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
-const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
-let _lastAggroGrowl = -Infinity;
 
 /** How many monsters attack one player at a time: the rest circle and wait. Later nights press harder, and an arena, where a
  *  player went to fight (`missionFloor`: the Ember Rift's own), hardest of all once it is full. */
@@ -77,10 +75,26 @@ function withPace(p: Prey, dt: number): Prey {
   return { ...p, vx: now.vx, vz: now.vz };
 }
 
+/** Past this nobody asks whether a wall stands between: no blow and no body thrown lands from there. */
+const NEAR_M = 8;
+/** Whether something solid keeps this mob's blows from the player it goes for. */
+function walledOff(e: Mob, prey: readonly Prey[], floorAt: GameState['getMobFloor']) {
+  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0];
+  return Math.hypot(p.x - e.position.x, p.z - e.position.z) <= NEAR_M && !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
+}
+
+/** An archer about to draw at a player its arrow would not reach comes round for a moment first. */
+function lookFirst(e: Mob, prey: readonly Prey[], now: number, arrowFlies: GameState['arrowFlies']) {
+  if (!arrowFlies || e.act || (e.readyAt || 0) > now || kindOf(e.type).pool !== 'ranged') return;
+  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0], { x, y, z } = e.position;
+  if (Math.hypot(p.x - x, p.z - z) <= kindOf(e.type).moves.shoot.to && !arrowFlies([x, y, z], [p.x, p.y, p.z])) e.blindUntil = now + LOOK_MS;
+}
+
 const FEET_M = 0.5; // a mob's origin over its feet
 const HAND_M = 1; // where a thrown fire leaves it, over its origin
 const EYE_M = 1.6; // a player's eye over their feet
 const BLIND_MS = 2500;
+const LOOK_MS = 300;
 
 /** Put one attack into the world. False when it could not be: the mark had no room, or no ground. */
 function strike(attack: MobAttack, mob: Mob, camera: Camera): boolean {
@@ -151,13 +165,10 @@ export const AIWorkerSystem = () => {
           const entity = entityMap.get(update.id);
           if (entity && entity.health > 0) {
             // AUDIO (enemy-presence split): the false->true aggro edge SNARLS spatially — you HEAR a
-            // hostile notice you before it reaches you (global cooldown so a siege turn isn't a wall of growls).
+            // hostile notice you before it reaches you.
             if (!entity.passive && !entity.isAggro && update.isAggro && store.playSpatialSound) {
-              const nowS = performance.now() / 1000;
-              if (nowS - _lastAggroGrowl > AGGRO_GROWL_COOLDOWN_SEC) {
-                _lastAggroGrowl = nowS;
-                store.playSpatialSound(noticeVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
-              }
+              const cry = noticeCry(entity.type, performance.now());
+              if (cry) store.playSpatialSound(cry, [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
             }
             // Position, heading, aggro and EVERY worker-owned state field, from the one list the payload
             // below also reads (game/mobStateSync.js). The growl above runs first because it needs the
@@ -199,7 +210,7 @@ export const AIWorkerSystem = () => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
-    const seconds = worldNow() / 1000;
+    const seconds = leaderNow() / 1000; // one round, on every friend's screen
     const capture = isCaptureMode();
     // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
     // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the
@@ -233,9 +244,9 @@ export const AIWorkerSystem = () => {
       // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
       // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
       if (store.getMobGroundLevel && (capture || (frame + i) % NPC_GROUND_PROBE_EVERY === 0)) {
-        // The floor under its feet (a hub NPC under an awning stays under it, R7.1); the patrol is scripted, not
-        // stepped, so a floorless column falls back to its top as a climber's would.
-        const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y - 0.5, true);
+        // The floor under its feet (a hub NPC under an awning stays under it, R7.1), asked as a point: the patrol is
+        // scripted, not stepped, and brushes the houses, whose columns are a wall to a body (world/groundIndex.js).
+        const gy = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
         if (gy != null && Number.isFinite(gy)) {
           // Under capture, SNAP to the ground too -- a lerp toward it is another run-dependent pose.
           e.position.y = capture ? gy + 0.5 : e.position.y + ((gy + 0.5) - e.position.y) * 0.1;
@@ -288,17 +299,17 @@ export const AIWorkerSystem = () => {
     const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
-    const wall = performance.now();
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
       const { x, y, z } = e.position;
       // A zone's slow and a spell's; and one in Voidhand's hand, or thrown from it, does nothing at all.
-      const slow = e.gripped ? 0 : (e.zoneSlowMult || 1) * spellSlowFactor(e, wall);
+      const slow = e.gripped ? 0 : (e.zoneSlowMult || 1) * spellSlowFactor(e, now);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];
       // One that keeps to a height of its own (floorsFor) finds its own way: the shortest may be over the edge.
       const way = e.isAggro && e.missionFloor == null ? _ways.step(e.prey ?? 0, x, z, y - FEET_M) : null;
-      return buildMobPayload(e, { slow, heightGrid, way, now });
+      if (e.isAggro) lookFirst(e, prey, now, store.arrowFlies);
+      return buildMobPayload(e, { slow, heightGrid, way, walled: walledOff(e, prey, getMobFloor), now });
     });
 
     const tick: MindTick = {

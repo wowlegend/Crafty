@@ -13,6 +13,10 @@
 // So this and the colliders the player stands on hold the same ground at the same moment. A column no chunk covers has no
 // faces, which the callers read as "no data", as they read a cast that met nothing.
 //
+// A BUILDING IS A WALL AND NOT GROUND (setWalls): to a body beside it floorAt answers Infinity in its columns, so a monster
+// walks round it and none spawns there. A body in a cellar under it, a point that asks for no headroom (a drop, an orb) and
+// topAt still find the land there (world/structureColliders.js).
+//
 // A CHUNK'S SMOOTH GROUND REACHES HALF A CELL PAST IT, and stops as far short of its other side: its quads are those of the
 // sample edges that start in it, each quad's corners in the four cells round its edge (world/smoothMesher.js). So a point in
 // an outer column reads the neighbour's mesh too. A column's centre never does: the four corners of the quad on its own
@@ -91,6 +95,8 @@ export function createGroundIndex() {
   const chunks = new Map<number, { meshes: Triangles[]; bins: ReturnType<typeof binTriangles>[] | null; centres: (number[] | null)[] }>();
   /** The y of each placed cell over a column. */
   const cells = new Map<number, number[]>();
+  /** The columns a building stands in, a wall to feet between `wallFoot` and `wallTop`. */
+  let walls = new Set<number>(), wallFoot = 0, wallTop = 0;
 
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
   const ys: number[] = [], entering: boolean[] = [], faces: number[] = [];
@@ -180,6 +186,12 @@ export function createGroundIndex() {
   }
 
   return {
+    /** The columns [[x, z]] that buildings stand in, walls to feet between the heights `foot` and `top`; replaces the last. */
+    setWalls(columns: readonly (readonly [x: number, z: number])[], foot: number, top: number) {
+      walls = new Set(columns.map(([x, z]) => keyOf(x, z)));
+      wallFoot = foot;
+      wallTop = top;
+    },
     /**
      * Chunk (cx, cz)'s ground is now `meshData`'s: the arrays its trimeshes are made from (`treeShape` the trees'), in
      * chunk-local metres, wound toward the air. They are kept, not copied. An empty mesh is a chunk with no ground.
@@ -215,7 +227,11 @@ export function createGroundIndex() {
      * (x, z, feet, clearance?, reach?) -> the floor under a mover at those feet | Infinity (the column is a wall to it) |
      * null (no data). `clearance` and `reach` default to a mob's (game/mobFloor.js floorInColumn).
      */
-    floorAt: (x: number, z: number, feet: number, clearance?: number, reach?: number) => floorInColumn(facesAt(x + OFF_SEAM, z + OFF_SEAM, feet), feet, clearance, reach),
+    floorAt(x: number, z: number, feet: number, clearance?: number, reach?: number) {
+      const px = x + OFF_SEAM, pz = z + OFF_SEAM;
+      if (clearance !== 0 && feet > wallFoot && feet < wallTop && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
+      return floorInColumn(facesAt(px, pz, feet), feet, clearance, reach);
+    },
     /** A number that goes up whenever any of this ground changes: what was worked out from it at the same number still holds. */
     rev: () => changes,
     /** (x, z) -> the height of the first ground down from the sky | null (no data). */

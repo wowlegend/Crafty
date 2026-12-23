@@ -1,4 +1,5 @@
 import { ALL_WEAPONS } from '../game/weapons.ts';
+import { BLOCK_ALIAS, BLOCK_NAME } from '../world/blockIds.ts';
 
 // The item registry: name, icon and rarity by a stable id. `icon` is an `Icon` primitive's name (ui/primitives/Icon.jsx).
 // One scale of rarity for everything a player owns, the crate's (game/weapons.ts): what drops in every fight is common or
@@ -62,6 +63,10 @@ for (const [id, def] of Object.entries(ITEMS)) {
   NAME_TO_ID[def.name] = id;
   NAME_TO_RARITY[def.name] = def.rarity;
 }
+
+const HOLDABLE = new Set([...Object.keys(NAME_TO_ID), ...Object.values(BLOCK_NAME), ...Object.keys(BLOCK_ALIAS)]);
+/** Whether `name` is something a bag or a chest can hold: an item by its display name, or a block by its own. */
+export const isItemName = (name) => HOLDABLE.has(name);
 
 // A single leading emoji (+ optional U+FE0F variation selector + optional space).
 // Ranges (expressed via \u{...} so this file stays emoji-free):

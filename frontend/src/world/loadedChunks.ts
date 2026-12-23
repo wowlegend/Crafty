@@ -4,7 +4,7 @@
 // store's getGeneratedChunks hands to the spawner and the perf probe, so there is ONE loaded set, not a private
 // copy per consumer that can disagree with it.
 //
-// The far field (world/FarField.jsx) draws land at the true surface everywhere and DISCARDS every fragment over a
+// The far field (world/FarFieldView.tsx) draws land at the true surface everywhere and DISCARDS every fragment over a
 // loaded chunk, so real terrain and its impostor never overlap (QUEUE R3.9). It reads the set as a small R8 mask
 // around the player, rebuilt only when the set's version or the player's chunk changes.
 // The chunk size and chunkOf live in chunkLayout.ts (the terrain worker needs them without this registry);
@@ -36,6 +36,9 @@ export function markChunkUnloaded(key: string) {
 export function loadedChunkSet() {
   return loaded;
 }
+
+/** Whether the ground at a place is in and solid: past it is only a picture of the land, with nothing under it. */
+export const landStands = (x: number, z: number) => loaded.has(`${chunkOf(x)}_${chunkOf(z)}`);
 
 /** Bumps on every real change to the set, never on a repeat. */
 export function loadedChunksVersion() {
