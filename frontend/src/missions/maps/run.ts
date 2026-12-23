@@ -1,7 +1,7 @@
 // run.ts — the Pirate's Three Maps in the running game: the old captain, the wreck and its kegs, the skull's eyes and its gate, the
 // ghost ship (ghost.ts), the fog about Sleeper's Isle, the X and what lies under it, and the secret islands. The story's record
 // is the store's `missions.maps` (rules.ts moves it); the parchment that shows it is ui/SeaMapPanel.tsx.
-import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, type MapsStory, type Piece } from './rules.ts';
+import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.js';
@@ -297,6 +297,8 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
         if (!r.met) { ask('met'); return true; }
         const h = ship()?.hull();
         if (h && !by(h, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
+        const own = suits(r);
+        if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
         kit.card(captainSays());
         return true;
       }
@@ -352,15 +354,15 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     mark(): CompassMark | null {
       const s = site(), r = record();
       if (!s || (!r.heard && !kit.here()) || r.done) return null;
-      const w = at(), to = (p: Flat, key: string, hideWithin = 6): CompassMark => ({ x: p.x, z: p.z, key: `compass.maps.${key}`, hideWithin });
-      if (!r.met) return to(w.captain, 'captain');
+      const w = at(), to = (p: Flat, key: string, hideWithin = 6): CompassMark => ({ x: p.x, z: p.z, key, hideWithin });
+      if (!r.met) return to(w.captain, 'compass.maps.captain');
       const left = kit.here() ? stranded() : null;
-      if (left) return to(left.land.shore, 'shore', 4);
-      if (joined(r)) return !r.island ? to(w.isle('sleeper').land, 'sleeper', 20) : to(w.x, 'x', 3);
+      if (left) return to(left.land.shore, 'compass.maps.shore', 4);
+      if (joined(r)) return !r.island ? to(w.isle('sleeper').land, 'compass.maps.sleeper', 20) : to(w.x, 'compass.maps.x', 3);
       const k = piece()!;
-      if (k === 'reef') return r.ghost >= BLOWS ? to(bottleAt(), 'bottle', 6) : to(ghost.shown() && kit.here() ? ghost.hull : w.isle('reef'), 'reef', 20);
-      if (k === 'wreck') return to(r.wreck ? w.wreckBox : w.kegs, 'wreck');
-      return to(r.eyes === 3 ? w.caveBox : w.isle('skull'), 'skull', r.eyes === 3 ? 6 : 24);
+      if (k === 'reef') return r.ghost >= BLOWS ? to(bottleAt(), 'compass.maps.bottle', 6) : to(ghost.shown() && kit.here() ? ghost.hull : w.isle('reef'), 'compass.maps.reef', 20);
+      if (k === 'wreck') return to(r.wreck ? w.wreckBox : w.kegs, 'compass.maps.wreck');
+      return to(r.eyes === 3 ? w.caveBox : w.isle('skull'), 'compass.maps.skull', r.eyes === 3 ? 6 : 24);
     },
     away() { setTargets([]); },
     reset() {

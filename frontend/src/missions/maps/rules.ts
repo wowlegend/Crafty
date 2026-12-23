@@ -57,6 +57,8 @@ export const PIECES: readonly Piece[] = Object.freeze(['wreck', 'skull', 'reef']
 const WON: Record<Piece, 'm1' | 'm2' | 'm3'> = { wreck: 'm1', skull: 'm2', reef: 'm3' };
 export const has = (s: MapsStory, piece: Piece) => s[WON[piece]];
 
+/** The suits of sails the player has: her own, and one for each hoard found. */
+export const suits = (s: MapsStory): number[] => [0, 1, 2, 3, 4, 5].filter((n) => !n || s.hoards & (1 << (n - 1)));
 const set = (s: MapsStory, flag: Flag): MapsStory => (s[flag] ? s : { ...s, [flag]: true });
 
 export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
@@ -91,7 +93,7 @@ export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
       if (!Number.isInteger(arg) || (arg as number) < 0 || (arg as number) >= HOARDS || s.hoards & (1 << (arg as number))) return s;
       return { ...s, hoards: s.hoards | (1 << (arg as number)), sail: (arg as number) + 1 };
     }
-    case 'sail': return whole(arg, HOARDS) === arg && s.hoards & (1 << ((arg as number) - 1)) && s.sail !== arg ? { ...s, sail: arg as number } : s;
+    case 'sail': return suits(s).includes(arg as number) && s.sail !== arg ? { ...s, sail: arg as number } : s;
     default: return s;
   }
 }
