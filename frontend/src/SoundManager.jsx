@@ -148,7 +148,7 @@ export const SoundProvider = ({ children }) => {
     if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
   }, [submerged]);
 
-  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); }, []);
+  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = null; }, []);
 
   useEffect(() => {
     // Initialize Web Audio API
@@ -268,7 +268,7 @@ export const SoundProvider = ({ children }) => {
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => 0)
       .then((takes) => {
-        if (takes > 0) return;
+        if (takes > 0 || recordedFor.current !== ctx) return;
         askVoicesAgain.current = setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
       });
   };
