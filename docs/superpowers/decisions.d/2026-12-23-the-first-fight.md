@@ -11,3 +11,10 @@
 
 The playtester's three skills reach the first kill in about 2 s, the beast in 7, the brute in 15 to 19, the crate in 24.
 `film.mjs --opening new --at 1000,3000,8000` shows it.
+
+**Weight, in the same change.** Every monster has a poise (`src/game/poise.js`): blows wear it down, and when it breaks the
+monster reels and drops its swing. A blow into a raised arm counts 1.7 times, so hitting first is an answer as dodging is;
+it says COUNTER. The blade stops in what it hits for as long as the hit freezes the world. How hard a hit feels goes by
+what share of the monster it took, so a scratch on a brute no longer freezes the game like a kill. Damage numbers stay
+one size to the eye and no longer cover a close fight. Everything a player owns is on the crates' scale of rarity, and what
+every fight drops is common or uncommon, with no light over it: a purple or gold beam now means something.
