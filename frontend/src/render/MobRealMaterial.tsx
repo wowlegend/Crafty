@@ -1,11 +1,12 @@
 // The realistic body's material: a physically lit surface with the maps scripts/art/sculpt/bake.py made, plus the two things
 // a fight writes on every body, the edge light and the contact flash (characterStyle.ts installRim). One for each body, so
 // each flashes on its own; the maps and the program are shared.
-import { MeshStandardMaterial, type ColorRepresentation } from 'three';
+import { MeshBasicMaterial, MeshStandardMaterial, type ColorRepresentation } from 'three';
 import { extend, type ThreeElements } from '@react-three/fiber';
 import { installRim, REAL_RIM } from './characterStyle.ts';
 import { useWebGPUCanvas } from './webgpuCanvas.js';
 import { skyLight } from './skyLight.js';
+import { seeThrough } from './seeThrough.ts';
 
 class MobRealMaterialImpl extends MeshStandardMaterial {
   constructor() {
@@ -14,16 +15,26 @@ class MobRealMaterialImpl extends MeshStandardMaterial {
     this.customProgramCacheKey = () => 'mobRealRim';
   }
 }
-// The node twin for the WebGPU canvas comes from render/webgpuRenderer.js, as MobToonMaterial's does.
-extend({ MobRealMaterialImpl, MobRealTwinMaterialImpl: MobRealMaterialImpl });
-export function setMobRealMaterialClass(Impl: new () => object) {
-  extend({ MobRealTwinMaterialImpl: Impl });
+/** The same on a body great enough to stand over a hero, and what glows on it (render/seeThrough.ts). */
+class GreatBodyMaterialImpl extends MobRealMaterialImpl { constructor() { super(); seeThrough(this); } }
+class GreatGlowMaterialImpl extends MeshBasicMaterial { constructor() { super(); seeThrough(this); } }
+// The node twins for the WebGPU canvas comes from render/webgpuRenderer.js, as MobToonMaterial's does.
+extend({ MobRealMaterialImpl, GreatBodyMaterialImpl, GreatGlowMaterialImpl, MobRealTwinMaterialImpl: MobRealMaterialImpl, GreatBodyTwinMaterialImpl: GreatBodyMaterialImpl, GreatGlowTwinMaterialImpl: GreatGlowMaterialImpl });
+type Class = new () => object;
+export function setMobRealMaterialClass(body: Class, great: Class, glow: Class) {
+  extend({ MobRealTwinMaterialImpl: body, GreatBodyTwinMaterialImpl: great, GreatGlowTwinMaterialImpl: glow });
 }
 
-/** `like`: the glTF's own material, whose maps this one wears; `emissive` lights only what its glow map paints. */
-export function MobRealMaterial({ like, emissive = '#ffffff', emissiveIntensity = 1, ...props }: ThreeElements['meshStandardMaterial'] & { like: MeshStandardMaterial; emissive?: ColorRepresentation }) {
+/** What glows by itself on a great body. */
+export function GreatGlowMaterial(props: ThreeElements['meshBasicMaterial']) {
+  const Material = (useWebGPUCanvas() ? 'greatGlowTwinMaterialImpl' : 'greatGlowMaterialImpl') as string as 'meshBasicMaterial';
+  return <Material attach="material" {...props} />;
+}
+
+/** `like`: the glTF's own material, whose maps this one wears; `great`: it opens round a hero it hides; `emissive` lights only what its glow map paints. */
+export function MobRealMaterial({ like, great = false, emissive = '#ffffff', emissiveIntensity = 1, ...props }: ThreeElements['meshStandardMaterial'] & { like: MeshStandardMaterial; great?: boolean; emissive?: ColorRepresentation }) {
   // Its own element, registered above, which takes what a standard material does.
-  const Material = (useWebGPUCanvas() ? 'mobRealTwinMaterialImpl' : 'mobRealMaterialImpl') as string as 'meshStandardMaterial';
+  const Material = `${great ? 'greatBody' : 'mobReal'}${useWebGPUCanvas() ? 'Twin' : ''}MaterialImpl` as string as 'meshStandardMaterial';
   return (
     <Material
       attach="material"

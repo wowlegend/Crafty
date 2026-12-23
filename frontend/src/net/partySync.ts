@@ -1,31 +1,30 @@
-// partySync.js — what a friend brings with them, on this screen: their squad at their side and the spells they throw.
+// partySync.js — what a friend brings with them, on this screen: their squad at their side and what their powers do.
 //
 // Both belong to the browser that made them. A friend's squad member is drawn and nothing else: it is no mob and no ally
-// of this player's, so nothing here aims at it, counts it or orders it. A friend's bolt flies and bursts here, and the
+// of this player's, so nothing here aims at it, counts it or orders it. A friend's spell flies and bursts here, and the
 // blow it lands comes from their own browser (net/mobSync.js).
 import * as THREE from 'three';
 import { ecs, alliesQuery } from '../ecs/world.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
-import type { SpellId } from '../game/spells.ts';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
-import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods.ts';
 import type { Triple } from '../types/place.ts';
 import { dispatch, isInt, isPlace } from './messages.ts';
 import type { Handlers, Message, PackMember, PlayerId } from './messages.ts';
-import { net } from './role.ts';
 
 const EVERY_MS = 100;
 const MAX_PACK = 6;
 const JUMP_M = 12;
-const SPELLS: readonly SpellId[] = ['fireball', 'iceball', 'lightning', 'arcane'];
-const CASTS_PER_S = 12;
+/** How often what the powers put on stage is told, and the notes a friend may send in a second (powers/mirror.ts sends 150). */
+const FX_MS = 60, NOTES_PER_S = 300;
 
 /** One of a friend's squad as it is drawn here. */
-interface Companion { type: string; at: Triple; yaw: number; hit: boolean; entity: Ally | null }
+interface Companion { type: string; at: Triple; yaw: number; hit: boolean; size: number; entity: Ally | null }
 
 const round = (v: number) => Math.round(v * 100) / 100;
 
+const isNote = (n: unknown): n is number[] => Array.isArray(n) && n.length > 1 && n.length < 20 && n.every(Number.isFinite);
 const isMember = (e: unknown): e is PackMember => Array.isArray(e) && typeof e[0] === 'string' && e[0].length < 40 && isPlace(e[1]) && Number.isFinite(e[2]);
 
 function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
@@ -44,21 +43,22 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
  */
 export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Message, but?: PlayerId) => void }) {
   const packs = new Map<PlayerId, Companion[]>();
-  const casts = new Map<PlayerId, { at: number; n: number }>();
-  let sentAt = -Infinity, sent = '[]';
+  const heard = new Map<PlayerId, { at: number; n: number }>();
+  let sentAt = -Infinity, fxAt = -Infinity, sent = '[]';
 
   const drop = (p: Companion | undefined) => { if (p?.entity && ecs.has(p.entity)) ecs.remove(p.entity); };
   function wear(fid: PlayerId, list: PackMember[]) {
     const pack = packs.get(fid) ?? [];
     packs.set(fid, pack);
     while (pack.length > list.length) drop(pack.pop());
-    list.forEach(([type, at, yaw, hit], i) => {
+    list.forEach(([type, at, yaw, hit, size], i) => {
       const was: Companion | undefined = pack[i];
       if (was && was.type !== type) drop(was);
-      const p = was?.type === type ? was : (pack[i] = { type, entity: null, at, yaw, hit: false });
+      const p = was?.type === type ? was : (pack[i] = { type, entity: null, at, yaw, hit: false, size: 1 });
       p.at = at;
       p.yaw = yaw;
       if (hit) p.hit = true;
+      p.size = Number.isFinite(size) ? Math.min(3, Math.max(0.5, size!)) : 1;
     });
   }
 
@@ -71,28 +71,26 @@ export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Mes
       wear(who, list);
       if (host) tell({ t: 'pack', i: from, a: list }, from);
     },
-    cast(from, { i, s, p, d }) {
+    fx(from, { i, o, a }) {
       const who = host ? from : i;
-      const spell = SPELLS.find((k) => k === s);
-      if (!isInt(who) || !spell || !isPlace(p) || !isPlace(d)) return;
+      if (!isInt(who) || !isPlace(o) || !Array.isArray(a) || !a.length) return;
       const now = performance.now();
-      let c = casts.get(who);
-      if (!c || now - c.at > 1000) casts.set(who, (c = { at: now, n: 0 }));
-      if (++c.n > CASTS_PER_S) return;
-      useGameStore.getState().friendSpell?.(spell, p, d);
-      if (host) tell({ t: 'cast', i: from, s: spell, p, d }, from);
+      let c = heard.get(who);
+      if (!c || now - c.at > 1000) heard.set(who, (c = { at: now, n: 0 }));
+      const notes = a.slice(0, Math.max(0, NOTES_PER_S - c.n)).filter(isNote);
+      c.n += a.length;
+      if (!notes.length) return;
+      GameMethods.powers?.shows(who, { o, a: notes });
+      if (host) tell({ t: 'fx', i: from, o, a: notes }, from);
     },
   };
-
-  const fine = (v: number) => Math.round(v * 1000) / 1000;
-  net.cast = (s, p, d) => tell({ t: 'cast', i: 0, s, p: [round(p.x), round(p.y), round(p.z)], d: [fine(d.x), fine(d.y), fine(d.z)] });
 
   return {
     /** Once a frame: tell where this player's squad is, and walk the friends' toward where theirs are. */
     tick(now: number, dt: number) {
       if (now - sentAt >= EVERY_MS) {
-        const a = alliesQuery.entities.slice(0, MAX_PACK).filter((e) => e.health > 0).map(({ type, position: { x, y, z }, rotation, lastAllyAttack = 0, toldAttack }): PackMember =>
-          [type, [round(x), round(y), round(z)], round(rotation || 0), lastAllyAttack > 0 && lastAllyAttack !== toldAttack ? 1 : 0]);
+        const a = alliesQuery.entities.slice(0, MAX_PACK).filter((e) => e.health > 0).map(({ type, position: { x, y, z }, rotation, lastAllyAttack = 0, toldAttack, missionSize }): PackMember =>
+          [type, [round(x), round(y), round(z)], round(rotation || 0), lastAllyAttack > 0 && lastAllyAttack !== toldAttack ? 1 : 0, round(missionSize || 1)]);
         const text = JSON.stringify(a);
         sentAt = now;
         if (text !== sent) {
@@ -101,6 +99,7 @@ export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Mes
           tell({ t: 'pack', i: 0, a });
         }
       }
+      if (now - fxAt >= FX_MS) { fxAt = now; const told = GameMethods.powers?.tells(); if (told) tell({ t: 'fx', i: 0, ...told }); }
       const k = 1 - Math.exp(-10 * Math.min(dt, 0.1));
       for (const [fid, pack] of packs) {
         pack.forEach((p, i) => {
@@ -116,14 +115,15 @@ export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Mes
           if (far > JUMP_M) { e.position.set(x, y, z); e.snapSync = true; } else e.position.set(e.position.x + (x - e.position.x) * k, e.position.y + (y - e.position.y) * k, e.position.z + (z - e.position.z) * k);
           e.rotation = p.yaw;
           e.isMoving = far > 0.08;
+          if (p.size !== (e.missionSize ?? 1)) e.missionSize = p.size;
           if (p.hit) { p.hit = false; e.swung = true; }
         });
       }
     },
     /** For a friend who has just come: they know of none yet. */
-    again() { sent = ''; },
+    again() { sent = ''; GameMethods.powers?.tellAgain(); },
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
-    left(id: PlayerId) { for (const p of packs.get(id) ?? []) drop(p); packs.delete(id); casts.delete(id); },
-    stop() { for (const id of [...packs.keys()]) this.left(id); net.cast = null; },
+    left(id: PlayerId) { for (const p of packs.get(id) ?? []) drop(p); packs.delete(id); heard.delete(id); GameMethods.powers?.forget(id); },
+    stop() { for (const id of [...packs.keys()]) this.left(id); GameMethods.powers?.forget(); },
   };
 }
