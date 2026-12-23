@@ -19,6 +19,7 @@
 .speed-page header p { margin-top: 3px; font-size: 16px; color: rgb(var(--ui-text-muted)); }
 .speed-page header p:empty { display: none; }
 .speed-scenes { display: grid; gap: 9px; }
+.speed-opening { margin-top: 6px; font-size: 14px; color: rgb(var(--ui-text-muted)); }
 .speed-scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px 18px; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid rgb(var(--ui-line) / 0.45); }
 .speed-scene h2 { font: 600 19px/1.15 theme('fontFamily.display'); }
 .speed-scene > b { justify-self: end; font: 600 21px/1.1 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; }
