@@ -38,7 +38,8 @@
     "draw": "node scripts/dev/draw.mjs",
     "land": "node scripts/dev/land.mjs",
     "test:look": "node scripts/visual/look-e2e.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "robot": "node tests/robot/run.mjs"
   },
   "devDependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",
