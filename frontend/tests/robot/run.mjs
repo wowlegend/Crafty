@@ -136,6 +136,15 @@ async function main() {
       return file;
     };
     const pictures = arg('pictures', 'all') === 'all';
+    // What the page holds, once all it let go of is swept up: its own memory, and the card's.
+    const memory = await page.context().newCDPSession(page);
+    await page.exposeFunction('__robotWeigh', async (what) => {
+      await memory.send('HeapProfiler.collectGarbage');
+      const [heap, card] = [await memory.send('Runtime.getHeapUsage'), await page.evaluate(() => window.__robot.weight())];
+      const w = { page: Math.round((heap.usedSize + (heap.embedderHeapUsedSize ?? 0) + (heap.backingStorageSize ?? 0)) / 1048576), card: card.now, cardMost: card.most };
+      console.log(`  holds ${w.page} MB and ${w.card} MB on the card (${w.cardMost} at the most) ${what}: ${card.list.join('; ')}`);
+      return w;
+    });
     if (pictures) await page.exposeFunction('__robotPicture', (name) => shoot(name, 0));
     /** Turn what is held, and say what is wrong with the screen after: what is cut off, covered, crossed or under the notch, and whether
      *  the picture fills the glass, as sharp as before. */
@@ -208,8 +217,8 @@ async function main() {
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
-    const want = arg('legs')?.split(',').map((s) => s.trim());
-    const legs = want ? want.map((n) => all.find((l) => l.name === n) ?? { name: n, missing: true }) : all;
+    const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
+    const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;
     if (legs.some((l) => l.missing)) throw Object.assign(new Error(`no leg named ${legs.filter((l) => l.missing).map((l) => l.name)}: ${all.map((l) => l.name).join(', ')}`), { code: 2 });
     names = legs.map((l) => l.name);
     // With --keep-going a leg that stops is played once more, from the save before it and with other dice, as anyone would: what
@@ -227,7 +236,7 @@ async function main() {
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
-      for (const s of r.said) console.log(`       ${s}`);
+      for (const s of r.said) console.log(process.env.GITHUB_ACTIONS && / KNOWN /.test(s) ? `::warning title=A known fault (${hands})::${s}` : `       ${s}`);
       const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length; // a crash or a lost save is never dice
       if (!r.ok) console.log(process.env.GITHUB_ACTIONS ? `::${twice ? 'warning' : 'error'} title=The robot stopped at "${leg.name}"${twice ? ' the first time' : ''} (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
       if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);

@@ -32,6 +32,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const said = [];
   const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
+  /** A fault that has its owner and not yet its fix: said at every run, and red for nobody. The fix turns it into a `fail`. */
+  const known = (what) => { log(`KNOWN ${what}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
@@ -53,6 +55,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const alive = S().isAlive;
       if (wasAlive && !alive) { tally.falls += 1; log(`fell: ${JSON.stringify(state())}`); }
       wasAlive = alive;
+      if (S().isWebGLContextLost) fail('the browser took the graphics away');
       if (byId('error-boundary')) fail(`the game crashed: ${byId('error-stack')?.textContent?.slice(0, 600) ?? byId('error-boundary').textContent.slice(0, 200)}`);
       if (clock.realNow() > stopAt) fail('this leg ran out of real time');
     }
@@ -292,7 +295,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   return {
     turn, picture,
-    hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
+    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };
 }
