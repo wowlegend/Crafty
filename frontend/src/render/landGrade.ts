@@ -14,8 +14,8 @@ export const LAND_DESAT_DUSK = 0.18;
 export const LAND_DESAT_OBSIDIAN = 0.54;
 export const LAND_DESAT_MAX = 0.75;
 /** The cool grey the land desaturates toward: its luminance times these per channel, and the luminance weights. */
-export const LAND_COOL_GREY = Object.freeze([0.92, 0.96, 1.06]);
-export const LAND_LUMA = Object.freeze([0.299, 0.587, 0.114]);
+export const LAND_COOL_GREY: readonly [r: number, g: number, b: number] = [0.92, 0.96, 1.06];
+export const LAND_LUMA: readonly [r: number, g: number, b: number] = [0.299, 0.587, 0.114];
 
 export function landGradeGlsl() {
   return `

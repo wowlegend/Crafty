@@ -40,10 +40,11 @@
 //            fire-lit pad pink, a step from maroon.
 import * as THREE from 'three';
 import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.ts';
-import { weatherTheAir } from './skyWeather.js';
+import type { NightClock } from '../game/bloodMoon.ts';
+import { weatherTheAir } from './skyWeather.ts';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */
-export const KEY_S = Object.freeze({ night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 });
+export const KEY_S = { night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 } as const;
 
 /**
  * The four times of day the script is judged at, as dawn-origin cycle fractions, in the order the programme lists them
@@ -52,7 +53,22 @@ export const KEY_S = Object.freeze({ night: -0.45, twilight: -0.12, golden: 0.10
  * (tests/gates/colour-script-gates.test.js).
  */
 /** @internal Read by tooling and its tests, not by the game. */
-export const LOOK_TIMES = Object.freeze({ afternoon: 0.30, 'golden hour': 0.48, 'blue hour': 0.55, midnight: 0.75 });
+export const LOOK_TIMES = { afternoon: 0.30, 'golden hour': 0.48, 'blue hour': 0.55, midnight: 0.75 } as const;
+
+/** One key as it is written down: sRGB hexes, and intensities before `exposure`. */
+interface AuthoredKey {
+  sun: { color: string; intensity: number };
+  moon: { color: string; intensity: number };
+  ambient: { color: string; intensity: number };
+  hemi: { sky: string; ground: string; intensity: number };
+  fog: { color: string; density: number };
+  sky: { top: string; mid: string; horizon: string };
+  glow: { color: string; strength: number };
+  grade: Grade;
+  stars: number; motes: number; exposure: number;
+}
+/** The colour grade both post chains apply. */
+export interface Grade { saturation: number; brightness: number; contrast: number }
 
 const AUTHORED = {
   night: {
@@ -121,14 +137,15 @@ const AUTHORED = {
     grade: { saturation: 0.0, brightness: 0.03, contrast: 0.04 },
     stars: 0.14, motes: 0.6, exposure: 1.4,
   },
-};
+} satisfies Record<string, AuthoredKey>;
+export type KeyName = keyof typeof AUTHORED;
 
 /** The key names, in the order the plan's table lists them. */
-export const KEY_NAMES = Object.freeze(['night', 'preDawn', 'sunrise', 'day', 'sunset', 'dusk']);
+export const KEY_NAMES: readonly KeyName[] = ['night', 'preDawn', 'sunrise', 'day', 'sunset', 'dusk'];
 
-const col = (hex) => new THREE.Color(hex); // sRGB hex -> linear, under three's ColorManagement
+const col = (hex: string) => new THREE.Color(hex); // sRGB hex -> linear, under three's ColorManagement
 /** An authored key with its colours made linear. */
-export const parseKey = (k) => ({
+export const parseKey = (k: AuthoredKey) => ({
   sun: { color: col(k.sun.color), intensity: k.sun.intensity },
   moon: { color: col(k.moon.color), intensity: k.moon.intensity },
   ambient: { color: col(k.ambient.color), intensity: k.ambient.intensity },
@@ -139,10 +156,12 @@ export const parseKey = (k) => ({
   grade: { ...k.grade },
   stars: k.stars, motes: k.motes, exposure: k.exposure,
 });
+/** A key with linear colours: what the script mixes, and what a frame of it holds. */
+export type ScriptKey = ReturnType<typeof parseKey>;
 
 // Freeze the plain structure; the Colors inside stay ordinary objects (three's methods write to `this`), and nothing
 // here ever writes to them.
-const deepFreeze = (o) => {
+const deepFreeze = <T,>(o: T): T => {
   if (o && typeof o === 'object' && !(o instanceof THREE.Color)) {
     for (const v of Object.values(o)) deepFreeze(v);
     Object.freeze(o);
@@ -151,24 +170,25 @@ const deepFreeze = (o) => {
 };
 
 /** The six keys, parsed: colours are linear THREE.Color. Frozen. */
-export const SCRIPT_KEYS = deepFreeze(Object.fromEntries(KEY_NAMES.map((n) => [n, parseKey(AUTHORED[n])])));
+export const SCRIPT_KEYS = deepFreeze(Object.fromEntries(KEY_NAMES.map((n) => [n, parseKey(AUTHORED[n])])) as Record<KeyName, ScriptKey>);
 /**
  * The blood moon's own part of the sky, null until the night's chunk brings it (render/bloodSky.ts): `keys`, the same six
  * on a blood moon's day, and `at(state, f)`, how much of one the sky is at cycle fraction `f`, 0 to 1.
- * @type {{ keys: null | Readonly<Record<string, ReturnType<typeof parseKey>>>, at: null | ((state: import('../game/bloodMoon.ts').NightClock, f: number) => number) }}
  */
-export const bloodSky = { keys: null, at: null };
+export const bloodSky: { keys: null | Readonly<Record<KeyName, ScriptKey>>; at: null | ((state: NightClock, f: number) => number) } = { keys: null, at: null };
 
 // The anchors of each branch, in ascending `s`.
-const RISING = [['night', KEY_S.night], ['preDawn', KEY_S.twilight], ['sunrise', KEY_S.golden], ['day', KEY_S.day]];
-const SETTING = [['night', KEY_S.night], ['dusk', KEY_S.twilight], ['sunset', KEY_S.golden], ['day', KEY_S.day]];
+type Anchor = readonly [key: KeyName, s: number];
+const RISING: readonly Anchor[] = [['night', KEY_S.night], ['preDawn', KEY_S.twilight], ['sunrise', KEY_S.golden], ['day', KEY_S.day]];
+const SETTING: readonly Anchor[] = [['night', KEY_S.night], ['dusk', KEY_S.twilight], ['sunset', KEY_S.golden], ['day', KEY_S.day]];
 
 /** Noon: what a non-finite or non-number fraction means (a corrupt save must never be a black, key-less sky). */
 const NOON = 0.25;
 
+export interface SolarPhase { s: number; rising: boolean; f: number }
 /** The solar phase of a cycle fraction: `s` (the normalised elevation), and which branch the sun is on. Written into `out`,
  *  which a caller in the frame loop holds. */
-export function solarPhase(f, out = {}) {
+export function solarPhase(f: unknown, out = {} as SolarPhase) {
   const ff = typeof f === 'number' && Number.isFinite(f) ? ((f % 1) + 1) % 1 : NOON;
   const theta = 2 * Math.PI * ff;
   out.s = Math.sin(theta); out.rising = Math.cos(theta) >= 0; out.f = ff;
@@ -176,8 +196,9 @@ export function solarPhase(f, out = {}) {
 }
 
 const _phase = { s: 0, rising: true, f: 0 };
+interface Bracket { from: KeyName; to: KeyName; t: number }
 /** The two keys bracketing `f` on its branch, lower `s` first, and how far between them (0..1). Written into `out`. */
-export function scriptKeysAt(f, out = {}) {
+export function scriptKeysAt(f: unknown, out = {} as Bracket) {
   const { s, rising } = solarPhase(f, _phase);
   const anchors = rising ? RISING : SETTING;
   const sc = Math.min(KEY_S.day, Math.max(KEY_S.night, s));
@@ -206,19 +227,20 @@ export function makeScriptFrame() {
     aoFloor: new THREE.Color(),
   };
 }
+export type ScriptFrame = ReturnType<typeof makeScriptFrame>;
 
 const _scratch = makeScriptFrame();
 const _blood = makeScriptFrame();
-const _keys = { from: '', to: '', t: 0 };
-const _rgb = [0, 0, 0];
+const _keys: Bracket = { from: 'night', to: 'day', t: 0 };
+const _rgb: [number, number, number] = [0, 0, 0];
 
 /** The AO floor under an `ambient` colour (world/biomeTable.js aoFloorColor), written into `color`. */
-export function setAoFloor(color, ambient) {
-  return color.fromArray(aoFloorColor(ambient.toArray(_rgb), AO_SKY_STRENGTH, AO_FLOOR, _rgb));
+export function setAoFloor(color: THREE.Color, ambient: THREE.Color) {
+  return color.fromArray(aoFloorColor(ambient.toArray(_rgb) as typeof _rgb, AO_SKY_STRENGTH, AO_FLOOR, _rgb));
 }
 
 /** Every authored field of `out`, `t` of the way from `a` to `b` (keys or frames; `out` may be either). */
-function mixKeys(out, a, b, t) {
+function mixKeys(out: ScriptKey, a: ScriptKey, b: ScriptKey, t: number) {
   out.sun.color.lerpColors(a.sun.color, b.sun.color, t); out.sun.intensity = lerp(a.sun.intensity, b.sun.intensity, t);
   out.moon.color.lerpColors(a.moon.color, b.moon.color, t); out.moon.intensity = lerp(a.moon.intensity, b.moon.intensity, t);
   out.ambient.color.lerpColors(a.ambient.color, b.ambient.color, t);
@@ -248,7 +270,7 @@ function mixKeys(out, a, b, t) {
  *                                      sky's mid colour (that was blue by day and navy by night: a blue AO on every
  *                                      corner of the low tier, which has no other AO)
  */
-export function sampleScript(f, out = _scratch, blood = 0) {
+export function sampleScript(f: unknown, out = _scratch, blood = 0) {
   solarPhase(f, out);
   const { from, to, t } = scriptKeysAt(out.f, _keys);
   mixKeys(out, SCRIPT_KEYS[from], SCRIPT_KEYS[to], t);

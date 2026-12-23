@@ -3,15 +3,16 @@
 
 export const WATER_TILE = 256;
 
-const rand = (seed) => () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296;
+const rand = (seed: number) => () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296;
 
+type Wave = readonly [kx: number, ky: number, phase: number, amp: number];
 /**
  * RGBA bytes: r, g the height's slope along x and y (0.5 is flat), b the height, a broad soft patches. A sum of whole-number waves,
  * so it tiles, spread about +x (the wind blows along the tile's x), with crests drawn a little sharper than troughs.
  */
 export function rippleTile(size = WATER_TILE, seed = 7) {
   const r = rand(seed);
-  const waves = [];
+  const waves: Wave[] = [];
   for (let i = 0; i < 64; i++) {
     const k = 5 + Math.pow(r(), 1.4) * 17;
     const a = (r() + r() - 1) * 1.7;
@@ -20,14 +21,14 @@ export function rippleTile(size = WATER_TILE, seed = 7) {
     const l = Math.hypot(kx, ky);
     waves.push([kx, ky, r() * Math.PI * 2, 1 / Math.pow(l, 1.1)]);
   }
-  const broad = [];
+  const broad: Wave[] = [];
   for (let i = 0; i < 12; i++) {
     const kx = Math.round((r() - 0.5) * 7), ky = Math.round((r() - 0.5) * 7);
     if (kx || ky) broad.push([kx, ky, r() * Math.PI * 2, 1 / Math.hypot(kx, ky)]);
   }
   const h = new Float32Array(size * size), p = new Float32Array(size * size);
   const TAU = Math.PI * 2;
-  const field = (list, out) => {
+  const field = (list: readonly Wave[], out: Float32Array) => {
     for (const [kx, ky, ph, amp] of list) {
       for (let y = 0; y < size; y++) {
         const py = ph + (TAU * ky * y) / size;
@@ -43,8 +44,8 @@ export function rippleTile(size = WATER_TILE, seed = 7) {
   field(broad, p);
   for (let i = 0; i < h.length; i++) h[i] = h[i] + 0.12 * h[i] * h[i]; // sharp crests, broad troughs
   const out = new Uint8Array(size * size * 4);
-  const at = (x, y) => h[((y + size) % size) * size + ((x + size) % size)];
-  const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  const at = (x: number, y: number) => h[((y + size) % size) * size + ((x + size) % size)];
+  const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
@@ -58,11 +59,11 @@ export function rippleTile(size = WATER_TILE, seed = 7) {
 }
 
 /** Nearest and second nearest distance to a tiling scatter of points, on a grid of `cells`. */
-function worley(size, cells, seed) {
+function worley(size: number, cells: number, seed: number) {
   const r = rand(seed);
   const px = new Float32Array(cells * cells), py = new Float32Array(cells * cells);
   for (let i = 0; i < px.length; i++) { px[i] = r(); py[i] = r(); }
-  return (x, y) => {
+  return (x: number, y: number): [nearest: number, next: number] => {
     const gx = (x / size) * cells, gy = (y / size) * cells;
     const cx = Math.floor(gx), cy = Math.floor(gy);
     let a = 9, b = 9;
@@ -85,7 +86,7 @@ export function webTile(size = WATER_TILE, seed = 21) {
   const caustic = worley(size, 7, seed), lace = worley(size, 9, seed + 5), fine = worley(size, 26, seed + 9), soft = worley(size, 5, seed + 13);
   const TAU = Math.PI * 2;
   const out = new Uint8Array(size * size * 4);
-  const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const u = (x / size) * TAU, v = (y / size) * TAU;

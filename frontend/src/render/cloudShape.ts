@@ -1,6 +1,6 @@
 // The cloud layer's shape and motion, as plain numbers: read by the node shaders that march it (cloudMapNode.js), by the
 // shadow it casts (landNodes.js) and by the driver that moves it. No three import, so the boot chunk may hold it.
-import { WIND_DIR, wind } from './wind.js';
+import { WIND_DIR, wind } from './wind.ts';
 
 /** Height of the flat cloud bases and the depth of a full tower above them, metres. */
 export const CLOUD_BASE = 760;
@@ -22,7 +22,7 @@ export const cloudLive = {
 };
 
 /** One frame of drift. The field wraps at its period, so its coordinates stay small enough for a 32-bit float. */
-export function advanceClouds(delta) {
+export function advanceClouds(delta: number) {
   const v = CLOUD_SPEED * (0.35 + wind.strength) * delta;
   cloudLive.x = (cloudLive.x + WIND_DIR[0] * v) % FIELD_PERIOD;
   cloudLive.z = (cloudLive.z + WIND_DIR[1] * v) % FIELD_PERIOD;

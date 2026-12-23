@@ -37,16 +37,18 @@
  * at noon and the arc is a strict addition rather than a re-tune.
  *
  * ─────────────────────────────────────────────────────────────────────────────────────────────────────
- * @param {number[]} noon   the mood's sunPos, treated as the NOON direction (magnitude ignored)
- * @param {number} fraction cycleFraction(gameTime) in [0,1)
- * @param {number[]} [out]  optional 3-array to write into (avoids an allocation in the frame loop)
- * @returns {number[]} a unit-length direction
+ * @param noon     the mood's sunPos, treated as the NOON direction (magnitude ignored)
+ * @param fraction cycleFraction(gameTime) in [0,1)
+ * @param out      optional 3-array to write into (avoids an allocation in the frame loop)
+ * @returns a unit-length direction
  */
 export const SUN_ARC_SWING = Math.PI / 2; // 90 degrees each side of the noon azimuth
-const UP = Object.freeze([0, 1, 0]);
+/** A direction, or a place on the sun's arc, written in place each frame. */
+export type Dir = [x: number, y: number, z: number];
+const UP: Readonly<Dir> = [0, 1, 0];
 
-export function sunArcDirection(noon, fraction, out = [0, 0, 0]) {
-  const v = Number.isFinite(noon?.[0]) && Number.isFinite(noon[1]) && Number.isFinite(noon[2]) ? noon : UP;
+export function sunArcDirection(noon: Readonly<Dir> | null | undefined, fraction: number, out: Dir = [0, 0, 0]): Dir {
+  const v = noon && Number.isFinite(noon[0]) && Number.isFinite(noon[1]) && Number.isFinite(noon[2]) ? noon : UP;
   const len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; // Math.hypot allocates, and this runs three times a frame
   const nx = v[0] / len, ny = v[1] / len, nz = v[2] / len;
 

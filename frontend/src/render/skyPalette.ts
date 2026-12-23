@@ -3,10 +3,11 @@
 // Keyed on the sun's height as the script is, with one key more, at the moment the sun is on the horizon, because that is
 // when a sky is reddest and the script's neighbours are gold and violet.
 import * as THREE from 'three';
-import { solarPhase } from './colourScript.js';
+import { solarPhase } from './colourScript.ts';
 
 // near: the sun's side, from the horizon up; far: the side away from it, above the horizon. `sunlit` and `shade` are the
 // two lights on a cloud, `halo` the glow round the sun, each with a gain; `ember` is the fire the boss's clouds are lit by from under the horizon.
+type Lit = readonly [hex: string, gain: number];
 const AUTHORED = {
   night: {
     near: ['#34406E', '#2A3A70', '#1C2A5C'], far: ['#2A3A70', '#1C2A5C'],
@@ -32,22 +33,23 @@ const AUTHORED = {
     near: ['#E4F0F2', '#A8D8F0', '#5CB0EC'], far: ['#A4D4F0', '#58A8EA'],
     sunlit: ['#FFFBF2', 0.86], shade: ['#AEBCE8', 0.95], halo: ['#FFF4DC', 0.3],
   },
-};
+} satisfies Record<string, { near: readonly [string, string, string]; far: readonly [string, string]; sunlit: Lit; shade: Lit; halo: Lit }>;
+type SkyKey = keyof typeof AUTHORED;
 
-const parse = (hex) => new THREE.Color(hex);
-/** @param {(string | number)[]} key a colour and how much brighter it is */
-const lit = ([hex, gain]) => parse(hex).multiplyScalar(Number(gain));
+const parse = (hex: string) => new THREE.Color(hex);
+/** A colour and how much brighter it is. */
+const lit = ([hex, gain]: Lit) => parse(hex).multiplyScalar(gain);
 const KEYS = Object.fromEntries(Object.entries(AUTHORED).map(([name, k]) => [name, {
   near0: parse(k.near[0]), near1: parse(k.near[1]), near2: parse(k.near[2]), far1: parse(k.far[0]), far2: parse(k.far[1]),
   sunlit: lit(k.sunlit), shade: lit(k.shade), halo: lit(k.halo), ember: parse('#000000'),
-}]));
+}])) as Record<SkyKey, SkyPalette>;
 /** The boss's sky: violet-black above, an ember break under the wheel of cloud. */
 const BOSS = {
   near0: lit(['#FF5A2A', 1.7]), near1: lit(['#D8383C', 1.05]), near2: lit(['#7A2C5C', 0.8]), far1: lit(['#C03440', 0.95]), far2: lit(['#5C2858', 0.75]),
   sunlit: lit(['#C08CE0', 0.62]), shade: lit(['#6C4C90', 0.8]), halo: parse('#000000'), ember: lit(['#FF4A20', 1.1]),
 };
 /** A blood moon's night, at the keys it is up for: embers low down, plum above, and the red moon on the clouds. */
-const BLOOD = {
+const BLOOD: Partial<Record<SkyKey, SkyPalette>> = {
   night: {
     near0: parse('#56161C'), near1: parse('#3E1220'), near2: parse('#230D1C'), far1: parse('#3E1220'), far2: parse('#230D1C'),
     sunlit: lit(['#FF5A44', 0.34]), shade: lit(['#3C1C38', 0.5]), halo: parse('#000000'), ember: parse('#000000'),
@@ -61,18 +63,19 @@ const BLOOD = {
     sunlit: lit(['#FF7450', 0.8]), shade: lit(['#6C3C64', 0.6]), halo: lit(['#FF6A38', 0.75]), ember: parse('#000000'),
   },
 };
-const FIELDS = Object.freeze(Object.keys(BOSS));
+export type SkyPalette = Record<keyof typeof BOSS, THREE.Color>;
+const FIELDS = Object.keys(BOSS) as readonly (keyof SkyPalette)[];
 
 /** Where each key sits on the sun's height. */
-const AT = [['night', -0.42], ['blue', -0.17], ['glow', -0.015], ['golden', 0.11], ['late', 0.26], ['day', 0.5]];
+const AT: readonly (readonly [key: SkyKey, s: number])[] = [['night', -0.42], ['blue', -0.17], ['glow', -0.015], ['golden', 0.11], ['late', 0.26], ['day', 0.5]];
 
 const _lo = new THREE.Color(), _hi = new THREE.Color();
 
 export function makeSkyPalette() {
-  return Object.fromEntries(FIELDS.map((f) => [f, new THREE.Color()]));
+  return Object.fromEntries(FIELDS.map((f) => [f, new THREE.Color()])) as SkyPalette;
 }
 
-const greyed = (c, a, tone) => {
+const greyed = (c: THREE.Color, a: number, tone: number) => {
   const y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * tone;
   c.r += (y * 0.93 - c.r) * a; c.g += (y * 0.98 - c.g) * a; c.b += (y * 1.1 - c.b) * a;
 };
@@ -81,7 +84,7 @@ const greyed = (c, a, tone) => {
  * The palette at cycle fraction `f` under a sky `exposure`, written into `out`. `grey` (0..1) is how far cloud has closed
  * over it, `boss` (0..1) how far the boss's sky has taken it, and `blood` (0..1) how much of a blood moon's night it is.
  */
-export function sampleSkyPalette(f, { exposure = 1, grey = 0, boss = 0, blood = 0 } = {}, out = makeSkyPalette()) {
+export function sampleSkyPalette(f: unknown, { exposure = 1, grey = 0, boss = 0, blood = 0 } = {}, out = makeSkyPalette()) {
   const { s } = solarPhase(f);
   let i = 0;
   while (i < AT.length - 2 && s > AT[i + 1][1]) i++;

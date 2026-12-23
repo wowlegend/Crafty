@@ -8,10 +8,10 @@
 // smoothed "current mood" — written by <Atmosphere>, read by the terrain shader.
 import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
-import { cycleFraction } from '../game/dayPhase.js';
-import { sampleScript, makeScriptFrame, setAoFloor } from './colourScript.js';
-import { resolveKeyLight, makeKeyLight } from './keyLight.js';
-import { SUN_ARC_SWING, sunArcDirection } from './sunArc.js';
+import { cycleFraction } from '../game/dayPhase.ts';
+import { sampleScript, makeScriptFrame, setAoFloor, type Grade } from './colourScript.ts';
+import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
+import { SUN_ARC_SWING, sunArcDirection, type Dir } from './sunArc.ts';
 import { RIM } from './characterStyle.js';
 
 // The smoothed current mood (module singleton). <Atmosphere> updates it each
@@ -30,10 +30,12 @@ export const cloudCoverRef = { current: 1 };
 // <Atmosphere> — a transient ref, so a flash never re-renders React (Game-Loop Isolation).
 export const lightningFlashRef = { current: 0 };
 
-const STATES = ['explore', 'dusk', 'obsidian']; // index === integer mood
+const STATES = ['explore', 'dusk', 'obsidian'] as const; // index === integer mood
+export type MoodState = typeof STATES[number];
 
 // Per-state lighting scalars (tunable). Colours are sourced from tokens.PALETTE.
-export const MOOD_SCALARS = {
+interface Scalars { ambientIntensity: number; sunIntensity: number; fogDensity: number; fillIntensity: number; hemiIntensity: number; sunPos: Readonly<Dir> }
+export const MOOD_SCALARS: Readonly<Record<MoodState, Scalars>> = {
   explore:  { ambientIntensity: 0.90, sunIntensity: 1.90, fogDensity: 0.0025, fillIntensity: 0.35, hemiIntensity: 0.55, sunPos: [-55, 48, -52] },
   dusk:     { ambientIntensity: 0.62, sunIntensity: 0.85, fogDensity: 0.0120, fillIntensity: 0.45, hemiIntensity: 0.30, sunPos: [-30, 40, -50] },
   obsidian: { ambientIntensity: 0.38, sunIntensity: 0.35, fogDensity: 0.0200, fillIntensity: 0.85, hemiIntensity: 0.12, sunPos: [-50, 30, -50] },
@@ -66,7 +68,7 @@ export const MOOD_SCALARS = {
 //
 // The base grade is the colour script's, per key (render/colourScript.js); sampleMood reads only `obsidian` here, as
 // the boss state's grade. tests/render/mood.test.js still pins `explore` against the old neutral lock.
-export const MOOD_GRADE = {
+export const MOOD_GRADE: Readonly<Record<MoodState, Grade>> = {
   explore:  { saturation: 0.30, brightness: 0.09, contrast: 0.06 }, // magic-hour: warm, lifted, tasteful
   dusk:     { saturation: 0.10, brightness: -0.02, contrast: 0.12 }, // cooler, slightly crushed, more punch
   obsidian: { saturation: -0.45, brightness: -0.06, contrast: 0.18 }, // near-mono, crushed, dramatic
@@ -81,7 +83,7 @@ const lerp = THREE.MathUtils.lerp;
  * an orange horizon). Night is the colour script's, read from the clock (render/colourScript.js); the mood is only the
  * overlay a storm (0..1) or a boss (1..2) lays over it. An `isDay` argument is accepted and ignored.
  */
-export function moodTarget({ dangerLevel = 0, weatherBoost = 0 } = {}) {
+export function moodTarget({ dangerLevel = 0, weatherBoost = 0 }: { dangerLevel?: number; weatherBoost?: number } = {}) {
   return THREE.MathUtils.clamp(Math.max(Number(dangerLevel) || 0, Number(weatherBoost) || 0), 0, 2);
 }
 
@@ -92,14 +94,14 @@ export { sunArcDirection };
 export { SUN_ARC_SWING };
 
 /** The fractions capture renders at, DECLARED: noon for a day state, midnight for a night state. */
-export const CAPTURE_SOLAR = Object.freeze({ day: 0.25, night: 0.75 });
+export const CAPTURE_SOLAR = { day: 0.25, night: 0.75 } as const;
 
 /**
  * The cycle fraction a capture frame renders at: noon for a day state, midnight for a night state. Never "wherever the
  * boot clock stopped": a capture guard RESETS to a declared value (CLAUDE.md), and night is the clock's now, so a
  * night state pinned at noon would render daylight.
  */
-export function captureCycle({ isDay = true } = {}) {
+export function captureCycle({ isDay = true }: { isDay?: boolean } = {}) {
   return isDay === false ? CAPTURE_SOLAR.night : CAPTURE_SOLAR.day;
 }
 
@@ -108,7 +110,7 @@ export function captureCycle({ isDay = true } = {}) {
  * division) is NOON, never `cycleFraction`'s 0: 0 is dawn, where the key light is 0, so a corrupt clock would render a
  * key-less world. `cycleFraction` itself keeps its 0, which two tests pin for the day-phase dial.
  */
-export function liveCycle(gameTime) {
+export function liveCycle(gameTime: unknown) {
   return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : CAPTURE_SOLAR.day;
 }
 
@@ -138,8 +140,19 @@ const OB = {
   hemiGround: new THREE.Color(PALETTE.obsidian.fog), sun: new THREE.Color(PALETTE.obsidian.sun), fill: new THREE.Color(OBSIDIAN_FILL),
 };
 
+/** What the sky is this frame: `sampleMood` says what each field means. */
+export interface SkyFrame {
+  ambient: THREE.Color; fog: THREE.Color; fill: THREE.Color; skyTop: THREE.Color; skyMid: THREE.Color; skyHorizon: THREE.Color; hemiSky: THREE.Color; hemiGround: THREE.Color;
+  ambientIntensity: number; fogDensity: number; fillIntensity: number; hemiIntensity: number;
+  sunPos: Dir; keyDir: Dir; moonDir: Dir; sunDir: Dir;
+  keyColor: THREE.Color; keyIntensity: number; keyIsMoon: boolean; sunColor: THREE.Color;
+  grade: Grade;
+  blood: number; bloodMoon: number; rim: THREE.Color; leaf: THREE.Color;
+  stars: number; glowColor: THREE.Color; glowStrength: number; motes: number; daylight: number; exposure: number; aoFloor: THREE.Color;
+  storm: number;
+}
 /** A fresh SkyFrame (persistent Colors and arrays). `skyFrameRef.current` is one; `sampleMood`'s scratch is another. */
-export function makeSkyFrame() {
+export function makeSkyFrame(): SkyFrame {
   return {
     ambient: new THREE.Color(), fog: new THREE.Color(), fill: new THREE.Color(),
     skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(),
@@ -157,11 +170,11 @@ export function makeSkyFrame() {
 const _scratch = makeSkyFrame();
 const _script = makeScriptFrame();
 const _key = makeKeyLight();
-const _noon = [0, 0, 0];
+const _noon: Dir = [0, 0, 0];
 const _grey = new THREE.Color();
 
 // Pull a colour `a` of the way toward its own Rec. 709 luminance grey (the storm's washed-out sky).
-function greyToward(c, a) {
+function greyToward(c: THREE.Color, a: number) {
   if (a <= 0) return c;
   const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   return c.lerp(_grey.setRGB(y, y, y), a);
@@ -190,7 +203,7 @@ function greyToward(c, a) {
  * else shows that night, with `bloodMoon`, the red moon's own presence in the sky (veiled by a storm, gone under the
  * boss), `rim`, the moonlight along an edge, and `leaf`, the tint the woods take.
  */
-export function sampleMood(mood, cycle, out = _scratch, blood = 0) {
+export function sampleMood(mood: unknown, cycle?: number | null, out = _scratch, blood = 0) {
   const m = THREE.MathUtils.clamp(Number(mood) || 0, 0, 2);
   const f = cycle === undefined || cycle === null ? CAPTURE_SOLAR.day : cycle;
   // The noon sun vector: the three mood states' own, lerped on the mood exactly as before.
