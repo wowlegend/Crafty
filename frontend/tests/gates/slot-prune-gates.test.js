@@ -17,8 +17,7 @@ import { buildSaveData } from '../../src/game/saveSchema.js';
  * The real store, the real boot (game/worldBoot.js, its note in jsdom's sessionStorage as a switch leaves it) and the
  * real worldSaves over jsdom's localStorage. A "session" is a page load: the store back to its initial state, then
  * the boot. The quota case stands a byte budget in for the browser's quota, at Storage.prototype.setItem.
- * BLIND SPOT: what "earned" misses (an item picked up with no XP, no coin and no block mined), and a real quota. A
- * reached shrine counts as earned (lane L8 round 2), though reaching one grants nothing.
+ * BLIND SPOT: a real quota. A reached shrine counts as earned (lane L8 round 2), though reaching one grants nothing.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   P1 a new slot prunes nothing                                         -> RED expected
@@ -148,6 +147,16 @@ describe('a browser keeps at most KEEP_EMPTY_SLOTS empty placeholder worlds', ()
       ['the win', { gameWon: true }, true],
       ['a claimed quest', { questState: { completedQuestIds: ['first_steps'] } }, true],
       ['a reached shrine', { reachedShrines: ['4_-3'] }, true],
+      ['a catch', { fishBook: { carp: { n: 1, best: 31 } } }, true],
+      ['an opened crate', { crates: { opened: 1, gift: false, rare: 1, legendary: 1, mythic: 1 } }, true],
+      ['a thing picked up', { inventory: { ...useGameStore.getInitialState().inventory, blocks: { ...useGameStore.getInitialState().inventory.blocks, diamond: 1 } } }, true],
+      ['one more of what the bag starts with', { inventory: { ...useGameStore.getInitialState().inventory, blocks: { ...useGameStore.getInitialState().inventory.blocks, 'Health Potion': 3 } } }, true],
+      ['a potion drunk', { inventory: { ...useGameStore.getInitialState().inventory, blocks: { ...useGameStore.getInitialState().inventory.blocks, 'Health Potion': 1 } } }, false],
+      ['a creature at heel', { squad: ['wolf'] }, true],
+      ['the pup', { pup: { name: null, stage: 1, wins: 0 } }, true],
+      ['a mission begun', { missions: { tower: { bells: 1 } } }, true],
+      ['the ship sailed', { ship: { x: 5, z: 9, yaw: 0 } }, true],
+      ['something to travel with', { travelGear: { glider: true } }, true],
       ['no progression slice (a save from before it)', null, true],
     ];
     const seen = [];

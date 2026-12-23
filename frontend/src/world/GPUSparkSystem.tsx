@@ -90,7 +90,7 @@ function makeClassicSparkMaterial() {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
-  }) as SparkMaterial;
+  }) as unknown as SparkMaterial;
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin (world/sparkNodeMaterial.js)

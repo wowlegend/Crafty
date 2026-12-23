@@ -20,7 +20,11 @@ import type { Line } from '../i18n/i18n.ts';
 export type Role = 'solo' | 'host' | 'guest';
 /** The player who acted: whoever pressed, at this browser or a friend's. */
 export type Actor = Pick<Player, 'id' | 'x' | 'y' | 'z'>;
-type Handler = (args: any, by: Actor) => void;
+/** What an action was asked with. It may come from a friend's browser, so nothing is known of a field until it is checked. */
+export type Asked = { readonly [field: string]: unknown } | null | undefined;
+/** A number out of what was asked, and one that can be reckoned with. */
+export const isNumber = (v: unknown): v is number => Number.isFinite(v);
+type Handler = (args: Asked, by: Actor) => void;
 type Send = (name: string, args: unknown) => boolean;
 
 let role: Role = 'solo';
@@ -54,7 +58,7 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
   if (role === 'guest') return !!toLeader?.(name, args);
   const fn = handlers.get(name);
   if (!fn) return false;
-  fn(args, by ?? me());
+  fn(args as Asked, by ?? me());
   return true;
 }
 

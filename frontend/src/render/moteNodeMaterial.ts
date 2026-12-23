@@ -68,7 +68,6 @@ export function createMoteNodeMaterial() {
   const glow = float(1).sub(smoothstep(0, 1, d));
   const col = mix(u.uColor, vec3(1, 1, 0.8), core).mul(core.mul(5).add(1.4));
   material.colorNode = vec4(col, glow.mul(glow).mul(0.7).add(core).min(1).mul(u.uOpacity).mul(vNear).mul(vTwinkle));
-  material.uniforms = u;
   material.name = 'light motes (node)';
-  return material as MoteNodeMaterial & { uniforms: typeof u };
+  return Object.assign(material, { uniforms: u });
 }
