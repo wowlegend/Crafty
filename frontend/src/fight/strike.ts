@@ -52,6 +52,9 @@ function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): num
   return Math.hypot(readOne(m.step, m.end), m.aside ? readOne(m.aside, m.end) : 0);
 }
 
+/** What counts is overdone: a great blow throws a body much further than its push alone, a light one no further. */
+const FARTHER = { 1: 1, 2: 1.1, 3: 1.5, 4: 1.9, 5: 2.3 } as const;
+
 const near = (a: number) => Math.abs(a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI)));
 const HARD = new Set(['stone', 'metal']);
 
@@ -59,7 +62,7 @@ const HARD = new Set(['stone', 'metal']);
 export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Bends; to?: Bends }, turned: Move | null = null): Landed {
   const blow: Blow = { ...move.blow, by: by.id, to: to.id, at: hit.at, dir: hit.dir, move: move.id };
   const face = near(Math.atan2(by.x - to.x, by.z - to.z) - to.yaw);
-  let answer: Answer = 'hit', reaction: Reaction | null = null, ms = HOLD_MS[blow.force];
+  let answer: Answer = 'hit', reaction: Reaction | null = null, ms: number = HOLD_MS[blow.force];
   const inGuard = to.guard.up && face < GUARD_ARC && blow.guard !== 'no';
   const own = inBody(to, hit.dir), at = toBody(to, hit.at);
   const slip = to.move?.safe;
@@ -71,7 +74,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
   }
   if (inGuard && to.guard.since <= PARRY_MS) {
     // Turned away: the one who swung is thrown open.
-    answer = 'parried'; ms = 130;
+    answer = 'parried'; ms = 170;
     const arm = (by.move?.path[0][1] ?? 0) < 0 ? 'R' : 'L', back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
     const far = Math.max(0, 0.95 - react(by, 'reel', { x: 0, y: 0, z: -1 }, 1700));
     by.slide.x += ((by.x - to.x) / back) * far; by.slide.z += ((by.z - to.z) / back) * far;
@@ -90,7 +93,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     if (to.poise >= rules.poise(to) || inGuard) { to.poise = 0; reaction = inGuard ? 'stagger' : 'reel'; answer = inGuard ? answer : 'broke'; }
     if (blow.least && (!reaction || ANSWER[blow.least].rank > ANSWER[reaction].rank) && !steel) reaction = blow.least;
     const end = rules.hurt(blow, to);
-    if (end === 'killed') { answer = 'killed'; to.dead = true; ms = Math.min(150, ms * 1.3); }
+    if (end === 'killed') { answer = 'killed'; to.dead = true; if (blow.force < 4) ms = Math.min(185, ms * 1.5); }
     if (end === 'broke') { answer = 'broke'; if (!reaction || ANSWER[reaction].rank < ANSWER.reel.rank) reaction = 'reel'; }
     // A light blow does not stop a heavy one on its way, nor any that is already landing. Once it has swung, it is open.
     const m = to.move, swings = m && to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60);
@@ -98,7 +101,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     const out = reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank;
     let gone = 0;
     if (reaction && !out && !to.dead && !(reaction === 'flinch' && swings)) gone = react(to, reaction, own);
-    push(to, by, Math.max(0, (blow.push ?? 0.4) / to.mass - gone), hit);
+    push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force]) / to.mass - gone), hit);
     bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
     if (steel) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
   }

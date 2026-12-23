@@ -1,6 +1,7 @@
 // BossEntity.jsx — the Shadow Dragon R3F render (extracted from AdvancedGameFeatures S3-M4 p4 T4; byte-exact); its
 // terrain smash is world/bossSmash.js. The capture-determinism
 // freeze (if (isCaptureMode()) { ... } before the bossPositionRef movement) is preserved verbatim.
+import { eyeOf } from './playerEye.ts';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Outlines } from './Outlines.jsx';
@@ -369,7 +370,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         // It flies at whoever stands nearest, and every browser judges what lands against its own player.
         const near = nearestPlayer(bx, bz).player;
         const prey = ctxInRef.current.prey;
-        if (!near || near.self) { prey.x = camera.position.x; prey.y = camera.position.y - PLAYER_EYE_M; prey.z = camera.position.z; }
+        if (!near || near.self) { prey.x = eyeOf(camera).position.x; prey.y = eyeOf(camera).position.y - PLAYER_EYE_M; prey.z = eyeOf(camera).position.z; }
         else { prey.x = near.x; prey.y = near.y - PLAYER_EYE_M; prey.z = near.z; }
 
         // --- Step 1: where its body goes (game/dragonFlight.js) ---
@@ -426,7 +427,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         cin.bossTier = bossTier;
         cin.shrinesLit = s.litShrines?.length || 0;
         cin.phase = bossPhase;
-        cin.player.x = camera.position.x; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = camera.position.z;
+        cin.player.x = eyeOf(camera).position.x; cin.player.y = eyeOf(camera).position.y - PLAYER_EYE_M; cin.player.z = eyeOf(camera).position.z;
         cin.follows = !lead;
         cin.playerAlive = s.isAlive !== false;
         cin.invincible = !!s.isPlayerInvincible?.();

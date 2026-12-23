@@ -21,6 +21,17 @@ export function reticleState(ctx) {
   return 'none';
 }
 
+/** Moves the sight off the middle, in half-screens right and up: from behind the hero, what they aim at is not quite there. */
+export function moveSight(x, y) {
+  if (Math.abs(x - at.x) < 5e-4 && Math.abs(y - at.y) < 5e-4) return;
+  at.x = x; at.y = y;
+  for (const n of sights) n.style.transform = x || y ? `translate(${(x * 50).toFixed(2)}vw, ${(-y * 50).toFixed(2)}vh)` : '';
+}
+const at = { x: 0, y: 0 };
+const sights = new Set();
+/** @returns {() => void} takes it off again */
+export function sightIs(node) { sights.add(node); return () => sights.delete(node); }
+
 let current = 'none';
 const listeners = new Set();
 

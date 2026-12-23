@@ -13,6 +13,8 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
 import { bendIf } from '../fight/playerFight.ts';
+import { fightLook } from '../fight/fightView.ts';
+import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
@@ -137,6 +139,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    // One who stands in the picture's own eye, behind the hero, is not drawn.
+    if (built) root.visible = !(fightLook.out > 0.5 && far < 1.25);
     if (far > FAR_M) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -180,7 +184,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) return;
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
-    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eye)) : null);
+    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null);
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
