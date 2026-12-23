@@ -1,7 +1,7 @@
 import { WebGPURenderer } from 'three/webgpu';
 import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.js';
-import { setFarLandComponent } from '../world/FarField.jsx';
+import { setFarLandComponent } from '../world/FarFieldView.tsx';
 import { FarLand } from '../world/FarLand.jsx';
 import { setWaterSurface } from './Ocean.jsx';
 import { WaterSurface } from './WaterSurface.jsx';
@@ -23,6 +23,10 @@ import { setMoteMaterialFactory } from './moteMaterial.js';
 import { setImpactMarkMaterialFactory } from './impactMarkMaterial.js';
 import { createImpactMarkNodeMaterial } from './impactMarkNodeMaterial.js';
 import { createMoteNodeMaterial } from './moteNodeMaterial.js';
+import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
+import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
+import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
+import { createHazardPuffNodeMaterial } from './hazardPuffNodeMaterial.ts';
 import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
 import { setOutlinesComponent } from './Outlines.jsx';
@@ -76,6 +80,8 @@ export async function createWebGPURenderer(defaults, options) {
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
   setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
+  setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
+  setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
   setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));

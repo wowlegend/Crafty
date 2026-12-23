@@ -1,6 +1,6 @@
 // A monster with recorded moves, driven by the stamps the fight writes: its blow lands when the game says so, and it gives the
 // way it was struck. It reads the packs that ship, on the models that ship.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ function skeleton(at) {
   return root;
 }
 
-const BODIES = ['mob-husk', 'mob-bonepicker', 'mob-emberhusk', 'mob-mossbrute'];
+const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet)/.test(f)).map((f) => f.slice(0, -4));
 const DT = 1 / 60;
 
 describe.each(BODIES)('%s', (name) => {
@@ -49,6 +49,27 @@ describe.each(BODIES)('%s', (name) => {
         for (const end = now + 2200; now < end; now += DT * 1000) stepRecorded(me, e, DT, 0, now, now);
         expect(me.body.clip).toBeNull();
       }
+    }
+  });
+
+  it('strikes for the player it is bound to, whose squad gives no windup', () => {
+    const { me } = stand(), e = mob({ isAlly: true, lastAttackTime: 400 });
+    stepRecorded(me, e, DT, 0, 1000, 1000);
+    expect(me.body.clip, 'a blow from before it was bound').toBeNull();
+    for (let k = 0, now = 2000; k < me.blows.length; k++, now += 1500) {
+      e.lastAttackTime = now;
+      for (let t = 0; t < 100; t += DT * 1000) stepRecorded(me, e, DT, 0, now + t, now + t);
+      expect(me.body.ms, `blow ${k} never came down`).toBeGreaterThan(me.body.clip?.live?.[0] ?? Infinity);
+      for (let t = 100; t < 1500; t += DT * 1000) stepRecorded(me, e, DT, 0, now + t, now + t);
+    }
+  });
+
+  it('throws the blow its mind chose by that name, and is not carried twice in a rush', () => {
+    for (const act of ['slam', 'lunge', 'rush', 'shoot', 'lob', 'maul'].filter((a) => motion.clips.has(a))) {
+      const { root, me } = stand(), e = mob({ act, windupUntil: 1500 });
+      for (let now = 1000; now < 1800; now += DT * 1000) { e.rushing = now >= 1500; stepRecorded(me, e, DT, 0, now, now); }
+      expect(me.body.clip?.name).toBe(act);
+      expect(Math.abs(root.position.z)).toBeLessThan(0.9);
     }
   });
 
@@ -86,6 +107,44 @@ describe.each(BODIES)('%s', (name) => {
     const stood = hipsY();
     for (let k = 0; k < 120; k++) expect(stepRecorded(me, e, DT, 0, 1400 + k * 16.7, 1400)).toBe(true);
     expect(hipsY()).toBeLessThan(stood * 0.5); // on its back, a brute's chest is a hill of its own
+  });
+});
+
+describe('a hound', () => {
+  const at = (name) => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, readMotion(unzip(`motion/packs/${name}.bin`))) }; };
+
+  it('walks, trots and gallops with its paws on the ground it covers', () => {
+    const { root, me } = at('mob-duskhound'), paw = root.getObjectByName('foot_L'), p = new Vector3();
+    for (const mps of [1.7, 3.5, 7]) {
+      for (let k = 0; k < 90; k++) stepRecorded(me, null, DT, mps, k, k);
+      const down = [];
+      let was = null;
+      for (let k = 0; k < 120; k++) {
+        stepRecorded(me, null, DT, mps, k, k);
+        root.updateMatrixWorld(true);
+        paw.getWorldPosition(p);
+        if (was !== null) down.push([p.y, (p.z - was) / DT]);
+        was = p.z;
+      }
+      const low = Math.min(...down.map((d) => d[0])), backs = down.filter((d) => d[0] < low + 0.03).map((d) => -d[1]).sort((a, b) => a - b);
+      expect(backs[backs.length >> 1] / mps, `at ${mps} m/s`).toBeGreaterThan(0.72);
+      expect(backs[backs.length >> 1] / mps, `at ${mps} m/s`).toBeLessThan(1.3);
+    }
+  });
+
+  it('snaps as it strikes, though no wind-up was told, is glad at a pat and howls', () => {
+    const { me } = at('pet-storm-pup'), mind = { lastAttackTime: 0, happyUntil: 0, howlUntil: 0 };
+    stepRecorded(me, mind, DT, 0, 1000, 1000);
+    mind.lastAttackTime = 1010;
+    stepRecorded(me, mind, DT, 0, 1016, 1016);
+    expect(me.body.clip?.name).toBe('bite');
+    for (let now = 1016; now < 3000; now += 16) stepRecorded(me, mind, DT, 0, now, now);
+    mind.happyUntil = 5000;
+    stepRecorded(me, mind, DT, 0, 3016, 3016);
+    expect(me.body.clip?.name).toBe('joy');
+    mind.howlUntil = 5000;
+    stepRecorded(me, mind, DT, 0, 3032, 3032);
+    expect(me.body.clip?.name).toBe('howl');
   });
 });
 

@@ -1,12 +1,12 @@
 // strike.ts: a blow lands. Whether it is taken, guarded, turned away or slipped; how long it holds the two who meet; how the struck body
 // answers. Everything that shows or sounds a blow listens to `events`: nothing is drawn or played from here.
 import { HOLD_MS, begin, hold, inBody, toBody, type Fighter } from './fighter.ts';
-import type { Body } from './body.ts';
+import { readOne } from './track.ts';
 import type { Meeting } from './contact.ts';
-import type { Answer, Blow, Move, Reaction } from './types.ts';
+import type { Answer, Blow, Move, Reaction, Vec3 } from './types.ts';
 
 /** A guard raised no longer ago than this turns the blow away. */
-export const PARRY_MS = 190;
+export const PARRY_MS = 240;
 /** A guard covers this much to each side, radians. */
 const GUARD_ARC = 1.25;
 /** How far a body goes for a blow of each force, metres, on top of the move's own push; and for how long it is out of the fight. */
@@ -23,18 +23,46 @@ export const onLanded = (f: Hear) => { hears.add(f); return () => { hears.delete
 export interface Rules {
   /** Poise it breaks at. */
   poise(f: Fighter): number;
-  /** Takes the blow off its health: true if that killed it. */
-  hurt(blow: Blow, to: Fighter): boolean;
+  /** Takes the blow off its health, and says if that killed it, or broke its footing by the game's own books. */
+  hurt(blow: Blow, to: Fighter): 'killed' | 'broke' | null;
 }
+/** Whatever can bend to a blow: a body of ours, or the give laid on a recorded one. */
+interface Bends { strike(dir: Vec3, at: Vec3, force: number, fling?: 'L' | 'R'): void }
+
+/** Which way a blow going `own` (its own body space) sends the one it struck: named for the side it came from. */
+function sideOf(own: Vec3) {
+  if (Math.abs(own.x) > Math.abs(own.z) * 1.5) return own.x < 0 ? 'L' : 'R';
+  return own.z > 0 ? 'B' : 'F';
+}
+const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], launch: ['knock'], knockdown: ['knock'], crumple: ['knock'] };
+/** `f` gives way: the move its body has for that, and what comes after it. How far that move takes it is given back. */
+function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): number {
+  const { answers } = f;
+  let side = sideOf(own), m: Move | undefined;
+  for (const n of NAMES[kind]) {
+    if (n === 'knock' && side !== 'B') side = 'F';
+    m = answers?.[n + side] ?? answers?.[`${n}F`];
+    if (m) break;
+  }
+  f.move = null;
+  const then = NAMES[kind][0] === 'knock' ? answers?.rise : kind === 'reel' ? answers?.daze : undefined;
+  f.reaction = { kind, ms: 0, for: Math.max(ms, m ? m.end + (then && kind !== 'reel' ? then.end : 0) : 0), then: m && then };
+  if (!m) return 0;
+  begin(f, m, null);
+  return Math.hypot(readOne(m.step, m.end), m.aside ? readOne(m.aside, m.end) : 0);
+}
+
+/** What counts is overdone: a great blow throws a body much further than its push alone, a light one no further. */
+const FARTHER = { 1: 1, 2: 1.1, 3: 1.5, 4: 1.9, 5: 2.3 } as const;
 
 const near = (a: number) => Math.abs(a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI)));
 const HARD = new Set(['stone', 'metal']);
 
 /** The edge of `by`'s move met `to`: settles it, holds both and bends the struck body. */
-export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Body; to?: Body }, turned: Move | null = null): Landed {
+export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Bends; to?: Bends }, turned: Move | null = null): Landed {
   const blow: Blow = { ...move.blow, by: by.id, to: to.id, at: hit.at, dir: hit.dir, move: move.id };
   const face = near(Math.atan2(by.x - to.x, by.z - to.z) - to.yaw);
-  let answer: Answer = 'hit', reaction: Reaction | null = null, ms = HOLD_MS[blow.force];
+  let answer: Answer = 'hit', reaction: Reaction | null = null, ms: number = HOLD_MS[blow.force];
   const inGuard = to.guard.up && face < GUARD_ARC && blow.guard !== 'no';
   const own = inBody(to, hit.dir), at = toBody(to, hit.at);
   const slip = to.move?.safe;
@@ -46,12 +74,11 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
   }
   if (inGuard && to.guard.since <= PARRY_MS) {
     // Turned away: the one who swung is thrown open.
-    answer = 'parried'; ms = 130;
-    by.move = null; by.reaction = { kind: 'reel', ms: 0, for: 1700 };
-    const back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
-    by.slide.x += ((by.x - to.x) / back) * 0.95; by.slide.z += ((by.z - to.z) / back) * 0.95;
-    const mine = inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z });
-    bodies.by?.strike(mine, { x: 0, y: 1.4, z: 0.4 }, 3.4);
+    answer = 'parried'; ms = 170;
+    const arm = (by.move?.path[0][1] ?? 0) < 0 ? 'R' : 'L', back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
+    const far = Math.max(0, 0.95 - react(by, 'reel', { x: 0, y: 0, z: -1 }, 1700));
+    by.slide.x += ((by.x - to.x) / back) * far; by.slide.z += ((by.z - to.z) / back) * far;
+    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, arm);
     if (turned) begin(to, turned, by);
     to.guard.up = false;
   } else if (inGuard && blow.guard !== 'heavy') {
@@ -65,16 +92,16 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     reaction = steel ? null : 'flinch';
     if (to.poise >= rules.poise(to) || inGuard) { to.poise = 0; reaction = inGuard ? 'stagger' : 'reel'; answer = inGuard ? answer : 'broke'; }
     if (blow.least && (!reaction || ANSWER[blow.least].rank > ANSWER[reaction].rank) && !steel) reaction = blow.least;
-    // One already out on its feet is not brought back by a lighter blow.
-    if (reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank) reaction = to.reaction.kind;
-    if (rules.hurt(blow, to)) { answer = 'killed'; to.dead = true; ms = Math.min(190, ms * 1.3); }
+    const end = rules.hurt(blow, to);
+    if (end === 'killed') { answer = 'killed'; to.dead = true; if (blow.force < 4) ms = Math.min(185, ms * 1.5); }
+    if (end === 'broke') { answer = 'broke'; if (!reaction || ANSWER[reaction].rank < ANSWER.reel.rank) reaction = 'reel'; }
     // A light blow does not stop a heavy one on its way, nor any that is already landing. Once it has swung, it is open.
     const m = to.move, swings = m && to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60);
-    if (reaction && !(reaction === 'flinch' && swings)) {
-      to.move = null;
-      to.reaction = { kind: reaction, ms: 0, for: ANSWER[reaction].ms };
-    }
-    push(to, by, (blow.push ?? 0.4) / to.mass, hit);
+    // One already out on its feet is not brought back by a lighter blow: it only bends.
+    const out = reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank;
+    let gone = 0;
+    if (reaction && !out && !to.dead && !(reaction === 'flinch' && swings)) gone = react(to, reaction, own);
+    push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force]) / to.mass - gone), hit);
     bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
     if (steel) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
   }

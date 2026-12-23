@@ -1,20 +1,19 @@
 // askDevice.ts — sets the quality tier this device plays at (deviceTier.ts), once a visit. The first visit asks the card
 // while the world's code is still on its way, so the scene is built once, at the tier it will be played at.
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { isCaptureMode } from '../devtest/captureMode';
-import { openingTier, measureDevice, type Tier } from './deviceTier.ts';
-import { WEBGPU, rendererChosen } from './rendererBackend.js';
+import { openingTier, measureDevice } from './deviceTier.ts';
+import { WEBGPU, rendererChosen } from './rendererBackend.ts';
+import type { Tier } from './tierGovernor.ts';
 
 /** How long the scene waits for the card's answer before it goes on with the guess, ms. */
 const WAIT_MS = 600;
-
-const store = useGameStore as unknown as { getState(): { titleCovering: boolean, isSpawnChunkLoaded: boolean }; setState(s: object): void };
 
 /** On a touch screen the view distance is pinned to the tier play starts at: a step in play must not stream the world again
  *  there (tierGovernor.js renderDistanceFor). */
 function open(tier: Tier, measured: boolean) {
   const touch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-  store.setState({ qualityTier: tier, qualityCeiling: measured ? tier : 'high', renderDistancePin: touch ? tier : null });
+  useGameStore.setState({ qualityTier: tier, qualityCeiling: measured ? tier : 'high', renderDistancePin: touch ? tier : null });
 }
 
 let asked: Promise<void> | null = null;
@@ -30,9 +29,9 @@ export function askDevice(): Promise<void> {
     const { gpuSpeed } = await import('./deviceTest.ts');
     const held = await measureDevice(gpuSpeed, navigator.gpu);
     if (!held) return;
-    const { titleCovering, isSpawnChunkLoaded } = store.getState();
+    const { titleCovering, isSpawnChunkLoaded } = useGameStore.getState();
     if (titleCovering || !isSpawnChunkLoaded) open(held, true);
-    else store.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
+    else useGameStore.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
   });
   return (asked = Promise.race([answer, new Promise<void>((done) => { setTimeout(done, WAIT_MS); })]));
 }

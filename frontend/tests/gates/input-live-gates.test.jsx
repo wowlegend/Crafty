@@ -329,15 +329,14 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
       cleanup();
       removeLock();
     }
-    expect(PANEL_FLAGS.length, 'the denominator').toBe(17);
+    expect(PANEL_FLAGS.length, 'the denominator').toBe(18);
     expect(stayed, 'panels Esc left open').toEqual([]);
   });
 });
 
-describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICTORY and the lost-context panel', () => {
-  // App hands MenuSystem the store slice selectHudState picks (store/hudState.js), and the overlay's predicate reads the
-  // covering surfaces from it: a surface the slice does not carry is invisible to the overlay, which then draws PAUSED
-  // over the surface's own control (Keep exploring, in CI's victory e2e). The real slice, the real MenuSystem.
+describe('the resume overlay, fed as App feeds MenuSystem, stands aside for every surface with a way back of its own', () => {
+  // The overlay reads the store itself. It read the slice App hands MenuSystem once, and each surface the slice missed got
+  // PAUSED drawn over its own control: Keep exploring, then the two-tab conflict's Reload, where Resume is refused.
   function Menu() {
     const gameState = useGameStore(useShallow(selectHudState));
     return (
@@ -348,16 +347,18 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICT
       </SoundProvider>
     );
   }
-  it('PAUSED shows with the pointer free in play, and not over VICTORY or the lost-context panel', () => {
+  it('PAUSED shows with the pointer free in play, and over none of them', () => {
     resetWorld();
+    useGameStore.setState({ isSpawnChunkLoaded: true });
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };
-    act(() => { useGameStore.setState({ victoryPending: true }); });
-    rows.victory = overlay();
-    act(() => { useGameStore.setState({ victoryPending: false, isWebGLContextLost: true }); });
-    rows.contextLoss = overlay();
-    act(() => { useGameStore.setState({ isWebGLContextLost: false }); });
-    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)').toEqual({ play: true, victory: false, contextLoss: false });
+    for (const [key, up, down] of [['victoryPending', true, false], ['isWebGLContextLost', true, false], ['slotConflict', { id: 'w' }, null], ['visitOver', true, false]]) {
+      act(() => { useGameStore.setState({ [key]: up }); });
+      rows[key] = overlay();
+      act(() => { useGameStore.setState({ [key]: down }); });
+    }
+    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)')
+      .toEqual({ play: true, victoryPending: false, isWebGLContextLost: false, slotConflict: false, visitOver: false });
   });
 });

@@ -1,6 +1,7 @@
 // The great ring as play sees it: it joins a piece for each part of the story that is done, once, and leads to those places.
 import { beforeEach, expect, it, vi } from 'vitest';
-import { HOME_RING } from '../../world/hubLayout.js';
+import { HOME_RING, RING_AHEAD } from '../../world/hubLayout.ts';
+import { standRing } from '../../world/ringSpot.ts';
 import { JOIN, makeRing, PARTS, wayAt } from './ring.ts';
 
 vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
@@ -35,11 +36,26 @@ it('leads to a place whose mission is done, and home again from it', () => {
   stand(mirror.x, mirror.z);
   expect(ring.offer()).toBe(null);
   stand(bell.x, bell.z);
-  expect(ring.offer()).toBe('act.go.bell');
+  expect([ring.offer(), ring.onWay()]).toEqual(['act.go.bell', true]);
   expect(ring.use()).toBe(true);
   run(ring, 1000);
   expect(state.resumeSpawn).toEqual({ x: 200, y: 61, z: 49 });
   // The Player has stood them there.
   Object.assign(at, { x: 200, y: 61, z: 44 }); state.resumeSpawn = null; run(ring, 500);
   expect([state.journey, ring.offer()]).toEqual([null, 'act.go.home']);
+  expect(ring.onWay()).toBe(false);
+});
+
+it('turns with its front to the Hearth where it stands elsewhere: the ways, the steps and coming home', () => {
+  standRing([40, 50.05, 0]);
+  const ring = ringOf({ bell: { done: true }, mend: { ring: { bell: true } } }), bell = wayAt(PARTS.indexOf('bell'));
+  // Its front is toward the Hearth, west: what was +z is -x, and what was +x is +z.
+  Object.assign(at, { x: 40 - bell.z, y: 51, z: bell.x });
+  expect(ring.offer()).toBe('act.go.bell');
+  expect([ring.stepsAt(40, 2.5), ring.stepsAt(42.5, 0)]).toEqual([Infinity, expect.any(Number)]);
+  expect(ring.stepsAt(42.5, 0)).toBeLessThan(52);
+  Object.assign(at, { x: 200, y: 61, z: 44 });
+  expect(ring.use()).toBe(true); run(ring, 1000);
+  expect(state.resumeSpawn.x).toBeCloseTo(31); expect(state.resumeSpawn.z).toBeCloseTo(0);
+  standRing([RING_AHEAD.x, RING_AHEAD.y, RING_AHEAD.z]);
 });

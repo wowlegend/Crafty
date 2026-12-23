@@ -1,5 +1,7 @@
 // How the frame's light becomes the screen's, for the WebGPU chain (render/nodePostFx.jsx). One curve for everything.
-import { Fn, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
+import * as THREE from 'three';
+import { moodRef, skyFrameRef } from './mood.js';
+import { Fn, clamp, smoothstep, uniform, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's Fn arguments have no useful type */
 type N = any;
@@ -30,9 +32,36 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
   return mix(mix(held, own, BURN), vec3(bent), white);
 });
 
-/** The grade's light touch, before the curve: `saturation` about the colour's own light, `contrast` about middle grey. */
+/** What the grade turns about: a night's middle grey, and by day as bright as sunlit grass, so its contrast is spent on
+ *  deeper shade and not on brighter light. */
+const PIVOT_NIGHT = 0.18, PIVOT_DAY = 0.42, CONTRAST_DAY = 0.45, TOE = 0.06;
+
+/** The moon's colour over its own light, and in w how far the night has the eye to itself. */
+const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknown, self: N) => {
+  const { keyColor: m, daylight } = skyFrameRef.current;
+  const light = Math.max(0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b, 1e-3);
+  return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 3)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
+});
+/** How much of the day's light there is: by day the script's contrast (which the WebGL chain takes as it stands) goes further. */
+const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });
+/** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
+ *  what is blue or violet hardly, and what burns not at all. */
+const moonlit = (c: N): N => {
+  const warm = smoothstep(2, 3.2, c.r.div(max(c.b, 1e-4))), blue = smoothstep(1, 1.6, c.b.div(max(c.g, 1e-4)));
+  return mix(c, moon.xyz.mul(dot(c, LUMA)), moon.w.mul(0.55).mul(float(1).sub(warm)).mul(float(1).sub(blue.mul(0.75))));
+};
+
+/**
+ * The finish, before the curve: `saturation` about the colour's own light; `contrast` mostly of the light alone, so a leaf
+ * keeps its hue from deep shade to full sun; then cool shade and warm light, a few hundredths of each.
+ */
 export const gradeNode: N = Fn(([color, saturation, contrast]: [N, N, N]) => {
-  const grey = vec3(dot(color, LUMA));
-  const c = max(mix(grey, color, float(saturation).add(1)), 0);
-  return pow(c.div(0.18), vec3(float(contrast).add(1))).mul(0.18);
+  const c: N = max(moonlit(mix(vec3(dot(color, LUMA)), color, float(saturation).add(1))), 0).toVar();
+  const k: N = float(contrast).mul(mix(1, 2.5, daytime)).toVar(), day: N = clamp(k.div(CONTRAST_DAY), 0, 1);
+  const pivot: N = mix(float(PIVOT_NIGHT), float(PIVOT_DAY), day.mul(day)).toVar();
+  const light: N = max(dot(c, LUMA), 1e-5).toVar();
+  // It lets go of the deepest shade, which is to stay a colour.
+  const even = c.mul(pow(light.add(TOE).div(pivot.add(TOE)), k)), each = pow(c.div(pivot), vec3(k.add(1))).mul(pivot);
+  const out: N = mix(each, even, 0.85).toVar();
+  return out.mul(mix(vec3(1), mix(vec3(0.93, 0.99, 1.09), vec3(1.03, 1, 0.95), clamp(light.div(0.35), 0, 1)), day));
 });

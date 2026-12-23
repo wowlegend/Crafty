@@ -243,8 +243,8 @@ describe('the Upside-Down Tower, start to finish', () => {
     useGameStore.setState({ juiceIntensity: 1 });
     expect(goal()).toBe('mission.tower.go.out');
     p.methods.hasPower = hasPower;
-    p.watch(); // the door, filmed as it opens
     go(0, 1);
+    p.watch(); // the door, filmed as it opens
     // The edge of the front door's passage: 5 m over the floor of the hall as it is found.
     look(spot({ x: 0, n: 5.6, z: 9 }));
     p.act(() => { setIntent('hook', true); p.step(); setIntent('hook', false); });

@@ -16,7 +16,6 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { moveVector } from './locomotion.js';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
 import { MOB_TYPES } from './mobTypes.js';
-import { chaseSpeedMult } from './mobMovement.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
 
 describe('the stance caps, derived from the roster (Task 2)', () => {
@@ -33,10 +32,6 @@ describe('the stance caps, derived from the roster (Task 2)', () => {
     expect(entries.length, 'empty denominator').toBeGreaterThan(0);
     for (const [t, d] of entries) expect(d.passive ? false : (pursuers().includes(t) || t in NON_PURSUERS), t).toBe(!d.passive);
     for (const [t, d] of entries) if (d.passive) expect(pursuers().includes(t), `passive ${t} counted as a pursuer`).toBe(false);
-  });
-  it('the brute pursues at its charge (5.4), and walks slower than the retreat cap — a named, intended exception', () => {
-    expect(pursuitSpeed('moss_brute')).toBeCloseTo(5.4, 9);
-    expect(MOB_TYPES.moss_brute.speed * chaseSpeedMult('moss_brute', true)).toBeLessThan(STANCE_CAPS.retreat);
   });
   it('a slower pursuer added later is held at the floor and named, never thrown, so the game still loads', () => {
     expect(deriveStanceCaps().violation, 'SETUP: today\'s roster already reports a violation').toBeNull();

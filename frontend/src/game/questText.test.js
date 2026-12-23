@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { questTitle, questDescription, mobNoun, pluralForm } from './questText.js';
+import { questTitle, questDescription, questTitleVar, mobNoun, pluralForm } from './questText.js';
+import { MENU_STRINGS } from '../i18n/menuStrings.js';
+import { mergeStrings } from '../night/nightStrings.js';
+import { notificationText } from '../ui/notifications.js';
 import { tIn } from '../i18n/i18n.js';
 import { MOB_TYPES } from './mobTypes.js';
 import { QUEST_LIST } from '../QuestSystem.jsx';
@@ -101,4 +104,11 @@ describe('zh-CN renders the hunts in Chinese', () => {
       expect(name.length > 0 && !LATIN.test(name), `${type}: ${name}`).toBe(true);
     }
   });
+});
+
+it('a finished bounty is named in the language shown, and by its own words until the menu\'s lines are in', () => {
+  const said = () => notificationText({ key: 'notice.questComplete', vars: { title: questTitleVar({ id: 'bounty_3', title: 'Bounty 4', target: 30 }) } }, zh);
+  expect(said()).toContain('Bounty 4');
+  mergeStrings(MENU_STRINGS);
+  expect(said()).toContain('\u60ac\u8d4f 4');
 });

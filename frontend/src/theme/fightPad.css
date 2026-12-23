@@ -1,4 +1,4 @@
-/* The right thumb's buttons in a fight (ui/touch/FightPad.tsx): dark glass, a picture, and one colour that says what is live */
+/* The right thumb's buttons in a fight (ui/touch/FightPadView.tsx): dark glass, a picture, and one colour that says what is live */
 .fight-pad { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
 .fp { --tone: rgb(var(--ui-text)); position: absolute; display: grid; place-items: center; border-radius: 50%; color: var(--tone); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-text) / 0.32), 0 2px 10px rgb(var(--ui-ink) / 0.45);
   background: radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.58) 72%); transition: transform 90ms ease-out, box-shadow 160ms; }

@@ -156,7 +156,7 @@ describe('the night\'s unsaved fields', () => {
   it('none of them, nor the derived index and the clocks, is saved, and a load resets them', () => {
     const s = () => useGameStore.getState();
     useGameStore.setState({ siege: { night: 1, bearings: [1.2], wave: 2, captainId: 'SIEGE-MARK' },
-      dawnRush: { night: 1, startedAt: 'RUSH-MARK' }, hearthFlame: 0.25, lastNightfall: { night: 1, gameTime: 'NIGHTFALL-MARK' },
+      dawnRush: { night: 1, startedAt: 'RUSH-MARK' }, hearthFlame: 0.25, fightSize: 3, lastNightfall: { night: 1, gameTime: 'NIGHTFALL-MARK' },
       lastHurtAt: 123, lanterns: [{ x: 1, y: 2, z: 3 }] });
     const save = buildSaveData(s());
     const keys = keysDeep(save);
@@ -167,7 +167,7 @@ describe('the night\'s unsaved fields', () => {
     expect(['SIEGE-MARK', 'RUSH-MARK', 'NIGHTFALL-MARK'].filter((m) => text.includes(m)), 'a night field\'s value is in the save').toEqual([]);
 
     s().loadWorldData(save);
-    expect({ siege: s().siege, dawnRush: s().dawnRush, hearthFlame: s().hearthFlame },
-      'a load kept the last world\'s siege, rush or flame').toEqual({ siege: null, dawnRush: null, hearthFlame: 1 });
+    expect({ siege: s().siege, dawnRush: s().dawnRush, hearthFlame: s().hearthFlame, fightSize: s().fightSize },
+      'a load kept the last world\'s siege, rush, flame or fight music').toEqual({ siege: null, dawnRush: null, hearthFlame: 1, fightSize: 0 });
   });
 });
