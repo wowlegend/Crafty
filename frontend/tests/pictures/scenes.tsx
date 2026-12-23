@@ -5,6 +5,10 @@
 
 const { PICTURE } = process.env;
 
+// The same dice every time.
+let roll = 1;
+Math.random = () => { roll = (roll * 16807) % 2147483647; return roll / 2147483647; };
+
 /** Things in rows before a day's sky, `across` to a row: where the i-th stands. */
 const rows = ({ day, camera, THREE }, n, { wide, tall, across }) => {
   day();
