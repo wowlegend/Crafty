@@ -16,7 +16,7 @@ import { eye } from './eye.ts';
 import { TALL, flight, form } from './form.ts';
 import { me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
-import { QUICK, floorAt } from './spells.ts';
+import { QUICK, aimed, floorAt } from './spells.ts';
 import { later, lay, middle, show } from './stage.ts';
 import { pounds, slash, sound } from './weight.ts';
 
@@ -64,8 +64,9 @@ export const giant: Deed & { wakes?(): void } = {
       shake(3);
       for (let m = 2.5, i = 0; m < line; m += 1.9, i++) later(i * 34, () => {
         const to = onFloor({ x: p.x + b.dir.x * m, y: p.y + 1, z: p.z + b.dir.z * m });
-        show('burst', 'dust', to, 480, 2.4); show('ring', el ?? 'dust', to, 460, 3.2);
-        if (el) show('burst', el, { ...to, y: to.y + 0.7 }, 420, 2.2);
+        show('burst', 'dust', to, 560, 3.6); show('ring', el ?? 'dust', to, 520, 4.6);
+        if (el) show('burst', el, { ...to, y: to.y + 1 }, 460, 3.4);
+        if (i % 2 === 0) show('flash', el ?? 'steel', { ...to, y: to.y + 0.8 }, 180, 2.4);
         if (i % 3 === 0) pounds(to, 4);
         for (const e of nearest(to, 2.8)) {
           if (seen.has(e)) continue;
@@ -108,13 +109,17 @@ function aim() {
   if (!p) return false;
   const m = form.mouth ?? { x: p.x + eye.dir.x * 2, y: p.y + 0.8, z: p.z + eye.dir.z * 2 };
   _mouth.set(m.x, m.y, m.z);
-  const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, 40);
-  _to.copy(eye.dir).multiplyScalar(Math.max(7, hit?.toi ?? 40)).add(eye.at);
+  // Whom the look is near, for they are far below it; else where it ends.
+  const on = aimed(30, 0.62);
+  if (on) { const c = middle(on, heightOf(on)); _to.set(c.x, c.y, c.z); } else {
+    const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, 40);
+    _to.copy(eye.dir).multiplyScalar(Math.max(7, hit?.toi ?? 40)).add(eye.at);
+  }
   _way.subVectors(_to, _mouth).normalize();
   return true;
 }
 export const dragon: Deed & { wakes?(): void } = {
-  wakes() { form.vx = form.vz = 0; form.vy = 13; form.breathesUntil = 0; form.threwAt = -Infinity; sound('dragonRoar', me() ?? eye.at, 1.15, 70); },
+  wakes() { form.vx = form.vz = 0; form.vy = 13; form.breathesUntil = 0; form.threwAt = -Infinity; sound('aggroGrowl:dragon', me() ?? eye.at, 1.15, 70); },
   step() {
     const now = worldNow();
     if (isHeavyHeld()) form.breathesUntil = Math.max(form.breathesUntil, now + 90);
@@ -157,7 +162,7 @@ export function strikes(heavy: boolean): boolean {
   if (!heavy) { form.breathesUntil = now + BREATH.forMs; sound('dragonBreath', eye.at, 1.15, 45); return true; }
   form.threwAt = now;
   form.breathesUntil = 0;
-  later(120, () => { if (!aim()) return; QUICK.fire(4, null, { x: _mouth.x, y: _mouth.y, z: _mouth.z }); shake(1.6); });
+  later(120, () => { if (!aim()) return; QUICK.fire(4, aimed(38, 0.62), { x: _mouth.x, y: _mouth.y, z: _mouth.z }); shake(1.6); });
   return true;
 }
 

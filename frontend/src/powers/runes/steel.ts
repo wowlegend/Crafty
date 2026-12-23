@@ -15,6 +15,7 @@ import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
 import { S, me, shake, type Blow, type Deed } from './kit.ts';
 import type { Place } from '../runes.ts';
+import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
@@ -169,6 +170,6 @@ export const steel: Record<Place, Deed> = {
       slash(2, b);
     },
   },
-  /** Thirst: a kill heals. */
-  kill: { killed(_e, n) { S().healPlayer?.(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
+  /** Thirst: a kill heals, and what is too much becomes a shield. */
+  kill: { killed(_e, n) { drink(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
 };

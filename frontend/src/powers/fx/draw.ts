@@ -421,7 +421,7 @@ export function makeFx(looks: Looks) {
       toStream += dt * 58;
       const now = worldNow();
       for (; toStream >= 1; toStream -= 1) {
-        const s = rand(15, 21), sp = 0.12;
+        const s = rand(15, 21) * (1 + 0.2 * (k - 1)), sp = 0.12;
         if (stream.length > 90) stream.shift();
         stream.push({ x: from.x + dir.x * 0.3, y: from.y, z: from.z + dir.z * 0.3, vx: (dir.x + rand(-sp, sp)) * s, vy: (dir.y + rand(-sp, sp) * 0.7) * s, vz: (dir.z + rand(-sp, sp)) * s, at: now, life: rand(380, 560) * (1 + 0.45 * (k - 1)), seed: Math.random(), r: rand(0.8, 1.25) * k });
         if (Math.random() < 0.7) mote(MOTE.ember, from.x + dir.x, from.y + dir.y, from.z + dir.z, dir.x * s * rand(0.5, 1) + rand(-2, 2), dir.y * s * 0.8 + rand(-1, 2.5), dir.z * s * rand(0.5, 1) + rand(-2, 2), TINT.fire.glow, rand(0.05, 0.1), rand(0.4, 1.1), -1, 1.4);

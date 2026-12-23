@@ -5,7 +5,7 @@ import type { Flat, Point } from '../types/place.ts';
 /** How tall the giant stands where nothing is over them: the hero is 1.8 m. */
 export const TALL = 5.6;
 /** The dragon the player becomes is a young one. */
-export const WINGS = 0.62;
+export const WINGS = 0.72;
 
 export const form = {
   /** How many times their own height the hero stands, eased; 1 with no giant. */
@@ -23,8 +23,9 @@ export const form = {
 export const reshaped = () => form.tall > 1.02 || form.dragon > 0.02;
 
 /** What of the walk a giant changes, as a beast form does (game/beasts.ts). */
-const GIANTS = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
-export const strides = () => (form.tall > 1.5 ? GIANTS : null);
+export interface Strides { moveMult: number; gravityMult: number; jumpMult: number }
+const GIANTS: Strides = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
+export const strides = (): Strides | null => (form.tall > 1.5 ? GIANTS : null);
 
 /** The share of a blow either still feels. */
 export const hide = () => (form.tall > 1.5 ? 0.35 : form.dragon > 0.5 ? 0.45 : 1);

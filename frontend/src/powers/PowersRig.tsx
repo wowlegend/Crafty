@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -21,7 +21,12 @@ import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
-import { build, putOn } from './build.ts';
+import { build, putOn, woken } from './build.ts';
+import { form, strides, type Strides } from './form.ts';
+import { breath, flies, strikes } from './titan.ts';
+import { WornDragon, type Flown } from './fx/WornDragon.tsx';
+import { bears } from './ward.ts';
+import { claim, win } from './won.ts';
 import { wornRune } from '../game/relics.ts';
 import type { GameState } from '../store/gameState.ts';
 import { giveLessons } from './lessons.ts';
@@ -30,7 +35,7 @@ import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
 import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
-import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
+import { carryStep, clearSpells, held, hooks, playerBody, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';
@@ -55,6 +60,17 @@ export interface PowersDoor {
   flung(e: Mob, way: Way, size: number): void;
   /** The player hangs in the air among those a blow threw up. */
   floats(): boolean;
+  /** The player had a part in beating it, and its Heart is theirs. */
+  won(boss: 'dragon' | 'giant'): void;
+  /** What is left of a wound for the player's health. */
+  bears(damage: number): number;
+  /** The attack key while the player is a dragon: true when it was the dragon's. */
+  strikes(heavy: boolean): boolean;
+  /** The way the dragon flies this frame, m/s, or null; and what a giant's legs change of the walk. */
+  flies(yaw: number, pitch: number, live: boolean, dt: number): Point | null;
+  strides(): Strides | null;
+  /** The body the player has instead of their own, for a friend to see. */
+  body(): 'giant' | 'dragon' | null;
   /** A blow met the likeness that stood in for the player (Decoy). */
   fooled(at: readonly [number, number, number]): void;
 }
@@ -74,6 +90,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
   const camera = useThree((s) => s.camera);
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
   const drawHeld = useHeldPowers(looks);
+  // The dragon's body is two megabytes: only who wears its Heart fetches it.
+  const winged = useGameStore((s) => s.runeBook.heart === 'dragon') || (powersAsked && build.heart === 'dragon');
 
   useEffect(() => {
     hooks.thrown = thrown;
@@ -83,7 +101,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
-      releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled,
+      releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
+      body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
@@ -105,6 +124,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
   useEffect(() => {
     const dress = (s: GameState, p?: GameState) => {
       if (!powersAsked && s.runeBook !== p?.runeBook) putOn(s.runeBook);
+      if (s.bossTier !== p?.bossTier || s.missions !== p?.missions || s.runeBook !== p?.runeBook) claim(s);
       if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) build.relic = wornRune(s);
     };
     dress(useGameStore.getState());
@@ -148,6 +168,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       <primitive object={fx.group} />
       <primitive object={solids.group} />
       <Shades />
+      {winged && <WornDragon read={readSelf} mouth={(at) => { form.mouth = at; }} />}
       {Array.from({ length: LIGHTS }, (_, i) => <PooledLight key={i} ref={(l: Lamp | null) => { lights.current[i] = l; }} intensity={0} distance={14} decay={1.6} />)}
     </>
   );
@@ -186,6 +207,12 @@ function shine(lights: (Lamp | null)[], now: number) {
   if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' ? 18 : 6, 12); }
   for (const p of patches) if (n < LIGHTS && p.el === 'fire') put(p.x, p.y + 1, p.z, 'fire', 9 + 2 * Math.sin(now * 0.013 + p.seed * 9), 9);
   for (; n < LIGHTS; n++) { const l = lights[n]; if (l) l.intensity = 0; }
+}
+const _self: Flown = { on: 0, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: 0 };
+function readSelf(): Flown | null {
+  const p = form.dragon > 0 ? playerBody()?.translation() : null;
+  if (!p) return null;
+  return Object.assign(_self, { on: form.dragon, threwAt: form.threwAt, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-eye.dir.x, -eye.dir.z), vx: form.vx, vy: form.vy, vz: form.vz, breathes: breath.on });
 }
 const _h = new THREE.Vector3();
 const eyeHand = () => _h.copy(eye.hand).addScaledVector(eye.dir, 1.5);
