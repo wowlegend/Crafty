@@ -1656,7 +1656,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
-    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travel.ladder?.on ? 'climb' : mounted ? 'ride' : '';
+    playerFight.doing = swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);

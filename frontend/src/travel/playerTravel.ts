@@ -161,6 +161,7 @@ function climb(tr: Travel, now: Now, press: boolean) {
   rung.wish = wish.moving; rung.wx = wish.x; rung.wz = wish.z;
   const vel = stepLadder(s, rung);
   if (!vel) { s.climbed = 0; return null; }
+  if (s.on) travelPose.heading = Math.atan2(s.on.ox, s.on.oz);
   s.climbed = (s.climbed ?? 0) + Math.abs(vel.y) * now.dt;
   if (s.climbed > RUNG_M / 2) {
     s.climbed -= RUNG_M / 2;
