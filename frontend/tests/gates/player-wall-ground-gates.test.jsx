@@ -168,6 +168,20 @@ function holdJump(hz, sec, forward) {
   setIntent('moveF', false);
   return top - y0;
 }
+describe('a body jammed between a barrel and a wall, closer together than it is wide', () => {
+  for (const hz of [60, 120]) {
+    it(`${hz} Hz: hangs there off the ground, and a jump gets it out`, () => {
+      standPlayer(hz);
+      const at = { x: -8.5, z: 8.5 }, r = BASE_CAPSULE.radius, box = (x, half) => h.world.createCollider(RAPIER.ColliderDesc.cuboid(0.4, half, 3).setTranslation(x, TOP + half, at.z));
+      box(at.x + r + 0.05 + 0.4, 2);
+      box(at.x - r + 0.06 - 0.4, 0.5);
+      putAt(hz, { x: at.x, y: STAND + 1.2, z: at.z }, hz);
+      expect(y(), 'SETUP: it fell between them to the ground').toBeGreaterThan(STAND + 0.1);
+      expect(holdJump(hz, 1, false), 'it hung there').toBeGreaterThan(1);
+    });
+  }
+});
+
 /** The distance fallen in `sec` from rest at `p`, W held when `forward`. The body stands on open ground first, so the fall
  *  starts from the glue's speed and not the last fall's. */
 function fallFrom(hz, p, sec, forward) {

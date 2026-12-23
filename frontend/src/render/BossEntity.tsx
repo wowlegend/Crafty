@@ -16,14 +16,13 @@ import { BOSS_CONFIG } from '../game/bossConfig.ts';
 import { bossTierStats, tierDamage } from '../game/bossTier.ts';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { fightHurts } from '../fight/hurts.ts';
-import { bossCombat, den, dragonPrey, FIGHT_M, resetBossCombat } from '../game/bossCombat.ts';
-import { stepDragon, dragonCtx, tellMs, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
-import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
+import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
+import { tellMs, dashUnderWay, DRAGON_MOVES, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
+import { LANDED_Y } from '../game/dragonFlight.ts';
+import { dragonStep, lavaAt } from '../game/dragonStep.ts';
 import { DragonFire, makeFire } from './DragonFire.tsx';
-import { blightHeartSite } from '../world/blightHeart.ts';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
 import { dragonCollapse } from '../game/slowMo.ts';
-import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
@@ -33,19 +32,13 @@ import { shadersBuiltBefore } from './useShadersBuilt.ts';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './dragonTelegraphs.ts';
 import { UI } from '../theme/tokens.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
-import { simStream } from '../game/simRandom.ts';
-import { mobsQuery } from '../ecs/world.ts';
-import { leadsWorld, net } from '../net/role.ts';
-import { followDragon } from '../net/dragonFeed.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { whileAway } from '../net/heartbeat.ts';
 import type { BossCombat } from '../game/bossCombat.ts';
 import type { DragonMove, Flight } from '../game/dragonMoves.ts';
 import type { Decal } from './dragonTelegraphs.ts';
 import type { DragonBody } from './DragonBody.tsx';
 import type { DragonHold } from './lookbookSeam.ts';
 import type { Point, Triple } from '../types/place.ts';
-
-const SMASH = simStream('boss-smash');
 
 // M2 #4 Slice 3: boss lava-AoE telegraph. The lava ring (already a ground decal) now appears + grows as
 // a HARMLESS warning for this window before it arms (starts dealing damage), so the player can read it
@@ -72,19 +65,12 @@ const DRAGON_FEATURES: readonly { box: Triple; pos: Triple; rot: Triple }[] = [
   { box: [0.16, 0.5, 0.34], pos: [0, 1.2, -1.2], rot: [-0.2, 0, 0] },
 ];
 
-// The dragon's flight around the move machine: how far above its ground it counts as airborne (zones and allies then
-// cannot reach it, game/bossCombat.js bossTargets), where it lands when staggered, where a dive-bite takes it.
-const AIRBORNE_GAP_M = 3;
 /** How far off its roar and its landing shake the camera. */
 const FELT_M = 48;
-/** What a charge is stunned by: ground this much higher, this far ahead of it; and the lair's monolith, which is no ground. */
-const WALL_UP_M = 2.4, WALL_AHEAD_M = 3.4, MONOLITH_M = 7;
+/** The longest step it flies out of sight, seconds. */
+const AWAY_STEP_S = 0.1;
 /** The tail goes all the way round in this long. */
 const SWEEP_MS = 380;
-// Where its three melee hit points sit on the model: the head ahead of the chest, the hips behind.
-const HEAD_AHEAD_M = 2.6;
-const HEAD_UP_M = 1.4;
-const HIPS_BEHIND_M = 2;
 // The damage sources a hit reports (attribution in the DEV console; store/useGameStore.jsx damagePlayer).
 const STRIKE_SOURCE: Partial<Record<DragonMove, string>> = { bite: 'Shadow Dragon Bite', swoop: 'Shadow Dragon Dive', roar: 'Shadow Dragon Shockwave',
     diveBomb: 'Shadow Dragon Dive-Bomb', tailSweep: 'Shadow Dragon Tail', breath: 'Shadow Dragon Fire', charge: 'Shadow Dragon Charge' };
@@ -108,8 +94,6 @@ const STAGGER_WING_Z = 1.0;
 // The head's emissive at rest (the declarative value) and at the strike of a windup.
 const HEAD_REST_GLOW = 0.6;
 const HEAD_TELL_GLOW = 3.0;
-// The camera stands at the player's eye; their feet are this far below it (the Player rig's eye height).
-const PLAYER_EYE_M = 1.62;
 // The tells the lookbook can hold that mark the ground with a decal from the pool (the lava has its own ring).
 const HELD_TELLS = ['bite', 'roar', 'summon', 'fireball'] as const;
 type HeldTell = typeof HELD_TELLS[number];
@@ -120,18 +104,9 @@ const isHeldTell = (hold: DragonHold): hold is HeldTell => (HELD_TELLS as readon
 const FIREBALL_MARK_OPACITY = 0.75;
 // The DEV log of fireball bursts the e2e reads keeps this many.
 const BURST_LOG = 8;
-const isMove = (m: string): m is DragonMove => Object.hasOwn(DRAGON_MOVES, m);
 /** It circles once in view before its first fireball. */
 const ENTERS_MS = 2200;
-/** It calls no more skeletons while this many stand in its lair. */
-const CALLED_MAX = 6;
 const finite = (y: number | null | undefined): y is number => Number.isFinite(y);
-const countCalled = () => {
-    let n = 0;
-    for (const e of mobsQuery.entities) if (e.type === 'skeleton' && e.health > 0 && Math.hypot(e.position.x - den.x, e.position.z - den.z) <= FIGHT_M) n++;
-    return n;
-};
-
 
 type Glow = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 type HeadGlow = React.ComponentProps<typeof DragonBody>['headMatRef'];
@@ -202,11 +177,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         bossCombat.nextAt = worldNow() + ENTERS_MS;
         return () => { resetBossCombat(bossCombat); };
     }, []);
-
-    // The move machine's context, written in place each frame (game/dragonMoves.js dragonCtx).
-    const ctxInRef = useRef<Parameters<typeof dragonCtx>[0]>({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: null, follows: false });
-    const preyRef = useRef({ x: 0, y: 0, z: 0 });
-    const ctxRef = useRef<NonNullable<Parameters<typeof dragonCtx>[1]>>({});
 
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
     // windup runs (one move at a time), so an idle dragon draws none of them.
@@ -298,6 +268,19 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // Its place and lean this frame, written in place.
     const placeRef = useRef({ x: 0, y: 0, z: 0, yaw: 0, vy: 0 });
     const leanRef = useRef({ pitch: 0, roll: 0 });
+
+    // The leader looks at another tab, and friends are still in the fight: it flies on, with nothing drawn or heard here.
+    const away = useRef<(dt: number) => void>(() => {});
+    away.current = (dt) => {
+        const pos = bossPositionRef.current;
+        if (!bossActive || !pos || !bossCombat.active) return;
+        const at = placeRef.current, phase = tierPhases[bossPhase] ?? tierPhases[0]!, eye = eyeOf(camera).position;
+        at.x = pos[0]; at.y = pos[1]; at.z = pos[2]; at.yaw = bossCombat.yaw;
+        bossCombat.health = bossHealth;
+        for (let left = Math.min(dt, 2); left > 1e-4; left -= AWAY_STEP_S) dragonStep(at, { tier: bossTier, phase: bossPhase, speed: phase.speed, damage: phase.damage, eye, away: true }, worldNow(), Math.min(left, AWAY_STEP_S));
+        bossPositionRef.current = [at.x, at.y, at.z];
+    };
+    useEffect(() => { const f = (dt: number) => away.current(dt); whileAway.add(f); return () => { whileAway.delete(f); }; }, []);
 
     useFrame((state, rawDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
@@ -405,38 +388,18 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
 
         const now = worldNow();
         const phase = tierPhases[bossPhase] ?? tierPhases[0]!;
-        const lead = leadsWorld();
-        // It flies at whoever stands nearest, and every browser judges what lands against its own player. With nobody left to
-        // fight it turns for its lair, and the encounter ends soon after (world/bossSystem.js).
-        const near = dragonPrey(bx, bz);
-        const prey = preyRef.current;
-        const eye = !near ? den : near.self ? eyeOf(camera).position : near;
-        prey.x = eye.x; prey.y = eye.y - PLAYER_EYE_M; prey.z = eye.z;
-
-        // --- Step 1: where its body goes (game/dragonFlight.js) ---
-        let currentGroundY = 16;
-        const { getMobGroundLevel } = useGameStore.getState();
-        if (getMobGroundLevel) {
-            const gy = getMobGroundLevel(bx, bz);
-            if (gy !== null && !isNaN(gy)) currentGroundY = gy;
-            // Over ground that is not loaded here, it keeps to the land's own height.
-            else currentGroundY = surfaceBlockAt(bx, bz).surfaceY + 1;
-        }
-
+        const eye = eyeOf(camera).position;
+        // --- Step 1: its body flies, and its machine does what it does (game/dragonStep.ts) ---
         const downed = rec.staggerUntil > now || rec.knockdownUntil > now;
-        const at = placeRef.current;
+        const at = placeRef.current, was = rec.yaw;
         at.x = bx; at.y = by; at.z = bz; at.yaw = rec.yaw;
-        let begun: ReturnType<typeof followDragon> | null = null;
-        let met: ReturnType<typeof flyDragon> = null;
-        if (lead) {
-            met = flyDragon(rec, at, { prey, speed: phase.speed, groundY: currentGroundY, now, dt: delta });
-        } else begun = followDragon(rec, at, now, delta);
+        const { ground: currentGroundY, met, events, player } = dragonStep(at, { tier: bossTier, phase: bossPhase, speed: phase.speed, damage: phase.damage, eye }, now, delta);
         const nextX = at.x, nextY = at.y, nextZ = at.z;
 
         bossPositionRef.current = [nextX, nextY, nextZ];
         meshRef.current.position.set(nextX, nextY, nextZ);
         // It banks into its turns and noses down into a dive; the tail's sweep takes the whole body round.
-        const turned = Math.atan2(Math.sin(at.yaw - rec.yaw), Math.cos(at.yaw - rec.yaw));
+        const turned = Math.atan2(Math.sin(at.yaw - was), Math.cos(at.yaw - was));
         const lean = leanRef.current;
         if (delta > 0) {
             const flying = rec.stance === 'sky' || rec.airborne;
@@ -450,55 +413,15 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         meshRef.current.rotation.order = 'YXZ';
         meshRef.current.rotation.set(lean.pitch, at.yaw + round, lean.roll);
 
-        // The record, at the dragon's new place: its centre, whether it is out of a ground fighter's reach, and the three
-        // points the melee cone looks for.
-        const yaw = at.yaw;
-        rec.yaw = yaw;
-        const hx = Math.sin(yaw), hz = Math.cos(yaw);
-        rec.position.x = nextX; rec.position.y = nextY; rec.position.z = nextZ;
-        rec.airborne = nextY - currentGroundY > AIRBORNE_GAP_M;
-        const [head, chest, hips] = rec.hitPoints;
-        head.x = nextX + hx * HEAD_AHEAD_M; head.y = nextY + HEAD_UP_M; head.z = nextZ + hz * HEAD_AHEAD_M;
-        chest.x = nextX; chest.y = nextY; chest.z = nextZ;
-        hips.x = nextX - hx * HIPS_BEHIND_M; hips.y = nextY; hips.z = nextZ - hz * HIPS_BEHIND_M;
-
-        // --- Step 2: The move machine (game/dragonMoves.js): one move at a time, each with its tell ---
+        const hx = Math.sin(at.yaw), hz = Math.cos(at.yaw);
+        // --- Step 2: what it did, seen and heard here, and landed on the player at this page ---
         const s = useGameStore.getState();
-        const cin = ctxInRef.current;
-        cin.bossTier = bossTier;
-        cin.shrinesLit = s.litShrines?.length || 0;
-        cin.phase = bossPhase;
-        cin.player.x = eyeOf(camera).position.x; cin.player.y = eyeOf(camera).position.y - PLAYER_EYE_M; cin.player.z = eyeOf(camera).position.z;
-        cin.follows = !lead;
-        cin.prey = near ? prey : null;
-        cin.playerAlive = s.isAlive !== false;
-        cin.invincible = !!s.isPlayerInvincible?.();
-        cin.groundY = currentGroundY;
-        cin.damage = phase.damage;
-        cin.wall = false;
-        if (rec.move === 'charge' || rec.strike === 'charge') {
-            const wx = nextX + hx * WALL_AHEAD_M, wz = nextZ + hz * WALL_AHEAD_M;
-            const lair = blightHeartSite();
-            cin.wall = (s.getMobGroundLevel?.(wx, wz) ?? -Infinity) > currentGroundY + WALL_UP_M || Math.hypot(wx - lair.x, wz - lair.z) < MONOLITH_M;
-        }
-        const ctx = dragonCtx(cin, ctxRef.current);
-        let events = stepDragon(rec, ctx, now);
-        if (begun?.length) events = [...events];
-        for (const b of begun ?? []) {
-            if (!isMove(b.m)) continue;
-            // The leader's dragon is on to its next move, so the one still winding up here lands now, not never.
-            if (rec.move) events.push(...stepDragon(rec, ctx, Math.max(rec.windupUntil, rec.castUntil)));
-            const aim = { x: b.a[0], y: b.a[1], z: b.a[2] };
-            events.push(windUp(b.m, rec, aim, now + b.w, now + b.w - windupMsFor(b.m, Math.hypot(aim.x - nextX, aim.z - nextZ))));
-            if ('placeAtStart' in DRAGON_MOVES[b.m]) events.push({ type: 'lava', at: aim });
-        }
         const felt = Math.hypot(camera.position.x - nextX, camera.position.z - nextZ) < FELT_M; // a friend may fight it across the map
         for (const ev of events) {
             const voice = dragonVoice(ev);
             if (voice) s.playSpatialSound?.(voice[0], [nextX, nextY, nextZ], voice[1], DRAGON_HEARD_M);
             if (ev.type === 'windup') {
                 showDecal(decalFor(ev, rec.position), ev.until, ev.until - now);
-                if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
                 // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
                 fightHurts.stood = false;
@@ -510,11 +433,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 const mouth = new THREE.Vector3(0, 1.2, 1.5).applyEuler(meshRef.current.rotation).add(new THREE.Vector3(nextX, nextY, nextZ));
                 spawnFireball(mouth, ev.at);
             } else if (ev.type === 'lava') {
-                let playerGroundY = near ? prey.y : currentGroundY;
-                const pgy = s.getMobGroundLevel?.(ev.at.x, ev.at.z);
-                if (pgy !== null && pgy !== undefined && !isNaN(pgy)) playerGroundY = pgy;
-                spawnLavaZone(new THREE.Vector3(ev.at.x, playerGroundY + 0.05, ev.at.z));
-                if (lead) destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(SMASH() * 5) + 4);
+                const [x, y, z] = lavaAt(ev.at);
+                spawnLavaZone(new THREE.Vector3(x, y + 0.05, z));
             } else if (ev.type === 'barrage') {
                 for (const m of ev.marks) rainRef.current.push({ at: m, due: now + m.afterMs });
             } else if (ev.type === 'fall') {
@@ -523,19 +443,15 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 if (felt) s.triggerCameraShake?.(1.8);
                 fire.burst(nextX + hx * 2.5, nextY + 0.5, nextZ + hz * 2.5, 30, 8, 2.4, 0.9, 'dust', -4);
                 s.playSpatialSound?.('slam', [nextX, nextY, nextZ], 0.7, DRAGON_HEARD_M);
-            } else if (ev.type === 'summon') {
-                if (lead) for (const p of ev.at) if (countCalled() < CALLED_MAX) s.spawnMob?.(p.x, p.z, 'skeleton');
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
                 // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.
                 if (felt) s.triggerCameraShake?.(1.6);
-                if (lead) destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(SMASH() * 4) + 3);
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && (ev.move === 'roar' || ev.move === 'rage')) {
                 // The roar happened whether or not it reached the player: the camera shakes (the trauma model, which
                 // decays itself) and the blocks break around the dragon, where they are.
                 if (felt) s.triggerCameraShake?.(1.8);
-                if (lead) destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(SMASH() * 5) + 4);
             }
         }
 
@@ -544,7 +460,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             if (felt) s.triggerCameraShake?.(2);
             fire.burst(nextX, currentGroundY + 0.3, nextZ, 44, 11, 2.8, 1.1, 'dust', -5);
             s.playSpatialSound?.('slam', [nextX, nextY, nextZ], 0.6, DRAGON_HEARD_M);
-            if (lead) destroyVoxelsInRadius(new THREE.Vector3(nextX, currentGroundY, nextZ), 4, 8);
         }
         // The rain of fire, each ember let go in its turn, from high over its mark.
         const [ember] = rainRef.current;
@@ -571,7 +486,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         // 1. Fly the fireballs to their marks; each bursts on its mark, hitting the player only if they stand on it.
         let hasDeadFireball = false;
         fireballsRef.current.forEach(f => {
-            const outcome = stepFireball(f.flight, delta, cin.player);
+            const outcome = stepFireball(f.flight, delta, player);
             f.position.set(f.flight.x, f.flight.y, f.flight.z);
             f.life -= delta;
 
@@ -628,7 +543,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 const a = Math.random() * Math.PI * 2, r = LAVA_RADIUS_M * Math.sqrt(Math.random());
                 fire.spark(l.position.x + Math.cos(a) * r, l.position.y + 0.2, l.position.z + Math.sin(a) * r, 0, 1.6, 0, 1.5, 0.8, 'flame', 2.5);
             }
-            if (!forming && lavaBurns(l.position, cin.player) && now - l.lastDamageTime > 500) {
+            if (!forming && lavaBurns(l.position, player) && now - l.lastDamageTime > 500) {
                 l.lastDamageTime = now;
                 s.damagePlayer?.(tierDamage(LAVA_TICK_DAMAGE, bossTier), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
             }

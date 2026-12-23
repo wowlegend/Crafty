@@ -20,8 +20,6 @@ const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
 // Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does.
 const CAST = [
   { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
-  { name: 'mob-bonepicker', foot: -0.6, tall: [2.3, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
-  { name: 'mob-emberhusk', foot: -0.6, tall: [2.2, 3.0], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
   { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], clips: ['idle', 'walk', ...FIGHT, 'stampup', 'stamp', 'stagger'], glow: true, guardian: true },
   { name: 'mob-mossbrute', foot: -0.6, tall: [3.05, 3.8], clips: ['idle', 'walk', ...FIGHT], glow: true },
   { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
@@ -223,7 +221,7 @@ describe('loading', () => {
 
 describe('a body', () => {
   it('owns its bones: posing one leaves another alone', async () => {
-    const gltf = await parse('mob-bonepicker');
+    const gltf = await parse('mob-duskhound');
     const a = makeCharacterInstance(gltf);
     const b = makeCharacterInstance(gltf);
     stepCharacter(b, 0, 0);
@@ -234,7 +232,7 @@ describe('a body', () => {
   });
 
   it('stands, walks and runs by its ground speed, on weights that always make one whole pose', async () => {
-    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
+    const inst = makeCharacterInstance(await parse('mob-duskhound'));
     const go = (mps, s = 1.5) => { for (let i = 0; i < s * 60; i++) stepCharacter(inst, 1 / 60, mps); };
     const weights = () => [inst.idle, inst.walk, inst.run].map((a) => a.getEffectiveWeight());
     const whole = () => expect(weights().reduce((x, y) => x + y, 0)).toBeCloseTo(1, 5);
@@ -254,7 +252,7 @@ describe('a body', () => {
   });
 
   it('turns its head to what it watches, gives up on what is behind it, and does not wind up over time', async () => {
-    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
+    const inst = makeCharacterInstance(await parse('mob-duskhound'));
     const facing = () => { inst.root.updateWorldMatrix(true, true); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(bone(inst, 'head').getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(v.x, v.z); };
     const watch = (to, s) => { for (let i = 0; i < s * 60; i++) { stepCharacter(inst, 0, 0); lookAt(inst, 1 / 60, to); } return facing(); };
     const ahead = watch(null, 1);
@@ -265,7 +263,7 @@ describe('a body', () => {
   });
 
   it('loose parts trail a moving body, settle when it stops, and never stretch', async () => {
-    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
+    const inst = makeCharacterInstance(await parse('mob-duskhound'));
     expect(inst.springs.length).toBeGreaterThan(2);
     const s = inst.springs[0];
     const skeleton = inst.meshes[0].mesh.skeleton, i = skeleton.bones.indexOf(s.bone), still = new THREE.Matrix4(), at = () => inst.flat.worldOf(skeleton, i, still, new THREE.Matrix4());
@@ -304,19 +302,6 @@ describe('a fight', () => {
     expect(pose(died(0))).toEqual({ clip: 'death', t: 0 });
     expect(pose(died(DEATH_FALL_MS / 2))).toEqual({ clip: 'death', t: 0.5 });
     expect(pose(died(DEATH_FALL_MS + 200))).toEqual({ clip: 'death', t: 1 });
-  });
-
-  it('the Bonepicker lifts its pick as it winds up and has buried it a tenth of a second into the strike', async () => {
-    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
-    const hand = () => { inst.root.updateWorldMatrix(true, true); return bone(inst, 'hand_R').getWorldPosition(new THREE.Vector3()).y; };
-    const held = (clip, t, n = 12) => { for (let i = 0; i < n; i++) stepCharacter(inst, 1 / 60, 0, { clip, t }); return hand(); };
-    for (let i = 0; i < 10; i++) stepCharacter(inst, 1 / 60, 0);
-    const rest = hand();
-    const up = held('windup', 1);
-    expect(up - rest).toBeGreaterThan(0.6);
-    expect(up - held('strike', 0.2), 'the blow lands late').toBeGreaterThan(0.8);
-    for (let i = 0; i < 60; i++) stepCharacter(inst, 1 / 60, 0);
-    expect(Math.abs(hand() - rest)).toBeLessThan(0.08);
   });
 
   it('the Silt Warden warns of its stamp, stamps, and reels when its crust comes off', async () => {

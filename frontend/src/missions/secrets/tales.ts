@@ -1,4 +1,4 @@
-// tales.ts: three people in the village each have a story that ends at a statue. Talk to one and it begins; the compass shows
+// tales.ts: four people in the village each have a story that ends at a statue. Talk to one and it begins; the compass shows
 // the statue; what is found there is not what they thought; and back home it has an end. A story is the world's, like the
 // secret it leads to: in the missions' records' `tales`, by who tells it.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
@@ -11,7 +11,7 @@ import type { MissionDeps } from '../types.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statueAt, statuesNear } from './statues.ts';
 
-export type Teller = Exclude<NeighbourRole, 'smith'>;
+export type Teller = NeighbourRole;
 type Game = Pick<GameState, 'questSpine' | 'travelGear' | 'level'>;
 /** Who tells each, the statue it leads to, when they bring it up, and what it pays at the end. */
 export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: Game) => boolean; xp: number; coins: number }>> = {
@@ -19,11 +19,13 @@ export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: G
   // Every one can be finished when it is told: the wind wants a kite, the riddles storm.
   healer: { statue: 'head', ready: (s) => !!s.travelGear?.glider, xp: 120, coins: 20 },
   merchant: { statue: 'king', ready: (s) => (s.level ?? 1) >= 3, xp: 120, coins: 40 },
+  // The knight is the hardest of them, and the one furthest off.
+  smith: { statue: 'guardian', ready: (s) => (s.level ?? 1) >= 4, xp: 160, coins: 40 },
 };
 export const TELLERS = Object.keys(TALES) as Teller[];
 /** A story's record: the statue it leads to, and how far it is: 1 told, 2 found, 3 ended. */
 export interface Tale { to: string; n: 1 | 2 | 3 }
-const FAR_M = 1100, HOME_M = 60;
+const FAR_M = 1600, HOME_M = 60;
 export const taleOf = (raw: unknown): Tale | null => {
   const r = raw as Partial<Tale> | null | undefined;
   return r && typeof r === 'object' && typeof r.to === 'string' && (r.n === 1 || r.n === 2 || r.n === 3) ? { to: r.to, n: r.n } : null;

@@ -152,10 +152,10 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const seen = () => { inst.unseen = 0; };
     const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
       const drawn = realRef.current[i];
-      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
+      return real && !own && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
     });
     return () => { for (const l of leave) l?.(); };
-  }, [inst]);
+  }, [inst, own]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
