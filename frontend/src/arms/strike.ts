@@ -4,7 +4,8 @@
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
-import type { Runs } from '../fight/playerFight.ts';
+import { playerFight, type Runs } from '../fight/playerFight.ts';
+import { thud } from '../fight/thuds.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -17,8 +18,6 @@ import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { bossTierStats } from '../game/bossTier.ts';
 import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.ts';
-import { sparkFor } from '../game/mobHitFx.ts';
-import { hitstopForHit } from '../game/hitstop.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
@@ -174,16 +173,13 @@ function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   return damage;
 }
 
-/** And of anything else of theirs: the freeze, the sound and the sparks at its body. */
-function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
+/** And of anything else of theirs, that came from `from`: it lands on the nearest of its body. */
+function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean, from: Point = _from) {
   const damage = cutDragon(s, store, base, heavy), bp = store.getBossPosition?.();
   if (!damage || !bp) return false;
-  store.triggerHitstop?.(hitstopForHit(damage, store.juiceIntensity ?? 1));
-  store.playSpatialSound?.('hit:scale', bp, 1, 30);
-  if (store.triggerGPUSparks) {
-    const { color, count } = sparkFor(s.sparkType, s.isCrit);
-    store.triggerGPUSparks(new THREE.Vector3(bp[0], bp[1] + 0.8, bp[2]), color, count, s.sparkType, _look);
-  }
+  let at: Point = { x: bp[0], y: bp[1] + 0.8, z: bp[2] }, least = Infinity;
+  for (const p of bossCombat.hitPoints) { const d = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z); if (d < least) { least = d; at = p; } }
+  playerFight.feltByGreat({ x: at.x, y: at.y, z: at.z }, from, heavy ? 5 : 3);
   return true;
 }
 
@@ -278,7 +274,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     s.power = power;
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
-      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }); else hitDragon(s, useGameStore.getState(), damage, !f.back); },
+      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
       home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
     });
@@ -330,7 +326,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     launch({
       kind: 'wave', x: _from.x, y: _from.y - 0.2, z: _from.z, dx: _flat.x, dz: _flat.z, reach: wallAt(_flat, s.moves.giant ? 26 : 18), speed: 26,
       width: s.moves.giant ? 3 : 2, giant: s.moves.giant,
-      onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false)),
+      onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false, f)),
     });
   }
   if (!h && reachesMore(s, wallAt)) landed = true;
@@ -364,7 +360,8 @@ function aim(reach: number) {
 
 const quakeOf = (s: Strike, radius: number) => radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
 function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
-  show('quake', 700, { x, y, z, r, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
+  show('quake', 700, { x, y, z, r: r * 0.7, color: '#E8DCC2', seed: Math.random(), bare: true });
+  thud({ at: { x, y, z }, weight: 3, rolls: r, hot: s.moves.art === 'upheaval' });
   useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
 }
 
