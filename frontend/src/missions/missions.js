@@ -72,6 +72,7 @@ export function makeMissions(deps) {
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
     use: () => all.some((run) => run.use?.()) || touchPet(),
+    catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
     mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },

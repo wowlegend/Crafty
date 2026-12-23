@@ -70,6 +70,8 @@ export interface MissionRun {
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
   riseAt?(fell: Point): Rise | null;
+  /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
+  catches?(): boolean;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
   /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
@@ -89,7 +91,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
   swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;

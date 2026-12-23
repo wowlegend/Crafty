@@ -12,6 +12,7 @@ import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
+import type { RiftPowers } from '../game/relics.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
@@ -166,7 +167,9 @@ interface Filled {
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
-  missionCard: { id: string; at: number } | null;
+  /** `vars` fill the numbers in its words. */
+  missionCard: { id: string; at: number; vars?: Record<string, string | number> } | null;
+  riftPowers: RiftPowers | null;
   missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */

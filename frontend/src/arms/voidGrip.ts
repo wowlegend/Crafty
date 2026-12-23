@@ -41,7 +41,7 @@ const groundAt = (x: number, z: number, y: number): number => {
   const s = useGameStore.getState();
   return floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y) ?? -Infinity;
 };
-const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && e.elite !== 'captain' && !e.mission && !e.dyingUntil;
+const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && e.elite !== 'captain' && (!e.mission || (e.mission === 'rift' && !e.missionBoss)) && !e.dyingUntil;
 
 function letGo(e?: Mob | null) {
   if (!e) return;

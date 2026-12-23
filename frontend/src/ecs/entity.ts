@@ -129,6 +129,8 @@ interface Body extends Marks {
 
   // A mission's guardian
   mission?: string;
+  /** The legend a wave of the Ember Rift is led by. */
+  missionBoss?: boolean;
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;

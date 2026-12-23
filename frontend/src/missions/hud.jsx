@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Panel } from '../ui/primitives/index.js';
 import { missionRuns } from './live.js';
+import { RiftHud } from './rift/hud.tsx';
 
 const CARD_MS = 9000;
 
@@ -18,15 +19,16 @@ export function MissionCard() {
     }, CARD_MS);
     return () => clearTimeout(id);
   }, [shown]);
-  if (!shown) return null;
+  if (!shown) return <RiftHud />;
   return (
+    <><RiftHud />
     <div data-testid="mission-card" data-mission-card={shown.id}
       className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 136, width: 420, maxWidth: '92vw' }}>
       <Panel variant="raise" className="px-4 py-3 text-center">
-        <div className="font-display uppercase tracking-wide text-accent text-base">{t(shown.id)}</div>
-        <div className="mt-1 text-text text-sm leading-snug">{t(`${shown.id}.text`)}</div>
+        <div className="font-display uppercase tracking-wide text-accent text-base">{t(shown.id, shown.vars)}</div>
+        <div className="mt-1 text-text text-sm leading-snug">{t(`${shown.id}.text`, shown.vars)}</div>
       </Panel>
-    </div>
+    </div></>
   );
 }
 
