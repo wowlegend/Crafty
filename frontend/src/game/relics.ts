@@ -10,6 +10,8 @@ import { SNARE_ARC } from './soulbind.js';
 interface Relic {
   /** The Aspect verb it changes, and how. */
   readonly verb: 'roar' | 'grab' | 'snare' | 'imbue';
+  readonly power?: undefined;
+  readonly n?: undefined;
   readonly mod: { readonly key: 'roarSec' | 'grabThrows' | 'snareArc' | 'imbueChain'; readonly add: number };
 }
 export const RELICS: Readonly<Record<string, Relic>> = Object.freeze({
@@ -19,10 +21,36 @@ export const RELICS: Readonly<Record<string, Relic>> = Object.freeze({
   'Prism Shard': Object.freeze({ verb: 'imbue', mod: Object.freeze({ key: 'imbueChain', add: 1 }) }),
 });
 
+export type BattlePower = 'storm' | 'burst' | 'blood' | 'echo' | 'winter' | 'glass' | 'thorns' | 'blades';
+/** A relic that changes a fight itself (arms/relicPowers.ts): `n` is its number at tiers I, II and III. */
+interface BattleRelic { readonly power: BattlePower; readonly n: readonly number[]; readonly verb?: undefined; readonly mod?: undefined }
+export const BATTLE_RELICS: Readonly<Record<string, BattleRelic>> = Object.freeze({
+  'Storm Anklet': Object.freeze({ power: 'storm', n: Object.freeze([3, 4, 6]) }), // a dodge calls lightning down on the n nearest
+  'Last Word': Object.freeze({ power: 'burst', n: Object.freeze([40, 55, 70]) }), // a kill bursts for n% of its health
+  'Blood Cup': Object.freeze({ power: 'blood', n: Object.freeze([8, 11, 15]) }), // a kill heals n% of yours
+  'Echo Bell': Object.freeze({ power: 'echo', n: Object.freeze([60, 80, 100]) }), // a heavy lands again at n%
+  'Winter Heart': Object.freeze({ power: 'winter', n: Object.freeze([2, 3, 4]) }), // a perfect dodge freezes for n seconds
+  'Glass Fang': Object.freeze({ power: 'glass', n: Object.freeze([60, 80, 100]) }), // n% more dealt, half as much again taken
+  'Thorn Heart': Object.freeze({ power: 'thorns', n: Object.freeze([2, 3, 4]) }), // what strikes you takes it back n times over
+  'Ghost Blades': Object.freeze({ power: 'blades', n: Object.freeze([2, 3, 4]) }), // n blades of light circle you
+});
+type AnyRelic = Relic | BattleRelic;
+export const ALL_RELICS: Readonly<Record<string, AnyRelic>> = Object.freeze({ ...RELICS, ...BATTLE_RELICS });
+
 /** The relic named `name`, or null. */
-export function relicByName(name: unknown): Relic | null {
-  return (typeof name === 'string' && Object.prototype.hasOwnProperty.call(RELICS, name)) ? RELICS[name] : null;
+export function relicByName(name: unknown): AnyRelic | null {
+  return (typeof name === 'string' && Object.prototype.hasOwnProperty.call(ALL_RELICS, name)) ? ALL_RELICS[name] : null;
 }
+
+type Wearer = { equipment?: { relic?: string | null } | null; relicTiers?: unknown };
+/** How strong the battle power `power` is on the player of store state `s`: its number at the relic's tier, or 0. */
+export function wornPower(s: Wearer, power: BattlePower) {
+  const relic = relicByName(s?.equipment?.relic);
+  return relic?.power === power ? relic.n[relicTier(s.relicTiers, s.equipment?.relic) - 1] ?? 0 : 0;
+}
+/** What a blow is multiplied by for the Glass Fang, and what one taken is. */
+export const glassDealt = (s: Wearer) => 1 + wornPower(s, 'glass') / 100;
+export const glassTaken = (s: Wearer) => (wornPower(s, 'glass') ? 1.5 : 1);
 
 // Mara's Forge tempers a relic (game/forge.js): at tier N its modifier counts N times. The tier belongs to the relic, not
 // the slot, so a relic swapped out keeps it.
@@ -38,7 +66,7 @@ export function relicTier(relicTiers: unknown, name: string | null | undefined):
 /** A saved `relicTiers` map kept to the relics that exist, each tier read by relicTier, tier I left out. Pure. */
 export function normalizeRelicTiers(relicTiers: unknown) {
   const out: Record<string, number> = {};
-  for (const name of Object.keys(RELICS)) {
+  for (const name of Object.keys(ALL_RELICS)) {
     const tier = relicTier(relicTiers, name);
     if (tier > 1) out[name] = tier;
   }

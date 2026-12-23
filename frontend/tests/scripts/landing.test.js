@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
 import { deal, seconds } from '../../scripts/ci/shards.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -51,18 +51,24 @@ describe('the full suite\'s machines', () => {
     expect(deal(['a', 'b', 'new'], took, 2).flat().sort()).toEqual(['a', 'b', 'new']);
     expect(deal(['a', 'b', 'c'], new Map(), 2)).toEqual([['a', 'c'], ['b']]);
   });
-  it('counts a retried test once', () => {
-    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(4);
+  it('counts a retried test with its retry', () => {
+    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(13);
   });
 });
 
 describe('the guard', () => {
   it('reads the failed specs and their errors out of a nested report', () => {
-    const report = { suites: [{ file: 'a.spec.js', specs: [], suites: [{ specs: [
+    const report = { suites: [{ file: 'a.spec.js', title: 'a.spec.js', specs: [], suites: [{ title: 'phone', specs: [
       { ok: true, title: 'fine' },
       { ok: false, title: 'bad', tests: [{ results: [{ errors: [{ message: 'pageerror: boom' }] }] }] },
     ] }] }] };
-    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n' }]);
+    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n', first: 'phone bad' }]);
+  });
+  it('counts a test the commit does not have as whole, and a run that died as broken', () => {
+    const ran = { suites: [{ file: 'a', specs: [{ ok: false }] }, { file: 'b', specs: [{ ok: true }] }] };
+    expect(broke(['a', 'b', 'c'], ran)).toEqual(['a']);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
   });
   it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
     const ran = (o) => new Map(Object.entries(o));

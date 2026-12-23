@@ -1,6 +1,6 @@
 // hurlChannel.js — S2-B2-M3: the transient verb channel between the Components SM apply-site
 // (producer, on a 'hurl'/'slam' SM action) and HurlSystem's useFrame (consumer). Module-level
-// single-slot transients — the proven perfProbe requestHurl/consumeHurl pattern (GLI-clean:
+// single-slot transients (GLI-clean:
 // no React, no store, no per-frame allocation beyond the rare request object).
 
 let _hurl = null;

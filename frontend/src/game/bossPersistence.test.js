@@ -5,7 +5,7 @@ import { BOSS_CONFIG } from './bossConfig.js';
 
 const MAX = BOSS_CONFIG.health;
 
-// Mutation-Proof (C3 tiers, via scripts/dev/mutate.sh against bossPersistence.js), each RED: P1 a won
+// Mutation-Proof (C3 tiers, against bossPersistence.js), each RED: P1 a won
 // pre-tier save re-arms; P2 a won save kept at tier 0; P3 plausible-wrong: max always the tier-0 health;
 // P4 tier not serialized; P5 a junk killNight trusted; P6 plausible-wrong: a junk killNight on a tiered save
 // falls back to night 0 (a slain dragon due at once) instead of tonight.
@@ -56,6 +56,10 @@ describe('serializeBossState — only what cannot be re-derived', () => {
     expect(serializeBossState({ bossHealth: undefined }).health).toBe(MAX);
     expect(serializeBossState({ bossHealth: NaN }).health).toBe(MAX);
     expect(serializeBossState({}).health).toBe(MAX);
+  });
+
+  it('writes a junk kill night as tonight, so a slain dragon is never due at once', () => {
+    for (const bad of [NaN, undefined, -2]) expect(serializeBossState({ bossTier: 2, bossKillNight: bad, nightCount: 31 }).killNight).toBe(31);
   });
 });
 
