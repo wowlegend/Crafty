@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
+import { HARDEST } from '../../src/game/mobMoves.ts';
 
 /** What a friend's page that someone has changed can do to the host with monsters. */
 let g, hurt;
@@ -31,22 +32,37 @@ it('a blow lands only from a monster that is there, near, and no harder than it 
   g.send({ t: 'strike', id: 1000001, to: 0, y: 'melee', d: 500, p: [88, 40, 0] });
   g.run(100);
   expect(hurt).toHaveLength(1);
-  expect(hurt[0][0]).toBe(10);
+  expect(hurt[0][0]).toBe(10 * HARDEST);
 });
 
 it('an arrow flies only from an archer that is there, and hits as hard as it does', () => {
   const flown = [];
   g.host.store.setState({ spawnEnemyProjectile: (from, to, { damage }) => flown.push(damage) });
-  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000200, d: 500 });
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], o: 1000200, d: 500 });
   g.guest.stand(90, 31, 0);
   g.guest.mob('skeleton', 1000002, 88, 0);
   g.run(1000);
-  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], o: 1000002, d: 500 });
   g.run(300);
   expect(flown).toEqual([]);
-  g.send({ t: 'arrow', p: [88, 31, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.send({ t: 'arrow', p: [88, 31, 0], q: [0, 40, 0], o: 1000002, d: 500 });
   g.run(300);
-  expect(flown).toEqual([15]);
+  expect(flown).toEqual([15 * HARDEST]);
+});
+
+it('a mark on the ground comes only from a monster that is there, and burns no hotter than it hits', () => {
+  g.guest.stand(90, 31, 0);
+  g.guest.mob('moss_brute', 1000003, 88, 0);
+  g.run(1000);
+  const { damage } = g.host.mobsQuery.entities.find((e) => e.id === 1000003);
+  const slam = (p, o) => g.send({ t: 'hazard', k: 'slam', p, r: 4, w: 900, d: 500, o, f: null, b: 500 });
+  slam([3, 40, 0], 1000003);
+  slam([88, 31, 0], 1000200);
+  g.run(200);
+  expect(g.host.hazards).toEqual([]);
+  slam([88, 31, 0], 1000003);
+  g.run(200);
+  expect(g.host.hazards.map((h) => [h.x, h.damage])).toEqual([[88, damage * HARDEST]]);
 });
 
 it('brings so many monsters and no more, whoever is made to run them, and none stronger than its kind', () => {
