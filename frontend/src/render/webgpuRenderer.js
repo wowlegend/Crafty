@@ -15,7 +15,8 @@ import { SkyLife, createSunNodeMaterial } from './SkyLife.jsx';
 import { setSparkMaterialFactory } from '../world/GPUSparkSystem.jsx';
 import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.js';
 import { setMobToonMaterialClass } from './MobToonMaterial.jsx';
-import { MobToonNodeMaterial } from './mobToonNodeMaterial.js';
+import { setMobRealMaterialClass } from './MobRealMaterial.jsx';
+import { MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.js';
 import { setRibbonMaterialFactory } from './ribbonMaterial.js';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.js';
 import { setMoteMaterialFactory } from './moteMaterial.js';
@@ -55,6 +56,7 @@ export async function createWebGPURenderer(defaults, options) {
   setSkyLife(SkyLife, createSunNodeMaterial);
   setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
+  setMobRealMaterialClass(MobRealNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
   setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);

@@ -25,7 +25,8 @@ import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { surfaceBlockAt } from './climate.js';
+import { farSurfaceAt } from './climate.js';
+import { FarIsles } from '../sea/FarIsles.jsx';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import {
@@ -38,7 +39,6 @@ import { aerialGlsl } from '../render/aerialPerspective.js';
 import { landGradeGlsl } from '../render/landGrade.js';
 import { cloudShadowGlsl } from '../render/cloudField.js';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { farWaterNightGlsl } from './farWater.js';
 
 const AERIAL_GLSL = aerialGlsl();
@@ -118,6 +118,7 @@ export const farLandComponent = () => FarLand;
 // 256 m walked) spreads over some 25 frames and never lands in one. The near ring builds 10 rows a frame.
 const HORIZON_ROWS_PER_FRAME = 7;
 const NEAR_ROWS_PER_FRAME = 10;
+const HOLE_OVERLAP = 34; // metres
 
 /** @internal Exported for tests/gates/far-field-gates.test.js, which reads the index and the normals the mesh draws. */
 export function ringGeometry(rings, sectors, skirt) {
@@ -187,8 +188,9 @@ function FarRings({ renderDistance }) {
     tex.needsUpdate = true;
     return { data, tex, origin: new THREE.Vector2() };
   }, []);
-  // The hole the horizon ring leaves for the near ring: the near ring's centre and its outer radius, less a metre so a
-  // sliver of overlap, never a gap, sits under the near ring's skirt. Set from the near ring the GPU holds, so the hole
+  // The hole the horizon ring leaves for the near ring: the near ring's centre and its outer radius, less HOLE_OVERLAP. On a
+  // steep coast the coarser horizon ring stands over the near ring's edge, and with a hole cut at that edge the sky showed
+  // under it, in white slits along the shore; with the overlap what shows there is the near ring's own land. Set from the near ring the GPU holds, so the hole
   // moves exactly when that ring does.
   const hole = useMemo(() => new THREE.Vector3(0, 0, 0), []);
   const mat = useMemo(() => makeFarMaterial(mask.tex, mask.origin), [mask]);
@@ -197,11 +199,11 @@ function FarRings({ renderDistance }) {
   const horizonJob = useRef(null);
   if (!nearJob.current) {
     nearJob.current = {
-      rings: FAR_RINGS, sectors: FAR_SECTORS, skirt: FAR_SKIRT, r1: FAR_OUTER, sample: surfaceBlockAt, means,
-      rowsPerFrame: NEAR_ROWS_PER_FRAME, onPublish: (cx, cz) => hole.set(cx, cz, FAR_OUTER - 1),
+      rings: FAR_RINGS, sectors: FAR_SECTORS, skirt: FAR_SKIRT, r1: FAR_OUTER, sample: farSurfaceAt, means,
+      rowsPerFrame: NEAR_ROWS_PER_FRAME, onPublish: (cx, cz) => hole.set(cx, cz, FAR_OUTER - HOLE_OVERLAP),
     };
     horizonJob.current = {
-      rings: HORIZON_RINGS, sectors: HORIZON_SECTORS, skirt: 0, r1: HORIZON_OUTER, sample: surfaceBlockAt, means,
+      rings: HORIZON_RINGS, sectors: HORIZON_SECTORS, skirt: 0, r1: HORIZON_OUTER, sample: farSurfaceAt, means,
       rowsPerFrame: HORIZON_ROWS_PER_FRAME,
     };
   }
@@ -217,7 +219,7 @@ function FarRings({ renderDistance }) {
       // The published sky frame's horizon, not a no-cycle re-sample (the noon horizon).
       shader.uniforms.skyHorizon.value.copy(skyFrameRef.current.skyHorizon);
       shader.uniforms.mood.value = moodRef.current;
-      shader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+      shader.uniforms.uTime.value = state.clock.elapsedTime;
       shader.uniforms.uSunDir.value.copy(sunDirRef.current);
       shader.uniforms.uCloudCover.value = cloudCoverRef.current;
     }
@@ -246,6 +248,7 @@ function FarRings({ renderDistance }) {
     <>
       <mesh name="far-field" geometry={geo} material={mat} frustumCulled={false} castShadow={false} />
       <mesh name="far-horizon" geometry={horizonGeo} material={horizonMat} frustumCulled={false} castShadow={false} />
+      <FarIsles material={mat} means={means} />
     </>
   );
 }
