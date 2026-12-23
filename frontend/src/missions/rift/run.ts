@@ -126,8 +126,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     if (d < 5) { dx = at.x || 0.01; dz = at.z || 1; }
     const n = Math.hypot(dx, dz) || 1;
     dx /= n; dz /= n;
+    // On a phone held upright there is less of the world from side to side.
+    const tall = ((getState().gameCamera as { aspect?: number } | null)?.aspect ?? 2) < 1;
     offers = ids.map((boon, i) => {
-      const side = (i - (ids.length - 1) / 2) * 2.75, ahead = 5.9 - Math.abs(side) * 0.24;
+      const side = (i - (ids.length - 1) / 2) * (tall ? 2.05 : 2.75), ahead = (tall ? 7.6 : 5.9) - Math.abs(side) * 0.24;
       const w = kit.world({ x: at.x + dx * ahead - dz * side, h: 0, z: at.z + dz * ahead + dx * side });
       return { id: boon, ...w, taking: 0 };
     });
@@ -196,7 +198,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const g = foe.boss, health = Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health);
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1)), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size } : {}),
+      passive: false, isAggro: true, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands } : {}),
     });
   }
 
@@ -292,7 +294,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const run = record().run;
       if (!run || !part || part.over || !upThere(me())) return null;
       const all = mine(), boss = all.find((e) => e.missionBoss);
-      return { wave: run.wave, phase: run.phase, left: all.length + queue.length, boons: part.boons, offers: offers.map((o) => ({ id: o.id, taking: o.taking })), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
+      return { wave: run.wave, phase: run.phase, left: all.length + queue.length, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
     },
     goal() {
       if (!site()) return null;
@@ -395,14 +397,19 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
   };
 
+  /** The one in the middle of the player's view, whose words the screen repeats large. */
+  function seenStone(): BoonId | null {
+    const e = getState().gameCamera?.matrixWorld.elements;
+    return e && offers.length ? aimedAt(me(), { x: -e[8], y: 0, z: -e[10] }, 14)?.id ?? null : null;
+  }
   /** The power's stone the player looks at from close by. */
-  function aimedAt(at: Xyz, dir: Xyz): Offer | null {
+  function aimedAt(at: Xyz, dir: Xyz, reach = STONE_REACH_M): Offer | null {
     const flat = Math.hypot(dir.x, dir.z) || 1;
     let best: Offer | null = null, off = 0.86;
     for (const o of offers) {
       const dx = o.x - at.x, dz = o.z - at.z, d = Math.hypot(dx, dz);
       const facing = (dx * dir.x + dz * dir.z) / ((d || 1) * flat);
-      if (d < STONE_REACH_M && facing > off) { off = facing; best = o; }
+      if (d < reach && facing > off) { off = facing; best = o; }
     }
     return best;
   }

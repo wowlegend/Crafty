@@ -301,3 +301,7 @@ button.act.cut { position: absolute; }
 .objective > span { display: inline-block; }
 .objective > span::first-letter { text-transform: uppercase; }
 .belt-spell .spell-ring { background: radial-gradient(circle at 50% 120%, rgb(var(--spell) / 0.5), transparent 68%), rgb(var(--ui-ink) / 0.6); }
+
+/* The Ember Rift takes a fall (missions/rift/hud.tsx). */
+.rift-flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgb(255 226 170 / 0.95), rgb(255 106 30 / 0.85)); animation: rift-flash 900ms ease-out; }
+@keyframes rift-flash { from { opacity: 1; } to { opacity: 0; } }
