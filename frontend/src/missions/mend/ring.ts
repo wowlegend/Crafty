@@ -57,7 +57,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
     film([
       { from: spot(-6.5, 1.5, 9.5), to: spot(-3.4, 2.2, 11.5), look: spot(0, 1.6, 0), lookTo: mid, ms: ms * 0.5 },
-      { from: spot(3.2, 2, 11), to: spot(1.2, 3.3, 12.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n}` },
+      { from: spot(3.2, 2, 11), to: spot(1.2, 3.3, 12.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
     ]);
     if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, 53, mid.z], 0.6, 80);
   };

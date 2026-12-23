@@ -47,7 +47,7 @@ function readCard(): Card {
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'self';
+export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'self';
 
 /** What the screens show. */
 export interface Coop {
