@@ -26,7 +26,7 @@ describe('skill feats', () => {
 
   it('one use of each Aspect and one perfect dodge unlock their feats, and a broken siege Held the Hearth', () => {
     const { result } = renderHook(() => useQuestSystem());
-    for (const v of ['perfectDodge', 'grab', 'snare', 'roar', 'imbue']) use(v);
+    for (const v of ['perfectDodge', 'grab', 'snare', 'roar', 'break']) use(v);
     act(() => emit(EVENTS.siegeBroken, 1, 7));
     for (const id of ['feat_perfect', 'feat_grab', 'feat_snare', 'feat_roar', 'feat_imbue', 'feat_siege']) {
       expect(result.current.unlockedAchievements.has(id), id).toBe(true);

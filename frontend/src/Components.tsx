@@ -516,7 +516,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       if (imbue.action !== 'none') store.setImbueArmed(false);
       if (imbue.action === 'consume') {
         store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
-        emit(EVENTS.verbUsed, 'imbue');
       } else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
     }
 
