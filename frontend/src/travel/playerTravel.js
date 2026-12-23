@@ -12,6 +12,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
 import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
+import { riding } from '../pets/ride.js';
 import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
 
@@ -134,7 +135,7 @@ export function travelPlayer(tr, now) {
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
-  const own = !s.beastFormActive && !s.beastCharging;
+  const own = !s.beastFormActive && !s.beastCharging && !riding();
   cueHook(tr, now, hook && own);
   if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;

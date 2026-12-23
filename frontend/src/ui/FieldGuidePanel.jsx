@@ -101,12 +101,27 @@ function StarterChoice({ t, onChosen }) {
   );
 }
 
+/** The storm pup the player keeps (pets/pup.js): its name, how far it has grown, and a way to name it again. */
+function PupRow({ pup, t, onRename }) {
+  return (
+    <Panel variant="inset" bg="bg-slot" className="p-3 flex items-center justify-between gap-3" data-testid="field-guide-pup">
+      <div className="min-w-0">
+        <div className="font-display text-lg text-text truncate">{pup.name || t('pup.unnamed')}</div>
+        <div className="text-xs text-text-muted">{t(`pup.stage.${pup.stage}`)}</div>
+      </div>
+      <Button variant="secondary" size="sm" data-testid="field-guide-rename" onClick={onRename}>{pup.name ? t('pup.rename') : t('pup.name.title')}</Button>
+    </Panel>
+  );
+}
+
 export const FieldGuidePanel = React.memo(({ onClose }) => {
   const t = useT();
   useGameStore((s) => s.locale);
   const guide = useGameStore((s) => s.fieldGuide);
   const ready = useGameStore((s) => s.creaturesReady);
   const squad = useGameStore((s) => s.squad);
+  const pup = useGameStore((s) => s.pup);
+  const rename = () => { onClose(); useGameStore.getState().setShowPupName(true); };
   useEffect(() => { loadCreatures().catch(() => {}); }, []);
   const [element, setElement] = useState('fire');
   const shown = useMemo(() => CREATURE_DEFS.filter((d) => d.el === element), [element]);
@@ -154,6 +169,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         </div>
 
         <div className="overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          {pup && <PupRow pup={pup} t={t} onRename={rename} />}
           {starterOffered(guide, squad) && <StarterChoice t={t} onChosen={onClose} />}
           <Panel variant="inset" bg="bg-slot" className="p-3" data-testid="field-guide-detail">
             <Detail def={current} state={guideState(guide, current.id)} t={t} />
