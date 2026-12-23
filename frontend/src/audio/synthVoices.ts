@@ -1,7 +1,7 @@
-import { makePhaseAccumulator, sawFromPhase, triangleFromPhase } from './phase.js';
-import { limitPeak } from './headroom.js';
+import { makePhaseAccumulator, sawFromPhase, triangleFromPhase } from './phase.ts';
+import { limitPeak } from './headroom.ts';
 /**
- * synthVoices.js — the all-synth voice bank (#74): EVERY game sound as a pure
+ * synthVoices.ts — the all-synth voice bank (#74): EVERY game sound as a pure
  * (ctx) => AudioBuffer factory over a caller-supplied AudioContext. Extracted from
  * SoundManager (S3-M1, the first de-monolith cut): the waveform math is VERBATIM —
  * byte-identical buffers — and the fake-ctx tests beside this file are the DSP's
@@ -10,7 +10,7 @@ import { limitPeak } from './headroom.js';
  * SoundProvider loops it at init.
  */
 
-export const makeTone = (ctx, frequency, duration, type = 'sine') => {
+export const makeTone = (ctx: BaseAudioContext, frequency: number, duration: number, type: 'sine' | 'square' | 'sawtooth' | 'triangle' = 'sine') => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -45,7 +45,7 @@ export const makeTone = (ctx, frequency, duration, type = 'sine') => {
     return buffer;
 };
 
-export const makeRoarSound = (ctx) => {
+export const makeRoarSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.7;
@@ -71,7 +71,7 @@ export const makeRoarSound = (ctx) => {
 // The ENEMY snarl (player-vs-enemy audio split): a SHORT, gnarly bark fired when a mob goes aggro —
 // deliberately higher + shorter + nastier than the heroic WILDHEART roar so a threat reads as a threat,
 // not the hero. A lunging pitch (snaps up then sags) + a dissonant fifth overtone = menace.
-export const makeAggroGrowl = (ctx) => {
+export const makeAggroGrowl = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.34;                       // a short bark vs the roar's 0.7 bellow
@@ -93,7 +93,7 @@ export const makeAggroGrowl = (ctx) => {
     return buffer;
 };
 
-export const makeGrabSound = (ctx) => {
+export const makeGrabSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.3;
@@ -115,7 +115,7 @@ export const makeGrabSound = (ctx) => {
     return buffer;
 };
 
-export const makeHurlSound = (ctx) => {
+export const makeHurlSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.3;
@@ -136,7 +136,7 @@ export const makeHurlSound = (ctx) => {
     return buffer;
 };
 
-export const makeSlamSound = (ctx) => {
+export const makeSlamSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.28;
@@ -158,7 +158,7 @@ export const makeSlamSound = (ctx) => {
     return buffer;
 };
 
-export const makeAnvilSound = (ctx) => {
+export const makeAnvilSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.22;
@@ -178,7 +178,7 @@ export const makeAnvilSound = (ctx) => {
 
 // The perfect dodge (game/perfectDodge.js): a bright blade-on-blade TING — three inharmonic partials over a click,
 // ringing longer than the anvil's thud so it reads as a clean deflection, not a hit.
-export const makeParrySound = (ctx) => {
+export const makeParrySound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.4;
@@ -197,7 +197,7 @@ export const makeParrySound = (ctx) => {
 };
 
 // The heavy melee's READY tick (game/heavyAttack.js): a short rising steel glint, so a held charge is heard, not guessed.
-export const makeHeavyReadySound = (ctx) => {
+export const makeHeavyReadySound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.18;
@@ -214,7 +214,7 @@ export const makeHeavyReadySound = (ctx) => {
     return buffer;
 };
 
-export const makeIgniteSound = (ctx) => {
+export const makeIgniteSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.45;
@@ -236,7 +236,7 @@ export const makeIgniteSound = (ctx) => {
     return buffer;
 };
 
-export const makeFreezeSound = (ctx) => {
+export const makeFreezeSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.5;
@@ -262,7 +262,7 @@ export const makeFreezeSound = (ctx) => {
     return buffer;
 };
 
-export const makeZapSound = (ctx) => {
+export const makeZapSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.18;
@@ -281,7 +281,7 @@ export const makeZapSound = (ctx) => {
     return buffer;
 };
 
-export const makeRuneSound = (ctx) => {
+export const makeRuneSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.7;
@@ -300,7 +300,7 @@ export const makeRuneSound = (ctx) => {
     return buffer;
 };
 
-export const makeBindSound = (ctx) => {
+export const makeBindSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.45;
@@ -324,7 +324,7 @@ export const makeBindSound = (ctx) => {
     return buffer;
 };
 
-export const makeAttackSound = (ctx) => {
+export const makeAttackSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -345,7 +345,7 @@ export const makeAttackSound = (ctx) => {
     return buffer;
 };
 
-export const makeHitSound = (ctx) => {
+export const makeHitSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -365,7 +365,7 @@ export const makeHitSound = (ctx) => {
     return buffer;
 };
 
-export const makeDefeatSound = (ctx) => {
+export const makeDefeatSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -388,7 +388,7 @@ export const makeDefeatSound = (ctx) => {
     return buffer;
 };
 
-export const makeSwingSound = (ctx) => {
+export const makeSwingSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -410,7 +410,7 @@ export const makeSwingSound = (ctx) => {
     return buffer;
 };
 
-export const makeMagicCastSound = (ctx) => {
+export const makeMagicCastSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -437,7 +437,7 @@ export const makeMagicCastSound = (ctx) => {
     return buffer;
 };
 
-export const makeMagicHitSound = (ctx) => {
+export const makeMagicHitSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -460,7 +460,7 @@ export const makeMagicHitSound = (ctx) => {
     return buffer;
 };
 
-export const makeMagicExplosionSound = (ctx) => {
+export const makeMagicExplosionSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -483,7 +483,7 @@ export const makeMagicExplosionSound = (ctx) => {
     return buffer;
 };
 
-export const makeLevelUpSound = (ctx) => {
+export const makeLevelUpSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
 
     const sampleRate = ctx.sampleRate;
@@ -516,7 +516,7 @@ export const makeLevelUpSound = (ctx) => {
 
 // UI foley: soft, low-gain panel open (rising) / close (falling) clicks. Subtle by design (peak ~0.2)
 // so menu chrome feels responsive without being intrusive. Same pure (ctx)=>AudioBuffer contract.
-export const makeUIOpen = (ctx) => {
+export const makeUIOpen = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sr = ctx.sampleRate, dur = 0.13, n = Math.floor(sr * dur);
     const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
@@ -529,7 +529,7 @@ export const makeUIOpen = (ctx) => {
     }
     return b;
 };
-export const makeUIClose = (ctx) => {
+export const makeUIClose = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sr = ctx.sampleRate, dur = 0.13, n = Math.floor(sr * dur);
     const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
@@ -547,14 +547,14 @@ export const makeUIClose = (ctx) => {
 // two sub-bass thumps (lub stronger at t0, dub softer at ~0.16s) with a fast decay. Played on a repeating
 // interval that quickens as HP goes critical (HeartbeatAudio + heartbeatPeriod). Low + soft so it reads as
 // dread under the music, not an alarm.
-export const makeHeartbeat = (ctx) => {
+export const makeHeartbeat = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.45;
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
-    const beat = (t, f, amp) => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 22) * amp;
+    const beat = (t: number, f: number, amp: number) => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 22) * amp;
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const lub = beat(t, 58, 0.85);
@@ -569,7 +569,7 @@ export const makeHeartbeat = (ctx) => {
 // The SIEGE HORN: an ominous war-horn CALL fired when night falls -- a low brassy note that lifts a fifth
 // ("to arms"), with a detuned twin for unease + an octave-below body + a slow horn vibrato. Slow swell-in =
 // a distant horn. Marks the night-siege onset (the beat the onboarding nudge promises).
-export const makeSiegeHorn = (ctx) => {
+export const makeSiegeHorn = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.9;
@@ -596,7 +596,7 @@ export const makeSiegeHorn = (ctx) => {
 // The DAWN CHIME: a bright, hopeful ascending MAJOR arpeggio of bell strikes (C5-E5-G5) fired at daybreak
 // -- the sun rises, you survived the night. Each bell = a fundamental + an octave partial + a shimmer with
 // a struck-bell decay, staggered up in time so the line climbs.
-export const makeDawnChime = (ctx) => {
+export const makeDawnChime = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 1.0;
@@ -625,7 +625,7 @@ export const makeDawnChime = (ctx) => {
 // Reward FANFARE: a triumphant brass arpeggio (C5-E5-G5 -> a held C6) fired on a designed reward beat
 // (level-up, achievement / quest complete). Brassy saw+tri (NOT the dawn-chime bells) so a reward reads as
 // a flourish, not a time-of-day cue. Headroom-guarded for the unclipped contract.
-export const makeFanfare = (ctx) => {
+export const makeFanfare = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 0.7;
@@ -658,7 +658,7 @@ export const makeFanfare = (ctx) => {
 // The CLIMAX payoff sting -- a grander sibling of the reward fanfare for the one biggest beat (the Blight
 // Heart shattered -> VictoryOverlay). A quick ascending major run that RESOLVES into a held C-major triad,
 // longer + fuller than the fanfare so the win feels earned, not like just another quest-complete.
-export const makeVictorySound = (ctx) => {
+export const makeVictorySound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 1.3;
@@ -699,8 +699,8 @@ export const makeVictorySound = (ctx) => {
 };
 
 // Thunder (storm lightning, plan 2026-09-23-crafty-storm-lightning): a sharp crack of bright noise, then a low rolling
-// rumble that swells and fades over ~2.5 s — the storm bed (audio/stormBed.js) keeps its own quiet rumble underneath.
-export const makeThunderSound = (ctx) => {
+// rumble that swells and fades over ~2.5 s — the storm bed (audio/stormBed.ts) keeps its own quiet rumble underneath.
+export const makeThunderSound = (ctx: BaseAudioContext) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
     const duration = 2.6;
@@ -722,23 +722,23 @@ export const makeThunderSound = (ctx) => {
     return buffer;
 };
 
-import { MOTIFS } from './aspectMotifs';
-import { makeNoise } from './noise.js';
+import { MOTIFS } from './aspectMotifs.ts';
+import { makeNoise } from './noise.ts';
 
 /** name -> factory; the SoundProvider's generateSounds loops this registry. */
 export const VOICES = {
-  ...MOTIFS, // music-motif v2: the per-Aspect stingers (audio/aspectMotifs.js)
+  ...MOTIFS, // music-motif v2: the per-Aspect stingers (audio/aspectMotifs.ts)
   heartbeat: makeHeartbeat,
   siegeHorn: makeSiegeHorn,   // day->night transition sting
   dawnChime: makeDawnChime,   // night->day transition sting
   fanfare: makeFanfare,       // reward beat (level-up / achievement / quest complete)
   victory: makeVictorySound,  // the climax payoff sting (Blight Heart shattered -> VictoryOverlay)
-  blockPlace: (ctx) => makeTone(ctx, 200, 0.1, 'square'),
-  blockBreak: (ctx) => makeTone(ctx, 150, 0.15, 'sawtooth'),
-  footstep: (ctx) => makeNoise(ctx, 0.05),
-  jump: (ctx) => makeTone(ctx, 300, 0.2, 'sine'),
-  pickup: (ctx) => makeTone(ctx, 400, 0.1, 'sine'),
-  craft: (ctx) => makeTone(ctx, 350, 0.3, 'triangle'),
+  blockPlace: (ctx: BaseAudioContext) => makeTone(ctx, 200, 0.1, 'square'),
+  blockBreak: (ctx: BaseAudioContext) => makeTone(ctx, 150, 0.15, 'sawtooth'),
+  footstep: (ctx: BaseAudioContext) => makeNoise(ctx, 0.05),
+  jump: (ctx: BaseAudioContext) => makeTone(ctx, 300, 0.2, 'sine'),
+  pickup: (ctx: BaseAudioContext) => makeTone(ctx, 400, 0.1, 'sine'),
+  craft: (ctx: BaseAudioContext) => makeTone(ctx, 350, 0.3, 'triangle'),
   attack: makeAttackSound,
   hit: makeHitSound,
   defeat: makeDefeatSound,

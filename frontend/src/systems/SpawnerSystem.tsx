@@ -6,7 +6,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { sweepExpiredCorpses } from './corpseSweep.ts';
 import { countLiveHostiles } from './hostileCount.ts';
-import { countHunters, fightSize } from '../audio/musicScene.js';
+import { countHunters, fightSize } from '../audio/musicScene.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { HEARTH_Y } from '../world/homeAnchor.js';
 import { isCaptureMode } from '../devtest/captureMode';

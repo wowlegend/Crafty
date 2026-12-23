@@ -1,6 +1,7 @@
 import manifest from './sfxManifest.json';
+import type { Bank } from './voicePick.ts';
 
-// recordedVoices.js: the recorded sound bank (scripts/audio/bake-sfx.py), fetched whole after the player's first gesture and
+// recordedVoices.ts: the recorded sound bank (scripts/audio/bake-sfx.py), fetched whole after the player's first gesture and
 // put into the live bank take by take, over the synth voices. A lazy chunk: boot carries none of it. If the file, or one
 // take of it, never arrives or never decodes, the synth voice goes on playing.
 
@@ -8,7 +9,7 @@ import manifest from './sfxManifest.json';
  * A take from the sample it starts at. Every take was baked to start on its onset, but an MP3 decoder may put up to about
  * 50 ms of silence in front (Safari ignores the encoder's delay), and a hit that late reads as lag.
  */
-export function trimLead(ctx, buffer, floor = 0.003) {
+export function trimLead(ctx: BaseAudioContext, buffer: AudioBuffer, floor = 0.003) {
   const x = buffer.getChannelData(0);
   let i = 0;
   while (i < x.length && Math.abs(x[i]) < floor) i++;
@@ -18,8 +19,8 @@ export function trimLead(ctx, buffer, floor = 0.003) {
   return out;
 }
 
-/** Loads the bank into `sounds` (the live { name: AudioBuffer | { takes } }). Resolves to the number of takes it put there. */
-export async function loadRecordedVoices(ctx, sounds, { url = '/sfx/bank.bin', get = fetch } = {}) {
+/** Loads the bank into `sounds`, the live one. Resolves to the number of takes it put there. */
+export async function loadRecordedVoices(ctx: BaseAudioContext, sounds: Bank, { url = '/sfx/bank.bin', get = fetch } = {}) {
   const res = await get(url);
   if (!res.ok) return 0;
   const bytes = await res.arrayBuffer();
@@ -27,7 +28,7 @@ export async function loadRecordedVoices(ctx, sounds, { url = '/sfx/bank.bin', g
   let n = 0;
   await Promise.all(Object.entries(manifest.voices).map(async ([name, takes]) => {
     const decoded = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
-    const good = decoded.filter(Boolean);
+    const good = decoded.filter((b) => b !== null);
     if (good.length === 0) return;
     sounds[name] = { takes: good };
     n += good.length;

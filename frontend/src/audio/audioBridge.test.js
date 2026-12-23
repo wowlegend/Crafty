@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { setAudioBridge, getAudioBridge } from './audioBridge.js';
+import { setAudioBridge, getAudioBridge } from './audioBridge.ts';
 
 describe('audioBridge', () => {
   beforeEach(() => setAudioBridge(null, null));

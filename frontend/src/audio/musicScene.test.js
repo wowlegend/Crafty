@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicScene } from './musicScene.js';
+import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicScene } from './musicScene.ts';
 
 describe('which music plays', () => {
   it('puts a boss over a fight, a fight over a place, a place over the hour', () => {

@@ -14,31 +14,31 @@ const LISTEN = { capture: true, passive: true };
 export const FROZEN_CLOCK_MS = 300;
 
 /** Calls `fn` at the start of every user gesture on `win`, before the page's own handlers; returns the uninstaller. */
-export function onUserGesture(fn, win = window) {
+export function onUserGesture(fn: () => void, win: Pick<Window, 'addEventListener' | 'removeEventListener'> = window) {
   for (const type of GESTURE_EVENTS) win.addEventListener(type, fn, LISTEN);
   return () => { for (const type of GESTURE_EVENTS) win.removeEventListener(type, fn, LISTEN); };
 }
 
 /** True for any state the game cannot play in but can leave: 'suspended', 'interrupted' or a state not yet named. */
-function contextNeedsRecovery(ctx) {
+function contextNeedsRecovery(ctx: AudioContext | null | undefined) {
   return !!ctx && ctx.state !== 'running' && ctx.state !== 'closed';
 }
 
-const warn = (e) => console.warn('Audio context restart refused:', e);
+const warn = (e: unknown) => console.warn('Audio context restart refused:', e);
 
 /**
  * suspend() then resume(), both asked for now: the context runs them in order, and resume() is inside the caller's
  * gesture. A context already 'suspended' needs only the resume(), so a browser that never interrupts one (Chromium)
  * is never asked to suspend a context it is about to start.
  */
-function restartContext(ctx) {
+function restartContext(ctx: AudioContext | null | undefined) {
   if (!ctx || ctx.state === 'closed') return;
   if (ctx.state !== 'suspended' && typeof ctx.suspend === 'function') Promise.resolve(ctx.suspend()).catch(warn);
   Promise.resolve(ctx.resume()).catch(warn);
 }
 
 /** Restarts the context if it needs recovery. */
-export function wakeContext(ctx) {
+export function wakeContext(ctx: AudioContext | null | undefined) {
   if (contextNeedsRecovery(ctx)) restartContext(ctx);
 }
 
@@ -47,8 +47,8 @@ export function wakeContext(ctx) {
  * visible, pageshow). On a return, a 'running' context is restarted only when its clock has not moved for
  * FROZEN_CLOCK_MS, so a healthy one on a desktop tab is left alone. Returns the uninstaller.
  */
-export function installAudioRecovery(getCtx, { win = window, doc = document } = {}) {
-  let frozenCheck = null;
+export function installAudioRecovery(getCtx: () => AudioContext | null | undefined, { win = window, doc = document } = {}) {
+  let frozenCheck: ReturnType<typeof setTimeout> | undefined;
   const offGesture = onUserGesture(() => wakeContext(getCtx()), win);
   const onReturn = () => {
     if (doc.visibilityState === 'hidden') return;

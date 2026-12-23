@@ -1,5 +1,5 @@
 // voices.js: the kite's and the hook's own sounds, synthesized (audio/synthVoices.js's way), added to the bank by the rig's chunk.
-import { limitPeak } from '../audio/headroom.js';
+import { limitPeak } from '../audio/headroom.ts';
 
 function cloth(ctx, seconds, shape) {
   if (!ctx) return null;

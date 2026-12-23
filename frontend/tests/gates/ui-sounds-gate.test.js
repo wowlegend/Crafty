@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VOICES } from '../../src/audio/synthVoices.js';
+import { VOICES } from '../../src/audio/synthVoices.ts';
 
 describe('UI panel-open/close foley is wired', () => {
   it('the uiOpen/uiClose voices are registered', () => {

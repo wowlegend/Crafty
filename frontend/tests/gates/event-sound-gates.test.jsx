@@ -9,7 +9,7 @@ import { VictoryOverlay } from '../../src/GameSystems.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
-import { EVENT_VOICES } from '../../src/audio/soundEvents.js';
+import { EVENT_VOICES } from '../../src/audio/soundEvents.ts';
 
 // A reward beat reaches the ear through one path: the system that knows the moment emits an event on the bus
 // (game/eventBus.js), and the sound layer, SoundProvider, subscribes and plays the voice. Level-up was once silent
