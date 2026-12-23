@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldNow } from '../../game/worldClock.ts';
+import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
+import { colourLossRef } from '../../render/mood.js';
 import { rockShape } from '../pieces.tsx';
 import { breakDisc, fallen, roll, stepHeight, type Broken, type Pose } from './shards.ts';
 import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
@@ -207,11 +208,28 @@ function Standing({ age }: { age: () => number }) {
   return <CuboidCollider key={String(whole)} args={[w, h, STONE.deep / 2]} position={[0, TOP + h - 0.05, 0]} />;
 }
 
+/** Where the world's colour goes round a broken stone, metres from it: all of what it loses by the first, none past the second. */
+const GREY_M = 7, FULL_M = 17;
+/** How much of its colour the world has lost where the player stands. A mending brings it back with the gold, richer than it was for a breath. */
+function lostAt(mend: Mend, near: readonly { place: Place; by: boolean }[]) {
+  const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
+  let lost = 0;
+  if (p) for (const { place, by } of near) {
+    if (!by) continue;
+    const t = mend.age(place.id);
+    if (t < 0) lost = Math.max(lost, 1 - ease((Math.hypot(p.x - place.x, p.z - place.z) - GREY_M) / (FULL_M - GREY_M)));
+    else if (t < MEND.over) return 1 - ease((t - MEND.gold) / (MEND.leaf + 500 - MEND.gold)) - 0.3 * Math.sin(ease((t - MEND.full) / (MEND.over - MEND.full)) * Math.PI);
+  }
+  return lost;
+}
+
 /** The stones near enough to be seen. */
 export function Seals({ mend }: { mend: Mend }) {
   const [near, setNear] = useState<{ place: Place; by: boolean }[]>([]);
   const asked = useRef(0);
-  useFrame(() => {
+  useEffect(() => () => { colourLossRef.current = 0; }, []);
+  useFrame((_, dt) => {
+    colourLossRef.current += (lostAt(mend, near) - colourLossRef.current) * Math.min(1, realDelta(dt) * 3);
     if (asked.current++ % 15) return;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;

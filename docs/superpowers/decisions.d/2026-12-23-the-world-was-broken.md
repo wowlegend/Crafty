@@ -20,3 +20,8 @@ piece rises and joins the next time the player is home to see it; the giant's tr
   mended stone comes home. No menu: the signs are the map.
 - **Going somewhere is a load's own landing** (`resumeSpawn`): the player is held there under a gold light until its ground
   has come, so nobody falls through land that is not in yet.
+
+## Colour goes where the world is broken
+
+Within 17 m of a broken stone the picture loses up to half its colour (`colourLossRef` in `render/mood.js`, read by the grade
+both renderers already have, so it costs nothing). In the film it comes back with the gold.
