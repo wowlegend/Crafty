@@ -673,6 +673,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
@@ -1470,6 +1472,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,
