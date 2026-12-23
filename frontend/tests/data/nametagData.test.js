@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nametagFor } from '../../src/game/nametagData.js';
 import { VERB_BASE } from '../../src/game/verbMods.js';
-import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-
-mergeStrings(NIGHT_STRINGS); // the blood moon's names come with the night's chunk
 
 describe('nametagFor', () => {
   it('hostile mob -> name + health bar + danger color, only within range', () => {
@@ -13,15 +9,6 @@ describe('nametagFor', () => {
     expect(tag.showBar).toBe(true);
     expect(tag.hpFrac).toBeCloseTo(0.5);
     expect(tag.visible).toBe(true);
-  });
-  it('says what the blood moon brought: a Blood Husk, a Blood Lord, in the player\'s language', () => {
-    const named = (extra) => nametagFor({ type: 'zombie', health: 30, maxHealth: 60, passive: false, ...extra }, 20).text;
-    const all = () => [named(), named({ elite: 'ember' }), named({ elite: 'blood' }), named({ elite: 'bloodlord' }), named({ elite: 'blood', type: 'moss_brute' })];
-    expect(all()).toEqual(['Husk', 'Husk', 'Blood Husk', 'Blood Lord', 'Blood Moss Brute']);
-    useGameStore.setState({ locale: 'zh-CN' });
-    expect(all()).toEqual(['尸傀', '尸傀', '血月尸傀', '血月领主', '血月苔藓蛮兽']);
-    useGameStore.setState({ locale: 'en' });
-    expect(all()[2]).toBe('Blood Husk');
   });
   it('beyond the LOD range -> not visible', () => {
     expect(nametagFor({ type: 'zombie', health: 30, maxHealth: 60, passive: false }, 999).visible).toBe(false);

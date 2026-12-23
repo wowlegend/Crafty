@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 /**
- * THE RUN'S SEED REACHES THE AI WORKER'S WANDER (systems/AIWorkerSystem.jsx, workers/ai.worker.js, game/mobWander.js;
+ * THE RUN'S SEED REACHES THE AI WORKER'S WANDER (systems/AIWorkerSystem.jsx, workers/ai.worker.ts, game/mobWander.js;
  * QUEUE:Q45; DECISIONS item 803). The worker is its own module realm, so game/simRandom.js inside it would hold a
  * fresh seed of its own: the seed has to arrive by message, or a `?seed=` replay replays the spawns but not where an
  * idle mob strolls. Mounted through R3F (tests/gates/_r3f.jsx) with the Web Worker stubbed, the AI bridge's tick is
@@ -19,7 +19,7 @@ import { cleanup } from '@testing-library/react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ posts: [] }));
-vi.mock('../../src/workers/ai.worker.js?worker', () => ({
+vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   default: class FakeAIWorker {
     postMessage(m) { worker.posts.push(m); }
     terminate() {}
@@ -58,7 +58,7 @@ async function strolls(wanderSeed) {
   let onmessage;
   vi.stubGlobal('self', { postMessage: (m) => replies.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } });
   vi.resetModules();
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
   let mob = { id: 7, passive: true, x: 0, y: 50, z: 0, targetX: 0, targetZ: 0, isMoving: false, isAggro: false,
     lastAttackTime: 0, windupUntil: 0, damage: 0, type: 'pig', moveTimer: 0, speed: 1, rotation: 0, health: 10,
     maxHealth: 10, heightGrid: null, wanderRoll: 0 };

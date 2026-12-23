@@ -45,7 +45,6 @@ const MobModel = React.memo(({ entity }) => {
   const prevPos = useRef(null);
   const syncedOnce = useRef(false);
   const tossed = useRef(false);
-  const coverAuraRef = useRef();
   const modelRef = useRef();
   const hopRef = useRef();
 
@@ -176,7 +175,6 @@ const MobModel = React.memo(({ entity }) => {
     }
 
     // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
-    if (coverAuraRef.current) coverAuraRef.current.visible = !!entity.isCoverSeeking;
 
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
@@ -337,14 +335,14 @@ const MobModel = React.memo(({ entity }) => {
           <MobToonMaterial color={tones.head} />
           {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </mesh>
-        {/* Eyes for hostile mobs */}
+        {/* Eyes for hostile mobs, flush with the head: its shadow is theirs, so they are not drawn in the shadow maps */}
         {hasHostileEyes(entity, mobConfig) && (
           <>
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
@@ -354,11 +352,11 @@ const MobModel = React.memo(({ entity }) => {
         {entity.type === 'villager' && (
           <>
             {/* Green eyes */}
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
@@ -395,15 +393,6 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
-        {/* Dynamic cover-seeking shield aura — ALWAYS mounted, toggled transiently in useFrame.
-            Review-fix (4-lens convergent, 2026-06-10): isCoverSeeking is a worker-MUTATED entity
-            field; reading it in render JSX only worked pre-memo because every combat hit happened
-            to re-render the parent. Under React.memo the JSX read froze at mount value — the
-            transient .visible toggle is the GLI-correct, memo-proof path. */}
-        <mesh ref={coverAuraRef} visible={false} position={[0, bodyH / 2, 0]}>
-          <boxGeometry args={[bodyW * 1.5, bodyH * 1.5, bodyD * 1.5]} />
-          <meshBasicMaterial color="#06b6d4" transparent opacity={0.35} wireframe />
-        </mesh>
       </group></group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

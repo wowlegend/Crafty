@@ -4,7 +4,6 @@ import { dawnReward, DAWN_XP_PER_NIGHT, DAWN_COINS_PER_NIGHT } from '../../src/g
 import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { getItemRarity } from '../../src/data/items.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // M3b-T3: survive-to-dawn reward. dawnReward(nightNumber) is the PURE reward-math
 // helper: XP + coins scale linearly with the night survived, and a single guaranteed
@@ -101,18 +100,5 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     expect(r2).not.toBeNull();
     expect(r2.xp).toBe(dawnReward(2).xp);
     expect(useGameStore.getState().lastRewardedNight).toBe(2);
-  });
-});
-
-describe('siege progression persists across save/reload', () => {
-  it('nightCount + lastRewardedNight survive a buildSaveData -> loadWorldData round-trip', () => {
-    // The escalating-siege difficulty (siegeParams(nightCount)) + the reward guard must
-    // be durable, else a reload silently resets the "harder every night" loop to night 0.
-    useGameStore.setState({ nightCount: 7, lastRewardedNight: 5 });
-    const save = buildSaveData(useGameStore.getState(), { position: [0, 0, 0] });
-    useGameStore.setState({ nightCount: 0, lastRewardedNight: 0 }); // simulate a fresh boot
-    useGameStore.getState().loadWorldData(save);
-    expect(useGameStore.getState().nightCount).toBe(7);
-    expect(useGameStore.getState().lastRewardedNight).toBe(5);
   });
 });

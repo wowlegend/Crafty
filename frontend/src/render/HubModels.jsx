@@ -1,10 +1,11 @@
 // The Hearth's outpost buildings as authored models (scripts/art/build-building.py), painted by vertex colour and drawn
-// in the mobs' toon material, so they share the trees' and creatures' light. Until a building's model loads, or if it
+// in the mobs' toon material, so they share the creatures' light. Until a building's model loads, or if it
 // fails, that building keeps the block stand-in HubRender passes as `fallback`. This module and three's GLTFLoader are
 // one lazy chunk.
 import { useEffect, useState } from 'react';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergePaintedGeometry } from './paintedModel.js';
+import { Static } from './Static.jsx';
 import { MobToonMaterial } from './MobToonMaterial';
 import forgeUrl from './models/building-forge.glb?url';
 import stallUrl from './models/building-stall.glb?url';
@@ -46,13 +47,13 @@ export default function HubModels({ buildings, fallback, load = hubGeometries })
   return buildings.map((b, i) => {
     const geometry = geometries?.[b.kind];
     return (
-      <group key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
+      <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
         {geometry ? (
           <mesh geometry={geometry} castShadow receiveShadow>
             <MobToonMaterial color="#ffffff" vertexColors moonlit />
           </mesh>
         ) : fallback(b.kind)}
-      </group>
+      </Static>
     );
   });
 }
