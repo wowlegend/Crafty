@@ -50,7 +50,15 @@ export function without(scene: Object3D, part: Part | 'all'): () => void {
 export type Card = NonNullable<ReturnType<typeof openCard>>;
 /** The lowest and the highest a number came out at. */
 export type Range = readonly [lo: number, hi: number];
-export interface Whole { card: number; range: Range; /** The game's code for one frame, at its quickest. */ code: number }
+export interface Whole { card: number | null; range: Range | null; /** The game's code for one frame, at its quickest. */ code: number }
+
+/** PURE. What one frame costs, from how long one took and how long one with `round` more behind it did, each asked several
+ *  times. Whatever else the chip was at only ever adds, so the quickest of each is the truest. Null while the single frame
+ *  was held up every time: then one looks as dear as thirteen, which says nothing about a frame, least of all that it is free. */
+export function perFrame(few: readonly number[], many: readonly number[], round: number): { card: number; range: Range } | null {
+  const one = Math.min(...few), each = many.map((m) => (m - one) / round), card = Math.min(...each);
+  return card > 0 ? { card, range: [card, Math.max(...each)] } : null;
+}
 
 /** Shadows are drawn by turns that come round every twelve frames (render/shadowSchedule.ts), so a frame is timed as one of twelve. */
 const ROUND = 12;
@@ -60,9 +68,9 @@ const doneAtOnce = (() => ({ then: (done: () => void) => { done(); } })) as unkn
 /** Longer than any frame a player would put up with, thirteen times over. */
 const NO_ANSWER_MS = 45_000;
 
-/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `quick` is a rough answer,
- *  and `left` ends the asking. */
-export function openCard(root: RootState, frames: Frames, { quick, left }: { quick: boolean; left: AbortSignal }) {
+/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `left` ends the
+ *  asking. */
+export function openCard(root: RootState, frames: Frames, left: AbortSignal) {
   const gl = root.gl as unknown as Gpu;
   if (!gl.backend?.isWebGPUBackend) return null;
   // Asked for each time: a lost device is a new one after (render/graphicsBack.ts).
@@ -102,7 +110,7 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
     return { card: frames.clock() - from, script };
   };
   /** How many frames are timed together: twelve, or half where so many batches would come near the thousand Safari holds. */
-  const together = () => (quick ? 3 : most * (ROUND + 1) > 700 ? ROUND / 2 : ROUND);
+  const together = () => (most * (ROUND + 1) > 700 ? ROUND / 2 : ROUND);
   const breathe = () => new Promise((then) => { setTimeout(then, 20); });
   /** The game held still while the chip is asked. */
   const alone = async <T>(ask: () => Promise<T>) => { frames.hold(); try { await done(); return await ask(); } finally { frames.go(); } };
@@ -115,14 +123,15 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
       const few: number[] = [], many: number[] = [], script: number[] = [];
       await lot(1);
       const round = together();
-      for (let i = 0; i < rounds; i++) {
-        few.push((await lot(1)).card);
+      let told: ReturnType<typeof perFrame> = null;
+      for (let i = 0; i < rounds || (!told && i < rounds * 4); i++) {
+        for (let one = 0; one < 3; one++) few.push((await lot(1)).card);
         const more = await lot(1 + round);
         many.push(more.card); script.push(more.script);
+        told = perFrame(few, many, round);
         await breathe();
       }
-      const each = many.map((m, i) => Math.max(0, m - few[i]) / round);
-      return { card: Math.max(0, Math.min(...many) - Math.min(...few)) / round, range: [Math.min(...each), Math.max(...each)], code: Math.min(...script) };
+      return { card: told?.card ?? null, range: told?.range ?? null, code: Math.min(...script) };
     }),
     /** What a frame gains without each part, dearest first, what is left of it with nothing in the world drawn, and between
      *  what the same whole frame came out at each time: a part that costs less than that differs is a guess. */
