@@ -884,6 +884,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // The Building Tools panel's mode and size: the panel reads and writes them, and placeAtHit and mineAtHit read them.
     // 3 is the panel's opening size.
+    /** @type {import('../game/buildFootprint.ts').BuildMode} */
     buildingMode: 'single',
     setBuildingMode: (mode) => set({ buildingMode: mode }),
     buildSize: 3,

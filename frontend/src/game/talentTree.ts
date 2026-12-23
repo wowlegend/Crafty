@@ -10,10 +10,11 @@
  * capstones behind one of those that exclude each other. Its words are `talent.<id>` and `talent.<id>.what`
  * (i18n/menuStrings.js), `{n}` in them the mod's `add`; its picture is the page's (ui/SpellUpgradePanel.jsx).
  */
-import { ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
-import { SNARE_ARC } from './soulbind.js';
+import { ENDURANCE_SEC_PER_RANK } from './beastTransform.ts';
+import { SNARE_ARC } from './soulbind.ts';
+import type { VerbMod } from './verbMods.ts';
 
-export const ASPECT_TREES = [
+const TREES = [
   {
     aspect: 'voidhand',
     nodes: [
@@ -52,21 +53,35 @@ export const ASPECT_TREES = [
       { id: 'elemancer_wildfire', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_conflux', mod: { key: 'imbueChain', add: 2 } },
     ],
   },
-];
+] as const;
+
+export type TalentId = (typeof TREES)[number]['nodes'][number]['id'];
+export interface TalentNode {
+  readonly id: TalentId;
+  /** The ranks it takes. */
+  readonly limit: number;
+  readonly prereq: TalentId | null;
+  /** The rival capstone this one closes. */
+  readonly excludes?: TalentId;
+  readonly mod?: VerbMod;
+}
+/** The ranks taken, by talent. */
+export type Ranks = Partial<Record<TalentId, number>>;
+export const ASPECT_TREES: readonly { readonly aspect: (typeof TREES)[number]['aspect']; readonly nodes: readonly TalentNode[] }[] = TREES;
 
 /** All node ids -> limit (single source; the store imports this, killing its inline map). */
 /** @internal Exported for the tests that enumerate it. */
-export const TALENT_LIMITS = Object.fromEntries(
+export const TALENT_LIMITS: Readonly<Record<string, number>> = Object.fromEntries(
   ASPECT_TREES.flatMap((t) => t.nodes).map((n) => [n.id, n.limit])
 );
 
 // No prototype: a saved talent map is untrusted input, and an id such as `constructor` or `toString` would otherwise
 // find a function here and fold its undefined limit into NaN talent points.
-const NODE_BY_ID = Object.freeze(Object.assign(Object.create(null),
+const NODE_BY_ID: Readonly<Record<string, TalentNode | undefined>> = Object.freeze(Object.assign(Object.create(null),
   Object.fromEntries(ASPECT_TREES.flatMap((t) => t.nodes).map((n) => [n.id, n]))));
 
 /** The node with this id, or null. */
-export function talentNode(id) {
+export function talentNode(id: string): TalentNode | null {
   return NODE_BY_ID[id] || null;
 }
 
@@ -78,16 +93,16 @@ export function talentNode(id) {
  * one keeps its rank: the first the replay reaches with its prerequisite in place, which is not always the first by id
  * (Wildheart keeps Untamed over Apex). The same save always keeps the same capstone.
  */
-export function refundUnknownTalents(unlockedTalents, talentPoints) {
-  const held = {};
+export function refundUnknownTalents(unlockedTalents: Readonly<Record<string, unknown>> | null | undefined, talentPoints: unknown): { unlockedTalents: Ranks; talentPoints: number } {
+  const held: Record<string, number> = {};
   let heldRanks = 0;
   for (const id in (unlockedTalents || {})) {
-    const rank = Math.max(0, Math.floor(Number(unlockedTalents[id]) || 0));
+    const rank = Math.max(0, Math.floor(Number(unlockedTalents?.[id]) || 0));
     heldRanks += rank;
     if (NODE_BY_ID[id] && rank > 0) held[id] = rank;
   }
-  const ids = Object.keys(held).sort();
-  const kept = {};
+  const ids = (Object.keys(held) as TalentId[]).sort();
+  const kept: Ranks = {};
   let keptRanks = 0;
   for (let added = true; added;) {
     added = false;
@@ -106,7 +121,7 @@ export function refundUnknownTalents(unlockedTalents, talentPoints) {
  * EXCLUSIVITY: a capstone names its rival in `excludes`, and holding a rank of the rival closes it. One field, read here
  * and at the unlock site, so the panel and the store cannot disagree.
  */
-export function talentBlockedBy(nodeId, unlockedTalents) {
+export function talentBlockedBy(nodeId: TalentId, unlockedTalents: Ranks | null | undefined): TalentId | null {
   const node = NODE_BY_ID[nodeId];
   if (!node || !node.excludes) return null;
   const rival = node.excludes;
@@ -114,7 +129,7 @@ export function talentBlockedBy(nodeId, unlockedTalents) {
 }
 
 /** Can this node take another rank right now? Prereq + limit + exclusivity, in one place. */
-export function canUnlockTalent(nodeId, unlockedTalents, talentPoints) {
+export function canUnlockTalent(nodeId: TalentId, unlockedTalents: Ranks | null | undefined, talentPoints: number | undefined): boolean {
   const node = NODE_BY_ID[nodeId];
   if (!node) return false;
   if ((talentPoints || 0) <= 0) return false;
@@ -125,8 +140,8 @@ export function canUnlockTalent(nodeId, unlockedTalents, talentPoints) {
 }
 
 /** RESPEC: every spent rank back as a point, so a build can be tried again. Returns a new pair, never mutates. */
-export function respecTalents(unlockedTalents, talentPoints) {
+export function respecTalents(unlockedTalents: Ranks | null | undefined, talentPoints: number | undefined): { unlockedTalents: Ranks; talentPoints: number } {
   let refunded = 0;
-  for (const id in (unlockedTalents || {})) refunded += unlockedTalents[id] || 0;
+  for (const id in (unlockedTalents || {})) refunded += unlockedTalents?.[id as TalentId] || 0;
   return { unlockedTalents: {}, talentPoints: (talentPoints || 0) + refunded };
 }

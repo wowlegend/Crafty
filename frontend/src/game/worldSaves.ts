@@ -4,21 +4,29 @@
  * at `crafty_world_save_<id>`; active world id at `crafty_active_world`. All ops guarded
  * (quota / parse / private-mode). No React/store imports.
  */
+import type { Stored } from './saveSchema.ts';
+
+/** What the index says of a world beside its id. */
+export interface WorldMeta { name?: string | null; created_at?: string; saved_at?: string; is_owner?: boolean; is_public?: unknown }
+export interface WorldEntry extends WorldMeta { id: string }
+/** A world's save as it lies in storage. */
+export type WorldSave = Stored & Partial<WorldEntry>;
+
 const INDEX_KEY = 'crafty_world_saves';
 const BLOB_PREFIX = 'crafty_world_save_';
 const ACTIVE_WORLD_KEY = 'crafty_active_world';
 
-const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const safeSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
-const safeRemove = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
+const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const safeRemove = (k: string) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-export function listWorlds() {
+export function listWorlds(): WorldEntry[] {
   const raw = safeGet(INDEX_KEY);
   if (!raw) return [];
   try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-function saveIndex(list) { return safeSet(INDEX_KEY, JSON.stringify(list)); }
+function saveIndex(list: WorldEntry[]) { return safeSet(INDEX_KEY, JSON.stringify(list)); }
 
 /**
  * Mint a world id that CANNOT collide with an existing one.
@@ -28,7 +36,7 @@ function saveIndex(list) { return safeSet(INDEX_KEY, JSON.stringify(list)); }
  * which is the exact class of bug this whole slice exists to kill. Checked against the live index; the
  * suffix only grows on an actual collision, so the common id stays readable.
  */
-export function mintWorldId() {
+export function mintWorldId(): string {
   const taken = new Set(listWorlds().map((w) => w.id));
   const base = 'local_' + Date.now();
   if (!taken.has(base) && !safeGet(BLOB_PREFIX + base)) return base;
@@ -37,13 +45,13 @@ export function mintWorldId() {
   return `${base}_${n}`;
 }
 
-export function readWorld(id) {
+export function readWorld(id: string): WorldSave | null {
   const raw = safeGet(BLOB_PREFIX + id);
   if (!raw) return null;
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-export function writeWorld(id, meta, saveData) {
+export function writeWorld(id: string, meta: WorldMeta, saveData: Stored): boolean {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
   // not leave a dangling index entry pointing at a missing blob. Returns success.
   const ok = safeSet(BLOB_PREFIX + id, JSON.stringify({ id, ...meta, ...saveData }));
@@ -59,31 +67,29 @@ export function writeWorld(id, meta, saveData) {
 export const KEEP_EMPTY_SLOTS = 3;
 
 // A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData).
-const placeholderName = (w) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
-const count = (v) => (Array.isArray(v) ? v.length : 0);
+const placeholderName = (w: WorldEntry) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
+const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
 // Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no quest claimed, no shrine reached
 // (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
 // it holds cannot be read off it, so it is never empty.
-function holdsNothing(data) {
+function holdsNothing(data: WorldSave | null) {
   const p = data && data.progression;
   if (!p || typeof p !== 'object') return false;
   const g = data.game_state;
-  return !(p.level > 1) && !(p.totalXP > 0) && !(p.coins > 0) && !count(data.world_data?.blocks) && !count(data.chests)
+  return !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.world_data?.blocks) && !count(data.chests)
     && !g?.gameWon && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached);
 }
 
 /** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */
-export const emptyPlaceholder = (entry, data) => placeholderName(entry) && holdsNothing(data);
+export const emptyPlaceholder = (entry: WorldEntry, data: WorldSave): boolean => placeholderName(entry) && holdsNothing(data);
 
 /**
  * Delete the empty placeholder worlds beyond the `keep` newest (a placeholder name, nothing earned in it). `keepId`, the
  * world a page plays, is never deleted, and counts among those kept. Until lane L2 every visit minted one of these and
  * nothing deleted one; each costs storage, and at the quota every save stops. Returns the ids deleted.
- * @param {string|null} [keepId]
- * @param {number} [keep]
  */
-export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
-  const gone = [];
+export function pruneEmptySlots(keepId: string | null = null, keep = KEEP_EMPTY_SLOTS): string[] {
+  const gone: string[] = [];
   let kept = 0;
   for (const w of listWorlds()) {
     if (!placeholderName(w) || !holdsNothing(readWorld(w.id))) continue;
@@ -98,18 +104,18 @@ export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
 }
 
 /** Give world `id` the name `name`, in the index and in its save. Returns whether both landed. */
-export function renameWorld(id, name) {
+export function renameWorld(id: string, name: string): boolean {
   const list = listWorlds();
   const data = readWorld(id);
   if (!data || !list.some((w) => w.id === id)) return false;
   return safeSet(BLOB_PREFIX + id, JSON.stringify({ ...data, name })) && saveIndex(list.map((w) => (w.id === id ? { ...w, name } : w)));
 }
 
-export function deleteWorld(id) {
+export function deleteWorld(id: string) {
   saveIndex(listWorlds().filter((w) => w.id !== id));
   safeRemove(BLOB_PREFIX + id);
   if (getActiveWorldId() === id) setActiveWorldId(null);
 }
 
 export function getActiveWorldId() { return safeGet(ACTIVE_WORLD_KEY); }
-export function setActiveWorldId(id) { if (id) safeSet(ACTIVE_WORLD_KEY, id); else safeRemove(ACTIVE_WORLD_KEY); }
+export function setActiveWorldId(id: string | null) { if (id) safeSet(ACTIVE_WORLD_KEY, id); else safeRemove(ACTIVE_WORLD_KEY); }

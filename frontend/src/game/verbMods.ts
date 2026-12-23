@@ -8,7 +8,7 @@ import { FORM_DURATION_SEC } from './beastTransform.ts';
 import { MAX_HOLD_SEC } from './voidhand.ts';
 import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.ts';
-import { talentNode } from './talentTree.js';
+import { talentNode, type Ranks } from './talentTree.ts';
 import { relicByName, RELIC_MAX_TIER } from './relics.ts';
 
 /** Each verb's numbers with no talent and no relic: the values the verbs played with before talents changed them. */
@@ -38,11 +38,11 @@ const apply = (out: VerbMods, mod: VerbMod | undefined, times: number) => {
  * tempered it to (game/relics.js relicTier). A rank above its node's limit counts as the limit, a tier outside 1 to
  * RELIC_MAX_TIER as the nearest end; an unknown id or relic adds nothing.
  */
-export function foldVerbMods(unlockedTalents: Readonly<Record<string, number>> | null | undefined, relicName: string | null | undefined, relicTier = 1): VerbMods {
+export function foldVerbMods(unlockedTalents: Ranks | null | undefined, relicName: string | null | undefined, relicTier = 1): VerbMods {
   const out = { ...VERB_BASE };
   for (const id in (unlockedTalents || {})) {
     const node = talentNode(id);
-    if (node) apply(out, node.mod as VerbMod | undefined, Math.min(Math.floor(Number(unlockedTalents?.[id]) || 0), node.limit));
+    if (node) apply(out, node.mod, Math.min(Math.floor(Number(unlockedTalents?.[node.id]) || 0), node.limit));
   }
   const relic = relicByName(relicName);
   if (relic) apply(out, relic.mod, Math.min(RELIC_MAX_TIER, Math.max(1, Math.floor(Number(relicTier)) || 1)));

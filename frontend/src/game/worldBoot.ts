@@ -9,9 +9,22 @@
 //
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
-import { savePosition } from './saveSchema.js';
-import { seedClimate } from '../world/climate.js';
-import { net } from '../net/role.js';
+import { savePosition } from './saveSchema.ts';
+import { seedClimate } from '../world/climate.ts';
+import { net } from '../net/role.ts';
+import type { AddNotification, GameState, GameStore } from '../store/gameState.ts';
+import type { WorldEntry, WorldSave } from './worldSaves.ts';
+
+/** Where a tab is on its way to (writeBootNote); `left` when the page wrote it as it went (leaveTabNote). */
+export interface BootNote { world?: string; fresh?: boolean; left?: boolean }
+type Tab = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+interface Saves {
+  listWorlds(): WorldEntry[];
+  readWorld(id: string): WorldSave | null;
+  emptyPlaceholder?(entry: WorldEntry, data: WorldSave): boolean;
+  pruneEmptySlots?(keepId?: string | null): string[];
+}
+type Found = { entry: WorldEntry; data: WorldSave };
 
 /** The sessionStorage key of the note a world switch leaves for the reload. sessionStorage survives a reload of the tab
  *  and dies with it, which is exactly "the world this tab switches to" and nothing more. */
@@ -21,10 +34,8 @@ export const BOOT_NOTE_KEY = 'crafty.boot';
  * Leave the note for the next load of this tab. `{ world: id }` loads that slot; `{ fresh: true }` starts a world that
  * owns no slot yet (its first save in play mints one); `{ fresh: true, world: id }` starts a new world in a slot already
  * written (the World Manager's Create). Returns whether the storage took it.
- * @param {Storage} storage
- * @param {{ world?: string, fresh?: boolean }} note
  */
-export function writeBootNote(storage, note) {
+export function writeBootNote(storage: Pick<Storage, 'setItem'>, note: BootNote): boolean {
   try {
     storage.setItem(BOOT_NOTE_KEY, JSON.stringify(note));
     return true;
@@ -35,7 +46,7 @@ export function writeBootNote(storage, note) {
 
 /** Whether the tab is on its way to a world of its own: a note that names one waits, and it is a switch's, not the one
  *  every page leaves as it goes (leaveTabNote), which must not shut out an invite opened in a tab that played before. */
-export function bootNoteWaits(storage) {
+export function bootNoteWaits(storage: Pick<Storage, 'getItem'> | null): boolean {
   try {
     const note = JSON.parse(storage?.getItem(BOOT_NOTE_KEY) || 'null');
     return !!note && !note.left && (!!note.world || note.fresh === true);
@@ -47,9 +58,8 @@ export function bootNoteWaits(storage) {
 /**
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
  * Returns `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build cannot read.
- * @param {Storage} storage
  */
-export function takeBootNote(storage) {
+export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): { fresh?: true; world: string | null } | null {
   let raw = null;
   try {
     raw = storage.getItem(BOOT_NOTE_KEY);
@@ -74,7 +84,7 @@ export function takeBootNote(storage) {
  */
 export const BOOT_ATTEMPT_KEY = 'crafty.bootAttempt';
 
-function attemptedWorld(session) {
+function attemptedWorld(session: Pick<Storage, 'getItem'>): string | null {
   try {
     const v = JSON.parse(session.getItem(BOOT_ATTEMPT_KEY) || 'null');
     return v && typeof v.world === 'string' ? v.world : null;
@@ -87,10 +97,8 @@ function attemptedWorld(session) {
  * The world this page loaded (`id`, the store's `_bootAttempt`) is about to mount: leave its attempt. Not at the load, since
  * the title stands while the scene downloads (ui/lazyScene.js), and a refresh then is a player who would not wait, not a
  * world that broke.
- * @param {Storage|null} session
- * @param {string|null} id
  */
-export function attemptBoot(session, id) {
+export function attemptBoot(session: Pick<Storage, 'setItem'> | null, id: string | null) {
   if (!session || !id) return;
   try {
     session.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: id }));
@@ -100,10 +108,8 @@ export function attemptBoot(session, id) {
 /**
  * The world this page loaded has run: take back the attempt its boot left (`id`, the store's `_bootAttempt`), and no
  * other. A page that held a world left the attempt it found, so a refresh of its title holds that world again.
- * @param {Storage|null} session
- * @param {string|null} id
  */
-export function settleBoot(session, id) {
+export function settleBoot(session: Pick<Storage, 'getItem' | 'removeItem'> | null, id: string | null) {
   if (!session || !id) return;
   try {
     if (attemptedWorld(session) === id) session.removeItem(BOOT_ATTEMPT_KEY);
@@ -111,7 +117,7 @@ export function settleBoot(session, id) {
 }
 
 /** An index entry of a world this player owns: the World Manager's own "My Worlds" rule. */
-const ownedEntry = (w) => !!w && typeof w.id === 'string' && (w.is_owner || w.id.startsWith('local_'));
+const ownedEntry = (w: WorldEntry) => !!w && typeof w.id === 'string' && (w.is_owner || w.id.startsWith('local_'));
 
 /**
  * The world a plain visit continues: the first entry of the index whose save reads. writeWorld puts the world it wrote
@@ -119,12 +125,9 @@ const ownedEntry = (w) => !!w && typeof w.id === 'string' && (w.is_owner || w.id
  * (saves.emptyPlaceholder) is passed over for an older one that holds something: until lane L2 every visit minted one,
  * so a player's newest world can be a fresh Start they abandoned before finding their own. With none earned or named,
  * the newest.
- * @param {{ listWorlds: () => object[], readWorld: (id: string) => object|null,
- *   emptyPlaceholder?: (entry: object, data: object) => boolean }} saves
- * @returns {{ entry: object, data: object }|null}
  */
-export function latestOwnedWorld(saves) {
-  let newest = null;
+export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' | 'emptyPlaceholder'>): Found | null {
+  let newest: Found | null = null;
   for (const entry of saves.listWorlds()) {
     if (!ownedEntry(entry)) continue;
     const data = saves.readWorld(entry.id);
@@ -135,7 +138,7 @@ export function latestOwnedWorld(saves) {
   return newest;
 }
 
-function notedWorld(saves, id) {
+function notedWorld(saves: Saves, id: string): Found | null {
   const data = saves.readWorld(id);
   if (!data) return null;
   return { entry: saves.listWorlds().find((w) => w && w.id === id) || { id }, data };
@@ -151,12 +154,8 @@ function notedWorld(saves, id) {
  * than a world that starts over beside the broken slot. A plain visit does not load a world whose last load never ran
  * (BOOT_ATTEMPT_KEY): the title says so and offers to open it anyway, which is a note, and a note loads its world.
  * The empty placeholder worlds past the few newest are deleted first (saves.pruneEmptySlots, when given).
- * @param {{ store: { getState: () => object, setState: (p: object, replace?: boolean) => void, getInitialState: () => object },
- *   session: Storage|null, saves: { listWorlds: () => object[], readWorld: (id: string) => object|null,
- *   pruneEmptySlots?: (keepId: string|null) => string[] } }} deps
- * @returns {{ kind: 'world'|'fresh'|'none'|'held', id?: string|null }}
  */
-export function bootWorld({ store, session, saves }) {
+export function bootWorld({ store, session, saves }: { store: GameStore; session: Tab | null; saves: Saves }): { kind: 'world' | 'fresh' | 'none' | 'held'; id?: string | null } {
   const note = session ? takeBootNote(session) : null;
   // Before the choice, so the world the page loads is never one it deletes (worldSaves.js pruneEmptySlots).
   saves.pruneEmptySlots?.(note && note.world);
@@ -173,7 +172,7 @@ export function bootWorld({ store, session, saves }) {
     store.setState({ bootHeld: { id: entry.id, name, reason: 'stopped' } });
     return { kind: 'held', id: entry.id };
   }
-  const notices = [];
+  const notices: Parameters<AddNotification>[] = [];
   const channel = store.getState().addNotification;
   store.setState({ addNotification: (...args) => { notices.push(args); } });
   let failed = null;
@@ -208,7 +207,7 @@ export function bootWorld({ store, session, saves }) {
  * The store as the page made it, after a load that threw. It keeps the terrain worker, which starts with the page and is
  * handed over once, and sends the worker back to the page's own world: the load may have sent it the other one's.
  */
-export function forgetLoad(store) {
+export function forgetLoad(store: GameStore) {
   const { terrainWorker } = store.getState();
   store.setState(store.getInitialState(), true);
   seedClimate(store.getState().worldSeed);
@@ -220,11 +219,9 @@ export function forgetLoad(store) {
 /**
  * Save the world in play to its slot, at once: App's autosave, and the first step of every switch. Nothing before Start:
  * the title shows a world nobody has played since it loaded, and a save there minted a slot for an empty world or moved
- * a world's last played. Nothing under the visual-capture harness either.
- * @param {() => object} getState
- * @returns {boolean} whether it saved
+ * a world's last played. Nothing under the visual-capture harness either. Returns whether it saved.
  */
-export function saveWorldInPlay(getState) {
+export function saveWorldInPlay(getState: () => GameState): boolean {
   const st = getState();
   if (st.isCaptureMode || !st.gameStarted) return false;
   st.saveActiveWorld(savePosition(st));
@@ -233,7 +230,7 @@ export function saveWorldInPlay(getState) {
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
  *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. */
-export function tabNote(state) {
+export function tabNote(state: GameState): BootNote {
   if (net.save) return {};
   return state._sessionWorldId ? { world: state._sessionWorldId } : { fresh: true };
 }
@@ -246,10 +243,8 @@ export function tabNote(state) {
  * its world (WorldManager.jsx), the tab has no world in play (it loaded none and was never started), or the world it
  * loaded never ran a frame (its boot attempt is still there, BOOT_ATTEMPT_KEY: the plain visit holds that world on the
  * title rather than load it into the same failure).
- * @param {object} state the store's state
- * @param {Storage|null} session
  */
-export function leaveTabNote(state, session) {
+export function leaveTabNote(state: GameState, session: Pick<Storage, 'getItem' | 'setItem'> | null) {
   const id = state._sessionWorldId;
   try {
     if (session && !net.save && !state._slotDeleted && (id || state.gameStarted) && session.getItem(BOOT_NOTE_KEY) === null
@@ -263,12 +258,9 @@ export function leaveTabNote(state, session) {
  * `orPlainVisit` (the context-loss recovery and the conflict panel, where staying is worse than the world a plain visit
  * continues, latestOwnedWorld): otherwise the plain visit would land back on the world being left, so the switch is
  * not made and null is returned. `note` may be a function of the state after the save (tabNote: the save mints the slot
- * of a world that owned none).
- * @param {{ world?: string, fresh?: boolean } | ((state: object) => { world?: string, fresh?: boolean })} note
- * @param {{ getState: () => object, storage: Storage|null, reload: () => void, orPlainVisit?: boolean }} deps
- * @returns {{ world?: string, fresh?: boolean }|null} the note left, or null when the switch was not made
+ * of a world that owned none). Returns the note left.
  */
-export function switchWorld(note, { getState, storage, reload, orPlainVisit = false }) {
+export function switchWorld(note: BootNote | ((state: GameState) => BootNote), { getState, storage, reload, orPlainVisit = false }: { getState: () => GameState; storage: Pick<Storage, 'setItem'> | null; reload: () => void; orPlainVisit?: boolean }): BootNote | null {
   saveWorldInPlay(getState);
   const left = typeof note === 'function' ? note(getState()) : note;
   if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return null;
