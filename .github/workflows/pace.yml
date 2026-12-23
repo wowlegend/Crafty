@@ -7,9 +7,7 @@ name: pace
 # It holds up nothing. Red means something costs over 1.3 times what it did, and the log says what: a new thing may be worth
 # it, and a slip is not. What a graphics card makes of a frame is perf.yml's.
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json', '.github/workflows/pace.yml']
+  workflow_dispatch: # the train starts it on main after a landing (scripts/ci/train.mjs)
   pull_request:
     types: [opened, synchronize, labeled]
 
@@ -17,11 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pace-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  group: pace-${{ github.event_name }}-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'pace' && github.run_id || '' }} # another label stops nothing
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   which:
+    if: github.event.action != 'labeled' || github.event.label.name == 'pace'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
@@ -33,7 +32,7 @@ jobs:
         env:
           LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'pace') }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ]; then was=$(git rev-list -1 --first-parent --before='12 hours ago' HEAD)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then was=$(git rev-list -1 --first-parent --before='12 hours ago' HEAD)
           elif [ "$LABELLED" = true ] || ! git diff --quiet HEAD^1 HEAD -- frontend/tests/robot/pace.mjs frontend/tests/robot/page/pace.js .github/workflows/pace.yml; then was=$(git rev-parse HEAD^1); fi
           echo "was=$was" | tee -a "$GITHUB_OUTPUT"
 
