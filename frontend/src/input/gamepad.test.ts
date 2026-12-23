@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+// A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
+import { getInput, resetInput, setActive } from './inputState.ts';
+import { padHeld, setPadHeld } from './pad.ts';
+
+const pad = (buttons: number[] = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller') => ({ id, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: buttons.includes(i) ? 1 : 0 })) }) as unknown as Gamepad;
+let at = 0, said: string[] = [], reader: PadReader;
+const hear = (e: Event) => { said.push(e instanceof KeyboardEvent ? `${e.type === 'keydown' ? '+' : '-'}${e.code}` : `${e.type === 'mousedown' ? '+' : '-'}mouse${(e as MouseEvent).button}`); };
+const read = (buttons: number[] = [], axes?: number[], ms = 16) => { at += ms; reader.read(pad(buttons, axes), at, ms / 1000, useGameStore.getState()); };
+const heard = () => { const s = said.join(' '); said = []; return s; };
+
+beforeEach(() => {
+  reader = new PadReader(); said = [];
+  for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.addEventListener(t, hear);
+  useGameStore.setState({ isAlive: true, gameStarted: true });
+  setActive(true);
+  read();
+});
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); padPlay.look = padPlay.heavy = null; document.body.innerHTML = ''; });
+
+describe('in play', () => {
+  it('a button is its key, for as long as it is held', () => {
+    read([B.south]); read([B.south]);
+    expect(heard()).toBe('+Space');
+    read();
+    expect(heard()).toBe('-Space');
+    read([B.r1]); read();
+    expect(heard()).toBe('+mouse0 -mouse0');
+  });
+  it('the left trigger makes the four buttons the four elements, and by itself throws the last one', () => {
+    read([B.l2]); read([B.l2, B.west]); read([B.l2]); read();
+    expect(heard()).toBe('+Digit2 -Digit2');
+    read([B.l2]); read();
+    expect(heard()).toBe('+KeyF -KeyF');
+  });
+  it('X talks at a tap and binds when held', () => {
+    read([B.west]); read();
+    expect(heard()).toBe('+KeyG -KeyG');
+    read([B.west]); read([B.west], undefined, 300); read();
+    expect(heard()).toBe('+KeyX -KeyX');
+  });
+  it('the sticks walk every way at every pace, and look', () => {
+    const look = padPlay.look = vi.fn();
+    read([], [0.35, -0.35, 1, 0]);
+    const s = getInput().stick!;
+    expect(s.x).toBeCloseTo(s.y); expect(Math.hypot(s.x, s.y)).toBeLessThan(0.6);
+    expect([getInput().moveF, getInput().moveR]).toEqual([true, true]);
+    expect(look.mock.calls[0][0]).toBeGreaterThan(10);
+    read([], [0.05, 0.03, 0.04, 0]); // at rest, and not quite in its middle
+    expect(getInput().stick).toBeNull();
+    expect(look).toHaveBeenCalledTimes(1);
+  });
+  it('lets everything go when a panel comes up, and what is still held then does nothing there', () => {
+    document.body.innerHTML = '<button>x</button>';
+    read([B.r1, B.south]); heard();
+    setActive(false);
+    read([B.r1, B.south]); read([B.r1, B.south]);
+    expect(heard().split(' ').sort()).toEqual(['-Space', '-mouse0']);
+    read();
+    expect(heard()).toBe('');
+  });
+});
+
+describe('a menu', () => {
+  const at_ = (x: number, y: number) => ({ r: { left: x, right: x + 100, top: y, bottom: y + 30, width: 100, height: 30 } as DOMRect });
+  it('steps to what lies that way, in rows and in columns', () => {
+    const all = [at_(0, 0), at_(120, 0), at_(0, 50), at_(120, 50), at_(260, 400)];
+    const from = (i: number, way: 'up' | 'down' | 'left' | 'right') => { const rest = all.filter((_, k) => k !== i), n = nearest(all[i].r, way, rest); return n < 0 ? -1 : all.indexOf(rest[n]); };
+    expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
+  });
+  it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
+});
+
+it('a stick is still in its middle and whole at its end', () => {
+  expect(eased(0.1, 0.05, 0.16, 1).far).toBe(0);
+  expect(Math.hypot(eased(0.7, 0.7, 0.16, 1).x, eased(0.7, 0.7, 0.16, 1).y)).toBeCloseTo(1);
+});
+
+it('a page with no controller asks for no frames', () => {
+  const raf = vi.spyOn(window, 'requestAnimationFrame');
+  const stop = startPads();
+  expect(raf).not.toHaveBeenCalled();
+  expect(padHeld()).toBeNull();
+  stop(); raf.mockRestore();
+});
