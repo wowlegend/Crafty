@@ -1,8 +1,8 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import type { GameState } from '../store/gameState.ts';
+import type { Counts, GameState } from '../store/gameState.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
-import { getItemRarity } from '../data/items.js';
+import { getItemRarity, held, type BagKey } from '../data/items.ts';
 import { getItemSlot } from '../game/equipment.ts';
 import { idForBlock } from '../world/blockIds.ts';
 import { RARITY_ORDER } from '../theme/tokens.ts';
@@ -13,12 +13,12 @@ import { Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
 
-type Bag = Readonly<Record<string, number>>;
+type Bag = Readonly<Counts>;
 const EMPTY: Bag = {};
 
 // Gear first, then what is used or forged, then blocks; the rarer first within each.
 const shelf = (name: string) => (getItemSlot(name) ? 0 : idForBlock(name) === null ? 1 : 2);
-const sorted = (bag: Bag) => Object.entries(bag).filter(([, n]) => n > 0)
+const sorted = (bag: Bag) => held(bag)
   .sort(([a], [b]) => shelf(a) - shelf(b) || RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)));
 
 type Way = 'to_chest' | 'from_chest';
@@ -30,7 +30,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }: { coords: Ga
   const bag = useGameStore((s) => s.inventory?.blocks) ?? EMPTY;
   const chest = useGameStore((s) => (coords === null ? undefined : s.chests?.get?.(coords)?.inventory)) ?? EMPTY;
   const transferItem = useGameStore((s) => s.transferItem);
-  const move = (name: string, n: number, dir: Way) => { if (coords !== null) transferItem(coords, name, n, dir); };
+  const move = (name: BagKey, n: number, dir: Way) => { if (coords !== null) transferItem(coords, name, n, dir); };
   // A friend can break the chest under this player's hands.
   const stands = useGameStore((s) => coords !== null && !!s.chests?.has?.(coords));
   const stood = React.useRef(stands);
