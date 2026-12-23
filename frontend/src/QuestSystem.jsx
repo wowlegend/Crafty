@@ -23,7 +23,7 @@ import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
-import { toNotification, admits, hushed, TOAST_MS } from './ui/notifications.js';
+import { toNotification, admits, hushed, waits, WAIT_MS, TOAST_MS } from './ui/notifications.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -262,9 +262,12 @@ export const useQuestSystem = () => {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
+    const waiting = useRef([]); // what a new player's first fight held back
     const addNotification = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
-        if (hushed(n, useGameStore.getState().coach)) return;
+        const { coach } = useGameStore.getState();
+        if (hushed(n, coach)) return;
+        if (waits(n, coach)) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
@@ -274,6 +277,12 @@ export const useQuestSystem = () => {
             setNotifications(prev => prev.filter(x => x.id !== id));
         }, TOAST_MS);
     }, []);
+    const coached = useGameStore((s) => !!s.coach || s.showCrates);
+    useEffect(() => {
+        if (coached) return undefined;
+        const id = setInterval(() => { const next = waiting.current.shift(); if (next) addNotification(...next); else clearInterval(id); }, WAIT_MS);
+        return () => clearInterval(id);
+    }, [coached, addNotification]);
 
     // Check and unlock achievements.
     //
