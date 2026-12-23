@@ -10,7 +10,8 @@ import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
 import { STRINGS } from '../i18n/strings.js';
-import { NOTICE_KINDS, type Chest, type GameState } from '../store/gameState.ts';
+import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
+import type { BagKey } from '../data/items.ts';
 import { isDuel } from './duel.ts';
 import { dispatch, isInt, isNumber, isObject } from './messages.ts';
 import type { CellEntry, Handlers, Message, Messages, PlayerId, SharedState } from './messages.ts';
@@ -30,7 +31,7 @@ const cellOf = (key: unknown) => {
   const m = typeof key === 'string' ? KEY.exec(key) : null;
   return m && Number(m[2]) < CHUNK_HEIGHT ? { x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) } : null;
 };
-const isItem = (v: string) => ITEM.test(v) && !(v in Object.prototype);
+const isItem = (v: string): v is BagKey => ITEM.test(v) && !(v in Object.prototype);
 const isCount = (n: unknown): n is number => isInt(n) && Math.abs(n) < 1e6;
 
 /** Whether `v` could be the store's value for `key`: the kind its first value is, or an object where that is null, whose parts
@@ -57,9 +58,9 @@ function readChest(raw: unknown): Chest | null {
 
 /** What each item of a chest changed by between two of its records, or null for nothing. */
 function chestDelta(from: Chest, to: Chest) {
-  const d: Record<string, number> = {};
+  const d: Counts = {};
   const a = from?.inventory ?? {}, b = to.inventory ?? {};
-  for (const item of new Set([...Object.keys(a), ...Object.keys(b)])) {
+  for (const item of new Set([...Object.keys(a), ...Object.keys(b)] as BagKey[])) {
     const n = (b[item] || 0) - (a[item] || 0);
     if (n) d[item] = n;
   }

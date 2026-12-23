@@ -6,6 +6,7 @@
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
+import type { ItemName } from '../data/items.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
@@ -43,7 +44,7 @@ export interface FirstFightDeps {
   /** Lights the Hearth. */
   kindle: () => void;
   /** Leaves a pickup in the world. */
-  drop: (item: string, at: Triple) => void;
+  drop: (item: ItemName, at: Triple) => void;
 }
 
 export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop }: FirstFightDeps) {
@@ -107,7 +108,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     crate() {
       const s = getState();
-      if (!(s.inventory?.blocks?.[CRATE] > 0)) { if (s.crates.opened > 0) go('after'); return; }
+      if (!((s.inventory?.blocks?.[CRATE] ?? 0) > 0)) { if (s.crates.opened > 0) go('after'); return; }
       const p = player();
       if (mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
