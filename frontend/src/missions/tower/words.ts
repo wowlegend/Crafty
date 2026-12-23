@@ -37,7 +37,7 @@ export const WORDS: Words = {
   'zh-CN': {
     'compass.tower': '倒立之塔 {m}米',
     'mission.tower.title': '倒立之塔',
-    'mission.tower.heard': '有一座塔头朝下立着，花园倒挂在天上。跟着罗盘上的“倒立之塔”走。',
+    'mission.tower.heard': '有一座塔头朝下立着，花园倒挂在天上。跟着罗盘上的卷轴走。',
     'mission.tower.go.find': '走进那座头朝下的塔',
     'mission.tower.go.turn': '地板跑到头顶上去了。敲一下大沙漏',
     'mission.tower.go.drop': '这下上下正过来了。从地板的洞口跳下去',
