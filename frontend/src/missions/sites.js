@@ -7,35 +7,25 @@
 // grid. `y` is the height of the land laid flat round it, and `floor` the height its rooms' own h = 0 stands at.
 
 import { isLandmarkChunk } from '../world/landmarks.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { BELL_SITE } from './bell/site.js';
+import { MIRROR_SITE } from './mirror/site.js';
 import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
 
-/** The land a mission lays flat, in its local frame, and the bowl sunk in it, if it has one. */
-const BELL = Object.freeze({
-  id: 'bell',
-  /** Metres from the Hearth: far enough to be a walk, near enough to see from the pad. */
-  rings: Object.freeze([150, 170, 190, 215, 245]),
-  box: Object.freeze({ x0: -24, x1: 20, z0: -47, z1: 9 }),
-  rise: 0, blend: 18, bare: -Infinity,
-  /** The bowl over the buried stair: flat to `flat` metres, back at the land's height by `rim`. */
-  bowl: Object.freeze({ depth: 3, flat: 6, rim: 14 }),
-  /** Round these local points no tree stands: the well's mouth. */
-  clear: Object.freeze([Object.freeze({ x: 0.5, z: -41.5, r: 6 })]),
-  /** The rooms' floor lies this far under the land, and the sea's level must stay under it. */
-  depth: 24,
-  minY: 54, maxY: 66,
-});
-/** The Mirror Shrine stands on a mountain of its own, raised here: the first glide home is off its back. */
-const MIRROR = Object.freeze({
-  id: 'mirror',
-  rings: Object.freeze([290, 330, 370, 410]),
-  box: Object.freeze({ x0: -17, x1: 23, z0: -42, z1: 22 }),
-  // The hill climbs `rise` over the land in `blend` metres: 33 degrees at its steepest over level ground, which feet still walk.
-  rise: 36, blend: 82,
-  clear: Object.freeze([]), bare: 5,
-  depth: -1,
-  minY: 40, maxY: 90,
-});
-export const MISSION_SITES = Object.freeze([BELL, MIRROR]);
+/**
+ * A mission built into the land says where it may stand (missions/<id>/site.js), in its local frame:
+ *   id, salt       its number in the story: which bearing a world tries first. Never changed once a player has the mission.
+ *   rings          metres from the Hearth to try, nearest first
+ *   box            the land laid flat, and `blend` metres past it over which the ground eases back
+ *   sea            true for an island: every column of it is deep water before it rises, and minY..maxY is not read
+ *   rise           metres its flat stands over the land round it, or over the sea
+ *   bowl           { depth, flat, rim } sunk in the middle of it, or none
+ *   clear, bare    local circles, and metres round the box, where no tree stands
+ *   depth          how far the rooms' floor lies under the flat
+ *   minY, maxY     the heights the flat may have
+ * Append a new one: a world places them in this order, each clear of the ones before, so an earlier one never moves.
+ */
+export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE]);
 
 
 const smooth01 = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
@@ -70,6 +60,9 @@ const SECTORS = 16;
 /** Land lower than this is beach or sea: a site keeps clear of it. */
 const DRY_Y = 34;
 
+/** Open water an island keeps between its own shore and any other, metres. */
+const OFFSHORE_M = 60;
+
 /** How far from its site any of a plan's land reaches, metres. */
 const reachOf = (plan) => Math.max(Math.abs(plan.box.x0), plan.box.x1, Math.abs(plan.box.z0), plan.box.z1) + plan.blend;
 /** Two missions' middles keep at least this between them. */
@@ -94,20 +87,23 @@ function landmarkOn(plan, site) {
  * Find the plan's place: of every ring and bearing, the one whose land is driest and levellest, nearest first. The first
  * bearing comes from the noise, so two worlds do not both bury their bell due north.
  */
-function findSite(plan, noise2D, landAt, others) {
-  const salt = MISSION_SITES.indexOf(plan) * 53.9;
-  const first = Math.floor((noise2D(917.3 + salt, 411.7) * 0.5 + 0.5) * SECTORS);
+export function findSite(plan, noise2D, landAt, others) {
+  const salt = plan.salt * 53.9;
+  // Open sea is rarer than level ground, so an island looks along more bearings.
+  const sectors = plan.sea ? SECTORS * 3 : SECTORS;
+  const first = Math.floor((noise2D(917.3 + salt, 411.7) * 0.5 + 0.5) * sectors);
   let best = null;
   for (let ring = 0; ring < plan.rings.length; ring++) {
     const r = plan.rings[ring];
-    for (let k = 0; k < SECTORS; k++) {
-      const a = ((first + k) % SECTORS) * (2 * Math.PI / SECTORS);
+    for (let k = 0; k < sectors; k++) {
+      const a = ((first + k) % sectors) * (2 * Math.PI / sectors);
       const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r);
       // +z faces home: of the four quarter turns, the one nearest the way back to the origin.
       const turn = ((Math.round(Math.atan2(-x, -z) / (Math.PI / 2)) % 4) + 4) % 4;
       const site = { x, z, turn };
       let sum = 0, n = 0, lo = Infinity, hi = -Infinity;
-      const { box, blend } = plan;
+      // An island looks wider: the shore ramps down past where landAt first says sea.
+      const { box } = plan, blend = plan.blend + (plan.sea ? OFFSHORE_M : 0);
       for (let i = 0; i <= 4; i++) {
         for (let j = 0; j <= 4; j++) {
           const lx = box.x0 - blend + (box.x1 - box.x0 + 2 * blend) * (i / 4);
@@ -120,11 +116,12 @@ function findSite(plan, noise2D, landAt, others) {
         }
       }
       const mean = sum / n;
-      const y = Math.min(plan.maxY, Math.max(plan.minY, Math.round(mean)));
+      const y = plan.sea ? SEA_LEVEL : Math.min(plan.maxY, Math.max(plan.minY, Math.round(mean)));
       // Metres of earth moved at the worst corner, and a fine for wet ground no nearby dry place should lose to.
       const crowded = others.some((o) => Math.hypot(o.x - x, o.z - z) < APART_M);
-      const cost = Math.max(hi - y, y - lo) + (crowded ? 400 : 0) + (lo < DRY_Y ? 200 + (DRY_Y - lo) : 0) + (landmarkOn(plan, site) ? 100 : 0) + ring * 1.5 + k * 0.05;
-      if (!best || cost < best.cost) best = { id: plan.id, x, z, turn, y: y + plan.rise, floor: y + plan.rise - plan.depth, dry: lo >= DRY_Y, cost };
+      const ground = plan.sea ? (hi > SEA_LEVEL - 9 ? 200 + hi - SEA_LEVEL : 0) : Math.max(hi - y, y - lo) + (lo < DRY_Y ? 200 + (DRY_Y - lo) : 0);
+      const cost = ground + (crowded ? 400 : 0) + (landmarkOn(plan, site) ? 100 : 0) + ring * 1.5 + k * 0.05;
+      if (!best || cost < best.cost) best = { id: plan.id, x, z, turn, y: y + plan.rise, floor: y + plan.rise - plan.depth, dry: lo >= DRY_Y, afloat: hi < SEA_LEVEL, cost };
     }
   }
   return Object.freeze(best);
@@ -152,35 +149,44 @@ const planOf = (id) => MISSION_SITES.find((p) => p.id === id);
 const REACH = Math.max(...MISSION_SITES.map((p) => p.rings[p.rings.length - 1] + reachOf(p) * 1.5));
 const NEAR = Math.min(...MISSION_SITES.map((p) => p.rings[0] - reachOf(p) * 1.5));
 
-/**
- * The land's height at a column with the missions' ground laid in: `land` anywhere else. On a site's flat the land keeps a
- * seventh of its own shape, so it reads as ground and not a table.
- */
-export function missionGrade(noise2D, land, wx, wz, landAt) {
+/** The height `plan` standing at `site` gives a column whose own is `land`, or null past its reach. On a site's flat the
+ *  land keeps a seventh of its own shape, so it reads as ground and not a table. */
+export function shape(plan, site, land, wx, wz) {
+  const p = toLocal(site, wx + 0.5, wz + 0.5);
+  const d = boxDistance(plan.box, p.x, p.z);
+  if (d >= plan.blend) return null;
+  const flat = site.y + 0.5 + (plan.rise ? 0 : Math.min(1, Math.max(-1, (land - site.y) / 7)) * 0.9);
+  let y = flat + (land - flat) * smooth01(d / plan.blend);
+  const b = plan.bowl;
+  if (b) {
+    const r = Math.hypot(p.x, p.z);
+    if (r < b.rim) {
+      // The bowl's floor is exact, so the stair's top step under it is too.
+      const k = smooth01((r - b.flat) / (b.rim - b.flat));
+      y = (site.y - b.depth + 0.5) * (1 - k) + y * k;
+    }
+  }
+  return y;
+}
+
+/** `land` at a column with the missions' ground laid in: of the sites on land, or with `sea` of the islands. */
+function graded(noise2D, land, wx, wz, landAt, sea) {
   const far = Math.max(Math.abs(wx), Math.abs(wz));
   if (far > REACH || wx * wx + wz * wz < NEAR * NEAR) return land;
   const sites = missionSites(noise2D, landAt);
   for (const plan of MISSION_SITES) {
     const site = sites[plan.id];
-    if (!site || Math.abs(wx - site.x) > REACHES[plan.id] || Math.abs(wz - site.z) > REACHES[plan.id]) continue;
-    const p = toLocal(site, wx + 0.5, wz + 0.5);
-    const d = boxDistance(plan.box, p.x, p.z);
-    if (d >= plan.blend) continue;
-    const flat = site.y + 0.5 + (plan.rise ? 0 : Math.min(1, Math.max(-1, (land - site.y) / 7)) * 0.9);
-    let y = flat + (land - flat) * smooth01(d / plan.blend);
-    const b = plan.bowl;
-    if (b) {
-      const r = Math.hypot(p.x, p.z);
-      if (r < b.rim) {
-        // The bowl's floor is exact, so the stair's top step under it is too.
-        const k = smooth01((r - b.flat) / (b.rim - b.flat));
-        y = (site.y - b.depth + 0.5) * (1 - k) + y * k;
-      }
-    }
-    return y;
+    if (!site || !!plan.sea !== sea || Math.abs(wx - site.x) > REACHES[plan.id] || Math.abs(wz - site.z) > REACHES[plan.id]) continue;
+    const y = shape(plan, site, land, wx, wz);
+    if (y !== null) return y;
   }
   return land;
 }
+/** A dry column's height with the missions' ground laid in. */
+export const missionGrade = (noise2D, land, wx, wz, landAt) => graded(noise2D, land, wx, wz, landAt, false);
+const ISLANDS = MISSION_SITES.some((p) => p.sea);
+/** A sea column's bed with the missions' islands raised from it. */
+export const missionIsle = (noise2D, bed, wx, wz, landAt) => (ISLANDS ? graded(noise2D, bed, wx, wz, landAt, true) : bed);
 
 /** The local point of the mission whose site a column lies on, as { plan, p }, or null. */
 function siteAt(noise2D, wx, wz, landAt) {
