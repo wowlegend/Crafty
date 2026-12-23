@@ -94,8 +94,8 @@ export interface MissionRun {
   goal?(): Line | null;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
-  /** A spell reached `p`. True when something of the mission stopped it. */
-  struckBySpell?(p: Point): boolean;
+  /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
+  struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;
   /** The player swung. True when the blow landed on the mission. */

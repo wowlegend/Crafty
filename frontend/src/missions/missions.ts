@@ -90,7 +90,11 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
-    struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
+    struckBySpell(p, weight = 1) {
+      // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
+      for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
+      return false;
+    },
     /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
