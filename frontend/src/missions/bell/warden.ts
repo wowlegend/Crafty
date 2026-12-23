@@ -2,6 +2,8 @@
 // it grows back. Between its blows it stamps, and a low wave runs out across the hall's floor for the player to jump.
 import type { Mob } from '../../ecs/entity.ts';
 import type { Flat } from '../../types/place.ts';
+import { strength } from '../rematch.ts';
+import { MOB_TYPES } from '../../game/mobTypes.ts';
 
 export const WARDEN = Object.freeze({
   wakeMs: 3200, // from the great bell to its rising, while the water leaves
@@ -10,10 +12,11 @@ export const WARDEN = Object.freeze({
   waveMps: 8, waveReach: 15, waveDamage: 16,
 });
 
-/** What the spawned brute wears. Its health grows with the player, so it is a fight at any level. */
-export function wardenTag(level: number, now: number): Partial<Mob> {
-  const health = 340 + 26 * Math.max(1, level);
-  return { warden: true, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden' };
+/** What the spawned brute wears. Its health grows with the player, so it is a fight at any level; called back for the
+ *  `again`th time (missions/rematch.ts) it is stronger still. */
+export function wardenTag(level: number, now: number, again = 0): Partial<Mob> {
+  const health = Math.round((340 + 26 * Math.max(1, level)) * strength(again).health);
+  return { warden: true, again, damage: Math.round(MOB_TYPES.moss_brute.damage * strength(again).damage), crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden' };
 }
 
 /** The Toll reached it: whether that cracked a crust it was wearing. */

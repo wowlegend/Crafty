@@ -16,24 +16,14 @@ import { missionKit } from '../kit.ts';
 import { toWorld } from '../sites.js';
 import type { BuiltSite, MissionDeps, MissionKit } from '../types.ts';
 import type { Mob } from '../../ecs/entity.ts';
+import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody } from '../../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 
 interface Xyz { x: number; y: number; z: number }
-interface TowerGame {
-  level?: number;
-  isAlive?: boolean;
-  juiceIntensity?: number;
-  missionHere?: string | null;
-  missions?: Record<string, { done?: boolean }>;
-  damagePlayer?(amount: number, source: string, from: Xyz, key: string): void;
-  playSpatialSound?(name: string, at: number[], rate?: number, reach?: number): void;
-  triggerCameraShake?(weight: number): void;
-  addNotification?(key: string, kind: string): void;
-  playerRigidBodyRef?: { current?: { applyImpulse?(by: Xyz): void } | null };
-}
+type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;
 /** The tortoise as the mob it is. */
 export type Keeper = Mob;
 interface Body { translation(): Xyz }
@@ -50,7 +40,7 @@ export const SLABBACK = Object.freeze({
   health: 560, perLevel: 40, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 7.5,
   waveMps: 8, waveReach: 17, waveDamage: 15, shellM: 1.75, standsM: 2.5, tallM: 2.5,
 });
-const SHELL = Object.freeze([3.4, 2.4, 3.4]);
+const SHELL = Object.freeze([3.4, 2.4, 3.4] as const);
 const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
 /** Before the way in, clear of the balcony over it. */

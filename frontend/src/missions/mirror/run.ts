@@ -4,7 +4,7 @@
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import type { BuiltSite, Local, MissionDeps, MissionKit } from '../types.ts';
+import type { BuiltSite, Local, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { FRESH, objective, sanitize, step, type MirrorEvent, type MirrorStory } from './rules.ts';
 import {
   COURT, DOORS, KEEPER, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, TREASURE, mirrorPlan,
@@ -13,6 +13,8 @@ import {
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { strength } from '../rematch.ts';
+import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -144,10 +146,22 @@ export function makeMirror(deps: MissionDeps<Game>) {
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
   };
+  const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
+  const rise = (tag: Partial<Mob>) => {
+    kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', ...tag });
+    kit.sound('shadeWake', KEEPER, 1, 50);
+  };
+  /** The Gloam again, once the game is won (missions/rematch.ts): its stone stands by the court's east wall. */
+  const rematch: Rematch = {
+    name: 'rematch.mirror',
+    at: () => (site() ? world({ x: 9, h: 0, z: -19.5 }) : null),
+    live: () => !!keeper(),
+    start: (tier) => { const by = strength(tier), health = Math.round(maxHealth() * by.health); rise({ again: tier, health, maxHealth: health, damage: Math.round(MOB_TYPES.duskhound.damage * by.damage) }); },
+  };
   const ahead = (at: Point, dir: Point) => (near(at, REACH_M) ? mirrorBy(local(at.x, at.y, at.z), 4.2, kit.localDir(dir)) : null);
 
   return {
-    id, site, world, local, record, ask, changed: kit.changed, shine, keeper, spotOf,
+    id, site, world, local, record, ask, rematch, changed: kit.changed, shine, keeper, spotOf,
     beams: () => beams,
     turnedAt: (k: MirrorKey) => turnedAt[k],
     middle: () => (site() ? world({ x: 3, h: 0, z: -10 }) : null),
@@ -187,11 +201,11 @@ export function makeMirror(deps: MissionDeps<Game>) {
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
     flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
-    killed(e: Mob | undefined) { if (e?.mission === id && e.keeper) ask('keeper'); },
+    killed(e: Mob | undefined) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
 
     tick() {
       if (!site() || !leadsWorld()) return;
-      const s = getState(), r = record(), t = now();
+      const r = record(), t = now();
       kit.hearOfIt();
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
@@ -200,13 +214,11 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (!r.seen && inside.some((p) => p.z < 16 && p.z > 0 && Math.abs(p.x) < 9 && p.h > 0 && p.h < 7)) ask('seen');
       // It is made of the court's dark, so it cannot leave it: past the door it comes apart, and forms again inside as hurt
       // as it was.
-      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.health; remove(e); keeperAt = 0; return; }
+      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
-          const maxHealth = KEEP.health + KEEP.perLevel * Math.max(1, s.level || 1);
-          kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Gloam' });
-          kit.sound('shadeWake', KEEPER, 1, 50);
+          rise({ health: Math.min(hurt, maxHealth()), maxHealth: maxHealth() });
           keeperAt = 0;
         }
       }

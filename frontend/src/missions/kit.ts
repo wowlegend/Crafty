@@ -8,8 +8,8 @@ import type { BuiltSite, Local, MissionDeps, Placed, Unread } from './types.ts';
 import { toLocal, toWorld } from './sites.js';
 import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
-import { dueIn } from './story.ts';
-import { missionRuns } from './live.ts';
+import { dragonFell, dueIn } from './story.ts';
+import { missionRuns, rematches } from './live.ts';
 
 /** A mission's rules, pure (missions/<id>/rules.ts). An event it has not heard of leaves the record as it is. */
 interface Rules<Story, Event extends string> {
@@ -18,7 +18,7 @@ interface Rules<Story, Event extends string> {
   fresh: Story;
 }
 /** What it reads of the store and asks of it. */
-type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
+type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 export interface Reward { xp?: number; coins?: number; item?: string }
 
 /** @param onChange hears of every move of the record, on every browser */
@@ -46,8 +46,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     world(p: Local): Point { const s = here(); const w = toWorld(s, p.x, p.z); return { x: w.x, y: s.floor + p.h, z: w.z }; },
     near(p: Flat, m: number) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
-    /** Whether the story has come to this mission: the one before it is done (missions/story.ts). */
-    due: () => dueIn(id, getState().missions, Object.keys(missionRuns())),
+    /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
+    due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
     /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
     hearOfIt(ms = 25000) {
       if ((record() as { heard?: boolean }).heard || !leadsWorld() || !kit.due()) return;
@@ -83,6 +83,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
       if (item) s.addToInventory?.(item, 1);
     },
     card(name: string) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
+    /** Its boss, called back once the game was won, fell again. */
+    beaten() { rematches.beaten(id); },
     say(key: string) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     sound(name: VoiceName, p: Local, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
 
