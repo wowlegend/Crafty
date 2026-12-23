@@ -284,7 +284,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     // as a smaller secondary prop, not a foreground giant) so the prop inverted-hull
     // outline is verified in-frame while the zombie stays the dominant hero.
     useGameStore.setState({
-      treasureChestsList: [{ id: 'closeup-chest', position: [SX + 2.2, SY + 0.3, SZ - 0.3] }],
+      treasureChestsList: [{ id: 0, position: [SX + 2.2, SY + 0.3, SZ - 0.3] }],
     });
     // The mob group sits at world y=SY+0.5; the body spans ~y(SY+0.2 feet)->(SY+2.3
     // head-top). Camera: a +X 3/4 angle, pulled back and only mildly downward (lookAt
