@@ -1,0 +1,10 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (29 s played in 11 s) {"weapon":"Mason's Maul"} {"steps":876,"swings":23,"casts":7,"dodges":5,"roars":1,"jumps":1,"metres":120}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":64,"at":"9","left":20} {"steps":62,"jumps":1,"metres":11}
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":296,"metres":53}
+  ... powers, 45 s: 8618 steps, {"at":[-0.1,53,0.1],"health":"265/265","alive":true,"level":5,"coins":155,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.5 m","zombie 5.7 m","zombie 6.2 m","emberhusk 6.5 m"],"panel":[]}
+ok   powers (208 s played in 46 s) {"casts":16,"lit":9,"blows":1,"grown":3,"greats":7,"burst":5} {"steps":6317,"casts":16,"falls":1,"metres":61}
+       287s fell: {"at":[-10,52.9,-4],"health":"0/245","alive":false,"level":4,"coins":105,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.5 m","emberhusk 6.5 m"],"panel":[]}
+ok   watchtower (28 s played in 8 s) {"metres":48,"steps":98,"health":285} {"steps":851,"swings":39,"casts":4,"dodges":3,"jumps":11,"metres":132}
+
+robot (keys): 6 of 6 legs, 5 min of play in 1.2 min

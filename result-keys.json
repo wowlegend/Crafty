@@ -1,0 +1,128 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 6.575199999999983,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 28.908,
+   "real": 10.599600000000006,
+   "did": {
+    "steps": 876,
+    "swings": 23,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 120
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "9",
+    "left": 20
+   },
+   "game": 2.046,
+   "real": 0.5575,
+   "did": {
+    "steps": 62,
+    "jumps": 1,
+    "metres": 11
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 9.768,
+   "real": 2.578399999999994,
+   "did": {
+    "steps": 296,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 16,
+    "lit": 9,
+    "blows": 1,
+    "grown": 3,
+    "greats": 7,
+    "burst": 5
+   },
+   "game": 208.461,
+   "real": 46.30769999999998,
+   "did": {
+    "steps": 6317,
+    "casts": 16,
+    "falls": 1,
+    "metres": 61
+   },
+   "said": [
+    "287s fell: {\"at\":[-10,52.9,-4],\"health\":\"0/245\",\"alive\":false,\"level\":4,\"coins\":105,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"emberhusk 6.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 48,
+    "steps": 98,
+    "health": 285
+   },
+   "game": 28.083,
+   "real": 7.670299999999989,
+   "did": {
+    "steps": 851,
+    "swings": 39,
+    "casts": 4,
+    "dodges": 3,
+    "jumps": 11,
+    "metres": 132
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ],
+ "turned": []
+}
