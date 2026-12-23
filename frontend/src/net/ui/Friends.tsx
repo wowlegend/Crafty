@@ -18,7 +18,7 @@ import { BASE_CAPSULE } from '../../game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { casterMoved } from '../../render/shadowSchedule.js';
+import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.ts';
 import type { Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
@@ -506,6 +506,9 @@ const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Textur
   );
 });
 
+/** A friend who struck this lately still swings, and their shadow with them, ms. */
+const SWING_MS = 700;
+
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
   const name = cleanName(f.name);
@@ -551,7 +554,7 @@ function Friend({ f }: { f: Known }) {
     root.current.position.set(x, feet, z);
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
-    if (dist < SHADOW_M) casterMoved(root.current);
+    if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
