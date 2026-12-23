@@ -1,7 +1,10 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { vec2, vec3, float, dot, sin, fract, floor, mix, max, clamp, select, smoothstep, normalize } from 'three/tsl';
+import { vec3, float, dot, mix, clamp, select } from 'three/tsl';
 import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.js';
-import { CLOUD_PARAMS, CLOUD_SHADOW_STRENGTH } from './cloudField.js';
+import { cloudShadowNode } from './cloudFieldNode.js';
+
+/** How much of the sun's light the heart of a cloud takes from the ground under it. The sky's own light is untouched. */
+const CLOUD_SHADOW_STRENGTH = 0.6;
 
 // The land's shared shading terms as TSL, for the node materials WebGPURenderer draws under `?renderer=webgpu`
 // (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). Each is the node twin of the GLSL its own module
@@ -27,39 +30,10 @@ export const aerialNode = (rgb) => rgb;
 /** The land's lit material. Its haze is the scene's air (render/heightFogNode.js), which every fogged material shares. */
 export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {}
 
-const cfHash = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const cfNoise = (p) => {
-  const i = floor(p);
-  const q = fract(p);
-  const u = q.mul(q).mul(q.mul(-2).add(3));
-  return mix(
-    mix(cfHash(i), cfHash(i.add(vec2(1, 0))), u.x),
-    mix(cfHash(i.add(vec2(0, 1))), cfHash(i.add(vec2(1, 1))), u.x),
-    u.y,
-  );
-};
-
-/** render/cloudField.js cloudGlsl's cloudNoise, cloudDensity and cloudPlane, in that order of use. */
-export function cloudNoiseNode(p) {
-  return cfNoise(p).mul(0.65).add(cfNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
-}
-
-export function cloudDensityNode(p, params = CLOUD_PARAMS) {
-  return smoothstep(params.threshold - params.softness, params.threshold + params.softness, cloudNoiseNode(p));
-}
-
-export function cloudPlaneNode(origin, dir, time, params = CLOUD_PARAMS) {
-  const k = float(params.height).sub(origin.y).div(max(dir.y, 0.05));
-  const hit = origin.xz.add(dir.xz.mul(k)).add(vec2(params.wind[0], params.wind[1]).mul(time));
-  return hit.mul(params.scale);
-}
-
 /**
- * render/cloudField.js cloudShadowGlsl's `cloudShade`: the factor the sun's direct light takes at `worldPos` under the
- * drifting cloud field. 1 under a clear sky, under no cover, and with the sun down.
+ * The factor the sun's direct light takes at `worldPos` under the clouds the sky draws (render/cloudFieldNode.js): 1 in
+ * clear air, under no cover, and with the sun down. `time` is not read: the clouds' own drift moves the shadow.
  */
 export function cloudShadeNode(worldPos, sunDir, time, cover, strength = CLOUD_SHADOW_STRENGTH) {
-  const sun = normalize(sunDir);
-  const density = cloudDensityNode(cloudPlaneNode(worldPos, sun, time));
-  return float(1).sub(density.mul(strength).mul(cover).mul(smoothstep(0.05, 0.25, sun.y)));
+  return mix(float(1), cloudShadowNode(worldPos, sunDir, float(strength)), cover);
 }
