@@ -206,7 +206,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   }
 
   return {
-    begin, end, load, site: () => site, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, swing, heavy, dig, shoot, syncDoors, run,
+    begin, end, load, site: () => site, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, watch, swing, heavy, dig, shoot, syncDoors, run,
     record: () => run().record(), goal: () => run().goal(), mobs: () => mobs, hurts, S,
     store: useGameStore, methods: GameMethods, jump: () => setIntent('jump', true), hold: (key, on) => setIntent(key, on), changed: () => { missions.changed(); growPet(); }, step: frame, act, worldNow,
     pickAt: (p) => { look(p); act(() => { mineAtHit(castBuildRay(h.world, RAPIER, h.camera, undefined), { post: io.post, editCells: io.editCells }); }); },

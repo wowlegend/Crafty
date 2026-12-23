@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { PANEL_FLAGS, isAnyPanelOpen, shouldShowTitleMenu, shouldShowResumeOverlay, shouldOpenPauseOnUnlock } from './panelState.js';
 import { MenuSystem } from '../MenuSystem.jsx';
+import { loadPanels } from './panels/lazyPanels.js';
 import { SoundProvider } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { MotionProvider } from './MotionProvider.jsx';
@@ -223,6 +224,8 @@ describe('INVARIANT: input can never be dead with no way back (exhaustive over t
   const PANELS = [null, ...PANEL_FLAGS, ...SURFACE_FLAGS];
   const closable = new Set();
   beforeAll(async () => {
+    // What is measured is whether a panel closes, not how long a busy machine takes to compile the panels' chunks.
+    await Promise.all([loadPanels(), import('../net/ui/CoopPanel.jsx')]);
     for (const flag of PANEL_FLAGS) if (await closesItself(flag)) closable.add(flag);
     for (const flag of SURFACE_FLAGS) if (await surfaceDismisses(flag)) closable.add(flag);
   }, 60000);

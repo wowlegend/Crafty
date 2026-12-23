@@ -178,7 +178,7 @@ export function makeMirror(deps) {
   };
   const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
   const rise = (tag) => {
-    kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', ...tag });
+    kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', ...tag });
     kit.sound('shadeWake', KEEPER, 1, 50);
   };
   /** The Gloam again, once the game is won (missions/rematch.ts): its stone stands by the court's east wall. */

@@ -24,7 +24,7 @@ const SLOW_MS = 4600;
 const QUICK_MS = 1250;
 const SLOW_CRATES = 3; // the first this many take their time
 const WARM = '#FFC46B'; // the crate's own light, until it has something to show
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => useGameStore.getState().reducedMotion;
 
 /** A short wooden tick as a tile passes the needle. */
 function tick(rate = 1) {

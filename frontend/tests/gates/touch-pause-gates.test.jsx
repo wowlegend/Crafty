@@ -4,9 +4,10 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
-// A tap is a lift and then a click, and the browser hit-tests the click after the lift's handlers have run. If the
-// lift pauses, the resume overlay is already on top when the click arrives, so the click resumes play. jsdom has no
-// hit-testing, so this drives the two halves of the tap separately and asserts which one pauses.
+// Pause under the thumb that is not on the stick. A browser makes no click of a tap while another finger is down, so the
+// lift pauses (input/touchTap.ts); and it calls off the click that would otherwise follow, which is hit-tested after the
+// lift, on the resume overlay that just went up under the finger, and would resume play at once. jsdom has no hit-testing
+// and makes no click, so what is read is the lift's own effect and whether it called the click off.
 // The lived check is tests/e2e/pause-freezes-world.spec.js (the touch case), which CI runs.
 
 vi.mock('../../src/input/touchDevice', async (orig) => ({
@@ -20,16 +21,25 @@ afterEach(() => {
   setActive(false);
 });
 
-describe('the touch Pause pauses on the click of the tap, not on the lift', () => {
-  it('the lift alone leaves play running; the click pauses', () => {
+// jsdom lays nothing out: every box is the point 0,0.
+const lift = (el, x = 0, y = 0) => !fireEvent.touchEnd(el, { changedTouches: [{ identifier: 2, target: el, clientX: x, clientY: y }] });
+
+describe('the touch Pause', () => {
+  it('pauses on the lift, with no click to come', () => {
     setActive(true);
     render(<TouchControls isWorldBuilt />);
-    const pause = screen.getByTestId('touch-pause');
-    fireEvent.pointerDown(pause);
-    fireEvent.pointerUp(pause);
-    expect(getInput().active, 'the lift paused, so the click that follows lands on the resume overlay').toBe(true);
-    fireEvent.click(pause);
-    expect(getInput().active, 'the click on Pause did not pause').toBe(false);
+    const calledOff = lift(screen.getByTestId('touch-pause'));
+    expect(getInput().active, 'the lift did not pause: with the other thumb on the stick nothing else will').toBe(false);
+    expect(calledOff, 'a click follows the lift, onto the resume overlay').toBe(true);
     expect(screen.queryByTestId('touch-pause'), 'the Pause control is still offered while paused').toBeNull();
+  });
+
+  it('does nothing when the finger slid off before it lifted, and pauses for a click with no touch', () => {
+    setActive(true);
+    render(<TouchControls isWorldBuilt />);
+    lift(screen.getByTestId('touch-pause'), 90, 0);
+    expect(getInput().active, 'a finger that slid away paused').toBe(true);
+    fireEvent.click(screen.getByTestId('touch-pause'));
+    expect(getInput().active).toBe(false);
   });
 });
