@@ -3,8 +3,9 @@ import {
   uv, normalize, select, abs, length, distance, cameraPosition,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { NodeMaterial, QuadMesh } from 'three/webgpu';
-import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.js';
+import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/webgpu';
+import type { Float, PerChannel, Vec2, Vec3 } from '../types/nodes.ts';
+import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 
 // The field of clouds: where they stand and how tall (a tiling map of heaped blobs), and the billows that roughen them (a
 // tiling volume of rounded Worley cells packed into one 2D atlas). Both are drawn once on the GPU. The cloud map
@@ -12,8 +13,8 @@ import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.js';
 // shadow lies under the cloud that casts it.
 
 /** The floored remainder: WGSL's own keeps the sign of a negative number, which would break the repeat at its edge. */
-const wrap = (v, b) => v.sub(floor(v.div(b)).mul(b));
-const hash33 = Fn(([p]) => {
+const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
+const hash33 = Fn(([p]: [Vec3]) => {
   const a = fract(p.mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   a.addAssign(dot(a, a.yxz.add(33.33)));
   return fract(a.xxy.add(a.yxx).mul(a.zyx));
@@ -26,7 +27,7 @@ const ACROSS = 8;
 const SIZE = TILE * ACROSS;
 
 /** 1 at a cell's heart, falling as a dome to the creases between cells; `f` cells a side, tiling. */
-const domes = Fn(([p, f]) => {
+const domes = Fn(([p, f]: [Vec3, Float]) => {
   const q = p.mul(f);
   const i = floor(q);
   const w = q.sub(i);
@@ -40,7 +41,7 @@ const domes = Fn(([p, f]) => {
   return float(1).sub(best);
 });
 
-const billowAt = (p) => vec2(
+const billowAt = (p: Vec3) => vec2(
   domes(p, float(4)).mul(0.58).add(domes(p, float(8)).mul(0.28)).add(domes(p, float(16)).mul(0.14)),
   domes(p, float(12)).mul(0.6).add(domes(p, float(24)).mul(0.4)),
 );
@@ -59,7 +60,7 @@ const drawBillows = Fn(() => {
 const FIELD_SIZE = 512;
 
 /** The tallest blob over `p` among those of a grid of `f` cells: a dome `height` tall, negative outside its foot. */
-const blobs = Fn(([p, f, seed, reach, lo, hi, keep]) => {
+const blobs = Fn(([p, f, seed, reach, lo, hi, keep]: [Vec2, Float, Float, Float, Float, Float, Float]) => {
   const q = p.mul(f);
   const i = floor(q);
   const w = q.sub(i);
@@ -82,12 +83,12 @@ const blobs = Fn(([p, f, seed, reach, lo, hi, keep]) => {
 });
 
 /** Smooth value noise, `f` cells across and down, tiling. */
-const soft = Fn(([p, f]) => {
+const soft = Fn(([p, f]: [Vec2, Vec2]) => {
   const q = p.mul(f);
   const i = floor(q);
   const w = q.sub(i);
   const e = w.mul(w).mul(w).mul(w.mul(w.mul(6).sub(15)).add(10));
-  const at = (x, y) => hash33(vec3(wrap(i.add(vec2(x, y)), f), f.x.mul(3.7).add(f.y))).x;
+  const at = (x: number, y: number) => hash33(vec3(wrap(i.add(vec2(x, y)), f), f.x.mul(3.7).add(f.y))).x;
   return mix(mix(at(0, 0), at(1, 0), e.x), mix(at(0, 1), at(1, 1), e.x), e.y);
 });
 
@@ -97,7 +98,7 @@ const drawField = Fn(() => {
   const mid = blobs(p, float(15), float(11), float(0.66), float(0.18), float(0.62), float(0.56));
   const small = blobs(p, float(34), float(29), float(0.6), float(0.08), float(0.26), float(0.62));
   // Neighbouring blobs swell into one heap where they meet.
-  const smax = (a, b, k) => { const h = max(k.sub(abs(a.sub(b))), 0).div(k); return max(a, b).add(h.mul(h).mul(k).mul(0.25)); };
+  const smax = (a: Float, b: Float, k: Float) => { const h = max(k.sub(abs(a.sub(b))), 0).div(k); return max(a, b).add(h.mul(h).mul(k).mul(0.25)); };
   const s = smax(smax(big, mid, float(0.22)), small, float(0.12));
 
   // Mares' tails, kept in the last channel: soft noise combed along streams that wander a little, brushed out by
@@ -116,7 +117,7 @@ const drawField = Fn(() => {
   return vec4(s, big, soft(p, vec2(2, 3)).mul(0.6).add(soft(p, vec2(5, 4)).mul(0.4)), wisp);
 });
 
-function once(size, type, make) {
+function once(size: number, type: THREE.TextureDataType, make: () => Node) {
   const target = new THREE.RenderTarget(size, size, {
     type, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false,
   });
@@ -124,7 +125,7 @@ function once(size, type, make) {
   let drawn = false;
   return {
     target,
-    draw(renderer) {
+    draw(renderer: WebGPURenderer) {
       if (drawn) return;
       drawn = true;
       const material = new NodeMaterial();
@@ -143,19 +144,19 @@ const billows = once(SIZE, THREE.UnsignedByteType, drawBillows);
 const field = once(FIELD_SIZE, THREE.HalfFloatType, drawField);
 
 /** Draw both, the first time it is called. Outside any other render. */
-export function drawCloudField(renderer) {
+export function drawCloudField(renderer: WebGPURenderer) {
   billows.draw(renderer);
   field.draw(renderer);
 }
 
-const live = (key) => uniform(0).onRenderUpdate(() => cloudLive[key]);
+const live = (key: keyof typeof cloudLive) => uniform(0).onRenderUpdate(() => cloudLive[key]);
 export const cloudCover = live('cover');
 export const cloudDeck = live('deck');
 const cloudShadeOn = live('shade');
 const drift = uniform(new THREE.Vector2()).onRenderUpdate((_, self) => { self.value.set(cloudLive.x, cloudLive.z); });
 
 /** The billows at `p` (in repeats): x the big heaps, y the fine cauliflower. One texture read. */
-export function billowNode(p) {
+export function billowNode(p: Vec3) {
   const q = fract(p);
   const z = q.z.mul(N);
   const z0 = floor(z);
@@ -167,16 +168,16 @@ export function billowNode(p) {
 
 /** The field at a drifted world (x, z): x the height of the heap there over the bases (0 to 1, negative in clear sky),
  *  y the big blobs alone, z a slow swell (0 to 1), w the combed silk of the high cloud. One texture read. */
-export const fieldNode = (xz) => texture(field.target.texture, xz.div(FIELD_PERIOD)).level(0);
+export const fieldNode = (xz: Vec2) => texture(field.target.texture, xz.div(FIELD_PERIOD)).level(0);
 
 /** How much smaller a cloud is kept as it passes overhead: the giants stand off, and the sky over the player stays open. */
-export const nearThinNode = (dist) => float(1).sub(smoothstep(1100, 5200, dist)).mul(0.13);
+export const nearThinNode = (dist: Float) => float(1).sub(smoothstep(1100, 5200, dist)).mul(0.13);
 
 /**
  * The share of the sun's light that reaches `worldPos` through the clouds, 1 in clear air. Two texture reads. It fades
  * out as the sun nears the horizon, where the ray would leave the land's own patch of sky.
  */
-export const cloudShadowNode = Fn(([worldPos, sunDir, strength]) => {
+export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Float]) => {
   const sun = normalize(sunDir);
   const up = max(sun.y, 0.08);
   const at = worldPos.xz.add(sun.xz.mul(float(CLOUD_BASE + 180).sub(worldPos.y).div(up))).sub(drift);

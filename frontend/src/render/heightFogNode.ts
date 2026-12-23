@@ -1,14 +1,16 @@
 import {
   Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
 } from 'three/tsl';
-import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.js';
-import { skyFrameRef, moodRef } from './mood.js';
+import type { Color, Vector3 } from 'three';
+import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
+import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.ts';
+import { skyFrameRef, moodRef } from './mood.ts';
 
 // render/air.js drawn: the scene's fog under WebGPU, so every fogged material (land, trees, water, buildings) stands in
 // the same air. Only the WebGPU path imports this module.
 
 const air = makeAir();
-const each = (value, read) => uniform(value).onRenderUpdate(() => read());
+const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => uniform(value as never).onRenderUpdate(() => read() as never) as unknown as UniformOf<V>;
 const u = {
   clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
   mist: each(0, () => air.mist),
@@ -21,7 +23,7 @@ const u = {
 };
 
 /** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
-export function mistDepthNode(density, y0, y1, d) {
+export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
   const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
   const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
   const k = float(1).sub(exp(rise.negate())).div(rise);
@@ -29,7 +31,7 @@ export function mistDepthNode(density, y0, y1, d) {
 }
 
 /** `rgb` as it reaches the eye at `eye` from `point` through the hour's air. */
-export const throughAirNode = Fn(([rgb, point, eye]) => {
+export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   const to = point.sub(eye).toVar();
   const d = to.length().toVar();
   const dir = to.div(max(d, 0.001));

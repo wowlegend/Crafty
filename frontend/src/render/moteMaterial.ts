@@ -5,7 +5,7 @@ import { FIREFLY_COLOR, moteNearFadeGlsl } from './motePresence.js';
 // its node twin without pulling the scene into its chunk.
 
 /** The motes' box half-extents (metres): the cloud wraps in it, centred on the camera. */
-export const MOTE_BOX = Object.freeze({ w: 46, h: 26, d: 46 });
+export const MOTE_BOX = { w: 46, h: 26, d: 46 } as const;
 
 /** Lateral sway amplitude (m). */
 export const MOTE_SWAY_AMP = 1.6;
@@ -71,6 +71,10 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
+export type MoteValues = ReturnType<typeof moteUniformValues>;
+/** Either renderer's material: LightMotes writes both by the same names. */
+export type MoteMaterial = THREE.Material & { uniforms: { [K in keyof MoteValues]: { value: MoteValues[K] } } };
+
 /** The uniforms' starting values, shared by both materials. */
 export function moteUniformValues() {
   return {
@@ -89,18 +93,18 @@ export function moteUniformValues() {
 }
 
 /** The motes' WebGL material; its uniforms are `material.uniforms`, which LightMotes writes each frame. */
-function makeClassicMoteMaterial() {
+function makeClassicMoteMaterial(): MoteMaterial {
   const uniforms = Object.fromEntries(Object.entries(moteUniformValues()).map(([k, v]) => [k, { value: v }]));
   return new THREE.ShaderMaterial({
     vertexShader, fragmentShader, uniforms,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  });
+  }) as THREE.ShaderMaterial & MoteMaterial; // it keeps the very uniforms it is given
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin
 // (render/moteNodeMaterial.js) before the scene mounts.
 let make = makeClassicMoteMaterial;
-export function setMoteMaterialFactory(m) { make = m; }
+export function setMoteMaterialFactory(m: () => MoteMaterial) { make = m; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const moteMaterialFactory = () => make;
 /** The motes' material, from whichever factory is installed. */

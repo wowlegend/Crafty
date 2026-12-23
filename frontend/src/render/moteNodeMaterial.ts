@@ -5,8 +5,9 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MOTE_NEAR } from './motePresence.js';
-import { groundEasedNode } from './groundMapNode.js';
-import { MOTE_SWAY_AMP, moteUniformValues } from './moteMaterial.js';
+import { groundEasedNode } from './groundMapNode.ts';
+import { MOTE_SWAY_AMP, moteUniformValues, type MoteValues } from './moteMaterial.ts';
+import type { UniformOf } from '../types/nodes.ts';
 
 // The light motes' material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer draws no ShaderMaterial, so moteMaterial.js's GLSL is
@@ -19,7 +20,7 @@ import { MOTE_SWAY_AMP, moteUniformValues } from './moteMaterial.js';
  * attributes carry every mote's place, and the identity instance matrices would only cost vertex buffers.
  */
 class MoteNodeMaterial extends MeshBasicNodeMaterial {
-  setupPosition() {
+  override setupPosition() {
     return positionLocal;
   }
 }
@@ -32,7 +33,7 @@ const FIELD = 34;
  * classic names, as nodes whose `.value` LightMotes writes each frame as it writes the classic ones.
  */
 export function createMoteNodeMaterial() {
-  const u = Object.fromEntries(Object.entries(moteUniformValues()).map(([k, v]) => [k, uniform(v)]));
+  const u = Object.fromEntries(Object.entries(moteUniformValues()).map(([k, v]) => [k, uniform(v as never)])) as unknown as { [K in keyof MoteValues]: UniformOf<MoteValues[K]> };
   const aSeed = attribute('aSeed', 'vec3');
   const aPhase = attribute('aPhase', 'vec4');
   const rise = aPhase.x;
@@ -69,5 +70,5 @@ export function createMoteNodeMaterial() {
   material.colorNode = vec4(col, glow.mul(glow).mul(0.7).add(core).min(1).mul(u.uOpacity).mul(vNear).mul(vTwinkle));
   material.uniforms = u;
   material.name = 'light motes (node)';
-  return material;
+  return material as MoteNodeMaterial & { uniforms: typeof u };
 }

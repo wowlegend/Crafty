@@ -4,8 +4,8 @@
 // nothing could drive the shader it builds: the material is pure and a test can read its uniforms and the
 // GLSL it generates. Atmosphere owns the per-frame writes.
 import * as THREE from 'three';
-import { cloudGlsl } from './cloudField.js';
-import { MOON_NOON } from './keyLight.js';
+import { cloudGlsl } from './cloudField.ts';
+import { MOON_NOON } from './keyLight.ts';
 
 /**
  * THE BLOOD MOON, in the numbers both domes paint it by (the node twin is render/skyDomeNodeMaterial.js). Colours are
@@ -14,21 +14,21 @@ import { MOON_NOON } from './keyLight.js';
  * edge clears the bloom's threshold: a disc that bloomed all over would be a lamp with no face. `ember` is the light
  * along the horizon, strongest under the moon, and `halo` the glow round it.
  */
-export const BLOOD_MOON = Object.freeze({
+export const BLOOD_MOON = {
   sinR: Math.sin((8 * Math.PI) / 180),
-  hot: Object.freeze([1.4, 0.14, 0.08]),
-  deep: Object.freeze([0.5, 0.022, 0.03]),
-  sea: Object.freeze([0.24, 0.16, 0.4]), // a sea's share of the light round it: darker, and colder
-  ember: Object.freeze([0.52, 0.045, 0.02]),
-  halo: Object.freeze([0.7, 0.045, 0.04]),
+  hot: [1.4, 0.14, 0.08],
+  deep: [0.5, 0.022, 0.03],
+  sea: [0.24, 0.16, 0.4], // a sea's share of the light round it: darker, and colder
+  ember: [0.52, 0.045, 0.02],
+  halo: [0.7, 0.045, 0.04],
   clear: 0.7, // how much of the cloud in front of it is held back
-});
+} as const;
 
 // A 3-stop gradient skydome (horizon -> mid -> top) + soft sun glow. Always drawn
 // behind everything (depthTest/Write off, renderOrder -1, fog off) and follows the
 // camera so the sky reads as infinite. Colours are mood-driven (set each frame).
-const f = (n) => n.toFixed(5);
-const v3 = (name) => `vec3(${BLOOD_MOON[name].map(f).join(', ')})`;
+const f = (n: number) => n.toFixed(5);
+const v3 = (name: 'hot' | 'deep' | 'sea' | 'ember' | 'halo') => `vec3(${BLOOD_MOON[name].map(f).join(', ')})`;
 // The blood moon in place of the pale one: the ember along the horizon under it, its halo, and a huge painted face with
 // ragged seas and one crater. The disc is cut at the horizon, so it rises out of the land.
 const BLOOD_GLSL = `
@@ -59,7 +59,15 @@ if (uBlood > 0.001) {
 }
 `;
 
-function makeClassicSkyDome() {
+/** What Atmosphere writes each frame, by the same names whichever dome is installed. */
+export interface DomeUniforms {
+  topColor: { value: THREE.Color }; midColor: { value: THREE.Color }; horizonColor: { value: THREE.Color }; sunColor: { value: THREE.Color };
+  sunDir: { value: THREE.Vector3 }; uMoonDir: { value: THREE.Vector3 }; uCloudTint: { value: THREE.Color };
+  uStar: { value: number }; uTime: { value: number }; uBlood: { value: number }; uCloudCover: { value: number };
+}
+type DomeMaterial = THREE.Material & { uniforms: DomeUniforms };
+
+function makeClassicSkyDome(): DomeMaterial {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
@@ -76,7 +84,7 @@ function makeClassicSkyDome() {
       uCloudTint: { value: new THREE.Color(1, 1, 1) }, // cloud colour, from the mood (cloudField.cloudTint)
       uBlood: { value: 0 }, // 0..1, the red moon's presence: the sky frame's `bloodMoon`
       uCloudCover: { value: 1 }, // 0..1 — Atmosphere resets it to 0 for the sky-studio subject cards
-    },
+    } satisfies DomeUniforms,
     vertexShader: `
       varying vec3 vDir;
       void main() {
@@ -146,10 +154,10 @@ function makeClassicSkyDome() {
         gl_FragColor = vec4(col, 1.0);
       }
     `,
-  });
+  }) as THREE.ShaderMaterial & DomeMaterial;
 }
 
 let makeDome = makeClassicSkyDome;
 /** Which dome material Atmosphere builds: render/webgpuRenderer.js installs the node one after init, before mount. */
-export function setSkyDomeMaterialFactory(make) { makeDome = make; }
+export function setSkyDomeMaterialFactory(make: typeof makeDome) { makeDome = make; }
 export function makeSkyDomeMaterial() { return makeDome(); }

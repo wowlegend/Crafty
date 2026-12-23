@@ -1,5 +1,6 @@
 import { Fn, uniform, vec2, vec3, float, sin, dot, mix, smoothstep } from 'three/tsl';
-import { WIND_DIR, wind } from './wind.js';
+import type { Vec2 } from '../types/nodes.ts';
+import { WIND_DIR, wind } from './wind.ts';
 
 // render/wind.js as nodes. WebGPU path only (three/tsl stays out of the boot bundle).
 export const windTime = uniform(0).onFrameUpdate(() => wind.time);
@@ -10,7 +11,7 @@ export const windStrength = uniform(wind.strength).onFrameUpdate(() => wind.stre
  * fronts some 30 m apart that travel downwind, with a slower lull over them; no texture is read. A plant bends by
  * `dir * gust * itsReach`, and adds its own quick flutter on top.
  */
-export const windAt = Fn(([xz]) => {
+export const windAt = Fn(([xz]: [Vec2]) => {
   const dir = vec2(...WIND_DIR);
   const along = dot(xz, dir);
   const across = dot(xz, vec2(-WIND_DIR[1], WIND_DIR[0]));
