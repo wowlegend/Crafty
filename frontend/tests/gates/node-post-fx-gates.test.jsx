@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
-import { mrt, output as colourOutput, velocity } from 'three/tsl';
+import { mrt, output as colourOutput, velocity, uniform, vec3, vec4 } from 'three/tsl';
+import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -21,7 +22,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  buildNodePostChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
   DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -32,7 +33,9 @@ const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
 const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
-const { skyFrameRef } = await import('../../src/render/mood');
+const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
+const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
+const { EffectComposerContext } = await import('@react-three/postprocessing');
 
 /**
  * THE POST CHAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
@@ -85,16 +88,56 @@ describe('the composed frame (before SMAA)', () => {
       expect(f).toMatch(branches(U('saturation'), `1\\.0 - \\(\\s*1\\.0 / \\(\\s*1\\.001 - ${U('saturation')}\\s*\\)\\s*\\)`, `- ${U('saturation')}`));
       expect(f).toMatch(new RegExp(`min\\(\\s*\\(\\s*(\\w+)\\.xyz \\+ \\(\\s*\\(\\s*${V3('\\(\\s*\\(\\s*\\(\\s*\\1\\.xyz\\.x \\+ \\1\\.xyz\\.y\\s*\\) \\+ \\1\\.xyz\\.z\\s*\\) / 3\\.0\\s*\\)')} - \\1\\.xyz\\s*\\) \\* ${V3('\\w+')}\\s*\\)\\s*\\),\\s*${ALL('1\\.0')}\\s*\\)`));
       // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5, on the
-      // sRGB-encoded colour (its inputColorSpace, so its EffectPass encodes before it and decodes after); then Bloom's
+      // sRGB-encoded colour (its inputColorSpace, so its EffectPass encodes before it and decodes after), kept at 0 or
+      // over on the way into each curve; then Bloom's
       // composite adds the bloom to the linear result.
       expect(f).toMatch(branches(U('contrast'), `1\\.0 / \\(\\s*1\\.0 - ${U('contrast')}\\s*\\)`, `1\\.0 \\+ ${U('contrast')}`));
       const fnNamed = (body) => f.match(new RegExp(`(\\w+) \\(\\s*(?:vec3 color|color : vec3<f32>)\\s*\\)[^{]*\\{\\s*return ${body}`))?.[1];
       const encode = fnNamed(`mix\\(\\s*\\(\\s*\\(\\s*pow\\(\\s*color,\\s*${V3('0\\.41666')}\\s*\\) \\* ${V3('1\\.055')}`);
       const decode = fnNamed(`mix\\(\\s*pow\\(\\s*\\(\\s*\\(\\s*color \\* ${V3('0\\.9478672986')}\\s*\\) \\+ ${V3('0\\.0521327014')}`);
       expect([encode, decode], 'the sRGB encode and decode are both in the program').toEqual([expect.any(String), expect.any(String)]);
-      expect(f).toMatch(new RegExp(`${decode}\\(\\s*\\(\\s*\\(\\s*\\(\\s*${encode}\\(\\s*min\\([^;]*\\) \\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\)\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
+      expect(f).toMatch(new RegExp(`${decode}\\(\\s*max\\(\\s*\\(\\s*\\(\\s*\\(\\s*${encode}\\(\\s*max\\(\\s*min\\([^;]*\\) \\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\),\\s*${ALL('0\\.0')}\\s*\\)\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
     });
   }
+
+  // The glow of a fire is added to the graded frame, so a dark pixel the grade makes not-a-number stays black inside it.
+  it('gives the bloom a number to add to, however dark the grade and the pixel, under either renderer', async () => {
+    const grade = MOOD_GRADE.obsidian;
+    // Each channel is graded alone here, so the programs run as arithmetic on plain numbers.
+    const glsl = {
+      vec3: Number, vec4: (v) => v, pow: Math.pow, max: Math.max, min: Math.min,
+      mix: (a, b, t) => a * (1 - t) + b * t, lessThanEqual: (a, b) => a <= b,
+    };
+    const run = (body, scope) => new Function(...Object.keys(scope), body)(...Object.values(scope));
+
+    const m = new W.NodeMaterial();
+    const input = (name) => uniform(0).setName(name);
+    m.fragmentNode = vec4(brightnessContrastNode(vec3(input('grey')), input('brightness'), input('contrast')), 1);
+    const { fragment } = await buildNodeMesh(W.GLSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
+    const fns = [...fragment.matchAll(/vec3 (\w+) \( vec3 color \) \{\s*(return [^;]+;)/g)].map(([, name, body]) => `const ${name} = (color) => { ${body} };`).join('\n');
+    const main = fragment.slice(fragment.indexOf('void main() {') + 13, fragment.lastIndexOf('}')).replace(/\b(vec3|float) (?=\w+ =)/g, 'let ');
+    const vars = [...fragment.matchAll(/^(?:float|vec3) (\w+);$/gm)].map(([, v]) => `let ${v};`).join('');
+    const webgpu = (grey, g) => run(`${fns}\n${vars}\nlet fragColor;\n${main}\nreturn fragColor;`, { ...glsl, grey, ...g });
+
+    // What postprocessing's EffectPass does with the live effect: encode, its mainImage, decode (integrateEffect).
+    const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
+    const composer = { passes: [{ effects: [hue, bc] }] };
+    const r = await mountR3F(<EffectComposerContext.Provider value={{ composer }}><MoodGradeDriver /></EffectComposerContext.Provider>);
+    await r.step(2);
+    await r.unmount();
+    const encode = (c) => glsl.mix(c ** 0.41666 * 1.055 - 0.055, c * 12.92, c <= 0.0031308);
+    const decode = (c) => glsl.mix((c * 0.9478672986 + 0.0521327014) ** 2.4, c * 0.0773993808, c <= 0.04045);
+    const effect = bc.getFragmentShader().replace(/uniform float \w+;/g, '').replace(/void mainImage\([^)]*\)\{/, '').replace(/\}\s*$/, '')
+      .replace('vec3 color', 'let color').replace(/\.(rgb|a)\b/g, '');
+    const webgl = (grey, g) => decode(run(`let outputColor;${effect};return outputColor;`, { ...glsl, inputColor: encode(grey), ...g }));
+
+    for (const [name, graded] of Object.entries({ webgpu, webgl })) {
+      const bright = [0.05, 0.2, 0.6].map((c) => graded(c, grade));
+      expect(bright.every((v, i) => v > 0 && (i === 0 || v > bright[i - 1])), `SETUP: ${name} does not grade a lit pixel: ${bright}`).toBe(true);
+      for (let c = 0; c <= 0.02; c += 0.001) expect(graded(c, grade), `${name}: a pixel of ${c.toFixed(3)}`).toBeGreaterThanOrEqual(0);
+    }
+    expect(webgpu(0.3, grade)).toBeCloseTo(webgl(0.3, grade), 5);
+  });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
     const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'BloomNode');
