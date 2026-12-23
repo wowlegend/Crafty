@@ -9,6 +9,7 @@ import { BLOCK_TYPES } from '../../world/Blocks';
 import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
 import { ItemIcon } from './itemUi';
+import { GiantForge } from '../crates/GiantForge.jsx';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.js';
 
 // Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): one card listing what she can make now, each
@@ -179,6 +180,9 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
               {weapon
                 ? <OfferRow key={weapon.id} offer={weapon} state={state} onBuy={onBuy} resting={resting.has(rowOf(weapon))} />
                 : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1] })}</Note>}
+            </Section>
+            <Section label={t('forge.giants')}>
+              <GiantForge onForged={(give) => { playCraft?.(); setMessage({ ok: true, text: t('forge.bought', { give }) }); }} />
             </Section>
             <Section label={t('forge.relic')}>
               {relic

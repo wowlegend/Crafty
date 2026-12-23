@@ -11,6 +11,7 @@ import { getInput } from '../input/inputState.js';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { lookbookPose } from './lookbookState.js';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { nearestLandmark } from '../world/shrines.js';
 
@@ -18,6 +19,8 @@ import { nearestLandmark } from '../world/shrines.js';
 export const ARC = Object.freeze({ back: 16, up: 7.4, sway: 0.22, seconds: 70, fov: 46, clear: 3.4 });
 /** Seconds the camera takes to come down to the player's eyes. */
 export const DESCENT_S = 1.7;
+/** A machine whose frames take longer than this cannot show the way down: it cuts to the player's eyes. */
+const TOO_SLOW_S = 0.4;
 
 const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 75 };
 const shot = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: ARC.fov };
@@ -67,7 +70,7 @@ export function titleViewEnd(camera, body, delta) {
   else if (weight > 0) {
     // Only a game that began comes down; a harness that opens the gate itself gets the player's camera at once.
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    weight = s.gameStarted && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
+    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
   }
   if (weight === 0) { place = null; return; }
   if (!body || !(body.y > -50)) return;
@@ -94,3 +97,5 @@ export function titleViewEnd(camera, body, delta) {
 
 /** Whether the title's camera, or its way down, is over the player's: the hands stay out of it. */
 export const titleViewOn = () => weight > 0.02;
+// A spec that reads or turns the view waits for the way down to end.
+if (import.meta.env.DEV) registerTestHook('titleViewOn', titleViewOn);
