@@ -293,6 +293,7 @@ export const ZH_STRINGS = {
   'deny.alreadyFull': '已经满了，留着以后用吧',
   'deny.noRoom': '这里太窄，变不了身',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
+  'deny.crustedToll': '站在硬壳旁按住攻击，再松开：鸣震会把它震碎。',
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
   'talent.points': '天赋点',

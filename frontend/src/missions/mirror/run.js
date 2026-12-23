@@ -45,7 +45,7 @@ export function makeMirror(deps) {
 
   function changedTo(before, after) {
     const won = (f) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.mirror.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) kit.card('mission.mirror.card.seen');
     for (const k of MIRROR_KEYS) if (after.turns[k] !== before.turns[k]) { turnedAt[k] = now(); kit.sound('mirrorTurn', MIRRORS[k].at, 1, 24); }
     for (const d of Object.keys(DOORS)) if (won(d)) { kit.sound('eyeOpen', DOORS[d].eye, 1, 40); kit.sound('gateOpen', DOORS[d].door.at, 1.2, 40); }

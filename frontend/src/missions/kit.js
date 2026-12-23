@@ -5,6 +5,9 @@ import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import { dragonFell, dueIn } from './story.ts';
 import { missionRuns, rematches } from './live.js';
+import { announce, makeEar } from './calls.ts';
+import { makeGuide } from './guide.ts';
+import { film } from './shot.ts';
 
 /**
  * @param {string} id the mission's
@@ -14,7 +17,7 @@ import { missionRuns, rematches } from './live.js';
  */
 export function missionKit(id, { sanitize, step, fresh }, { getState, setState, sites, mobs, remove, now }, onChange) {
   let seen = null, seenRaw = null;
-  let quietFrom = null;
+  const ear = makeEar(now, mobs), guide = makeGuide(now);
   let shown = null; // the record this browser has told its player of
 
   const site = () => sites()[id] ?? null;
@@ -33,11 +36,18 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     here: () => getState().missionHere === id,
     /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
     due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
-    /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
+    /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it, in a quiet moment. */
     hearOfIt(ms = 25000) {
-      if (record().heard || !leadsWorld() || !kit.due()) return;
-      quietFrom ??= now();
-      if (now() - quietFrom > ms) kit.ask('heard');
+      if (!record().heard && leadsWorld() && ear.ready(kit.due(), ms)) kit.ask('heard');
+    },
+    /** Tell the player of it, wherever they are. */
+    announce: () => announce(id, setState, now()),
+    /** Where the compass points: `site` until the player has seen the place, then nowhere, unless the step `goal` has stood
+     *  too long; `where` says where that one is done, local. `m` is how far the place reaches. */
+    mark(at, goal, where, m = 45) {
+      const p = guide.help(goal, () => { const w = where(goal); return w && kit.world({ h: 0, ...w }); });
+      if (!record().seen || !kit.near(me(), m)) return at;
+      return p && { x: p.x, z: p.z, key: 'compass.next', hideWithin: 2 };
     },
     /** Where this browser's player stands, in the site's frame, at eye height. */
     me() { const p = me(); return kit.local(p.x, p.y, p.z); },
@@ -55,7 +65,7 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
       if (before !== after) onChange(before, after);
     },
     reset() {
-      seen = null; seenRaw = null; quietFrom = null;
+      seen = null; seenRaw = null; ear.reset(); guide.reset();
       kit.sweep(() => true);
       shown = record();
     },
@@ -70,6 +80,12 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     card(name) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     /** Its boss, called back once the game was won, fell again. */
     beaten() { rematches.beaten(id); },
+    /** Film a moment for a player who is here (missions/shot.ts): each cut's places are local. */
+    film(cuts) {
+      if (!kit.here()) return;
+      const w = (p) => p && kit.world(p);
+      film(cuts.map((c) => ({ ms: c.ms, title: c.title, from: w(c.from), to: w(c.to), look: w(c.look), lookTo: w(c.lookTo) })));
+    },
     say(key) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     /** @param {import('../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
     sound(name, p, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },

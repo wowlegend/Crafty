@@ -156,7 +156,8 @@ interface Filled {
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
-  missionCard: { id: string; at: number } | null;
+  missionCard: { id: string; at: number; title?: string; text?: string; over?: string } | null;
+  missionShot: import('../missions/shot.ts').MissionShot | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
   missionViews: any;

@@ -32,8 +32,8 @@ function Tag({ entity }) {
   useFrame(() => {
     const g = groupRef.current;
     if (!g) return;
-    if (titleViewOn() || isCaptureMode()) { g.visible = false; return; } // the title and a captured frame name no one
     const st = useGameStore.getState();
+    if (titleViewOn() || isCaptureMode() || st.missionShot) { g.visible = false; return; } // the title, a captured frame and a filmed moment name no one
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
