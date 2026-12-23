@@ -4,13 +4,18 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
-import { missionSites } from '../sites.js';
+import { SEAL_CLEAR_M, missionSites } from '../sites.js';
 import { findTrail, type Noise2D, type Spot, type Trail } from './trail.ts';
 
 export interface PupSite extends Trail {
+  /** Where its great stone stands (missions/mend): beside the hound's rest, the way it faces home. */
+  seal: Spot;
   /** The land's height. */
   ground(x: number, z: number): number;
 }
+
+/** Eleven metres to the side of the hound's rest, seen from the Hearth. */
+const beside = ({ x, z }: Spot): Spot => { const d = Math.hypot(x, z) || 1; return { x: x - (z / d) * 11, z: z + (x / d) * 11 }; };
 
 const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
@@ -22,7 +27,7 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
       return { y: c.surfaceY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
     };
     const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
-    byNoise.set(noise2D, trail && Object.freeze({ ...trail, ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
+    byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: beside(trail), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
   }
   return byNoise.get(noise2D) as PupSite | null;
 }
@@ -36,7 +41,7 @@ export function onPupTrail(noise2D: Noise2D, x: number, z: number): boolean {
   const site = pupSite(noise2D);
   if (!site) return false;
   const pts = site.points, end = pts[pts.length - 1];
-  if (Math.hypot(x - site.x, z - site.z) < REST_CLEAR_M || Math.hypot(x - end.x, z - end.z) < REST_CLEAR_M) return true;
+  if (Math.hypot(x - site.seal.x, z - site.seal.z) < SEAL_CLEAR_M || Math.hypot(x - site.x, z - site.z) < REST_CLEAR_M || Math.hypot(x - end.x, z - end.z) < REST_CLEAR_M) return true;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z;
     const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));

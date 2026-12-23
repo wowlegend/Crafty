@@ -2,10 +2,11 @@
 // worker (which fills the voxels) and the main-thread climate sampler (footsteps, ambience, landmarks, the far field)
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
+import { BLOCK_ID } from './blockIds.js';
 import { pickBiome } from './biomeTable.js';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
-import { inMissionBowl, missionIsle } from '../missions/sites.js';
+import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.js';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
 // as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above
@@ -56,6 +57,9 @@ export function columnSurface(noise2D, worldX, worldZ) {
   } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
+  } else if (underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+    surfaceBlock = BLOCK_ID.dirt;
+    secondaryBlock = BLOCK_ID.dirt;
   } else if (snowCap) {
     surfaceBlock = SNOW;
     secondaryBlock = STONE;

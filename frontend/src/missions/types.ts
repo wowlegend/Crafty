@@ -1,3 +1,4 @@
+import type { Mend } from './mend/mend.ts';
 import type { ComponentType } from 'react';
 import type { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
@@ -23,6 +24,8 @@ export interface SitePlan {
   rise: number;
   /** A bowl sunk in its middle: exact to `flat`, back at the land by `rim`. */
   bowl?: Readonly<{ depth: number; flat: number; rim: number }>;
+  /** Where its great stone stands (missions/mend), on a level round of bare earth. */
+  seal?: Readonly<{ x: number; z: number }>;
   /** Circles, and a margin round the box, where no tree stands. */
   clear: ReadonlyArray<Readonly<{ x: number; z: number; r: number }>>;
   bare: number;
@@ -58,6 +61,8 @@ export interface MissionRun {
   holds?(): boolean;
   /** The player left its ground. */
   away?(): void;
+  /** Where it stands in this world, for a mission that has a place. */
+  site?(): Flat | null;
   /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
   sheds?(x: number, y: number, z: number): boolean;
   /** The next step's line, or null when there is none. */
@@ -124,6 +129,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
   /** Where bosses can be called back, once the game is won (missions/rematch.ts). */
   stones: ReturnType<typeof makeRematches>['stones'];
+  /** The broken places and their mending. */
+  mend: Mend;
   mark(): CompassMark | null;
   road(): { id: string; at: CompassMark | null } | null;
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;

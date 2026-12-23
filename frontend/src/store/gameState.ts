@@ -173,6 +173,8 @@ interface Filled {
   missionHere: string | null;
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
+  /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
+  havens: readonly { x: number; y: number; z: number }[];
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
   missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
