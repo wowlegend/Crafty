@@ -1,7 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/index.jsx!",
     "src/workers/ai.worker.js!",
     "src/world/terrain.worker.js!",
     "src/pwa/sw.js!",
@@ -19,8 +18,7 @@
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
-    "pgrep",
-    "pkill",
+    "gcc",
     "ffmpeg",
     "ffprobe",
     "ioreg",
