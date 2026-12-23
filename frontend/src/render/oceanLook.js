@@ -113,7 +113,10 @@ const FOAM_INTO_ALBEDO = [
   `diffuseColor.a = mix(mix(0.5, 0.93, smoothstep(0.0, ${f(SHALLOWS.clear)}, oDepth)), 1.0, oShut);`,
   // Surf: a line that breathes at the water's edge, and rows of it coming in over the shoal.
   // Close by, the foam has holes finer than either layer.
-  'float oFine = mix(texture2D(uRipple, vSea.xy * 0.41 + uTime * vec2(0.03, -0.02)).b, 0.55, smoothstep(6.0, 40.0, oFar));',
+  'vec3 oC = texture2D(uRipple, vSea.xy * 0.41 + uTime * vec2(0.03, -0.02)).rgb;',
+  'float oNear = 1.0 - smoothstep(6.0, 40.0, oFar);',
+  'float oFine = mix(0.55, oC.b, oNear);',
+  'oRip += (oC.xy - 0.5) * 1.7 * oNear;',
   'float oLace = min(1.0, (oA.b * 0.65 + oB.b * 0.75) * (0.4 + 1.1 * oFine));',
   'float oIn = oDepth + (oA.x - 0.5) * 1.1;',
   'float oSurf = 1.0 - smoothstep(0.15, 0.75, oIn + 0.22 * sin(uTime * 0.9 + oB.y * 4.0)) + 0.8 * smoothstep(0.72, 1.0, sin(oIn * 3.1 + uTime * 1.15)) * (1.0 - smoothstep(0.7, 3.4, oDepth));',
