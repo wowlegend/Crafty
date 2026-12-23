@@ -923,9 +923,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
-    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
-    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
-    clue: null,
+    // The rounds beside the vitals for the powers earned (ui/hud/Vitals.tsx EarnedPowers).
     powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
