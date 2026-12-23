@@ -332,7 +332,7 @@ function postChunkMesh(cx, cz, key) {
   const held = coverHeld.get(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? arraysDigest([cover.props.data]) : 0;
-  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root]) : 0;
+  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
   if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');
