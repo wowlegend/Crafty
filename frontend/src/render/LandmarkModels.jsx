@@ -17,7 +17,7 @@ import { loadPlace, colliderArrays } from './placeModels.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { markShadowWorldChanged } from './shadowSchedule.js';
 
-const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default' });
+const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
 
 const REBUILD_M = 8;
 /** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
@@ -35,8 +35,7 @@ function createLibrary(prepare, onLoad) {
         k = { parts: null };
         kinds.set(kind, k);
         const file = FILES[`./models/landmark-${kind}.glb`];
-        Promise.resolve(file ? file() : Promise.reject(new Error('no model file')))
-          .then((url) => loadPlace(url))
+        (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
           .then((parts) => {
             prepare(parts.near); prepare(parts.far);
             k.parts = { ...parts, collider: colliderArrays(parts.solid) };

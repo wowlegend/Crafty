@@ -1,8 +1,9 @@
 // villageWays.js: the way to the Hearth's fire between the village's walls, for whatever walks there from outside (the
 // siege, night/siegeRun.js). A mob steers on a grid 9 m across (game/localPath.js), which cannot see round a house, so
 // a marcher sent straight at the fire from behind the lodge would press on its back wall all night. Pure: laid once from
-// world/hubLayout.js's own walls, on a grid of one-metre cells, and never saved.
-import { HUB_BUILDINGS, HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, HUB_FIRE } from './hubLayout.js';
+// world/hubDressing.js's own walls, on a grid of one-metre cells, and never saved.
+import { HUB_BUILDINGS, HUB_FIRE } from './hubLayout.js';
+import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS } from './hubDressing.js';
 
 /** Metres from the fire the ways run: past the ring the siege stands up on. */
 export const WAYS_REACH_M = 34;

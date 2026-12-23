@@ -1,7 +1,8 @@
 // villageGeometry.js: the village (world/hubLayout.js) set out from its models as a few merged geometries, with the light
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
-import { HUB_BUILDINGS, HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, HUB_FIRE } from '../world/hubLayout.js';
+import { HUB_BUILDINGS, HUB_FIRE } from '../world/hubLayout.js';
+import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE } from '../world/hubDressing.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -34,7 +35,13 @@ export function villageThings(ground, top) {
       m.setPosition(a.add(b).multiplyScalar(0.5));
       out.push({ kind: p.kind, matrix: m });
     } else {
-      stand(p.kind, p.at[0], ground(p.at[0], p.at[1]), p.at[1], p.yaw || 0);
+      const [x, z] = p.at;
+      stand(p.kind, x, ground(x, z), z, p.yaw || 0);
+      if (!FLAT.has(p.kind)) continue;
+      // A stone in the path lies with the slope: level, its downhill edge would stand out of the grass.
+      const up = new THREE.Vector3(ground(x - 0.5, z) - ground(x + 0.5, z), 1, ground(x, z - 0.5) - ground(x, z + 0.5)).normalize();
+      const { matrix } = out[out.length - 1];
+      matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up))).setPosition(x, ground(x, z) + 0.03, z);
     }
   }
   return out;
