@@ -102,8 +102,8 @@ describe('the dragon on the leader\'s screen', () => {
     const told = [];
     net.dragonMove = (m, aim) => told.push([m, aim]);
     await run(120);
-    expect(told[0]).toEqual(['bite', [0, GROUND, 7]]);
-    expect(Math.hypot(boss.posRef.current[0], boss.posRef.current[2] - 7)).toBeLessThan(6);
+    expect(told[0]).toEqual(['fireball', [0, GROUND, 7]]);
+    expect(Math.hypot(boss.posRef.current[0], boss.posRef.current[2] - 7), 'it circles the friend').toBeLessThan(24);
     expect(hits).toEqual([]);
   });
 });
