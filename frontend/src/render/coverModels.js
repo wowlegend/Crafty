@@ -18,6 +18,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** In aFx's second place, where a leaf says how much sun it lets through: this is stone, painted as stone is. */
+const STONE = -1;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const UP = [0, 1, 0];
@@ -519,16 +521,19 @@ function stone(m, detail, seed, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 1
     planes.push({ d, o: r.in(...depth), tone: r.in(-0.09, 0.09) });
   }
   planes.push({ d: unit([r.in(-0.3, 0.3), 1, r.in(-0.3, 0.3)]), o: r.in(0.5, 0.68), tone: 0.05 });
-  const cutBy = [];
+  const cutBy = [], faces = [];
   const { p, f } = sphere(detail);
   const shape = p.map((d) => {
-    let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0;
-    for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.93); by = c.tone; } }
+    let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0, face = null;
+    for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.95); by = c.tone; face = c.d; } }
     if (strata) q[1] += strata * Math.sin(q[1] * 21) * 0.02;
     cutBy.push(by);
+    // Lit as the face that cut it, so a facet reads flat and its edge is a worn, narrow turn.
+    faces.push(face && unit([face[0] / size[0], face[1] / size[1], face[2] / size[2]]));
     return [q[0] * size[0], (q[1] + 1 - sink * 2) * size[1] * 0.5 / 0.5, q[2] * size[2]];
   });
   // How far each corner stands out from its neighbours' mean: an edge or a crease.
+  const first = m.count;
   const near = shape.map(() => [0, 0, 0, 0]);
   for (const [a, b, c] of f) for (const [u, v] of [[a, b], [b, c], [c, a]]) { for (const [s, t] of [[u, v], [v, u]]) { near[s][0] += shape[t][0]; near[s][1] += shape[t][1]; near[s][2] += shape[t][2]; near[s][3]++; } }
   const top = Math.max(...shape.map((q) => q[1]));
@@ -541,7 +546,8 @@ function stone(m, detail, seed, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 1
     // Shade is cool and light is warm.
     const g = lit * mix(0.62, 1, low);
     return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
-  }, { tint, fx: (v, n) => [0, 0, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
+  }, { tint, fx: (v, n) => [0, STONE, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
+  faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [0.95, 0.86, 0.8], cuts: 17 }));
 const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.7, 1.12, 0.66], cuts: 14, depth: [0.5, 0.84], sink: 0.24 }));

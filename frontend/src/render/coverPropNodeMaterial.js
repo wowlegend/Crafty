@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry,
+  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry,
 } from 'three/tsl';
 import { windAt, windTime } from './windNode.js';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.js';
@@ -48,11 +48,26 @@ export function createCoverPropNodeMaterial(textures) {
     albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, foot)));
     normal.assign(turn(attribute('normal', 'vec3')));
     world.assign(p);
-    light.assign(vec4(fx.y, fx.y.mul(0.35), 1, fx.z.mul(nightShare).mul(2.6)));
+    const sap = max(fx.y, 0);
+    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(2.6)));
     return p;
   });
 
-  const material = new CoverNodeMaterial('cover props', place);
+  // Stone is worked over with a dry brush: broad stains, streaks that run down it, and pale lichen in blots.
+  const paint = Fn(([albedo]) => {
+    const c = albedo.toVar();
+    const { world, fx } = coverVaryings;
+    If(fx.y.lessThan(-0.01), () => {
+      const broad = mx_noise_float(world.mul(2.1));
+      const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
+      const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
+      c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
+      c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+    });
+    return c;
+  });
+
+  const material = new CoverNodeMaterial('cover props', place, paint);
   material.userData = { eye };
   return material;
 }
