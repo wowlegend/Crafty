@@ -19,7 +19,7 @@ import { nextSpawnId } from './_npcShared';
 import { playerSensePoint } from './playerSensePoint.js';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.js';
-import { hitVoice } from '../audio/voicePick.js';
+import { hitVoice, painVoice } from '../audio/voicePick.js';
 
 const DROP_POP = simStream('drop-pop');
 
@@ -118,6 +118,8 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       entity.health -= damage;
       entity.lastHit = performance.now();
+      const cry = entity.dyingUntil || !isDirectPlayerHit(source) && entity.health > 0 ? null : painVoice(entity, entity.lastHit);
+      if (cry) store.playSpatialSound?.(cry, [entity.position.x, entity.position.y + 1, entity.position.z]);
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
