@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
-import { lazySlot, SLOT_RETRIES } from '../../src/ui/panels/lazyPanels.js';
+import { lazySlot, SLOT_RETRIES } from '../../src/utils/late.ts';
 
 /**
  * A CHEVRON CHUNK THAT FAILED IS ASKED FOR AGAIN, A BOUNDED NUMBER OF TIMES.

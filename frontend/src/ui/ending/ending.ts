@@ -4,7 +4,7 @@
 import { useGameStore } from '../../store/useGameStore';
 import { requestGameLock } from '../../input/pointerLock.ts';
 import { act, leadsWorld } from '../../net/role.ts';
-import { onceRetrying } from '../panels/lazyPanels.js';
+import { onceRetrying } from '../../utils/late.ts';
 import { registerTestHook } from '../../devtest/testBridge.ts';
 
 /** The screen's chunk, fetched once, and again after a failure. */
