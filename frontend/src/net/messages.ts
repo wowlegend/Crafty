@@ -1,0 +1,93 @@
+/**
+ * Every message friends' browsers send each other over the pipe that loses nothing (net/link.ts), by its `t`. Keys are a letter
+ * or two because a busy fight sends hundreds a second. The state packet, which may be lost, is net/codec.ts.
+ *
+ * What is sent is typed whole. What arrives is `Heard`: it came from another player's browser, so each part is unknown until
+ * the handler has looked at it, and one that is used unlooked at does not compile.
+ */
+import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
+import type { GameState, Chest } from '../store/gameState.ts';
+import type { Triple } from '../types/place.ts';
+
+/** A player: 0 leads the world, a friend is 1 to 255. */
+export type PlayerId = number;
+export type NamePair = [adjective: number, noun: number];
+export interface Card { name: NamePair; colour: number }
+/** A cell of the world, 'x_y_z', and the block now there; null for the ground as it was made. */
+export type CellEntry = [key: string, block: number | null];
+/** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
+export interface PackedMob { id: number; y: string; f: Record<string, unknown> }
+export type PackMember = [type: string, at: Triple, yaw: number, struck?: number];
+export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
+
+export interface Messages {
+  // Coming in and going out
+  /** The friend's: what it speaks. */
+  hello: { v: number };
+  welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
+  no: { why: 'version' | 'full' };
+  /** Their world stands and they are in it. */
+  here: object;
+  join: { f: { id: PlayerId } & Card };
+  left: { i: PlayerId };
+  bye: { r: string };
+
+  // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
+  look: { i?: PlayerId; w: string | null; l: number; b: string | null };
+  emote: { i?: PlayerId; k: string };
+  ping: { i?: PlayerId; p: Triple };
+  pack: { i: PlayerId; a: PackMember[] };
+  cast: { i: PlayerId; s: string; p: Triple; d: Triple };
+
+  // The world
+  /** Do `n` to it, on the leader (net/role.ts act). */
+  act: { n: string; a: unknown };
+  dig: { c: CellEntry[] };
+  /** Cells as the leader has them; `b` is whose change it was. */
+  cells: { c: CellEntry[]; b: PlayerId };
+  /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
+  stow: { k: string; r?: Chest | null; d?: Record<string, number> };
+  chest: { k: string; r: Chest | null; b: PlayerId };
+  clock: { v: number };
+  world: { v: Partial<SharedState> };
+  notice: { k: string; y: string };
+  moment: { n: typeof SHARED_MOMENTS[number]; a: unknown[] };
+  /** The dragon began move `m` at `a`, `w` ms before it lands. */
+  dragon: { m: string; a: Triple; w: number };
+
+  // The mobs: `o` runs it
+  mob: { o: PlayerId; m: PackedMob; p: Triple };
+  gone: { id: number };
+  /** Run it from here on: its turn `r`, health, whether it is after someone, ms left of its windup. */
+  give: { to: PlayerId; m: PackedMob; p: Triple; r: number; h: number; a: boolean; w: number };
+  /** The leader's word on what it is here for. */
+  lead: { id: number; f: Record<string, unknown> };
+  retire: { id: number };
+  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
+  hit: { id: number; d: number; y: string; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  /** It died: `b` killed it, -1 for nobody. */
+  kill: { id: number; b: PlayerId; p: Triple };
+  /** It struck player `to`, from `p`. */
+  strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
+  arrow: { p: Triple; q: Triple };
+  bound: { id: number };
+}
+
+export type Kind = keyof Messages;
+export type Message = { [T in Kind]: { t: T } & Messages[T] }[Kind];
+/** A message as it arrived. */
+export type Heard<T extends Kind> = { [K in keyof Messages[T]]?: unknown };
+export type Handlers = { [T in Kind]?: (from: PlayerId, msg: Heard<T>) => void };
+
+/** Hand `msg` to the handler of its kind; false when `handlers` has none. */
+export function dispatch(handlers: Handlers, from: PlayerId, msg: { t: string }): boolean {
+  if (!Object.hasOwn(handlers, msg.t)) return false;
+  (handlers[msg.t as Kind] as (from: PlayerId, msg: object) => void)(from, msg);
+  return true;
+}
+
+/** Whether `p` is a place in the world: three numbers, none of them absurd. */
+export const isPlace = (p: unknown): p is Triple => Array.isArray(p) && p.length === 3 && p.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6);
+export const isInt = (v: unknown): v is number => Number.isInteger(v);
+export const isNumber = (v: unknown): v is number => Number.isFinite(v);
+export const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
