@@ -231,6 +231,8 @@ export const ZH_STRINGS = {
   'hud.questsDone': '任务全部完成！',
   'hud.quests': '任务',
   'controls.move': '移动', 'controls.jump': '跳跃', 'controls.glide': '在空中：展开或收起余烬风筝',
+  'controls.hook': '掷出余烬钩爪（按住，途中松开可荡出）', 'a11y.hook': '掷出钩爪',
+  'notice.power.hook': '余烬钩爪归你了！看向悬崖或高塔，按 Q 飞速拉过去。按住 Q，途中松开就能荡出去。',
   'notice.power.glider': '余烬风筝归你了！从高处跳下，再按 Space 就能滑翔。向下看俯冲，向上看爬升。',
   'controls.dodge': '翻滚闪避（在敌人扑来时：完美闪避）',
   'controls.attack': '攻击（按住：重击）/ 挖掘', 'controls.use': '施法 / 放置 / 互动', 'controls.cast': '施放法术',

@@ -18,6 +18,7 @@ export const KEY_MAP = [
   { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
   { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
   { key: 'Space, Space', label: 'In the air: open or fold the Ember Kite', labelKey: 'controls.glide', group: 'Move', power: 'glider' },
+  { key: 'Q', code: 'KeyQ', label: 'Throw the Ember Hook (hold, then let go to swing)', labelKey: 'controls.hook', group: 'Move', power: 'hook' },
   { key: 'Shift', label: 'Dodge-roll (at a lunge: perfect)', labelKey: 'controls.dodge', group: 'Move' },
   // --- Combat ---
   { key: 'LMB',   label: 'Attack (hold: heavy) / mine', labelKey: 'controls.attack', group: 'Combat' },

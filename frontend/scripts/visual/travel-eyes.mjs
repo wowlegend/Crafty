@@ -6,7 +6,9 @@
  * Needs a build: `npx vite build --outDir <dir>`.
  * Usage: node scripts/visual/travel-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 960x540]
  *          [--at x,up,z] [--heading 90] [--cycle 0.25] [--seed N] [--steps "0:6,-25:8,20:6,0/40:6"] [--query "&x=1"]
- *   a step is pitch[/turn]:frames, in degrees; `up` is metres over the ground at (x, z).
+ *   --fps N gives each drawn frame 1/N s of the game's time, however long it took to draw (20 unless asked).
+ *   a step is pitch[/turn]:frames[:key], in degrees; the key is tapped first (KeyQ throws the hook), or kept down when it
+ *   ends in `!`. `up` is metres over the ground at (x, z); --walk stays on the ground with no kite.
  */
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -45,6 +47,17 @@ async function main() {
     // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
     const grab = lvp && renderer === 'webgpu' ? await import('./_grab.mjs').catch(() => null) : null;
     if (grab) await page.addInitScript(grab.grabInit);
+    await page.addInitScript(() => {
+      // The page's clock and its frames' stamps, stepped by hand once __frameMs is set: a frame that takes this machine
+      // two seconds to draw is otherwise two seconds of flight.
+      const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window);
+      let at = null, last = 0;
+      performance.now = () => at ?? real();
+      window.requestAnimationFrame = (f) => raf((stamp) => {
+        if (window.__frameMs && stamp !== last) { at = (at ?? real()) + window.__frameMs; last = stamp; }
+        f(at ?? stamp);
+      });
+    });
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&travel=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
@@ -56,17 +69,25 @@ async function main() {
     await setCycle(page, Number(arg('--cycle', '0.25')));
     const y = await page.evaluate(([gx, gz]) => window.__craftyLookbook.groundAt({ x: gx, z: gz }), [x, z]);
     const ground = typeof y === 'number' ? y : y?.y ?? 50;
+    await page.evaluate((s) => { window.__frameMs = s; }, 1000 / Number(arg('--fps', '20')));
     await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [[x, ground + up, z], heading]);
     await frames(page, 2); // the frame that still stands on the old ground would spend the press on a jump
-    await page.keyboard.down('Space');
-    await frames(page, 2);
-    await page.keyboard.up('Space');
+    if (!process.argv.includes('--walk')) {
+      await page.keyboard.down('Space');
+      await frames(page, 2);
+      await page.keyboard.up('Space');
+    }
     let n = 0;
     for (const step of arg('--steps', '0:6,-25:8,20:6,0/40:5').split(',')) {
-      const [look, count] = step.split(':');
+      const [look, count, key] = step.split(':');
       const [pitch, turn = '0'] = look.split('/');
       heading += Number(turn);
       await page.evaluate(([h, p]) => window.__craftyLookbook.look({ heading: h, pitch: p }), [heading, Number(pitch)]);
+      if (key) {
+        await frames(page, 1);
+        await page.keyboard.down(key.replace('!', ''));
+        if (!key.endsWith('!')) { await frames(page, 1); await page.keyboard.up(key); }
+      }
       await frames(page, Number(count));
       await clearHostiles(page);
       const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
