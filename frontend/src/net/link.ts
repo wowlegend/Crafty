@@ -11,6 +11,8 @@ const PIECE = 12000; // characters a reliable message is cut into: every browser
 const MAX_TEXT = 8_000_000;
 export const BEAT_MS = 1000;
 export const SILENT_MS = 12000;
+/** How long a page may say nothing while its browser still answers for it: a slow computer building the world is busy, not gone. */
+export const BUSY_MS = 60000;
 const GATHER_MS = 2500;
 // What may still wait to leave when the next state is sent. The two pipes share one queue: 32 KB of old states on a link
 // that loses one packet in twenty put everything, words that must arrive included, five seconds behind.
@@ -56,7 +58,7 @@ export interface Link {
 }
 
 /** The two pipes over already made channels. */
-export function makeLink({ safe, fast, end = () => {}, now = () => performance.now() }: { safe: Pipe; fast: Pipe; end?: () => void; now?: () => number }): Link {
+export function makeLink({ safe, fast, end = () => {}, wired = () => false, now = () => performance.now() }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; now?: () => number }): Link {
   let heardAt = now();
   let closed = false;
   let parts: string[] = [];
@@ -77,7 +79,7 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     try { safe.send(text); } catch { finish(); }
   };
   const beat = setInterval(() => {
-    if (now() - heardAt > SILENT_MS) finish();
+    if (now() - heardAt > (wired() ? BUSY_MS : SILENT_MS)) finish();
     else raw(`p${now()}`);
   }, BEAT_MS);
 
@@ -144,7 +146,7 @@ function connection(iceServers: RTCIceServer[]) {
   const pc = new RTCPeerConnection({ iceServers });
   const safe = pc.createDataChannel('safe', { negotiated: true, id: 0 });
   const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
-  const link = makeLink({ safe, fast, end: () => pc.close() });
+  const link = makeLink({ safe, fast, end: () => pc.close(), wired: () => pc.connectionState === 'connected' });
   link.wire = async () => {
     const pair = [...(await pc.getStats()).values()].find((r) => r.type === 'candidate-pair' && r.nominated);
     return { ms: Math.round((pair?.currentRoundTripTime ?? 0) * 1000), waiting: [safe.bufferedAmount, fast.bufferedAmount] };
