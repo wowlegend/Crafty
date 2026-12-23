@@ -191,7 +191,7 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
 }
 
 /** Night `n`, from just before the horn to dawn, by a player who holds the Hearth. */
-async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null }) {
+async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, weapon = null }) {
   setSimSeed(seed);
   clock.seed(seed);
   const waves = [];
@@ -216,8 +216,18 @@ async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = nul
       if (Math.floor(t / 10) >= health.length) health.push(+(S().playerHealth / S().maxHealth).toFixed(2));
     },
   });
+  // The nights after it, rested by day: what a player meets who comes back each evening.
+  const row = [`${n}: ${out.lowest}${out.deaths ? ` died ${out.deaths}` : ''}`];
+  for (let k = 1; k < nights; k++) {
+    await settle(3000, stepMs);
+    useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, hearthLit: true, hearthFlame: 1 }));
+    S().setGameTime(HALF_CYCLE_UNITS - 6);
+    fell = false;
+    const next = await run({ bot, seconds: 300, stepMs, until: () => { if (!S().isDay) fell = true; return fell && S().isDay; } });
+    row.push(`${n + k}: ${next.lowest}${next.deaths ? ` died ${next.deaths}` : ''}`);
+  }
   offs.forEach((f) => f?.());
-  return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
+  return { ...(nights > 1 ? { row } : null), night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
 }
 
 /** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how

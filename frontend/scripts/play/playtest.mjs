@@ -6,6 +6,7 @@
  *
  *   node scripts/play/playtest.mjs duel  --group zombie+zombie+skeleton --skill steady --runs 12
  *   node scripts/play/playtest.mjs night --n 1 --level 2 --skill new,steady,skilled --runs 4
+ *   node scripts/play/playtest.mjs night --n 1 --nights 5 --level 4 --runs 4      (night after night, each from full health)
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
  *   node scripts/play/playtest.mjs rift --level 3 --from 1 --skill new,steady --runs 4
@@ -66,6 +67,7 @@ async function main() {
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon'), n: Number(arg('n', 1)) };
+  if (arg('nights')) opts.nights = Number(arg('nights'));
   if (arg('from')) opts.from = Number(arg('from'));
   if (arg('tier')) opts.tier = Number(arg('tier'));
   if (arg('form')) opts.form = arg('form');

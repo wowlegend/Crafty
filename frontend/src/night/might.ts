@@ -7,14 +7,10 @@ import type { Player } from '../net/players.ts';
 import { deriveMaxStats, levelAttributes } from '../game/progression.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { playerBlow } from '../utils/combat.js';
-import { playerFight } from '../fight/playerFight.ts';
 
 /** Times what a player has at level 1 with the first sword: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }
 export const NOVICE: Might = Object.freeze({ hit: 1, hold: 1 });
-
-/** The new fight's blows are whole recorded cuts (fight/): each is heavier to land and slower to come, so a second of them is worth this much of the old. */
-const RECORDED = 0.6;
 
 const FIRST = levelAttributes(1);
 const FIRST_BLOW = getWeaponBaseDamage('sword') + FIRST.strength * 1.5;
@@ -27,7 +23,7 @@ export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self'
   for (const p of here) {
     const own = p.self !== false;
     const stats = own ? s.getEffectiveAttributes() : levelAttributes(p.level ?? 1);
-    blows += own ? playerBlow(s) * (playerFight.ready ? RECORDED : 1) : getWeaponBaseDamage(p.weapon) + stats.strength * 1.5;
+    blows += own ? playerBlow(s) : getWeaponBaseDamage(p.weapon) + stats.strength * 1.5;
     hold = Math.min(hold, (own ? s.maxHealth : deriveMaxStats(p.level ?? 1, stats).maxHealth) * (1 + (stats.armor || 0) / 100));
   }
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;
