@@ -194,6 +194,13 @@ describe('one ship, two browsers', () => {
     expect(host.ship.steering()).toBe(true);
   });
 
+  it('a friend may hold the wheel of a ship at rest as long as they like, on a line that loses packets', () => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    for (let i = 0; i < 90; i++) { run(1); if (!guest.ship.steering()) break; }
+    expect([host.store.getState().helm, guest.ship.steering()]).toEqual([1, true]);
+  });
+
   it('a leader whose page stops for six seconds has not taken the wheel from them', () => {
     beside(guest); run(0.3);
     guest.ship.use();
