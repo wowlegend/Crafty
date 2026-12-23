@@ -52,7 +52,6 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
-<<<<<<< HEAD
   it('strikes for the player it is bound to, whose squad gives no windup', () => {
     const { me } = stand(), e = mob({ isAlly: true, lastAttackTime: 400 });
     stepRecorded(me, e, DT, 0, 1000, 1000);
@@ -65,8 +64,6 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
-||||||| 0195d8faa
-=======
   it('throws the blow its mind chose by that name, and is not carried twice in a rush', () => {
     for (const act of ['slam', 'lunge', 'rush', 'shoot', 'lob', 'maul'].filter((a) => motion.clips.has(a))) {
       const { root, me } = stand(), e = mob({ act, windupUntil: 1500 });
@@ -76,7 +73,6 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
->>>>>>> next/sky
   it('lets its arm down when the blow is called off, and never swings while it reels', () => {
     const { me } = stand(), e = mob({ windupUntil: 1380 });
     stepRecorded(me, e, DT, 0, 1000, 1000);
