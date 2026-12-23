@@ -1,0 +1,9 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... maps, 45 s: 6343 steps, {"at":[-263.9,32.7,-663.6],"health":"355/355","alive":true,"level":10,"coins":1823,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.box","record":{"heard":true,"seen":true,"wreck":true,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 90 s: 12548 steps, {"at":[-132.6,31.3,-880],"health":"375/375","alive":true,"level":11,"coins":2018,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.sleeper","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":true,"island":false,"dig":false,"done":false,"eyes":3,"ghost":5,"bottle":{"x":-181,"z":59},"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (447 s played in 95 s) {"captain":167,"kegBalls":1,"wreck":244,"eyeBalls":2,"skull":328,"shown":1,"ghostBalls":9,"ghost ship":391,"bottle":410,"the X":447,"level":11} {"steps":13555,"swings":73,"casts":29,"dodges":18,"heavies":1,"roars":1,"jumps":39,"metres":5003}
+STOP giant (153 s played in 34 s) {} {"steps":4628,"swings":96,"metres":802}
+       582s the giant lies down: {"acts":{"stomp":3,"stand":24,"buck":11,"reel":3,"walk":4,"swat":6,"slam":1},"falls":0,"thrown":0}
+::error title=The robot stopped at "giant" (keys)::waited 3 s for the treasure to be taken | {"at":[25.3,45.8,-1173.8],"health":"375/375","alive":true,"level":11,"coins":2218,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"giant","goal":"mission.giant.go.treasure","record":{"heard":true,"seen":true,"woke":true,"broken":4,"open":true,"beaten":1,"done":false,"owed":false,"lastNight":null},"foes":[],"panel":[]}
+
+robot (keys): 2 of 3 legs, 10 min of play in 2.2 min; stopped at "giant"

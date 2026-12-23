@@ -1,0 +1,71 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.227699999999997,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 167,
+    "kegBalls": 1,
+    "wreck": 244,
+    "eyeBalls": 2,
+    "skull": 328,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 391,
+    "bottle": 410,
+    "the X": 447,
+    "level": 11
+   },
+   "game": 447.315,
+   "real": 95.4579,
+   "did": {
+    "steps": 13555,
+    "swings": 73,
+    "casts": 29,
+    "dodges": 18,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 39,
+    "metres": 5003
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-keys.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": false,
+   "error": "waited 3 s for the treasure to be taken | {\"at\":[25.3,45.8,-1173.8],\"health\":\"375/375\",\"alive\":true,\"level\":11,\"coins\":2218,\"day\":true,\"night\":4,\"story\":{\"index\":5,\"accepted\":true,\"done\":true},\"missionHere\":\"giant\",\"goal\":\"mission.giant.go.treasure\",\"record\":{\"heard\":true,\"seen\":true,\"woke\":true,\"broken\":4,\"open\":true,\"beaten\":1,\"done\":false,\"owed\":false,\"lastNight\":null},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 152.72399999999993,
+   "real": 34.06270000000003,
+   "did": {
+    "steps": 4628,
+    "swings": 96,
+    "metres": 802
+   },
+   "said": [
+    "582s the giant lies down: {\"acts\":{\"stomp\":3,\"stand\":24,\"buck\":11,\"reel\":3,\"walk\":4,\"swat\":6,\"slam\":1},\"falls\":0,\"thrown\":0}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-keys.jpg"
+  }
+ ],
+ "turned": []
+}
