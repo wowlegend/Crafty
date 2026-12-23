@@ -699,6 +699,7 @@ export const Player = ({ isWorldBuilt }) => {
       getState: useGameStore.getState,
       isInputLive: () => isInputLive(useGameStore.getState(), getInput().active),
       throwHeavy: () => triggerMeleeAttack({ heavy: true }),
+      letGo: () => playerFight.letGo(),
       rod: () => GameMethods.fishing,
       now: () => performance.now(),
     });
