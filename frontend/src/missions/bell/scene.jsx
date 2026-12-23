@@ -12,8 +12,8 @@ import { Cube, Emissive } from '../../render/mascots/voxelKit.jsx';
 import { MobToonMaterial } from '../../render/MobToonMaterial';
 import { Outlines } from '../../render/Outlines.jsx';
 import { OUTLINE } from '../../render/characterStyle';
-import { PooledLight } from '../../render/lightPool.jsx';
 import { RoomWater } from '../water.jsx';
+import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
 import { siteYaw } from '../sites.js';
 import { BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
 import { TOLL } from './run.js';
@@ -22,7 +22,6 @@ import { sanitize } from './rules.js';
 
 const BRONZE = '#B9823C', VERDIGRIS = '#5FA58E', STONE = '#8FB0A4', CRUST = '#D0625C', TIP = '#F2A07A';
 const TIDE_GLOW = ['#5AA9FF', '#3FE0C8', '#FFE08A'];
-const SEA_GLOW = '#6FF2DC';
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip. */
 const PROFILE = [[0.5, 0], [0.47, 0.06], [0.4, 0.2], [0.34, 0.42], [0.31, 0.62], [0.25, 0.8], [0.12, 0.92], [0.05, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -104,34 +103,6 @@ function GreatBell({ run, tolled }) {
         </group>
       </group>
       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[height / 2, radius * 0.82]} position={[0, height / 2, 0]} /></RigidBody>
-    </group>
-  );
-}
-
-/** A light that grew in the drowned hall: a knot of glowing bulbs on a stalk. Only some carry a lamp of the pool. */
-function SeaLamp({ at, lamp = 0, color = SEA_GLOW }) {
-  return (
-    <group position={at}>
-      <Cube position={[0, 0.22, 0]} size={[0.14, 0.44, 0.14]} color="#2E6E62" outline={0} castShadow={false} />
-      <Emissive position={[0, 0.55, 0]} size={0.32} color={color} intensity={1.9} />
-      <Emissive position={[0.2, 0.36, 0.08]} size={0.17} color={color} intensity={1.6} />
-      <Emissive position={[-0.16, 0.3, -0.12]} size={0.14} color={color} intensity={1.6} />
-      {lamp > 0 && <PooledLight position={[0, 1, 0]} intensity={lamp} distance={18} color={color} />}
-    </group>
-  );
-}
-
-function Chest({ at, yaw = 0, open, glow }) {
-  return (
-    <group position={[at.x, at.h + 0.4, at.z]} rotation={[0, yaw, 0]}>
-      <Cube size={[1.3, 0.8, 0.95]} color="#7A5230" />
-      <Cube position={[0, 0.02, 0.48]} size={[1.36, 0.14, 0.06]} color={BRONZE} outline={0} castShadow={false} />
-      <group position={[0, 0.4, -0.47]} rotation={[open ? -1.9 : 0, 0, 0]}>
-        <Cube position={[0, 0.17, 0.47]} size={[1.36, 0.34, 1.0]} color="#8E6238" />
-        <Cube position={[0, 0.12, 0.99]} size={[0.26, 0.3, 0.08]} color={BRONZE} outline={0} castShadow={false} />
-      </group>
-      {!open && <Emissive position={[0, 1.15, 0]} size={0.2} color={glow} intensity={2.4} />}
-      {!open && <PooledLight position={[0, 1.3, 0]} intensity={2.2} distance={9} color={glow} />}
     </group>
   );
 }
@@ -300,15 +271,15 @@ export function BellScene({ run }) {
         <Chest at={POWER_CHEST} yaw={-Math.PI / 2} open={r.power} glow="#FFE2A0" />
         <Chest at={TREASURE} open={r.done} glow="#FFD98A" />
         <Mural lit={r.done} />
-        <SeaLamp at={[2.6, HIGH, HALL_Z + 8.2]} lamp={7} />
-        <SeaLamp at={[-6.4, 0, HALL_Z + 2]} lamp={7} />
-        <SeaLamp at={[6.4, 0, HALL_Z - 5.4]} lamp={7} />
-        <SeaLamp at={[-8.4, MID, HALL_Z + 2.4]} />
-        <SeaLamp at={[-12.8, MID, HALL_Z + 3.6]} lamp={6} />
-        <SeaLamp at={[-16.4, MID, HALL_Z - 11.4]} lamp={5} color={TIDE_GLOW[0]} />
-        <SeaLamp at={[14.4, 0, HALL_Z + 1.4]} lamp={5} />
-        <SeaLamp at={[-4.3, 0, HALL_Z - 13.8]} lamp={6} />
-        <SeaLamp at={[5.3, 0, HALL_Z - 13.8]} />
+        <GlowLamp at={[2.6, HIGH, HALL_Z + 8.2]} lamp={7} />
+        <GlowLamp at={[-6.4, 0, HALL_Z + 2]} lamp={7} />
+        <GlowLamp at={[6.4, 0, HALL_Z - 5.4]} lamp={7} />
+        <GlowLamp at={[-8.4, MID, HALL_Z + 2.4]} />
+        <GlowLamp at={[-12.8, MID, HALL_Z + 3.6]} lamp={6} />
+        <GlowLamp at={[-16.4, MID, HALL_Z - 11.4]} lamp={5} color={TIDE_GLOW[0]} />
+        <GlowLamp at={[14.4, 0, HALL_Z + 1.4]} lamp={5} />
+        <GlowLamp at={[-4.3, 0, HALL_Z - 13.8]} lamp={6} />
+        <GlowLamp at={[5.3, 0, HALL_Z - 13.8]} />
       </group>
       <Rings run={run} />
       <WardenCrust />
