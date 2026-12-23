@@ -93,15 +93,14 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
 
   const guard = await page.evaluate(async () => {
     const F = window.__fight, hurt = async () => {
-      window.useGameStore.setState({ playerHealth: F.S().maxHealth, _spawnTime: 0, isPlayerInvincible: null, damageLockouts: {} });
-      const full = F.S().playerHealth, { x, y, z } = F.call('readMobs').find((m) => m.id === id);
-      F.S().damagePlayer(20, 'melee', [x, y, z], `mob:${id}`); // as its own claws would: what no guard turns has another name
+      window.useGameStore.setState({ playerHealth: F.S().maxHealth, _spawnTime: 0, isPlayerInvincible: null });
+      const p = F.S().playerRigidBodyRef.current.translation(), full = F.S().playerHealth;
+      F.S().damagePlayer(20, 'projectile', [p.x, p.y, p.z - 1.5]);
       const lost = full - F.S().playerHealth;
       window.useGameStore.setState({ isPlayerInvincible: () => true });
       return lost;
     };
     F.alone();
-    const id = await F.foe();
     const open = await hurt();
     await F.until('its feet again', (f) => !f.reaction && !f.move);
     F.key('keydown', 'KeyE');
