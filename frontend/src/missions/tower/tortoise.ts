@@ -5,6 +5,7 @@
 // so neck and legs bend without a joint showing. Plates, moss and gold follow one height function over the dome.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clayOf, shaped } from './clay.ts';
 import { TAU, seeded } from './shapes.ts';
 import { surface } from './surfaces.ts';
 import type { V2, V3 } from './shapes.ts';
@@ -397,18 +398,23 @@ function brow() {
 }
 
 /** A little picture made from a function of x, y in -1..1. */
-function picture(size: number, color: (x: number, y: number) => Colour, srgb: boolean) {
+const picture = (size: number, color: (x: number, y: number) => Colour, srgb: boolean) => pictureOf(dots(size, color), size, srgb);
+function dots(size: number, color: (x: number, y: number) => Colour) {
   const data = new Uint8Array(size * size * 4);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const c = color((i + 0.5) / size * 2 - 1, (j + 0.5) / size * 2 - 1); for (let k = 0; k < 3; k++) data[(j * size + i) * 4 + k] = clamp(c[k]) * 255; data[(j * size + i) * 4 + 3] = 255; }
+  return data;
+}
+function pictureOf(data: Uint8Array<ArrayBuffer>, size: number, srgb: boolean) {
   const t = new THREE.DataTexture(data, size, size); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 /** Leather: a honeycomb of small scales as a normal map that repeats. */
+const LEATHER = 256;
 function scales() {
-  const N = 9, S = 256, high = new Float32Array(S * S), spot = (i: number, j: number) => { const a = ((i % N) + N) % N, b = ((j % N) + N) % N; return [i + 0.5 + 0.33 * at3(a, b, 3), j + 0.5 + 0.33 * at3(a, b, 9)]; };
+  const N = 9, S = LEATHER, high = new Float32Array(S * S), spot = (i: number, j: number) => { const a = ((i % N) + N) % N, b = ((j % N) + N) % N; return [i + 0.5 + 0.33 * at3(a, b, 3), j + 0.5 + 0.33 * at3(a, b, 9)]; };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N; let one = 9, two = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const p = spot(floor(u) + i, floor(v) + j), d = hypot(p[0] - u, p[1] - v); if (d < one) { two = one; one = d; } else if (d < two) two = d; } high[y * S + x] = step(0, 0.4, two - one) + 0.1 * at3(x, y, 1); }
   const at = (x: number, y: number) => high[((y + S) % S) * S + ((x + S) % S)];
-  return picture(S, (a, b) => { const x = Math.round((a + 1) / 2 * S - 0.5), y = Math.round((b + 1) / 2 * S - 0.5), dx = (at(x - 1, y) - at(x + 1, y)) * 2.2, dy = (at(x, y - 1) - at(x, y + 1)) * 2.2, l = hypot(dx, dy, 1); return [dx / l / 2 + 0.5, dy / l / 2 + 0.5, 0.5 / l + 0.5]; }, false);
+  return dots(S, (a, b) => { const x = Math.round((a + 1) / 2 * S - 0.5), y = Math.round((b + 1) / 2 * S - 0.5), dx = (at(x - 1, y) - at(x + 1, y)) * 2.2, dy = (at(x, y - 1) - at(x, y + 1)) * 2.2, l = hypot(dx, dy, 1); return [dx / l / 2 + 0.5, dy / l / 2 + 0.5, 0.5 / l + 0.5]; });
 }
 
 // ------------------------------------------------------------------------------------------------ alive
@@ -420,17 +426,26 @@ export interface TortoisePose {
   windup?: number; strike?: number; asleep?: number; hurt?: number; over?: number; rise?: number; dead?: number;
 }
 export interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
+const TURNS = 180;
+/** Its shapes, and `low`: how low the shell reaches under its middle at each angle of roll, so it always rests on the
+ *  ground and never in it. */
+export function tortoiseClay() {
+  const { stone, gold } = stonework(), { moss, leaf, crystal } = garden(), low = new Float32Array(TURNS + 1), spots = stone.attributes.position;
+  for (let k = 0; k <= TURNS; k++) { const a = k / TURNS * TAU, s = sin(a), c = cos(a); let m = 0; for (let i = 0; i < spots.count; i += 2) m = min(m, spots.getX(i) * s + (spots.getY(i) - MIDDLE) * c); low[k] = m; }
+  const seams = sheet(40, [0.3, 0.5, 0.7, 0.85, 1.03], (f, s) => { const p = belly(sin(f) * s, cos(f) * s); return [p[0], p[1] + 0.012, p[2]]; }, () => [1, 1, 1], true);
+  return { stone: clayOf(stone), gold: clayOf(gold), moss: clayOf(moss), leaf: clayOf(leaf), crystal: clayOf(crystal), seams: clayOf(seams), hide: clayOf(skin()), brows: clayOf(brow()), leather: scales(), low };
+}
 /** The keeper. `pose(p)` takes { t, dt, speed, gait } and, each 0..1, { windup, strike, asleep, hurt, over, rise, dead };
  *  `side` (1 or -1, 1 if left out) says which way it falls over. `head` and `heart` move with the body: their world places
  *  are where it bites from and where it is hit; `shade` lies on the floor under it, for the scene to stand there. */
-export function buildTortoise(): Tortoise {
+export function buildTortoise(made = tortoiseClay()): Tortoise {
   const own = (name: SurfaceName, more: { roughness?: number } = {}) => { const m = surface(name, { vertexColors: true }).clone(); m.color.set('#FFFFFF'); return Object.assign(m, more); };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
   const amber = (r: number) => blend(blend([1, 0.97, 0.7], [1, 0.8, 0.27], step(0, 0.65, r)), [1, 0.55, 0.08], step(0.6, 1, r));
   const heartMap = picture(128, (x, y) => { const f = atan2(x, y), r = hypot(x, y); return times(amber(clamp(r + 0.07 * noise(x * 4, y * 4, 2) + 0.03 * sin(f * 9 + 6 * r))), 1 - 0.16 * clamp(abs(noise(x * 5, y * 5, 7)) < 0.09 ? 1 - abs(noise(x * 5, y * 5, 7)) / 0.09 : 0) * step(0.25, 0.6, r)); }, true);
   const eyeMap = picture(128, (x, y) => { const r = hypot(x, y) / 0.86, slit = hypot(x / 0.23, y / 0.34); if (hypot(x + 0.24, y - 0.3) < 0.13) return [1, 0.98, 0.9]; return times(blend([1, 0.8, 0.28], [0.9, 0.36, 0.03], step(0.35, 0.85, r)), step(0.9, 1.12, slit) * (1 - 0.92 * step(0.84, 0.98, r)) * (0.9 + 0.1 * sin(atan2(x, y) * 26))); }, true);
   const glow = (more: THREE.MeshStandardMaterialParameters) => std({ color: '#3A1604', roughness: 0.42, emissive: '#FFFFFF', ...more });
-  const leather = scales(); leather.repeat.set(2.4, 2.4);
+  const leather = pictureOf(made.leather, LEATHER, false); leather.repeat.set(2.4, 2.4);
   const mats = {
     stone: own('rock', { roughness: 0.86 }), gold: Object.assign(surface('gold').clone(), { metalness: 0.92, roughness: 0.3 }), moss: own('grass'),
     leaf: std({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), crystal: std({ vertexColors: true, roughness: 0.12, metalness: 0.1, emissive: '#2FA6C4', emissiveIntensity: 0.35, flatShading: true }),
@@ -442,10 +457,10 @@ export function buildTortoise(): Tortoise {
   const group = new THREE.Group(), turn = new THREE.Group(), body = new THREE.Group(); group.name = 'slabback';
   group.add(turn); turn.add(body); body.position.y = -MIDDLE;
   const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D = body, cast = true) => { const m = new THREE.Mesh(geometry, material); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
-  const { stone, gold } = stonework(), { moss, leaf, crystal } = garden();
+  const { stone, gold, moss, leaf, crystal, seams, hide, brows } = Object.fromEntries((['stone', 'gold', 'moss', 'leaf', 'crystal', 'seams', 'hide', 'brows'] as const).map((k) => [k, shaped(made[k])]));
   mesh(stone, mats.stone); mesh(gold, mats.gold, body, false); mesh(moss, mats.moss, body, false); mesh(crystal, mats.crystal);
   const plants = mesh(leaf, mats.leaf, body, false); // shrinks into the shell when the shell is what it stands on
-  mesh(sheet(40, [0.3, 0.5, 0.7, 0.85, 1.03], (f, s) => { const p = belly(sin(f) * s, cos(f) * s); return [p[0], p[1] + 0.012, p[2]]; }, () => [1, 1, 1], true), mats.seam, body, false);
+  mesh(seams, mats.seam, body, false);
   const heartShape = new THREE.SphereGeometry(1, 26, 7, 0, TAU, 0, PI / 2).rotateX(PI), flat = heartShape.attributes;
   for (let i = 0; i < flat.uv.count; i++) flat.uv.setXY(i, flat.position.getX(i) / 2 + 0.5, flat.position.getZ(i) / 2 + 0.5);
   const heart = mesh(heartShape, mats.heart, body, false); heart.position.set(0, 0.57, 0);
@@ -459,15 +474,13 @@ export function buildTortoise(): Tortoise {
     const b = BONE.leg + i * 3; hang(b, 0, L.hip.toArray()); hang(b + 1, b, L.knee.toArray(), L.hip.toArray()); hang(b + 2, b + 1, L.ankle.toArray(), L.knee.toArray());
     return { ...L, hipBone: bones[b], kneeBone: bones[b + 1], footBone: bones[b + 2], l1: L.hip.distanceTo(L.knee), l2: L.knee.distanceTo(L.ankle), d1: L.knee.clone().sub(L.hip).normalize(), d2: L.ankle.clone().sub(L.knee).normalize(), phase: [0.25, 0.75, 0, 0.5][i], tread: i % 2 ? 1 : 0, at: V(), q: new THREE.Quaternion(), size: 1 };
   });
-  const hidden = new THREE.SkinnedMesh(skin(), mats.skin); hidden.castShadow = hidden.receiveShadow = true;
+  const hidden = new THREE.SkinnedMesh(hide, mats.skin); hidden.castShadow = hidden.receiveShadow = true;
   hidden.frustumCulled = false; // its bones carry it well outside the box it was made in
   body.add(bones[0], hidden); hidden.updateMatrixWorld(true); bones[0].updateMatrixWorld(true); hidden.bind(new THREE.Skeleton(bones), hidden.matrixWorld);
-  mesh(brow(), mats.stone, bones[BONE.head]);
+  mesh(brows, mats.stone, bones[BONE.head]);
   mesh(mergeGeometries(lids.map(({ q, side }) => { const g = new THREE.SphereGeometry(EYE_SIZE, 16, 9), { position, uv } = g.attributes; for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getZ(i) > 0 ? position.getX(i) / EYE_SIZE / 2 + 0.5 : 0.98, position.getY(i) / EYE_SIZE / 2 + 0.5); return g.applyQuaternion(q).translate(EYE[0] * side, EYE[1], EYE[2]); })), mats.eye, bones[BONE.head], false);
 
-  // How low the shell reaches under its middle at each angle of roll, so it always rests on the ground and never in it.
-  const TURNS = 180, low = new Float32Array(TURNS + 1), spots = stone.attributes.position;
-  for (let k = 0; k <= TURNS; k++) { const a = k / TURNS * TAU, s = sin(a), c = cos(a); let m = 0; for (let i = 0; i < spots.count; i += 2) m = min(m, spots.getX(i) * s + (spots.getY(i) - MIDDLE) * c); low[k] = m; }
+  const { low } = made;
   const lowest = (a: number) => { const f = ((a / TAU % 1) + 1) % 1 * TURNS, i = floor(f); return mix(low[i], low[min(TURNS, i + 1)], f - i); };
 
   const v = V(), w = V(), hip = V(), knee = V(), aim = V(), lean = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), flatFoot = new THREE.Quaternion(), e = new THREE.Euler(), back = new THREE.Quaternion(), grey = new THREE.Color('#8D9096'), white = new THREE.Color('#FFFFFF'), goldTint = mats.gold.color.clone();
