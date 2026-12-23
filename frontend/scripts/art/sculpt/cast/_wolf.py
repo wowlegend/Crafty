@@ -378,6 +378,18 @@ def moves(b, walk_mps, run_mps, at_, L):
         ears(s, 40 * e)
         return show(s, 18 * e)
 
+    def stagger(t):
+        """What it wore torn off: thrown back, then swaying on its feet and shaking its head until it has it back."""
+        out = keys(t, (0, 0), (.10, 1, ease_out), (.72, .8), (1, 0, ease))
+        s = b.blend(b.rest(), crouch, .55 * out)
+        jolt = keys(t, (0, 0), (.09, 1, ease_out), (.26, 0, ease))
+        s.hips = s.hips + V(.07 * h * wave(t, 2) * out, 0, -.14 * h * jolt)
+        b.nod(s, 'hips', y=6 * wave(t, 2) * out, z=7 * wave(t, 2, .1) * out)
+        b.nod(s, 'neck', x=-30 * jolt + 16 * out)
+        b.nod(s, 'head', x=-20 * jolt, y=26 * wave(t, 6) * keys(t, (.30, 0), (.42, 1), (.70, 1), (.82, 0)), z=9 * wave(t, 2, .2) * out)
+        ears(s, 46 * out)
+        return show(s, 24 * out)
+
     def death(t):
         s = b.take('Death', min(1, t * 1.02), 1.0, 1.0)
         return show(s, 14 * ease(t))
@@ -385,6 +397,7 @@ def moves(b, walk_mps, run_mps, at_, L):
     bones = ['hand_L', 'hand_R', 'foot_L', 'foot_R'] + ['hips', 'spine', 'chest'] * 2 + ['head'] * 2
     return [bake(r, 'idle', 4.0, glad_idle if L.sweet else idle, loop=True), bake(r, 'walk', .84, walk, loop=True), bake(r, 'run', .48, run, loop=True), bake(r, 'windup', .5, windup),
             bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', .8, b.grounded(death, (soles, bones))),
+            *([bake(r, 'stagger', 1.6, stagger)] if hasattr(L, 'worn') else []),
             *([bake(r, 'joy', 1.1, joy, loop=True), bake(r, 'howl', .9, howl)] if L.sweet else [])]
 
 

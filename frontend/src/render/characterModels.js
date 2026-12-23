@@ -14,6 +14,7 @@ import boarUrl from './models/mob-boar.glb?url';
 import duskhoundUrl from './models/mob-duskhound.glb?url';
 import huskUrl from './models/mob-husk.glb?url';
 import mossbruteUrl from './models/mob-mossbrute.glb?url';
+import gloamUrl from './models/boss-gloam.glb?url';
 import siltwardenUrl from './models/mob-siltwarden.glb?url';
 import skitterlingUrl from './models/mob-skitterling.glb?url';
 import spiderUrl from './models/mob-spider.glb?url';
@@ -38,6 +39,9 @@ export const MOB_MODEL_URLS = Object.freeze({
 /** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
 export const WARDEN_MODEL_URL = siltwardenUrl;
 
+/** The Mirror Shrine's keeper (missions/mirror/run.js), a duskhound by its rules; the mission loads it as its court opens. */
+export const GLOAM_MODEL_URL = gloamUrl;
+
 /** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
 export const STORM_MODEL_URLS = Object.freeze({ pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl });
 
@@ -53,6 +57,7 @@ export function characterModelUrl(entity) {
   if (!entity) return null;
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role] || null;
   if (entity.warden) return WARDEN_MODEL_URL;
+  if (entity.keeper) return GLOAM_MODEL_URL;
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || null;
