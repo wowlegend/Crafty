@@ -134,7 +134,7 @@ test('VICTORY, Esc and a death each give the pointer back, hold the world and ta
     expect({ cell: under.cellAfter, size: under.sizeAfter }, `a click on the victory scrim edited the world (${JSON.stringify(under)})`)
       .toEqual({ cell: under.cellBefore, size: under.sizeBefore });
     expect((await read(page)).endingPending, 'a click on the scrim dismissed the victory screen').toBe(true);
-    await page.getByTestId('victory-keep-exploring').click({ timeout: 15000 });
+    await page.getByTestId('ending-stay').click({ timeout: 15000 });
     await until(page, (s) => !s.endingPending, 'Keep exploring did not dismiss the victory screen', 10000);
     await hold(page, 'after VICTORY');
   });

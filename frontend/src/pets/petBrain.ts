@@ -42,6 +42,8 @@ const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
 export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0 };
+/** Somewhere it is wanted, given afresh each frame, or null: a mission sets `at` (the giant's stuck claw), and it runs there and bites. */
+export const petErrand: { at: (() => { x: number; y: number; z: number } | null) | null } = { at: null };
 const GREW: Record<number, string> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
 /** What its film is called. */
 const GROWN: Record<number, string> = { 2: 'pup.grew.title.2', 3: 'pup.grew.title.3' };
@@ -87,7 +89,8 @@ export function stepPet(dt: number) {
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
   if (!pet.placed || Math.hypot(pet.x - p.x, pet.z - p.z) > LOST_M || Math.abs(pet.y - p.y) > 30) placeBy(s, p);
   if (!(dt > 0)) return;
-  const f = p.alive && s.isAlive !== false ? foe(p) : null;
+  const errand = p.alive ? petErrand.at?.() ?? null : null;
+  const f = !errand && p.alive && s.isAlive !== false ? foe(p) : null;
   if (grows) grow(s, grows, now, !!f || !p.alive);
   let tx = p.x, tz = p.z, stop = FAR, run = 1;
   if (f) {
@@ -101,11 +104,15 @@ export function stepPet(dt: number) {
     if (can.howlMs && now > howlAt && f.d < can.howlReach) howl(s, can, now);
   }
   else if (s.missionShot) { tx = pet.x; tz = pet.z; } // it holds still for a film
+  else if (errand) {
+    tx = errand.x; tz = errand.z; stop = can.reach; run = 1.2;
+    if (Math.hypot(tx - pet.x, tz - pet.z) < can.reach * 1.6 && now > biteAt) { biteAt = now + can.everyMs; pet.lastAttackTime = now; }
+  }
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
   if (d > stop || (!f && pet.mps > 0.5 && d > NEAR)) {
-    const pace = Math.min(can.speed * run, f ? Infinity : 2 + (d - NEAR) * 3.2);
-    const step = Math.min(pace * dt, Math.max(0, d - (f ? stop : NEAR)));
+    const pace = Math.min(can.speed * run, f || errand ? Infinity : 2 + (d - NEAR) * 3.2);
+    const step = Math.min(pace * dt, Math.max(0, d - (f || errand ? stop : NEAR)));
     const x = pet.x + (dx / d) * step, z = pet.z + (dz / d) * step;
     const y = floorAt(s, x, z, pet.y);
     // It bounds up what a player would have to climb, and no higher: past that it waits, then takes the long way unseen.

@@ -134,10 +134,16 @@ const Purse = React.memo(() => {
 
 /** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
  *  no room of its own. */
+function GiantBarSlot() {
+  const Bar = useGameStore((s) => (s.giantFight && s.missionHere === 'giant' ? s.missionViews?.Giant : null));
+  return Bar ? <Bar /> : null;
+}
+
 export const Fight = ({ bossSystem, news }) => (
   <div className="fight">
     <HoldBarSlot />
     <TargetFrame />
+    <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {bossSystem.bossActive && (
       <React.Suspense fallback={null}>

@@ -10,12 +10,13 @@ import RAPIER from '@dimforge/rapier3d-compat';
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, setIntent, resetInput } = await import('../../src/input/inputState');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { tickWorldClock, worldDelta, worldNow } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { toBody, fromBody } = await import('../../src/game/movingGround.ts');
+const { stepCarriers, toBody, fromBody } = await import('../../src/game/movingGround.ts');
 const { VINES, shellAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 const { makeGiant } = await import('../../src/missions/giant/run.ts');
+const { act: request } = await import('../../src/net/role.ts');
 
 export const GROUND = 30;
 const KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];
@@ -42,6 +43,7 @@ export function makeGiantPlayer(h) {
       useGameStore.setState({ playerPosition: { x: t.x, y: t.y + 0.67, z: t.z } });
       h.each?.(dt);
       h.frame({ camera: h.camera, clock: { getElapsedTime: () => h.wall, elapsedTime: h.wall } }, dt);
+      h.after?.(dt);
       for (owed += dt; owed >= 1 / 60 - 1e-9; owed -= 1 / 60) h.world.step();
     },
     frames: (n) => act(() => { for (let i = 0; i < n; i++) p.step(); }),
@@ -91,6 +93,7 @@ export function makeGiantPlayer(h) {
     },
     /** The giant's own run on this flat, its bodies in this world, as the scene mounts it. */
     giant({ missions = {}, ...state } = {}) {
+      p.rest();
       useGameStore.setState({ giantFight: null, missionHere: 'giant', missions, missionCard: null, playerHealth: 100, maxHealth: 100, nightCount: 3, ...state });
       const run = p.run ??= makeGiant({ // once a file: it takes its actions' names for good (net/role.ts onAct)
         getState: useGameStore.getState, setState: useGameStore.setState, now: worldNow,
@@ -100,18 +103,23 @@ export function makeGiantPlayer(h) {
       run.reset();
       p.stops.push(run.attach(h.world, RAPIER));
       let tick = 0;
+      // The scene moves it where the player's loop returned early (missions/giant/scene.tsx).
+      h.after = (d) => stepCarriers(h.wall, worldDelta(d));
       h.each = (d) => { if ((tick += d) > 0.25) { tick = 0; run.tick(); } };
       return run;
     },
     stops: [],
     /** Put the giant away. */
-    rest() { for (const stop of p.stops.splice(0)) stop(); h.each = null; useGameStore.setState({ giantFight: null, missionHere: null, missions: {} }); },
+    rest() { for (const stop of p.stops.splice(0)) stop(); h.each = h.after = null; useGameStore.setState({ giantFight: null, missionHere: null, missions: {} }); },
     /** Where the player is on the giant: the shell's own radius and angle, and how high over it. */
     where() {
       const q = toBody(p.shell(), p.feet()), { r, a } = shellAt(q.x, q.z);
       return { r: +r.toFixed(2), a: Math.round((a * 180) / Math.PI), y: +q.y.toFixed(2), top: +shellTop(q.x, q.z).toFixed(2) };
     },
     shell: () => p.run.colliders().shell,
+    /** Woken by someone at the chest, wherever this player then is. */
+    wake() { p.frames(2); act(() => { request('giant.wake', {}); }); },
+    dead(yes) { useGameStore.setState({ isAlive: !yes, playerHealth: yes ? 0 : 100 }); setActive(!yes); },
     /** Go up it as a person does: to the vine nearest by, up it, and on to the next cliff's, round what stands in the way. */
     climb(done, limit = 40) {
       const way = p.way();

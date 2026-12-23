@@ -73,6 +73,10 @@ export function nextAct(f: Fight, at: Stand, foes: readonly Foe[], last: readonl
     return walk(at, facing(at, t, 42));
   }
   if (Math.abs(off) > 0.62) return walk(at, facing(at, t, 40));
+  // A rematch opens with what it has learned since the last one, before anybody is on its back and past it.
+  const learned = tricks.at(-1);
+  if (was === 'rise' && (learned === 'storm' || learned === 'beam' || learned === 'spitfast')) return shoot(learned === 'spitfast' ? 'volley' : learned, f, at, sand, n);
+  if (was === 'rise' && learned === 'spin' && best > REACH.sweepIn && best < REACH.sweepOut) return { act: 'sweep', len: BEAT.sweep.len };
   const near = best < 57, far: Act[] = [];
   if (f.crystal > 0 || knowsTrick('beam')) far.push('beam');
   if (knowsTrick('storm')) far.push('storm');
