@@ -18,7 +18,7 @@ export function openWaterFace(x: number, y: number, z: number, roof: (up: number
   return y < SEA_LEVEL && roof(SEA_LEVEL - y) ? null : seaFaceAt(x, z);
 }
 
-const TOLD_KEY = 'crafty-swam';
+const TOLD_KEY = 'crafty_swim_told';
 /** A player's first swim in open water says how to dive, which nothing else in the game shows. */
 export function sayHowToSwim() {
   try {
