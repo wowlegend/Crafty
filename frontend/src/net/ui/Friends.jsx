@@ -9,6 +9,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { heldBlade } from '../../render/heldItems.js';
+import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift } from '../../render/beastForms.ts';
 import { BeastBody } from '../../render/BeastBody.tsx';
@@ -387,16 +388,12 @@ const SHADOW_M = 80; // past the sun's shadow at any tier
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture(width, height, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
+  const map = new PaintedTexture(width, height), { ctx } = map;
   const redraw = (...args) => {
-    const ctx = canvas.getContext('2d');
     if (!ctx) return; // no 2D canvas (a test's DOM): the quad stays blank
     ctx.clearRect(0, 0, width, height);
     draw(ctx, ...args);
-    map.needsUpdate = true;
+    map.take();
   };
   return { map, redraw };
 }

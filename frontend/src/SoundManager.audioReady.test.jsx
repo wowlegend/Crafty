@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { SoundProvider, useSounds } from './SoundManager';
 
 // B8 (18-domain review): "spatial audio dead until the first hostile spawns". ROOT CAUSE (verified, not the
@@ -50,9 +50,11 @@ describe('SoundProvider audio-ready propagation (B8 spatial-audio init)', () => 
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('exposes the initialized audioContext + sounds to consumers right after mount, and the synth voices when they load', async () => {
-    render(<SoundProvider><Probe /></SoundProvider>);
-    // render() flushes mount effects (wrapped in act). After the audio init effect runs, the provider must
+  it('exposes the initialized audioContext + sounds to consumers at the first press, and the synth voices when they load', async () => {
+    render(<SoundProvider openAfterMs={900}><Probe /></SoundProvider>);
+    expect(captured.audioContext, 'the title is drawn before the sound device is opened').toBeFalsy();
+    act(() => { fireEvent.pointerDown(window); });
+    // Once the audio starts, the provider must
     // have re-rendered so the context value carries the populated refs -- not the stale first-render values.
     expect(captured, 'consumer must receive the context').toBeTruthy();
     expect(captured.audioContext, 'audioContext must be exposed after init (was undefined until an unrelated re-render — the "dead until first hostile" bug)').toBeTruthy();

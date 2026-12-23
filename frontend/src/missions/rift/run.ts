@@ -104,7 +104,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     part = { id: run.id, wave: run.wave, cleared: 0, coins: 0, crates: 0, relics: 0, kills: 0, boons: {}, risen: 0, over: false, before: record().best };
     powers.reset();
     setPowers();
-    if (run.phase === 'rest') offer();
+    if (run.phase === 'rest' || run.wave > 1) offer(); // whoever comes late, or back, has a power before the fight
   }
 
   /** The wave fell: pay this player, heal them a little, and set three powers before them. */

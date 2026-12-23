@@ -12,7 +12,7 @@ ground. `src/game/dragonMoves.js` is the machine, `dragonFlight.js` the body, bo
 4.6 s, out of the sky if that is where it is. A perfect dodge of the swoop does the same, and a charge led into rock stuns
 it. That is how a sword reaches a dragon. The thin bar under its health shows it.
 
-**Its length.** Its health stays 700, so every save keeps its share; a blow is worth its damage over `BOSS_HIDE` (7.7). The bots,
+**Its length.** Its health stays 700, so every save keeps its share; a blow is worth its damage over `BOSS_HIDE` (17 since the powers grew, 7.7 before). The bots,
 level 6 with an iron sword and nothing to drink: new players fall with a third of it left, steady ones win half the time,
 skilled ones win in about 65 s. A person takes longer.
 
