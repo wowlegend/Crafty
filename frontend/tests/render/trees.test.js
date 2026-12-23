@@ -113,7 +113,7 @@ describe('the forest', () => {
   });
 
   it('without the new renderer a crossing tree is drawn whole by one level, never by both', () => {
-    const painter = treePainter([{ width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) }], false), grown = growTree('oak', 0, 2);
+    const painter = treePainter({ detail: [{ width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) }], relief: [] }, false), grown = growTree('oak', 0, 2);
     const mesh = painter.mesh(grown, false), tree = makeTree(0, 0, 0, TREE_KIND.oak, 0.3);
     const drawn = (shares) => { painter.fill(mesh, { trees: shares.map(() => tree), shares, count: shares.length }); return mesh.count; };
     for (const f of [0.02, 0.3, 0.5, 0.7, 0.98]) expect(drawn([f]) + drawn([-f]), `share ${f}`).toBe(1);
