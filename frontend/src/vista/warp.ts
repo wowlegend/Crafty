@@ -1,6 +1,6 @@
 import type { M4 } from './engine.ts';
 import type { Steady } from './steady.ts';
-import type { Stamp } from './clock.ts';
+import { again, type Stamp } from './clock.ts';
 
 /**
  * A picture takes more than one frame to draw, and the eye does not wait. Each frame in between is the last whole picture, every point of it moved
@@ -46,7 +46,7 @@ export class Warp {
     const [goX, goY, deep] = steady.flow, U = GPUTextureUsage, D = this.data; if (this.to?.width !== deep.width || this.to.height !== deep.height) { this.to?.destroy(); this.to = this.device.createTexture({ size: [deep.width, deep.height], format: 'rg16float', usage: U.RENDER_ATTACHMENT | U.TEXTURE_BINDING }); }
     [now, was.was].forEach((M, k) => { [[...was.eye, 1], [...was.f, 0], [...was.x, 0], [...was.y, 0]].forEach((v, j) => { for (let r = 0; r < 4; r++) D[k * 16 + j * 4 + r] = M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2] + M[12 + r] * v[3]; }); });
     D[32] = Math.min(2, (time - was.time) / Math.max(1e-3, was.time - was.before)); this.device.queue.writeBuffer(this.uni, 0, D);
-    const p = enc.beginRenderPass({ colorAttachments: [{ view: this.to.createView(), loadOp: 'clear', storeOp: 'store' }], timestampWrites: stamp('move') }); p.setPipeline(this.pipe); p.setBindGroup(0, this.device.createBindGroup({ layout: this.pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: this.uni } }, ...[goX, goY, deep].map((t, i) => ({ binding: i + 1, resource: t.createView() }))] })); p.draw(3); p.end(); return this.to;
+    for (let n = again.move ?? 1; n > 0; n--) { const p = enc.beginRenderPass({ colorAttachments: [{ view: this.to.createView(), loadOp: 'clear', storeOp: 'store' }], timestampWrites: stamp('move') }); p.setPipeline(this.pipe); p.setBindGroup(0, this.device.createBindGroup({ layout: this.pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: this.uni } }, ...[goX, goY, deep].map((t, i) => ({ binding: i + 1, resource: t.createView() }))] })); p.draw(3); p.end(); } return this.to;
   }
   destroy() { this.to?.destroy(); this.uni.destroy(); }
 }

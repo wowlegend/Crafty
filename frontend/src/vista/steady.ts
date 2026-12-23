@@ -1,6 +1,6 @@
 import { FRAME } from './common.wgsl.ts';
 import { HDR } from './engine.ts';
-import type { Stamp } from './clock.ts';
+import { again, type Stamp } from './clock.ts';
 
 /**
  * Each frame looks from a hair to the side, and may be smaller than the picture. This lays every frame's points where they truly fell in the
@@ -81,7 +81,7 @@ export class Steady {
     // a move that ends goes on from what is there, which counts for the few frames it is worth
     this.count = still && this.wasStill ? this.count + 1 : Math.min(this.count, still ? 8 : 60) + 1; this.wasStill = still;
     const from = this.both[this.turn], to = this.both[this.turn = 1 - this.turn]; this.device.queue.writeBuffer(this.uni, 0, new Float32Array([still ? 1 : 0, this.count < 2 ? 1 : 0, keep, 0.42, jitter[0], -jitter[1], this.brisk, onward]));
-    const pass = (name: string, layout: number, into: GPUTexture[], e: [number, GPUBindingResource][]) => { const p = enc.beginRenderPass({ colorAttachments: into.map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), timestampWrites: stamp('steady') }); p.setPipeline(this.pipes[name]); p.setBindGroup(0, this.frame); p.setBindGroup(1, this.device.createBindGroup({ layout: this.layouts[layout], entries: e.map(([binding, resource]) => ({ binding, resource })) })); p.draw(3); p.end(); };
+    const pass = (name: string, layout: number, into: GPUTexture[], e: [number, GPUBindingResource][]) => { for (let n = again[name] ?? 1; n > 0; n--) { const p = enc.beginRenderPass({ colorAttachments: into.map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), timestampWrites: stamp('steady') }); p.setPipeline(this.pipes[name]); p.setBindGroup(0, this.frame); p.setBindGroup(1, this.device.createBindGroup({ layout: this.layouts[layout], entries: e.map(([binding, resource]) => ({ binding, resource })) })); p.draw(3); p.end(); } };
     if (still) pass('still', 2, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }]]);
     else { const deep = this.round[2 + (this.flip = 1 - this.flip)]; pass('around', 0, [this.round[0], this.round[1], deep], [[0, now.createView()], [1, flow.createView()], [7, this.round[3 - this.flip].createView()], [3, { buffer: this.uni }]]); pass('moving', 1, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }], [4, this.round[0].createView()], [5, this.round[1].createView()], [8, deep.createView()]]); }
     return to;

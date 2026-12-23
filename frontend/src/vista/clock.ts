@@ -1,4 +1,6 @@
 /** How long the card spent on each pass, read back a few frames later. */
+/** For a card with no clock: how many times over to do a pass, so that its cost can be told from the whole. */
+export const again: Record<string, number> = {};
 export type Stamp = (label: string) => GPURenderPassTimestampWrites | undefined;
 
 export class Clock {

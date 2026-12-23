@@ -20,6 +20,7 @@ const PI = 3.14159265;
 fn sq(x: f32) -> f32 { return x * x; }
 fn hash12(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
+fn dice(p: vec2f) -> vec2f { let k = F.options.x * 5.588; return vec2f(ign(p + k), ign(p.yx + 31.7 + k * 1.7)) - .5; }
 fn toHsv(c: vec3f) -> vec3f {
   let mx = max(c.r, max(c.g, c.b)); let mn = min(c.r, min(c.g, c.b)); let d = mx - mn; var h = 0.;
   if (d > 1e-6) { let k = (vec3f(mx) - c) / d; if (c.r == mx) { h = k.b - k.g; } else if (c.g == mx) { h = 2. + k.r - k.b; } else { h = 4. + k.g - k.r; } h = fract(h / 6. + 1.); }

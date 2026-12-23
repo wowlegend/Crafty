@@ -16,12 +16,12 @@ struct RingBox { slices: array<vec4f, ${SLICES}>, size: vec4f, was: vec4f };   /
 @group(1) @binding(6) var ringFar: texture_2d<f32>;
 struct Beyond { light: vec3f, t: f32, sway: vec3f };
 /** What the ring has along v: its light, and how many metres off, none if nothing is there. */
-fn beyond(E: vec3f, v: vec3f) -> Beyond {
+fn beyond(E: vec3f, v: vec3f, by: vec2f) -> Beyond {
   let k = fract(atan2(v.x, -v.z) / 6.2831853) * ${SLICES}.; let s = i32(k); let me = R.slices[s]; var out = Beyond(vec3f(0.), 0., vec3f(0.)); if (me.w < .5) { return out; }
   let a = (f32(s) + .5) / ${SLICES}. * 6.2831853; let f = vec3f(sin(a), 0., -cos(a)); let r = vec3f(cos(a), 0., sin(a)); let tile = vec2f(f32(s % i32(R.size.z)), f32(s / i32(R.size.z))) * R.size.xy; let span = vec2f(${(2 * WIDE).toFixed(6)}, ${LOW + HIGH}); let vf = dot(v, f); var t = 90. / vf;
   for (var i = 0; i < 4; i++) {
     let P = E + v * t; let push = swayTree(P, clamp(P.y - me.y + 1.5, 0., 14.), F.eye.w); let q = P - push - me.xyz; let zf = max(dot(q, f), 1.); let uv = vec2f(dot(q, r) / zf / span.x + .5, (${HIGH} - q.y / zf) / span.y); if (any(uv < vec2f(0.)) || any(uv >= vec2f(1.))) { return out; }
-    let at = vec2i(tile + uv * R.size.xy); let z = textureLoad(ringFar, at, 0).r; let d = select(z, 4000., z <= 0.); out.t = select(d / vf + dot(me.xyz - E, f) / vf, 0., z <= 0.); out.sway = push; if (i == 3) { out.light = textureLoad(ringLight, at, 0).rgb; } t = (d + dot(me.xyz - E, f)) / vf;
+    let at = vec2i(tile + clamp(uv * R.size.xy + by, vec2f(0.), R.size.xy - 1.)); let z = textureLoad(ringFar, at, 0).r; let d = select(z, 4000., z <= 0.); out.t = select(d / vf + dot(me.xyz - E, f) / vf, 0., z <= 0.); out.sway = push; if (i == 3) { out.light = textureLoad(ringLight, at, 0).rgb; } t = (d + dot(me.xyz - E, f)) / vf;
   }
   return out;
 }

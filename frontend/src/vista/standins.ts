@@ -14,7 +14,7 @@ type Rect = { l: number; r: number; b: number; t: number; x: V3; y: V3; z: V3; d
 
 /** Two pictures' worth of room: one where new ones are drawn, one where all are kept. */
 const DRAW: [number, number] = [2048, 1024];
-const MOST = 2048;
+const MOST = 4096;
 export const TILE_BYTES = 176;
 /** A stand-in as the shaders know it: how to draw into it, where it lies, and how it was seen. */
 export const TILE = /* wgsl */ `
@@ -65,8 +65,9 @@ struct Out { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f
 @fragment fn fs(i: V) -> Out {
   // the wind moves what is in the picture by asking for each point a little to the side, more the higher it stands
   let t = tiles[i.id]; let up = max(i.P.y - t.size.z, 0.); let tree = t.z.w > .5; var push: vec3f; var had: vec3f; if (tree) { push = swayTree(i.P, up, F.eye.w); had = swayTree(i.P, up, F.wind.w); } else { let k = up * min(up, 1.2) * 1.5; push = gust(i.P, F.eye.w) * k; had = gust(i.P, F.wind.w) * k; }
-  let px = (t.kept.zw - t.kept.xy) / (t.size.xy - vec2f(t.x.w, t.y.w)) / t.eye.w; let at = i.at - vec2f(dot(push, t.x.xyz), -dot(push, t.y.xyz)) * px; if (any(at < t.kept.xy) || any(at >= t.kept.zw)) { discard; }
-  let q = vec2i(at); let far = textureLoad(off, q, 0).r; if (far < -900.) { discard; } let P = t.eye.xyz + (i.P - t.eye.xyz) * (1. + far / t.eye.w); let c = F.viewProj * vec4f(P, 1.); let now = F.stillViewProj * vec4f(P, 1.); let was = F.prevViewProj * vec4f(P - push + had, 1.);
+  let px = (t.kept.zw - t.kept.xy) / (t.size.xy - vec2f(t.x.w, t.y.w)) / t.eye.w; let at = i.at - vec2f(dot(push, t.x.xyz), -dot(push, t.y.xyz)) * px; if (any(at < t.kept.xy + .5) || any(at >= t.kept.zw - .5)) { discard; }
+  // a throw of the dice for which of the points round here: over a few frames that is as smooth as a blend of them, with whole edges
+  let q = vec2i(at + dice(i.pos.xy)); let far = textureLoad(off, q, 0).r; if (far < -900.) { discard; } let P = t.eye.xyz + (i.P - t.eye.xyz) * (1. + far / t.eye.w); let c = F.viewProj * vec4f(P, 1.); let now = F.stillViewProj * vec4f(P, 1.); let was = F.prevViewProj * vec4f(P - push + had, 1.);
   return Out(vec4f(0., 0., 0., 1.), vec4f(textureLoad(light, q, 0).rgb, 1.), vec4f(0.), went(now.xyw, was.xyw), c.z / c.w);
 }
 `;

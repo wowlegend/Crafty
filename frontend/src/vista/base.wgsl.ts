@@ -20,6 +20,10 @@ struct Frame {
   wind: vec4f,       // which way, how strong, the time a frame ago
   options: vec4f,
   stillViewProj: mat4x4f,    // this frame's, without the hair it looks to the side
+  cloudSun: vec4f,
+  cloudSky: vec4f,
+  band: vec4f,       // how high the haze stands on the horizon, and how much of it
+  lamps: array<vec4f, 8>,    // small warm lights, of gold and of eyes: where, and how strong
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 @group(0) @binding(1) var smp: sampler;

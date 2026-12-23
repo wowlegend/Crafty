@@ -1,5 +1,5 @@
 import { HDR } from './engine.ts';
-import type { Stamp } from './clock.ts';
+import { again, type Stamp } from './clock.ts';
 
 /** The last steps from light to picture: bloom, colour of shade and sun, local contrast, film. The numbers are the look picture's own. */
 const SHARED = /* wgsl */ `
@@ -91,7 +91,7 @@ export class Finish {
   run(enc: GPUCommandEncoder, light: GPUTexture, out: GPUTextureView, stamp: Stamp = () => undefined, edge = 0, aside?: GPUTexture, fresh = true) {
     const { width: w, height: h } = light; this.size(w, h); const L = this.look;
     this.device.queue.writeBuffer(this.uni, 0, new Float32Array([L.ev, L.sat, L.power, L.bloom, ...L.shadow, L.vig, ...L.high, L.clar, L.fine + edge, w / 1100, w, h, ...this.blurs, 0, 0, 0, 0, 0, 1, aside ? 1 : 0, 0]));
-    const pass = (label: string, name: string, to: GPUTexture[] | GPUTextureView, groups: GPUBindGroup[]) => { const p = enc.beginRenderPass({ colorAttachments: (Array.isArray(to) ? to.map((t) => t.createView()) : [to]).map((view) => ({ view, loadOp: 'clear' as const, storeOp: 'store' as const })), timestampWrites: stamp(label) }); p.setPipeline(this.pipes[name]); groups.forEach((g, i) => p.setBindGroup(i, g)); p.draw(3); p.end(); };
+    const pass = (label: string, name: string, to: GPUTexture[] | GPUTextureView, groups: GPUBindGroup[]) => { for (let n = again[name === 'last' ? 'last' : 'glow'] ?? 1; n > 0; n--) { const p = enc.beginRenderPass({ colorAttachments: (Array.isArray(to) ? to.map((t) => t.createView()) : [to]).map((view) => ({ view, loadOp: 'clear' as const, storeOp: 'store' as const })), timestampWrites: stamp(label) }); p.setPipeline(this.pipes[name]); groups.forEach((g, i) => p.setBindGroup(i, g)); p.draw(3); p.end(); } };
     if (fresh) {
     pass('finish', 'first', [this.soft[0], this.bright[0]], [this.group('first', light)]);
     for (let k = 1; k < 5; k++) pass('finish', 'halve', [this.soft[k], this.bright[k]], [this.group('halve', this.soft[k - 1], this.bright[k - 1])]);

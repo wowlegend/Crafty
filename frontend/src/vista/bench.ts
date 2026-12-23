@@ -1,4 +1,4 @@
-import type { Clock } from './clock.ts';
+import { again, type Clock } from './clock.ts';
 import type { View } from './engine.ts';
 import type { Stage } from './stage.ts';
 import { PLACES } from './walk.ts';
@@ -33,6 +33,8 @@ export async function bench({ device, adapter, stage, clock, surface, canvas, wr
     // with no clock on the card, each part's cost is what a frame saves without it
     parts: async () => { await run('', 0, W, H, 90); const parts = ['light', 'plants', 'things', 'strands'] as const; for (const part of parts) { skip.add(part); await run(`without ${part}`, 0, W, H, 14); skip.delete(part); } for (const p of parts) skip.add(p); await run('steady and finish alone', 0, W, H, 14); skip.clear(); for (let i = 0; i < 4; i++) { vista.redraw = [i]; await run(`with slice ${i} of the shadow drawn anew`, 0, W, H, 12); } vista.redraw = []; },
     choices: async () => { const { set } = vista, was = { ...set }, si = vista.standIns.set, sw = { ...si }; await run('', 0, W, H, 90); await run('all'); for (const [what, change] of [['meshes twice as coarse', { meshPx: 1.6 }], ['grass 1.3 times as wide and fewer', { bladePx: 1.17 }], ['leaves 1.3 times as wide and fewer', { minPx: 2.1 }]] as const) { Object.assign(set, change); await run(what); Object.assign(set, was); } for (const near of [6, 4]) { si.near = near; await run('', 0, W, H, 90); await run(`stand-ins from ${near} m`); } Object.assign(si, sw); set.grass = false; await run('all the grass, seen or not'); set.grass = true; set.standIns = false; await run('no stand-ins'); set.standIns = true; },
+    // each full-picture pass done nine times instead of once: an eighth of what that adds is what the pass costs
+    passes: async () => { for (const [w, h, scale] of [[W, H, 0.6], [1920, 1080, 0.6]]) { stage.scale = scale; await run('', 0, w, h, 90); await run('all', 0, w, h, 24); for (const pass of ['light', 'around', 'moving', 'glow', 'last'] as const) { again[pass] = 9; await run(`${pass} nine times`, 0, w, h, 14); delete again[pass]; } stage.parts = 2; await run('two frames to a picture', 0, w, h, 40); again.move = 9; await run('move nine times', 0, w, h, 24); delete again.move; stage.parts = 1; } },
     // a picture spread over so many frames: the mean is what each frame costs the card
     spread: async () => { await run('', 0, W, H, 90); for (const parts of [1, 2, 3]) { stage.parts = parts; await run(`${parts} frames to a picture`, 0, W, H, 40); } stage.parts = 1; vista.set.hairPx = 0.1; await run('hairs with every bend'); },
     places: async () => { for (let i = 1; i < PLACES.length; i++) { await run('', i, W, H, 90); await run('all', i, W, H, 14); } },
