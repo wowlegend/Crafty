@@ -41,12 +41,14 @@ const PUBLIC = new URL('./public', import.meta.url);
 // three's WebGPU build (three/webgpu, render/rendererBackend.js) and the TSL module it imports, lazy and opt-in: kept out
 // of the `three` vendor chunk below, which loads at boot, and out of the precache.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
-// three's TSL addons (examples/jsm/tsl, such as the bloom and blur nodes render/nodePostFx.jsx reads) import three/webgpu.
-// Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
-// WebGPU build into the boot chunk with it.
-const THREE_TSL_ADDON = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]/;
-// The same for the sun's cascades (render/sunCascades.js): CSMShadowNode imports three/webgpu and three/tsl.
-const THREE_CSM_NODE = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]csm[\\/]CSMShadowNode\.js$/;
+// An addon that imports three/webgpu or three/tsl goes with them: Rolldown pulls a grouped module's imports into its
+// group, so one such addon in the `three` group would carry the whole WebGPU build into the boot chunk.
+const NODE_ADDONS = new Map();
+const isNodeAddon = (id) => {
+  if (!/node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/.test(id)) return false;
+  if (!NODE_ADDONS.has(id)) NODE_ADDONS.set(id, /from\s*['"]three\/(webgpu|tsl)['"]/.test(readFileSync(id.split('?')[0], 'utf8')));
+  return NODE_ADDONS.get(id);
+};
 // three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
 // `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
@@ -134,7 +136,7 @@ export default defineConfig(({ command }) => ({
                 codeSplitting: {
                     groups: [
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
-                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_CSM_NODE.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
+                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
                     ],
                 },
