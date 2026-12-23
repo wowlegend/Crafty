@@ -1,14 +1,15 @@
-// water.jsx — a mission's still water: a faceted sheet whose corners rise and fall on the processor, so one standard material
+// water.tsx — a mission's still water: a faceted sheet whose corners rise and fall on the processor, so one standard material
 // draws it on either renderer. A body of water is a room's size, a few hundred corners.
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
+import type { Span } from './blueprint.ts';
 
-/** The water over the local box `box` ({ x: [a, b], z: [a, b] }) with its face where `faceAt()` says, metres in the
- *  mission's frame; under `floor` it is not drawn. */
-export function RoomWater({ box, faceAt, floor = 0, cell = 0.8 }) {
-  const mesh = useRef(null);
+/** The water over the local box `box` with its face where `faceAt()` says, metres in the mission's frame; under `floor` it is
+ *  not drawn. */
+export function RoomWater({ box, faceAt, floor = 0, cell = 0.8 }: { box: { readonly x: Span; readonly z: Span }; faceAt(): number | null; floor?: number; cell?: number }) {
+  const mesh = useRef<THREE.Mesh>(null);
   const { geometry, rest } = useMemo(() => {
     const w = box.x[1] - box.x[0], d = box.z[1] - box.z[0];
     const g = new THREE.PlaneGeometry(w, d, Math.max(2, Math.round(w / cell)), Math.max(2, Math.round(d / cell)));

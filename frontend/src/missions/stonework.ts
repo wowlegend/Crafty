@@ -2,7 +2,7 @@
 // a centimetre proud of the voxels in photographed stone (render/surface.ts). The voxels under it stay what is walked on.
 import * as THREE from 'three';
 import { cornerAO } from '../world/vertexAO.js';
-import { AIR, UNTOUCHED, planCell } from './blueprint.js';
+import { AIR, UNTOUCHED, planCell } from './blueprint.ts';
 
 type Plan = Parameters<typeof planCell>[0];
 export interface Part { floor: THREE.BufferGeometry; wall: THREE.BufferGeometry }

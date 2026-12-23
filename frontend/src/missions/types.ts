@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react';
-import type { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { castBuildRay } from '../world/buildRay.js';
@@ -55,6 +54,8 @@ export interface CompassMark extends Flat { key: string; hideWithin?: number }
 /** A mission's run: what missions.ts asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
   id: string;
+  /** Where it stands, or null in a world without it. */
+  site(): Placed | null;
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
   /** Four times a second, near or far. */
@@ -104,7 +105,7 @@ export type PlacedBlocks = ReadonlyMap<string, number>;
 export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
-  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number): boolean;
   sheds(x: number, y: number, z: number): boolean;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
@@ -135,7 +136,7 @@ export type MissionKit<Story extends object, Site extends Placed, Event extends 
 
 export interface Mission {
   id: string;
-  make(deps: unknown): MissionRun;
+  make(deps: MissionDeps<any>): MissionRun;
   Scene: ComponentType<{ run: never }>;
   /** What is drawn wherever the player is: a landmark seen from far off. */
   Far?: ComponentType<{ run: never }>;

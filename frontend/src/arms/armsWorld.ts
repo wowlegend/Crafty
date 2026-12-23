@@ -8,7 +8,7 @@ import { GameMethods } from '../GameMethods';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.ts';
-import { bodySizeOf } from '../game/mobSlide.ts';
+import { bodyRadius } from '../game/mobSlide.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
 
 /** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
@@ -59,7 +59,6 @@ export function* reached(x: number, y: number, z: number, r: number, up = 3): Ge
     if (Math.hypot(e.position.x - x, e.position.z - z) <= r + bodyRadius(e)) yield e;
   }
 }
-export const bodyRadius = (e: Mob) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };
 
 /** Whether the dragon's head, chest or hips come within `r` of the segment from (x, y, z) along (dx, dz) for `len`. */
 export function dragonOnLine(x: number, y: number, z: number, dx: number, dz: number, len: number, r: number) {
