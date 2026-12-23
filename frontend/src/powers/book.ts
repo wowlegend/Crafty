@@ -25,6 +25,9 @@ export const ELEMENT_AT: Readonly<Record<Cast, number>> = Object.freeze({ fire: 
 export const PLACE_AT: Readonly<Record<Place, number>> = Object.freeze({ spell: 2, heavy: 3, dodge: 4, blow: 5, guard: 6, great: 7, kill: 8 });
 export const isOpen = (p: Place, level: number) => level >= PLACE_AT[p];
 
+/** How many choices can be made now. An old save of level 1 may be owed one before any place is open: it waits for the first. */
+export const choicesNow = (b: Book, level: number) => (b.owed[0] !== 'any' || PLACES.some((p) => isOpen(p, level)) ? b.owed.length : 0);
+
 /** How many runes of each family are worn, and so which Hearts can wake. */
 export function heartsOf(b: Book): Heart[] {
   const n = (f: string) => PLACES.filter((p) => b.worn[p] && familyOf(b.worn[p]!) === f).length;
@@ -77,7 +80,7 @@ export function offerOf(b: Book, level: number, random: () => number = Math.rand
 }
 /** The first choice, with its three runes thrown if they are not yet. A place whose runes are all as great as they get gives none. */
 export function offered(b: Book, level: number, random?: () => number): Book {
-  if (b.offer || !b.owed.length) return b;
+  if (b.offer || !choicesNow(b, level)) return b;
   const offer = offerOf(b, level, random);
   return offer.length ? { ...b, offer } : offered({ ...b, owed: b.owed.slice(1) }, level, random);
 }
