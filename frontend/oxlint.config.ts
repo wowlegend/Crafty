@@ -50,6 +50,11 @@ const GAME = [
     selector: "MemberExpression[property.name='DynamicDrawUsage']",
     message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
   },
+  // A copy of a canvas on the card waits for all the card has been asked for: half a second while shaders are being built.
+  {
+    selector: "NewExpression[callee.property.name='CanvasTexture'], NewExpression[callee.name='CanvasTexture']",
+    message: 'paint a PaintedTexture (src/render/paintedTexture.ts): a CanvasTexture holds the page until the graphics card is idle',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',

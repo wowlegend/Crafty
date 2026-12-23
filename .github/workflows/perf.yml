@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [card]
+        what: [profile]
     steps:
       - uses: actions/checkout@v7
         with:
