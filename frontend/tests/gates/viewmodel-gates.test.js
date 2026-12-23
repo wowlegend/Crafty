@@ -19,7 +19,7 @@ import { RenderPass, EffectPass } from 'postprocessing';
  * BLIND SPOT: whether the gauntlets read at midnight on a GPU is the lookbook's `hands` set (mean and median luma of the
  * hand pixels against a floor declared in the plan). The layer's per-frame wiring and the wand are
  * viewmodel-layer-gates; the pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
- * composer draws it every frame is tests/e2e/viewmodel.spec.js.
+ * composer draws it every frame is tests/e2e/smoke.spec.js.
  */
 
 const DEPTH = (cam, z) => {

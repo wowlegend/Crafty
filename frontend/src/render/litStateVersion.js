@@ -8,7 +8,7 @@
  * this number moves exactly when lit shaders must re-link for a light count, and it never moves back: a raw light that
  * mounts and unmounts between two reads still leaves it higher. renderer.info.programs cannot say that much: it counts
  * every live program, so any effect that builds and disposes its own material moves it by one or two
- * (tests/e2e/light-pool.spec.js, CI run on b8c068f1: 115 -> 116 and 101 -> 103 with five point lights throughout).
+ * (115 -> 116 and 101 -> 103 with five point lights throughout; tests/e2e/gl-churn.spec.js reads this one).
  *
  * `properties.has` is read before `get`, because WebGLProperties.get creates an entry for an object it has not seen.
  */
