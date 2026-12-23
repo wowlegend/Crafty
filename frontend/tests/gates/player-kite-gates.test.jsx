@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => h.owns.includes(name) }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { placeBody } = await import('../../src/game/kinematicMove.js');

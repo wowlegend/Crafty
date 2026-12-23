@@ -34,7 +34,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');

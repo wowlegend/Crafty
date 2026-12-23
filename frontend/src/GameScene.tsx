@@ -16,7 +16,7 @@ import { Ocean } from './render/Ocean.jsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
-import { Player } from './Components';
+import { Player } from './player/Player.tsx';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
