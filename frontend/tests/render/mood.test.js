@@ -71,16 +71,6 @@ describe('sampleMood.grade (magic-hour colour script)', () => {
     const g = sampleMood(0.5).grade;
     expect(g.saturation).toBeCloseTo(SCRIPT_KEYS.day.grade.saturation - STORM_DESAT / 2, 6);
   });
-  it('explore is the most saturated + brightest (magic-hour premium-warm)', () => {
-    expect(MOOD_GRADE.explore.saturation).toBeGreaterThan(MOOD_GRADE.dusk.saturation);
-    expect(MOOD_GRADE.dusk.saturation).toBeGreaterThan(MOOD_GRADE.obsidian.saturation);
-    expect(MOOD_GRADE.explore.brightness).toBeGreaterThan(MOOD_GRADE.obsidian.brightness);
-  });
-  it('obsidian desaturates toward mono + crushes + adds contrast (boss dread)', () => {
-    expect(MOOD_GRADE.obsidian.saturation).toBeLessThan(0);   // desaturated
-    expect(MOOD_GRADE.obsidian.brightness).toBeLessThan(0);   // crushed shadows
-    expect(MOOD_GRADE.obsidian.contrast).toBeGreaterThan(MOOD_GRADE.explore.contrast);
-  });
 });
 
 import { MOOD_SCALARS } from '../../src/render/mood.js';

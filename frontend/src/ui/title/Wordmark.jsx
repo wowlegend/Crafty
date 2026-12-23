@@ -10,7 +10,7 @@ export function Wordmark({ className }) {
       <img src="/brand/wordmark-stone.webp" alt="" className="absolute inset-0 w-full h-full" draggable={false} fetchPriority="high" />
       <img src="/brand/wordmark-fire.webp" alt="" className="absolute inset-0 w-full h-full fire-breath" draggable={false} />
       <div className="absolute" style={{ left: '39.4%', width: '6.8%', bottom: '29.5%', height: '31%' }}>
-        <div className="absolute fire-breath" style={{ inset: '-130% -190%', background: 'radial-gradient(closest-side, rgb(255 150 50 / 0.42), rgb(255 120 30 / 0.12) 55%, transparent)' }} />
+        <div className="absolute fire-breath" style={{ inset: '-130% -190%', background: 'radial-gradient(closest-side, rgb(255 190 110 / 0.42), rgb(255 190 120 / 0.1) 55%, transparent)' }} />
         <Flame className="absolute inset-0 w-full h-full" />
         <Sparks className="absolute inset-0" rise={190} spread={70} />
       </div>

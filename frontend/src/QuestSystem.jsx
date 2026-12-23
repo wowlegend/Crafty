@@ -13,6 +13,8 @@ import { questTitle, questDescription, questTitleVar } from './game/questText.js
 import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
+import { FIRST_CHEST } from './world/hubLayout.js';
+import { outpostDistance } from './world/homeAnchor.js';
 import { nearestLandmark } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
 import { getItemRarity } from './data/items.js';
@@ -563,6 +565,7 @@ export const useTreasureChests = () => {
             const dist = 20 + CHEST_PLACE() * 40;
             const x = playerPos.x + Math.cos(angle) * dist;
             const z = playerPos.z + Math.sin(angle) * dist;
+            if (outpostDistance(x, z) < 2.5) return; // none in a house or on the square: the next comes in its turn
 
             // Get ground height securely
             let y = 15;
@@ -597,8 +600,9 @@ export const useTreasureChests = () => {
         const playerPos = useGameStore.getState().playerPosition;
         if (playerPos && chests.length === 0) {
             const angle = CHEST_PLACE() * Math.PI * 2;
-            const x = playerPos.x + Math.cos(angle) * 15;
-            const z = playerPos.z + Math.sin(angle) * 15;
+            const home = Math.hypot(playerPos.x, playerPos.z) < 25; // in the village it lies by the road, not in a wall
+            const x = home ? FIRST_CHEST.x : playerPos.x + Math.cos(angle) * 15;
+            const z = home ? FIRST_CHEST.z : playerPos.z + Math.sin(angle) * 15;
 
             let y = 15;
             let resolved = false;
