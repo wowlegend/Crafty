@@ -11,6 +11,7 @@ import { ELITE_RANKS } from '../../game/eliteRank.js';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { placeBody } from '../../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+import { lootDropsQuery, xpOrbsQuery } from '../../ecs/world.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { pickRelic } from '../../arms/relicPowers.ts';
 import { show } from '../../arms/armsWorld.ts';
@@ -70,6 +71,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
   let vents: Vent[] = [], ventAt = 0;
   let ride: { up: boolean; at: number; from: number; to: number } | null = null, landedAt = -Infinity, flashAt = -Infinity, thrown = false, offAt = 0;
   let wavedAt = -Infinity;
+  const loot = new Map<string, number>();
+  let tellAt = 0;
   const met = new Set<number | string>();
 
   const sound = (name: VoiceName, p: Local, rate = 1, reach = 60) => kit.sound(name, p, rate, reach);
@@ -115,7 +118,18 @@ export function makeRift(deps: MissionDeps<GameState>) {
     s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
     sound('missionWon', { x: 0, h: 2, z: 0 }, 1.25);
     vents = [];
+    // What lies about the ring flies in, and is told in one line once it is here.
+    for (const e of [...lootDropsQuery.entities, ...xpOrbsQuery.entities]) if (kit.near(e.position, 40)) e.called = true;
+    tellAt = now() + 2200;
     offer();
+  }
+  /** Everything the wave left, on one line. */
+  function tellLoot() {
+    tellAt = 0;
+    if (!loot.size) return;
+    const items = [...loot].map(([item, n]) => ({ key: 'rift.loot', vars: { n, item } }));
+    loot.clear();
+    getState().addNotification?.('notice.looted', 'loot', { vars: { items }, each: true });
   }
 
   /** Stand three stones in an arc before the player, turned so none hangs over the edge. */
@@ -155,6 +169,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const p = part;
     if (!p || p.over) return;
     p.over = true;
+    tellLoot();
     offers = []; vents = [];
     setState({ riftPowers: null });
     const best = record().best;
@@ -201,7 +216,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands } : {}),
+      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.7 } : {}),
     });
   }
 
@@ -210,7 +225,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     for (const e of mine()) {
       const p = localOf(e.position);
       if (overRock(p.x, p.z, -0.3) && p.h > -2) {
-        if (!met.has(e.id)) { met.add(e.id); show('flash', 520, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z, r: e.missionBoss ? 7 : 2.6, color: '#FF7A2A' }); show('quake', 620, { x: e.position.x, y: e.position.y - 0.4, z: e.position.z, r: e.missionBoss ? 6 : 2.4, color: '#FF7A2A', seed: Math.random() }); }
+        if (!met.has(e.id)) { met.add(e.id); show('flash', 520, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z, r: e.missionBoss ? 7 : 2.6, color: '#FFC04A' }); show('quake', 620, { x: e.position.x, y: e.position.y - 0.4, z: e.position.z, r: e.missionBoss ? 6 : 2.4, color: '#FFC04A', seed: Math.random() }); }
       } else if (!e.remote) GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player');
     }
   }
@@ -280,6 +295,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     part!.kills += 1;
     powers.killed(part!.boons, e);
   });
+  GameMethods.riftLoot = (item: string) => { loot.set(item, (loot.get(item) ?? 0) + 1); };
   GameMethods.blowLanded = (e: Mob) => { const b = boons(); if (b) powers.blow(b, e); };
 
   return {
@@ -371,12 +387,14 @@ export function makeRift(deps: MissionDeps<GameState>) {
         const p = kit.me();
         if (Math.hypot(p.x, p.z) < HEART_M && p.h < 5) request('missions.rift.wake');
       }
+      if (tellAt && now() > tellAt) tellLoot();
       if (leadsWorld()) lead();
       if (met.size > 200) met.clear();
     },
 
     /** Every drawn frame, before anything else in it has looked at where the player is. */
     frame(stage: Stage) {
+      if (!!getState().riftChoosing !== offers.length > 0) setState({ riftChoosing: offers.length > 0 });
       if (!site() || !kit.near(me(), 90)) return;
       stepRide(stage);
       const p = me();
@@ -392,7 +410,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
     away() { if (part && !part.over) finish('left'); },
     reset() {
-      clearAway(); part = null; offers = []; vents = []; ride = null; thrown = false; met.clear(); powers.reset();
+      clearAway(); part = null; offers = []; vents = []; ride = null; thrown = false; loot.clear(); tellAt = 0; met.clear(); powers.reset();
       if (getState().riftPowers) setState({ riftPowers: null });
       kit.reset();
       if (leadsWorld() && record().run) ask('end'); // a world saved in the middle of a run opens with none
