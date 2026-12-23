@@ -1311,7 +1311,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             const currentXP = prog?.currentXP ?? state.currentXP;
             const totalXP = prog?.totalXP ?? state.totalXP;
             // A pickaxe in hand becomes the sword (saveSchema.js liveEquipment).
-            const equipment = liveEquipment(prog?.equipment ?? state.equipment);
+            // One from before there was a slice keeps its blade in the bag.
+            const equipment = liveEquipment(prog ? prog.equipment ?? state.equipment : { ...state.equipment, weapon: null });
             // A save from before the Forge has tempered nothing; one with no progression slice keeps the session's, as the
             // equipment above does.
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
