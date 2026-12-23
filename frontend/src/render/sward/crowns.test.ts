@@ -1,5 +1,5 @@
-import { beforeEach, expect, test } from 'vitest';
-import { crowns } from './crowns.ts';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { crowns, thickOn } from './crowns.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
@@ -46,4 +46,13 @@ test('far off fewer twigs stand for the whole crown', () => {
 test('with no room left a tree is told so', () => {
   const room = Math.floor(TREES / 3);
   expect(frame(Array.from({ length: room + 1 }, () => tree(3))).lastIndexOf(true)).toBe(room - 1);
+});
+
+afterEach(() => { vi.unstubAllGlobals(); });
+test('the high tier wears blades and leaves, until the address asks for more or for none', () => {
+  expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([false, false, true]);
+  vi.stubGlobal('location', { search: '?grass=thick' });
+  expect(thickOn('low')).toBe(true);
+  vi.stubGlobal('location', { search: '?grass=plain' });
+  expect(thickOn('high')).toBe(false);
 });

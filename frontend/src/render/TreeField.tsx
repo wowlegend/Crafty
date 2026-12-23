@@ -16,7 +16,7 @@ import { greatTreesAround } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
-import { crowns, thickGrass } from './sward/crowns.ts';
+import { crowns, thickOn } from './sward/crowns.ts';
 import { useWebGPUCanvas } from './webgpuCanvas.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
@@ -45,6 +45,9 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
   const forest = createForest();
   const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
   const meshes = new Map<string, Mesh>(); // draw key -> mesh
+  /** Whether leaves are drawn as leaves on this tier, and the shapes that grew while they were not. */
+  let leafy = false;
+  const plainly = new Set<string>();
   let painter: PoolPainter | PlainPainter | null = null, looked: { x: number; z: number; seed: number } | null = null, dealt: Draw[] = [];
   grow({ type: 'layers' });
 
@@ -53,7 +56,8 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     if (!shapes.has(shape)) {
       shapes.set(shape, null);
       const [kind, variant] = shape.split('-') as [TreeKind, string];
-      grow({ type: 'shape', kind, variant: Number(variant), apart: thickGrass() });
+      grow({ type: 'shape', kind, variant: Number(variant), apart: leafy });
+      if (!leafy) plainly.add(shape);
       // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
       if (kind === 'coralbare') grownOf(`coral-${variant}`);
     }
@@ -89,6 +93,11 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       else { shapes.set(message.shape, message.grown); crowns.shape(message.shape, message.twigs); }
     },
     frame({ camera, loaded, tier, key, now, time }: StageFrame) {
+      leafy = webgpu && thickOn(tier);
+      if (leafy && plainly.size > 0) { // the tier went up: they stand as they are until their twigs are here
+        for (const shape of plainly) { const [kind, variant] = shape.split('-') as [TreeKind, string]; grow({ type: 'shape', kind, variant: Number(variant), apart: true }); }
+        plainly.clear();
+      }
       const changed = forest.sync(loaded);
       const { x, z } = camera.position, seed = getClimateSeed();
       if (changed || !looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) {

@@ -16,7 +16,7 @@ import { Meadow } from './Meadow.tsx';
 import { CoverProps } from './CoverProps.tsx';
 import { PlainProps } from './PlainProps.tsx';
 import { drawsPieces } from './quickDraws.ts';
-import { thickGrass } from './sward/crowns.ts';
+import { thickOn } from './sward/crowns.ts';
 import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.ts), drawn from the loaded chunks' cover tiles
@@ -60,8 +60,8 @@ const _m = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
 const counts = new Int32Array(LEVELS.length);
 
-/** `thick`: until the blades of render/sward stand here, and wherever that one is off, these do. */
-function Grass({ map, make, thick }: { map: CoverMap; make: Factories['grass']; thick: boolean }) {
+/** Until the blades of render/sward stand here, and on a tier that has none, these do. */
+function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
   const [stands, setStands] = useState(false);
   const tier = useGameStore((s) => s.qualityTier);
   const row = TIERS[tier].grass;
@@ -106,7 +106,7 @@ function Grass({ map, make, thick }: { map: CoverMap; make: Factories['grass']; 
       a.needsUpdate = true;
     }
   });
-  return <>{thick && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
+  return <>{thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
 export default function GroundCover() {
@@ -117,7 +117,7 @@ export default function GroundCover() {
   if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} make={materials.grass} thick={thickGrass()} />
+      <Grass map={coverMap} make={materials.grass} />
       {drawsPieces ? <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} /> : <PlainProps />}
     </>
   );

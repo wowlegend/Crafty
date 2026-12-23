@@ -6,7 +6,7 @@ import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { coverModel, leafyModel, LEAFY_KINDS } from './coverModels.ts';
-import { crowns, thickGrass } from './sward/crowns.ts';
+import { crowns } from './sward/crowns.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
@@ -33,7 +33,7 @@ function modelPool(material: THREE.Material) {
   const shapes = COVER_KINDS.map((kind, k) => {
     const model = coverModel(kind.name);
     // and a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own
-    const bare = thickGrass() && LEAFY_KINDS.includes(kind.name) ? leafyModel(kind.name) : null;
+    const bare = LEAFY_KINDS.includes(kind.name) ? leafyModel(kind.name) : null;
     if (bare) crowns.shape(kind.name, bare.twigs);
     return [model.near, model.far, ...(bare ? [bare.near] : [])].map(({ position, normal, color, fx, leaf, index }) => {
       const n = position.length / 3, a = new Float32Array(n * 18);

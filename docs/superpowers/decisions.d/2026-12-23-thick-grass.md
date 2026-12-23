@@ -1,7 +1,7 @@
 # Grass and leaves by the blade, chosen by the card itself
 
-`?grass=thick` until it costs no more than the grass it replaces; then it is the grass, and `grassPatch`, `grassNodeMaterial` and the
-near trees' twigs on cards go.
+The high tier's grass and near leaves; the tiers below keep the painted patches and the twigs on cards until this fits them, and then
+those go (`grassPatch`, `grassNodeMaterial`). `?grass=thick` shows it on every tier, `?grass=plain` on none.
 
 - **What it is** (`frontend/src/render/sward/`). Tufts that grew in Blender (`tufts.bin`, fourteen of them, up to 800 blades each) stand
   where the cover map says grass grows; twigs of trees and bushes carry leaves of their own. Each frame the card picks the tufts and

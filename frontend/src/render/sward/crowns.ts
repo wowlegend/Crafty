@@ -1,5 +1,6 @@
 // The trees and bushes near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
 import type { Tree } from '../trees/forest.ts';
+import type { Tier } from '../tierGovernor.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
@@ -15,8 +16,13 @@ const data = new Float32Array(TREES * TREE_WORDS), whole = new Uint32Array(data.
 /** A bush, or anything else that grows leafy twigs and is no tree of the forest: as much of one as is needed here. */
 export type Leafy = Pick<Tree, 'shape' | 'data'>;
 
-/** `?grass=thick`: the meadow's own grass near the eye and leaves on the trees there (render/sward), until they are better than what they replace everywhere. */
-export const thickGrass = () => new URLSearchParams(globalThis.location?.search ?? '').get('grass') === 'thick' || (globalThis as { __thickGrass?: boolean }).__thickGrass === true;
+/** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). A smaller card keeps the painted
+ *  patches and twigs until this fits it too. `?grass=thick` has it on every tier, `?grass=plain` on none. */
+export function thickOn(tier: Tier) {
+  const asked = new URLSearchParams(globalThis.location?.search ?? '').get('grass'), told = (globalThis as { __thickGrass?: boolean }).__thickGrass;
+  if (asked === 'thick' || told === true) return true;
+  return asked !== 'plain' && told !== false && tier === 'high';
+}
 
 export const crowns = {
   /** Someone draws them (SwardView.tsx). */
