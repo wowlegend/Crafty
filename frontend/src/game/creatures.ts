@@ -10,7 +10,6 @@ import type { Triple } from '../types/place.ts';
 import type { BIOMES } from '../world/biomeTable.ts';
 import type { CreatureId } from './creatureIds.ts';
 import { CREATURE_DEFS, type CreatureDef } from './creatureRoster.ts';
-import { shapeBounds } from './creatureShape.ts';
 import { MOB_TYPES, type MobType } from './mobTypes.ts';
 
 type Biome = keyof typeof BIOMES;
@@ -26,8 +25,6 @@ export interface Creature extends Stats {
   readonly legend: boolean;
   readonly starter: boolean;
   readonly float: boolean;
-  /** Metres to a model unit. */
-  readonly scale: number;
   readonly bodySize: Triple;
   /** What it becomes, and after how many victories; both null where it does not evolve. */
   readonly evolvesTo: CreatureId | null;
@@ -41,10 +38,6 @@ export const BIOME_ELEMENT: Readonly<Record<Biome, Element>> = {
   plains: 'lightning', meadow: 'lightning',
   forest: 'arcane', jungle: 'arcane', swamp: 'arcane',
 };
-
-// The longest side of each stage in metres (the Field Guide's Size), so a line grows as it evolves and a legendary
-// stands over the player.
-export const STAGE_SIZE_M: Readonly<Record<Size, number>> = { 1: 1.0, 2: 1.5, 3: 2.3, legend: 3.6 };
 
 // Starting values, tuned against the mobs they share the world with: a first stage is a Boar's weight, a final stage a
 // Moss Brute's, a legendary a fight that needs the squad.
@@ -64,9 +57,6 @@ const STAGE_RARITY: Readonly<Record<number, number>> = { 1: 6, 2: 2, 3: 0.5 };
 const stageKey = (def: CreatureDef): Size => (def.legend ? 'legend' : def.stage);
 
 function deriveCreature(def: CreatureDef, i: number, all: readonly CreatureDef[]): Creature {
-  const { min, max } = shapeBounds(def);
-  const extent: Triple = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
-  const scale = STAGE_SIZE_M[stageKey(def)] / Math.max(...extent);
   const next = !def.legend && def.stage < 3 ? all[i + 1] : null;
   return {
     id: def.id,
@@ -77,9 +67,8 @@ function deriveCreature(def: CreatureDef, i: number, all: readonly CreatureDef[]
     legend: !!def.legend,
     starter: !!def.starter,
     float: !!def.float,
-    scale,
-    // The body the rest of the game sizes the creature by (a nametag, a telegraph, a hit): its bounds at its scale.
-    bodySize: extent.map((e) => +(e * scale).toFixed(3)) as unknown as Triple,
+    // The body the rest of the game sizes the creature by (a nametag, a telegraph, a hit).
+    bodySize: def.size,
     evolvesTo: next && next.line === def.line ? next.id : null,
     evolveWins: next && next.line === def.line ? EVOLVE_WINS[def.stage] : null,
     ...STAGE_STATS[stageKey(def)],
@@ -95,13 +84,12 @@ export const isCreature = (type: string): type is CreatureId => Object.prototype
 
 /**
  * The MOB_TYPES entries of the roster (game/mobTypes.js). Each spawns calm (`passive`) and has weight 0, so the
- * generic pick never rolls one: the spawner places creatures by biome (pickCreature). `creature` tells the renderer to
- * draw it from the roster.
+ * generic pick never rolls one: the spawner places creatures by biome (pickCreature).
  */
 export const CREATURE_MOB_TYPES = Object.fromEntries(CREATURE_DEFS.map((def): [CreatureId, MobType] => {
   const c = CREATURES[def.id];
   return [def.id, {
-    bank: 8, color: def.pal.a, health: c.health, speed: c.speed, damage: c.damage, xp: c.xp, passive: true,
+    bank: 8, color: def.colour, health: c.health, speed: c.speed, damage: c.damage, xp: c.xp, passive: true,
     bodySize: c.bodySize, headSize: [0, 0, 0], weight: 0, displayName: c.name, creature: true, float: c.float,
   }];
 })) as Readonly<Record<CreatureId, MobType>>;

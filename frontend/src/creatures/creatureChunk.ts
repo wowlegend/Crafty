@@ -5,17 +5,15 @@ import type { GameState } from '../store/gameState.ts';
 import { registerCreatureTypes, creatureForSpawn } from '../game/creatures.ts';
 import { CREATURE_STRINGS } from '../i18n/creatureStrings.ts';
 import { mergeStrings } from '../night/nightStrings.js';
-import { installCreatureEvolution } from '../world/creatureEvolution.ts';
-import { CreatureBody } from '../render/CreatureBody.tsx';
-import { setCreatureBody } from '../render/creatureBodySlot.js';
-import { makeCreatureSkillRunner } from './creatureSkillRunner.ts';
-import { installStarterOffer } from './starterOffer.ts';
+import { installCreatureEvolution } from '../world/creatureEvolution.js';
+import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
+import { installStarterOffer } from './starterOffer.js';
 import { legendCrest } from '../render/legendCrests.js';
 
 let installed = false;
 
 /**
- * Add the roster to the game: its MOB_TYPES entries, its body for MobModel, its lines in each locale, its evolution
+ * Add the roster to the game: its MOB_TYPES entries, its lines in each locale, its evolution
  * rules, and the spawner's creature pick, the squad's skill step and the legendaries' crests on the store, then mark the store creaturesReady
  * (world/squadPersistence.js places a loaded squad's creatures then), and offer a world with no creature its first one.
  * Installs once; a second call only returns the marker.
@@ -23,7 +21,6 @@ let installed = false;
 export function installCreatures(store: StoreApi<GameState>) {
   if (!installed) {
     installed = true;
-    setCreatureBody(CreatureBody);
     registerCreatureTypes();
     mergeStrings(CREATURE_STRINGS);
     installCreatureEvolution(store);
