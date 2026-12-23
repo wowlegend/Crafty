@@ -5,6 +5,7 @@
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 // In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
+import { setSkyLevel } from './skyLight.js';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -499,6 +500,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       fillRef.current.color.copy(m.fill);
       fillRef.current.intensity = m.fillIntensity;
     }
+    setSkyLevel(m.hemiSky, m.hemiIntensity);
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's
