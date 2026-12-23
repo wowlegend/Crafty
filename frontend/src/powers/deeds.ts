@@ -17,7 +17,7 @@ import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
 import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
-import { later, lay, middle, show } from './stage.ts';
+import { later, lay, middle, show, stage } from './stage.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
@@ -93,9 +93,12 @@ export const world: World = {
   ground: (el, at, r, ms, by) => { lay(el, at, r, ms, by); },
   show(what, on, info = {}) {
     const at = heart(on), low = feet(on);
-    const mine = info.by === undefined || info.by === 'player';
-    if (mine && info.by) fillHeart(what as Meeting);
-    if (mine) met[what] = (met[what] ?? 0) + 1;
+    if (info.by === 'player') fillHeart(what as Meeting);
+    if (info.by === undefined || info.by === 'player') met[what] = (met[what] ?? 0) + 1;
+    // Told to friends whenever it is this player's doing or their beasts', even from inside a flight they follow for themselves.
+    const was = stage.hush;
+    // What a friend's own hand sets off here (a body they threw, fire of theirs that spreads) is worked out on this page alone.
+    stage.hush = info.by === 'world';
     switch (what) {
       case 'bolt': if (info.to) { show('bolt', 'storm', at, 240, 0.5 + 0.25 * (info.size ?? 1), heart(info.to)); sound('zap', at, 0.9 + Math.random() * 0.4, 25); } break;
       case 'run': show('motes', 'storm', at, 400, 1); show('ring', 'storm', low, 380, 1.8); break;
@@ -129,6 +132,7 @@ export const world: World = {
       case 'burst:void': if ('id' in on && on.thrownUp) { show('burst', 'steel', at, 300, 1.4); goesOff('steel', 1, at); break; } show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); goesOff('void', info.size ?? 1, at); break;
       case 'burst:water': show('splash', 'water', low, 600, info.r ?? 3); sound('splash', at, 1, 25); break;
     }
+    stage.hush = was;
   },
 };
 

@@ -208,17 +208,13 @@ describe('what Talk would do', () => {
     fireEvent.click(button);
     expect(openNearbyChest).toHaveBeenCalledTimes(1);
   });
-  it('a thumb keeps the button under a villager\'s words, which a keyboard does not need', () => {
+  it('Talk stays while a villager is still speaking: a thumb has no other way to press it', () => {
     const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });
     try {
       set({ ...at(500, 500), treasureChestsList: [], hearthLit: true, hearthFlame: 1, spineCard: { mode: 'taken', index: 1, who: 'smith', at: 0 } });
       isTouchUIMode.mockReturnValue(true);
       render(<ActPrompt />);
       expect(screen.getByTestId('act-prompt').dataset.act).toBe('talk');
-      cleanup();
-      isTouchUIMode.mockReturnValue(false);
-      render(<ActPrompt />);
-      expect(screen.queryByTestId('act-prompt')).toBeNull();
     } finally { ecs.remove(smith); set({ spineCard: null }); }
   });
 });

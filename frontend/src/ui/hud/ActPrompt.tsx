@@ -22,7 +22,6 @@ const named = (t: Say, v: Named) => (typeof v === 'string' ? t(v) : t(v.key, v.v
 export const ActPrompt = React.memo(() => {
   const t = useT();
   const keys = useHudMode() === 'keys';
-  const said = useGameStore((s) => s.spineCard);
   const [near, setNear] = useState<Near | null>(null);
   useEffect(() => {
     const look = () => setNear((was) => {
@@ -34,9 +33,6 @@ export const ActPrompt = React.memo(() => {
     return () => clearInterval(id);
   }, []);
   if (!near) return null;
-  // Someone is speaking: their words lie where this would, and ask for the press themselves where one is wanted. G still talks under them,
-  // but a thumb has only this button, and without it the forge and the shop stayed shut for as long as the words were up.
-  if (said && near.act === 'talk' && keys) return null;
   const line = near.line ? t(near.line, near.vars && { ...near.vars, boss: named(t, near.vars.boss) }) : t(`act.${near.act}` as Line, { who: npcName(t, near.role, near.who) });
   const away = near.line === 'ship.word.wheel' ? '' : undefined; // at the wheel the sea ahead is what matters
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;

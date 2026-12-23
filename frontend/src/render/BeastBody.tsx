@@ -17,7 +17,7 @@ import { useShadersBuilt } from './useShadersBuilt.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
-const GLOW = 2.0, SKY = 0.5, LIT_BY_ITSELF = 0.10;
+const GLOW = 1.25, SKY = 0.5, LIT_BY_ITSELF = 0.10;
 const RATES = { fade: 6, take: 22, give: 9 };
 const DETAIL_M = 20;
 const _at = new THREE.Vector3();

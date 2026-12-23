@@ -95,7 +95,7 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
     const F = window.__fight, hurt = async () => {
       window.useGameStore.setState({ playerHealth: F.S().maxHealth, _spawnTime: 0, isPlayerInvincible: null });
       const p = F.S().playerRigidBodyRef.current.translation(), full = F.S().playerHealth;
-      F.S().damagePlayer(20, 'zombie', [p.x, p.y, p.z - 1.5]);
+      F.S().damagePlayer(20, 'projectile', [p.x, p.y, p.z - 1.5]);
       const lost = full - F.S().playerHealth;
       window.useGameStore.setState({ isPlayerInvincible: () => true });
       return lost;

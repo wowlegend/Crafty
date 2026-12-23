@@ -48,7 +48,7 @@ function markOf(seed: number): string {
   const at = { x: 1, y: 2, z: 3 };
   const packet = encodeState({
     seq: 4, time: 5, world: 6, origin: { x: 7, y: 8, z: 9 },
-    players: [{ ...at, id: 10, yaw: 1.1, pitch: 1.2, flags: 13, health: 0.14, swings: 15, step: 16, casts: 17, spell: 18, hurts: 19 }],
+    players: [{ ...at, id: 10, yaw: 1.1, pitch: 1.2, flags: 13, health: 0.14, swings: 15, step: 16, guard: 2, casts: 17, spell: 18, hurts: 19 }],
     mobs: [{ ...at, id: 20, rotation: 2.1, health: 22, flags: 23, windup: 240, stagger: 250, struck: 260 }],
     boss: { ...at, yaw: 2.7, stagger: 280, down: 290 },
   });

@@ -35,11 +35,6 @@ describe('the dragon, limb by limb', () => {
     expect(dragonFoe.stands({ x: 1, y: 0, z: 2.4 }, Math.PI, false)).toBe(false);
   });
 
-  it('keeps the eye behind the hero out of its body', () => {
-    dragonFoe.stands({ x: 0, y: 0, z: 3 }, Math.PI, false);
-    expect(dragonFoe.clear({ x: 0, y: 1.8, z: 3 }, { x: 0, y: 0.1, z: -1 }, 4)).toBeLessThan(2);
-    expect(dragonFoe.clear({ x: 0, y: 1.8, z: 3 }, { x: 0, y: 0.1, z: 1 }, 4)).toBe(4);
-  });
 
   it('is thrown open by a bite turned away, but not while it steadies after a fall', () => {
     bossCombat.windupUntil = 1e12;

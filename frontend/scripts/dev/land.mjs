@@ -77,11 +77,18 @@ export async function liveLine(sha = 'origin/main') {
   return `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. ${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', an hour after the last, because the full suite says the game cannot be played'}`;
 }
 
+/** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */
+function crashed() {
+  const last = api(`repos/${REPO}/actions/workflows/land.yml/runs?per_page=30`).workflow_runs.find((r) => r.status === 'in_progress' || ['success', 'failure', 'timed_out'].includes(r.conclusion));
+  return !last || last.status === 'in_progress' || last.conclusion === 'success' ? [] : [`train       CRASHED at ${last.updated_at.slice(11, 16)} UTC, so nothing lands: ${last.html_url}`];
+}
+
 /** The landing lines `orient` prints. */
 export function landingLines() {
   const prs = open();
   const riding = prs.filter((p) => has(p, LAND));
   return [
+    ...crashed(),
     `landing     ${riding.length ? `on the train: ${riding.map((p) => `#${p.number}`).join(' ')}` : 'nothing waiting'}`,
     ...prs.filter((p) => has(p, STOPPED)).map((p) => `            #${p.number} stopped: ${statusOf(p.head.sha, 'landing')?.description || 'no reason recorded'}`),
     health(),
