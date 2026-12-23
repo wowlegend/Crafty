@@ -1,0 +1,64 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.316800000000003,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives"
+   },
+   "game": 28.644,
+   "real": 5.874399999999994,
+   "did": {
+    "steps": 868,
+    "swings": 14,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 170
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": false,
+   "error": "the graphics card holds 23186 MB after the second round and held 1056 after the first; the graphics card held 23186 MB, and 520 is as much as it may | {\"at\":[2.1,53,1.9],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"coins\":389,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 600.534,
+   "real": 102.05320000000002,
+   "did": {
+    "steps": 18198,
+    "swings": 306,
+    "casts": 52,
+    "dodges": 63,
+    "heavies": 9,
+    "roars": 7,
+    "jumps": 36,
+    "metres": 4259
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg",
+   "first": "the graphics card holds 71619 MB after the second round and held 1693 after the first; the graphics card held 71619 MB, and 520 is as much as it may | {\"at\":[3.1,52.9,3.3],\"health\":\"167/290\",\"alive\":true,\"level\":7,\"coins\":414,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
