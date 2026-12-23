@@ -1,0 +1,23 @@
+// build.ts: what this player wears: the family in each place, how great each rune is, and the Heart.
+import { worldNow } from '../game/worldClock.ts';
+import { FAMILIES, HEART_OF, PLACES, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
+
+export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart }
+export const build: Build = { worn: {}, tier: {}, heart: 'beast' };
+
+/** How great the rune of `f` in place `p` is, 1 to 3; 0 when another is worn there or none. */
+export const wears = (f: Family, p: Place) => (build.worn[p] === f ? build.tier[runeOf(f, p)] ?? 1 : 0);
+export function wear(f: Family, p: Place, tier = build.tier[runeOf(f, p)] ?? 1) { build.worn[p] = f; build.tier[runeOf(f, p)] = tier; }
+
+export const AWAKE_MS = 15000;
+/** The Heart awake now, or null. */
+export const awake: { heart: Heart | null; until: number; from: number } = { heart: null, until: 0, from: 0 };
+export const woken = (h?: Heart) => awake.heart !== null && worldNow() < awake.until && (!h || awake.heart === h);
+
+/** `?powers=steel` wears a whole family; `?powers=steel-blow,wild-dodge` what it names. For trying one before it is found. */
+export function wearNamed(names: string) {
+  for (const n of names.split(',')) {
+    if ((FAMILIES as readonly string[]).includes(n)) { for (const p of PLACES) wear(n as Family, p); build.heart = HEART_OF[n as Family]; }
+    if (isRune(n)) wear(familyOf(n), placeOf(n));
+  }
+}

@@ -13,8 +13,8 @@ import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.js';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { playerBlow } from '../utils/combat.js';
-import { bodyRadius } from '../arms/armsWorld.ts';
-import { KIND, type Element } from './elements.ts';
+import { bodyRadius } from '../game/mobSlide.ts';
+import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
 import { later, lay, middle, show } from './stage.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
@@ -109,7 +109,7 @@ export const world: World = {
       case 'burst:fire': show('ring', 'fire', low, 560, info.r ?? 4); show('burst', 'fire', at, 560, info.r ?? 4); sound('ignite', at, 0.8, 40); sound('magicExplosion', at, 1.25, 40); s.triggerCameraShake?.(1.4); break;
       case 'burst:frost': show('shards', 'frost', at, 900, info.r ?? 4); show('ring', 'frost', low, 460, info.r ?? 4); sound('freezeShatter', at, 1, 45); s.triggerCameraShake?.(1.4); break;
       case 'burst:storm': show('flash', 'storm', at, 160, 2.4 + (info.size ?? 1)); show('ring', 'storm', low, 420, 3 + (info.size ?? 1)); show('burst', 'storm', at, 380, 2 + (info.size ?? 1)); sound('thunder', at, 1.35 - 0.15 * (info.size ?? 1), 55); s.triggerCameraShake?.(1.5); s.triggerBloomSpike?.(70); break;
-      case 'burst:void': show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); break;
+      case 'burst:void': if ('id' in on && on.thrownUp) { show('burst', 'steel', at, 300, 1.4); break; } show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); break;
       case 'burst:water': show('splash', 'water', low, 600, info.r ?? 3); sound('splash', at, 1, 25); break;
     }
   },
@@ -123,7 +123,7 @@ export const grow = (e: Mob, by: By = 'player') => { if (mayHold(e) && !e.dyingU
 export const breakIt = (e: Mob, way: Way, by: By = 'player') => mayHold(e) && !e.dyingUntil && burst(e, world, way, by).length > 0;
 
 /** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
-export function woundDragon(at: Point, r: number, damage: number, el: Element) {
+export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   if (!pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS)) return false;

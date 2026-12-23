@@ -8,7 +8,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { reached, dragonOnLine, bodyRadius } from '../arms/armsWorld.ts';
+import { reached, dragonOnLine } from '../arms/armsWorld.ts';
+import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
 import { isMighty } from './elements.ts';
 import { show } from './stage.ts';
@@ -19,7 +20,7 @@ const FLING_MPS = 26;
 /** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */
 const WORTH = { through: 1.5, bump: 0.5, land: 0.6, wall: 1.7 };
 
-interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number }
+interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number; high: number }
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 
@@ -31,13 +32,13 @@ const groundAt = (x: number, z: number, y: number) => {
   return floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y) ?? -Infinity;
 };
 
-export function hang(e: Mob, ms: number, by: By) {
+export function hang(e: Mob, ms: number, by: By, high = HANG_M) {
   if (!canLift(e) || (e.gripped && !loose.has(e))) return false;
   e.gripped = true;
   e.slide = null;
   e.toss = undefined;
   e.windupUntil = 0;
-  loose.set(e, { e, vx: 0, vy: 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6 });
+  loose.set(e, { e, vx: 0, vy: 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high });
   return true;
 }
 
@@ -45,6 +46,23 @@ export function hang(e: Mob, ms: number, by: By) {
 export function nudge(e: Mob, x: number, y: number, z: number) {
   const l = loose.get(e);
   if (l && !l.flying) { l.vx += x; l.vy += y; l.vz += z; }
+}
+
+/** Struck in the air: it hangs on, and drifts the way of the blow. */
+export function again(e: Mob, ms: number, x: number, z: number) {
+  const l = loose.get(e);
+  if (!l || l.flying) return;
+  l.until = Math.max(l.until, worldNow() + ms);
+  e.liftedUntil = l.until;
+  const d = Math.hypot(x, z) || 1;
+  l.vx = (x / d) * 1.6;
+  l.vz = (z / d) * 1.6;
+  l.vy = Math.max(l.vy, 1.8);
+}
+/** Throw a hanging one up at once: it goes higher than it hangs, and settles there. */
+export function dash(e: Mob, x: number, y: number, z: number) {
+  const l = loose.get(e);
+  if (l) { l.vx = x; l.vy = y; l.vz = z; }
 }
 
 export function fling(e: Mob, way: Way, by: By, size: number) {
@@ -65,6 +83,7 @@ function letGo(l: Loose) {
   l.e.gripped = false;
   l.e.snapSync = true;
   l.e.liftedUntil = 0;
+  l.e.thrownUp = false;
 }
 
 /** What it holds goes over to what it meets. */
@@ -76,15 +95,17 @@ function passOn(from: Mob, to: Mob, w: World, by: By) {
 }
 
 function land(l: Loose, w: World, wall: boolean) {
-  const { e } = l, at = e.position, blow = w.blow(l.by);
+  const { e } = l, at = e.position, blow = w.blow(l.by), thrown = e.thrownUp;
   letGo(l);
   const worth = l.flying ? (wall ? WORTH.wall : WORTH.land * 1.6) : WORTH.land;
-  show('ring', 'void', { x: at.x, y: at.y - 0.4, z: at.z }, 520, l.flying ? 3 : 1.6);
-  w.hurt(e, blow * worth, { el: 'void', by: l.by, force: l.flying ? 4 : 2, stagger: 900 });
+  const el = thrown ? null : 'void' as const;
+  show('ring', el ?? 'steel', { x: at.x, y: at.y - 0.4, z: at.z }, 520, l.flying ? 3 : 1.6);
+  if (l.flying) show('burst', 'dust', at, 400, 2);
+  w.hurt(e, blow * worth, { el, by: l.by, force: l.flying ? 4 : 2, stagger: 900 });
   if (!l.flying) return;
   for (const o of [...reached(at.x, at.y, at.z, 2.6, 3)]) {
     if (o === e || l.hit.has(o.id) || !isHostile(o)) continue;
-    w.hurt(o, blow * 0.9, { el: 'void', by: l.by, force: 3, from: at, stagger: 700 });
+    w.hurt(o, blow * 0.9, { el, by: l.by, force: 3, from: at, stagger: 700 });
     passOn(e, o, w, l.by);
   }
 }
@@ -107,7 +128,7 @@ export function stepBodies(dt: number, w: World) {
         continue;
       }
       // Drawn up to its height as a cork is, turning a little, and what pushed it dies away.
-      const to = (Number.isFinite(floor) ? floor : e.position.y - HANG_M) + 0.5 + HANG_M + Math.sin(now * 0.0024 + l.phase) * 0.16;
+      const to = (Number.isFinite(floor) ? floor : e.position.y - l.high) + 0.5 + l.high + Math.sin(now * 0.0024 + l.phase) * 0.16;
       l.vy += (to - e.position.y) * 26 * dt - l.vy * 5 * dt;
       const k = Math.exp(-2.6 * dt);
       l.vx *= k;
@@ -131,7 +152,7 @@ export function stepBodies(dt: number, w: World) {
         if (l.hit.has(o.id) || !isHostile(o)) continue;
         l.hit.add(o.id);
         const blow = w.blow(l.by);
-        w.hurt(o, blow * WORTH.through * (0.7 + 0.3 * l.size), { el: 'void', by: l.by, force: 4, stagger: 900 });
+        w.hurt(o, blow * WORTH.through * (0.7 + 0.3 * l.size), { el: e.thrownUp ? null : 'void', by: l.by, force: 4, stagger: 900 });
         slideMob(o, l.vx + (o.position.x - e.position.x) * 8, l.vz + (o.position.z - e.position.z) * 8, 2.4, now, 1);
         // One that hangs in the way is sent on.
         if (loose.has(o) && !loose.get(o)!.flying) fling(o, { x: l.vx, z: l.vz }, l.by, l.size);

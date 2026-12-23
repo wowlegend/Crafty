@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { Looks } from './looks.ts';
 
 const NOISE = /* glsl */ `
+  // A kind that came through a varying is not quite the number it was.
+  #define IS(kind, k) (abs(kind - k) < 0.5)
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
@@ -10,10 +12,10 @@ const NOISE = /* glsl */ `
   }
   float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.03 + 7.1) * 0.3 + noise(p * 4.1 + 3.7) * 0.15; }
 `;
-const made = (name: string, vertexShader: string, fragmentShader: string) => {
+const made = (name: string, vertexShader: string, fragmentShader: string, more: Record<string, { value: unknown }> = {}) => {
   const uTime = { value: 0 };
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime }, vertexShader: `uniform float uTime;\n${vertexShader}`, fragmentShader: `uniform float uTime;\n${NOISE}\n${fragmentShader}`,
+    uniforms: { uTime, ...more }, vertexShader: `uniform float uTime;\n${vertexShader}`, fragmentShader: `uniform float uTime;\n${NOISE}\n${fragmentShader}`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
@@ -39,7 +41,7 @@ export const looks: Looks = {
       float len = length(dir);
       vec2 along = len > 0.02 ? dir / max(len, 0.02) : vec2(0, 1);
       float grow = vKind == 4.0 ? mix(0.45, 1.7, sqrt(max(u, 0.0))) : vKind == 0.0 ? 1.0 + u * 0.5 : 1.0 - u * u;
-      float wide = aTint.w * grow, lng = wide * (1.0 + aHow.z * len);
+      float wide = aTint.w * grow * (0.18 + 0.82 * smoothstep(0.1, 2.6, -mv.z)), lng = wide * (1.0 + aHow.z * len);
       mv.xy += vec2(along.y, -along.x) * position.x * wide + along * position.y * lng;
       gl_Position = projectionMatrix * mv;
     }`, /* glsl */ `
@@ -47,17 +49,17 @@ export const looks: Looks = {
     void main() {
       vec2 p = (vUv - 0.5) * 2.0;
       float d = length(p), left = 1.0 - vU, soft = smoothstep(1.0, 0.0, d), core = smoothstep(0.45, 0.0, d);
-      if (vKind == 4.0) {
+      if (IS(vKind, 4.0)) {
         float cloud = fbm(p * 1.5 + vec2(vSeed * 50.0, vU * 1.4));
         float puff = smoothstep(0.12, 0.62, soft * (cloud + 0.35)) * smoothstep(0.0, 0.12, vU) * (left * left * 0.5 + left * 0.5);
-        gl_FragColor = vec4(vTint * (cloud * 0.55 + 0.62) * puff * 0.8, puff * 0.8);
+        gl_FragColor = vec4(vTint * (cloud * 0.55 + 0.62) * puff * 0.5, puff * 0.5);
         return;
       }
-      float light = soft * soft * 0.8 + core * 1.6;
-      if (vKind == 3.0) light = clamp(max(1.0 - abs(p.x) * 7.0, 1.0 - abs(p.y) * 7.0), 0.0, 1.0) * soft + core;
-      if (vKind == 2.0) light *= 0.7 + 0.3 * sin(vU * 60.0 + vSeed * 40.0);
-      light *= vKind == 0.0 ? left * left : min(1.0, left * 1.4);
-      gl_FragColor = vec4(mix(vTint, vec3(1), core * 0.65) * light * 1.9, vKind == 5.0 ? light * 0.4 : 0.0);
+      float light = IS(vKind, 0.0) ? soft * soft * 1.25 : soft * soft * 0.8 + core * 1.6;
+      if (IS(vKind, 3.0)) light = clamp(max(1.0 - abs(p.x) * 7.0, 1.0 - abs(p.y) * 7.0), 0.0, 1.0) * soft + core;
+      if (IS(vKind, 2.0)) light *= 0.7 + 0.3 * sin(vU * 60.0 + vSeed * 40.0);
+      light *= IS(vKind, 0.0) ? left * left : min(1.0, left * 1.4);
+      gl_FragColor = vec4(mix(vTint, vec3(1), core * (IS(vKind, 0.0) ? 0.12 : 0.6)) * light * (IS(vKind, 0.0) ? 0.62 : 1.9), IS(vKind, 5.0) ? light * 0.4 : 0.0);
     }`),
 
   flames: () => made('flames', /* glsl */ `
@@ -79,9 +81,9 @@ export const looks: Looks = {
       float torn = 1.0 - abs(x + bend) / max(wide, 0.02) + (n2 - 0.55) * 0.9 - y * 0.55;
       float a = smoothstep(0.0, 0.34, torn) * smoothstep(0.0, 0.06, y) * smoothstep(1.0, 0.72, y) * vLook.z;
       float heat = clamp(torn * 1.35 - y * 0.35, 0.0, 1.0);
-      vec3 warm = mix(vTint.xyz, mix(vTint.xyz, vec3(1, 0.9, 0.62), 0.72), smoothstep(0.1, 0.6, heat));
-      vec3 c = mix(warm, mix(vec3(1, 0.97, 0.88), vec3(0.75, 0.86, 1), vTint.w), smoothstep(0.55, 1.0, heat));
-      gl_FragColor = vec4(c * a * (heat * 1.5 + 0.95), a * 0.55);
+      vec3 body = mix(vTint.xyz * vec3(0.85, 0.42, 0.5), vTint.xyz * 1.25, smoothstep(0.05, 0.4, heat));
+      vec3 c = mix(body, mix(vec3(1.5, 0.78, 0.16), vec3(0.8, 1.1, 1.6), vTint.w), smoothstep(0.42, 0.95, heat));
+      gl_FragColor = vec4(c * a * (heat * 0.55 + 0.72), a * 0.82);
     }`),
 
   rings: () => {
@@ -98,14 +100,14 @@ export const looks: Looks = {
       vec2 p = (vUv - 0.5) * 2.0;
       float d = length(p), a = atan(p.y, p.x), u = vTint.w, left = 1.0 - u, kind = vHow.w, seed = vHow.x * 40.0;
       float ran = (1.0 - left * left * left) * 0.96;
-      float at = (kind == 3.0 ? (1.0 - ran) * 0.96 : ran) + (noise(vec2(a * 3.2 + seed, u * 3.0)) - 0.5) * 0.06;
-      float front = smoothstep(0.16, 0.0, abs(d - at)) * smoothstep(1.0, 0.9, d);
+      float at = (IS(kind, 3.0) ? (1.0 - ran) * 0.96 : ran) + (noise(vec2(a * 3.2 + seed, u * 3.0)) - 0.5) * 0.06;
+      float front = smoothstep(0.07, 0.0, abs(d - at)) * smoothstep(1.0, 0.93, d);
       float trail = d < at ? smoothstep(0.55, 0.0, at - d) : 0.0;
       float rays = pow(noise(vec2(a * 9.0 + seed, d * 2.0 - u * 2.0)), 2.0);
       float scar = pow(1.0 - abs((noise(vec2(a * 2.6 + seed, d * 5.0)) - 0.5) * 2.0), 9.0);
-      float lines = kind == 2.0 ? scar * trail * 2.4 : kind == 4.0 ? scar * trail * 1.4 : 0.0;
-      float glow = (front * 1.5 + trail * (rays * 0.75 + 0.12) + lines) * left * min(1.0, smoothstep(0.0, 0.06, u) + 0.4);
-      gl_FragColor = vec4(mix(vTint.xyz, vec3(1), min(front * 0.5 + lines * 0.3, 0.85)) * glow * 1.6, min(glow * (kind == 4.0 ? 0.4 : 0.12), 0.6));
+      float lines = IS(kind, 2.0) ? scar * trail * 2.4 : IS(kind, 4.0) ? scar * trail * 1.4 : 0.0;
+      float glow = (front * 0.95 + trail * (rays * 0.75 + 0.12) * 0.7 + lines) * left * min(1.0, smoothstep(0.0, 0.06, u) + 0.4);
+      gl_FragColor = vec4(mix(vTint.xyz, vec3(1), min(pow(front, 3.0) * 0.35 + lines * 0.22, 0.6)) * glow * 1.5, min(glow * (IS(kind, 4.0) ? 0.4 : 0.12), 0.6));
     }`);
     m.polygonOffset = true;
     m.polygonOffsetFactor = -4;
@@ -121,7 +123,7 @@ export const looks: Looks = {
     void main() {
       float x = abs(vBeam.x), core = smoothstep(0.26, 0.05, x), glow = pow(max(1.0 - x, 0.0), 2.6);
       float run = noise(vec2(vBeam.y * 3.0 - uTime * 26.0, vBeam.x * 2.0)) * 0.5 + 0.75;
-      gl_FragColor = vec4(mix(vTint.xyz, vec3(1), core) * (core * 2.6 + glow * 0.9 * run) * vTint.w, min(core * vTint.w * 0.5, 0.6));
+      gl_FragColor = vec4(mix(vTint.xyz, vec3(1), core) * (core * 2.2 + glow * 0.6 * run) * vTint.w, min(core * vTint.w * 0.5, 0.6));
     }`),
 
   star: () => made('star', /* glsl */ `
@@ -142,7 +144,31 @@ export const looks: Looks = {
       float arms = pow(noise(vec2(cos(turn) * 2.0 + 4.0, sin(turn) * 2.0 + d * 3.0)), 2.2);
       float fall = smoothstep(1.0, 0.3, d) * arms * 1.5 + pow(smoothstep(1.0, 0.25, d), 3.0) * 0.35;
       float lit = max(rim, fall) * (1.0 - dark) * vHow.x;
-      vec3 c = mix(vec3(0.34, 0.08, 0.95), vec3(0.95, 0.75, 1), smoothstep(0.3, 1.5, lit));
-      gl_FragColor = vec4(c * lit * 1.7, min(max(dark * vHow.x, lit * 0.35), 1.0));
+      vec3 c = mix(vec3(0.3, 0.05, 0.9), vec3(0.8, 0.45, 1), smoothstep(0.4, 1.6, lit));
+      gl_FragColor = vec4(c * lit * 1.25, min(max(dark, pow(smoothstep(1.0, 0.3, d), 1.5) * 0.6) * vHow.x, 1.0));
     }`),
+
+  blade: () => {
+    const own = { uTint: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uHow: { value: new THREE.Vector2() } };
+    return Object.assign(made('blade', /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1); }`, /* glsl */ `
+    uniform vec3 uTint, uCore; uniform vec2 uHow;
+    varying vec2 vUv;
+    void main() {
+      float x = (vUv.x - 0.5) * 2.0, y = vUv.y, a = abs(x), t = uTime, l;
+      if (IS(uHow.y, 0.0)) {
+        float tongue = fbm(vec2(x * 1.4, y * 3.2 - t * 2.6)) * 0.62 + fbm(vec2(x * 3.0 + 5.0, y * 7.0 - t * 4.3)) * 0.45;
+        l = smoothstep(0.0, 0.5, tongue + 0.36 - a * 1.05 - y * y * y * 0.5);
+      } else if (IS(uHow.y, 1.0)) {
+        l = smoothstep(1.0, 0.1, a + noise(vec2(x * 6.0, y * 15.0)) * 0.5) * 0.75 + pow(noise(vec2(x * 9.0, y * 22.0 + t * 0.3)), 6.0) * 2.0;
+      } else if (IS(uHow.y, 2.0)) {
+        float one = max(0.0, 1.0 - abs(x - (noise(vec2(y * 7.0, floor(t * 17.0) * 3.7)) - 0.5) * 1.5) * 7.0);
+        float two = max(0.0, 1.0 - abs(x - (noise(vec2(y * 11.0 + 4.0, floor(t * 23.0) * 1.9)) - 0.5) * 1.8) * 9.0);
+        l = pow(max(1.0 - a, 0.0), 2.4) * 0.55 + one * 1.5 + two;
+      } else l = pow(max(1.0 - a, 0.0), 1.6) * (noise(vec2(x * 2.0 + y * 5.0, y * 4.0 - t * 1.7)) * 1.1 + 0.25);
+      l *= smoothstep(0.0, 0.1, y) * smoothstep(1.0, 0.8, y) * uHow.x;
+      gl_FragColor = vec4(mix(uTint, uCore, smoothstep(0.55, 1.4, l)) * l * 1.35, min(l * (IS(uHow.y, 0.0) ? 0.45 : 0.08), 0.7));
+    }`, own), own);
+  },
 };

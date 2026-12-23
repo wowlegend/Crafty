@@ -4,12 +4,12 @@
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
-import type { Element } from './elements.ts';
+import type { Element, Tint } from './elements.ts';
 import type { By } from './states.ts';
 
 export interface Picture extends Point {
   kind: 'bolt' | 'ring' | 'flash' | 'burst' | 'steam' | 'shards' | 'splash' | 'implode' | 'arrive' | 'depart' | 'crescent' | 'spike' | 'grow' | 'motes';
-  el: Element;
+  el: Tint;
   at: number;
   life: number;
   /** Its reach, or its size. */
@@ -22,7 +22,7 @@ const CAP = 96;
 export const pictures: Picture[] = [];
 /** Handed to the drawing once each, for what is thrown out and forgotten (sparks, smoke, debris). */
 export const fresh: Picture[] = [];
-export function show(kind: Picture['kind'], el: Element, at: Point, life: number, r: number, to?: Point) {
+export function show(kind: Picture['kind'], el: Tint, at: Point, life: number, r: number, to?: Point) {
   const p: Picture = { kind, el, x: at.x, y: at.y, z: at.z, at: worldNow(), life, r, seed: Math.random(), ...(to && { tx: to.x, ty: to.y, tz: to.z }) };
   if (pictures.length >= CAP) pictures.shift();
   pictures.push(p);
@@ -33,7 +33,7 @@ export function show(kind: Picture['kind'], el: Element, at: Point, life: number
 /** A spell on its way. */
 export interface Flight extends Point {
   kind: 'ball' | 'spear' | 'star' | 'crescent';
-  el: Element;
+  el: Tint;
   vx: number; vy: number; vz: number;
   born: number;
   life: number;
@@ -45,6 +45,8 @@ export interface Flight extends Point {
   worth: number;
   by: By;
   size: number;
+  /** The way a crescent leans: 0 lies flat, a quarter turn stands. */
+  tilt?: number;
   over?: boolean;
 }
 export const flights: Flight[] = [];

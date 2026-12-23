@@ -4,22 +4,26 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Art } from '../game/weapons.ts';
 
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
+/** What a blow is drawn and counted as: an element, or plain steel. */
+export type Tint = Element | 'steel' | 'dust';
 export const CAST = ['fire', 'frost', 'storm', 'void'] as const;
 export type Cast = (typeof CAST)[number];
 export const isCast = (v: unknown): v is Cast => CAST.includes(v as Cast);
 
 /** What damageMob calls a blow of it (GameMethods DAMAGE_KINDS). */
-export const KIND: Readonly<Record<Element, DamageKind>> = Object.freeze({ fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });
+export const KIND: Readonly<Record<Tint, DamageKind>> = Object.freeze({ steel: 'physical', dust: 'physical', fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });
 /** The spell an old save, a friend's browser of before, or a quest means by it. */
 export const SPELL: Readonly<Record<Cast, 'fireball' | 'iceball' | 'lightning' | 'arcane'>> = Object.freeze({ fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane' });
 const OF_SPELL: Readonly<Record<string, Cast>> = Object.freeze({ fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' });
 export const castOf = (spell: unknown): Cast => (typeof spell === 'string' && Object.hasOwn(OF_SPELL, spell) ? OF_SPELL[spell] : 'fire');
 
 /** Its light: `core` where it is hottest, `glow` round it, `deep` at its edge (linear colours are made from these). */
-export const LIGHT: Readonly<Record<Element, { core: string; glow: string; deep: string }>> = Object.freeze({
+export const LIGHT: Readonly<Record<Tint, { core: string; glow: string; deep: string }>> = Object.freeze({
+  steel: { core: '#FFFFFF', glow: '#C9D6E6', deep: '#7C8CA3' },
+  dust: { core: '#D8CBB4', glow: '#A89A86', deep: '#6E6252' },
   fire: { core: '#FFF0C2', glow: '#FF8A2E', deep: '#D8320A' },
-  frost: { core: '#F2FDFF', glow: '#7FD8FF', deep: '#2C6FD6' },
-  storm: { core: '#FFFFFF', glow: '#8FB8FF', deep: '#5A48FF' },
+  frost: { core: '#EAFBFF', glow: '#4FC3F2', deep: '#1F66C8' },
+  storm: { core: '#EEF4FF', glow: '#5C8CFF', deep: '#4A34E8' },
   void: { core: '#F3DCFF', glow: '#A45CFF', deep: '#3C0F86' },
   water: { core: '#E6FBFF', glow: '#66C9E0', deep: '#1E6E92' },
 });
