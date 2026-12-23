@@ -12,11 +12,12 @@ const frame = () => { shipDoor.begin({ camera, dt: 0.2, world: { propagateModifi
 const tap = (key: 'jump' | 'kite' | 'hook' | 'dodge') => { setIntent(key, true); setIntent(key, false); };
 
 it('with the wheel in hand a tap between two slow frames is hers alone, and none waits for the player to let go', () => {
-  useGameStore.setState({ isAlive: true, playerRigidBodyRef: { current: body } as never });
+  useGameStore.setState({ isAlive: true, playerRigidBodyRef: { current: body } as never, gameCamera: camera });
   setActive(true);
   frame();
   const { x, y, z } = shipDoor.hull();
   Object.assign(at, { x: x + 4, y: y + 1, z });
+  camera.position.set(at.x, at.y, at.z); // whoever leads the world gives the wheel by where the player stands
   frame();
   expect(shipDoor.use() && shipDoor.steering(), 'SETUP: nobody has the wheel').toBe(true);
   frame();

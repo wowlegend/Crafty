@@ -40,7 +40,24 @@ export type MapsRun = ReturnType<typeof makeMaps>;
 export function makeMaps(deps: MissionDeps<MapsGame>) {
   const { getState, now, methods } = deps;
   const id = 'maps';
-  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  /** Where a friend must be for each event to be theirs to raise: by the thing itself, a spell's or a ball's flight off at most. */
+  const reaches = (by: Vec, event: string) => {
+    const s = site();
+    if (!s) return false;
+    const w = placesOf(s), by_ = (q: Flat, m: number) => Math.hypot(by.x - q.x, by.z - q.z) < m;
+    switch (event) {
+      case 'seen': case 'sail': return by_(w.captain, 16);
+      case 'wreck': return by_(w.kegs, 90);
+      case 'eye': return w.eyes.some((e) => by_(e, 110));
+      case 'blow': return by_(ghost.hull, 130);
+      case 'piece': return by_(w.wreckBox, 16) || by_(w.caveBox, 16) || by_(bottleAt(), 30);
+      case 'island': return by_(w.isle('sleeper'), w.isle('sleeper').r + 20);
+      case 'dig': case 'chest': return by_(w.x, 16);
+      case 'hoard': return w.hoards.some((h) => by_(h, 16));
+      default: return false;
+    }
+  };
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);
