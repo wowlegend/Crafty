@@ -33,22 +33,23 @@ const has = (k) => process.argv.includes(`--${k}`);
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
 
-/** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar), full
- *  screen as from the home screen. Upright is the same turned. */
+/** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar). The
+ *  tablet is full screen, as from its home screen; the phone is in Safari with its address and its row of tabs showing, the lowest
+ *  screen anyone plays on (tests/phone/run.mjs reads it off the phone's own). `up` and `upright` are the same turned. */
 const FINGERS = { hasTouch: true, isMobile: true };
 const HELD = {
   touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
-  phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 440 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, upright: { top: 62, right: 0, bottom: 34, left: 0 } }, // iPhone 16 Pro Max
+  phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 330 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, up: { width: 440, height: 796 }, upright: { top: 0, right: 0, bottom: 0, left: 0 } }, // iPhone 17 Pro Max
 };
 /** A page in the hands asked for, with the edge its screen takes of it. */
 export async function openPage(browser, hands) {
-  const { safe, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
+  const { safe, up, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
   const context = await browser.newContext({ serviceWorkers: 'block', ...held });
   const page = await context.newPage();
   const cdp = safe && await context.newCDPSession(page);
   const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
   if (safe) await edges(safe);
-  return { page, held, safe, upright, edges };
+  return { page, held, safe, up, upright, edges };
 }
 /** What of the game's screen is looked at when the phone is turned. */
 const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [role="alertdialog"], .menu-head';
@@ -106,7 +107,7 @@ async function main() {
   const webgpu = has('webgpu');
   try {
     browser = await chromium.launch({ ...(webgpu ? { channel: 'chromium' } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(webgpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
-    const { page, held, safe, upright, edges } = await openPage(browser, hands);
+    const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
     const save = arg('save'), from = arg('from');
@@ -156,9 +157,8 @@ async function main() {
       return { dots: c.width / c.clientWidth, box: [r.left, r.top, r.right, r.bottom].map(Math.round), screen: [innerWidth, innerHeight], shape: c.width / c.height };
     });
     const turnTo = async (way) => {
-      const { width, height } = held.viewport;
       if (safe) await edges(way === 'upright' ? upright : safe);
-      await page.setViewportSize(way === 'upright' ? { width: height, height: width } : { width, height });
+      await page.setViewportSize(way === 'upright' ? up : held.viewport);
       // Asked from here: the page's own timers stand still between two steps.
       for (let i = 0, size; ; i++) {
         size = await page.evaluate(() => [innerWidth, innerHeight]);
