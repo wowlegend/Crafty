@@ -213,7 +213,7 @@ def emblem(img, cx, cy, s, ink, paper, blades=True):
         d.line(at([(x, y + 0.075), (x * 0.96, y - 0.1)]), fill=paper, width=int(s * 0.045))
 
 
-# ---- the sails: one picture, a box for each (sailBoxes in sheet terms: x0, y0, x1, y1 of 1024) -------------------------
+# ---- the sails: one picture, a box for each (x0, y0, x1, y1 of 1024), the same as BOX in src/ship/sailCloth.js ---------
 BOX = {'main': (0, 0, 1024, 608), 'jib': (0, 616, 340, 1024), 'top': (348, 616, 748, 1024), 'flag': (756, 616, 1024, 760)}
 
 
@@ -329,8 +329,7 @@ def sails():
 
 def glass():
     """Leaded diamond panes with a warm room behind (left), and a flame in a lantern (right)."""
-    n, S = 256, 4
-    im = Image.new('RGB', (n * S, n // 2 * S))
+    n = 256
     y, x = np.mgrid[0:n // 2, 0:n // 2] / (n / 2)
     warm = lin(hexc('#ffb03c'))
     deep = lin(hexc('#d9560c'))
@@ -344,11 +343,9 @@ def glass():
     lamp = deep * 0.9 * (1 - f) + lin(hexc('#ffd27a')) * f
     a = np.concatenate([room, lamp], 1)
     save('ship-glass.webp', srgb(a), 88)
-    del im
 
 
 os.makedirs(OUT, exist_ok=True)
-json.dump(BOX, open(os.path.join(HERE, 'sails.json'), 'w')) if False else None
 stuffs()
 sails()
 glass()
