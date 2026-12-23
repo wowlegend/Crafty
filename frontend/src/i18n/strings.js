@@ -50,7 +50,7 @@ export const STRINGS = {
     'notice.siege.relentless': 'Night {n} — a relentless siege howls. Hold until dawn!',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
     'notice.tip.loop': 'Build by day, survive the night siege — defeat foes to unlock powerful Aspect abilities.',
-    'notice.tip.goal': "Your goal: journey to the frontier shrines, then shatter the Blight Heart at the world's edge — follow the compass.",
+    'notice.tip.goal': "Follow the compass: it leads from one adventure to the next, and to the dragon at the world's edge.",
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: a PERFECT dodge staggers it, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',

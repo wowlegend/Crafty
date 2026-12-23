@@ -7,7 +7,7 @@ import { dragonFell, dueIn } from './story.ts';
 import { missionRuns, rematches } from './live.js';
 import { announce, makeEar } from './calls.ts';
 import { makeGuide } from './guide.ts';
-import { film } from './shot.ts';
+import { film, unveil } from './shot.ts';
 
 /**
  * @param {string} id the mission's
@@ -86,6 +86,8 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
       const w = (p) => p && kit.world(p);
       film(cuts.map((c) => ({ ms: c.ms, title: c.title, from: w(c.from), to: w(c.to), look: w(c.look), lookTo: w(c.lookTo) })));
     },
+    /** Film what the chest at `at` held, named by `title`. */
+    unveil(at, title, yaw = 0) { if (kit.here()) film(unveil(kit.world, at, title, yaw)); },
     say(key) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     /** @param {import('../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
     sound(name, p, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },

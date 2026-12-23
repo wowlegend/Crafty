@@ -1,6 +1,6 @@
 // shot.ts: a mission's best moments, filmed: the picture leaves the player's eyes for a few seconds, looks at what they just
 // did, and comes back. Each browser films its own, while its player stands safe and still; the world goes on. A press ends
-// it early. Shot.tsx moves the camera.
+// it early. render/shotView.ts moves the camera.
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
 import { blockingSurfaceUp } from '../input/inputLive.js';
@@ -39,6 +39,14 @@ export function overdue() {
   const shot = useGameStore.getState().missionShot;
   if (shot && worldNow() - shot.at > lengthOf(shot)) endShot();
 }
+
+type Local = Readonly<{ x: number; h: number; z: number }>;
+/** What a chest held, seen from in front of it as it rises (props.jsx Chest: `yaw` is the chest's), with its name. */
+export const unveil = (world: (p: Local) => Spot, chest: Local, title: string, yaw = 0): Cut[] => {
+  const x = Math.sin(yaw), z = Math.cos(yaw), at = (out: number, side: number, h: number) => world({ x: chest.x + x * out + z * side, h: chest.h + h, z: chest.z + z * out - x * side });
+  return [{ from: at(2.5, 0.8, 1.2), to: at(2.1, -0.2, 1.75), look: at(0, 0, 1.1), lookTo: at(0, 0, 2), ms: UNVEIL_MS, title }];
+};
+export const UNVEIL_MS = 3300;
 
 export function endShot() {
   if (useGameStore.getState().missionShot) useGameStore.setState({ missionShot: null });
