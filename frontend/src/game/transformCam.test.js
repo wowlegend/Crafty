@@ -6,7 +6,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BEAST_FORMS, BASE_CAPSULE } from './beasts.js';
 
 // S2-B1-M7a: the third-person transform-cam is PURE geometry+timing -> the pull-back/return envelope
-// and the FPV<->TPV blended pose are unit-testable. Components owns the ref-timer + applies the pose.
+// and the FPV<->TPV blended pose are unit-testable. player/view.ts owns the ref-timer + applies the pose.
 
 describe('transformCamEnvelope (pull-back -> hold -> return)', () => {
   it('starts and ends at 0 (full FPV at both ends), peaks at 1 mid-window (the reveal hold)', () => {

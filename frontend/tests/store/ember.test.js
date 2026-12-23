@@ -13,7 +13,7 @@ import { ROAR_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/gam
 // its place in the save, and dawn emptying it. The pure rules are tests/game/ember.test.js; this is the store glue the
 // game calls, and the survival hook App mounts, which re-renders on every isDay flip a clock crossing or a load makes.
 //
-// WHAT THIS DOES NOT CHECK: that Components.jsx calls spendEmber at the roar (driven in the running game by
+// WHAT THIS DOES NOT CHECK: that player/roar.ts calls spendEmber at the roar (driven in the running game by
 // tests/e2e/ember.spec.js and heavy-melee.spec.js), the game clock's ticker (useDayNightClock), or
 // the kill bus (tests/gates/friend-foe-gates.test.jsx).
 //

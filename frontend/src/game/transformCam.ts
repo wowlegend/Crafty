@@ -3,7 +3,7 @@
  *
  * The hybrid beachhead (Kevin 2026-06-07): on roar, a ~1.2s third-person camera pulls back behind the
  * player to SHOW the beast morph (the clip-worthy reveal), then returns to first-person. This module is
- * the PURE geometry+timing of that move — Components owns the ref-timer + applies the pose to the live
+ * the PURE geometry+timing of that move — player/view.ts owns the ref-timer + applies the pose to the live
  * camera (Game-Loop-Isolation). It BLENDS the FPV pose (f=0 identity — head, looking forward) toward a
  * third-person pose (f=1 — behind+above, looking at mid-body) by an envelope, so f=0 is byte-identical
  * to the existing first-person camera and there is no degenerate camera==lookAt frame.
@@ -16,7 +16,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 
 export const TRANSFORM_CAM_SEC = 1.2;  // total window: anticipation pull-back -> reveal hold -> return
 
-// The f=0 pose is the first-person follow's own eye (Components.jsx: body + EYE_HEIGHT_M), so the window opens and
+// The f=0 pose is the first-person follow's own eye (player/view.ts: body + EYE_HEIGHT_M), so the window opens and
 // closes where the view already is.
 const REVEAL_Y = 2.6;   // third-person camera height over the rigidbody translation at the reveal hold
 const BODY_Y = 0.6;     // third-person look-at height (mid-body)

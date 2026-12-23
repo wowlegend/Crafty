@@ -29,7 +29,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
  *   M14 BossEntity: the frozen early-return deleted (it attacks through the freeze — R4.1) -> boss RED
  *   M15 plausible-wrong: the frozen return moved BELOW the attack timers                  -> boss RED
  *
- * BLIND SPOT (the integration seam): MobModel / AIWorkerSystem / Components are R3F frame loops, not
+ * BLIND SPOT (the integration seam): MobModel / AIWorkerSystem / the player are R3F frame loops, not
  * rendered here, so their use of the scale is asserted structurally — the weak kind — and nothing here
  * proves a frozen frame actually happens in the running game, or that the held shove lands afterwards.
  * Whether a 90 ms world freeze FEELS right is a person-playing question.

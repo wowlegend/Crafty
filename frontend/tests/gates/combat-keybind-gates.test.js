@@ -15,7 +15,7 @@ import { KEY_MAP } from '../../src/game/keyMap.js';
 //
 // The thing worth protecting is a MAPPING with exactly one dangerous confusion in it — F firing melee
 // instead of cast — and a mapping is a function. It lives in input/expressVerbs.js now, so this asks it
-// directly. What no pure test can see (that Components calls it, and dispatches each verb to the right
+// directly. What no pure test can see (that the player calls it, and dispatches each verb to the right
 // trigger) stays textual and is anchored to the call form rather than to a proximity window.
 const LIVE = { active: true, isAlive: true };
 

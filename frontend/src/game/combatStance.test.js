@@ -323,7 +323,7 @@ describe('noteMoveTarget / readMoveTarget — the controller\'s move-target reco
   });
 });
 
-// The controller's call sites, as a seam. Components.jsx calls stanceFrame once a frame and stanceWalk in the
+// The controller's call sites, as a seam. player/Player.tsx calls stanceFrame once a frame and stanceWalk in the
 // pointer-locked branch; everything between its inputs and the velocity it feeds the KCC is here.
 describe('stanceFrame / stanceWalk — the controller\'s seam', () => {
   let nextId = 0;
@@ -414,7 +414,7 @@ describe('stanceFrame / stanceWalk — the controller\'s seam', () => {
 // tangential step L at gap g grows the gap by about L²/2g, and the away vector was built from the camera, which trails
 // the body by about 1.2 frames, so strafe leaked into retreat at about 1.7 t² dt / g. The F1 bound is that the player's
 // OWN step never takes the body further from the threat than retreat x dt. This drives the controller's frame as
-// Components.jsx runs it: stanceFrame with this frame's body and the camera as the follow leaves it (lerped 0.85 toward
+// player/Player.tsx runs it: stanceFrame with this frame's body and the camera as the follow leaves it (lerped 0.85 toward
 // the PRE-move body, + EYE_HEIGHT_M), moveVector in a view kept on (or turned from) the husk, stanceWalk, then the body steps by
 // the applied velocity. The husk chases at its pursuit speed straight at the body AFTER the player's step, so it keeps
 // qualifying; the bound is read across the player's step alone.
@@ -490,7 +490,7 @@ describe('the F1 bound on the player\'s own step, at every frame interval', () =
         carryPeak = Math.max(carryPeak, vel.x * ux + vel.z * uz);
         if (plain.x === r.targetX && plain.z === r.targetZ) carrying = false;
       }
-      // the follow: Components.jsx lerps the camera toward the body translation read BEFORE this frame's step lands
+      // the follow: player/view.ts lerps the camera toward the body translation read BEFORE this frame's step lands
       camera.position.x += (body.x - camera.position.x) * 0.85;
       camera.position.z += (body.z - camera.position.z) * 0.85;
       body.x += vel.x * dt; body.z += vel.z * dt;
@@ -733,7 +733,7 @@ describe('the stance\'s game clock: where each frame\'s step starts in game time
   });
 });
 
-// The controller's frame, as Components.jsx calls the seam (the world clock read inside it), and the seam on a clock a
+// The controller's frame, as player/Player.tsx calls the seam (the world clock read inside it), and the seam on a clock a
 // test names.
 const seamFrame = (mobs, body, camera, dt) => stanceFrame(mobs, body, dt);
 const seamAt = (mobs, body, camera, ms, dt) => stanceFrame(mobs, body, dt, ms);

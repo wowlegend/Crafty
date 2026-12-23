@@ -1,6 +1,6 @@
 // stuckInRock.ts — the stuck-in-rock recovery: a body whose centre, or the point just above its lowest point, is inside
 // solid ground, or whose capsule reaches into it sideways, is stood on the nearest clear spot, wherever it is
-// (Components.jsx, on every frame in play, after the spawn branch).
+// (player/place.ts, on every frame in play, after the spawn branch).
 //
 // A chunk's trimesh is hollow (world/mesher.js closes each chunk), so a body that clipped into the ground (a chunk that
 // landed round it, a drop onto ground still streaming in) touches no face from inside and falls through the rock until

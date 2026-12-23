@@ -1,11 +1,11 @@
 /**
  * beasts.ts — S2-B1 WILDHEART: the per-element beast-form collider profiles (pure data).
  *
- * The transactional collider hot-swap (Components.jsx) reads `BEAST_FORMS[element]` and calls
+ * The transactional collider hot-swap (player/roar.ts) reads `BEAST_FORMS[element]` and calls
  * `collider.setShape(new rapier.Capsule(halfHeight, radius))` in-place (handle preserved, no
  * re-bind, ZERO voxel edits). `BASE_CAPSULE` is the human form restored on EVERY exit path
  * (the no-permanent-beast invariant) and matches the live `<CapsuleCollider args={[0.5,0.4]}>`
- * in Components.jsx (Rapier arg order is [halfHeight, radius]).
+ * in player/Player.tsx (Rapier arg order is [halfHeight, radius]).
  *
  * The 4 forms are deliberately distinct MASS-SHAPES (content-variety, not recolors — S2 spec §7.7):
  *   comet (fire)      — small, thin, short          -> glass-cannon dash
@@ -41,7 +41,7 @@ export interface BeastForm extends CapsuleSize {
 type Worn = Element | null | undefined;
 export type SpellName = Exclude<DamageKind, 'physical'>;
 
-// Base human capsule — restored on form-exit/death/load. Matches Components.jsx CapsuleCollider args.
+// Base human capsule — restored on form-exit/death/load. Matches player/Player.tsx CapsuleCollider args.
 export const BASE_CAPSULE: CapsuleSize = { halfHeight: 0.5, radius: 0.4 };
 
 // element -> collider mass-shape (id/halfHeight/radius) + M5 combat (damageMult/cooldownMult) +

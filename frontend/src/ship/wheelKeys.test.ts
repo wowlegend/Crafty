@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore';
 import { frameIntents, setActive, setIntent, takePress } from '../input/inputState.ts';
 import { shipDoor } from './ship.ts';
 
-// The wheel's keys as the Player loop hands them over (Components.jsx): the ship reads first, then the walk.
+// The wheel's keys as the Player loop hands them over (player/Player.tsx): the ship reads first, then the walk.
 const camera = new THREE.PerspectiveCamera();
 const at = { x: 0, y: 0, z: 0 };
 const body = { translation: () => at, setTranslation: (p: typeof at) => { Object.assign(at, p); } };

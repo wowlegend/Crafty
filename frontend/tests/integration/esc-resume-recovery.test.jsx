@@ -16,7 +16,7 @@ import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '..
 // available." So the relock every panel's onClose performs (KEVIN-FIX C4) is not racy on this path —
 // it is GUARANTEED to be refused, and no retry or timer can beat it; only a fresh click can.
 //
-// On refusal the player was left holding: no panel, active=false (Components.jsx:861 gates ALL
+// On refusal the player was left holding: no panel, active=false (player/keys.ts gates ALL
 // movement on it) and no title menu (suppressed once gameStarted) — no surface and no input, while
 // mobs, which gate on none of it, kept swinging.
 //
