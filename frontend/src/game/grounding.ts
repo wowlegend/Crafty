@@ -23,7 +23,11 @@ import type { CharacterCollision, Collider, KinematicCharacterController, QueryF
 
 /** The steepest face the player walks up (the controller's setMaxSlopeClimbAngle): a face steeper than this is a wall. */
 export const MAX_SLOPE_CLIMB_RAD = Math.PI / 4;
-const WALKABLE_Y = Math.cos(MAX_SLOPE_CLIMB_RAD);
+/** The steepest bank a swimmer hauls out on. One shore in eight is steeper than a walk (measured round the default seed's
+ *  coast and rivers), and would hold whoever fell in there. */
+export const HAUL_OUT_RAD = (62 / 180) * Math.PI;
+/** How long wet feet keep that grip after the water, or after the last step on such a bank, seconds. */
+export const HAUL_OUT_S = 0.6;
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 } as const;
 const DOWN = { x: 0, y: -1, z: 0 } as const;
 const _collision = {} as CharacterCollision; // computedCollision's out: Rapier's binding sets its fields
@@ -36,18 +40,20 @@ const _collision = {} as CharacterCollision; // computedCollision's out: Rapier'
  *   collider  the collider the controller sweeps
  *   filter    the sweep's filterPredicate (the player's own body excluded)
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
+ *   steepest  the steepest face that counts, radians
  */
-export const supportedGround = (kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags): boolean =>
-  groundUnder(kcc, world, body, collider, filter, flags) !== null;
+export const supportedGround = (kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags, steepest = MAX_SLOPE_CLIMB_RAD): boolean =>
+  groundUnder(kcc, world, body, collider, filter, flags, steepest) !== null;
 
 /** The same, answering the collider that bears the body, or null for none (undefined for one removed since the sweep). */
-export function groundUnder(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags): Collider | null | undefined {
+export function groundUnder(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags, steepest = MAX_SLOPE_CLIMB_RAD): Collider | null | undefined {
   // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return null;
+  const walkableY = Math.cos(steepest);
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);
-    if (c && c.normal1.y >= WALKABLE_Y) return c.collider ?? undefined;
+    if (c && c.normal1.y >= walkableY) return c.collider ?? undefined;
   }
   const hit = world.castShape(body.nextTranslation(), UPRIGHT, DOWN, collider.shape, 0, 2 * kcc.offset(), false, flags, undefined, undefined, body, filter);
-  return hit && hit.normal1.y >= WALKABLE_Y ? hit.collider : null;
+  return hit && hit.normal1.y >= walkableY ? hit.collider : null;
 }

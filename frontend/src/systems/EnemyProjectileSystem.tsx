@@ -58,7 +58,7 @@ export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | 
   useEffect(() => () => { for (const part of Object.values(look)) part.dispose(); }, [look]);
 
   useEffect(() => {
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target, opts) => {
+    useGameStore.setState({ arrowFlies: (pos, target) => arrowLaunch(pos, target, blocked) !== null, spawnEnemyProjectile: (pos, target, opts) => {
       if (live.current.length >= ARROW_CAP) return false;
       const shot = arrowLaunch(pos, target, blocked);
       if (!shot) return false;

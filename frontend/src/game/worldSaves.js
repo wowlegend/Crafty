@@ -7,6 +7,7 @@
 const INDEX_KEY = 'crafty_world_saves';
 const BLOB_PREFIX = 'crafty_world_save_';
 const ACTIVE_WORLD_KEY = 'crafty_active_world';
+const COPY_KEY = 'crafty_world_before_visit';
 
 const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
@@ -45,21 +46,31 @@ export function readWorld(id) {
 
 export function writeWorld(id, meta, saveData) {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
-  // not leave a dangling index entry pointing at a missing blob. Returns success.
-  const ok = safeSet(BLOB_PREFIX + id, JSON.stringify({ id, ...meta, ...saveData }));
-  if (!ok) return false;
-  const list = listWorlds().filter((w) => w.id !== id);
-  list.unshift({ id, ...meta });
-  // propagate the index write result — a quota failure here orphans the blob, and the caller must
-  // know the save did not fully land rather than seeing a false success.
-  return saveIndex(list);
+  // not leave a dangling index entry pointing at a missing blob. Returns whether both landed: a refused
+  // index orphans the blob, and the caller must know the save did not fully land.
+  const blob = JSON.stringify({ id, ...meta, ...saveData });
+  const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex([{ id, ...meta }, ...listWorlds().filter((w) => w.id !== id)]);
+  if (land()) return true;
+  // A copy kept for later never costs the save of now.
+  if (!worldCopy()) return false;
+  dropWorldCopy();
+  return land();
 }
+
+/** The one copy of a world kept beside the saves (net/beforeVisit.ts), or null. Keeping one replaces the last; one that does
+ *  not fit is not kept. */
+export function worldCopy() {
+  try { return JSON.parse(safeGet(COPY_KEY)); } catch { return null; }
+}
+export const dropWorldCopy = () => safeRemove(COPY_KEY);
+export const keepWorldCopy = (copy) => { dropWorldCopy(); return safeSet(COPY_KEY, JSON.stringify(copy)); };
 
 /** The most worlds nobody named and nothing was earned in that a browser keeps (pruneEmptySlots). */
 export const KEEP_EMPTY_SLOTS = 3;
 
-// A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData).
-const placeholderName = (w) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
+/** A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData). The
+ *  screens call it by ui/worldName.ts. */
+export const unnamed = (w) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
 const count = (v) => (Array.isArray(v) ? v.length : 0);
 // Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest claimed,
 // no shrine reached (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
@@ -73,7 +84,7 @@ function holdsNothing(data) {
 }
 
 /** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */
-export const emptyPlaceholder = (entry, data) => placeholderName(entry) && holdsNothing(data);
+export const emptyPlaceholder = (entry, data) => unnamed(entry) && holdsNothing(data);
 
 /**
  * Delete the empty placeholder worlds beyond the `keep` newest (a placeholder name, nothing earned in it). `keepId`, the
@@ -86,7 +97,7 @@ export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
   const gone = [];
   let kept = 0;
   for (const w of listWorlds()) {
-    if (!placeholderName(w) || !holdsNothing(readWorld(w.id))) continue;
+    if (!unnamed(w) || !holdsNothing(readWorld(w.id))) continue;
     if (w.id === keepId || kept < keep) kept++;
     else gone.push(w.id);
   }
@@ -108,6 +119,7 @@ export function renameWorld(id, name) {
 export function deleteWorld(id) {
   saveIndex(listWorlds().filter((w) => w.id !== id));
   safeRemove(BLOB_PREFIX + id);
+  if (worldCopy()?.id === id) dropWorldCopy();
   if (getActiveWorldId() === id) setActiveWorldId(null);
 }
 

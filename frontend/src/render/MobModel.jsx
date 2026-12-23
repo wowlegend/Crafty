@@ -11,6 +11,7 @@ import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
 import { isFrozen } from '../game/frost.js';
+import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
@@ -87,7 +88,7 @@ const MobModel = React.memo(({ entity }) => {
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
-  recorded.current = bodyReady && !!bodyModel?.motion;
+  recorded.current = bodyReady && !!(bodyModel?.motion || bodyModel?.crawls);
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -139,9 +140,9 @@ const MobModel = React.memo(({ entity }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.elapsedTime; } // a friend's
       if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
-        const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
+        const since = state.clock.elapsedTime - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
           const p = 1 + 0.18 * Math.sin(Math.PI * (since / 0.2));
           groupRef.current.scale.set(p, 2 - p, p); // squash-stretch (volume-ish preserving)
@@ -185,7 +186,7 @@ const MobModel = React.memo(({ entity }) => {
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }
-      if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
+      if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
       if (recorded.current) {
         modelRef.current.scale.set(1, 1, 1);

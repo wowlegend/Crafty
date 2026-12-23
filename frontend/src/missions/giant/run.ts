@@ -56,7 +56,7 @@ export type GiantRun = ReturnType<typeof makeGiant>;
 export function makeGiant(deps: MissionDeps<GiantGame>) {
   const { getState, setState, now } = deps;
   const id = 'giant';
-  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH }, deps, changedTo);
+  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH, leads: ['heard', 'seen', 'woke', 'broke'] }, deps, changedTo);
   const { record, ask, site, near } = kit;
 
   const feel = makeFeel(getState);
@@ -91,7 +91,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   /** This browser's player: their feet in the arena, on the body, and whether they stand on it, hang from it or neither. */
   const mine = () => {
     const b = getState().playerRigidBodyRef?.current?.translation(), e = me();
-    const feet = b ? toArena({ x: b.x, y: b.y - 0.9, z: b.z }) : feetOf(e), q = onBody(feet), { r, a } = shellAt(q.x, q.z), top = heightAt(r);
+    const feet = b ? toArena({ x: b.x, y: b.y - 0.9, z: b.z }) : feetOf(e), q = onBody(feet), { r, a } = shellAt(q.x, q.z), top = hollow && r < 3.2 ? 14.72 : heightAt(r);
     const on = r < 27.6 && q.y > top - 1.3 && q.y < top + 9, hangs = travelPose.mode === 'climb';
     return { alive: e.alive, feet, q, r, a, top, on, hangs, stands: on && !hangs && q.y < top + 0.55 };
   };

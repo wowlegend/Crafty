@@ -17,19 +17,24 @@ world does; the others show it. Alone, every helper below is the single player's
    (`net/guestSave.ts`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',
    args)` at the press. The handler runs on the leader and checks `args`, which a friend's browser sent; `by`
-   is always a player, the leader's own on their press or when alone.
+   is always a player, the leader's own on their press or when alone. Check that `by` stands where the press can be made. A
+   mission names in its kit's `leads` the events only the leader sees for itself, and a friend's word on those is not heard.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
    or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera.
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as
    plain fields on the entity. No mob holds a reference to a player or a closure. A friend's browser may be the one running it
    (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.ts` names it, or its name starts with `quest` or
-   `mission`. Take one out with no kill through `retireMob` (`game/retireMob.js`), and count `!e.remote` for a budget.
+   `mission`. What `LED` names there is the leader's to write, whoever runs the mob; anything else is its runner's (`!e.remote`).
+   A mission's mobs are always drawn on the leader, however far off, and only the leader can make one: put every `mission...`
+   field it will ever have in its tag, since one a friend's browser adds later is dropped. Take one out with no
+   kill through `retireMob` (`game/retireMob.ts`), and count `!e.remote` for a budget.
 7. **What must match on every screen is derived from the world's seed and the place,** never `Math.random`: a room's
    layout, a map piece's spot, which door is real.
 8. **Terrain changes go where the pick's do:** the terrain worker's edit and `setWorldBlocks`. Friends receive the record.
 9. **Rewards are paid on each browser to its own player,** from the event (`mobKill`, which
    fires on every browser that shows the mob, or a mission's stage changing), so
-   everyone who took part is paid. The leader never writes a friend's bag.
+   everyone who took part is paid. The leader never writes a friend's bag. A mission's reward is also paid to the leader's
+   own player wherever they are: the world has it once, and a friend may win it without them.
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is

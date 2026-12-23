@@ -72,11 +72,13 @@ describe('Show Stats on touch, through the real App', () => {
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
+    // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
+    await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     useGameStore.setState({ unlockedTalents: { [ROAR.talent]: 1 } });
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
-    fireEvent.pointerUp(await screen.findByTestId('touch-tap-to-play'));
+    fireEvent.click(await screen.findByTestId('title-start'));
     await screen.findByTestId('touch-action');
     useGameStore.setState({
       pressPrimary: (b, src) => { presses.push([b, src]); return 'attack'; },

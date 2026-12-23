@@ -6,10 +6,12 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { damageableInCone } from '../combat/targeting.js';
 import { isPointInCone } from '../combat/cone.js';
+import { bossCombat } from '../game/bossCombat.js';
 import { net } from '../net/role.js';
 import { resetWorldClock, worldNow } from '../game/worldClock.js';
 import { isFrozen, shatter } from '../game/frost.js';
-import { weaponMoves } from '../game/weapons.js';
+import { weaponMoves, ALL_WEAPONS } from '../game/weapons.js';
+import { G, builtLand, hut } from '../../tests/_support/builtLand.js';
 import { blowsOf, landNova, landStrike } from './strike.js';
 import { flights, resetArms, stepArms, throwShards } from './armsWorld.js';
 
@@ -27,7 +29,7 @@ const hurt = () => mobsQuery.entities.filter((e) => e.health < e.maxHealth);
 beforeEach(() => {
   resetWorldClock?.();
   resetArms();
-  GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r, a);
+  GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r, a, useGameStore.getState().getMobFloor);
   GameMethods.damageMob = (mobId, damage) => {
     const e = mobsQuery.entities.find((m) => m.id === mobId);
     if (!e || e.health <= 0) return null;
@@ -87,6 +89,59 @@ describe('each kind of weapon reaches its own way', () => {
     expect(flights).toHaveLength(0);
     expect(1000 - e.health).toBe(2 * Math.round(20 * weaponMoves('Wood Axe').heavy.mult));
     expect(beyond.health).toBe(100);
+  });
+});
+
+describe('a wall stops every weapon', () => {
+  afterEach(() => { useGameStore.setState({ getMobFloor: null }); bossCombat.active = false; });
+  /** Every weapon, swung and thrown with its full charge from against the north wall: the ones that hurt what stands outside it. */
+  const through = (ground) => {
+    useGameStore.setState({ getMobFloor: ground.floorAt });
+    const body = { translation: () => ({ x: 0.5, y: G + 0.95, z: -0.55 }) };
+    const hit = [];
+    for (const { name } of ALL_WEAPONS) {
+      for (const heavy of [false, true]) {
+        const e = ecs.add({ id: ++id, isMob: true, type: 'zombie', health: 1000, maxHealth: 1000, position: new THREE.Vector3(0.6, G + 0.5, -2.6) });
+        for (const { s } of blowsOf(swing(name, { heavy }))) landStrike(s, { camera, body, wallAt: () => 1 });
+        for (let i = 0; i < 200 && flights.length; i++) stepArms(1 / 60, body.translation(), ground.floorAt);
+        if (e.health < 1000) hit.push(`${name}${heavy ? ' held' : ''}`);
+        ecs.remove(e);
+      }
+    }
+    return hit;
+  };
+  it('from inside a sealed room none of them reaches what stands outside, and all of them do in the open', () => {
+    expect(ALL_WEAPONS.length).toBeGreaterThan(16);
+    expect(through(builtLand())).toHaveLength(ALL_WEAPONS.length * 2);
+    expect(through(builtLand(hut()))).toEqual([]);
+  });
+  it('nor does chain lightning leap through it', () => {
+    const chainName = ALL_WEAPONS.find((w) => w.art === 'chain').name;
+    const far = (ground) => {
+      useGameStore.setState({ getMobFloor: ground.floorAt });
+      const at = (x, z) => ecs.add({ id: ++id, isMob: true, type: 'zombie', health: 1000, maxHealth: 1000, position: new THREE.Vector3(x, G + 0.5, z) });
+      const near = at(0.5, -0.9), next = at(0.6, -3.4);
+      landStrike(swing(chainName, { heavy: true }), { camera, body: { translation: () => ({ x: 0.5, y: G + 0.95, z: 1.2 }) }, wallAt: () => 1 });
+      expect(near.health, 'SETUP: the blow itself missed').toBeLessThan(1000);
+      ecs.remove(near); ecs.remove(next);
+      return next.health < 1000;
+    };
+    expect(far(builtLand())).toBe(true);
+    expect(far(builtLand(hut()))).toBe(false);
+  });
+  it('nor a blow at the dragon', () => {
+    let dealt = 0;
+    const land = (ground) => {
+      dealt = 0;
+      Object.assign(bossCombat, { active: true, health: 500 });
+      bossCombat.position.x = 0.5; bossCombat.position.y = G + 1.4; bossCombat.position.z = -3.4;
+      for (const p of bossCombat.hitPoints) Object.assign(p, bossCombat.position);
+      useGameStore.setState({ getMobFloor: ground.floorAt, bossActive: true, getBossPosition: () => [0.5, G + 1.4, -3.4], damageBoss: (n) => { dealt += n; } });
+      landStrike(swing('Hunting Spear'), { camera, body: { translation: () => ({ x: 0.5, y: G + 0.95, z: -0.55 }) }, wallAt: () => 1 });
+      return dealt > 0;
+    };
+    expect(land(builtLand())).toBe(true);
+    expect(land(builtLand(hut({ high: 3 })))).toBe(false);
   });
 });
 

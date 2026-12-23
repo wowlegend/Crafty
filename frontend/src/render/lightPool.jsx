@@ -46,7 +46,7 @@ export function worldPointLights() {
   return worldLights;
 }
 
-/** A <pointLight> that is always mounted (the Hearth's brazier, the danger fill, the phantom block's), registered so the
+/** A <pointLight> that is always mounted (the Hearth's brazier, the phantom block's), registered so the
  *  hands take it. Its props are named, not spread, so no caller can switch on a point light's six-pass shadow;
  *  `ref` is the light. */
 export const WorldPointLight = forwardRef(function WorldPointLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2 }, ref) {

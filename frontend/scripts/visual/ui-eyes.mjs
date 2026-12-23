@@ -156,7 +156,7 @@ const SCREENS = {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       const b = s.playerRigidBodyRef?.current, at = b?.translation();
-      if (b) b.setTranslation({ x: 3, y: at.y + 0.5, z: 3 }, true);
+      if (b) b.setTranslation({ x: 0.5, y: at.y + 0.5, z: -1.4 }, true);
     });
     await page.waitForTimeout(1200);
     await page.evaluate(() => {

@@ -39,7 +39,7 @@ export function startWorld({ name, seed, keep }: { name: string; seed: number; k
   const id = mintWorldId();
   const meta = { name: nextName(name, names()), created_at: new Date().toISOString(), is_owner: true };
   const made = writeWorld(id, meta, buildSaveData({ ...getInitialState(), worldSeed: seed }, { position: { x: 0, y: 18, z: 0 } }));
-  if (made && goToWorld({ fresh: true, world: id })) return true;
+  if (made && goToWorld({ fresh: true, world: id }) === null) return true;
   deleteWorld(id); // a slot this page cannot go to is not left in the list
   return false;
 }

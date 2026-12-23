@@ -12,10 +12,13 @@
  *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
  *      comment on the PR, which wakes the session that landed it.
  *
+ * A full suite that tested nothing (the game did not build on its machines) is a break too: every other one hides behind it.
+ * Its landing is looked for by building, and named the same way.
+ *
  *   node scripts/ci/guard.mjs <folder with what the full suite's machines left: results.json files, and how many to expect>
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
@@ -100,7 +103,7 @@ let at = null;
 function stand(sha) {
   if (at === sha) return;
   const last = at;
-  if (!at) git('worktree', 'add', '--quiet', '--force', '--detach', tree, sha);
+  if (!existsSync(tree)) git('worktree', 'add', '--quiet', '--force', '--detach', tree, sha);
   else git('-C', tree, 'checkout', '--quiet', '--force', '--detach', sha);
   at = null;
   if (last && tryGit('diff', '--quiet', last, sha, '--', ':/frontend/package.json', ':/frontend/package-lock.json') !== null) { at = sha; return; } // the same packages
@@ -133,13 +136,53 @@ function failing(sha, files) {
   return bad;
 }
 
+/** Whether the game builds on a commit, on this machine: a Mac's disk ignores capitals, which the landing's Linux does not. */
+function builds(sha) {
+  let ok = false;
+  try {
+    stand(sha);
+    ok = spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { cwd: join(tree, 'frontend'), stdio: 'inherit' }).status === 0;
+  } catch (e) { log(e.message); }
+  log(`${sha.slice(0, 10)} ${ok ? 'builds' : 'does not build'}`);
+  return ok;
+}
+
+/** PURE. The first of these landings after which `ok` is false, when it is false after the last one. */
+export function firstBad(line, ok) {
+  let lo = 0;
+  for (let hi = line.length - 1; lo < hi; ) {
+    const mid = (lo + hi) >> 1;
+    if (ok(line[mid].after)) lo = mid + 1; else hi = mid;
+  }
+  return line[lo];
+}
+
+/** The full suite tested nothing. Say so on main, and tell the PR whose landing did it. */
+function untested(head, error, say) {
+  if (builds(head)) return say('failure', 'the full suite tested nothing: its machines stopped before the game ran, though it builds');
+  const from = earlier(head)[0]?.sha;
+  const line = from && landings(api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`), from, head)?.flatMap(carried);
+  if (!line) return say('failure', 'NOTHING IS TESTED: the game does not build on a Mac, and no landing to look in');
+  const unit = firstBad(line, builds);
+  const pr = unit.pr ?? api(`repos/${REPO}/commits/${unit.after}/pulls`)[0]?.number;
+  say('failure', `NOTHING IS TESTED since ${pr ? `#${pr}` : unit.after.slice(0, 10)}: the game does not build on a Mac`);
+  if (!pr) return;
+  const said = 'The full suite cannot build the game since this landing';
+  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.body.startsWith(said))) return;
+  api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
+  const why = error.replace(/\u001b\[[0-9;]*m/g, '').replace(/\/Users\/\S*?\/frontend\//g, '').trim().split('\n').slice(0, 12).join('\n');
+  api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`);
+}
+
 /** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok) }]. */
 function earlier(head) {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
     .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
   const out = [];
-  for (const run of runs.slice(0, 4)) {
-    out.push({ sha: run.head_sha, ran: verdicts(fullReports(run.id)) });
+  for (const run of runs) {
+    const ran = verdicts(fullReports(run.id));
+    if (ran.size) out.push({ sha: run.head_sha, ran }); // one that tested nothing says nothing
+    if (out.length === 4) break;
   }
   return out;
 }
@@ -200,7 +243,11 @@ async function main(dir) {
   const head = git('rev-parse', 'HEAD');
   const say = (state, text) => { log(text); setStatus(head, state, 'full suite', text); };
   const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
-  const left = readdirSync(dir, { recursive: true });
+  const left = existsSync(dir) ? readdirSync(dir, { recursive: true }) : [];
+  if (!left.some((f) => f.endsWith('results.json'))) {
+    const stopped = left.find((f) => /(^|\/)stopped$/.test(f));
+    return untested(head, stopped ? readFileSync(join(dir, stopped), 'utf8') : 'No machine of the full suite got as far as the build.', say);
+  }
   const want = Number(readFileSync(join(dir, left.find((f) => /(^|\/)pieces$/.test(f))), 'utf8'));
   const reports = left.filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const pieces = new Set(left.filter((f) => f.endsWith('results.json')).map((f) => f.split('/').at(-2))).size; // one can be played twice

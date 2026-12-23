@@ -18,8 +18,8 @@ let siteCacheSeed: number | null = null;
 
 /**
  * THE landmark that exists in chunk (cx, cz), or null. A hashed chunk holds one only on land (the climate sampler's
- * column at the chunk centre), off the strand, and none in the Blight Heart's lair. render/LandmarkModels.jsx draws exactly these, and the
- * finder below, and so the beam, compass, minimap, objective and reward chest, lead to exactly these.
+ * column at the chunk centre), off the strand, never on the pirate sea's shore or islands, and none in the Blight Heart's
+ * lair. What draws landmarks draws exactly these, and the finders below lead to exactly these.
  */
 export function landmarkAt(cx: number, cz: number): Landmark | null {
   if (!isLandmarkChunk(cx, cz)) return null;
@@ -37,25 +37,30 @@ export function landmarkAt(cx: number, cz: number): Landmark | null {
   return site;
 }
 
-// S8 shrines-as-destinations: the pure deterministic nearest-landmark (shrine) finder. Scans the chunk
-// grid within `maxChunks` of the player's chunk for a landmark (landmarkAt) and returns the nearest
-// or null. Deterministic for a seed (the landmark hash and the climate
-// sampler), so it is capture-safe + unit-testable. The HUD compass marker, the reward-chest siting and the
-// "reach nearest shrine" quest all consume this single source. A call is (2*maxChunks+1)^2 hash calls plus a cache
-// lookup for each chunk that hashes as a landmark. The HUD, minimap and compass throttle to about once a second;
-// FarBeacon (Terrain.jsx) asks every frame at maxChunks 16, which is why landmarkAt caches. It reads no store or ref a
-// loop writes, so Game-Loop Isolation holds either way.
-// `skip(key)`, when given, passes over a landmark by its chunk key `${cx}_${cz}` (a relit shrine, W3-B).
-export function nearestLandmark(playerX: number, playerZ: number, maxChunks = 8, skip: ((key: string) => boolean) | null = null) {
+/**
+ * The nearest landmark of either kind within `maxChunks` of the player's chunk, or null. For what every landmark has, an
+ * arch too: its reward chest, a good view for the title. What the player is SENT to is a shrine (nearestShrine). A call is
+ * (2*maxChunks+1)^2 hash calls plus a cache lookup for each chunk that hashes as a landmark. `skip(key, site)`, when
+ * given, passes over a landmark; its key is its chunk's `${cx}_${cz}`.
+ */
+export function nearestLandmark(playerX: number, playerZ: number, maxChunks = 8, skip: ((key: string, site: Landmark) => boolean) | null = null) {
   const pcx = Math.floor(playerX / CHUNK), pcz = Math.floor(playerZ / CHUNK);
   let best: Landmark & { dist: number } | null = null;
   for (let dz = -maxChunks; dz <= maxChunks; dz++) {
     for (let dx = -maxChunks; dx <= maxChunks; dx++) {
       const site = landmarkAt(pcx + dx, pcz + dz);
-      if (!site || (skip && skip(`${site.cx}_${site.cz}`))) continue;
+      if (!site || (skip && skip(`${site.cx}_${site.cz}`, site))) continue;
       const dist = Math.hypot(site.worldX - playerX, site.worldZ - playerZ);
       if (!best || dist < best.dist) best = { ...site, dist };
     }
   }
   return best;
 }
+
+/**
+ * The nearest SHRINE, for whatever leads the player to one: the compass, the minimap, the beam, the objective, Pilgrimage.
+ * A stone arch is not one: it holds no crystal and can never be lit, so a guide that led to it ended in nothing.
+ * `skip(key)` passes over a shrine: one that is already lit.
+ */
+export const nearestShrine = (playerX: number, playerZ: number, maxChunks = 16, skip: ((key: string) => boolean) | null = null) =>
+  nearestLandmark(playerX, playerZ, maxChunks, (key, site) => site.type !== 0 || !!skip?.(key));

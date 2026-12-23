@@ -35,7 +35,7 @@ type None<Left extends never> = Left;
 type Panels = { readonly [K in PanelFlag]?: unknown };
 /** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
 type Surfaces = Panels & { readonly [K in 'endingPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
-type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean };
+type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean };
 
 /**
  * isAnyPanelOpen(flags) -> true if ANY known panel flag in `flags` is truthy.
@@ -85,11 +85,17 @@ export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
  * in one branch; it was that no branch owned the refusal case. A predicate over state cannot be
  * bypassed by a path nobody thought of — including focus loss, a browser-initiated exit, or the next
  * panel someone adds with an optimistic relock in its onClose.
+ *
+ * MenuSystem asks it of the store itself, not of a slice: a slice that missed the two-tab conflict drew PAUSED over it, with
+ * a Resume that is refused there, on top of the one button that works.
  */
 export function shouldShowResumeOverlay(state: Shown | null | undefined): boolean {
   if (!state) return false;
   if (state.isAlive === false) return false; // the DeathScreen owns that moment (as with the title menu)
   if (!state.gameStarted) return false; // pre-game unlock is the title/click-to-play screen's job
+  // Start was pressed before the world was there: the painting has the screen (ui/title/Waking.jsx), nothing runs, and
+  // there may be no canvas yet to take a lock.
+  if (state.isSpawnChunkLoaded === false) return false;
   // A covering surface is already a way back; the overlay over the ending would hide Keep exploring under a second scrim.
   return !state.isPointerLocked && !coveringSurfaceUp(state);
 }

@@ -48,10 +48,6 @@ export const selectHudState = (state: GameState) => ({
   requestPointerLock: state.requestPointerLock,
   selectedBlock: state.selectedBlock,
   setSelectedBlock: state.setSelectedBlock,
-  // The two covering surfaces that are not panels (ui/panelState.js coveringSurfaceUp): without them the resume overlay would
-  // draw PAUSED over the ending, on top of Keep exploring.
-  endingPending: state.endingPending,
-  isWebGLContextLost: state.isWebGLContextLost,
 });
 
 export type HudState = ReturnType<typeof selectHudState>;

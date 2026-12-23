@@ -316,7 +316,7 @@ export function driveSunShafts(shafts, q, sunAboveHorizon, camera, strength = 1)
 
 /** Soft ambient light: three r187's SSGI (ambient occlusion and one bounce of light from the screen), at half the
  *  frame's size, its noise resolved by the temporal AA that follows it. `on` is its gate: off, it draws nothing and the
- *  frame passes through, as the shafts' gate does, so a tier step costs no rebuild. */
+ *  frame passes through, as the shafts' gate does, so a step down and up again costs no rebuild. */
 export const AMBIENT_SCALE = 0.5;
 export class AmbientPassNode extends SSGINode {
   constructor(beauty, depth, normal, camera, on) {
@@ -473,15 +473,25 @@ export function readNodeComposerSize(chain, gl, win) {
   };
 }
 
+/** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
+ *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
+export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }) {
+  const nodes = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
+  for (const node of nodes) node?.dispose();
+  pipeline.dispose();
+}
+
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
- *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
-export function NodePostFX({ sunMesh = null, withGodRays = false, budgetDpr = null }) {
+ *  tier has yet asked for its shafts, or for the ambient light. The chain is built again, once each, when a tier first
+ *  does: on that step the tier's lights rebuild the world's shaders anyway. */
+export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = false, budgetDpr = null }) {
+  if (withGodRays && !sunMesh) return null; // the sun mounts with the world; a chain made before it would be made again
   const sun = withGodRays ? sunMesh : null;
-  return <NodePostChain key={sun ? sun.uuid : 'no-shafts'} sun={sun} budgetDpr={budgetDpr} />;
+  return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
 /** The chain, built once per mount; it renders the frame (priority 1). */
-function NodePostChain({ sun, budgetDpr }) {
+function NodePostChain({ sun, withAmbient, budgetDpr }) {
   const get = useThree((s) => s.get);
   // Read by the frame loop through a ref, never as React state (Game-Loop Isolation).
   const budget = useRef(budgetDpr);
@@ -493,7 +503,7 @@ function NodePostChain({ sun, budgetDpr }) {
     // The ambient pass writes its bounce to an 11-11-10 float target, which an adapter has to offer as renderable.
     const temporal = gl.backend?.isWebGPUBackend === true;
     const c = buildNodePostChain(scene, camera, getViewmodel(), sun, {
-      temporal, ambient: temporal && gl.hasFeature('rg11b10ufloat-renderable'),
+      temporal, ambient: withAmbient && temporal && gl.hasFeature('rg11b10ufloat-renderable'),
     });
     nodePostBuilds.bloom += 1;
     if (c.shafts) nodePostBuilds.godRays += 1;
@@ -505,7 +515,7 @@ function NodePostChain({ sun, budgetDpr }) {
     const stage = three._renderObjectDirect ? stageDraws(three, [scene, c.world.viewmodel.scene]) : null;
     return { ...c, pipeline, warm, stage };
   });
-  useEffect(() => () => chain.pipeline.dispose(), [chain]);
+  useEffect(() => () => disposeChain(chain), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
