@@ -101,7 +101,7 @@ function _hexScale(hex, k) {
  */
 export function hasHostileEyes(entity, mobConfig) {
   if (!entity || !mobConfig) return false;
-  return !mobConfig.passive && entity.type !== 'villager' && !entity.isAlly;
+  return !mobConfig.passive && entity.type !== 'villager' && !entity.isAlly && !entity.isCompanion;
 }
 
 /** The authored colour for a feature of `tone` on a body of `baseColor`. */

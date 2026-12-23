@@ -19,7 +19,7 @@ export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC) {
   // M-AMBIENT.2: hub NPCs carry an interactable glyph (?/!/+) — prepend it to the floating nametag so the
   // overhead label reads as a "talk to me" cue (e.g. "?  Bram the Trader"). Other entities have no glyph.
   const text = entity.glyph ? `${entity.glyph}  ${baseName}` : baseName;
-  if (entity.isAlly) return { visible, text, showBar: false, color: '#3DFFB0', hpFrac: 1 };
+  if (entity.isAlly || entity.isCompanion) return { visible, text, showBar: false, color: '#3DFFB0', hpFrac: 1 };
   if (isPassive) return { visible, text, showBar: false, color: '#E8E0C8', hpFrac: 1 };
   const hpFrac = Math.max(0, Math.min(1, (entity.health || 0) / (entity.maxHealth || 1)));
   // S2-B3-M4 snareable tell (ported from the deleted MobModel plane bar): a hostile weak enough to bind reads soulbind
