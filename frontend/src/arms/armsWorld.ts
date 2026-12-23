@@ -4,7 +4,7 @@
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { GameMethods, type DamageSource } from '../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.ts';
@@ -34,7 +34,7 @@ export interface Flight extends Point {
 }
 export const flights: Flight[] = [];
 /** Blows due later on the world clock. */
-const due: { at: number; id: EntityId; damage: number; type?: string; source?: DamageSource }[] = [];
+const due: { at: number; id: EntityId; damage: number; type?: DamageKind; source?: DamageSource }[] = [];
 
 export type PictureKind = 'burst' | 'bolt' | 'nova' | 'quake' | 'whirl' | 'gust' | 'thrust' | 'flash';
 /** What a picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends, `wide` how thick it is. */
@@ -89,7 +89,7 @@ export function throwShards(at: Point, maxHealth: number) {
 }
 
 /** A blow of `damage` on `id` after `ms` of world time; `source` as damageMob's. */
-export const strikeLater = (id: EntityId, damage: number, ms: number, type = 'iceball', source: DamageSource = 'player') => { due.push({ at: worldNow() + ms, id, damage, type, source }); };
+export const strikeLater = (id: EntityId, damage: number, ms: number, type: DamageKind = 'iceball', source: DamageSource = 'player') => { due.push({ at: worldNow() + ms, id, damage, type, source }); };
 
 /** One frame: `dt` world seconds, `player` where a thrown axe comes back to. */
 export function stepArms(dt: number, player: Point) {
