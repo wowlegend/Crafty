@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, toughness,
+  NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, fierceness, toughness,
   planNight, themeFor, hornPace, nextWave, chooseBearings, landScoreFrom, hornClearance, hornSweep, marchStep,
 } from './siegeDirector.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
@@ -41,12 +41,12 @@ describe('what a night brings', () => {
     expect(types.filter((t) => !MOB_TYPES[t] || MOB_TYPES[t].passive)).toEqual([]);
   });
 
-  it('is easy to read on night 1: husks, waves of 3 or 4, two in three of them after the player, no elite but the captain', () => {
+  it('is easy to read on night 1: husks, a first wave of four and never more than seven, two in three of them after the player, no elite but the captain', () => {
     const p = plan(1);
     const waves = p.waves.map((w) => w.members.filter((m) => m.role !== 'captain'));
-    expect(waves.map((w) => w.length)).toEqual([3, 4, 4, 4]);
+    expect(waves.map((w) => w.length)).toEqual([4, 6, 6, 7]);
     expect([...new Set(membersOf(p).map((m) => m.type))].sort()).toEqual(['emberhusk', 'zombie']);
-    expect(waves.flat().filter((m) => m.hunts)).toHaveLength(10);
+    expect(waves.flat().filter((m) => m.hunts)).toHaveLength(16);
     expect(waves.flat().filter((m) => m.elite)).toEqual([]);
   });
 
@@ -93,6 +93,7 @@ describe('what a night brings', () => {
     }
     expect(toughness(9)).toBeGreaterThan(toughness(1));
     expect(toughness(400)).toBe(toughness(100));
+    expect([fierceness(1), fierceness(5) > 1, fierceness(400) < 3]).toEqual([1, true, true]);
   });
 });
 
@@ -108,7 +109,7 @@ describe('the blood moon', () => {
       expect([lords.length, lords.length + rest.length]).toEqual([3, all.length]);
       expect(lords.map((m) => m.role)).toEqual(['lord', 'lord', 'captain']);
       expect(rest.length).toBeGreaterThanOrEqual(10);
-      expect(rest.length).toBeLessThanOrEqual(14);
+      expect(rest.length).toBeLessThanOrEqual(15);
       expect(p.total).toBeLessThan(plan(3, seed).total);
     }
   });

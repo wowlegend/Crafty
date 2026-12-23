@@ -9,6 +9,7 @@ import { readSnareState } from '../game/snareChannel';
 import { getStance, readMoveTarget } from '../game/combatStance.js';
 import { readString } from '../game/meleeString.js';
 import { worldNow } from '../game/worldClock.js';
+import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import { EVENTS, on } from '../game/eventBus.js';
 import { registerTestHook, installTestBridge } from './testBridge.js';
 import { MOB_TYPES } from '../game/mobTypes';
@@ -167,6 +168,8 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     e.lastAttackTime = 0;
     e.staggerUntil = 0;
     e.windupUntil = wnow + dueMs;
+    e.windupMs = WINDUP_MS;
+    Object.assign(e, { act: 'swing', actPhase: 'windup', actAt: e.windupUntil - e.windupMs, actX: 0, actZ: 0, actHit: false, readyAt: 0 }); // the mind's own blow (game/mobBrain.ts)
     return e.windupUntil - wnow;
   });
   // The XP orbs a kill scatters: the world-hitstop E2E needs a second world consumer, one not opted in to the freeze
