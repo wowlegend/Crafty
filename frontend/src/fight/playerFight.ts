@@ -8,6 +8,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { materialOf, sizeOf } from '../audio/bodies.ts';
+import { form } from '../powers/form.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
@@ -280,7 +281,8 @@ export class PlayerFight {
     f.move = move;
     // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
     this.raise();
-    const steady = this.clock < this.steady;
+    // No blow throws one who stands as tall as a house, or flies as a dragon.
+    const steady = this.clock < this.steady || form.tall > 1.5 || form.dragon > 0.5;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
     const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : this.great(f)?.bend }, kit.moves.parry);
     this.busy = this.fought = this.clock;
