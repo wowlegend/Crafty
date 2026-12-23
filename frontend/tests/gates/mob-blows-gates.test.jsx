@@ -16,6 +16,9 @@ vi.mock('../../src/workers/ai.worker.js?worker', () => ({
 }));
 const { mountR3F } = await import('./_r3f.jsx');
 const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.jsx');
+const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.jsx');
+const { lineOpen } = await import('../../src/combat/blowPath.ts');
+const { scaledStats } = await import('../../src/night/encounters.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { stanceFrame } = await import('../../src/game/combatStance.js');
 const { stance } = await import('../../src/game/stanceState.js');
@@ -105,5 +108,88 @@ describe('a wall stops a monster\'s blow', () => {
   it('a spider still climbs in, and bites once nothing is between you', async () => {
     foe('spider', 6, 0.8);
     expect((await stand(builtLand(hut({ high: 3 })), [0.5, 0.5], 12)).length).toBeGreaterThan(0);
+  });
+});
+
+/** The bridge and the arrows, which stop at the same ground. */
+const withArrows = (ground) => <><AIWorkerSystem /><EnemyProjectileSystem blocked={(a, b) => !lineOpen(ground.floorAt, a.x, a.y, a.z, b.x, b.y, b.z)} /></>;
+
+describe('an archer', () => {
+  it('with a wall between you comes round it and shoots', async () => {
+    const screen = [];
+    for (let i = -3; i <= 3; i++) for (let y = 0; y < 3; y++) screen.push([5, y, i]);
+    const ground = builtLand(screen);
+    const e = foe('skeleton', 10.5, 0.6);
+    const hits = await stand(ground, [0.5, 0.5], 25, { el: withArrows(ground) });
+    expect(hits.length, `it stopped at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}`).toBeGreaterThan(2);
+  });
+  it('that can find no way to see you does not stand drawing its bow', async () => {
+    const ground = builtLand(hut({ high: 3, roof: true }));
+    const e = foe('skeleton', 10.5, 0.6);
+    let drew = 0;
+    expect(await stand(ground, [0.5, 0.5], 15, { el: withArrows(ground), each: () => { if (e.windupUntil > worldNow()) drew++; } })).toEqual([]);
+    expect(drew).toBe(0);
+  });
+  it('hits as hard as its land makes it, and a volley lands every arrow', async () => {
+    const { damage } = scaledStats('skeleton', 4);
+    expect(damage, 'SETUP').toBeGreaterThan(15);
+    const ground = builtLand();
+    const [a, b] = [foe('skeleton', 10, 0.6, { damage }), foe('skeleton', 10, 1.2, { damage })];
+    const hits = await stand(ground, [0.5, 0.5], 3, { el: withArrows(ground) });
+    expect(hits.slice(0, 2).map((h) => [h.n, h.kind, h.key])).toEqual([[damage, 'projectile', `mob:${a.id}`], [damage, 'projectile', `mob:${b.id}`]]);
+  });
+});
+
+describe('a spider\'s leap', () => {
+  const leaps = (hits) => hits.filter((h) => h.kind === 'leap');
+  it('carries it to you and bites', async () => {
+    const e = foe('spider', 6.4, 0.5);
+    let sprang = null;
+    const hits = await stand(builtLand(), [0.5, 0.5], 1.6, { each: () => { if (e.pounce) sprang ??= e.position.x; } });
+    expect(sprang, 'SETUP: it never leapt').toBeGreaterThan(4);
+    expect(leaps(hits)).toMatchObject([{ n: 8, key: `mob:${e.id}` }]);
+  });
+  it('misses who steps aside while it is in the air', async () => {
+    const e = foe('spider', 6.4, 0.5);
+    const ground = builtLand();
+    let hits = [];
+    for (let i = 0; i < 60 && !e.pounce; i++) hits.push(...await stand(ground, [0.5, 0.5], 1 / 30));
+    expect(e.pounce, 'SETUP: it never leapt').toBeTruthy();
+    hits = await stand(ground, [0.5, 4.5], 0.6);
+    expect(e.pounce).toBe(null);
+    expect(leaps(hits)).toEqual([]);
+  });
+});
+
+describe('a monster frozen by your ice', () => {
+  it('neither strikes nor walks until it lets go, and the blow it was winding up is lost', async () => {
+    const e = foe('zombie', 2.4, 0.5);
+    const ground = builtLand();
+    for (let i = 0; i < 60 && !(e.windupUntil > worldNow()); i++) await stand(ground, [0.5, 0.5], 1 / 30);
+    expect(e.windupUntil, 'SETUP: it never wound up').toBeGreaterThan(worldNow());
+    Object.assign(e, { spellSlowMult: 0, spellSlowUntil: worldNow() + 5000 });
+    expect(await stand(ground, [0.5, 0.5], 4.8)).toEqual([]);
+    expect((await stand(ground, [0.5, 0.5], 4)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('at a quarter of its health', () => {
+  // A pillar beside each of them, which hides whoever stands behind it from you.
+  const pillars = [];
+  for (const z of [-3, 3]) for (let y = 0; y < 4; y++) pillars.push([4, y, z], [5, y, z]);
+  const fight = async (more) => {
+    const e = foe('duskhound', 5.6, 0.5, { maxHealth: 100, health: 20, ...more });
+    let hid = 0;
+    const hits = await stand(builtLand(pillars), [0.5, 0.5], 12, { each: () => { if (e.isCoverSeeking) hid++; } });
+    ecs.remove(mobs.pop());
+    return { hits: hits.length, hid };
+  };
+  it('a common monster runs for cover, and whoever the fight is about stands and strikes', async () => {
+    expect((await fight({})).hid, 'SETUP: there is no cover to run for').toBeGreaterThan(0);
+    for (const boss of [{ mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { siegeRole: 'captain' }]) {
+      const { hits, hid } = await fight(boss);
+      expect(hid, JSON.stringify(boss)).toBe(0);
+      expect(hits, JSON.stringify(boss)).toBeGreaterThan(2);
+    }
   });
 });

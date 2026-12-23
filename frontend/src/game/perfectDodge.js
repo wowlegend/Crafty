@@ -11,6 +11,7 @@
 import { LEAP_RANGE } from './mobSenses.js';
 import { HITSTOP } from './trauma.js';
 import { isDefeated } from '../combat/targeting.js';
+import { heldByIce } from './freeze.js';
 
 /** The late part of the windup a dodge must land in: generous, for web input latency. */
 export const PERFECT_WINDOW_MS = 220;
@@ -74,13 +75,16 @@ export function riposteDamage(damage, e, now) {
   return isStaggered(e, now) ? Math.round(damage * RIPOSTE_MULT) : damage;
 }
 
+/** Whether `e` can do nothing at world time `now`: it reels, or an iceball froze it solid. */
+export const isHeld = (e, now) => isStaggered(e, now) || heldByIce(e, now);
+
 /**
- * Keep a staggered mob's windup cancelled (AIWorkerSystem, after each reply). A reply computed from a payload sent
+ * Keep a held mob's windup cancelled (AIWorkerSystem, after each reply). A reply computed from a payload sent
  * BEFORE the dodge carries the windup the dodge cancelled, and copying it back relit the charge glow and made the
  * mob a perfect-dodge target again (review #7, R8.1). The stagger is main-thread state, so the main thread holds it.
  */
 export function holdStagger(e, now) {
-  if (isStaggered(e, now)) e.windupUntil = 0;
+  if (isHeld(e, now)) e.windupUntil = 0;
 }
 
 /**
@@ -92,6 +96,6 @@ export function holdStagger(e, now) {
 export function strikesToApply(attacks, entityById, now) {
   return (attacks || []).filter((a) => {
     const e = entityById(a.id);
-    return !!e && !isDefeated(e) && !isStaggered(e, now);
+    return !!e && !isDefeated(e) && !isHeld(e, now);
   });
 }

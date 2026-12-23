@@ -135,13 +135,13 @@ describe('the worker\'s strikes during the reveal', () => {
     // The archer is a live mob too: a strike whose mob the reply outlived is dropped (game/perfectDodge.js strikesToApply).
     added.push(ecs.add({ isMob: true, id: 'archer', type: 'skeleton', position: { x: BODY.x - 8, y: BODY.y, z: BODY.z + 3 }, health: 50 }));
     worker.live.onmessage({ data: { type: 'TICK_RESULT', updates: [], attacks: [
-      { type: 'projectile', id: 'archer', position: [BODY.x - 8, BODY.y, BODY.z + 3] },
-      { type: 'leap', id: 'leaper' },
+      { type: 'projectile', id: 'archer', damage: 15, position: [BODY.x - 8, BODY.y, BODY.z + 3] },
+      { type: 'leap', id: 'leaper', damage: 8, position: [BODY.x + 3, BODY.y - 0.45, BODY.z] },
     ] } });
     expect(aimed.length, 'SETUP: the archer\'s strike spawned no arrow').toBe(1);
     expect(aimed[0].target, 'the arrow is aimed somewhere other than the body\'s eye').toEqual(EYE);
-    expect(spider.knockback, 'SETUP: the leap set no impulse').toBeTruthy();
-    const [kx, , kz] = spider.knockback;
+    expect(spider.slide, 'SETUP: it did not spring').toBeTruthy();
+    const { x: kx, z: kz } = spider.slide;
     const toBody = [BODY.x - spider.position.x, BODY.z - spider.position.z];
     const toCam = [REVEAL[0] - spider.position.x, REVEAL[2] - spider.position.z];
     const cos = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b));
@@ -158,10 +158,10 @@ describe('an arrow in flight during the reveal', () => {
     const spawn = useGameStore.getState().spawnEnemyProjectile;
     expect(typeof spawn, 'SETUP: the projectile system did not install its spawner').toBe('function');
     // 6 m off along +x, each flying straight at its point: the one at the camera never comes within 4 m of the body.
-    act(() => { spawn([REVEAL[0] + 6, REVEAL[1], REVEAL[2]], REVEAL); }); // the spawn renders the bolt
+    act(() => { spawn([REVEAL[0] + 6, REVEAL[1], REVEAL[2]], REVEAL, { damage: 15, id: 1 }); }); // the spawn renders the bolt
     await r.step(90);
     expect(hits.length, 'an arrow flying through the reveal camera landed on a body 4.7 m from it').toBe(0);
-    act(() => { spawn([EYE[0] + 6, EYE[1], EYE[2]], EYE); });
+    act(() => { spawn([EYE[0] + 6, EYE[1], EYE[2]], EYE, { damage: 15, id: 1 }); });
     await r.step(90);
     expect(hits, 'an arrow flying at the body\'s eye did not land').toEqual([{ amount: 15, source: 'projectile' }]);
   });

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { onceRetrying } from './ui/panels/lazyPanels.js';
 import { chainArcPoints } from './game/chainArc';
 import { makeBurnManager } from './game/burnManager';
-import { worldDelta } from './game/worldClock.js';
+import { worldDelta, worldNow } from './game/worldClock.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
@@ -468,7 +468,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
                   // iceball slow/freeze: stamp a temporary slow on the hit mob via a channel the
                   // zone system won't reset (spellSlowMult/Until); the mob-speed line consumes it.
                   hitMob.spellSlowMult = freezeSlowMult(sec.slowPercent, SPELLS(), sec.freezeChance);
-                  hitMob.spellSlowUntil = performance.now() + (sec.duration || 0) * 1000;
+                  hitMob.spellSlowUntil = worldNow() + (sec.duration || 0) * 1000;
                   break;
                 }
                 case 'chain':

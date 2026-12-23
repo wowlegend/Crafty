@@ -6,7 +6,8 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.js';
 import { mobGridsAt, snapMob } from '../game/localPath.js';
 import { groundForMover } from '../game/mobFloor.js';
-import { strikesToApply, holdStagger } from '../game/perfectDodge.js';
+import { strikesToApply, holdStagger, isHeld } from '../game/perfectDodge.js';
+import { isDefeated } from '../combat/targeting.js';
 import { playerSensePoint } from './playerSensePoint.js';
 
 // The point the tick posts, and the one an arrow or a leap aims at: scratch, written in place.
@@ -28,7 +29,7 @@ import { spellSlowFactor } from '../game/freeze.js';
 // way; the copies were never necessary. See ai.worker.js's header.
 import AIWorker from '../workers/ai.worker.js?worker';
 import { drainKnockback } from '../game/captureRest.js';
-import { isSliding, stepSlides } from '../game/mobSlide.js';
+import { isSliding, leapAt, stepSlides } from '../game/mobSlide.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
@@ -39,7 +40,7 @@ import { simSeed } from '../game/simRandom.js';
 import { net } from '../net/role.js';
 import { players } from '../net/players.js';
 import { pickPrey } from '../game/mobPrey.js';
-import { LEAP_RANGE } from '../game/mobSenses.js';
+import { LEAP_RANGE, canReach } from '../game/mobSenses.js';
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
@@ -54,17 +55,47 @@ const AI_TICK_SEC = 1 / 15;
 const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
 let _lastAggroGrowl = -Infinity;
 
+/** A blow lands: on this browser's player, or on a friend, whose own browser holds their dodge, armour and health. */
+function landBlow(attack, friend) {
+  if (friend) { net.strike?.(friend.id, attack); return; }
+  const store = useGameStore.getState();
+  store.damagePlayer?.(...damageArgsForAttack(attack));
+  store.playSpatialSound?.('attack', attack.position, 1.1, 15);
+}
+
+/** A leap comes down this far before its prey, and bites it if it is still this near. */
+const LAND_SHORT_M = 1.2;
+const LAND_BITE_M = 1.8;
+/** The leaps that end this frame bite whoever still stands there. */
+function landLeaps(camera, floorAt) {
+  for (const e of mobsQuery.entities) {
+    if (!e.pounce || isSliding(e)) continue;
+    const attack = e.pounce;
+    e.pounce = null;
+    if (isDefeated(e) || isHeld(e, worldNow())) continue;
+    const friend = friendPrey(attack);
+    const p = friend ?? playerSensePoint(camera, _target);
+    if (!canReach(p.x - e.position.x, p.y - e.position.y, p.z - e.position.z, LAND_BITE_M)) continue;
+    if (!blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y))) continue;
+    attack.position = [e.position.x, e.position.y, e.position.z];
+    landBlow(attack, friend);
+  }
+}
+
 /** The mob's side of pickPrey, which reads a flat record: scratch. */
 const _seeker = { x: 0, y: 0, z: 0, prey: 0, isAggro: false };
-/** Whether a wall keeps this mob from the player it would strike. Beyond every blow's reach nobody asks. */
-function walledOff(e, prey, floorAt) {
+/** Past an archer's range nobody asks what stands in the way. */
+const ARROW_M = 13;
+/** Whether something solid keeps this mob from the player it would strike: an arrow, or past a blow's reach nobody asks. */
+function walledOff(e, prey, store) {
   if (e.passive) return false;
   _seeker.x = e.position.x; _seeker.y = e.position.y; _seeker.z = e.position.z;
   _seeker.prey = e.prey ?? 0;
   _seeker.isAggro = e.isAggro;
   const p = pickPrey(_seeker, prey);
-  if (Math.hypot(p.x - e.position.x, p.z - e.position.z) > LEAP_RANGE) return false;
-  return !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
+  const d = Math.hypot(p.x - e.position.x, p.z - e.position.z);
+  if (e.type === 'skeleton') return d < ARROW_M && !!store.arrowFlies && !store.arrowFlies([_seeker.x, _seeker.y, _seeker.z], [p.x, p.y, p.z]);
+  return d <= LEAP_RANGE && !blowLands(store.getMobFloor, e.position, feetOf(e), p, feetUnderEye(p.y));
 }
 
 export const AIWorkerSystem = () => {
@@ -85,40 +116,16 @@ export const AIWorkerSystem = () => {
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
           const friend = friendPrey(attack);
           if (attack.type === 'projectile') {
-            // Phase 12: Archer System - Spawn Arrow
-            if (store.spawnEnemyProjectile) {
-              const p = friend ?? playerSensePoint(camera, _target);
-              store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z]);
-              net.arrow?.(attack.position, [p.x, p.y, p.z]);
-            }
+            const p = friend ?? playerSensePoint(camera, _target);
+            const at = [p.x, p.y, p.z];
+            if (store.spawnEnemyProjectile?.(attack.position, at, attack)) net.arrow?.(attack.position, at, attack);
           } else if (attack.type === 'leap') {
-            // Phase 12: Leap System - Physics Impulse
-            const entity = mobsQuery.entities.find(ent => ent.id === attack.id);
-            if (entity) {
-                const p = friend ?? playerSensePoint(camera, _target);
-                const dir = [
-                    p.x - entity.position.x,
-                    0, // no vertical term: the knockback consumer (below) applies X/Z only, so the leap is horizontal
-                    p.z - entity.position.z
-                ];
-                const mag = Math.sqrt(dir[0]*dir[0] + dir[2]*dir[2]) || 1; // guard: mob directly under player -> 0 -> NaN position
-                entity.knockback = [dir[0]/mag * 15, dir[1], dir[2]/mag * 15]; // Reuse knockback for leap
-            }
-          } else if (friend) {
-            net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
-          } else if (store.damagePlayer) {
-            // (amount, displaySource, sourcePos -> directional hit cue, ATTACKER KEY). This passed only
-            // (damage, type, position) and discarded `attack.id`, so every melee mob in the world shared
-            // the lockout key 'melee' and a pack of six was rate-limited as one attacker. The mapping
-            // lives in game/mobDamage.js so the producer is testable — inline here, reverting it would
-            // leave the whole suite green.
-            store.damagePlayer(...damageArgsForAttack(attack));
-
-            // Phase 11: Spatial Attack Sound
-            if (store.playSpatialSound) {
-              store.playSpatialSound('attack', attack.position, 1.1, 15);
-            }
-          }
+            // Sprung at where its prey stands now: the blow is for the landing, so a step aside is a miss.
+            const entity = byId(attack.id);
+            const p = friend ?? playerSensePoint(camera, _target);
+            leapAt(entity, p.x, p.z, LAND_SHORT_M, worldNow());
+            entity.pounce = attack;
+          } else landBlow(attack, friend);
         }
 
         // Apply updates
@@ -245,6 +252,7 @@ export const AIWorkerSystem = () => {
     if (delta > 0) {
       drainKnockback(mobsQuery.entities, false, useGameStore.getState().getMobFloor);
       stepSlides(mobsQuery.entities, delta, useGameStore.getState().getMobFloor);
+      landLeaps(camera, useGameStore.getState().getMobFloor);
     }
 
     // S2-B2-pre-M2 perf (STATE-REVIEW-2026-06-10 #3): the AI bridge ticks at 15Hz, not render
@@ -275,10 +283,12 @@ export const AIWorkerSystem = () => {
         // true top where the floor says Infinity.
         grids = getMobFloor ? mobGridsAt(e.position.x, e.position.z, e.position.y - 0.5, getMobFloor, store.getMobGroundLevel) : { heightGrid: [], sightGrid: null };
       }
+      const walled = walledOff(e, prey, store);
+      if (walled) e.walledAt = now;
       return buildMobPayload(e, {
-        speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, performance.now()), // zone slow + iceball spell-freeze (separate channels)
+        speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, now), // zone slow + iceball spell-freeze (separate channels)
         ...grids,
-        walled: walledOff(e, prey, getMobFloor),
+        walled,
       });
     });
 

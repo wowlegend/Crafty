@@ -56,7 +56,7 @@ export function arrowLaunch(pos, target, blocked = null) {
  * Advance every arrow by `dt` world seconds. `blocked(a, b)`, when given, says whether solid terrain lies on the segment
  * from a to b ({x, y, z} each): an arrow whose slice meets it is spent where it struck, and one inside the hit radius
  * lands only with nothing solid between it and the player, so a wall or a shelter stops arrows. `landed` holds the
- * point each landing arrow came from, a few metres back along its flight, so the hit can be shown from its side.
+ * landing arrows, each `{ arrow, from }`, `from` a few metres back along its flight, so the hit can be shown from its side.
  */
 export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
   const survivors = [];
@@ -84,7 +84,7 @@ export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
       hits++;
       const v = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) || 1;
       const k = ARROW_SOURCE_BACK_M / v;
-      landed.push([p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k]);
+      landed.push({ arrow: p, from: [p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k] });
       continue;
     }
     if (spent) continue;

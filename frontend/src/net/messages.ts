@@ -69,7 +69,7 @@ export interface Messages {
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
   strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
-  arrow: { p: Triple; q: Triple };
+  arrow: { p: Triple; q: Triple; d: number; id: number };
   bound: { id: number };
 }
 

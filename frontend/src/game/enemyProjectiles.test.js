@@ -154,8 +154,8 @@ describe('a landed arrow says where it came from', () => {
     const { hits, landed } = stepEnemyProjectiles([p], 1 / 60, new THREE.Vector3(0, 0, 0));
     expect(hits).toBe(1);
     expect(landed).toHaveLength(1);
-    expect(landed[0][0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
-    expect(landed[0][1]).toBeCloseTo(0, 6);
-    expect(landed[0][2]).toBeCloseTo(0, 6);
+    expect(landed[0].from[0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
+    expect(landed[0].from[1]).toBeCloseTo(0, 6);
+    expect(landed[0].from[2]).toBeCloseTo(0, 6);
   });
 });

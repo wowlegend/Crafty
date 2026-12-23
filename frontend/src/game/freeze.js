@@ -16,3 +16,6 @@ export function spellSlowFactor(entity, now) {
   const m = entity.spellSlowMult;
   return typeof m === 'number' && m >= 0 && m <= 1 ? m : 1;
 }
+
+/** Frozen where it stands, until the ice lets go: it neither walks nor strikes. */
+export const heldByIce = (entity, now) => spellSlowFactor(entity, now) === 0;
