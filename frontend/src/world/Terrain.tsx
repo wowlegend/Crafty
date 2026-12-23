@@ -32,7 +32,7 @@ import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createGroundIndex } from './groundIndex.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
 import { travelLead } from '../travel/travel.ts';
-import { lazySlot } from '../ui/panels/lazyPanels.ts';
+import { lazySlot } from '../utils/late.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));

@@ -29,10 +29,11 @@ import HeartbeatAudio from './ui/HeartbeatAudio.tsx';
 import DayNightAudio from './ui/DayNightAudio.tsx';
 import DuskWarning from './ui/DuskWarning.tsx';
 import UISounds from './ui/UISounds.tsx';
-import { PanelBoundary, lazySlot, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.ts';
+import { BossHealthBar } from './ui/panels/lazyPanels.ts';
+import { PanelBoundary, lazySlot, onceRetrying } from './utils/late.ts';
 
 // The music waits for the player's first press anyway.
-const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.tsx'));
+const MusicPlayer = lazySlot(() => import('./ui/MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./ui/hudLate.ts'));
 /** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
@@ -199,7 +200,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
       <HeartbeatAudio />
       <DayNightAudio />
       <DuskWarning />
-      <PanelBoundary><React.Suspense fallback={null}><MusicPlayer /></React.Suspense></PanelBoundary>
+      <MusicPlayer />
       <UISounds />
 
       {!gameSystems.isAlive && (
