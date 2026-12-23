@@ -46,19 +46,19 @@ describe('the bar and its prices', () => {
 });
 
 describe('what fills it', () => {
-  it('a day kill pays the mob its bank, and a night kill pays nothing, for every mob type', () => {
+  it('a day kill pays the mob its bank, and a night kill half of it, for every mob type', () => {
     const types = Object.keys(MOB_TYPES);
     expect(types.length, 'MOB_TYPES is empty, so nothing below is checked').toBeGreaterThan(5);
     let paid = 0;
     for (const t of types) {
       expect(emberForKill(t, true), `a day ${t} kill`).toBe(MOB_TYPES[t].bank);
-      expect(emberForKill(t, false), `a night ${t} kill paid`).toBe(0);
+      expect(emberForKill(t, false), `a night ${t} kill`).toBe(Math.ceil(MOB_TYPES[t].bank / 2));
       if (MOB_TYPES[t].bank > 0) paid += 1;
     }
-    expect(paid, 'no mob pays anything, so the night zero above proves nothing').toBeGreaterThan(3);
+    expect(paid, 'no mob pays anything, so the shares above prove nothing').toBeGreaterThan(3);
     expect(emberForKill('zombie', true)).toBe(16);
     expect(emberForKill('dragon_boss', true), 'a boss kill banks its burst').toBe(60);
-    expect(emberForKill('dragon_boss', false)).toBe(0);
+    expect(emberForKill('dragon_boss', false)).toBe(30);
   });
 
   it('a day placement pays PLACE_GAIN and a night one nothing', () => {
