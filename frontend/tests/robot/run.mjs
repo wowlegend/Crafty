@@ -9,6 +9,7 @@
  *   node tests/robot/run.mjs --hands touch         the same on a tablet
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
+ *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
  *   --profile says after each leg where the page's processor time went
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
@@ -100,7 +101,7 @@ async function main() {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
         await page.evaluate(async () => { await window.__robot.step(60); window.__robot.blind(false); await window.__robot.step(2); });
-        await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 20000 });
+        await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 60000 });
         await page.evaluate(() => window.__robot.blind(true));
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
@@ -152,7 +153,7 @@ async function main() {
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
       for (const s of r.said) console.log(`       ${s}`);
       if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
-      r.picture = await shoot(leg.name);
+      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(leg.name);
       if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(); continue; }
       if (!has('keep-going')) break;
       const why = good ? await backToGood() : 'nothing was saved yet';

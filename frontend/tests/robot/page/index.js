@@ -11,8 +11,9 @@ lendPointerLock();
 // would ever end. Without this door it plays them itself, frame by frame.
 delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels.
-let blind = false;
+// Nothing is drawn unless a picture is asked for, from the first frame on: a software renderer is minutes behind after a
+// few frames of the title, and every later call into it waits for them.
+let blind = true;
 for (const C of [window.WebGL2RenderingContext]) {
   for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) {
     const real = C.prototype[name];
