@@ -303,7 +303,8 @@ export const useQuestSystem = () => {
     const coached = useGameStore((s) => !!s.coach || s.showCrates);
     useEffect(() => {
         if (inPlay) begun.current = true;
-        if (!begun.current || coached) return undefined;
+        // Only in play: a panel hides the lines, and one told behind it is gone.
+        if (!inPlay || coached) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => { const said = waiting.current.shift(); if (said) addNotification(...said); return !!said; };
         if (!next()) return undefined;

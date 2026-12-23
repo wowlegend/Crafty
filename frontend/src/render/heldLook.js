@@ -10,6 +10,9 @@ const W = 128, H = 64;
 // clock turns slowly, and three filters each picture for rough surfaces in a hundred small draws.
 const DRIFT = 0.04;
 const TURN = 0.15;
+/** Under WebGL it rests this long between two, ms, unless a night was slept through. */
+const REST_MS = 90000;
+const LEAP = 0.4;
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -50,12 +53,16 @@ export function makeHeldSky() {
   const half = THREE.DataUtils.toHalfFloat;
   const painting = { skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(), hemiGround: new THREE.Color(), keyColor: new THREE.Color(), keyIntensity: 0, hemiIntensity: 0, daylight: 0 };
   let row = H; // the next to paint; H when the picture is whole
+  let beganAt = -Infinity;
   function begin(f) {
     for (let i = 0; i < COLOURS.length; i++) f[COLOURS[i]].toArray(now, i * 3);
     now[15] = f.keyIntensity / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
     let far = 0;
     for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]) * (i > 15 && i < 19 ? DRIFT / TURN : 1));
     if (far < DRIFT) return false;
+    // WebGL filters the picture anew each time, dozens of passes at once, and it draws on the weakest devices.
+    if (!WEBGPU && far < LEAP && performance.now() - beganAt < REST_MS) return false;
+    beganAt = performance.now();
     was.set(now);
     key.fromArray(f.keyDir).normalize();
     for (const k in painting) { if (painting[k].isColor) painting[k].copy(f[k]); else painting[k] = f[k]; }
