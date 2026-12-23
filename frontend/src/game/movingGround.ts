@@ -50,6 +50,9 @@ export function carrierOf(collider: Collider | null | undefined): RigidBody | nu
   return body ? carriers.get(body.handle)?.body ?? null : null;
 }
 
+/** Whether a thing moves about, whoever rides it: a deck, a shell, a ship's hull. No cell of the world stands in it. */
+export const movesAbout = (collider: Collider | null | undefined): boolean => carrierOf(collider) !== null || collider?.parent()?.isKinematic() === true;
+
 export const makeRide = (): Ride => ({ on: null, air: 0, given: { x: 0, y: 0, z: 0 }, yaw: null });
 
 /** Off, at once: thrown, dead, teleported. */

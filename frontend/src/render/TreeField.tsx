@@ -16,6 +16,7 @@ import { greatTreesAround } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
+import { crowns, thickGrass } from './sward/crowns.ts';
 import { useWebGPUCanvas } from './webgpuCanvas.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.ts';
 
@@ -24,10 +25,20 @@ const GREAT_SIGHT = 1100;
 const GREAT_STEP = 48;
 
 /** What the stage asks for, and what it is told back: the leaf and bark layers, or a shape at its three levels. */
-export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind; variant: number };
-export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[] };
+export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind; variant: number; apart?: boolean };
+export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[]; twigs?: Uint32Array };
 type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
 interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number }
+
+/** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
+const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
+/** All the trees of a draw get leaves of their own, or none do. */
+function dealCrown(d: Draw) {
+  if (!crowns.on || !crowns.has(d.shape)) return false;
+  const { count } = crowns;
+  for (let i = 0; i < d.count; i++) if (!crowns.add(d.trees[i], d.shares[i])) { crowns.back(count); return false; }
+  return true;
+}
 
 /** The forest, its shapes and its meshes, driven once a frame. `grow(message)` asks the worker; `told` hears it. */
 export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'add' | 'remove'>; webgpu: boolean; grow: (ask: TreeAsk) => void }) {
@@ -42,7 +53,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     if (!shapes.has(shape)) {
       shapes.set(shape, null);
       const [kind, variant] = shape.split('-') as [TreeKind, string];
-      grow({ type: 'shape', kind, variant: Number(variant) });
+      grow({ type: 'shape', kind, variant: Number(variant), apart: thickGrass() });
       // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
       if (kind === 'coralbare') grownOf(`coral-${variant}`);
     }
@@ -75,7 +86,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
         painter = treePainter(message.layers, webgpu, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
         if (painter.casts === 'apart') group.add(...painter.meshes);
       }
-      else shapes.set(message.shape, message.grown);
+      else { shapes.set(message.shape, message.grown); crowns.shape(message.shape, message.twigs); }
     },
     frame({ camera, loaded, tier, key, now, time }: StageFrame) {
       const changed = forest.sync(loaded);
@@ -84,10 +95,10 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
         looked = { x, z, seed };
         forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
       }
-      const cast = forest.deal(camera, key, LEVEL_AT[tier], now);
+      const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
       let grew = false;
       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
-      if (painter?.casts === 'apart') grew = painter.all(dealt, grownOf);
+      if (painter?.casts === 'apart') { crowns.begin(camera.position); grew = painter.all(dealt, grownOf, dealCrown); crowns.end(); }
       else for (const d of dealt) {
         if (!painter) { if (d.count > 0) grownOf(d.shape); continue; } // grown while the leaves are on their way
         if (d.shadow) continue;

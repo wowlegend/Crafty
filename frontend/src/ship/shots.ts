@@ -10,7 +10,7 @@ const DROP = 16, BALL_MPS = 74;
 export const seen: Ball[] = Array.from({ length: 4 }, () => ({ on: false, at: new THREE.Vector3(), v: new THREE.Vector3(), left: 0 }));
 const _v = new THREE.Vector3();
 
-export function showBall(at: THREE.Vector3, v: THREE.Vector3, left: number) {
+function showBall(at: THREE.Vector3, v: THREE.Vector3, left: number) {
   const b = seen.find((x) => !x.on);
   if (!b) return;
   b.at.copy(at); b.v.copy(v); b.left = left; b.on = true;

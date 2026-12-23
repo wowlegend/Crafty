@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -16,6 +16,8 @@ import { Meadow } from './Meadow.tsx';
 import { CoverProps } from './CoverProps.tsx';
 import { PlainProps } from './PlainProps.tsx';
 import { drawsPieces } from './quickDraws.ts';
+import { thickGrass } from './sward/crowns.ts';
+import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.ts), drawn from the loaded chunks' cover tiles
 // (world/coverTile.ts), and everything else (render/CoverProps.tsx). One lazy chunk, mounted once the world streams.
@@ -58,7 +60,9 @@ const _m = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
 const counts = new Int32Array(LEVELS.length);
 
-function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
+/** `thick`: until the blades of render/sward stand here, and wherever that one is off, these do. */
+function Grass({ map, make, thick }: { map: CoverMap; make: Factories['grass']; thick: boolean }) {
+  const [stands, setStands] = useState(false);
   const tier = useGameStore((s) => s.qualityTier);
   const row = TIERS[tier].grass;
   const material = useMemo(() => make(map.textures), [make, map]);
@@ -85,6 +89,7 @@ function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
       else w.lerp(ahead, lag);
       w.w = 0.7 - 0.22 * i;
     }
+    if (stands && swardShows()) { for (const m of meshes) m.visible = false; return; }
     camera.updateMatrixWorld();
     _frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const { x, z } = camera.position;
@@ -101,7 +106,7 @@ function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
       a.needsUpdate = true;
     }
   });
-  return meshes.map((m) => <primitive key={m.name} object={m} />);
+  return <>{thick && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
 export default function GroundCover() {
@@ -112,7 +117,7 @@ export default function GroundCover() {
   if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} make={materials.grass} />
+      <Grass map={coverMap} make={materials.grass} thick={thickGrass()} />
       {drawsPieces ? <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} /> : <PlainProps />}
     </>
   );

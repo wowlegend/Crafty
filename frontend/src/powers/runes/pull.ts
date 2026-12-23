@@ -69,6 +69,7 @@ export const pull: Record<Place, Deed> = {
       return true;
     },
     down(b) { if (b.heavy) orbs.splice(0).forEach(send); },
+    clear() { orbs.splice(0, orbs.length, ...orbs.filter((o) => o.rock)); },
   },
   /** Mantle: you wear it, and whoever comes close is touched. */
   great: {
@@ -103,6 +104,7 @@ export const pull: Record<Place, Deed> = {
       sound('blockBreak', e.position, 0.7, 24);
     },
     down(b) { if (b.heavy) for (const [i, o] of orbs.splice(0).entries()) send(o, i); },
+    clear() { orbs.splice(0, orbs.length, ...orbs.filter((o) => !o.rock)); },
   },
 };
 export { bladeHolds };
