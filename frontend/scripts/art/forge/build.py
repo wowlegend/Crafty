@@ -14,4 +14,4 @@ if __name__ == '__main__':
     os.makedirs(folder, exist_ok=True)
     for name in names.split(','):
         arm = importlib.import_module(name.replace('-', '_')).make()
-        kit.build(arm, os.path.join(folder, f'arm-{name}.glb' if name != 'crate' else 'crate.glb'), **(dict(scale=0.5) if '--quick' in flags else {}), save=folder if '--png' in flags else None)
+        kit.build(arm, os.path.join(folder, f'{name}.glb' if name.startswith(('sword-', 'wand', 'crate')) else f'arm-{name}.glb'), **(dict(scale=0.5) if '--quick' in flags else {}), save=folder if '--png' in flags else None)
