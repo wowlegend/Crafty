@@ -37,7 +37,7 @@ function grassMeshes(material, { blades, near }) {
     g.setAttribute('position', new THREE.BufferAttribute(position, 3));
     g.setAttribute('aFoot', new THREE.BufferAttribute(foot, 4));
     g.setAttribute('aHash', new THREE.BufferAttribute(hash, 2));
-    g.setAttribute('aPatch', new THREE.InstancedBufferAttribute(new Float32Array(PATCH_CAPACITY * 2), 2).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aPatch', new THREE.InstancedBufferAttribute(new Float32Array(PATCH_CAPACITY * 2), 2));
     g.setIndex(new THREE.BufferAttribute(index, 1));
     g.instanceCount = 0;
     const mesh = new THREE.Mesh(g, material);

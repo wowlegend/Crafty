@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergePaintedGeometry } from './paintedModel.js';
+import { Static } from './Static.jsx';
 import { MobToonMaterial } from './MobToonMaterial';
 import forgeUrl from './models/building-forge.glb?url';
 import stallUrl from './models/building-stall.glb?url';
@@ -46,13 +47,13 @@ export default function HubModels({ buildings, fallback, load = hubGeometries })
   return buildings.map((b, i) => {
     const geometry = geometries?.[b.kind];
     return (
-      <group key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
+      <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
         {geometry ? (
           <mesh geometry={geometry} castShadow receiveShadow>
-            <MobToonMaterial color="#ffffff" vertexColors />
+            <MobToonMaterial color="#ffffff" vertexColors moonlit />
           </mesh>
         ) : fallback(b.kind)}
-      </group>
+      </Static>
     );
   });
 }

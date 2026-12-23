@@ -4,7 +4,7 @@
 // Each day draws one plan: most are fair, a grey or wet one is followed by a kind one, and a plan is a few long spells
 // that ease into each other over a minute or so. The first day of a world is always fair (the First Night is clear), and
 // the second always brings an afternoon thunderstorm with a rainbow behind it.
-import { CYCLE_UNITS } from './dayNight.js';
+import { CYCLE_UNITS } from './dayNight.ts';
 
 /** What each kind of weather is. `storm` is how far the sky closes and the wind rises (the mood boost); the rest are the
  *  sky's own: cloud `cover` over the field's own (+ grows it), `deck` a closed grey layer, `anvil` thunderheads. */

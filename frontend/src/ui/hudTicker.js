@@ -1,6 +1,6 @@
 // hudTicker — one clock for the DOM HUD (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item f; F10).
 //
-// The ObjectiveTracker, the Compass and the AbilityBar each ran their own requestAnimationFrame loop at the DISPLAY rate
+// The pieces of the HUD that move with the camera and the cooldowns each ran their own requestAnimationFrame loop at the DISPLAY rate
 // — 120 Hz on a ProMotion panel — outside the 60 fps cap, so the HUD re-derived and re-wrote itself twice for every
 // frame the canvas drew. Now they subscribe here, and the ticker has two sources:
 //   - while the game canvas is CAPPED, render/FrameCap.jsx claims the ticker and ticks it once per frame it renders, so

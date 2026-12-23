@@ -17,6 +17,10 @@ close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-ey
 - **The crate** (`crate.glb`) stands on its origin facing +Z. The lid is the node `lid`, its pivot on the hinge: open it with
   `rotation.x = -angle`. Its seam, gem and inner light are white, for the game to tint by rarity. The crate panel shows it opening from
   two strips of frames: `sheet.mjs --film src/ui/arms src/render/models/crate.glb`.
+- **Everything else in the bag** (potions, drops, relics, crowns, shields, armour, coins) is in `goods.py`, made only to be drawn:
+  `node scripts/visual/item-pictures.mjs health-potion,emerald --python bpyenv/bin/python` puts `src/ui/arms/<slug>.webp`, 6 to 21 KB, and no
+  model ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
+  this much blue sky, plain gold goes green.
 - **Kinds:** `paint` is baked; `ice` is see-through; `glow` and `veil` are light, solid and added. A part with a `node` named `shard-*`
   drifts in the hand. `extras={'light': 'breathe' | 'ember' | 'storm'}` moves the light (`src/render/heldLook.js`).
 - **Rarity is shape first:** black it out and it must still say what it is. Then light, then colour.

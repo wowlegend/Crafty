@@ -190,13 +190,13 @@ describe('the Crosshair paints what the channel publishes, without a render', ()
     const Counted = () => { renders++; return <Crosshair />; };
     const { getByTestId } = render(<Counted />);
     const root = getByTestId('crosshair');
-    const cross = root.firstChild.firstChild, ring = root.firstChild.lastChild;
+    const cross = root.querySelector('.sight-cross'), ring = root.querySelector('.sight-ring');
     const before = renders;
     expect(root.dataset.reticle).toBe('none');
     setReticle('strike');
     expect(root.dataset.reticle).toBe('strike');
     expect(cross.style.transform).toBe(`rotate(${RETICLE_LOOK.strike.turn}deg)`);
-    for (const bar of cross.children) expect(bar.style.background).not.toBe('');
+    expect(root.style.getPropertyValue('--sight')).toBe(RETICLE_LOOK.strike.bar);
     expect(ring.style.display).toBe('none');
     setReticle('open');
     expect(root.dataset.reticle).toBe('open');

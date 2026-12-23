@@ -49,13 +49,9 @@ export function HoldBar() {
   if (!hold) return null;
   const outside = hold.outsideSince !== null;
   return (
-    <div data-testid="shrine-hold-bar" style={{ position: 'fixed', top: 96, left: '50%', transform: 'translateX(-50%)', width: 320,
-      pointerEvents: 'none', textAlign: 'center', color: outside ? WARN : '#FFE9C7', font: '600 14px system-ui, sans-serif',
-      textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
-      <div>{outside ? <>{t('hud.holdOutside')} <span ref={left} /></> : t('hud.holdLight')}</div>
-      <div style={{ marginTop: 6, height: 8, borderRadius: 4, background: 'rgba(20,12,6,0.6)', overflow: 'hidden' }}>
-        <div ref={fill} style={{ height: '100%', background: outside ? WARN : EMBER, transformOrigin: 'left', transform: 'scaleX(0)' }} />
-      </div>
+    <div data-testid="shrine-hold-bar" className="hold halo" data-outside={outside}>
+      {outside ? <>{t('hud.holdOutside')} <span ref={left} className="num" /></> : t('hud.holdLight')}
+      <div className="hold-line"><i ref={fill} /></div>
     </div>
   );
 }

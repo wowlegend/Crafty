@@ -2,10 +2,11 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive, holdActive } from './_boot.js';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
-import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.ts';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { MAX_SPAN_MS } from '../../src/game/vitality.js';
-import { planNight } from '../../src/night/siegeDirector.js';
+import { LEND_WAVE } from '../../src/night/hearthLend.js';
+import { standOff } from '../../src/night/siegeDirector.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
 import { marches, READINGS } from './_firstNightMarch.js';
 import { skySteps, firstCut, medianFrameSec, slowestReadableFrameSec } from './_firstNightSky.js';
@@ -19,8 +20,8 @@ import { settledAfter, paidRate, ticksToDay } from './_firstNightClock.js';
 //   (a) kindle    a fresh profile's brazier is cold at Start; a real G within 3 m lights it, and lends the fire: the bar
 //                 reads full and a real R held wakes the beast (the Ember Prologue)
 //   (b) horn      at the clock's crossing, one horn, and none on a load into night; the compass wedge within 2 degrees of
-//                 the siege's bearing ahead and pinned to the strip's edge behind; wave 1 placed from that bearing, and
-//                 marching on the Hearth (10 m closer in 20 s, closing at every 5 s step, and nearer it than the player,
+//                 the siege's bearing ahead and pinned to the strip's edge behind; wave 1 placed from its bearings, and
+//                 those of it that go for the fire marching on the Hearth (10 m closer in 20 s, closing at every 5 s step, and nearer it than the player,
 //                 who stands 32 m off the line, where a hunter would turn to them)
 //   (c) beast     a real R on a full bar: the camera 3 m or more behind the body from 1.2 s to roarSec, held to the end
 //                 and back at the eye within 1 s of it; playerPosition within 1 m of the body throughout
@@ -122,7 +123,7 @@ export function beatTests(fileUrl) {
   return ids.map((id) => { const { title, body, use } = bodies.get(id); return { ...beatTest(id, title, body), use }; });
 }
 
-/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false; `why` may be a
+/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false and else returns true; `why` may be a
  *  function, read only then, for a line that names values that exist only when the check fails. */
 function beatTest(id, title, body) {
   return { name: `(${id}) ${title}`, fn: async ({ page }) => {
@@ -130,6 +131,7 @@ function beatTest(id, title, body) {
     await body(page, {
       red(check, ok, why) {
         if (!ok) throw new Error(`RED (${id}) ${check}: ${typeof why === 'function' ? why() : why}`);
+        return true;
       },
     });
   } };
@@ -343,9 +345,9 @@ const installPageTicks = () => {
   }
   return window.__fnPageTicks;
 };
-/** Whether `cond(arg)` (run in the page) came true within PAGE_TICKS of the page's own seconds. */
-async function withinPageTicks(page, cond, arg) {
-  const end = (await page.evaluate(installPageTicks)) + PAGE_TICKS;
+/** Whether `cond(arg)` (run in the page) came true within `ticks` of the page's own seconds. */
+async function withinPageTicks(page, cond, arg, ticks = PAGE_TICKS) {
+  const end = (await page.evaluate(installPageTicks)) + ticks;
   const src = cond.toString();
   await page.waitForFunction(({ src, arg, end }) => window.__fnPageTicks >= end || !!new Function('a', `return (${src})(a)`)(arg),
     { src, arg, end }, { timeout: TICK_WALL_MS }).catch(() => {});
@@ -415,19 +417,21 @@ async function intoNightOne(page) {
   return night;
 }
 
-/** From inside night `n`, on to just after wave 3's captain arrives (the last of the wave, night/siegeDirector.js
- *  memberGapUnits); whether wave 3 came and its captain was placed. */
-async function toWaveThree(page, n, { keepAlive = false } = {}) {
+/** From inside night `n`, on to wave `wave` placed, or with `captain` to the night's last wave and its captain. The waves
+ *  follow the fight (night/siegeDirector.js nextWave), so this cuts each one down as it comes, all but the captain, and
+ *  calls the next (the DEV hook hurryWave). Whether it came, and the night as it reads then. */
+async function toWave(page, n, { wave = LEND_WAVE, captain = false, keepAlive = false } = {}) {
   if (keepAlive) await page.evaluate(keepPlayerAlive);
-  const third = planNight({ night: n }).waves[2];
-  const captainAt = third.atUnit + third.members.find((m) => m.role === 'captain').delayUnits;
-  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + captainAt - 5);
-  const came = await withinPageTicks(page, ({ night, keep }) => {
+  const came = await withinPageTicks(page, ({ night, wave: want, captain: lead, keep }) => {
     if (keep) window.__fnKeepAlive();
-    // Launched and placed: a member is placed on its arrival, up to three a second (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
-    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && siege?.captainId != null;
-  }, { night: n, keep: keepAlive });
+    if (!siege || siege.night !== night) return false;
+    if (lead ? siege.captainId != null : siege.members.some((m) => m.wave === want - 1)) return true;
+    const live = new Set(window.__craftyTest.call('readMobs').filter((m) => m.health > 0).map((m) => m.id));
+    for (const m of siege.members) if (live.has(m.id)) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
+    if (siege.wave < siege.waves && (siege.wave === 0 || siege.members.some((m) => m.wave === siege.wave - 1))) window.__craftyTest.call('hurryWave');
+    return false;
+  }, { night: n, wave, captain, keep: keepAlive }, 2 * PAGE_TICKS);
   return { came, night: await page.evaluate(readNight) };
 }
 
@@ -439,7 +443,7 @@ const waveMembers = (wave) => {
   const live = new Set(window.__craftyTest.call('readMobs').filter((m) => m.health > 0).map((m) => m.id));
   return (window.useGameStore.getState().siege?.members || [])
     .filter((m) => m.wave === wave && live.has(m.id))
-    .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
+    .map((m) => ({ id: m.id, hunts: m.hunts, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
 };
 
 /**
@@ -477,7 +481,7 @@ const distancesOf = (ids) => {
 /** The siege pip on the compass strip: its centre's offset from the strip's middle in degrees (the strip spans PI,
  *  Compass.jsx FOV), its place in px, and whether it sits within 12 px of either edge; null when it is not drawn. */
 const readWedge = () => {
-  const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
+  const track = document.querySelector('[data-testid="hud-compass"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
   if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
     // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.
@@ -631,7 +635,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
   const bearing = night.siege?.bearings?.[0];
   red('siege', Number.isFinite(bearing), `no siege at the crossing: the store holds ${JSON.stringify(night.siege)}`);
-  // Each sector is the plan's own (a widened sea sector is wider than a land one): the store carries them. A wave is
+  // Each sector is the plan's own (a lone land side is wider): the store carries them. A wave is
   // split between the night's two bearings (night/siegeDirector.js planNight), so a member counts from either.
   const sectors = night.siege.bearings.map((b, i) => {
     const h = night.siege?.halfAngles?.[i];
@@ -657,12 +661,15 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   }
   lap(`stood square on try ${tried} of ${squares.length}`);
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
-  const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 0.5;
-  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && sectors.some((c) => inSector(m, c)));
+  const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 9; // a group's second may stand 8 degrees past its first
+  const nearest = standOff('zombie');
+  const fromBearing = placed.filter((m) => m.r >= nearest - 0.5 && sectors.some((c) => inSector(m, c)));
   const fromFirst = fromBearing.filter((m) => inSector(m, sectors[0]));
   red('sector', placed.length >= 2 && fromBearing.length === placed.length && fromFirst.length >= 1,
-    `no wave-1 hostile came from the siege's bearings: ${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and 20 m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`);
-  const wave = placed.map((m) => m.id);
+    `no wave-1 hostile came from the siege's bearings: ${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and ${nearest} m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`);
+  // The hunters come for the player instead; topped up, the player stands their blows for the reading.
+  const wave = placed.filter((m) => !m.hunts).map((m) => m.id);
+  await page.evaluate(keepPlayerAlive);
   // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own. The first
   // reading is at once; the wedge is read in the first interval, while the player stands where the wave cannot reach.
   const samples = [await page.evaluate(distancesOf, wave)];
@@ -679,7 +686,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   // Every 5 s of the world's stepped time (installSimClock), the time a marcher walks on; a world that steps nothing for
   // 12 s of wall is read anyway, and the red then shows the frames it drew.
   for (let k = 1; k < READINGS; k++) {
-    await page.waitForFunction(([s0, at]) => window.__fnSim.s - s0 >= at, [sims[0].s, k * 5], { timeout: 12000 }).catch(() => {});
+    await page.waitForFunction(([s0, at]) => { window.__fnKeepAlive(); return window.__fnSim.s - s0 >= at; }, [sims[0].s, k * 5], { timeout: 12000 }).catch(() => {});
     samples.push(await page.evaluate(distancesOf, wave));
     sims.push(await page.evaluate(readSim));
   }
@@ -886,9 +893,11 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
 beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red }) => {
   await enterPlay(page);
   await intoNightOne(page);
-  const { night } = await toWaveThree(page, 1);
+  const { night } = await toWave(page, 1, { captain: true, keepAlive: true });
+  // Late enough in the night for the rush to have the length of a well-fought one's.
+  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), HALF_CYCLE_UNITS + 380);
   const captainId = night.siege?.captainId ?? null;
-  red('captain', captainId != null, `no siege, so no captain at wave 3: the store holds ${JSON.stringify(night.siege)}`);
+  red('captain', captainId != null, `no siege, so no captain with the last wave: the store holds ${JSON.stringify(night.siege)}`);
   const captain = await page.evaluate((id) => window.__craftyTest.call('readMobs').find((m) => m.id === id) ?? null, captainId);
   presence(captain && captain.health > 0, `the captain ${captainId} is not a live mob`);
   // At 1 HP, then 2.5 m south of where he stands now and killed with a real left click, aimed on its own mousedown (the
@@ -1115,7 +1124,7 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
   await intoNightOne(page);
   await page.evaluate(() => window.useGameStore.setState({ ember: 40 }));
   const mark = await noticeMark(page);
-  const one = await toWaveThree(page, 1, { keepAlive: true });
+  const one = await toWave(page, 1, { keepAlive: true });
   red('wave3', one.came, `no siege, so no wave 3 to lend at: the store holds ${JSON.stringify(one.night.siege)}`);
   red('lend', one.came && one.night.ember === 100, `wave 3 of night 1 left the bar at ${one.night.ember}, not 100`);
   const lines = (await noticesSince(page, mark)).filter((k) => k === 'notice.hearthLends');
@@ -1125,7 +1134,7 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
   await crossInto(page, 3 * HALF_CYCLE_UNITS, ONE_TICK, false, 'night 2', { keepAlive: true });
   presence((await page.evaluate(readNight)).nightCount === 2, 'the crossing into night 2 did not count night 2');
   await page.evaluate(() => window.useGameStore.setState({ ember: 40 }));
-  const two = await toWaveThree(page, 2, { keepAlive: true });
+  const two = await toWave(page, 2, { keepAlive: true });
   red('night2', two.came && two.night.ember === 40, two.came
     ? `night 2 lent the roar too: the bar at ${two.night.ember} at wave 3`
     : `no wave 3 on night 2 to refuse the lend at: the store holds ${JSON.stringify(two.night.siege)}`);
