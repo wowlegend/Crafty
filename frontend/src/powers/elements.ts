@@ -17,6 +17,9 @@ export const SPELL: Readonly<Record<Cast, 'fireball' | 'iceball' | 'lightning' |
 const OF_SPELL: Readonly<Record<string, Cast>> = Object.freeze({ fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' });
 export const castOf = (spell: unknown): Cast => (typeof spell === 'string' && Object.hasOwn(OF_SPELL, spell) ? OF_SPELL[spell] : 'fire');
 
+/** What the quick spell of each takes from whom it strikes full on, as a share of the player's light blow; the gear page shows it. */
+export const QUICK_SHARE: Readonly<Record<Cast, number>> = Object.freeze({ fire: 1.15, frost: 1, storm: 0.95, void: 0.6 });
+
 /** Its light: `core` where it is hottest, `glow` round it, `deep` at its edge (linear colours are made from these). */
 export const LIGHT: Readonly<Record<Tint, { core: string; glow: string; deep: string }>> = Object.freeze({
   steel: { core: '#FFFFFF', glow: '#C9D6E6', deep: '#7C8CA3' },

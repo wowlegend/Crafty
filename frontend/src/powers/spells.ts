@@ -22,7 +22,7 @@ import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { SPELL, type Cast } from './elements.ts';
+import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
 import { fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
@@ -98,7 +98,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
   },
   storm(k = 1, on = null, from = eye.hand) {
     let e = on ?? aimed(28, 0.13);
-    const blow = world.blow('player') * 0.95 * k, to = e ? chest(e) : { ...looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
+    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
     // It ends at the first thing on its way: a mission's own, the dragon, or one it was not sent at, a crust or an ox.
     let rang = false;
     const end = along(from, way.normalize(), far, (p) => {
@@ -444,15 +444,15 @@ function endBall(f: Flight, on?: Mob) {
   goesOff('fire', 1, at);
   if (!f.worth) return;
   // A crust or an ox: the blast leaves them alone, but not what struck them.
-  if (on && !mayHold(on)) world.hurt(on, blow * 1.15, { el: 'fire', by: f.by, force: 3, from: at });
+  if (on && !mayHold(on)) world.hurt(on, blow * QUICK_SHARE.fire, { el: 'fire', by: f.by, force: 3, from: at });
   const g = floorAt(f.x, f.z, f.y + 0.5);
   if (g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
   for (const e of inOpen(at, r, 3)) {
     const near = Math.hypot(e.position.x - at.x, e.position.z - at.z) < 1.2;
-    world.hurt(e, blow * (near ? 1.15 : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
+    world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
     lightUp(e, 'fire', f.by);
   }
-  woundDragon(at, r, blow * 1.15, 'fire');
+  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
 }
 function endStar(f: Flight) {
   f.over = true;
@@ -460,7 +460,7 @@ function endStar(f: Flight) {
   show('implode', 'void', at, 420, 3.4);
   show('ring', 'void', { ...at, y: (floorAt(f.x, f.z, f.y) ?? f.y) + 0.05 }, 600, 3.6);
   goesOff('void', 1.6, at);
-  for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * 0.6, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
+  for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * QUICK_SHARE.void, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
 

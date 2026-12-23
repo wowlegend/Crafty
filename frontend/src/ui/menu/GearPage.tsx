@@ -9,7 +9,8 @@ import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
 import { RARITY_ORDER } from '../../theme/tokens.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
-import { castNumbers } from '../../utils/spellCast.js';
+import { playerBlow } from '../../utils/combat.ts';
+import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
 import { spellLabelKey } from '../../input/spellPicker.js';
 import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.ts';
@@ -60,7 +61,7 @@ function Fighter({ equipment }: { equipment: GameState['equipment'] }) {
   const a = useGameStore.getState().getEffectiveAttributes?.() ?? { strength: 10, agility: 10, intellect: 10, armor: 0 };
   const rows: [IconName, tone: string, Line, string | number][] = [
     ['sword', 'text-stat-atk', 'stat.physicalHit', Math.round(getWeaponBaseDamage(equipment.weapon, temper) + a.strength * 1.5)],
-    ['magic', 'text-spell-arcane', spellLabelKey(spell) as Line, castNumbers(useGameStore.getState(), spell).damage],
+    ['magic', 'text-spell-arcane', spellLabelKey(spell) as Line, Math.round(playerBlow(useGameStore.getState()) * QUICK_SHARE[castOf(spell)])],
     ['force', 'text-stat-crit', 'stat.critStrike', `${Math.min(75, Math.round((0.05 + a.agility * 0.005) * 100))}%`],
     ['shield', 'text-stat-def', 'stat.mitigation', `${Math.round((a.armor / (a.armor + 100)) * 100)}%`],
   ];
