@@ -1,10 +1,11 @@
 // many.ts: the family of never being alone: beasts at your side, shades of yourself, a statue that casts.
 import type { Mob } from '../../ecs/entity.ts';
-import { alliesQuery, mobsQuery } from '../../ecs/world.ts';
+import { alliesQuery } from '../../ecs/world.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { bladeHolds, inHand } from '../caster.ts';
 import { breakIt, grow, lightUp, nearest, world } from '../deeds.ts';
 import { idols, shade } from '../fields.ts';
+import { dropRisen, rise, risenNow } from '../rise.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
@@ -122,11 +123,8 @@ export const many: Record<Place, Deed> = {
   /** Rise: it gets up and fights for you a while. */
   kill: {
     killed(e, n) {
-      if (e.missionBoss || [...mobsQuery.entities].filter((m) => m.riseFor).length >= 1 + n) return;
-      raiseDead(e, 9000 + 3000 * n);
+      if (risenNow() < 1 + n) rise(e, 9000 + 3000 * n);
     },
+    clear: dropRisen,
   },
 };
-/** Set by the rig, which can make a body. */
-export let raiseDead: (e: Mob, ms: number) => void = () => {};
-export const setRaise = (f: typeof raiseDead) => { raiseDead = f; };

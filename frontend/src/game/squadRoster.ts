@@ -13,7 +13,7 @@ import { isBindable } from './allegiance.ts';
 import { isCreatureType } from './creatureIds.ts';
 
 /** An ally's body, or what a save says of one. */
-type Listed = { type?: unknown; creatureWins?: unknown; wins?: unknown } | null | undefined;
+type Listed = { type?: unknown; creatureWins?: unknown; wins?: unknown; riseFor?: number } | null | undefined;
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 /** A type a squad can hold: a hybrid, a creature (whose type registers with the creature chunk), or a mob type a bind accepts. */
@@ -28,7 +28,7 @@ const winsOf = (a: NonNullable<Listed>) => {
 
 /** The roster of `allies` (ECS ally entities, or a save's entries): one `{ type }` each, in their order, with `wins` where it has any. */
 export function rosterOf(allies: readonly Listed[]): Member[] {
-  return allies.filter((a): a is { type: string } => !!a && allyType(a.type)).map((a) => {
+  return allies.filter((a): a is { type: string } => !!a && !a.riseFor && allyType(a.type)).map((a) => {
     const wins = winsOf(a);
     return wins ? { type: a.type, wins } : { type: a.type };
   });

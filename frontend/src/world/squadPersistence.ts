@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand';
 import type { Ally } from '../ecs/entity.ts';
 import type { GameState, Ally as Member } from '../store/gameState.ts';
 import { ecs, alliesQuery } from '../ecs/world.ts';
+import { boundOf } from '../game/allegiance.ts';
 import { rosterOf } from '../game/squadRoster.ts';
 import { HYBRIDS, hybridAlly, type Hybrid } from '../game/hybrids.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
@@ -112,8 +113,8 @@ export function installSquadPersistence(store: StoreApi<GameState>, { onWaiting 
     if (!ready.length) return;
     waiting = waiting.filter((e) => !buildable(e));
     const cap = store.getState().getVerbMods?.().squadCap ?? Infinity;
-    const since = alliesQuery.entities.filter((e) => !rebuilt.has(e));
-    const over = alliesQuery.entities.length + ready.length - cap;
+    const since = boundOf(alliesQuery.entities).filter((e) => !rebuilt.has(e));
+    const over = boundOf(alliesQuery.entities).length + ready.length - cap;
     if (over > 0) for (const e of since.slice(-over).reverse()) ecs.remove(e);
     place(ready);
     sync();
