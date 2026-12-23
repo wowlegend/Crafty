@@ -314,6 +314,18 @@ describe('one ship, two browsers', () => {
     expect(host.gun.balls.some((b) => b.on)).toBe(false);
   });
 
+  it('nor can whoever has the wheel say she is at the end of the world, and carry the host there', () => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    expect(host.ship.aboard() && guest.ship.steering(), 'SETUP').toBe(true);
+    const was = { ...host.at };
+    run(2, () => net.b.sendFast(guest.encodeVessel('sloop', 1, clock + 1, Array.from({ length: 17 }, (_, i) => (i < 2 ? 900000 : 0)))));
+    expect(Math.hypot(host.at.x - was.x, host.at.z - was.z)).toBeLessThan(60);
+    expect(host.ship.aboard()).toBe(true);
+  });
+
   it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {
     for (const b of [guest, host]) {
       const isle = b === guest ? 'skull' : 'wreck';
