@@ -3,8 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { writeBendSources } from '../game/grassBend.js';
-import { players } from '../net/players.ts';
+import { collectBendSources } from '../game/grassBend.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.js';
 import { createMeadowMaterial } from './meadowMaterial.js';
@@ -62,8 +61,8 @@ export const MeadowChunk = React.memo(MeadowChunkView);
 
 /**
  * Sets how many clumps each chunk draws for the tier and the camera, and writes the shared uniforms: the wind clock, the
- * tier's thinning and the bodies that bend the grass. Mount it once, outside the chunk map. Reads the
- * players through net/players.ts and the mobs through `mobsQuery`: no reactive state in the frame loop.
+ * tier's thinning and the bodies that bend the grass. Mount it once, outside the chunk map. Reads the player through
+ * `getState()` and the mobs through `mobsQuery`: no reactive state in the frame loop.
  */
 export function MeadowDriver() {
   useEffect(() => {
@@ -72,11 +71,13 @@ export function MeadowDriver() {
   }, []);
   useFrame((state) => {
     const { uniforms } = currentMeadowMaterial().userData.shader;
-    const { qualityTier, renderDistancePin } = useGameStore.getState();
+    const { qualityTier, renderDistancePin, playerPosition } = useGameStore.getState();
     const row = meadowRow(qualityTier, renderDistancePin);
     uniforms.time.value = state.clock.elapsedTime;
     uniforms.meadowFade.value.set(row.layers, row.near, row.end);
-    writeBendSources(players(), mobsQuery.entities, uniforms.entityPositions.value);
+    const slots = collectBendSources(playerPosition, mobsQuery);
+    const positions = uniforms.entityPositions.value;
+    for (let i = 0; i < slots.length; i++) positions[i].set(slots[i][0], slots[i][1], slots[i][2]);
     const cam = state.camera.position;
     for (const e of live) e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row, e.layers) * e.columns;
   });
