@@ -25,6 +25,6 @@ export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTex
   const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
   const held = made.get(layers) ?? [];
   made.set(layers, held);
-  held[from] ??= { detail: leafTexture(layers.detail.slice(from)), relief: leafTexture(layers.relief.slice(from)) };
+  held[from] ??= { detail: leafTexture(layers.detail.slice(from)), relief: leafTexture(layers.relief.slice(from), 1) };
   return held[from];
 }
