@@ -7,8 +7,8 @@ export const LANDED_Y = 0.8;
 const SKY_UP_M = 11, ORBIT_M = 17, ORBIT_MPS = 11;
 /** Over the player's feet, where a swoop passes: a sword reaches it there. */
 const SWOOP_OVER_M = 1.1;
-/** How near it walks up to its prey: its jaws reach further. */
-const NEAR_M = 3.4;
+/** How near its middle walks up to its prey: its head is 2.6 m ahead of it, and must not be in their face. */
+const NEAR_M = 4.6;
 const FALL_MPS2 = 34;
 const TURN_SKY = 3.4, TURN_GROUND = 2.1;
 

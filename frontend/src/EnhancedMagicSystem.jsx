@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
@@ -43,7 +44,12 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 // (imbueChain) and how wide it paints (zoneRadiusMult).
 function requestImbuedZone(projectile) {
   const mods = useGameStore.getState().getVerbMods();
-  requestZone({ kind: projectile.imbueKind, pos: projectile.position, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  // On the ground under where it met something, which may be a monster's chest.
+  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
+  const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
+  requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  GameMethods.cataclysm?.(projectile.imbueKind, pos);
 }
 
 // The spell quests count spells, not hits: a bolt that pierces three enemies, or arcs through them, is one spell landed.
@@ -405,13 +411,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
         }
       } else if (projectile.age > projectile.maxAge) {
         createSpellImpact(projectile.position, projectile.type);
+        if (projectile.imbueKind) requestImbuedZone(projectile);
         keep = false;
         spentBy = 'age';
       } else {
         if (landed) {
           createSpellImpact(projectile.position, projectile.type);
-          // S2-B4-M5: the imbued impact paints the element zone (the age-out above is a
-          // FIZZLE by design — no zone, no refund; recorded in the M5 plan).
           if (projectile.imbueKind) {
             requestImbuedZone(projectile);
             projectile.imbueKind = null;
@@ -513,6 +518,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
+            if (projectile.imbueKind) requestImbuedZone(projectile);
             createSpellImpact(projectile.position, projectile.type);
             store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;
