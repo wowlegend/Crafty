@@ -86,10 +86,8 @@ export function installNight() {
   });
   // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
   const atHearth = (by: Flat | null | undefined) => !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < KINDLE_RANGE * 3;
-  onAct('night.kindle', (_f, by) => {
-    if (!atHearth(by)) return;
-    if (runKindle({ store: useGameStore })) net.tell?.('notice.kindled', 'success');
-  });
+  const light = () => { if (runKindle({ store: useGameStore })) net.tell?.('notice.kindled', 'success'); };
+  onAct('night.kindle', (_f, by) => { if (atHearth(by)) light(); });
   onAct('night.relight', (a, by) => { if (atHearth(by) && relightHearth(useGameStore)) net.tell?.(RELIT_NOTICE, 'success'); });
   // A new player's first fight, and the spark it lights the Hearth with.
   const first = makeFirstFight({
@@ -100,7 +98,7 @@ export function installNight() {
     mobs: () => mobsQuery.entities,
     kindle: () => {
       const s = useGameStore.getState();
-      s.kindleHearth?.();
+      light(); // the husk's own fire does it, however far off the player felled it
       const { x, z } = HEARTH_BRAZIER, y = HEARTH_Y + 1.4;
       show('quake', 1100, { x, y: HEARTH_Y + 0.15, z, r: 13, color: '#FFB050', seed: 0.4 });
       s.triggerGPUSparks?.(new Vector3(x, y, z), '#FFB050', 90, 'fireball');
