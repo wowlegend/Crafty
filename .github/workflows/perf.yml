@@ -29,8 +29,8 @@ env:
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
   # What the ship (#231) and the new trees, far land, sea and weather (#222) cost: main before both, and after both.
-  WAS: cefb73be9f
-  IS: 372145de94
+  WAS: cefb73be98
+  IS: 372145de9d
 
 jobs:
   measure:
