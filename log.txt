@@ -1,0 +1,15 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (33 s played in 7 s) {"weapon":"Gravecleaver"} {"steps":999,"swings":26,"casts":10,"dodges":2,"roars":2,"jumps":2,"metres":151}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":66,"at":"10","left":17} {"steps":54,"metres":13}
+ok   mine and forge (12 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":354,"jumps":2,"metres":52}
+ok   watchtower (22 s played in 3 s) {"metres":180,"steps":519,"health":245} {"steps":674,"metres":214}
+STOP powers (257 s played in 43 s) {} {"steps":7801,"swings":3,"casts":56,"roars":1,"jumps":38,"falls":2,"metres":408}
+       288s fell: {"at":[-12.4,54.9,-2.5],"health":"0/265","alive":false,"level":4,"coins":91,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.7 m","zombie 0.8 m","emberhusk 2.4 m","zombie 2.6 m"],"panel":[]}
+       334s fell: {"at":[-1.8,53,-5.5],"health":"0/285","alive":false,"level":5,"coins":172,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 3.3 m","zombie 3.6 m","zombie 3.8 m","zombie 3.9 m"],"panel":[]}
+::error title=The robot stopped at "powers" (touch)::the three rules were not seen: {"casts":56,"lit":24,"blows":12,"grown":6,"greats":0,"burst":0} | {"at":[-15.8,52.9,3.1],"health":"285/305","alive":true,"level":6,"coins":226,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 4.7 m"],"panel":[]}
+STOP first night (219 s played in 33 s) {} {"steps":6622,"swings":163,"casts":17,"dodges":36,"heavies":1,"roars":2,"jumps":6,"metres":609}
+::error title=The robot stopped at "first night" (touch)::dawn came and the dawn errand is not met | {"at":[2.8,53,1.7],"health":"305/305","alive":true,"level":6,"coins":224,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-193,17],"roseAt":[2,2],"coinsLost":0,"mobs":4} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[-192.7,27.8,17.2],"health":"0/245","alive":false,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (182 s played in 23 s) {"metres":113,"level":6} {"steps":5510,"swings":42,"casts":15,"dodges":11,"heavies":2,"roars":3,"metres":390}
