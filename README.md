@@ -79,9 +79,8 @@ npm run test:unit  # the unit suite
 
 ## Credits
 
-- Fonts: Lilita One, Space Grotesk and Smiley Sans under the SIL Open Font License 1.1, and Alibaba PuHuiTi 3.0
+- Fonts: Grenze, Alegreya Sans and ZCOOL XiaoWei under the SIL Open Font License 1.1, and Alibaba PuHuiTi 3.0
   under Alibaba's free font licence.
-- Icons from [game-icons.net](https://game-icons.net) by their authors, recoloured, under CC BY 3.0.
 - Music generated with ElevenLabs.
 
 [NOTICE](NOTICE) carries the copyright lines, and [LICENSES](LICENSES) the licence texts.

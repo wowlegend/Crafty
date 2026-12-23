@@ -39,8 +39,8 @@ const GAME = [
   },
   // Raw, a frame's delta runs through pauses and hitstops, and a long frame lets one mover outrun the rest.
   {
-    selector: "CallExpression[callee.name='useFrame'] > :function[params.1.type='Identifier']:not([params.1.name='frameDelta']), Identifier[name='frameDelta']:not(CallExpression[callee.name=/^(worldDelta|realDelta)$/] > Identifier):not(:function > Identifier.params)",
-    message: 'name it frameDelta and pass it only to worldDelta() or realDelta() (src/game/worldClock.js)',
+    selector: "CallExpression[callee.name='useFrame'] > :function[params.1.type='Identifier']:not([params.1.name='frameDelta']), Identifier[name='frameDelta']:not(CallExpression[callee.name=/^(worldDelta|realDelta|step[A-Z]\\w*)$/] > Identifier):not(:function > Identifier.params)",
+    message: 'name it frameDelta and pass it only to worldDelta() or realDelta() (src/game/worldClock.js), or to a step function that does',
   },
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
