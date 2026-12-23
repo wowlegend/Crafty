@@ -30,8 +30,7 @@ export const firstFight = {
     for (let i = 0; i < 12 && S().crates.opened === 0; i++) {
       await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || [...eyes().loot.entities].some((e) => e.item === CRATE) });
       if (S().showCrates) { // the game brings it up itself, between two presses of a fight's buttons
-        await p.show('crate-open', 15);
-        await p.tap('crate-open');
+        await p.tap('crate-open', 15);
         const won = (await p.show('crate-won', 15)).dataset.weapon;
         await p.seconds(1);
         if (byId('crate-equip')) {
