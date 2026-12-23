@@ -1,5 +1,5 @@
 import { MeshStandardNodeMaterial, MeshToonNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection } from 'three/tsl';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, luminance, min } from 'three/tsl';
 import * as THREE from 'three';
 import { getToonGradient, REAL_RIM, RIM, type RimUniforms } from './characterStyle.ts';
 
@@ -63,6 +63,7 @@ function rimUniforms({ color, power, strength }: { color: string; power: number;
     uRimColor: { value: new THREE.Color(color) },
     uRimPower: { value: power },
     uRimStrength: { value: strength },
+    uRimOwn: { value: 0 },
     uFlash: { value: 0 },
   };
 }
@@ -74,7 +75,8 @@ function withRim(builder: NodeBuilder, out: Node<'vec4'>) {
   const uRimStrength = ref('uRimStrength', 'float');
   const uFlash = ref('uFlash', 'float');
   const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
-  const lit = out.rgb.add(uRimColor.mul(pow(rimDot, uRimPower)).mul(uRimStrength));
+  const rimOwn = mix(1, min(1, luminance(diffuseColor.rgb).mul(2.2).add(0.12)), ref('uRimOwn', 'float'));
+  const lit = out.rgb.add(uRimColor.mul(pow(rimDot, uRimPower)).mul(uRimStrength).mul(rimOwn));
   // The band facing the key light: the scene's first directional light, as the GLSL's directionalLights[0]. With none,
   // the whole surface flashes, as the GLSL's NUM_DIR_LIGHTS == 0 branch did.
   const { lightsNode } = builder as NodeBuilder & { lightsNode?: { getLights(): THREE.Light[] } };

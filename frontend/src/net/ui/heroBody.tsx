@@ -15,10 +15,12 @@ import { MobRealMaterial } from '../../render/MobRealMaterial.jsx';
 import { skyLevel } from '../../render/skyLight.js';
 import { HeldOutside } from '../../render/HeldOutside.tsx';
 import { MAGIC } from '../../theme/tokens.js';
+import spellblade from '../../render/models/hero-spellblade.glb?url';
 import warden from '../../render/models/hero-warden.glb?url';
+import wayfinder from '../../render/models/hero-wayfinder.glb?url';
+import { HEROES, type HeroId } from '../../game/heroes.ts';
 
-const HEROES = [warden];
-export const LOOKS = HEROES.length;
+const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade };
 
 /** The puppet's joints, three numbers of a pose each: a turn yaw (y) outside pitch (x) outside roll (z), with the arms and
  *  legs hanging straight down at 0. Pitching a limb by -x swings it forward. */
@@ -30,9 +32,9 @@ export const BONES = Object.freeze(Object.fromEntries(JOINTS.map((n, i) => [n, i
 export const HIP_M = 0.915, SHIN_M = 0.51, THIGH_M = HIP_M - SHIN_M;
 const HIPS_OVER_HIP_M = 0.04;
 
-/** The hero with the look `look`, or null while it loads. */
-export function useHero(look: number): GLTF | null {
-  const url = HEROES[look % LOOKS];
+/** The hero `hero` (game/heroes.ts), or null while it loads. */
+export function useHero(hero: number): GLTF | null {
+  const url = MODELS[HEROES[hero].id];
   const [gltf, setGltf] = useState<GLTF | null>(() => characterModel(url)?.gltf ?? null);
   useEffect(() => {
     let on = true;
@@ -167,16 +169,17 @@ export type Hero = ReturnType<typeof makeHero>;
 export const stepLoose = (hero: Hero, dt: number) => hero.loose(dt);
 
 const SKY = 0.42; // the sky's share of the light on it, as every sculpted body's (render/CharacterBody.jsx)
-const EDGE = 0.15;
+const EDGE = 0.3;
 /** The light on a hero this frame. Their edge is lit more than any other body's: they are what the picture is about, and must stand out from dark grass. */
 export function lightHero(material: THREE.Material | THREE.Material[]) {
   const m = material as Rimmed;
   m.envMapIntensity = skyLevel.value * SKY;
+  m.userData.rim.uRimOwn.value = 1;
   m.userData.rim.uRimStrength.value = EDGE * Math.max(0.3, skyLevel.value);
 }
 const HELD_SIZE = 1.15; // held things are made for the first-person hands; a hero's fists are a little larger than life
 const _identity = new THREE.Matrix4();
-type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimStrength', { value: number }> } };
+type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty), and in the free hand, while `charged()`,
  *  the void magic it has drawn. */

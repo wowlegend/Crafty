@@ -36,6 +36,7 @@ export const MENU_STRINGS = {
   en: {
     ...enItems,
     'slot.weapon': 'Weapon', 'slot.offhand': 'Shield', 'slot.head': 'Head', 'slot.chest': 'Chest', 'slot.boots': 'Boots', 'slot.relic': 'Relic',
+    'hero.yours': 'Your hero', 'hero.warden': 'The Warden', 'hero.wayfinder': 'The Wayfinder', 'hero.spellblade': 'The Spellblade',
     'gear.worn': 'Worn', 'gear.empty': 'Nothing', 'gear.wear': 'Wear', 'gear.takeOff': 'Take off', 'gear.use': 'Use', 'gear.build': 'Build with this', 'gear.fight': 'In a fight',
     'gear.coins': '{n} coins', 'gear.bagEmpty': 'Your bag is empty. What you gather and win lands here.',
     'gear.hint': 'Point at anything to look at it. Click to wear, use or build with it.',
@@ -67,6 +68,7 @@ export const MENU_STRINGS = {
   'zh-CN': {
     ...zhItems,
     'slot.weapon': '武器', 'slot.offhand': '盾牌', 'slot.head': '头部', 'slot.chest': '胸甲', 'slot.boots': '靴子', 'slot.relic': '遗物',
+    'hero.yours': '你的英雄', 'hero.warden': '守望者', 'hero.wayfinder': '寻路人', 'hero.spellblade': '咒剑士',
     'gear.worn': '已穿戴', 'gear.empty': '空', 'gear.wear': '穿上', 'gear.takeOff': '脱下', 'gear.use': '使用', 'gear.build': '用它建造', 'gear.fight': '战斗数值',
     'gear.coins': '{n} 枚金币', 'gear.bagEmpty': '背包是空的。你采集和赢得的东西都会放在这里。',
     'gear.hint': '指向物品即可查看；点击即可穿上、使用或用来建造。',

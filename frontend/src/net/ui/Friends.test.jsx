@@ -201,6 +201,14 @@ describe('what they are doing shows', () => {
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
   });
 
+  it('wears the hero they chose, and changes when they do', async () => {
+    const f = friend({ hero: 0 });
+    const w = await world([f]);
+    expect(w.find('tail3'), 'only the Wayfinder has a braid').toBe(null);
+    f.hero = 1;
+    await vi.waitFor(async () => { await w.step(); if (!w.find('tail3')) throw new Error('still the Warden'); }, { timeout: 8000 });
+  });
+
   it('a downed friend lies down, then sinks to a marker, and stands again', async () => {
     const f = friend();
     const w = await world([f]);

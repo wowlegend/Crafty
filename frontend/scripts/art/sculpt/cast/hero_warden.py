@@ -142,7 +142,7 @@ def make():
     def scalp(p):
         y, z, x = p[:, 1] - mid[1], p[:, 2], np.abs(p[:, 0])
         line = 0.068 + 0.012 * x / 0.06 - 2.8 * np.maximum(0, x - 0.045)
-        front = (y > line) & (z > 0.0)
+        front = (y > line) & (z > 0.0) & (x < 0.10)                         # not the shoulders
         side = (x > 0.050) & (z > -0.01) & (z < 0.034) & (y > -0.016)          # sideburns
         ear = (x > 0.052) & (y < 0.006) & (z > -0.014) & (z < 0.012)
         behind = (z <= 0.0) & (y > -0.078 - 0.25 * np.maximum(0, z + 0.05))
