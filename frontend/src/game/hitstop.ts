@@ -13,7 +13,7 @@
 //    not weight. The cap bounds STACKING, not one authored beat: the boss entrance's 220 ms held breath is
 //    honoured whole. And a hit only ever moves the end LATER — a light hit inside a long freeze never cuts it.
 
-import { HITSTOP } from './trauma.js';
+import { HITSTOP } from './trauma.ts';
 
 /**
  * How long ONE player hit freezes the world: tiered by the damage it dealt (the isCrit >= 40 proxy the
@@ -21,7 +21,7 @@ import { HITSTOP } from './trauma.js';
  * (CombatSystem) and the boss (melee in Components, spells in EnhancedMagicSystem), which used to freeze
  * nothing because it is not in the ECS and never reached damageMob.
  */
-export function hitstopForHit(damage, juice = 1) {
+export function hitstopForHit(damage: number, juice = 1) {
   const weight = damage >= 40 ? 'crit' : damage >= 30 ? 'heavy' : 'light';
   return HITSTOP[weight] * juice;
 }
@@ -30,16 +30,14 @@ export function hitstopForHit(damage, juice = 1) {
 export const HITSTOP_BURST_CAP_MS = 180;
 
 /** 0 while the world is frozen, 1 otherwise. `now` and `hitstopUntil` share performance.now()'s clock. */
-export function worldTimeScale(now, hitstopUntil) {
+export function worldTimeScale(now: number, hitstopUntil: number | null | undefined): 0 | 1 {
   return now < (hitstopUntil || 0) ? 0 : 1;
 }
 
 /**
- * Fold one more hit of `ms` into the current freeze.
- * @param {{until:number, start:number}} cur  the freeze in force (until <= now means none)
- * @returns {{until:number, start:number}}
+ * Fold one more hit of `ms` into the freeze in force, `cur` (until <= now means none).
  */
-export function stackHitstop(cur, now, ms, cap = HITSTOP_BURST_CAP_MS) {
+export function stackHitstop(cur: { until: number; start: number } | null | undefined, now: number, ms: number, cap = HITSTOP_BURST_CAP_MS): { until: number; start: number } {
   const until = cur?.until || 0;
   const start = cur?.start || 0;
   if (!(ms > 0)) return { until, start };

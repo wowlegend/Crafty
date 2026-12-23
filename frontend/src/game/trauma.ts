@@ -16,7 +16,7 @@ export const HITSTOP = { light: 45, heavy: 90, crit: 130, boss: 160 };
 // unclamped and were then SQUARED, putting the camera 1.78 world units off-centre at peak; and because a
 // write REPLACED rather than accumulated, a light tick landing during a heavy shake CUT THE SHAKE SHORT
 // instead of adding to it. Accumulate-and-clamp is what makes trauma^2 mean anything.
-export function addTrauma(trauma, amount) {
+export function addTrauma(trauma: number, amount: number) {
   return Math.max(0, Math.min(1, trauma + amount));
 }
 
@@ -32,7 +32,7 @@ export function addTrauma(trauma, amount) {
 export const SHAKE_WEIGHT_MAX = 2;
 
 /** Impact weight -> trauma in [0,1]. */
-export function traumaFromWeight(weight) {
+export function traumaFromWeight(weight: number) {
   const w = Number(weight);
   if (!Number.isFinite(w) || w <= 0) return 0;
   return Math.min(1, w / SHAKE_WEIGHT_MAX);
@@ -51,7 +51,7 @@ export const SHAKE_DECAY_K = 9.749;
  * called: dropping it in would have changed the feel curve, not merely fixed the dt dependence.
  * Snaps to 0 below `floor` so the shake ends cleanly instead of asymptoting forever.
  */
-export function decayTrauma(trauma, dt, k = SHAKE_DECAY_K, floor = 0.01) {
+export function decayTrauma(trauma: number, dt: number, k = SHAKE_DECAY_K, floor = 0.01) {
   if (!(trauma > 0)) return 0;
   const d = Number.isFinite(dt) ? Math.max(0, dt) : 0;
   const next = trauma * Math.exp(-d * k);
@@ -59,7 +59,7 @@ export function decayTrauma(trauma, dt, k = SHAKE_DECAY_K, floor = 0.01) {
 }
 
 // Seeded value-noise in [-1, 1] (deterministic; replaces Math.random so capture frames + tests are stable).
-function noise1(n) {
+function noise1(n: number) {
   const s = Math.sin(n * 12.9898) * 43758.5453;
   return (s - Math.floor(s)) * 2 - 1;
 }
@@ -68,7 +68,7 @@ function noise1(n) {
 // seeded noise frame to frame; (dirX,dirZ) biases the shake toward a hit direction (normalized internally),
 // so a hit from +x reads as a +x recoil rather than pure omnidirectional jitter; `intensity` = max offset
 // at full trauma. Returns {x,y,z}. trauma 0 -> {0,0,0}.
-export function shakeOffset(trauma, seed, dirX = 0, dirZ = 0, intensity = 0.5) {
+export function shakeOffset(trauma: number, seed: number, dirX = 0, dirZ = 0, intensity = 0.5) {
   const mag = trauma * trauma * intensity;
   if (mag === 0) return { x: 0, y: 0, z: 0 };
   let x = noise1(seed) * mag;
