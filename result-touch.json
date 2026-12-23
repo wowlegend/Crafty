@@ -1,0 +1,92 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 4,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.07,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade"
+   },
+   "game": 29.304,
+   "real": 8.969,
+   "did": {
+    "steps": 888,
+    "swings": 13,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 193
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "9",
+    "left": 16
+   },
+   "game": 1.188,
+   "real": 0.29970000000018626,
+   "did": {
+    "steps": 36,
+    "metres": 10
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 7.656,
+   "real": 2.3829000000001397,
+   "did": {
+    "steps": 232,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 160,
+    "steps": 537,
+    "health": 207
+   },
+   "game": 20.889,
+   "real": 6.2241999999999535,
+   "did": {
+    "steps": 633,
+    "metres": 172
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}

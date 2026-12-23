@@ -1,0 +1,8 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (29 s played in 9 s) {"weapon":"Bramble Blade"} {"steps":888,"swings":13,"casts":10,"dodges":6,"roars":1,"metres":193}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":66,"at":"9","left":16} {"steps":36,"metres":10}
+STOP mine and forge (8 s played in 2 s) {} {"steps":232,"metres":52}
+::error title=The robot stopped at "mine and forge" (touch)::no act-prompt on the screen
+ok   watchtower (21 s played in 6 s) {"metres":160,"steps":537,"health":207} {"steps":633,"metres":172}
+
+robot (touch): 4 of 5 legs, 1 min of play in 0.4 min; stopped at "mine and forge"
