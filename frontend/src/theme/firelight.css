@@ -40,7 +40,9 @@
 }
 .btn:active { transform: translateY(2px); }
 .btn:disabled { opacity: 0.42; pointer-events: none; }
-.btn:focus-visible, .toggle:focus-visible, .lit-row:focus-visible, .bf-slider:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: 3px; }
+.btn:focus-visible, .toggle:focus-visible, .lit-row:focus-visible, .bf-slider:focus-visible, a:focus-visible, [data-pad-held] :is(button, input, select, [role='tab'], [tabindex]):focus { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: 3px; }
+/* With a controller in the hands nothing on the glass is a button. */
+[data-pad-held] :is([data-touch-layer], .fight-pad) { visibility: hidden; }
 .btn-primary {
   color: rgb(var(--ui-text-inverse));
   --edge: linear-gradient(180deg, #FFE2C2, #C9601F);

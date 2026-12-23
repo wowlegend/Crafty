@@ -28,6 +28,6 @@ export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|du
  *  controller each frame says so here on its first press, and says null on the next key, click or touch. */
 let held: PadMaker | null = null;
 const heard = new Set<() => void>();
-export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; for (const tell of heard) tell(); };
+export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; document.documentElement.toggleAttribute('data-pad-held', maker !== null); for (const tell of heard) tell(); };
 export const padHeld = () => held;
 export const usePad = () => useSyncExternalStore((tell) => { heard.add(tell); return () => { heard.delete(tell); }; }, padHeld, () => null);

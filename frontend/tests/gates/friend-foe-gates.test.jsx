@@ -58,7 +58,7 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
   beforeEach(() => {
     expect(document.body.childElementCount, 'a previous test left a mounted React tree behind').toBe(0);
     clearWorld();
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
   });
 
   it('the REAL hub NPC entity is in mobsQuery — this is the trap, and it is intended', () => {
@@ -168,7 +168,7 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
   beforeEach(() => {
     clearWorld();
     useGameStore.setState({ isDay: true, ember: 0 });
-    render(<><CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} /><Accrual /></>);
+    render(<><CombatSystem /><Accrual /></>);
   });
 
   it('a deliberate day kill of a Settler leaves every bank where it was; a Husk kill fills them', () => {
@@ -229,7 +229,7 @@ describe('a kill pays XP and earns kill credit from one reading', () => {
     useGameStore.setState({ questState: { quests: [
       { id: 'hunter', title: 'Hunter', type: 'kill', target: 50, progress: 0, completed: false, claimed: false },
     ], completedQuestIds: [] } });
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
   });
 
   it('a Settler carrying xp 40 pays and counts nothing; a Husk carrying xp 0 pays its declared worth and counts', () => {

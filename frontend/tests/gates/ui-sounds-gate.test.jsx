@@ -32,7 +32,7 @@ describe('every panel opens and closes with a sound', () => {
   it('a step from tab to tab, or from Settings to the worlds, is neither', () => {
     render(<UISounds />);
     act(show('showInventory'));
-    expect(during(show('showSpellUpgrades')), 'Gear to Talents').toEqual([]);
-    expect(during(() => { store().setShowSpellUpgrades(false); store().setShowWorldManager(true); }), 'one panel for another').toEqual([]);
+    expect(during(show('showPowers')), 'Gear to Talents').toEqual([]);
+    expect(during(() => { store().setShowPowers(false); store().setShowWorldManager(true); }), 'one panel for another').toEqual([]);
   });
 });

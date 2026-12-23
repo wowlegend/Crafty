@@ -41,7 +41,7 @@ const liveMob = (id) => [...mobsQuery.entities].find((e) => e.id === id);
 
 beforeEach(() => {
   clearWorld();
-  render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+  render(<CombatSystem />);
 });
 afterEach(() => { cleanup(); clearWorld(); });
 

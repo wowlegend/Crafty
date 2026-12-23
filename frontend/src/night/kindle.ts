@@ -2,7 +2,7 @@
 // Talk within KINDLE_RANGE_M of it (input/talk.js) lights it, and so does the first monster to fall (night/firstFight.js).
 //
 // The beat is an ordered [name, fn] list (the bossEntrance pattern), each step isolated, so a failing swell never
-// strands the gift or leaves the Hearth cold. The brazier itself has no step: its light and ember follow hearthLit and
+// leaves the Hearth cold. The brazier itself has no step: its light and ember follow hearthLit and
 // hearthFlame (world/Terrain.jsx HomeAnchorRender), so the 'lit' step is what brings it up.
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
@@ -31,20 +31,14 @@ export function watchLentRoar(store: Pick<StoreApi<GameState>, 'subscribe'>) {
 }
 
 /**
- * The beat, in order: the notice, the Hearth lit (its brazier follows), the swell, the voice, the Primal Roar as a gift
- * (a point granted and spent on it, so a respec refunds a real point; a player who already holds the roar keeps the
- * point), the lent fire (a full ember bar, so the pack that comes next, night/firstFight.js, is met as the
- * beast), and the profile marked onboarded.
+ * The beat, in order: the notice, the Hearth lit (its brazier follows), the swell, the voice, the lent fire (a full ember
+ * bar, so the pack that comes next, night/firstFight.js, is met as the beast), and the profile marked onboarded.
  */
 export const kindleBeat: readonly (readonly [name: string, step: (ctx: { store: StoreApi<GameState> }) => unknown])[] = [
   ['notice', ({ store }) => store.getState().addNotification?.('notice.kindled', 'success')],
   ['lit', ({ store }) => store.setState({ hearthLit: true, hearthFlame: 1 })],
   ['swell', ({ store }) => store.getState().triggerBloomSpike?.(KINDLE_SWELL_MS)],
   ['voice', () => emit(EVENTS.kindle)],
-  ['gift', ({ store }) => {
-    store.setState({ talentPoints: (store.getState().talentPoints || 0) + 1 });
-    store.getState().spendTalentPoint?.('wildheart_roar');
-  }],
   ['lend', ({ store }) => {
     store.setState({ ember: EMBER_MAX });
     store.getState().addNotification?.(LEND_NOTICE, 'success');

@@ -44,7 +44,7 @@ describe('B8 nearestDamageable — excludeIds skips already-hit mobs', () => {
 describe('B8 arcane pierce — a piercing shot hits DISTINCT targets', () => {
   beforeEach(() => {
     clearWorld();
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
   });
 
   it('the pierce loop (checkMobCollision + hitIds) advances through 3 distinct mobs, not one thrice', () => {

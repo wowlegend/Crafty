@@ -194,7 +194,7 @@ describe('a returning player continues their world from the title', () => {
     p.unload();
   }, 30000);
 
-  it('a load the boot runs still tells the player what it changed (the Cut\'s respec, once they are in play to read it)', async () => {
+  it('a load the boot runs still tells the player what it changed (its talents are runes to choose, once they are in play to read it)', async () => {
     const { writeWorld } = await import('../../src/game/worldSaves.js');
     writeWorld(PRE_CUT.id, { name: 'Pre-cut', created_at: '2026-10-01T00:00:00Z', is_owner: true }, structuredClone(PRE_CUT));
     const p = await pageLoad(20);
@@ -202,8 +202,8 @@ describe('a returning player continues their world from the title', () => {
     await act(async () => { p.S().setIsSpawnChunkLoaded(true); p.S().markGameStarted(); (await import('../../src/input/inputState.js')).setActive(true); });
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     const notices = (globalThis.__hudQuest?.notifications || []).map((n) => n.key || n.message);
-    expect(notices.some((k) => /talentsRespec/.test(String(k))),
-      `the respec notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
+    expect(notices.some((k) => /powersNew/.test(String(k))),
+      `the notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
     p.unload();
   }, 30000);
 });

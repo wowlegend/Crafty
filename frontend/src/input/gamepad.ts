@@ -1,0 +1,228 @@
+// gamepad.ts: a controller plays the whole game. In play a button does what its key or its side of the mouse does (input/pad.ts says which),
+// by the very events those send, so nothing downstream knows the difference; the sticks walk and look by themselves. In a menu the
+// D-pad and the left stick move from control to control, A presses, B goes back. It is asked once a frame, and only once one is plugged in.
+import type { GameState } from '../store/gameState.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { isInputLive } from './inputLive.ts';
+import { getInput, setActive, setStick } from './inputState.ts';
+import { makerOf, padHeld, setPadHeld } from './pad.ts';
+import { releasePointerLock, requestGameLock } from './pointerLock.ts';
+
+/** The buttons as the browser numbers them on every controller it knows ("standard" mapping). */
+export const B = { south: 0, east: 1, west: 2, north: 3, l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
+const COUNT = 16;
+
+/** What the scene lends the controller while it is up. */
+export const padPlay: { look: ((px: number, py: number) => void) | null; heavy: ((at: number) => void) | null } = { look: null, heavy: null };
+
+/** Pressed on its own, held as long as the button is. */
+const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
+/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose. */
+const ELEMENT: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4' };
+const TAP_MS = 230, GUARD_M = 7.5;
+/** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
+const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
+const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
+
+const NAMES: Readonly<Record<string, string>> = { Space: ' ', ShiftLeft: 'Shift', Tab: 'Tab', Escape: 'Escape' };
+function key(type: 'keydown' | 'keyup', code: string) {
+  (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: NAMES[code] ?? code.slice(-1).toLowerCase(), bubbles: true, cancelable: true }));
+}
+const tap = (code: string) => { key('keydown', code); key('keyup', code); };
+const mouse = (type: 'mousedown' | 'mouseup', button: number) => { window.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true })); };
+
+/** A stick without its middle, where none rests quite still, and slow near it. */
+export function eased(x: number, y: number, dead: number, power: number): { x: number; y: number; far: number } {
+  const len = Math.hypot(x, y);
+  if (len <= dead) return { x: 0, y: 0, far: 0 };
+  const far = Math.min(1, (len - dead) / (0.96 - dead)), k = Math.pow(far, power) / len;
+  return { x: x * k, y: y * k, far };
+}
+
+export class PadReader {
+  private down: boolean[] = Array<boolean>(COUNT).fill(false);
+  /** What each held button has begun, and what ends it. */
+  private readonly ends = new Map<number, () => void>();
+  /** Held since before the screen changed: it does nothing until it is let go. */
+  private readonly stale = new Set<number>();
+  private playing = false;
+  private since: number[] = Array<number>(COUNT).fill(0);
+  private cast = false;
+  private bound = false;
+  private full = 0;
+  private stepAt = 0;
+  private stepWay = '';
+
+  /** One frame. `at` ms, `dt` seconds. */
+  read(pad: Pick<Gamepad, 'buttons' | 'axes' | 'id'>, at: number, dt: number, state: Partial<GameState>) {
+    const now = Array.from({ length: COUNT }, (_, i) => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > (this.down[i] ? 0.25 : 0.4)); });
+    const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes, walk = eased(lx, ly, 0.16, 1), look = eased(rx, ry, 0.12, 1.8);
+    if (now.some((on, i) => on && !this.down[i]) || walk.far > 0.3 || look.far > 0.3) setPadHeld(makerOf(pad.id));
+    const live = isInputLive(state, getInput().active);
+    if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); }
+    const fresh = (i: number) => now[i] && !this.down[i], up = (i: number) => !now[i] && this.down[i];
+    for (let i = 0; i < COUNT; i++) {
+      if (fresh(i)) { this.since[i] = at; if (live) this.press(i, at, now); }
+      if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); }
+    }
+    if (live) {
+      setStick(walk.x, -walk.y);
+      this.full = look.far > 0.97 ? this.full + dt : 0;
+      const spin = 1 + SPIN * Math.min(1, Math.max(0, this.full - 0.12) / SPIN_S);
+      if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
+      // Held on a weakened monster it binds; let go sooner it talks and opens.
+      if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
+    } else if (padHeld() && !state.missionShot) this.menu(now, fresh, walk, at);
+    this.down = now;
+  }
+
+  /** Everything it holds is let go: the screen changed, or it was unplugged. */
+  letGo() {
+    for (const end of this.ends.values()) end();
+    this.ends.clear();
+    this.cast = this.bound = false;
+    if (getInput().stick) setStick(0, 0);
+  }
+
+  private hold(i: number, code: string) { key('keydown', code); this.ends.set(i, () => key('keyup', code)); }
+
+  private press(i: number, at: number, now: readonly boolean[]) {
+    const store = useGameStore.getState();
+    if (now[B.l2] && ELEMENT[i]) { this.cast = true; this.hold(i, ELEMENT[i]); return; }
+    if (i === B.r1) { mouse('mousedown', 0); this.ends.set(i, () => mouse('mouseup', 0)); return; }
+    if (i === B.r2) {
+      // The trigger is the great blow by itself: no light one first, and let go early it still comes round.
+      if (!playerFight.ready || store.voidhandHeld || !padPlay.heavy) { this.hold(i, 'KeyT'); return; }
+      padPlay.heavy(at);
+      this.ends.set(i, () => useGameStore.getState().releasePrimary?.('key', performance.now()));
+      return;
+    }
+    if (i === B.l1) {
+      const t = playerFight.ready && !store.voidhandHeld && !store.beastFormActive ? playerFight.target : null;
+      if (t && Math.hypot(t.x - playerFight.me.x, t.z - playerFight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
+      mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
+      return;
+    }
+    if (i === B.l2) { this.cast = false; return; }
+    if (i === B.west) { this.bound = false; return; }
+    if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); return; }
+    if (i === B.start) { releasePointerLock(); setActive(false); return; }
+    // With the trigger down the D-pad turns through what is in hand.
+    if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
+    if (KEY[i]) this.hold(i, KEY[i]);
+  }
+
+  private lift(i: number, at: number) {
+    const short = at - this.since[i] < TAP_MS;
+    if (i === B.l2 && short && !this.cast) tap('KeyF'); // the last element again
+    if (i === B.west && short && !this.bound && !this.ends.has(i)) tap('KeyG');
+  }
+
+  private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {
+    if (fresh(B.east) || fresh(B.start)) { tap('Escape'); return; }
+    if (fresh(B.l1)) tap('KeyQ');
+    if (fresh(B.r1)) tap('KeyE');
+    if (fresh(B.select)) tap('Tab');
+    const way: Way | '' = now[B.up] || stick.y < -0.55 ? 'up' : now[B.down] || stick.y > 0.55 ? 'down' : now[B.left] || stick.x < -0.55 ? 'left' : now[B.right] || stick.x > 0.55 ? 'right' : '';
+    if (way !== this.stepWay) { this.stepWay = way; if (way) { step(way); this.stepAt = at + REPEAT_FIRST_MS; } } else if (way && at >= this.stepAt) { step(way); this.stepAt = at + REPEAT_MS; }
+    if (fresh(B.south)) {
+      const here = document.activeElement as HTMLElement | null;
+      if (here && here !== document.body && reachable(here)) here.click(); else first()?.focus();
+    }
+  }
+}
+
+type Way = 'up' | 'down' | 'left' | 'right';
+const CONTROLS = 'button, a[href], input, select, textarea, [role="tab"], [role="slider"], [tabindex="0"]';
+
+/** Whether a player could press it now: it is drawn, on, and nothing lies over it. What is scrolled out of its list counts, for a step brings it in. */
+function reachable(el: HTMLElement): boolean {
+  if ((el as HTMLButtonElement).disabled || el.closest('[aria-hidden="true"], [inert], [data-touch-layer]')) return false;
+  let r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  let seen: Element = el;
+  for (let up = el.parentElement; up; up = up.parentElement) {
+    if (up.scrollHeight <= up.clientHeight + 1 && up.scrollWidth <= up.clientWidth + 1) continue;
+    const b = up.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if ((x < b.left || x > b.right || y < b.top || y > b.bottom) && /auto|scroll/.test(getComputedStyle(up).overflow)) { r = b; seen = up; }
+  }
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!top && (seen.contains(top) || top.contains(seen));
+}
+const controls = () => [...document.querySelectorAll<HTMLElement>(CONTROLS)].filter(reachable);
+const first = () => { const all = controls(); return all.find((el) => el.matches('[autofocus], .btn-primary')) ?? all[0]; };
+
+/** The next control that way: near along it, and hardly off to the side. Exported for its test. */
+export function nearest(from: DOMRect, way: Way, all: readonly { r: DOMRect }[]): number {
+  let best = -1, least = Infinity;
+  all.forEach(({ r }, i) => {
+    const flat = way === 'left' || way === 'right';
+    const ahead = way === 'up' ? from.top - r.bottom : way === 'down' ? r.top - from.bottom : way === 'left' ? from.left - r.right : r.left - from.right;
+    const mid = way === 'up' ? from.top + from.height / 2 - r.top - r.height / 2 : way === 'down' ? r.top + r.height / 2 - from.top - from.height / 2 : way === 'left' ? from.left + from.width / 2 - r.left - r.width / 2 : r.left + r.width / 2 - from.left - from.width / 2;
+    if (mid <= 1 || ahead < -Math.min(flat ? r.width : r.height, flat ? from.width : from.height) / 2) return;
+    const aside = flat ? Math.max(0, r.top - from.bottom, from.top - r.bottom) + Math.abs(r.top + r.height / 2 - from.top - from.height / 2) * 0.3 : Math.max(0, r.left - from.right, from.left - r.right) + Math.abs(r.left + r.width / 2 - from.left - from.width / 2) * 0.3;
+    const cost = Math.max(0, ahead) + aside * 2;
+    if (cost < least) { least = cost; best = i; }
+  });
+  return best;
+}
+
+function step(way: Way) {
+  const here = document.activeElement as HTMLElement | null;
+  if (here instanceof HTMLInputElement && here.type === 'range' && (way === 'left' || way === 'right')) {
+    const was = here.value;
+    if (way === 'right') here.stepUp(); else here.stepDown();
+    if (here.value !== was) for (const type of ['input', 'change']) here.dispatchEvent(new Event(type, { bubbles: true }));
+    return;
+  }
+  const all = controls(), at = here && all.includes(here) ? here : null;
+  const others = all.filter((el) => el !== at).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  const next = at ? others[nearest(at.getBoundingClientRect(), way, others)]?.el : first();
+  next?.focus();
+  next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+let held: Gamepad | null = null;
+/** The hands feel it: `strong` the low motor and `weak` the high one, 0 to 1. Nothing where no controller is held. */
+export function rumble(strong: number, weak: number, ms: number) {
+  if (!padHeld() || !held?.vibrationActuator) return;
+  void held.vibrationActuator.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {});
+}
+
+/** Listens for controllers for as long as the page lives; returns what ends it. */
+export function startPads(): () => void {
+  if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return () => {};
+  const reader = new PadReader();
+  let raf = 0, last = 0;
+  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.buttons.length >= 10); return all.find((p) => p.buttons.some((b) => b.pressed)) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
+  const frame = (at: number) => {
+    held = pick();
+    if (!held) { raf = 0; reader.letGo(); setPadHeld(null); return; }
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (at - last) / 1000);
+    last = at;
+    reader.read(held, performance.now(), dt, useGameStore.getState());
+  };
+  const begin = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  // A real key, click or finger takes the game back. Under a mouse the pointer has to be locked for the look to turn.
+  const other = (e: Event) => {
+    if (!e.isTrusted || !padHeld()) return;
+    setPadHeld(null);
+    if (e instanceof PointerEvent && e.pointerType === 'mouse' && getInput().active && !document.pointerLockElement) requestGameLock(useGameStore.getState());
+  };
+  const opts = { capture: true, passive: true };
+  window.addEventListener('gamepadconnected', begin);
+  window.addEventListener('keydown', other, opts);
+  window.addEventListener('pointerdown', other, opts);
+  playerFight.shake.felt = rumble;
+  if (navigator.getGamepads().some(Boolean)) begin();
+  return () => {
+    cancelAnimationFrame(raf);
+    reader.letGo();
+    window.removeEventListener('gamepadconnected', begin);
+    window.removeEventListener('keydown', other, opts);
+    window.removeEventListener('pointerdown', other, opts);
+    playerFight.shake.felt = null;
+  };
+}
