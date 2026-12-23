@@ -21,6 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isSwitch, liveCommit, setLive } from './live.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -85,6 +86,7 @@ export function split({ before, after }, commits) {
   const units = [];
   let from = before;
   for (const { sha, parent, subject } of commits) {
+    if (parent === from && isSwitch(subject)) { from = sha; continue; } // live.mjs's: nobody's change
     const pr = /^Land #(\d+)/.exec(subject)?.[1];
     if (!pr || parent !== from) continue;
     units.push({ before: from, after: sha, pr: Number(pr) });
@@ -215,6 +217,9 @@ async function revert(unit, files) {
   const why = spare(unit, files, git('rev-parse', 'origin/main'), failing);
   if (why) return { why };
   const branch = `land/revert-${unit.after.slice(0, 10)}`;
+  // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one.
+  const live = await liveCommit();
+  const met = !live || tryGit('merge-base', '--is-ancestor', unit.after, live) !== null;
   try {
     for (let i = 0; i < 3; i++) {
       git('fetch', '--quiet', 'origin', 'main');
@@ -225,6 +230,7 @@ async function revert(unit, files) {
       if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
       if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
       git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
+      setLive(met);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
