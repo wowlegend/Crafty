@@ -43,6 +43,7 @@ import {
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.js';
 import { forgeOffers, canAfford } from '../game/forge.js';
+import { ELITE_RANKS } from '../game/eliteRank.js';
 import { Vector3 } from 'three';
 import { simSeed } from '../game/simRandom.js';
 
@@ -399,7 +400,7 @@ export function installLookbookSeam(win, {
       if (!STAGE_MOMENTS.includes(moment)) {
         throw new TypeError(`lookbook: stage moment must be one of ${STAGE_MOMENTS.join(', ')}, got ${JSON.stringify(moment)}`);
       }
-      if (elite !== null && elite !== 'ember' && elite !== 'captain') throw new TypeError(`lookbook: stage elite must be 'ember', 'captain' or null, got ${JSON.stringify(elite)}`);
+      if (elite !== null && !Object.hasOwn(ELITE_RANKS, elite)) throw new TypeError(`lookbook: stage elite must be one of ${Object.keys(ELITE_RANKS).join(', ')} or null, got ${JSON.stringify(elite)}`);
       const d = finite(distance, 'distance');
       const turn = finite(yawDeg, 'yawDeg') * DEG;
       const s = finite(side, 'side');
@@ -438,7 +439,7 @@ export function installLookbookSeam(win, {
       if (!st.spawnMob(x, z, type, y)) throw new TypeError(`lookbook: the spawner refused the type ${JSON.stringify(type)}`);
       const mob = [...hostiles()].find((m) => !before.has(m));
       if (!mob) throw new Error('lookbook: the spawner reported a spawn the mob query does not show');
-      if (elite) mob.elite = elite; // a crest or a captain's banner (src/night/eliteLook.js), set before the mob mounts
+      if (elite) mob.elite = elite; // its crest, banner or crown (src/night/eliteLook.js), set before the mob mounts
       mob.rotation = Math.atan2(cam.position.x - x, cam.position.z - z) + turn;
       mob.snapSync = true; // a held world takes no damp step: copy the pose
       if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }

@@ -48,7 +48,7 @@ export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {
 }
 
 const cfHash = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const cfNoise = (p) => {
+export const cfNoiseNode = (p) => {
   const i = floor(p);
   const q = fract(p);
   const u = q.mul(q).mul(q.mul(-2).add(3));
@@ -61,7 +61,7 @@ const cfNoise = (p) => {
 
 /** render/cloudField.js cloudGlsl's cloudNoise, cloudDensity and cloudPlane, in that order of use. */
 export function cloudNoiseNode(p) {
-  return cfNoise(p).mul(0.65).add(cfNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
+  return cfNoiseNode(p).mul(0.65).add(cfNoiseNode(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 }
 
 export function cloudDensityNode(p, params = CLOUD_PARAMS) {
