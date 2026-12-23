@@ -14,6 +14,7 @@ import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
+import { bossTierStats } from '../game/bossTier.ts';
 import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
 import { hitstopForHit } from '../game/hitstop.ts';
@@ -90,7 +91,7 @@ function artOnHit(s: Strike, e: Mob, damage: number, big: boolean) {
 }
 
 /** The blow against this monster: what the weapon's art makes of who it is. */
-function artDamage(art: Art | null, e: Mob, damage: number) {
+function artDamage(art: Art | null, e: Pick<Mob, 'health' | 'maxHealth' | 'elite'>, damage: number) {
   if (art === 'execute' && e.health < e.maxHealth * 0.4) return Math.round(damage * 1.6);
   if (art === 'sunder' && (e.elite || e.maxHealth >= 150)) return Math.round(damage * 1.35);
   return damage;
@@ -150,9 +151,10 @@ function echo(s: Strike, id: EntityId, damage: number) {
 }
 
 /** The dragon takes the blow, as a monster does: the freeze, the sound and the sparks at its body. */
-function hitDragon(s: Strike, store: GameState, damage: number, heavy: boolean) {
+function hitDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
   if (!bp || !store.damageBoss) return false;
+  const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
   const juice = store.juiceIntensity ?? 1;
   store.damageBoss(damage);
   echo(s, BOSS_TARGET_ID, damage);
@@ -233,16 +235,22 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
-/** Land blow `s` now, from where the body stands and the view looks. */
-export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonsters = false) {
-  if (!body) return;
+/** What became of a blow: a power took it for its own, or it met something, or nothing. */
+export type Landing = 'taken' | 'met' | 'missed';
+
+/**
+ * Land blow `s` now, from where the body stands and the view looks. `noMonsters`: the player's own blade goes through those
+ * itself (bladeMeets), and the powers are told that the blow is over when it has.
+ */
+export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonsters = false): Landing {
+  if (!body) return 'missed';
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
   swingOrigin(body.translation(), _from);
   camera.getWorldDirection(_look);
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
-  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
+  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return 'taken';
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
@@ -255,7 +263,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);
     reachesMore(s, wallAt);
-    return;
+    return 'missed'; // it is on its way
   }
 
   let found: ReturnType<typeof inReach>;
@@ -306,9 +314,9 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
     });
   }
   if (!h && reachesMore(s, wallAt)) landed = true;
-  GameMethods.powers?.done(landed);
+  if (!noMonsters) GameMethods.powers?.done(landed);
 
-  if (!landed) return;
+  if (!landed) return 'missed';
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
   if (h && s.last !== false && wornPower(store, 'echo')) {
     const { x, y, z } = _from;
@@ -319,6 +327,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
     store.triggerHitstop?.(HITSTOP.heavy * juice);
     store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
   }
+  return 'met';
 }
 
 /** The player's own blade met `e` (fight/playerFight.ts): `base` of damage and the weapon's art. Says whether it could be hurt. */
@@ -338,13 +347,13 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: {
 
 /**
  * Once a swing of the player's own blade, as its edge goes live: the dragon, a bell, a friend, and the arts that reach past the blade.
- * True where the blow is none a blade could land, a thrown axe or a hammer's quake, and has landed whole here.
+ * 'taken' where nothing is left for the blade: a power took the blow, or it is none a blade could land, a thrown axe or a hammer's
+ * quake, and has landed whole here.
  */
-export function bladeSwings(s: Strike, stance: Stance): boolean {
+export function bladeSwings(s: Strike, stance: Stance): Landing {
   const kind = s.heavy?.kind;
-  if (kind === 'throw' || kind === 'quake' || kind === 'skewer') { landStrike(s, stance); return true; }
-  landStrike(s, stance, true);
-  return false;
+  if (kind === 'throw' || kind === 'quake' || kind === 'skewer') { landStrike(s, stance); return 'taken'; }
+  return landStrike(s, stance, true);
 }
 
 const trailOf = (s: Strike) => s.moves.trail || '#EAF4FF';

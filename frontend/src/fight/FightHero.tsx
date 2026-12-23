@@ -13,7 +13,7 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
-import { weaponMoves } from '../game/weapons.ts';
+import { weaponMoves, type Moves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
@@ -50,6 +50,8 @@ export default function FightHero({ body, wallAt }: Props) {
   return gltf && <Traveller gltf={gltf} body={body} wallAt={wallAt} />;
 }
 
+/** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
+const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
 function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
@@ -58,14 +60,14 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
-  const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [giant, setGiant] = useState(() => weaponMoves(weaponNow()).giant);
+  const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
   const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
   useEffect(() => {
     let on = true;
-    void kitOf(gltf.scene, style, giant ? 1.35 : 1).then((kit) => {
+    void kitOf(gltf.scene, style, long).then((kit) => {
       if (!on) return;
       moving.current = new HeroLife(hero.root, kit.motion, playerFight.bend);
       playerFight.kit = kit;
@@ -74,7 +76,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       playerFight.me.move = null;
     }, (e: unknown) => console.warn('[fight] no moves', e));
     return () => { on = false; };
-  }, [gltf, hero, style, giant, body, wallAt]);
+  }, [gltf, hero, style, long, body, wallAt]);
   useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; grip.R = null; }; }, []);
 
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
@@ -99,7 +101,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, dt = worldDelta(frameDelta), real = realDelta(frameDelta), w = was.current;
     const now = weaponNow(), m = weaponMoves(now);
     if (m.style !== style) setStyle(m.style);
-    if (m.giant !== giant) setGiant(m.giant);
+    if (longOf(m) !== long) setLong(longOf(m));
     const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn();
     const outside = fightLook.out > 0.35, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive)); // off its own feet, in its own eyes, the old hands hold the weapon
