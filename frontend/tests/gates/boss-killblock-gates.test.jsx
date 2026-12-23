@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, act } from '@testing-library/react';
 import { applyBossDamage, runBossKillEffects } from '../../src/game/bossKill';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { BOSS_CONFIG } from '../../src/game/bossConfig';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 // B2h — THE BOSS KILL RAN INSIDE A setState UPDATER; ONE THROW VOIDED THE WIN IRRECOVERABLY.
 // (18-domain review, HIGH.)
