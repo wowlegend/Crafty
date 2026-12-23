@@ -1556,7 +1556,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     const gracePress = velocityY.current <= 0.001
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
-    const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
+    const jumps = !swimming && isLocked && !dodge.isActive && !(playerFight.ready && playerFight.lies) && (groundedPress || gracePress);
     // A blow's own freeze holds the leap it gives until the body can move.
     const lofted = isWorldFrozen() ? null : loftRef.current;
     if (lofted !== null) loftRef.current = null;
@@ -1672,7 +1672,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
-      if (!isLocked) playerFight.guard(false);
+      if (!isLocked) playerFight.forget();
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
       if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
       const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);

@@ -1,13 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { fire, loadGun, onBlast, setTargets, stepGun } from './gun.ts';
+import { fire, gun, loadGun, onBlast, setTargets, stepGun } from './gun.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { seaHere } from '../sea/seaHere.js';
 
 const open = seaHere() as { x: number; z: number };
 const at = { x: open.x, y: SEA_LEVEL, z: open.z, yaw: 0 };
 loadGun({ hull: () => at, onShip: (p, out) => out.set(at.x + p.x, at.y + p.y, at.z + p.z) });
-afterEach(() => setTargets([]));
+afterEach(() => { setTargets([]); vi.unstubAllGlobals(); });
 
 describe('the bow gun', () => {
   it.each([60, 20, 5, 2])('hits what it is aimed at with %i frames a second', (fps) => {
@@ -25,5 +25,27 @@ describe('the bow gun', () => {
     off();
     expect(landed).toHaveLength(1);
     expect(landed[0]).toBeLessThan(2.3);
+  });
+
+  it('on touch what was picked out stays picked out while the thumb comes off to fire and she turns; a mouse has no need of it', () => {
+    const her = { x: at.x, y: SEA_LEVEL + 3, z: at.z - 60, meets: () => false };
+    const wide = (touch: boolean) => {
+      vi.stubGlobal('navigator', { maxTouchPoints: touch ? 5 : 0 });
+      vi.stubGlobal('window', { PointerEvent: function () {}, matchMedia: () => ({ matches: false }) });
+      setTargets([]);
+      const camera = new THREE.PerspectiveCamera(), look = (turned: number) => {
+        camera.position.set(at.x, SEA_LEVEL + 11.8, at.z + 20);
+        camera.lookAt(her.x, her.y, her.z);
+        camera.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), turned);
+        camera.updateMatrixWorld();
+        stepGun(1 / 60, camera, true);
+        return gun.mark.distanceTo(new THREE.Vector3(her.x, her.y, her.z)) < 0.01;
+      };
+      look(0);
+      setTargets([her]);
+      return { cold: look(0.2), on: look(0), turned: look(0.2), gone: look(0.4), back: look(0.2) };
+    };
+    expect(wide(true)).toEqual({ cold: false, on: true, turned: true, gone: false, back: false });
+    expect(wide(false)).toEqual({ cold: false, on: true, turned: false, gone: false, back: false });
   });
 });

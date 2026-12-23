@@ -4,8 +4,9 @@ import { MOB_TYPES } from './mobTypes.ts';
 import { SNARE_HP_FRAC } from './soulbind.ts';
 
 // Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard
-// label model (text/color/health-bar). Hostiles show name+bar within ~30m; NPCs/passives show
-// name-only; bound allies read jade (friendly). Keeps the render layer (render/Nametags.jsx) dumb.
+// label model (text/color/health-bar). A common hostile shows a bar once it is hurt, and no name: the one aimed at is named at the
+// top of the screen (ui/TargetFrame.tsx), and a pack that all wear theirs hides the fight. One of rank or of a mission wears both,
+// within ~30m; NPCs/passives show name-only; bound allies read jade (friendly). Keeps the render layer (render/Nametags.jsx) dumb.
 const HOSTILE_RANGE = 30;
 const NPC_RANGE = 24;
 
@@ -32,5 +33,6 @@ export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, 
   // jade -- an honest "bindable" cue + the danger ladder's last rung. Else a white->gold ramp.
   // What never binds never wears the tell: an elite, a mission's own (game/allegiance.ts). An ally has left by now.
   const color = hpFrac <= snareHpFrac && canBind(entity as Mob) ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
-  return { visible, text, showBar: true, color, hpFrac };
+  const known = !canBind(entity as Mob);
+  return { visible: visible && (known || hpFrac < 1), text: known ? text : '', showBar: true, color, hpFrac };
 }
