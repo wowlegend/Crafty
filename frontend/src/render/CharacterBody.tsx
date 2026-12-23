@@ -10,8 +10,8 @@ import { MobRealMaterial } from './MobRealMaterial.tsx';
 import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from './modelDecoder.ts';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './modelLoader.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { FlatBones } from './flatBones.ts';
@@ -272,6 +272,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url: string) {
-  const [gltf, motion] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), recordingOf(url)]);
+  const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(url)]);
   return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }

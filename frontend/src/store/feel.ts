@@ -13,7 +13,7 @@ export interface FeelFields {
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  /** What flies from `at` (scatter/scatter.ts): sparks, or for an element its embers, its frost, its bolts or its motes. */
   triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
 }
 export interface FeelTakes {
@@ -62,5 +62,5 @@ export const feel = (set: SetState, get: GetState) => ({
   playAttackSounds: null, // App.jsx: the swing and the hit sound of a melee attack
   playHitSound: null, // App.jsx
   playDefeatSound: null, // App.jsx
-  triggerGPUSparks: null, // world/GPUSparkSystem.jsx
+  triggerGPUSparks: null, // scatter/ScatterView.tsx
 }) satisfies Slice;

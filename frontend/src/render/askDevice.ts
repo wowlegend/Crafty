@@ -28,8 +28,8 @@ export function askDevice(): Promise<void> {
     const { gpuSpeed } = await import('./deviceTest.ts');
     const held = await measureDevice(gpuSpeed, navigator.gpu);
     if (!held) return;
-    const { titleCovering, isSpawnChunkLoaded } = useGameStore.getState();
-    if (titleCovering || !isSpawnChunkLoaded) open(held, true);
+    const { titleCovering, worldDrawn } = useGameStore.getState();
+    if (titleCovering || !worldDrawn) open(held, true);
     else useGameStore.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
   });
   return (asked = Promise.race([answer, new Promise<void>((done) => { setTimeout(done, WAIT_MS); })]));

@@ -119,8 +119,7 @@ export function feelHit(p: Self) {
 
 /**
  * The frame's one write to the body (game/kinematicMove.ts), which also sweeps a move given on a frame that took no world step. The
- * colliders made since the last world step are ones the sweep cannot see yet, so the move is cut at them. The debris of a broken block,
- * the only dynamic bodies, is swept through: seen, a pile of it is ground the player stands and stalls on for its two seconds.
+ * colliders made since the last world step are ones the sweep cannot see yet, so the move is cut at them.
  */
 export function sweep(p: Self, f: Frame) {
   const { body, aboard, trip } = f, { ride } = p.travel;

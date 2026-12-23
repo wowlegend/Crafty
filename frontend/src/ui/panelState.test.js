@@ -125,7 +125,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
 
   it('does NOT show over a world still waking — Start was pressed early, nothing runs, and no lock can be taken yet', () => {
     expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: false })).toBe(false);
-    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: true })).toBe(true);
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: true, worldDrawn: true })).toBe(true);
   });
 
   it('never throws on empty/null input', () => {

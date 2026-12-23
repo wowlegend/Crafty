@@ -148,7 +148,25 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       if (knob) knob.style.transform = nub ? `translate(calc(-50% + ${nub.x}px), calc(-50% + ${nub.y}px))` : 'translate(-50%, -50%)';
     };
 
+    /** The stick at rest, and its knob home. */
+    const rest = () => {
+      setStick(0, 0);
+      cancelAnimationFrame(nubRafRef.current);
+      nubRafRef.current = 0;
+      placeKnob(null);
+    };
+    // A device turned in the hand: a thumb still down is now somewhere else on the screen, and its lift may never come.
+    let wide = window.innerWidth > window.innerHeight;
+    const onTurn = () => {
+      if (window.innerWidth > window.innerHeight === wide) return;
+      wide = !wide;
+      router.keep([]);
+      rest();
+      dropHolds(actionClaim);
+    };
+
     const onStart = (e: TouchEvent) => {
+      if (router.keep(e.touches)) rest();
       if (!touchFocusOpen()) return; // focus gate: paused, or ANY panel open (see touchFocusOpen)
       const w = window.innerWidth;
       let routed = false;
@@ -180,11 +198,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       if (touchFocusOpen() && [...e.changedTouches].some((t) => !ownsTouch(t.target))) e.preventDefault();
       // The stick's own thumb lifted, not just any finger: the knob goes home, and a frame still waiting to draw the
       // last move would push it back out.
-      if (thumbLifted) {
-        cancelAnimationFrame(nubRafRef.current);
-        nubRafRef.current = 0;
-        placeKnob(null);
-      }
+      if (thumbLifted) rest();
     };
 
     // X3: these listen on WINDOW, not on this root. The root is now `pointer-events:none` so a tap reaches
@@ -196,16 +210,18 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onEnd, { passive: false });
     window.addEventListener('touchcancel', onEnd, { passive: false });
+    window.addEventListener('resize', onTurn);
     return () => {
       window.removeEventListener('touchstart', onStart);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
+      window.removeEventListener('resize', onTurn);
       cancelAnimationFrame(nubRafRef.current);
       setStick(0, 0); // clear on unmount
       setActive(false); // relinquish the active gate so it never stays stuck with no touch surface
     };
-  }, []);
+  }, [actionClaim]);
 
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => s.binds > 0);

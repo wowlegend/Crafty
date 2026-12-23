@@ -27,11 +27,12 @@ import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
+import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { playerBlow } from '../utils/combat.js';
 import { HITSTOP } from '../game/trauma.ts';
-import { showNumber, showRing, showWord } from '../render/hitMarks.ts';
+import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
 
@@ -58,7 +59,7 @@ export const CombatSystem = () => {
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
     };
 
-    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', spawnRing = true) => {
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player') => {
       // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
@@ -135,7 +136,9 @@ export const CombatSystem = () => {
       }
 
       // Phase 11: Spatial Hit Sound
-      if (source === 'player-blade' && !broken) { /* the blade sounds its own (fight/FightHero.tsx) */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+      // A blade sounds and sparks its own (fight/FightHero.tsx), and so does that of a friend who is near.
+      const byBlade = source === 'player-blade' || source === 'friend' && type === 'physical' && showsBlow(entity.hitBy, entity.position);
+      if (byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
         fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
       } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
@@ -144,7 +147,7 @@ export const CombatSystem = () => {
       }
 
       // SOTA High-performance fully GPU-driven particle burst triggering
-      if (store.triggerGPUSparks && !(source === 'player-blade' && type === 'physical')) {
+      if (store.triggerGPUSparks && !(byBlade && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
         store.triggerGPUSparks(
@@ -166,7 +169,7 @@ export const CombatSystem = () => {
           else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
-            showWord('counter', at);
+            showWord(entity, 'counter');
           }
         }
       }
@@ -182,11 +185,7 @@ export const CombatSystem = () => {
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
-      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, slow: source === 'player-dot', of: entity });
-
-      // spawnRing=false from the powers, which draw their own (powers/deeds.ts).
-      // Also direct-only: a shockwave ring is the visual report of an IMPACT, and a DoT tick is not one.
-      if (spawnRing && isDirectPlayerHit(source)) showRing([entity.position.x, entity.position.y + 0.1, entity.position.z], type, isCrit);
+      showNumber(entity, damage, { type, big: isCrit && isPlayersBlow(source), small: !isPlayersBlow(source) });
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
@@ -199,7 +198,10 @@ export const CombatSystem = () => {
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
+      const had = store.bossHealth, own = isPlayersBlow(source);
       store.damageBoss(damage, source);
+      // As strong as the blow was: its hide takes most of it, and its bar says how much is left.
+      if (useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
       const p = bossCombat.position;
       store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);
