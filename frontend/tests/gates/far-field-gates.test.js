@@ -10,7 +10,7 @@ import { createProceduralVoxelTextures } from '../../src/world/proceduralTexture
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
-import { farFieldMaterialFactory, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
+import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -396,7 +396,7 @@ describe('smooth far hills', () => {
     expect(job.shown, 'SETUP: the ring did not publish').toEqual({ cx: args.cx, cz: args.cz, r0: INNER });
     const want = farFieldVertices(args).normals;
     expect(Array.from(geo.getAttribute('normal').array)).toEqual(Array.from(want));
-    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far material shades in facets, ignoring the normals').toBe(false);
+    expect(makeFarMaterial(null, null).flatShading, 'the far material shades in facets, ignoring the normals').toBe(false);
     geo.dispose();
   });
 });

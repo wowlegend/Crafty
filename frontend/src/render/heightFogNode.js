@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, abs, select, output, positionWorld, cameraPosition,
+  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, output, positionWorld, cameraPosition,
 } from 'three/tsl';
 import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.js';
 import { skyFrameRef, moodRef } from './mood.js';
@@ -22,8 +22,8 @@ const u = {
 /** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
 export function mistDepthNode(density, y0, y1, d) {
   const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
-  const rise = y1.sub(y0).div(MIST_RISE);
-  const k = select(abs(rise).lessThan(0.01), float(1), float(1).sub(exp(max(rise.negate(), -8))).div(rise));
+  const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
+  const k = float(1).sub(exp(rise.negate())).div(rise);
   return density.mul(a).mul(d).mul(max(k, 0));
 }
 

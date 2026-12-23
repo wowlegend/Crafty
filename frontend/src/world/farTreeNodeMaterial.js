@@ -4,7 +4,7 @@ import {
   vec2, vec3, vec4, float, int, floor, fract, max, mix, dot, clamp, select, smoothstep, normalize, cross, sin, cos, atan, asin, pow,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { TREE_KINDS } from './treeKinds.js';
+import { TREE_KINDS, TREE_KIND } from './treeKinds.js';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.js';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_MARGIN } from './farTreeAtlas.js';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.js';
@@ -62,6 +62,8 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }) {
   const turn = varying(vec2(sin(yaw), cos(yaw)), 'vTreeTurn').setInterpolation('flat');
   const tone = varying(fract(vec2(seed.mul(57.3), seed.mul(113.9))), 'vTreeTone').setInterpolation('flat');
   const vEye = varying(toEye, 'vTreeEye');
+  // Needles, and boughs under snow, let little light through.
+  const leafy = varying(select(kind.sub(TREE_KIND.pine).mul(kind.sub(TREE_KIND.snowpine)).equal(0), float(0.25), float(1)), 'vTreeLeafy').setInterpolation('flat');
   // The light a tree gets is its own middle's: the hills', the clouds' and the trees' between it and the key light.
   const level = levelFor(away);
   const over = crownsOver(tree.xz.add(keyDir.xz.div(max(keyDir.y, 0.2)).mul(4)), level);
@@ -81,7 +83,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }) {
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(light));
   // Leaves between the eye and the light glow with it.
-  const through = pow(max(dot(vEye.negate(), keyDir), 0), 3).mul(0.32).add(max(dot(n, keyDir).negate(), 0).mul(0.10));
+  const through = pow(max(dot(vEye.negate(), keyDir), 0), 3).mul(0.32).add(max(dot(n, keyDir).negate(), 0).mul(0.10)).mul(leafy);
   material.emissiveNode = albedo.mul(vec3(1.1, 1.05, 0.6)).mul(keyLight).mul(through).mul(light).mul(depth);
   material.name = 'far trees (node)';
   return material;
