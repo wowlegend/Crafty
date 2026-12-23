@@ -22,6 +22,9 @@ import { makeTower } from './tower/run.ts';
 import { TowerFar, TowerScene } from './tower/scene.tsx';
 import { WORDS as towerWords } from './tower/words.ts';
 import { VOICES as towerVoices } from './tower/voices.ts';
+import { makeGiant } from './giant/run.ts';
+import { GiantFar, GiantScene } from './giant/scene.tsx';
+import { WORDS as giantWords } from './giant/words.ts';
 import { makeMaps } from './maps/run.ts';
 import { MapsScene } from './maps/scene.tsx';
 import { WORDS as mapsWords } from './maps/words.ts';
@@ -39,4 +42,5 @@ export const MISSIONS: readonly Mission[] = [
   { id: 'maps', make: makeMaps, Scene: MapsScene, words: mapsWords, voices: mapsVoices },
   // No part of the story: it is there from the start and never done.
   { id: 'rift', make: makeRift, Scene: RiftScene, Far: RiftFar, words: riftWords, voices: riftVoices },
+  { id: 'giant', make: makeGiant, Scene: GiantScene, Far: GiantFar, within: 'maps', words: giantWords },
 ];

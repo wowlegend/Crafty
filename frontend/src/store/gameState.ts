@@ -27,6 +27,7 @@ import type { Tombstone } from '../game/saveSchema.ts';
 import type { WorldSave } from '../game/worldSaves.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
+import type { Fight } from '../missions/giant/moves.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
@@ -228,7 +229,7 @@ interface Filled {
   ringAt: import('../world/ringSpot.ts').RingSpot;
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
-  missionCard: { id: Line; at: number; title?: Line; text?: Line; over?: Line; vars?: Record<string, string | number> } | null;
+  missionCard: { id: Line; at: number; title?: Line; text?: Line; over?: Line; vars?: Record<string, string | number>; grand?: boolean } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
   /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
   coach: Line | null;
@@ -241,10 +242,12 @@ interface Filled {
   journey: { to: Line; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+  /** The giant's fight as it goes (missions/giant/moves.ts), null while it sleeps. */
+  giantFight: Fight | null;
 
   /** What they are told about the kite now. */
   travelHint: LookoutWord | null;

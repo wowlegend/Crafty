@@ -9,7 +9,7 @@ import { siteYaw, toLocal, toWorld } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { SEA_R, SHORE_EDGE } from './seaSite.ts';
-import { BERTH, DOCK, ISLANDS, OLD_MAN, REEF_GAPS, SLEEPER_SHELF, TAVERN, coveBeach, coveShore, islandAt, type IslandId, type SpotName } from './seaLand.ts';
+import { BERTH, DOCK, ISLANDS, OLD_MAN, REEF_GAPS, SLEEPER_FLAT, SLEEPER_MARK, TAVERN, coveBeach, coveShore, islandAt, type IslandId, type SpotName } from './seaLand.ts';
 import { seaPlace, type SeaPlace } from './seaColumn.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -31,7 +31,7 @@ const spot = (sea: SeaPlace, lx: number, lz: number): Readonly<Point> => { const
 /** A ship's middle stands this far from the sand her bow is on. */
 const BOW_TO_MIDDLE = 11;
 
-type Spots = { [Name in SpotName | `gap${number}`]?: Readonly<Point> };
+type Spots = { [Name in SpotName | 'treasure' | `gap${number}`]?: Readonly<Point> };
 
 function recordOf(sea: SeaPlace) {
   const yaw = siteYaw(sea);
@@ -39,13 +39,16 @@ function recordOf(sea: SeaPlace) {
     const spots: Spots = {};
     for (const [name, [u, v]] of Object.entries(it.spots)) spots[name as SpotName] = spot(sea, it.x + u, it.z + v);
     if (it.id === 'reef') REEF_GAPS.forEach(([u, v], i) => { spots[`gap${i + 1}`] = Object.freeze({ ...at(sea, it.x + u * 52, it.z + v * 52), y: SEA_LEVEL }); });
+    if (it.id === 'sleeper') {
+      const m = at(sea, it.x, it.z);
+      spots.treasure = Object.freeze({ x: m.x + SLEEPER_MARK.x, y: spots.beach!.y + SLEEPER_MARK.up, z: m.z });
+    }
     const { u, v } = it.land;
     return Object.freeze({
       id: it.id, ...at(sea, it.x, it.z), r: it.r,
       top: SEA_LEVEL + it.top,
       land: Object.freeze({ ...at(sea, it.x + u, it.z + v + BOW_TO_MIDDLE), yaw, shore: spot(sea, it.x + u, it.z + v - 2) }),
       spots: Object.freeze(spots),
-      ...(it.id === 'sleeper' ? { flat: 8, shelf: SLEEPER_SHELF } : null),
     });
   });
   const dock = Object.freeze({ ...DOCK, yaw, from: Object.freeze(at(sea, DOCK.x, DOCK.z0)), to: Object.freeze(at(sea, DOCK.x, DOCK.z1)) });
@@ -78,7 +81,7 @@ export const worldToSea = toLocal;
 /** Each place's palms: metres between two of them (before each is shaken off its grid), the share of those places that
  *  has one, and the most there may be. */
 const PALMS: Readonly<Record<IslandId | 'cove', readonly [step: number, share: number, most: number]>> = {
-  wreck: [5.4, 0.5, 38], skull: [5.4, 0.55, 13], reef: [5.4, 0.35, 11], sleeper: [5.4, 0.32, 22], cove: [5.4, 0.62, 26],
+  wreck: [5.4, 0.5, 38], skull: [5.4, 0.55, 13], reef: [5.4, 0.35, 11], sleeper: [5.4, 0.5, 16], cove: [5.4, 0.62, 26],
   secret1: [3.6, 0.5, 5], secret2: [3.6, 0.4, 2], secret3: [3.6, 0.4, 4], secret4: [3.2, 0.8, 5], secret5: [3.4, 0.7, 5],
 };
 /** A steady 0..1 for a place: the palms are the same on every machine. */
@@ -118,6 +121,7 @@ function growPalms() {
       || (Math.abs(x - it.x - it.land.u) < 5 && z - it.z > it.land.v - 14); // the way in from the bow
     grow(it.id, it.x - it.r - 14, it.x + it.r + 14, it.z - it.r - 14, it.z + it.r + 14, (x, z) => {
       const isle = islandAt(x, z);
+      if (it.id === 'sleeper' && Math.hypot(x - it.x, z - it.z) < SLEEPER_FLAT + 1) return NaN; // where the giant walks
       return isle && isle.paint !== STONE && isle.paint !== PATH ? isle.up : NaN;
     }, near, 11 + k * 7);
   });

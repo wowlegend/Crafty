@@ -51,15 +51,15 @@ const spawnBoss = () => {
   act(() => fn([0, 50, 0]));
 };
 
-describe('B2h wiring — the win survives a throwing reward', () => {
+describe('B2h wiring — the kill survives a throwing reward', () => {
   let originalGrantXP;
   beforeEach(() => {
     originalGrantXP = GameMethods.grantXP;
-    useGameStore.setState({ gameWon: false });
+    useGameStore.setState({ gameWon: false, bossTier: 0, bossDefeated: false });
   });
   afterEach(() => { GameMethods.grantXP = originalGrantXP; });
 
-  it('killing the boss grants the win, XP, and the hitstop beat', () => {
+  it('killing the boss counts, and grants XP and the hitstop beat', () => {
     const grantXP = vi.fn();
     GameMethods.grantXP = grantXP;
     const { rerender } = renderHook(({ lvl }) => useBossSystem(lvl), { initialProps: { lvl: 10 } });
@@ -69,12 +69,12 @@ describe('B2h wiring — the win survives a throwing reward', () => {
     act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE)); // one-shot to 0
     rerender({ lvl: 10 });
 
-    expect(useGameStore.getState().gameWon).toBe(true);
+    expect(useGameStore.getState().bossTier).toBe(1);
     expect(grantXP).toHaveBeenCalledWith(BOSS_CONFIG.xpReward, 'Shadow Dragon Defeated!');
     expect(useGameStore.getState().hitstopUntil).toBeGreaterThan(0);
   });
 
-  it('THE BUG: a reward that THROWS must not void the win', () => {
+  it('THE BUG: a reward that THROWS must not void the kill', () => {
     GameMethods.grantXP = () => { throw new Error('reward blew up'); };
     const { rerender } = renderHook(({ lvl }) => useBossSystem(lvl), { initialProps: { lvl: 10 } });
     spawnBoss();
@@ -83,8 +83,7 @@ describe('B2h wiring — the win survives a throwing reward', () => {
     act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE));
     rerender({ lvl: 10 });
 
-    // Before the fix the throw stranded markGameWon (which ran after grantXP in the updater). Now the win
-    // latch runs LAST and each effect is isolated, so the win survives.
-    expect(useGameStore.getState().gameWon).toBe(true);
+    // Each effect is isolated, so the kill still counts.
+    expect(useGameStore.getState().bossTier).toBe(1);
   });
 });

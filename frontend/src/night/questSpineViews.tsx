@@ -6,6 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import type { GameState, QuestSpine, SpinePlace } from '../store/gameState.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { BEATS, currentBeat, type BeatId } from './questSpine.ts';
+import { treasureTaken } from '../missions/story.ts';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
 export const CARD_MS = 12000;
@@ -27,11 +28,13 @@ export function SpineCard() {
   }, [shown]);
   const beat = shown ? BEATS[shown.index] : null;
   if (!shown || !beat) return null;
+  // The dragon's hand-in points on to the treasure, while that is still to take (missions/story.ts).
+  const on = shown.mode === 'done' && beat.id === 'dragon' && !treasureTaken(useGameStore.getState().missions);
   const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
     <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode} className="says halo">
       <div className="says-who">{t(`spine.who.${beat.giver}`)}</div>
-      <div className="says-line">{t(`spine.${beat.id}.${line}`)}</div>
+      <div className="says-line">{t(on ? 'spine.dragon.doneOn' : `spine.${beat.id}.${line}`)}</div>
       <div className="says-next">{t(FOOT[shown.mode], { title: t(`spine.${beat.id}.title`), xp: beat.xp, coins: beat.coins })}</div>
     </div>
   );
