@@ -7,7 +7,7 @@ import { DRAGON_MOVES } from '../game/dragonMoves.js';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { DRAGON_DEATH_S } from '../game/slowMo.js';
 
-/** The length in seconds of each held clip the model carries (scripts/art/build-dragon.py at 24 frames a second). */
+/** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S = Object.freeze({
   windup_bite: 12 / 24, bite: 8 / 24, windup_breath: 18 / 24, breath: 12 / 24, roar: 18 / 24, hit: 6 / 24,
   stagger: 24 / 24, death: DRAGON_DEATH_S,

@@ -7,7 +7,7 @@ import * as THREE from 'three';
  *
  * In first person the player's own beast draws nothing but its shadow (DECISIONS 2026-10-29 item 80), so nothing on
  * screen said which form was on. While a form is on, the gauntlets carry the form's colour (render/viewmodel.js
- * FORM_TINT.colour: the beast's own element glow, render/beastAvatarParts.js ELEMENT_COLOR, but a crimson for fire, whose
+ * FORM_TINT.colour: the beast's own element glow, render/beastForms.ts ELEMENT_COLOR, but a crimson for fire, whose
  * orange vanished into the ember gold) on their edge light and in the ember core at the core's HDR gain, easing in with
  * the form and out after it, the fading form keeping its own colour until it is gone.
  * Checked as a function (each form's colour, the ease both ways, each colour standing off the ember gold as displayed
@@ -22,7 +22,7 @@ const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { stepFormTint, makeCoreMaterial, GAUNTLET, FORM_TINT } = await import('../../src/render/viewmodel.js');
 const { REAL_RIM } = await import('../../src/render/characterStyle.js');
-const { ELEMENT_COLOR, BEAST_AVATAR_ELEMENTS } = await import('../../src/render/beastAvatarParts.js');
+const { ELEMENT_COLOR, BEAST_ELEMENTS } = await import('../../src/render/beastForms.ts');
 const { StableMagicHands } = await import('../../src/render/playerRender.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { youngBytesPerCall, NO_ALLOCATION_BYTES } = await import('./_youngGrowth.js');
@@ -59,7 +59,7 @@ function run(tint, el, s, core, rims) {
 describe('stepFormTint', () => {
   it('eases each form\'s glow into the core and the outlines, and back to the ember and the plain edge after', () => {
     let checked = 0;
-    for (const el of BEAST_AVATAR_ELEMENTS) {
+    for (const el of BEAST_ELEMENTS) {
       const core = makeCoreMaterial();
       expect(near(core.color, EMBER_CORE), 'SETUP: a fresh core is not the ember').toBe(true);
       const rims = fakeRims();
@@ -86,7 +86,7 @@ describe('stepFormTint', () => {
       checked += 1;
     }
     expect(checked).toBe(4);
-    const hues = BEAST_AVATAR_ELEMENTS.map((el) => coreOf(el).getHSL({}).h);
+    const hues = BEAST_ELEMENTS.map((el) => coreOf(el).getHSL({}).h);
     expect(new Set(hues.map((h) => h.toFixed(2))).size, 'SETUP: two forms share a hue').toBe(4);
   });
 
@@ -96,7 +96,7 @@ describe('stepFormTint', () => {
     expect([+red.L.toFixed(2), +red.h.toFixed(1), +blue.L.toFixed(2), +blue.h.toFixed(1)], 'SETUP: the OKLab conversion is off')
       .toEqual([0.63, 29.2, 0.45, 264.1]);
     const landed = {};
-    for (const el of BEAST_AVATAR_ELEMENTS) {
+    for (const el of BEAST_ELEMENTS) {
       const core = makeCoreMaterial();
       const rims = fakeRims();
       run({ w: 0, el: null }, el, 1.5, core, rims);
@@ -108,7 +108,7 @@ describe('stepFormTint', () => {
       const g = sampleScript(cycle).grade;
       const D = (c) => oklch(displayed(c, g));
       const plate = D(lin(PLATE));
-      for (const el of BEAST_AVATAR_ELEMENTS) {
+      for (const el of BEAST_ELEMENTS) {
         const rim = dE(D(landed[el].rim), plate), stone = dE(D(landed[el].core), plate);
         expect(rim, `${el} at ${cycle}: the outline stands ${rim.toFixed(3)} (OKLab) off the plate, under ${STAND_OFF}`).toBeGreaterThanOrEqual(STAND_OFF);
         expect(stone, `${el} at ${cycle}: the core stands ${stone.toFixed(3)} (OKLab) off the plate, under ${STAND_OFF}`).toBeGreaterThanOrEqual(STAND_OFF);

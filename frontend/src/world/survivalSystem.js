@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { siegeWarning } from '../game/dayNight.js';
 import { EVENTS, on } from '../game/eventBus.js';
+import { isBloodNight } from '../game/bloodMoon.js';
 import { resolveDawn } from './dawnSurvival.js';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
@@ -17,7 +18,11 @@ export const useSurvivalMode = (isDay) => {
 
     // Night falls: a NUMBERED, tiered warning, so the siege has a readable ladder. On the clock's nightfall event, never
     // the isDay edge, which a load into night also flips (W3-A N5): the night it names is the one the crossing counted.
-    useEffect(() => on(EVENTS.nightfall, (night) => notify(siegeWarning(night), 'danger')), []);
+    // A blood moon's own line is the night chunk's (night/nightStrings.js), like all it brings.
+    useEffect(() => on(EVENTS.nightfall, (night) => {
+        const { bloodViews, worldSeed } = useGameStore.getState();
+        notify(bloodViews && isBloodNight(worldSeed ?? 0, night) ? { key: 'notice.blood.night', vars: { n: night } } : siegeWarning(night), 'danger');
+    }), []);
 
     useEffect(() => {
         if (!prevIsDay.current && isDay) {

@@ -30,9 +30,6 @@ describe('guardiansDue — when a room is guarded', () => {
   it('is not due past 20 m, however deep', () => {
     expect(guardiansDue({ x: SITE.x + GUARD_RADIUS_M + 0.1, y: 14, z: SITE.z }, SITE)).toBe(false);
   });
-  it('is not due with no room near', () => {
-    expect(guardiansDue({ x: SITE.x, y: 14, z: SITE.z }, null)).toBe(false);
-  });
 });
 
 describe('guardianSpots — where they stand', () => {

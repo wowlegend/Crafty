@@ -14,7 +14,7 @@ import { landBeforeMissions } from '../../src/world/heightAt.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { missionSites, toWorld, toLocal } from '../../src/missions/sites.js';
+import { missionSites, toWorld, toLocal } from '../../src/missions/sites.ts';
 import { pirateSea, palmSpots } from '../../src/sea/pirateSea.js';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };

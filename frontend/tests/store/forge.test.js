@@ -64,7 +64,7 @@ describe('buyForgeOffer', () => {
 
   it('a blade the player keeps in a chest is not sold again through the store', () => {
     useGameStore.setState({
-      coins: 500,
+      coins: 500, chests: new Map([['3,18,4', { inventory: {} }]]),
       inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, diamond: 4, 'Stone Sword': 0, 'Diamond Sword': 1 } },
       equipment: { ...S().equipment, weapon: 'Iron Sword' },
     });

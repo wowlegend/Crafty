@@ -173,6 +173,13 @@ describe('hydrateBossState — tiers', () => {
       .toMatchObject({ health: 700, defeated: false, tier: 0 });
   });
 
+  it('a dragon its stone called is fought on after a reload, its return due or not', () => {
+    const called = { bossActive: true, bossHealth: 300, bossDefeated: false, bossTier: 1, bossKillNight: 4, dragonCalled: true };
+    const save = JSON.parse(JSON.stringify(serializeBossState(called)));
+    expect(hydrateBossState(save, { gameWon: true, nightCount: 4, level: 5 })).toMatchObject({ health: 300, defeated: false, called: true });
+    expect(serializeBossState({ ...called, bossActive: false, bossDefeated: true }), 'a call not yet answered is asked again').not.toHaveProperty('called');
+  });
+
   it('a slain tier waits: defeated, inactive, its kill night kept', () => {
     const out = hydrateBossState({ health: 0, active: false, defeated: true, tier: 2, killNight: 30 }, { gameWon: true, nightCount: 31 });
     expect(out).toMatchObject({ active: false, defeated: true, health: 0, tier: 2, killNight: 30 });

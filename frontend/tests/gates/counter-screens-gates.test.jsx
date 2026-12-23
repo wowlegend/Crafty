@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { SoundProvider } from '../../src/SoundManager.jsx';
+import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
+import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
+import { EMPTY_CRATES, ODDS } from '../../src/game/crates.js';
+import { VictoryScreen } from '../../src/ui/VictoryScreen.jsx';
+import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
+
+const NOOP = () => {};
+beforeEach(() => { localStorage.clear(); });
+afterEach(cleanup);
+
+describe('the crate', () => {
+  const state = (o) => useGameStore.setState({ coins: 0, inventory: { blocks: {} }, crates: { ...EMPTY_CRATES }, ...o });
+
+  it('shows every chance before a coin is spent, and only opens one the purse can pay for', () => {
+    state({ crates: { ...EMPTY_CRATES, gift: false }, coins: 3 });
+    render(<CratePanel onClose={NOOP} />);
+    for (const pct of Object.values(ODDS)) expect(screen.getByTestId('crate-odds').textContent).toContain(`${pct}%`);
+    expect(screen.getByTestId('crate-open').disabled).toBe(true);
+    expect(screen.getByTestId('crate-short')).toBeTruthy();
+  });
+
+  it('the free one opens, a press on the reel skips to the weapon, and Equip puts it in the hand', () => {
+    state({ equipment: { weapon: null } });
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('crate-open'));
+    if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
+    fireEvent.click(screen.getByTestId('crate-reel'));
+    const { weapon } = screen.getByTestId('crate-won').dataset;
+    expect(useGameStore.getState().inventory.blocks[weapon], 'the weapon shown is not in the bag').toBe(1);
+    fireEvent.click(screen.getByTestId('crate-equip'));
+    expect(useGameStore.getState().equipment.weapon).toBe(weapon);
+  });
+});
+
+describe('victory', () => {
+  it('a choice with no handler is not offered; the others run theirs', () => {
+    const keep = vi.fn(); const again = vi.fn();
+    const { rerender } = render(<VictoryScreen onKeepExploring={keep} />);
+    expect(screen.queryByTestId('victory-play-again')).toBeNull();
+    expect(screen.queryByTestId('victory-new-world')).toBeNull();
+    fireEvent.click(screen.getByTestId('victory-keep-exploring'));
+    expect(keep).toHaveBeenCalledTimes(1);
+    rerender(<VictoryScreen onKeepExploring={keep} onPlayAgain={again} />);
+    fireEvent.click(screen.getByTestId('victory-play-again'));
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the chest', () => {
+  it('moves one at a press, a stack with the stack choice, and takes everything out again', () => {
+    useGameStore.setState({ chests: new Map([['0_0_0', { inventory: {} }]]), inventory: { blocks: { stone: 9 } } });
+    const close = vi.fn();
+    render(<SoundProvider><ChestInventoryPanel coords="0_0_0" onClose={close} /></SoundProvider>);
+    const bag = () => useGameStore.getState().inventory.blocks.stone ?? 0;
+    const inBag = () => screen.getByTestId('chest-bag').querySelector('[data-item="stone"]');
+    fireEvent.click(inBag());
+    expect(bag()).toBe(8);
+    fireEvent.click(screen.getByTestId('chest-stack'));
+    fireEvent.click(inBag());
+    expect(bag()).toBe(0);
+    fireEvent.click(screen.getByTestId('chest-take-all'));
+    expect(bag()).toBe(9);
+    expect(close).not.toHaveBeenCalled();
+    act(() => useGameStore.setState({ chests: new Map() }));
+    expect(close, 'open on a chest a friend has broken').toHaveBeenCalled();
+  });
+});
+
+describe('renaming a world', () => {
+  it('changes the name in the list and in the save, and nothing else', () => {
+    const save = { id: 'w1', name: 'Old', progression: { level: 7 }, game_state: {} };
+    localStorage.setItem('crafty_world_save_w1', JSON.stringify(save));
+    localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: 'w1', name: 'Old' }]));
+    renameWorld('w1', 'Skyhold');
+    expect(readWorld('w1').name).toBe('Skyhold');
+    expect(readWorld('w1').progression).toEqual({ level: 7 });
+    expect(listWorlds().find((w) => w.id === 'w1').name).toBe('Skyhold');
+  });
+});

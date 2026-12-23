@@ -9,6 +9,7 @@ import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
+import { CRATE } from './crates.js';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 
@@ -344,11 +345,11 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
-  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
+  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ] as const);
 /** What buildSaveData may read: a field not listed above would be saved and never cause a save. */
@@ -387,6 +388,12 @@ export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'play
   return { x: t.x, y: t.y + lift, z: t.z };
 }
 
+/** The bag as a save records it: a crate that has dropped and lies in the world is the player's already. */
+function withCratesOut({ inventory, cratesOut = 0 }: Persisted) {
+  if (!inventory || !(cratesOut > 0)) return inventory;
+  return { ...inventory, blocks: { ...inventory.blocks, [CRATE]: (inventory.blocks?.[CRATE] || 0) + cratesOut } };
+}
+
 export function buildSaveData(state: Persisted, { position }: { position?: Point } = {}) {
   const tomb: Tombstone = state._tombstone ?? {};
   return {
@@ -397,7 +404,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
     chests: withHeldChests(mapEntries(state.chests), tomb.chests),
     player_data: {
       position: position || { x: 0, y: 18, z: 0 },
-      inventory: withHeldInventory(state.inventory, tomb.inventory),
+      inventory: withHeldInventory(withCratesOut(state), tomb.inventory),
       health: wound(state.playerHealth, state.maxHealth),
       mana: wound(state.mana, state.maxMana),
       // `stats` DELETED 2026-08-11: setPlayerStats had zero callers, so this wrote four zeros into every
@@ -424,6 +431,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
       crates: state.crates,
       weaponTemper: state.weaponTemper,
+      bloodTally: state.bloodTally,
       talentPoints: state.talentPoints,
       unlockedTalents: state.unlockedTalents,
       coins: state.coins,

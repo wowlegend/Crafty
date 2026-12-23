@@ -1,7 +1,7 @@
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import {
   uniform, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, mod, dot, length, normalize, mix, select, clamp,
-  distance, cameraPosition, positionGeometry, cameraViewMatrix, materialColor, varying,
+  distance, cameraPosition, positionGeometry, cameraViewMatrix, materialColor, varying, renderGroup,
 } from 'three/tsl';
 import * as THREE from 'three';
 import {
@@ -25,9 +25,10 @@ const density = (d, fade) => {
 export function createMeadowNodeMaterial() {
   const slots = Array.from({ length: BEND_SLOTS }, () => new THREE.Vector3(BEND_IDLE, BEND_IDLE, BEND_IDLE));
   const fadeValue = new THREE.Vector3(1, 0, 1);
-  const time = uniform(0);
-  const fade = uniform(fadeValue);
-  const entities = uniformArray(slots, 'vec3');
+  // One value for every chunk's meadow, so one upload a render: three's default group is sent again for each draw.
+  const time = uniform(0).setGroup(renderGroup);
+  const fade = uniform(fadeValue).setGroup(renderGroup);
+  const entities = uniformArray(slots, 'vec3').setGroup(renderGroup);
 
   const origin = attribute('meadowOrigin', 'vec4');
   const t = attribute('bladeT', 'float');

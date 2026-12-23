@@ -8,6 +8,9 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
@@ -21,6 +24,7 @@ import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeFo
 import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
+import { MISSION_CHESTS } from '../missions/sites.ts';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
@@ -171,7 +175,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -190,8 +194,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The save keys this build does not write, as loaded (game/saveSchema.js splitTombstone); buildSaveData writes them
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
-    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR).
-    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR] },
+    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
+    // over a chest of its (missions/missions.js clearGround).
+    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
     // (e.g. the character-closeup visual fixture). Default false -> HUD always shows
@@ -257,9 +262,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -290,6 +295,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -352,6 +358,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.ts). A save
+    // puts them in the bag, so closing the page on one loses nothing.
+    cratesOut: 0,
+    // What the player has won from the blood moon that is up (game/bloodTally.ts), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.tsx, night/spoilsViews.tsx), published by the night chunk.
+    bloodTally: NO_TALLY,
+    bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
     frostCharge: 0,
     setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
@@ -429,17 +442,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         
         if (!found) return {};
 
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -465,19 +469,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -485,12 +477,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -536,6 +523,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+    titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -683,7 +672,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
+    havens: [], // the places the missions have mended (missions/mend/mend.ts)
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
+    riftChoosing: false,
+    riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
     ship: null,
@@ -839,7 +834,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         
@@ -917,7 +913,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
     // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD AbilityBar reads this, never the component-local SM refs.
+    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
     abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
@@ -925,6 +921,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
+    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
+    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
+    clue: null,
+    powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
     // B6 (Phase B, Kevin 2026-06-22): a HUMBLE frontier start so the loot and Forge loop matters: building basics,
@@ -1083,7 +1083,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
@@ -1108,7 +1108,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // persisted). A re-fired dawn for an already-rewarded (or lower) night is a
         // no-op returning null; the caller renders a plain "you survived" toast then.
         if (nightNumber <= state.lastRewardedNight) return null;
-        const reward = dawnReward(nightNumber);
+        // A blood moon's coins are carried by its monsters (night/bloodPay.ts): the morning after one adds none.
+        const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
         state.grantXP(reward.xp, 'Survived the night');
         state.addCoins(reward.coins);
         state.addToInventory(reward.lootItem, 1);
@@ -1217,7 +1218,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1276,6 +1277,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }, 200);
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
+        // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+        if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
         set({ playerHealth: newHealth });
         emit(EVENTS.playerHurt, key, amount);
         
@@ -1387,6 +1390,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             const coins = prog?.coins ?? state.coins;
+            const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
             const nightCount = prog?.nightCount ?? state.nightCount;
             const lastRewardedNight = prog?.lastRewardedNight ?? state.lastRewardedNight;
@@ -1459,6 +1463,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 relicTiers,
                 crates,
                 weaponTemper,
+                cratesOut: 0,
+                bloodTally,
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
@@ -1479,7 +1485,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null,
+                missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,

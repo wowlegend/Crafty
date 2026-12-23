@@ -9,7 +9,7 @@
  * single block on its own stated iPad target.
  *
  * WHY THIS FILE EXISTS RATHER THAN A WIDER SELECTOR INLINE. The `data-hud-interactive` seam was added to
- * `GameHud.jsx` for exactly this fix, and a comment there asserted the routing had landed. It had not —
+ * the hotbar for exactly this fix, and a comment there asserted the routing had landed. It had not —
  * `grep hud-interactive src/ui/TouchControls.jsx` returned nothing for weeks, and the false comment is why
  * nobody looked again. Putting the ownership rule in one named, tested module means the claim "the router
  * skips HUD surfaces" is checkable by running something rather than by reading a comment.

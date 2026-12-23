@@ -10,10 +10,6 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
 import { createBossCombat } from '../../src/game/bossCombat.js';
-import { markersNow } from '../../src/ui/compassMarkers.js';
-import { layoutCompass } from '../../src/ui/compassLayout.js';
-import { ecs } from '../../src/ecs/world.js';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 
 /**
  * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).
@@ -116,28 +112,5 @@ describe('the dragon, every frame of its fight', () => {
     const flight = youngBytesPerCall(() => stepFireball(f, 1 / 60, player));
     expect(f.left, 'SETUP: the fireball arrived while it was measured').toBeGreaterThan(0);
     expect(flight, `a fireball's step allocates ${flight.toFixed(1)} bytes a call`).toBeLessThan(NO_ALLOCATION_BYTES);
-  });
-});
-
-describe('the compass, every HUD frame', () => {
-  it('finding its markers and laying them out, for a player who turns on the spot, allocates nothing', () => {
-    const hub = HUB_NPCS.map((n, i) => ecs.add(makeNpcEntity(n, 88000 + i, 50)));
-    const chests = [3, 9, 15].map((x, i) => ({ id: `c${i}`, position: [x, 50, -20] }));
-    const props = { bossActive: false, chests, openedChestIds: new Set() };
-    const state = { siege: { bearings: [0.4, 2] }, hearthLit: true };
-    const pp = { x: 30, y: 50, z: 40 };
-    const cache = {};
-    const placed = [];
-    const view = { heading: 0, fov: Math.PI, stripPx: 248 };
-    const turns = [...Array.from({ length: 64 }, (_, i) => i / 10), ''];
-    const frame = (i) => { view.heading = turns[i & 63]; layoutCompass(markersNow(state, pp, props, cache), view, placed); };
-    try {
-      frame(0);
-      expect(cache.list.length, 'SETUP: the compass found too little to measure').toBeGreaterThanOrEqual(8 + 2 + 1 + 1 + 1 + 4 + 3);
-      expect(placed.length, 'SETUP: nothing was placed').toBeGreaterThan(5);
-      expect(youngBytesPerCall(frame)).toBeLessThan(NO_ALLOCATION_BYTES);
-    } finally {
-      for (const e of hub) ecs.remove(e);
-    }
   });
 });

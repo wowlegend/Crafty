@@ -11,6 +11,10 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 
 // A notice as the toast stack shows it in English: a dictionary key with its vars, or plain text as written.
 const noteText = (msg, o) => notificationText(toNotification(msg, 'info', o), (k, v) => tIn('en', k, v));
+import { MISSION_CHESTS } from '../../src/missions/sites.js';
+
+/** What a world begun on this build records: it is owed no repair, and no mission was laid over it. */
+const NEW_WORLD = ['talents.cut', 'boss.resumeWipe', ...MISSION_CHESTS];
 
 // WHAT AN OLD SAVE CANNOT SHOW ABOUT THE CUT. The saves of tests/saves prove that a world from before it opens whole, is
 // paid once and plays; these are the cases no save on file holds: a save from a build newer than this one, a rollback
@@ -119,7 +123,7 @@ describe('a completed, unclaimed retired quest', () => {
     return { totalXP: s.totalXP, level: s.level, coins: s.coins, wood: s.inventory.blocks.wood, quests: ids(s.questState.quests), claimed: s.questState.completedQuestIds };
   };
   let notes;
-  const questNotes = () => notes.filter((n) => n.startsWith('Quest reward'));
+  const questNotes = () => notes.filter((n) => n.startsWith('Builder: ') || n.startsWith('Reward: '));
   beforeEach(() => {
     notes = [];
     useGameStore.setState({ addNotification: (msg, _type, o) => notes.push(noteText(msg, o)) });
@@ -134,7 +138,7 @@ describe('a completed, unclaimed retired quest', () => {
     expect(s.wood - before.wood, 'the Builder wood was not paid, or paid twice').toBe(24);
     expect(s.quests, 'the paid quest reached the live feed').toEqual(['hunter']);
     expect(s.claimed, 'the paid quest is not recorded as claimed').toEqual(['builder']);
-    expect(questNotes(), 'the player was not told what the load paid').toEqual(['Quest reward (Builder): +50 XP, +20 coins, +24 wood!']);
+    expect(questNotes(), 'the player was not told what the load paid').toEqual(['Builder: +50 XP, +20 coins, +24 Oak Wood']);
     const saved = onDisk();
     expect(ids(saved.questState.quests), 'the paid quest is still held for a rollback to claim again').toEqual(['hunter', 'first_blood']);
     expect(saved.questState.completedQuestIds, 'the save lost the claim').toEqual(['builder']);
@@ -193,7 +197,7 @@ describe('the migration record', () => {
     useGameStore.getState().loadWorldData({ ...fixture(), migrated: ['progression.oldBank', 7, 'progression.oldBank'] });
     expect(onDisk().migrated, 'a load dropped a recorded name, or kept a junk one').toEqual(['progression.oldBank', 'talents.cut', 'boss.resumeWipe']);
     useGameStore.getState().startNewWorld('local_fresh');
-    expect(onDisk().migrated, 'a new world inherited the last world\'s record').toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated, 'a new world inherited the last world\'s record').toEqual(NEW_WORLD);
   });
 });
 
@@ -225,16 +229,16 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     return back;
   };
   let notes;
-  const cutNotes = () => notes.filter((n) => n.startsWith('Talents now change'));
+  const cutNotes = () => notes.filter((n) => n.startsWith('Your talents changed'));
   beforeEach(() => {
     notes = [];
     useGameStore.setState({ addNotification: (msg, _type, o) => notes.push(noteText(msg, o)) });
   });
 
   it('a session that has loaded nothing writes the record, and so does a new world', () => {
-    expect(onDisk().migrated, 'a save from a session that loaded nothing lacks the record').toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated, 'a save from a session that loaded nothing lacks the record').toEqual(NEW_WORLD);
     useGameStore.getState().startNewWorld('local_fresh');
-    expect(onDisk().migrated).toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated).toEqual(NEW_WORLD);
   });
 
   it('a post-Cut save loaded here is recorded, so a rollback writing attributes into it cannot respec it', () => {
@@ -277,14 +281,14 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     const s = useGameStore.getState();
     expect(s.level, 'SETUP: the Builder XP did not level the player').toBe(6);
     expect(s.talentPoints).toBe(8 + 1);
-    expect(cutNotes()).toEqual(['Talents now change your Aspects: 9 talent points to spend in Character (Tab)']);
+    expect(cutNotes()).toEqual(['Your talents changed: 9 points to spend (Tab)']);
   });
 
   it('one point reads singular, and a refund with nothing to spend raises no notice', () => {
     const one = fixture();
     Object.assign(one.progression, { talentPoints: 0, unlockedTalents: {}, attributes: { ...PRE_CUT_DEFAULTS, attributePoints: 5 } });
     useGameStore.getState().loadWorldData(one);
-    expect(cutNotes()).toEqual(['Talents now change your Aspects: 1 talent point to spend in Character (Tab)']);
+    expect(cutNotes()).toEqual(['Your talents changed: 1 point to spend (Tab)']);
     notes.length = 0;
     const none = fixture();
     Object.assign(none.progression, { talentPoints: 0, unlockedTalents: {}, attributes: { ...PRE_CUT_DEFAULTS, attributePoints: 4 } });
