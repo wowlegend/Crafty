@@ -8,18 +8,14 @@ import { HOTBAR_BLOCKS } from '../../src/world/Blocks.ts';
 
 // EVERY SCREEN, AT EVERY SIZE, IN BOTH LANGUAGES. Each page of the menu, each counter and each notice that covers the game is
 // raised with a full bag behind it and read at every size a player holds (_screenFaults.js: cut off, covered, crossed, too
-// small, too faint, untranslated), and each is left the way a player leaves it, by its X. A new panel joins by itself: the
-// list below must name every flag of ui/panelState.ts.
+// small, too faint, untranslated), and each is left the way a player leaves it, by its X.
 // NOT CHECKED: whether it is beautiful, and a text over a picture or a gradient (its contrast is for an eye).
 test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the world
 
-/** The flag each panel stands under; the menu's own pages are left by the strip's X, a counter by its own. */
-const PAGES = {
-  gear: 'showInventory', spells: 'showMagic', talents: 'showSpellUpgrades', quests: 'showQuestLog', feats: 'showAchievements',
-  creatures: 'showFieldGuide', build: 'showBuildingTools', settings: 'showSettings', controls: 'showControls', worlds: 'showWorldManager',
-  credits: 'showCredits', friends: 'showFriends', chest: 'showChestInterface', trade: 'showTradingInterface', forge: 'showForge',
-  crates: 'showCrates', 'pup name': 'showPupName', 'the sea map': 'showSeaMap',
-};
+/** Every panel by its flag in the game's own list, so a new one is opened, read and left here from the day it is made. */
+const PAGES = Object.fromEntries(PANEL_FLAGS.map((flag) => [flag.slice(4).replace(/(?<=[a-z])(?=[A-Z])/g, ' ').toLowerCase(), flag]));
+/** What closes one: the strip's X for the menu's pages, its own for the rest. */
+const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"])';
 /** What covers the game without being a panel: how to raise it, what the store goes back to, and what says it is all there. */
 const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
@@ -55,9 +51,9 @@ for (const { name, touch, sizes } of HANDS) {
     test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch, isMobile: touch });
     test(`every screen can be read and left, under ${name}`, async ({ page }) => {
       test.setTimeout(900000);
-      expect(Object.values(PAGES).sort(), 'a panel of ui/panelState.ts that this spec does not open').toEqual([...PANEL_FLAGS].sort());
       await bootDev(page);
       await startPlayActive(page);
+      await page.waitForFunction(() => !!window.useGameStore.getState().missionViews, null, { timeout: 60000 }); // the treasure map's words come with the missions
       await page.evaluate(({ items, blocks }) => {
         const s = window.useGameStore.getState();
         s.triggerHitstop(900000); // the world stands still
@@ -97,7 +93,7 @@ for (const { name, touch, sizes } of HANDS) {
           }, flag);
           await read(screen, lang);
           // Out by the X, pressed as this player presses.
-          const x = page.locator(':is([data-testid="menu-close"], .counter-close, [data-testid="sea-map-close"], [data-testid="pup-name-panel"] button[aria-label])').last();
+          const x = page.locator(X).last();
           const left = await (touch ? x.tap({ timeout: 5000 }) : x.click({ timeout: 5000 }))
             .then(() => expect.poll(() => page.evaluate((f) => window.useGameStore.getState()[f], flag), { timeout: 5000 }).toBe(false)).then(() => true, () => false);
           if (!left) {

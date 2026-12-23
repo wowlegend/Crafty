@@ -137,13 +137,13 @@ describe('the audio context comes back after the platform stops it', () => {
 });
 
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false, showSettings: false,
+  showInventory: false, showForge: false, showBuildingTools: false, showSettings: false,
   showChestInterface: false, showTradingInterface: false, showWorldManager: false, showCredits: false, showQuestLog: false,
 };
 const NOOP = () => {};
 function titleMenu() {
   return createElement(MenuSystem, {
-    showAchievements: false, setShowAchievements: NOOP, showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP, isPointerLocked: false, setIsPointerLocked: vi.fn(),
     questSystem: { achievements: [], unlockedAchievements: [], stats: {}, quests: [] },
     gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: undefined },

@@ -7,6 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.js';
@@ -38,11 +39,9 @@ const light = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameter
 const inlay = () => light(picture('cracks'), { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 
 const drawn = (w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  paint(canvas.getContext('2d')!);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
+  const map = new PaintedTexture(w, h);
+  if (map.ctx) paint(map.ctx);
+  map.take();
   map.anisotropy = 4;
   return map;
 };

@@ -14,8 +14,8 @@ import { STRINGS, LOCALES } from '../i18n/strings.ts';
  */
 export const NIGHT_STRINGS = {
   en: {
-    'notice.hearthLends': 'The Hearth lends you its fire. Hold R.',
-    'notice.emberSleeps': 'Your ember is spent. Fight and build by day to fill it.',
+    'notice.hearthLends': 'The Hearth lends you its fire. Press R!',
+    'notice.emberSleeps': 'Your fire is spent. Fight with your magic to fill it again.',
     'notice.kindled': 'The Hearth burns, and wakes a roar in you. A pack is coming!',
     'coach.husk': 'Strike the husk!',
     'coach.light': 'Its fire leaps to the Hearth',
@@ -98,8 +98,8 @@ export const NIGHT_STRINGS = {
     'spine.dragon.doneOn': 'The frontier is free. One tale is left: far out at sea lies an island that sleeps, with a treasure on it. The missions will lead you there.',
   },
   'zh-CN': {
-    'notice.hearthLends': '炉火借你一身火力。按住 R。',
-    'notice.emberSleeps': '余烬已用尽。白天战斗和建造可重新积满。',
+    'notice.hearthLends': '炉火借你一身火力。按 R！',
+    'notice.emberSleeps': '火焰已用尽。用魔法战斗来重新积满。',
     'notice.kindled': '火塘燃起，唤醒了你体内的咆哮。一群怪物来了！',
     'coach.husk': '打倒这个尸傀！',
     'coach.light': '它的火跃向炉心',
