@@ -1,31 +1,17 @@
 // A monster with recorded moves, driven by the stamps the fight writes: its blow lands when the game says so, and it gives the
 // way it was struck. It reads the packs that ship, on the models that ship.
-import { readdirSync, readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
-import { Object3D, Vector3 } from 'three';
+import { readdirSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { readMotion } from '../../src/motion/pack.ts';
 import { makeRecorded, sideOf, stepRecorded } from '../../src/render/recorded.ts';
+import { movesOf, skeleton } from './_bodies.js';
 import { WARDEN } from '../../src/missions/bell/warden.ts';
-
-const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-const unzip = (at) => { const b = gunzipSync(new Uint8Array(read(at))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-
-/** The bones of a model, as three would build them. */
-function skeleton(at) {
-  const glb = read(at), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
-  const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
-  doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
-  const root = new Object3D();
-  for (const n of nodes) if (!n.parent) root.add(n);
-  return root;
-}
 
 const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet|boss)/.test(f)).map((f) => f.slice(0, -4));
 const DT = 1 / 60;
 
 describe.each(BODIES)('%s', (name) => {
-  const motion = readMotion(unzip(`motion/packs/${name}.bin`));
+  const motion = movesOf(name);
   const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
   const mob = (more = {}) => ({ rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new Vector3(), ...more });
 
@@ -112,7 +98,7 @@ describe.each(BODIES)('%s', (name) => {
 });
 
 describe('a hound', () => {
-  const at = (name) => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, readMotion(unzip(`motion/packs/${name}.bin`))) }; };
+  const at = (name) => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, movesOf(name)) }; };
 
   it('walks, trots and gallops with its paws on the ground it covers', () => {
     const { root, me } = at('mob-duskhound'), paw = root.getObjectByName('foot_L'), p = new Vector3();
@@ -158,7 +144,7 @@ it('reads a blow by the struck body\'s own sides', () => {
 });
 
 describe.each(['mob-siltwarden', 'boss-gloam'])("a mission's guardian, %s", (name) => {
-  const motion = readMotion(unzip(`motion/packs/${name}.bin`));
+  const motion = movesOf(name);
   const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
 
   it('wakes, and is not taken for one that was struck', () => {
@@ -177,7 +163,7 @@ describe.each(['mob-siltwarden', 'boss-gloam'])("a mission's guardian, %s", (nam
 });
 
 it('lands with its feet as its wave leaves them', () => {
-  const root = skeleton('render/models/mob-siltwarden.glb'), me = makeRecorded(root, readMotion(unzip('motion/packs/mob-siltwarden.bin')));
+  const root = skeleton('render/models/mob-siltwarden.glb'), me = makeRecorded(root, movesOf('mob-siltwarden'));
   const e = { rotation: 0, lastHit: 500, warnAt: 1000 }, sole = new Vector3(), low = [];
   for (let now = 1000; now < 1000 + WARDEN.stampWarnMs + 60; now += DT * 1000) {
     stepRecorded(me, e, DT, 0, now, now);

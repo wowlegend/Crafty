@@ -56,3 +56,6 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
   first blow, `crack` as what they wear breaks, and the Warden's `stamp`, whose feet land as its wave leaves them. `wear.py` leaves out joints a body lacks: stone has no neck.
 - Over the edge of a paving a foot stays level with the other (`onTheEdge` in `life.ts`): the hips went down after it, and the hero stood at the gate with one knee up. A foot that a
   landing left wide comes back with a small step. The body turns to the way it goes only while the player steers it: after a swing on a hillside it slipped back a step and turned round.
+- The bull and the stone giant a player turns into have packs (`form-*`) and go by `src/render/beastMotion.ts`: at a run a blow has the head and arms alone and the legs go on. Their blow now
+  does its harm 130 ms after the press (`landMs` in `src/game/beasts.ts`), when the horns or the fist are there. The dog of the recordings rears by sitting up, so the bull's stamp is keyed.
+  The comet and the hawk fly, which nobody recorded; they keep the clips in their models.

@@ -3,6 +3,8 @@ import boarUrl from '../render/models/mob-boar.glb?url';
 import bonepickerUrl from '../render/models/mob-bonepicker.glb?url';
 import duskhoundUrl from '../render/models/mob-duskhound.glb?url';
 import emberhuskUrl from '../render/models/mob-emberhusk.glb?url';
+import bullUrl from '../render/models/form-bull.glb?url';
+import golemUrl from '../render/models/form-golem.glb?url';
 import gloamUrl from '../render/models/boss-gloam.glb?url';
 import huskUrl from '../render/models/mob-husk.glb?url';
 import mossbruteUrl from '../render/models/mob-mossbrute.glb?url';
@@ -16,6 +18,8 @@ import boarMoves from './packs/mob-boar.bin?url';
 import bonepickerMoves from './packs/mob-bonepicker.bin?url';
 import duskhoundMoves from './packs/mob-duskhound.bin?url';
 import emberhuskMoves from './packs/mob-emberhusk.bin?url';
+import bullMoves from './packs/form-bull.bin?url';
+import golemMoves from './packs/form-golem.bin?url';
 import gloamMoves from './packs/boss-gloam.bin?url';
 import huskMoves from './packs/mob-husk.bin?url';
 import mossbruteMoves from './packs/mob-mossbrute.bin?url';
@@ -28,6 +32,7 @@ import stormYouthMoves from './packs/pet-storm-youth.bin?url';
 import { loadMotion, type Motion } from './pack.ts';
 
 const RECORDED: Readonly<Record<string, string>> = {
+  [bullUrl]: bullMoves, [golemUrl]: golemMoves,
   [boarUrl]: boarMoves, [bonepickerUrl]: bonepickerMoves, [duskhoundUrl]: duskhoundMoves,
   [emberhuskUrl]: emberhuskMoves, [gloamUrl]: gloamMoves, [huskUrl]: huskMoves, [mossbruteUrl]: mossbruteMoves,
   [oxUrl]: oxMoves, [siltwardenUrl]: siltwardenMoves, [stormGrownUrl]: stormGrownMoves, [stormMotherUrl]: stormMotherMoves,
