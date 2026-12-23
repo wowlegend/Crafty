@@ -116,10 +116,10 @@ export function makeHero(gltf: GLTF, colour: string) {
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
 
-    /** Before a recorded pose is laid on it (friendLife.ts): hair and cloth back where they were made, the free hand open so far. */
-    ready(open: number) {
+    /** Before a recorded pose is laid on it: hair and cloth back where they were made, the free hand open so far, or shut so far on a shaft. */
+    ready(open: number, shut = 0) {
       for (const s of springs) s.bone.quaternion.identity();
-      for (const f of fingers) f.quaternion.setFromAxisAngle(_z, 0.75 * open - 0.35);
+      for (const f of fingers) f.quaternion.setFromAxisAngle(_z, 0.75 * open - 0.35 - 0.4 * shut);
     },
 
     /** Take the puppet's `pose` with the hips at (x, y, z) over the soles. `open`: how far the free hand is open, 0 to 1. */

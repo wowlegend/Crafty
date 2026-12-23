@@ -132,6 +132,9 @@ export class LivingBody extends BodyMotion {
     if (!clip) this.wear(null);
   }
 
+  /** How far its second fist is closed on the weapon, 0 to 1. */
+  get clasping(): number { return this.hold * this.hold * (3 - 2 * this.hold); }
+
   /** What its hands are doing, and how far they are, ms. */
   get acting(): string | null { return this.deed?.name ?? null; }
   get actingMs(): number { return this.deedMs; }
@@ -369,7 +372,7 @@ export class LivingBody extends BodyMotion {
     if (!arms) return;
     this.hold = Math.max(0, Math.min(1, this.hold + (this.clasped ? dt : -dt) / CLASP_S));
     if (!this.hold) return;
-    const [L, R] = arms, k = this.hold * this.hold * (3 - 2 * this.hold);
+    const [L, R] = arms, k = this.clasping;
     // Where the left hand is to the right one in the clip's own pose.
     hand(this.pose, L, _pl, _ql); hand(this.pose, R, _pr, _qr);
     _qr[0] = -_qr[0]; _qr[1] = -_qr[1]; _qr[2] = -_qr[2];

@@ -618,7 +618,7 @@ function Friend({ f }: { f: Known }) {
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
       }
       if (l.now) {
-        hero.ready(m.cast);
+        hero.ready(m.cast, l.now.body.clasping);
         l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
