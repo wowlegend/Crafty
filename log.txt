@@ -1,0 +1,6 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+  ... first fight, 45 s: 8113 steps, {"at":[9.7,54.2,2.1],"health":"34/210","alive":true,"level":3,"coins":51,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.2 m","spider 3 m","spider 3.2 m","zombie 4.5 m"],"panel":[]}
+ok   first fight (404 s played in 72 s) {"weapon":"Militia Sword"} {"steps":12228,"swings":178,"casts":43,"dodges":62,"heavies":3,"roars":4,"jumps":12,"metres":2696}
+  holds 352 MB and 544 MB on the card (544 at the most) before: 192.0 MB in 36 of 1024x1024 RGBA8; 117.3 MB in 22 of 1024x1024 SRGB8_ALPHA8; 58.1 MB in 1529 of buffers of under 1 MB; 29.0 MB in 22 of 512x512 RGBA8; 24.0 MB in 2 of 1536x1536 RGBA8; 20.0 MB in 15 of 512x512 SRGB8_ALPHA8; 16.0 MB in 4 of 8x8 RGBA16F; 12.0 MB in 1 of 1536x1536 SRGB8_ALPHA8
+  ... long haul, 45 s: 20321 steps, {"at":[92,45.8,290.6],"health":"270/270","alive":true,"level":6,"coins":254,"day":false,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 12.2 m","duskhound 13.6 m","zombie 17 m"],"panel":[]}
+  ... long haul, 90 s: 27346 steps, {"at":[98.6,45,118.1],"health":"310/310","alive":true,"level":8,"coins":435,"day":true,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
