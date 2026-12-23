@@ -1,4 +1,4 @@
-// talk.js — the talk verb: G on a keyboard, the tray's Talk button on touch (ui/touchTray.js). One routine for both, so a
+// talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
 import { mobsQuery } from '../ecs/world.js';
 import { GameMethods } from '../GameMethods.js';
@@ -86,17 +86,22 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest)  | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
- * beat, night/questSpineRun.js) | null (nothing near).
+ * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
+ * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
  */
 export function talkToNearest(store) {
+  if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   if (kindleIfNear(store)) return 'kindle';
+  // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
+  if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
+  if (GameMethods.ship?.use()) return 'ship';
   const cam = store.gameCamera;
   const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
-    return holdIfNear(store) ? 'hold' : null;
+    if (holdIfNear(store)) return 'hold';
+    return GameMethods.fishing?.use() ? 'fish' : null;
   }
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
@@ -131,6 +136,32 @@ export function talkToNearest(store) {
   store.setShowTradingInterface(true);
   return 'trade';
 }
+
+/** How near a chest must be for the prompt to offer it, metres: the reach openNearbyChest opens one from. */
+const CHEST_RANGE = 4.5;
+
+/** What the talk verb would do from here, in talkToNearest's own order, without doing it: { act: 'kindle' | 'talk' | 'chest' |
+ *  'hold' | 'fish' | 'ship' | 'stone' | a mission's own, who, line, vars }, or null when a press would do nothing. */
+export function actNear(store) {
+  const p = playerPoint(store.gameCamera?.position);
+  if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
+  const out = store.hearthLit === false || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
+  if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
+  // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
+  const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
+  if (line) return { act: line.slice('act.'.length), line };
+  if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
+  if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
+  const v = nearestVillager(store.gameCamera.position.x, store.gameCamera.position.z);
+  if (v) return { act: 'talk', role: v.role, who: v.npcName };
+  const at = store.playerPosition;
+  if (at && store.treasureChestsList?.some(({ position: q }) => Math.hypot(q[0] - at.x, q[1] - at.y, q[2] - at.z) < CHEST_RANGE)) return { act: 'chest' };
+  if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
+  return store.fishPrompt ? { act: 'fish' } : null;
+}
+
+/** Whether a press of the talk verb here is already somebody's, before the water's (fishing/fishing.js). */
+export const talkIsTaken = (store) => !playerPoint(store.gameCamera?.position) || (actNear(store)?.act ?? 'fish') !== 'fish';
 
 /** Did talking open a panel (so the caller yields input to it)? */
 export const talkOpenedPanel = (result) => result === 'forge' || result === 'trade';

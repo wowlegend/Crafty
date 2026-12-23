@@ -39,7 +39,6 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
@@ -172,6 +171,7 @@ describe('a refresh continues the world the tab was playing', () => {
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByTestId('world-delete-local_played'));
+    fireEvent.click(screen.getByTestId('world-delete-yes-local_played'));
     expect(globalThis.__reloads, 'SETUP: the delete of the world in play did not reload').toBe(1);
     leave();
     expect(note(), 'a tab whose world was deleted left a note').toBeNull();
@@ -183,6 +183,8 @@ describe('a refresh continues the world the tab was playing', () => {
     await put(REAL, { coins: 50 });
     let p = await pageLoad({ runs: false });
     expect(p.S()._sessionWorldId, 'SETUP: the boot did not load the world').toBe(REAL);
+    // Its scene mounts once its code and the blocks' pictures are in, which a loaded machine takes its time over.
+    await vi.waitFor(async () => { await act(async () => {}); expect(sessionStorage.getItem('crafty.bootAttempt'), 'SETUP: the scene never mounted').toContain(REAL); }, { timeout: 20000 });
     leave();
     expect(note(), 'a world that never ran was noted').toBeNull();
     p = await pageLoad();

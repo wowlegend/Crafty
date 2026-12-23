@@ -10,6 +10,8 @@
  *   --dice N makes every roll N (0 to 1).
  *   --found owns only what is found on the way (no `?travel=1`).
  *   --hud also saves the page's own layer, see-through, beside each picture (NAME.hud, a PNG).
+ *   --film also saves the steps as a clip's pictures (film-0000.png and on), one to every three frames drawn, and `frames`
+ *   then counts those: 36 fps makes 12 a second.
  *   --touch is a phone held sideways.
  *   --fps N gives each drawn frame 1/N s of the game's time, however long it took to draw (20 unless asked).
  *   a step is pitch[/turn]:frames[:key], in degrees; the key is tapped first (KeyQ throws the hook), or kept down when it
@@ -90,7 +92,7 @@ async function main() {
       await frames(page, 2);
       await page.keyboard.up('Space');
     }
-    let n = 0;
+    let n = 0, shot = 0;
     for (const step of arg('--steps', '0:6,-25:8,20:6,0/40:5').split(',')) {
       const [look, count, keyAt] = step.split(':');
       const [key, cue] = (keyAt ?? '').split('@');
@@ -103,7 +105,11 @@ async function main() {
         await page.keyboard.down(key.replace('!', ''));
         if (!key.endsWith('!')) { await frames(page, 1); await page.keyboard.up(key); }
       }
-      await frames(page, Number(count));
+      if (process.argv.includes('--film') && grab) {
+        for (let i = 0; i < Number(count); i++) { // a grab draws three frames itself
+          writeFileSync(join(out, `film-${String(shot++).padStart(4, '0')}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
+        }
+      } else await frames(page, Number(count));
       await clearHostiles(page);
       const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
       if (grab) writeFileSync(join(out, name), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));

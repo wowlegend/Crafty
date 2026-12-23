@@ -6,8 +6,6 @@ import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrig
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { MAX_SPAN_MS } from '../../src/game/vitality.js';
 import { planNight } from '../../src/night/siegeDirector.js';
-import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
-import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
 import { marches, READINGS } from './_firstNightMarch.js';
 import { skySteps, firstCut, medianFrameSec, slowestReadableFrameSec } from './_firstNightSky.js';
@@ -37,18 +35,6 @@ import { settledAfter, paidRate, ticksToDay } from './_firstNightClock.js';
 //   (h) lend      night 1, the roar unlocked, the bar at 40 when wave 3 is placed: it reads 100 and the line shows once;
 //                 on night 2, wave 3 comes and lends nothing
 //
-// RED FIRST, AND HOW EACH BEAT TURNS ON (tests/e2e/_firstNightAwaits.js holds the record). A beat listed in AWAITS is
-// skipped in CI and run with FIRST_NIGHT_AWAITING=1. Then every check it makes is reached: a red is recorded and the beat
-// goes on, past a missing feature on a STAND-IN where one leaves nothing to read (a bearing, two husks, a captain, a
-// lantern's place, each named in the log; a stand-in only ever follows a red, so it can never make a beat green), and the
-// run must show exactly the reds the record holds, one per check, each matching its reason. Anything else fails it: a
-// SETUP or PRESENCE line, a timeout, a red the record does not hold, a recorded red that did not show, a beat that shows
-// none. A beat with no entry runs on every CI sha as a hard gate and stops at its first red. The record names each red's
-// unit, and tests/scripts/first-night-awaits.test.js (every unit run, so every CI sha) fails while a listed red belongs
-// to a unit that has landed, so the unit that lands a feature rewrites or deletes its reds in the same commit. The repo
-// had no mechanism for a red-first instrument waiting on its feature (tests/e2e has only @local-only, which CI greps out
-// for a different reason): DECISIONS item 482.
-//
 // THE CONTRACT THE NEXT PHASES BUILD TO, read here and nowhere else in this file, all from the DEV store
 // (window.useGameStore) as the task script names them: `hearthLit` (U1, D2), `siege` with `bearings` (radians, the
 // compass convention: 0 north, -Z, clockwise), `wave` (waves placed so far), `night` and `captainId` (U1, N4-N6a),
@@ -64,13 +50,13 @@ import { settledAfter, paidRate, ticksToDay } from './_firstNightClock.js';
 // hostile at, or null where the attempt places none. A unit that builds one under another name changes the reader here,
 // in the commit that lands it.
 //
-// NOT CHECKED HERE: the night as played (scripts/visual/first-night.mjs plays it in real time on a production build, and
-// a reviewer judges its clip); WebKit and touch (beat (a)'s Talk tap and B1's touch-hold sector are the brief's by-hand
+// NOT CHECKED HERE: the night as played (scripts/play/playtest.mjs plays it on a stepped clock); WebKit and touch (beat (a)'s Talk tap and B1's touch-hold sector are the brief's by-hand
 // acceptance 3); the horn's SOUND (the horn and the numbered siege notice fire on the same crossing, and this counts the
 // notice; S1's sound log can replace it); the Respawn button's own pointer-lock request, which a headless page refuses,
 // so the gate is held again after it the way startPlayActive holds it (each beat's subject is where the player rises).
 
-const OPT_IN = process.env.FIRST_NIGHT_AWAITING === '1';
+/** The ten beats, in the order this file declares them. */
+const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
 const BEAT_BUDGET_MS = 120000;
 const RETURN_FRAMES = 8; // (c): the return is RETURN_SEC of easing and the follow's own lerp, a few frames at any rate
 const REVEAL_SEC = 1.2; // the task script's B1 window: the held view from 1.2 s, fixed here so B1's rewrite cannot move it
@@ -83,9 +69,10 @@ const RUSH_UNITS_PER_SEC = 60; // the task script's N6a: the dawn rush steps the
 const BRAZIER = [2.4, HEARTH_Y + 0.5, 2.4]; // Terrain.jsx HomeAnchorRender: the brazier group on the plinth
 const BRAZIER_FIRE = [BRAZIER[0], BRAZIER[1] + HEARTH_FIRE.height, BRAZIER[2]];
 // Where (f) and (g) stand to place the lantern, inside the ground streamed around the spawn (two chunks at the suite's low
-// tier; a stand at 52 m east found none loaded). The placement lands about 1.5 m north of it; that place is the stand-in.
+// tier; a stand at 52 m east found none loaded). The placement lands about 1.5 m north of it, where a
+// lantern written into the record sits.
 const LANTERN_STAND = [20, 4];
-const LANTERN_STAND_IN = Object.freeze({ x: 20, y: null, z: 2.5 });
+const LANTERN_SEAT = Object.freeze({ x: 20, y: null, z: 2.5 });
 /** The lantern's block id in the record (src/world/blockIds.js BLOCK_ID.lantern). */
 const LANTERN_BLOCK_ID = 16;
 const xz = (p) => (Array.isArray(p) ? (p.length === 3 ? [p[0], p[2]] : p) : [p.x, p.z]);
@@ -126,7 +113,7 @@ const SPLIT = Object.freeze({
 });
 
 /**
- * The beats SPLIT gives the spec file `fileUrl` (its import.meta.url), each as { name, fn, use, skip } for that file to
+ * The beats SPLIT gives the spec file `fileUrl` (its import.meta.url), each as { name, fn, use } for that file to
  * declare: Playwright files a test under the file its test() call stands in, so the call is the spec file's own.
  */
 export function beatTests(fileUrl) {
@@ -135,41 +122,47 @@ export function beatTests(fileUrl) {
   return ids.map((id) => { const { title, body, use } = bodies.get(id); return { ...beatTest(id, title, body), use }; });
 }
 
-/**
- * One beat as a test. Listed in AWAITS: skipped unless opted in, then run to its end with every red recorded, and compared
- * with the record. Not listed: a gate, stopping at its first red. `body(page, ctx)`: `ctx.red(check, ok, why)` returns
- * `ok`; `why` may be a function, read only on a red, for a line that names values that exist only when the check fails;
- * `ctx.standIn(what)` carries an awaiting beat past a red it just recorded.
- */
+/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false; `why` may be a
+ *  function, read only then, for a line that names values that exist only when the check fails. */
 function beatTest(id, title, body) {
-  const awaits = AWAITS[id];
-  const name = `(${id}) ${title}`;
-  if (awaits && !OPT_IN) return { name, skip: true, fn: () => {} };
-  return { name, skip: false, fn: async ({ page }, testInfo) => {
+  return { name: `(${id}) ${title}`, fn: async ({ page }) => {
     test.setTimeout(BEAT_BUDGET_MS);
-    const reds = [];
-    const ctx = {
+    await body(page, {
       red(check, ok, why) {
-        if (ok) return true;
-        const line = redLine(id, check, typeof why === 'function' ? why() : why);
-        if (!awaits) throw new Error(line);
-        reds.push(line);
-        console.log(`[first-night] ${line}`);
-        return false;
+        if (!ok) throw new Error(`RED (${id}) ${check}: ${typeof why === 'function' ? why() : why}`);
       },
-      standIn(what) {
-        if (!awaits || reds.length === 0) throw new Error(`STAND-IN (${id}): ${what}, with no red before it: a stand-in only carries an awaiting beat past a red`);
-        console.log(`[first-night] (${id}) stand-in: ${what}`);
-        testInfo.annotations.push({ type: 'stand-in', description: what });
-      },
-    };
-    await body(page, ctx);
-    if (!awaits) return;
-    const problem = compareReds(id, awaits, reds);
-    if (problem) throw new Error(problem);
-    for (const line of reds) testInfo.annotations.push({ type: 'red, as recorded', description: line });
-    console.log(`[first-night] (${id}) ${reds.length} of ${awaits.length} reds as recorded (awaits ${unitsOf(awaits).join(', ')})`);
+    });
   } };
+}
+
+/** The siege horn's notices (game/dayNight.js siegeWarning: notice.siege.first and the tiers after it). */
+const isHornKey = (key) => /^notice\.siege\./.test(String(key));
+
+/** IN THE PAGE, before its scripts: log every notification the page shows into `window.__fnNotices`, `{ key, id, at }` in
+ *  order, once per notice: a toast mounted again carries the same data-notification-id. Playwright serialises it. */
+function installNoticeLog() {
+  const log = [];
+  const seen = new Set();
+  window.__fnNotices = log;
+  const take = (el) => {
+    const key = el.getAttribute?.('data-notification-key');
+    if (!key) return;
+    const id = el.getAttribute('data-notification-id');
+    if (id !== null) {
+      if (seen.has(id)) return;
+      seen.add(id);
+    }
+    log.push({ key, id, at: performance.now() });
+  };
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        if (!(n instanceof Element)) continue;
+        take(n);
+        for (const el of n.querySelectorAll('[data-notification-key]')) take(el);
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
 }
 
 // --- in-page readers and drivers (page functions are serialised: each is self-contained) ---
@@ -299,7 +292,7 @@ const frames = (n) => new Promise((resolve) => {
   requestAnimationFrame(step);
 });
 
-/** The notices shown since `mark` (a count of the log), by key, each once (scripts/visual/_firstNight.mjs installNoticeLog). */
+/** The notices shown since `mark` (a count of the log), by key, each once (installNoticeLog). */
 const noticesSince = (page, mark) => page.evaluate((m) => window.__fnNotices.slice(m).map((n) => n.key), mark);
 const noticeMark = (page) => page.evaluate(() => window.__fnNotices.length);
 
@@ -484,7 +477,7 @@ const distancesOf = (ids) => {
 /** The siege pip on the compass strip: its centre's offset from the strip's middle in degrees (the strip spans PI,
  *  Compass.jsx FOV), its place in px, and whether it sits within 12 px of either edge; null when it is not drawn. */
 const readWedge = () => {
-  const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
+  const track = document.querySelector('[data-testid="hud-compass"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
   if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
     // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.
@@ -583,13 +576,6 @@ const armAimAt = ({ id, apex }) => {
   }, { capture: true, once: true });
 };
 
-/** Place hostiles of `type` at each [x, z] through the store's published spawnMob; the ids it added. */
-const placeHostiles = ({ at, type }) => {
-  const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
-  for (const [x, z] of at) window.useGameStore.getState().spawnMob?.(x, z, type);
-  return window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id)).map((m) => m.id);
-};
-
 // --- the beats ---
 
 beat('a', 'kindle: no brazier light at Start, and a real G within 3 m lights it', async (page, { red }) => {
@@ -625,7 +611,7 @@ beat('a', 'kindle: no brazier light at Start, and a real G within 3 m lights it'
     `the kindle did not lend the roar: the bar read ${lent} after it, and a real R held ${woke ? 'woke' : 'did not wake'} the beast within 15 s`);
 }, { profile: 'fresh' });
 
-beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearing, wave 1 marching on the Hearth', async (page, { red, standIn }) => {
+beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearing, wave 1 marching on the Hearth', async (page, { red }) => {
   // Where the beat's budget goes, step by step: on 0019c45f it ran out at the last wait after the load, 3 tries of 3.
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (b) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
@@ -643,16 +629,11 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
-  const stated = night.siege?.bearings?.[0];
-  const sieged = red('siege', Number.isFinite(stated), `no siege at the crossing: the store holds ${JSON.stringify(night.siege)}`);
-  let bearing = stated;
-  if (!sieged) {
-    standIn('a bearing of 0 (north) for the wedge, the stand and wave 1');
-    bearing = 0;
-  }
+  const bearing = night.siege?.bearings?.[0];
+  red('siege', Number.isFinite(bearing), `no siege at the crossing: the store holds ${JSON.stringify(night.siege)}`);
   // Each sector is the plan's own (a widened sea sector is wider than a land one): the store carries them. A wave is
   // split between the night's two bearings (night/siegeDirector.js planNight), so a member counts from either.
-  const sectors = (night.siege?.bearings || [bearing]).map((b, i) => {
+  const sectors = night.siege.bearings.map((b, i) => {
     const h = night.siege?.halfAngles?.[i];
     return { b, deg: Number.isFinite(h) ? deg(h) : SECTOR_DEG };
   });
@@ -679,18 +660,9 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 0.5;
   const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && sectors.some((c) => inSector(m, c)));
   const fromFirst = fromBearing.filter((m) => inSector(m, sectors[0]));
-  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length && fromFirst.length >= 1,
-    `no wave-1 hostile came from the siege's bearings: ${sieged
-      ? `${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and 20 m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
-      : 'no bearing to read (the store holds no siege)'}`);
-  let wave = sieged ? placed.map((m) => m.id) : [];
-  if (!sieged) {
-    // 28 m out: inside the ground streamed around the stand (two chunks at the suite's low tier; 50 m out had none).
-    standIn('two husks placed 28 m out on that bearing by the store\'s spawnMob, as wave 1');
-    const p = onBearing(bearing, 28);
-    wave = await page.evaluate(placeHostiles, { at: [[p.x - 2, p.z], [p.x + 2, p.z]], type: 'zombie' });
-    presence(wave.length > 0, 'SETUP: spawnMob placed no stand-in husk 28 m out');
-  }
+  red('sector', placed.length >= 2 && fromBearing.length === placed.length && fromFirst.length >= 1,
+    `no wave-1 hostile came from the siege's bearings: ${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and 20 m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`);
+  const wave = placed.map((m) => m.id);
   // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own. The first
   // reading is at once; the wedge is read in the first interval, while the player stands where the wave cannot reach.
   const samples = [await page.evaluate(distancesOf, wave)];
@@ -911,17 +883,12 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health, stance]: ${trace(restart, two)}${held}`);
 });
 
-beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red, standIn }) => {
+beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red }) => {
   await enterPlay(page);
   await intoNightOne(page);
   const { night } = await toWaveThree(page, 1);
-  let captainId = night.siege?.captainId ?? null;
-  if (!red('captain', captainId != null, `no siege, so no captain at wave 3: the store holds ${JSON.stringify(night.siege)}`)) {
-    standIn('a husk placed 8 m north of the player by the store\'s spawnMob, as the captain');
-    const t = await page.evaluate(readBody);
-    [captainId] = await page.evaluate(placeHostiles, { at: [[t[0], t[2] - 8]], type: 'zombie' });
-    presence(captainId != null, 'SETUP: spawnMob placed no stand-in captain');
-  }
+  const captainId = night.siege?.captainId ?? null;
+  red('captain', captainId != null, `no siege, so no captain at wave 3: the store holds ${JSON.stringify(night.siege)}`);
   const captain = await page.evaluate((id) => window.__craftyTest.call('readMobs').find((m) => m.id === id) ?? null, captainId);
   presence(captain && captain.health > 0, `the captain ${captainId} is not a live mob`);
   // At 1 HP, then 2.5 m south of where he stands now and killed with a real left click, aimed on its own mousedown (the
@@ -1059,7 +1026,7 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
     : `no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern (rose ${m(d2.rose.hearth)} m from the Hearth)`);
 });
 
-/** (f) and (i)'s setup: in play at noon, the field clear, a lantern seated at LANTERN_STAND_IN and the world built round
+/** (f) and (i)'s setup: in play at noon, the field clear, a lantern seated at LANTERN_SEAT and the world built round
  *  it; its cell. The lantern is written into the record as a placed one is (its place's settle, world/placeAtHit.js): the
  *  respawn rule reads the store's index, which the record rebuilds. A real right click places it in (g); here it would
  *  cost a starved runner the budget the deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come). */
@@ -1069,7 +1036,7 @@ async function respawnSetup(page, lap) {
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.evaluate(clearHostiles, 60);
   const lantern = await seatLantern(page);
-  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  presence(lantern, `no ground at (${LANTERN_SEAT.x}, ${LANTERN_SEAT.z}) to stand a lantern on`);
   // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
   // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0"). The body is
   // followed there, not held ten frames: on a starved page a frame took up to 1.4 s (c0572911).
@@ -1082,8 +1049,7 @@ async function respawnSetup(page, lap) {
   return lantern;
 }
 
-beat('g', 'ward: the Forge sells a lantern; standing, 200 ambient attempts put none within 16 m of it; gone, some', async (page, ctx) => {
-  const { red, standIn } = ctx;
+beat('g', 'ward: the Forge sells a lantern; standing, 200 ambient attempts put none within 16 m of it; gone, some', async (page, { red }) => {
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (g) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await enterPlay(page);
@@ -1102,15 +1068,11 @@ beat('g', 'ward: the Forge sells a lantern; standing, 200 ambient attempts put n
   red('forge', paid, bought.reason === 'stale'
     ? 'the Forge sells no lantern: buyForgeOffer(goods:lantern) answered stale'
     : `the Forge's lantern for 2 coal, 1 iron and 20 coins: ${JSON.stringify(bought)}`);
-  if (!paid) {
-    standIn('a lantern put in the bag by the store\'s addToInventory');
-    await page.evaluate(() => window.useGameStore.getState().addToInventory('lantern', 1));
-  }
   // (g)'s subject is the ward, read off the store's lantern index (game/lights.js litLights): the lantern is seated in the
   // record as a place's settle writes it, and emptied there as a mine records it. Placing and mining it by real clicks is
   // beat (j): both on one starved page took (g) past its budget (a lantern placed 64 s in on 08b130bf, timeouts at 2.2 min).
   const lantern = await seatLantern(page);
-  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  presence(lantern, `no ground at (${LANTERN_SEAT.x}, ${LANTERN_SEAT.z}) to stand a lantern on`);
   lap('lantern seated');
   const away = { x: lantern.x - 40, z: lantern.z, heading: 90 };
   const attempts = () => page.evaluate((n) => {
@@ -1323,7 +1285,7 @@ async function placeLantern(page, { red }, lap = () => {}) {
   return (await page.evaluate(readNight)).lanterns[0];
 }
 
-/** The lantern written into the record on the ground at LANTERN_STAND_IN, as a place's settle writes it; its cell. */
+/** The lantern written into the record on the ground at LANTERN_SEAT, as a place's settle writes it; its cell. */
 async function seatLantern(page) {
   return page.evaluate(({ x, z, id }) => {
     const s = window.useGameStore.getState();
@@ -1332,7 +1294,7 @@ async function seatLantern(page) {
     const cell = { x: Math.floor(x), y: Math.round(gy), z: Math.floor(z) };
     s.setWorldBlocks(new Map(s.worldBlocks).set(`${cell.x}_${cell.y}_${cell.z}`, id));
     return window.useGameStore.getState().lanterns?.length === 1 ? cell : null;
-  }, { ...LANTERN_STAND_IN, id: LANTERN_BLOCK_ID });
+  }, { ...LANTERN_SEAT, id: LANTERN_BLOCK_ID });
 }
 
 /** The lantern's cell emptied in the record, as a single mine records it (world/mineAtHit.js); whether the index let it go. */
@@ -1371,18 +1333,9 @@ async function dieAt(page, at) {
   return body;
 }
 
-// --- the denominator ---
-
-/** The denominator, declared once (first-night.spec.js): every beat registered here, each in one spec file of SPLIT. */
-export const DENOMINATOR = 'the beats: how many gate this sha and how many await their units';
-export const denominator = () => {
-  const awaiting = declared.filter((id) => AWAITS[id]);
-  const gating = declared.filter((id) => !AWAITS[id]);
-  const reds = awaiting.reduce((n, id) => n + AWAITS[id].length, 0);
-  console.log(`[first-night] ${declared.length} beats: ${gating.length} gate this sha (${gating.join(' ') || 'none'}), `
-    + `${awaiting.length} await their units (${awaiting.map((id) => `${id}: ${unitsOf(AWAITS[id]).join(' ')}`).join('; ') || 'none'}), `
-    + `${reds} reds recorded; ${OPT_IN ? 'FIRST_NIGHT_AWAITING=1: the awaiting beats run, red as recorded' : 'the awaiting beats are skipped (FIRST_NIGHT_AWAITING=1 runs them red)'}`);
-  expect(declared, 'the beats are not each registered once, in order').toEqual([...BEATS]);
-  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the ten beats once, in order').toEqual([...BEATS]);
-  expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id)), 'AWAITS lists a beat the file does not have').toEqual([]);
+/** Declared once (first-night.spec.js): every beat registered here, each in one spec file of SPLIT. */
+export const EVERY_BEAT = 'every beat is declared once, in order, in one spec file';
+export const everyBeat = () => {
+  expect(declared).toEqual([...BEATS]);
+  expect(Object.values(SPLIT).flat()).toEqual([...BEATS]);
 };

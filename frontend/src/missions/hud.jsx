@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { m } from 'framer-motion';
-import { Panel } from '../ui/primitives/index.js';
 import { Sparks } from '../ui/title/Flame.jsx';
 import { missionRuns } from './live.js';
 
@@ -23,12 +22,10 @@ export function MissionCard() {
   if (!shown) return null;
   if (shown.grand) return <GrandCard key={shown.at} id={shown.id} />;
   return (
-    <div data-testid="mission-card" data-mission-card={shown.id}
-      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 136, width: 420, maxWidth: '92vw' }}>
-      <Panel variant="raise" className="px-4 py-3 text-center">
-        <div className="font-display uppercase tracking-wide text-accent text-base">{t(shown.id)}</div>
-        <div className="mt-1 text-text text-sm leading-snug">{t(`${shown.id}.text`)}</div>
-      </Panel>
+    <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
+      {shown.over && <small>{t(shown.over)}</small>}
+      <h3>{t(shown.title ?? shown.id)}</h3>
+      <p>{t(shown.text ?? `${shown.id}.text`)}</p>
     </div>
   );
 }
@@ -52,7 +49,7 @@ function GrandCard({ id }) {
   );
 }
 
-/** The mission's title and its next step. The step can turn on a dug wall, which is no store key of its own, so it is
+/** The mission's next step. The step can turn on a dug wall, which is no store key of its own, so it is
  *  asked again when the blocks change. */
 export function MissionObjective() {
   const t = useT();
@@ -63,9 +60,6 @@ export function MissionObjective() {
   const line = key || kept.key;
   if (!id || !line) return null;
   return (
-    <span data-testid="mission-objective" data-mission-goal={line} className="min-w-0 text-xs leading-snug">
-      <span className="font-bold text-text">{t(`mission.${id}.title`)}</span>
-      <span className="text-text-muted">{' \u00B7 '}{t(line)}</span>
-    </span>
+    <span data-testid="mission-objective" data-mission-goal={line}>{t(line)}</span>
   );
 }

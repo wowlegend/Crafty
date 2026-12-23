@@ -9,7 +9,7 @@ import { getInput, setActive } from './input/inputState';
 import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.js';
 import { isInputLive } from './input/inputLive.js';
 import { talk } from './input/talk.js';
-import { toggleGroupTarget, openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
+import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
 import { releasePointerLock, requestGameLock } from './input/pointerLock.js';
 import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.js';
 
@@ -23,7 +23,7 @@ function isTextEntry(target) {
   return tag === 'INPUT' && !NON_TEXT_INPUTS.has(String(target.type || 'text').toLowerCase());
 }
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
-const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'Tab', 'KeyG', 'F3']);
+const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
 
 export function useInputManager(gameState, gameSystems) {
   const [showStats, setShowStats] = useState(false);
@@ -92,6 +92,14 @@ export function useInputManager(gameState, gameSystems) {
       // Tab in any other dialog is that dialog's: it reaches the focus trap (ui/primitives/Modal.jsx). It only closes
       // Character, whose key it is.
       if (event.code === 'Tab' && anyPanelOpen && !openTab('character', state)) return;
+
+      // Q and E turn the menu's pages.
+      if ((event.code === 'KeyQ' || event.code === 'KeyE') && openTab(null, state) && state.gameStarted) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        applyPanelWrites(panelWrites(stepTab(state, event.code === 'KeyQ' ? -1 : 1)), state);
+        return;
+      }
 
       if (live || anyPanelOpen) {
         // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, spells, talents)

@@ -35,8 +35,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
   // told of it does; otherwise it keeps it for two or more.
   const mind = { sight: 40, eager: false };
-  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0;
-  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0 };
+  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
+  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0 };
 
   let from = null, fromAt = 0, pushed = false, sideUntil = 0, sideWay = 'moveL', stuck = 0;
   // Walking and getting nowhere: jump, then go round, further each time it fails. What anyone does at a ledge or a wall.
@@ -144,6 +144,12 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     if (nowMs > nextStrafe) { strafe = rng() < 0.5 ? 'moveL' : 'moveR'; nextStrafe = nowMs + 700 + rng() * 900; if (rng() > k.roam) strafe = null; }
     if (t.d > stand) { if (gap < 0.6) setIntent('moveF', true); } else if (t.d < 1.3) setIntent('moveB', true);
     if (t.d < 6 && strafe) setIntent(strafe, true);
+    // A beast form's own power: held a moment and let go, whenever something is near enough to be worth it.
+    if (s.beastFormActive && k.power !== 0 && !held && t.d < 9 && gap < 0.6 && nowMs > nextPower) { nextPower = nowMs + 2900; s.pressPrimary?.(0, 'mouse'); held = true; holdUntil = nowMs + 760; m.powers += 1; }
+    if (held && s.beastFormActive) {
+      if (nowMs >= holdUntil) { s.releasePrimary?.('mouse'); held = false; nextClick = nowMs + 200; }
+      return 'charge';
+    }
     if (held) {
       if (nowMs >= holdUntil && t.d < 4.3 && gap < 0.6) { s.releasePrimary?.('mouse'); held = false; m.heavies += 1; nextClick = nowMs + 260; }
       return 'charge';

@@ -43,7 +43,7 @@ vi.mock('@react-three/fiber', async (orig) => ({
 const {
   postFxBuilds, useBloomOnce, useGodRaysOnce, applyPostTier, setGodRaysOn, setBloomMipmap, liveEffects, PostTierDriver,
 } = await import('../../src/render/postFx.jsx');
-const { BloomSpikeDriver, liveBloom } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BloomSpikeDriver } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -171,7 +171,6 @@ describe('the drivers follow the LIVE effects in the composer', () => {
     const fx = built();
     expect(liveEffects(composerOf(fx))).toEqual(fx);
     expect(liveEffects(null)).toEqual({ godRays: null, bloom: null });
-    expect(liveBloom(composerOf(fx))).toBe(fx.bloom);
   });
 
   it('PostTierDriver applies the store tier and horizon each frame, to whatever is live NOW', () => {
@@ -210,15 +209,15 @@ describe('the drivers follow the LIVE effects in the composer', () => {
 
   it('PostTierDriver keeps the composer to one depth copy a frame: the world\'s pass leaves it to the hands\' pass', async () => {
     const { RenderPass } = await import('postprocessing');
-    const { getViewmodel } = await import('../../src/render/viewmodel.js');
+    const { viewmodelPass } = await import('../../src/render/viewmodelPass.js');
     const world = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-    const composer = { passes: [world, getViewmodel().pass, ...composerOf(built()).passes] };
+    const composer = { passes: [world, viewmodelPass(), ...composerOf(built()).passes] };
     render(<EffectComposerContext.Provider value={{ composer }}><PostTierDriver /></EffectComposerContext.Provider>);
     expect(frameCallbacks.length, 'SETUP: the driver registered no frame callback').toBe(1);
     expect(world.needsDepthBlit, 'SETUP: a RenderPass copies depth by default').toBe(true);
     frameCallbacks[0]();
     expect(world.needsDepthBlit, 'the world copied its depth and the hands\' pass copied over it').toBe(false);
-    expect(getViewmodel().pass.needsDepthBlit).toBe(true);
+    expect(viewmodelPass().needsDepthBlit).toBe(true);
   });
 
   it('a spike after the chain is rebuilt drives the NEW Bloom — the old driver latched the first one it found', () => {

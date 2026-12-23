@@ -26,11 +26,11 @@ test.use({ lean: 'blind' });
 // (_worldHold.js) twice: from the frame the walk reaches Mara until the card is up, and from the zombie's staging until
 // the kill is read.
 // (1b) The four hub NPCs are drawn as their authored bodies (storybook-voxel V2, render/CharacterBody.jsx), each its own
-// model; Mara's has its body and its face paint skinned, and her head turns over drawn frames as the idle clip plays.
+// model; Mara's is one skinned mesh, and her head turns over drawn frames as the idle clip plays.
 // (1c) A Bonepicker (mob type skeleton) spawned near the player is drawn as its authored body with its glowing eyes.
 //
-// WHAT THIS DOES NOT CHECK: the touch tray's Talk button in a browser (tests/gates/forge-panel-gates.test.jsx drives
-// activateTrayRow against the real store), the relic line and the goods in a browser (the same gate, and
+// WHAT THIS DOES NOT CHECK: the prompt a finger taps to talk (tests/gates/forge-panel-gates.test.jsx drives
+// the talk behind it against the real store), the relic line and the goods in a browser (the same gate, and
 // tests/store/forge.test.js), a real iPad, or the e2e's browser mutants (CI runs this spec; no local browser run).
 //
 // Mutation-Proof: see the commit trailer.
@@ -261,7 +261,7 @@ test.describe('the Forge', () => {
     console.log(`[forge] authored body ${JSON.stringify(body)}`);
     expect(body.models, `the hub NPCs are not each drawn as their own authored body: ${JSON.stringify(body)}`)
       .toEqual(['hub-guide', 'hub-healer', 'hub-merchant', 'hub-smith']);
-    expect(body.meshes, 'her body, her face paint and her glow are not all drawn').toEqual(['hub-smith', 'hub-smith-face', 'hub-smith-glow']);
+    expect(body.meshes, 'she is one mesh, her face and eyes in it').toEqual(['hub-smith']);
     expect(body.turned, `her head held still over 30 drawn frames: the idle clip is not playing (${JSON.stringify(body)})`).toBeGreaterThan(0.001);
 
     // 1c. A BONEPICKER IS DRAWN AS ITS AUTHORED BODY, eyes lit: one is spawned on the ground a few metres away.
@@ -288,7 +288,7 @@ test.describe('the Forge', () => {
     }, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
     console.log(`[forge] bonepicker ${JSON.stringify(bonepicker)}`);
     expect(bonepicker, 'a hostile Bonepicker is not drawn as its authored body with its body, face paint and glowing eyes')
-      .toEqual(['mob-bonepicker', 'mob-bonepicker-face', 'mob-bonepicker-glow']);
+      .toEqual(['mob-bonepicker']);
 
     // 2. WALK INTO REACH on a held W, steering at Mara where she stands (she walks a small circle by day).
     await page.evaluate(clearHostiles, 80);
@@ -314,7 +314,7 @@ test.describe('the Forge', () => {
     // The walk's hold has done its job (the player stood in reach for G); the card's steps run with the world going.
     const walkHold = await page.evaluate(() => window.__e2eWorldHold.release());
     expect(walkHold.lapsed, `SETUP: the walk's world hold ran out before G (${JSON.stringify(walkHold)})`).toBe(false);
-    await expect(page.getByTestId('forge-price-weapon:Iron Sword-coins')).toHaveText('30 coins (have 30)');
+    await expect(page.getByTestId('forge-price-weapon:Iron Sword-coins')).toHaveText('coins30 / 30');
 
     // 4. A REAL CLICK ON BUY: the Iron Sword in hand, the hand's base damage up, the price spent.
     const before = await read(page);
@@ -327,6 +327,7 @@ test.describe('the Forge', () => {
     await expect(page.getByTestId('forge-message')).toHaveText('Forged: Iron Sword');
 
     // 5. A PURCHASE THE PLAYER CANNOT PAY FOR SAYS WHAT IS SHORT AND CHANGES NOTHING.
+    // The look stays on the weapon line and shows its next blade; the Buy rests a moment after a purchase.
     await page.getByTestId('forge-buy-weapon:Diamond Sword').click();
     await expect(page.getByTestId('forge-message'), 'a purchase short of its price was not refused in words').toHaveText('Not enough: 4 Diamond Ore (have 0), 80 coins (have 0)');
     const refused = await read(page);

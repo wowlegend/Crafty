@@ -21,9 +21,9 @@ export class Quads {
     for (let i = 0; i < room; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
     this.pos = new Float32Array(room * 12); this.uv = new Float32Array(room * 8); this.col = new Float32Array(room * 16);
     this.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
-    this.geometry.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.geometry.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage));
-    this.geometry.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    this.geometry.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.geometry.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2));
+    this.geometry.setAttribute('color', new THREE.BufferAttribute(this.col, 4));
   }
   begin(camera: THREE.Camera, sun?: { dir: readonly number[]; key: Rgb; shade: Rgb }): void {
     this.n = 0;

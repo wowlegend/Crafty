@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
-import { render, renderHook, act, cleanup } from '@testing-library/react';
+import { render, renderHook, act, cleanup, screen } from '@testing-library/react';
 import { SoundProvider, useSounds } from '../../src/SoundManager';
 import { useSimpleExperience } from '../../src/SimpleExperienceSystem';
 import { useQuestSystem } from '../../src/QuestSystem';

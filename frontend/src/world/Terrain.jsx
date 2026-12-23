@@ -3,8 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
-import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@react-three/rapier';
-import TerrainWorker from './terrain.worker.js?worker';
+import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
+import { startTerrain } from './terrainStream.js';
 import { BlockParticleSystem } from './BlockParticleSystem';
 import { activeTerrainMaterial } from './terrainMaterial.js';
 import { isCaptureMode } from '../devtest/captureMode';
@@ -12,23 +12,25 @@ import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
-import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
-import { Cube, Emissive } from '../render/mascots/voxelKit';
+import { Emissive } from '../render/mascots/voxelKit';
+import { MobToonMaterial } from '../render/MobToonMaterial';
+import { Static } from '../render/Static.jsx';
+import { boxesGeometry } from '../render/boxesGeometry.js';
 import { blightHeartSite } from './blightHeart.js';
+import { getClimateSeed } from './climate.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
-import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
@@ -36,16 +38,14 @@ import { mineTarget } from './buildTarget.js';
 import { readReticle } from '../input/reticle.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
-import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
-import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
+import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
+import { createLand } from './land.js';
 import { createGroundIndex } from './groundIndex.js';
-import { groundMode } from './groundMode.js';
 import { travelLead } from '../travel/travel.js';
-import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
-// The authored trees load with their models and the glTF loader, after the world first draws.
 const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
+// The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
@@ -53,15 +53,10 @@ const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) =>
 
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
-const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
-/** How many layers of the meadow a tier draws: the worker builds no more. */
-const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
-
-/** @type {import('./landMessages.ts').LandWorker} */
-const worker = new TerrainWorker();
-let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
-worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
+// Already at work since the title (index.jsx); started here where a page has no title.
+const terrain = startTerrain();
+const { worker, streamer } = terrain;
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
@@ -72,95 +67,16 @@ const breakHeard = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 
-const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells, ground }) => {
-    // Rules-of-Hooks: do NOT early-return before the hooks below. An empty<->non-empty meshData
-    // change (now reachable by mining ocean/water-adjacent columns, since Ocean owns the water
-    // surface) would change the hook count and HARD-CRASH the render tree. Compute the flag, keep
-    // every hook unconditional, and gate only the JSX output.
-    const empty = !meshData || !meshData.positions || meshData.positions.length === 0;
-
-    // A LAYOUT effect (review #3, R4.3): the far field hole-punches itself by this registry, so a chunk must be
-    // registered before its first painted frame and unregistered before its last — a passive effect runs after
-    // paint, leaving a frame where the ring overlapped the new chunk (or left a hole where an old one went).
-    React.useLayoutEffect(() => {
-        if (empty) return undefined; // empty chunks don't register (preserves prior behavior)
-        const key = `${cx}_${cz}`;
-        if (onMount) onMount(key);
-        return () => {
-            if (onUnmount) onUnmount(key);
-        };
-    }, [cx, cz, onMount, onUnmount, empty]);
-    // W2: the mesher emits NO water faces now (the Ocean.jsx Gerstner plane owns the water surface),
-    // so every emitted quad is opaque LAND -> one geometry built straight from the full index buffer
-    // (the old opaque/water index split is dead).
-    const opaqueGeometry = React.useMemo(() => {
-        if (empty || !meshData.indices || meshData.indices.length === 0) return null;
-        const opaqueGeom = new THREE.BufferGeometry();
-        opaqueGeom.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-        opaqueGeom.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
-        if (meshData.uvs) {
-            opaqueGeom.setAttribute('uv', new THREE.BufferAttribute(meshData.uvs, 2));
-        }
-        // Bind the standard colors array directly to the 'color' attribute
-        opaqueGeom.setAttribute('color', new THREE.BufferAttribute(meshData.colors, 3));
-        opaqueGeom.setAttribute('aAO', new THREE.BufferAttribute(meshData.ao, 1)); // S1 vertex AO
-        opaqueGeom.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-        const [x, y, z, r] = meshData.sphere; // the worker's (world/chunkPayload.js)
-        opaqueGeom.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
-        return opaqueGeom;
-    }, [meshData, empty]);
-
-    React.useEffect(() => {
-        return () => {
-            if (opaqueGeometry) opaqueGeometry.dispose();
-        };
-    }, [opaqueGeometry]);
-    // The sun's shadow renders on demand (render/shadowSchedule.js): a chunk whose mesh mounts, changes (a block edit
-    // remeshes it) or leaves must re-render it. A LAYOUT effect, so the render it asks for sees the committed mesh.
-    React.useLayoutEffect(() => {
-        markShadowWorldChanged();
-        return () => markShadowWorldChanged();
-    }, [opaqueGeometry]);
-    // The trimesh built from this mesh exists here: a child's passive effects run before its parent's, and
-    // @react-three/rapier creates the TrimeshCollider in one. So the placed cells this mesh holds (its editSeq, from the
-    // worker) can give their stand-in colliders up after the next step, and until that step the new trimesh is one the
-    // controller's sweep cannot see (world/placedCellColliders.js).
-    const trimeshRef = useRef(null);
-    React.useEffect(() => {
-        placedCells?.landed(cx, cz, meshData?.editSeq ?? 0, empty ? null : trimeshRef.current);
-        ground?.setChunk(cx, cz, meshData);
-    }, [placedCells, ground, cx, cz, meshData, empty]);
-    React.useEffect(() => () => {
-        placedCells?.dropChunk(cx, cz);
-        ground?.dropChunk(cx, cz);
-    }, [placedCells, ground, cx, cz]);
-    // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
-    // the worker took their cells out of it, so the field and the mesh change in the same commit. An edit that touches no
-    // tree keeps the array (world/chunkStreamer.js keepUnchanged), and the field keeps its trees.
-    const trees = meshData?.trees;
-    React.useLayoutEffect(() => {
-        if (!trees || trees.length === 0) return undefined;
-        const key = `${cx}_${cz}`;
-        loadedTrees.set(key, trees);
-        return () => loadedTrees.delete(key);
-    }, [cx, cz, trees]);
-
-    if (empty) return null;
-
-    return (
-        <group position={[cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE]}>
-            {opaqueGeometry && (
-                <mesh geometry={opaqueGeometry} material={activeTerrainMaterial()} castShadow receiveShadow />
-            )}
-            <RigidBody type="fixed" colliders={false}>
-                <TrimeshCollider ref={trimeshRef} args={[meshData.positions, meshData.indices]} />
-                {meshData.treeShape && (
-                    <TrimeshCollider args={[meshData.treeShape.positions, meshData.treeShape.indices]} />
-                )}
-            </RigidBody>
-        </group>
-    );
-});
+/** Every standing chunk's grass, each kept while its own meadow is: a chunk that lands renders this and nothing beside it. */
+const Meadows = () => {
+    const [chunks, setChunks] = useState(terrain.standing);
+    useEffect(() => { showMeadows.current = setChunks; setChunks(terrain.standing()); return () => { showMeadows.current = null; }; }, []);
+    const list = Object.values(chunks).filter((c) => c.meshData.meadow?.count > 0);
+    // The worker's answers come in no fixed order, and the look frames want one: chunks by place.
+    if (isCaptureMode()) list.sort((a, b) => (a.cx - b.cx) || (a.cz - b.cz));
+    return list.map((c) => <MeadowChunk key={`${c.cx}_${c.cz}`} cx={c.cx} cz={c.cz} meadow={c.meshData.meadow} />);
+};
+const showMeadows = { current: null };
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
@@ -260,7 +176,7 @@ export const TreasureChestsRender = () => {
     return (
         <group>
             {chests.map(chest => (
-                <group key={chest.id} position={chest.position}>
+                <Static key={chest.id} position={chest.position}>
                     {/* Visual chest box */}
                     <mesh castShadow receiveShadow>
                         <boxGeometry args={[1.0, 0.8, 0.8]} />
@@ -290,7 +206,7 @@ export const TreasureChestsRender = () => {
                             <PooledLight position={[0, 1.1, 0]} intensity={1.5} distance={6} color="#ffd700" />
                         </>
                     )}
-                </group>
+                </Static>
             ))}
         </group>
     );
@@ -298,32 +214,44 @@ export const TreasureChestsRender = () => {
 
 // --- THE HEARTH: the crafted home-anchor decoration (World-Design M1) ---
 // The voxel PLINTH is baked at gen (world/homeAnchor.js, top at HEARTH_Y=51); THIS group is the
-// building read on top of it. Built from voxelKit Cube/Emissive (the shared toon+rim+ink character
-// look) — NOT PBR. Sibling of TreasureChestsRender. One fixed place at origin; its only store read is
-// the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
+// building read on top of it, in the shared toon+rim+ink character look — NOT PBR. Sibling of
+// TreasureChestsRender. One fixed place at origin; its only store read is the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
 // the studio cards stay clean; the toon cubes freeze naturally (no animation).
 const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
 const EMBER_LIT = '#FF7A1A', EMBER_COLD = '#2B2420';
+const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+// The lodge, set back so it frames the spawn vista, the brazier's bowl on its post, and two leaf planters beside the
+// lodge: everything on the pad that wears the ink line, as one mesh.
+const HEARTH_BOXES = [
+    { at: [-2.5, 0.15, -2.5], size: [3.4, 0.6, 3.4], color: STONE },
+    { at: [-2.5, 1.0, -2.5], size: [3.0, 2.4, 3.0], color: WOOD },
+    { at: [-2.5, 2.55, -2.5], size: [3.6, 0.5, 3.6], color: ROOF },
+    { at: [-2.5, 3.05, -2.5], size: [2.4, 0.5, 2.4], color: ROOF },
+    { at: [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z], size: [0.4, 1.0, 0.4], color: STONE },
+    { at: [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z], size: [0.7, 0.3, 0.7], color: '#5A5A5A' },
+    { at: [-2.5, 0.3, 1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+    { at: [2.7, 0.3, -1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+];
 const HomeAnchorRender = () => {
-    const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+    const boxes = React.useMemo(() => boxesGeometry(HEARTH_BOXES), []);
+    useEffect(() => () => boxes.dispose(), [boxes]);
     // The fire follows the Hearth (W3-A D2, H1): cold (a fresh profile before its kindle) is charcoal and a light at 0,
     // and a lit Hearth burns at its flame. A rare subscription: it changes at the kindle and at H1's quarter steps. The
     // light stays mounted at 0, because mounting one re-links every lit program (render/lightPool.jsx).
     const fire = useGameStore((s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1))));
     return (
-        <group position={[0, HEARTH_TOP + 0.5, 0]}>
-            {/* the lodge — set back so it frames the spawn vista without blocking it */}
-            <group position={[-2.5, 0, -2.5]}>
-                <Cube position={[0, 0.15, 0]} size={[3.4, 0.6, 3.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.0, 0]} size={[3.0, 2.4, 3.0]} color={WOOD} castShadow={false} />
-                <Cube position={[0, 2.55, 0]} size={[3.6, 0.5, 3.6]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 3.05, 0]} size={[2.4, 0.5, 2.4]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 0.9, 1.55]} size={[0.9, 1.6, 0.12]} color="#2A1C12" outline={0} castShadow={false} />
-            </group>
-            {/* the brazier — a stone bowl on a post + a glowing ember (capture-null) */}
-            <group position={[2.4, 0, 2.4]}>
-                <Cube position={[0, 0.5, 0]} size={[0.4, 1.0, 0.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.1, 0]} size={[0.7, 0.3, 0.7]} color="#5A5A5A" castShadow={false} />
+        <Static position={[0, HEARTH_TOP + 0.5, 0]}>
+            <mesh geometry={boxes} receiveShadow>
+                <MobToonMaterial color="#ffffff" vertexColors />
+                <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />
+            </mesh>
+            {/* the lodge's door, flat on its front: no ink line */}
+            <mesh position={[-2.5, 0.9, -0.95]} receiveShadow>
+                <boxGeometry args={[0.9, 1.6, 0.12]} />
+                <MobToonMaterial color="#2A1C12" />
+            </mesh>
+            {/* the brazier's ember and its light (capture-null) */}
+            <group position={[HEARTH_BRAZIER.x, 0, HEARTH_BRAZIER.z]}>
                 {!isCaptureMode() && (
                     <>
                         <Emissive position={[0, 1.35, 0]} size={0.34} color={fire > 0 ? EMBER_LIT : EMBER_COLD} intensity={2.8 * fire} />
@@ -331,10 +259,7 @@ const HomeAnchorRender = () => {
                     </>
                 )}
             </group>
-            {/* two leaf planters flanking the lodge */}
-            <Cube position={[-2.5, 0.3, 1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
-            <Cube position={[2.7, 0.3, -1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
-        </group>
+        </Static>
     );
 };
 
@@ -347,6 +272,11 @@ const HoldRingSlot = () => {
 // mission gave them, wherever they are.
 const MissionSlot = () => {
     const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
+// The player's ship (ship/ShipScene.tsx), once her chunk has come.
+const ShipSlot = () => {
+    const Scene = useGameStore((s) => s.shipViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
@@ -369,10 +299,15 @@ const FarBeacon = () => {
     const shrineHalo = useRef();
     const blight = useRef();
     const blightHalo = useRef();
+    // Where the player stood, and what was lit, when the beams were last placed: the search reads about a thousand chunks.
+    const placed = useRef({ x: NaN, z: NaN, lit: null, seed: null, beam: null });
     useFrame(() => {
         if (isCaptureMode()) return;
-        const pp = useGameStore.getState().playerPosition;
+        const { playerPosition: pp, litShrines: lit } = useGameStore.getState();
         if (!pp) return;
+        const at = placed.current, seed = getClimateSeed();
+        if (at.x === pp.x && at.z === pp.z && at.lit === lit && at.seed === seed && at.beam === blight.current) return;
+        Object.assign(at, { x: pp.x, z: pp.z, lit, seed, beam: blight.current });
         const place = (core, halo, tx, tz, baseY) => {
             const dx = tx - pp.x, dz = tz - pp.z;
             const dist = Math.hypot(dx, dz);
@@ -390,7 +325,6 @@ const FarBeacon = () => {
             }
         };
         // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
-        const lit = useGameStore.getState().litShrines;
         const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
         if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
         else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
@@ -468,7 +402,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
             // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
@@ -484,95 +418,45 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         });
     }, []);
 
-    const [chunks, setChunks] = useState({});
-    // Which chunks are asked for, in what order, and when each lands (world/chunkStreamer.js). One for the world's life, so a
-    // wipe of the chunks is a wipe of the record of having asked for them.
-    const streamer = React.useMemo(() => createChunkStreamer({
-        request: (cx, cz) => worker.postMessage({ type: 'generate', payload: { cx, cz } }),
-        unload: (cx, cz) => worker.postMessage({ type: 'unload', payload: { cx, cz } }),
-        publish: setChunks,
-    }), []);
     // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
     // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
     // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
     useEffect(() => {
         if (!import.meta.env.DEV) return;
         registerTestHook('readChunksInFlight', () => streamer.pending());
-    }, [streamer]);
-
-    // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
-    // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
-    const handleMount = React.useCallback((key) => {
-        markChunkLoaded(key);
     }, []);
 
-    const handleUnmount = React.useCallback((key) => {
-        markChunkUnloaded(key);
-    }, []);
-
-    // A load's wipe (load_modifications_done below) is committed once the chunk map has changed after it: by then every old
-    // chunk's trimesh is removed (their cleanups run before this effect), so the ground probe can answer only from the new
-    // world, and the Player's hold on the loaded position may ask it (store worldReloading).
-    const reloadWipeRef = useRef(false);
+    // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
+    // and when each lands is the streamer's (world/chunkStreamer.js).
+    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground }), [world, rapier, placedCells, ground]);
     useEffect(() => {
-        if (!reloadWipeRef.current) return;
-        reloadWipeRef.current = false;
-        useGameStore.setState({ worldReloading: false });
-    }, [chunks]);
-
-    // Expose chunks state for debugging
-    useEffect(() => {
-        useGameStore.setState({ debugChunks: chunks });
+        let wiped = false;
+        const leave = terrain.show({
+            publish: (chunks) => {
+                land.show(chunks);
+                showMeadows.current?.(chunks);
+                // For the debug overlay and the probes, which poll it: written in place, since telling every subscriber of the
+                // store at each chunk that lands costs more than the chunk.
+                useGameStore.getState().debugChunks = chunks;
+                // A load wiped the old world: its ground is gone with this change, so the probes answer from the new one alone
+                // and the Player's hold on the loaded position may ask them (store worldReloading).
+                if (wiped) { wiped = false; useGameStore.setState({ worldReloading: false }); }
+            },
+            wiped: () => { wiped = true; placedCells.clear(); },
+        });
         return () => {
-            useGameStore.setState({ debugChunks: null });
+            leave();
+            land.dispose();
+            useGameStore.getState().debugChunks = null;
         };
-    }, [chunks]);
+    }, [land, placedCells]);
 
-    // Expose worker to Zustand store. Through the setter: a world loaded before this mount (the context-loss resume, at App
-    // mount) is waiting to send its block edits, and the setter delivers them before the streamer asks for a chunk.
-    useEffect(() => {
-        useGameStore.getState().setTerrainWorker(worker);
-        return () => {
-            useGameStore.getState().setTerrainWorker(null);
-        };
-    }, []);
-
-    // Worker message listener
-    useEffect(() => {
-        const handleMessage = (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ e) => {
-            const { type, payload } = e.data;
-            if (type === 'chunk_mesh') {
-                // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title
-                // (which draws 10 frames a second) and in a hidden tab (none) it lands as it comes.
-                const st = useGameStore.getState();
-                streamer.arrived(payload, { hold: st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible' });
-                markSpawnReady();
-            } else if (type === 'chunk_meadow') {
-                streamer.regrown(payload);
-            } else if (type === 'load_modifications_done') {
-                // Wipe the live world so the worker can re-stream it with the save's block edits applied.
-                // The loaded-chunk registry empties itself as each ChunkMesh unmounts (its layout-effect cleanup),
-                // at the commit that removes it — clearing it here, BEFORE that commit, left the old chunks drawn
-                // with the far field no longer punched out beneath them (review #3, R4.3).
-                reloadWipeRef.current = true;
-                streamer.wipe();
-                placedCells.clear();
-            }
-        };
-        // The world is built once the ground a body will stand on is in: every chunk round the spawn's corner, or round
-        // the place a load stands the player (footingChunks), not the origin's chunk alone.
-        const markSpawnReady = () => {
-            const st = useGameStore.getState();
-            if (st.isSpawnChunkLoaded) return;
-            const at = st.resumeSpawn ?? SPAWN_CORNER;
-            if (footingChunks(at.x, at.z).every((key) => streamer.has(key))) st.setIsSpawnChunkLoaded(true);
-        };
-        worker.addEventListener('message', handleMessage);
-        worker.addEventListener('error', streamer.lost);
-        return () => { worker.removeEventListener('message', handleMessage); worker.removeEventListener('error', streamer.lost); };
-    }, [placedCells, streamer]);
-
-    useFrame(() => streamer.landFrame());
+    useFrame(terrain.landFrame);
+    useFrame(() => {
+        const { x, y, z } = camera.position;
+        const top = ground.topAt(x, z);
+        land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
+    });
 
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
@@ -581,7 +465,12 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
         // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
-        useGameStore.getState().setGetMobFloor(ground.floorAt);
+        // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
+        // spell asks with no clearance: it needs no room to stand.
+        useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
+            const floor = ground.floorAt(x, z, feet, clearance, reach);
+            return clearance !== 0 && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
+        });
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
@@ -597,24 +486,17 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         let timer = null;
         const leadOut = { x: 0, z: 0 };
         const tick = () => {
-            const tier = useGameStore.getState().qualityTier;
-            if (meadowLayersFor(tier) !== meadowLayers) {
-                meadowLayers = meadowLayersFor(tier);
-                worker.postMessage({ type: 'meadow_layers', payload: { layers: meadowLayers } });
-            }
-            const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
             const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            const lead = travelLead(radius, CHUNK_SIZE, leadOut);
-            streamer.follow({ x: at.x + lead.x, z: at.z + lead.z, hx: -e[8] / l, hz: -e[10] / l, radius });
+            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius) => travelLead(radius, CHUNK_SIZE, leadOut) });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = setTimeout(tick, FOLLOW_MS);
         };
         tick();
         return () => clearTimeout(timer);
-    }, [camera, streamer]);
+    }, [camera]);
 
     // #72 VERB ROUTER: Terrain no longer listens to the mouse (the double-fire defect — design:
     // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md). It OWNS the single 8m
@@ -669,36 +551,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         };
     }, [camera, rapier, world, placedCells]);
 
-    // Worker `chunk_mesh` messages arrive in non-deterministic order, so the chunk
-    // insertion order (and thus three.js transparent-mesh sort order for water) varies
-    // per run. In dev capture mode, sort chunks by key so the rendered frame is stable.
-    const renderChunks = (() => {
-        const list = Object.values(chunks).filter(c => c.meshData);
-        if (isCaptureMode()) {
-            list.sort((a, b) => (a.cx - b.cx) || (a.cz - b.cz));
-        }
-        return list;
-    })();
-
     return (
-        <group>
-            {renderChunks.map(chunk => (
-                <React.Fragment key={`${chunk.cx}_${chunk.cz}`}>
-                    <ChunkMesh
-                        cx={chunk.cx}
-                        cz={chunk.cz}
-                        meshData={chunk.meshData}
-                        onMount={handleMount}
-                        onUnmount={handleUnmount}
-                        placedCells={placedCells}
-                        ground={ground}
-                    />
-                </React.Fragment>
-            ))}
+        <group matrixAutoUpdate={false}>
+            <primitive object={land.mesh} dispose={null} />
             <React.Suspense fallback={null}>
-                {renderChunks.filter((chunk) => chunk.meshData.meadow?.count > 0).map((chunk) => (
-                    <MeadowChunk key={`${chunk.cx}_${chunk.cz}`} cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
-                ))}
+                <Meadows />
                 {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
                 <MeadowDriver />
             </React.Suspense>
@@ -715,6 +572,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
+            <ShipSlot />
             <FarBeacon />
         </group>
     );

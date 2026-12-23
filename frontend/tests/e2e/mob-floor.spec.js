@@ -45,8 +45,7 @@ import { MIN_UNDER, TEST_BUDGET_MS, colOf, floorEvidence, watchUntilEvidence } f
 //      the roof burst 0.5 m from the muzzle (ended by ground ...)"
 //   E3 EnhancedMagicSystem: the DEV end record never written — "no end was recorded" (the instrument's presence
 //      check: a blind recorder must not read as a clean flight)
-// The set-aside rule (_spellEnd.js) is mutation-proven where it can be driven: tests/gates/spell-end-verdict-gates
-// (its M1 is the old rule, which set aside a mob end at any distance). What the record stores is proven by
+// The set-aside rule (_spellEnd.js) has its case in tests/gates/spec-verdicts.test.js. What the record stores is proven by
 // tests/gates/spent-spell-record-gates.
 // The flake itself, CONSTRUCTED rather than waited for (2026-10-27, throwaway :4291 config, identity mutant green
 // on both tests): a page-side burner making every frame with a live spell take 4 s read "the fireball cast under the
@@ -62,8 +61,7 @@ import { MIN_UNDER, TEST_BUDGET_MS, colOf, floorEvidence, watchUntilEvidence } f
 // of three on feat/steady-cool ("the zombie never moved in 1 frames" / "only 1 post-reply samples under the roof, of 2
 // frames"), and main's first attempt failed the same way twice (995f1da2, d5375ac1), each passing on a retry. It now
 // samples at least the old 10 s, then on until the evidence exists, the zombie is gone, or 60 s; nothing it asserts was
-// relaxed. The whole watch, its poll loop included, is _floorSamples.js watchUntilEvidence, which
-// tests/gates/floor-sample-window-gates drives on a fake clock; this spec supplies only the page reads, the clock and
+// relaxed. The whole watch, its poll loop included, is _floorSamples.js watchUntilEvidence; this spec supplies only the page reads, the clock and
 // the sleep. Whether it supplies them right (t0 right after the spawn, this test's own site) is the one seam no unit
 // gate sees: it is unverified until CI runs the pushed sha.
 // Local (throwaway :4307 config, 2026-10-28): the unmodified spec passed at load ~22 (13 frames in its 10 s). The CI

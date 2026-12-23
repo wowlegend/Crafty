@@ -29,7 +29,6 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
@@ -80,7 +79,6 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   globalThis.__reloads = [];
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -93,6 +91,8 @@ describe('deleting the world in play', () => {
     const { S } = await playPlayed();
     act(() => { S().addCoins(1); }); // a save pending: the autosave or the unload flush would write it
     fireEvent.click(screen.getByTestId(`world-delete-${PLAYED}`));
+    expect(index().map((w) => w.id), 'the world went before the player said yes').toContain(PLAYED);
+    fireEvent.click(screen.getByTestId(`world-delete-yes-${PLAYED}`));
     act(() => { window.dispatchEvent(new Event('beforeunload')); }); // the reload's unload: the autosave flushes
     advance(AUTOSAVE_MS * 3);
     expect(index().map((w) => w.id), 'the deleted world came back, or another world went').toEqual([OTHER]);
@@ -103,6 +103,7 @@ describe('deleting the world in play', () => {
   it('control: deleting another world leaves the world in play saving into its own slot, with no reload', async () => {
     const { S } = await playPlayed();
     fireEvent.click(screen.getByTestId(`world-delete-${OTHER}`));
+    fireEvent.click(screen.getByTestId(`world-delete-yes-${OTHER}`));
     act(() => { S().addCoins(1); });
     advance(AUTOSAVE_MS + 200);
     expect({ reloads: globalThis.__reloads, ids: index().map((w) => w.id), coins: coinsOn(PLAYED) },

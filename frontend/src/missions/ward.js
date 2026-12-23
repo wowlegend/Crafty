@@ -1,15 +1,24 @@
 // ward.js — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.js wardAt holds
 // the rule).
 import { climateNoise } from '../world/climate.js';
+import { useGameStore } from '../store/useGameStore';
 import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.js';
 import { missionSites } from './sites.js';
 import { pupSite } from './pup/where.ts';
+import { giantSite } from './giant/where.ts';
 
 /** What a mission made of the cell: 'stone', 'crack' or 'soft', or null where the ground is the world's. */
 export function wardHere(x, y, z) {
   const noise = climateNoise();
   return wardAt(noise, landBeforeMissions(noise), x, y, z);
+}
+
+/** Whether a mission's stone or sand still stands in the cell at world (x, y, z): the ground's own mesh stops at a buried
+ *  wall and starts again under it, so a floor looked up through one reads as open air (world/Terrain.jsx). */
+export function builtAt(x, y, z) {
+  const c = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  return wardHere(...c) !== null && useGameStore.getState().worldBlocks?.get(c.join('_')) !== 0;
 }
 
 /**
@@ -32,10 +41,10 @@ export function takenByMission(x, y, z) {
 }
 
 let here = { noise: null, sites: null };
-/** This world's mission sites by id: the ones built into the land (missions/sites.js) and the Lost Pup's trail over it. */
+/** This world's mission sites by id: the ones built into the land (missions/sites.js) and the Lost Pup's trail over it, and the giant's island. */
 export function sitesHere() {
   const noise = climateNoise();
-  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise) }) };
+  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), giant: giantSite(noise) }) };
   return here.sites;
 }
 

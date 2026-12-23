@@ -10,7 +10,7 @@ import { installWorldHold } from './_worldHold.js';
 //
 // tests/store/preCutSave.test.js proves the pass-through against the store in jsdom. This proves it through the real
 // browser's localStorage and the real save path: the frozen pre-cut world blob (tests/fixtures/pre-cut-save.json, see
-// that test's header for how it was written) is loaded the way the World Manager's Load button loads it
+// that test's header) is loaded the way the World Manager's Load button loads it
 // (MenuSystem.jsx -> loadWorldData), saved by the autosave's own action, and read back from localStorage.
 //
 // One costed mode (step 2, W1-H item 4) through real input: the mouse wheel picks the block, a right-click on the canvas
@@ -135,7 +135,7 @@ test.describe('the Cut', () => {
       const g = () => window.useGameStore.getState();
       save.progression.futureField = { nested: [1, 2], word: 'kept' };
       save.game_state.futureFlag = 'kept';
-      // Step 6: an empty stomach and a stack of meat, as a save could hold them (tests/store/hungerCut.test.js states the rule).
+      // Step 6: an empty stomach and a stack of meat, as a save could hold them (they leave the bag, and ride back in the save).
       save.progression.hunger = 0;
       save.player_data.inventory.blocks['Raw Beef'] = 4;
       g().loadWorldData(save);
@@ -201,15 +201,10 @@ test.describe('the Cut', () => {
       && window.GameMethods?.castBuildRay && window.useGameStore.getState().spawnMob && window.useGameStore.getState().getMobFloor, null, { timeout: 60000 })
       .catch((e) => { throw new Error(`SETUP: the mob hooks, build ray and camera never came up — ${e.message}`); });
 
-    // 1. THE SURFACE IS GONE. Presence first: the gear that shares the chip's row renders.
-    const gear = page.getByTestId('hud-settings');
-    await expect(gear, 'SETUP: the HUD top row never rendered').toBeVisible();
-    const row = await gear.evaluate((el) => {
-      const r = el.parentElement.parentElement;
-      return { text: r.textContent, children: r.children.length };
-    });
-    expect(row.text, 'the Mode chip is back in the HUD').not.toMatch(/Mode|creative|survival/i);
-    expect(row.children, 'the HUD top row holds more than the gear group').toBe(1);
+    // 1. THE SURFACE IS GONE. Presence first: the HUD renders.
+    const hud = page.getByTestId('hud');
+    await expect(hud.getByTestId('hotbar'), 'SETUP: the HUD never rendered').toBeVisible();
+    expect(await hud.textContent(), 'the Mode chip is back in the HUD').not.toMatch(/Mode|creative|survival/i);
     expect(await page.evaluate(() => 'gameMode' in window.useGameStore.getState()), 'the store still carries a gameMode').toBe(false);
     await page.evaluate(() => window.useGameStore.getState().setShowSettings(true));
     const settings = page.locator('[role="dialog"][aria-label="Settings"]');
@@ -336,8 +331,8 @@ test.describe('the Cut', () => {
     const stack = page.getByTestId('stat-stack');
     await expect(stack.getByTestId('stat-health'), 'SETUP: the HUD stat stack never rendered its health bar').toBeVisible();
     await expect(stack.getByTestId('ember-bar'), 'SETUP: the ember bar did not show with ember held').toBeVisible();
-    const bars = await stack.evaluate((el) => [...el.children].map((c) => c.getAttribute('data-testid')));
-    expect(bars, 'the HUD stat stack holds a bar beyond health, mana and ember').toEqual(['stat-health', 'stat-mana', 'ember-bar']);
+    const bars = await stack.evaluate((el) => [...el.querySelectorAll('[data-testid^="stat-"], [data-testid$="-bar"]')].map((c) => c.getAttribute('data-testid')).sort());
+    expect(bars, 'the vitals hold a bar beyond health, mana and ember').toEqual(['ember-bar', 'stat-health', 'stat-mana']);
 
     // 2. TEN MINUTES OF WORLD CLOCK WITH NOTHING TO EAT. Noon, no hostile near, full health, empty mana; every hit the
     // player takes from here is logged with its source, so a failure names what hurt.

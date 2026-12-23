@@ -308,7 +308,7 @@ function Wave({ run }: RunProps) {
     const g = new THREE.BufferGeometry(), idx: number[] = [], w = CREST.length;
     for (let i = 0; i < ROUND; i++) for (let k = 0; k < w - 1; k++) { const a = i * w + k, b = a + w; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     g.setIndex(idx);
-    for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array((ROUND + 1) * w * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array((ROUND + 1) * w * 3), 3));
     return g;
   }, []);
   useFrame(() => {

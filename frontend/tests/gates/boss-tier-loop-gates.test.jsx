@@ -60,23 +60,23 @@ const fightAndKill = (lvl) => {
   return hook;
 };
 
-describe('C3 — a kill makes the next dragon a tier stronger, and the first is still the win', () => {
+describe('C3 — a kill makes the next dragon a tier stronger', () => {
   let grantXP;
   beforeEach(() => { vi.useFakeTimers(); arm({ endingPending: false }); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
 
-  it('the tier-0 kill: the win, tier 1, and the night it happened on', () => {
+  it('the first kill: tier 1, and the night it happened on, and the game not won by it (the treasure does that)', () => {
     fightAndKill(BOSS_BASE_LEVEL);
     const s = useGameStore.getState();
-    expect(s.gameWon).toBe(true);
+    expect(s.gameWon).toBe(false);
     expect(s.bossTier).toBe(1);
     expect(s.bossKillNight).toBe(5);
     expect(s.bossDefeated).toBe(true);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
-    expect(s.endingPending, 'the first kill raised no VICTORY').toBe(true);
+    expect(s.missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellFirst');
   });
 
-  it('the TIER step itself throwing still lands the win AND its VICTORY screen (review #3, R4.5)', () => {
+  it('the TIER step itself throwing still says it fell', () => {
     const setBossEncounter = useGameStore.getState().setBossEncounter;
     // Only the TIER write throws: the hook's per-change sync (bossSystem.js) calls the same action without a tier.
     useGameStore.setState({
@@ -84,19 +84,17 @@ describe('C3 — a kill makes the next dragon a tier stronger, and the first is 
     });
     try {
       const hook = fightAndKill(BOSS_BASE_LEVEL);
-      expect(useGameStore.getState().gameWon, 'the win itself was stranded').toBe(true);
       const r = hook.result.current;
       expect(r.bossTier, 'the tier step did not actually fail — this case tested nothing').toBe(0);
-      expect(useGameStore.getState().endingPending, 'the player won the game and VICTORY stayed hidden').toBe(true);
+      expect(useGameStore.getState().missionCard?.id, 'the dragon died and nothing said so').toBe('mission.dragon.fellFirst');
     } finally {
       useGameStore.setState({ setBossEncounter });
     }
   });
 
-  it('a reward that THROWS still lands the tier bump and the win', () => {
+  it('a reward that THROWS still lands the tier bump', () => {
     GameMethods.grantXP = () => { throw new Error('reward blew up'); };
     fightAndKill(BOSS_BASE_LEVEL);
-    expect(useGameStore.getState().gameWon).toBe(true);
     expect(useGameStore.getState().bossTier).toBe(1);
   });
 });
@@ -124,6 +122,19 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(useGameStore.getState().bossActive).toBe(false);
   });
 
+  it('its stone calls it at once, neither night nor level due, and it comes a tier stronger', () => {
+    const hook = fightAndKill(BOSS_BASE_LEVEL);
+    act(() => useGameStore.setState({ dragonCalled: true }));
+    poll();
+    const s = useGameStore.getState();
+    expect(s).toMatchObject({ bossActive: true, bossDefeated: false, bossTier: 1 });
+    expect(hook.result.current.bossHealth).toBe(bossTierStats(1).health);
+    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    hook.rerender({ l: BOSS_BASE_LEVEL });
+    poll(); poll();
+    expect(useGameStore.getState(), 'one call is one fight').toMatchObject({ bossActive: false, dragonCalled: false, bossTier: 2 });
+  });
+
   it('when both are due, arriving at the lair wakes it — at TIER 1\'s health, with its name', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
     act(() => useGameStore.setState({ nightCount: 5 + RETURN_NIGHTS }));
@@ -136,12 +147,11 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
     // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
-    expect(notices()).toContain(`The Blight Heart stirs -- the ${bossTierStats(1).name} awakens! [Climax]`);
+    expect(notices()).toContain(`The ${bossTierStats(1).name} awakens!`);
   });
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
-    act(() => useGameStore.setState({ endingPending: false })); // the first kill's VICTORY, dismissed
     act(() => useGameStore.setState({ nightCount: 8 }));
     hook.rerender({ l: due });
     poll();
@@ -151,7 +161,6 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward, `${bossTierStats(1).name} Defeated!`);
-    expect(useGameStore.getState().endingPending, 'a RETURN kill announced the win again').toBe(false);
   });
 
   it('a reload DURING a return fight keeps the dragon\'s HP (review 2026-09-22: it refilled)', () => {

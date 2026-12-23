@@ -11,12 +11,17 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
 import { TOWER_SITE } from './tower/site.ts';
-import { GIANT_SITE } from './giant/site.ts';
 import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
 
 /** Every mission built into the land (types.ts SitePlan says what each field is). Append a new one: a world places them in
  *  this order, each clear of the ones before, so an earlier one never moves. */
-export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE, TOWER_SITE, GIANT_SITE]);
+export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE, TOWER_SITE]);
+/** The pirate sea (sea/seaSite.js) was placed after this many of them and keeps clear of those alone; every later one keeps
+ *  clear of it. So a mission added here moves neither, in any world already begun. */
+export const BEFORE_THE_SEA = 3;
+let seaOf = null;
+/** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
+export const keepOffSea = (find) => { seaOf = find; };
 
 
 const smooth01 = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
@@ -52,7 +57,7 @@ const SECTORS = 16;
 const DRY_Y = 34;
 
 /** Open water an island keeps between its own shore and any other, metres. */
-const OFFSHORE_M = 60;
+const OFFSHORE_M = 8;
 
 /** How far from its site any of a plan's land reaches, metres. */
 const reachOf = (plan) => Math.max(Math.abs(plan.box.x0), plan.box.x1, Math.abs(plan.box.z0), plan.box.z1) + plan.blend;
@@ -93,7 +98,7 @@ export function findSite(plan, noise2D, landAt, others) {
       const turn = ((Math.round(Math.atan2(-x, -z) / (Math.PI / 2)) % 4) + 4) % 4;
       const site = { x, z, turn };
       let sum = 0, n = 0, lo = Infinity, hi = -Infinity;
-      // An island looks wider: the shore ramps down past where landAt first says sea.
+      // An island looks wider, so it has open water all round.
       const { box } = plan, blend = plan.blend + (plan.sea ? OFFSHORE_M : 0);
       for (let i = 0; i <= 4; i++) {
         for (let j = 0; j <= 4; j++) {
@@ -109,7 +114,7 @@ export function findSite(plan, noise2D, landAt, others) {
       const mean = sum / n;
       const y = plan.sea ? SEA_LEVEL : Math.min(plan.maxY, Math.max(plan.minY, Math.round(mean)));
       // Metres of earth moved at the worst corner, and a fine for wet ground no nearby dry place should lose to.
-      const crowded = others.some((o) => Math.hypot(o.x - x, o.z - z) < APART_M);
+      const crowded = others.some((o) => Math.hypot(o.x - x, o.z - z) < (o.apart ?? APART_M));
       const ground = plan.sea ? (hi > SEA_LEVEL - 9 ? 200 + hi - SEA_LEVEL : 0) : Math.max(hi - y, y - lo) + (lo < DRY_Y ? 200 + (DRY_Y - lo) : 0);
       const cost = ground + (crowded ? 400 : 0) + (landmarkOn(plan, site) ? 100 : 0) + ring * 1.5 + k * 0.05;
       if (!best || cost < best.cost) best = { id: plan.id, x, z, turn, y: y + plan.rise, floor: y + plan.rise - plan.depth, dry: lo >= DRY_Y, afloat: hi < SEA_LEVEL, cost };
@@ -129,7 +134,11 @@ export function missionSites(noise2D, landAt) {
     sites = {};
     // Set before the search: landAt never asks for a site, and if it ever did this would answer none, not recurse.
     byNoise.set(noise2D, sites);
-    for (const plan of MISSION_SITES) sites[plan.id] = findSite(plan, noise2D, landAt, Object.values(sites));
+    MISSION_SITES.forEach((plan, i) => {
+      const others = Object.values(sites);
+      if (i >= BEFORE_THE_SEA && seaOf) others.push(seaOf(noise2D, landAt));
+      sites[plan.id] = findSite(plan, noise2D, landAt, others);
+    });
   }
   return sites;
 }

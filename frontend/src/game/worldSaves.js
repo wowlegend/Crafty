@@ -97,9 +97,12 @@ export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
   return gone;
 }
 
-/** Name a world in the list; its own save takes the name at its next write (store saveActiveWorld). */
+/** Give world `id` the name `name`, in the index and in its save. Returns whether both landed. */
 export function renameWorld(id, name) {
-  return saveIndex(listWorlds().map((w) => (w.id === id ? { ...w, name } : w)));
+  const list = listWorlds();
+  const data = readWorld(id);
+  if (!data || !list.some((w) => w.id === id)) return false;
+  return safeSet(BLOB_PREFIX + id, JSON.stringify({ ...data, name })) && saveIndex(list.map((w) => (w.id === id ? { ...w, name } : w)));
 }
 
 export function deleteWorld(id) {

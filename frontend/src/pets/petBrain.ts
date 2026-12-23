@@ -6,10 +6,10 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
-import { groundForMover } from '../game/mobFloor.js';
-import { worldNow } from '../game/worldClock.js';
-import { me } from '../net/players.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { groundForMover } from '../game/mobFloor.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { me } from '../net/players.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 
@@ -48,7 +48,7 @@ export function playerFeet(): Feet {
   const p = me();
   return { x: p.x, y: p.y - FEET, z: p.z, alive: p.alive };
 }
-const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true);
+const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
 function placeBy(s: PetGame, p: Feet, behind = 3) {
   const a = pet.yaw + Math.PI;
@@ -146,6 +146,25 @@ export function growPet(won = false) {
   s.addNotification?.(GREW[next.stage], 'reward', { vars: { name: s.pup.name || { key: 'pup.unnamed' } } });
 }
 
+/** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
+function petAtHand(s: PetGame) {
+  if (!s.pup || !pet.placed) return false;
+  const p = playerFeet();
+  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
+  const c = s.gameCamera;
+  if (!c) return true;
+  const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
+  return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
+}
+const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive;
+
+/** The line for what touchPet would do from here, or null. */
+export function petOffer() {
+  if (riding()) return 'act.dismount';
+  const s: PetGame = useGameStore.getState();
+  return petAtHand(s) ? (petCarries(s) ? 'act.climb' : 'act.pat') : null;
+}
+
 /** The talk verb by the pup: a pat, or up into the saddle once it is big enough. True when the press was its. */
 export function touchPet() {
   const s: PetGame = useGameStore.getState();
@@ -155,17 +174,10 @@ export function touchPet() {
     if (was === 'pup') pet.placed = false;
     return true;
   }
-  if (!s.pup || !pet.placed) return false;
-  const p = playerFeet();
-  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
-  // Only what the player looks at: it is always near, and must not come between them and a villager.
-  const c = s.gameCamera;
-  if (c) {
-    const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
-    if ((-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) < 0.75) return false;
-  }
+  if (!s.pup || !petAtHand(s)) return false;
   s.playSpatialSound?.('pupYip', [pet.x, pet.y + 0.5, pet.z], 1.15 - s.pup.stage * 0.15, 20);
-  if (s.pup.stage >= 3 && s.pup.name && !s.beastFormActive) {
+  if (petCarries(s)) {
+    const c = s.gameCamera;
     mount('pup', c ? Math.atan2(c.matrixWorld.elements[8], c.matrixWorld.elements[10]) : 0);
     s.addNotification?.('pup.ride.down', 'info');
     return true;

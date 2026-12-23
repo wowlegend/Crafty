@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { makeNoise } from './audio/noise.js';
+import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
+import { createVoiceMaker } from './audio/voiceMaker.js';
+import { glide } from './audio/glide.js';
+import { steadyNoise } from './audio/noise.js';
 import { createMasterBus } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
@@ -15,7 +18,7 @@ const SoundContext = createContext();
 // Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
 // the mounted provider, which takes one at once.
 const addedVoices = {};
-let liveBank = null; // { ctx, sounds } while a provider with a context is mounted
+let liveBank = null; // { hold } while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth = null;
 const synthLoad = import('./audio/synthVoices.js').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
@@ -29,7 +32,7 @@ export function registerVoices(voices) {
   for (const [name, make] of Object.entries(voices)) {
     if (name in addedVoices || (synth && name in synth)) continue;
     addedVoices[name] = make;
-    if (liveBank && !liveBank.sounds[name]?.takes) liveBank.sounds[name] = make(liveBank.ctx); // a recorded take stays
+    if (liveBank) liveBank.hold(name, make);
     added.push(name);
   }
   return added;
@@ -42,6 +45,9 @@ export const useSounds = () => {
   }
   return context;
 };
+
+/** The wind's share of its noise: a murmur under the music. */
+const WIND_LEVEL = 0.06;
 
 export const SoundProvider = ({ children }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -65,6 +71,9 @@ export const SoundProvider = ({ children }) => {
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
   const sfxVolume = useGameStore(state => state.sfxVolume ?? 1);
   const masterMuted = useGameStore(state => state.masterMuted || false);
+
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
 
   // The biome's wind: a looping noise voice whose filter and gain follow the ground the player stands on.
   const wind = useRef(null);
@@ -94,7 +103,7 @@ export const SoundProvider = ({ children }) => {
     try {
       const now = ctx.currentTime;
       const source = ctx.createBufferSource();
-      source.buffer = makeNoise(ctx, 2.0); source.loop = true;
+      source.buffer = steadyNoise(ctx, 2.0); source.loop = true;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass'; filter.frequency.setValueAtTime(900, now); filter.Q.setValueAtTime(0.7, now);
       const gain = ctx.createGain(); gain.gain.setValueAtTime(0, now);
@@ -107,8 +116,8 @@ export const SoundProvider = ({ children }) => {
         const pp = gameCamera?.position || playerPosition || { x: 0, z: 0 };
         const amb = ambienceAt(pp.x, pp.z);
         const t = ctx.currentTime;
-        filter.frequency.linearRampToValueAtTime(amb.cutoff, t + 2.0);
-        gain.gain.linearRampToValueAtTime(amb.gain * volume, t + 2.0);
+        glide(filter.frequency, amb.cutoff, t, 2);
+        glide(gain.gain, amb.gain * WIND_LEVEL * volumeRef.current, t, 2);
       }, 8000);
       wind.current = { source, filter, gain, timer };
     } catch (e) {
@@ -141,10 +150,20 @@ export const SoundProvider = ({ children }) => {
       console.warn('Web Audio API not supported:', error);
     }
 
-    // Generate procedural sounds
     generateSounds();
-    const bank = audioContext.current ? { ctx: audioContext.current, sounds: sounds.current } : null;
+    const ctx = audioContext.current;
+    const voices = sounds.current;
+    let stopMaking = () => {};
+    const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
+    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker); };
+    const bank = ctx ? { hold: (name, make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
     liveBank = bank;
+    const holdSynth = () => {
+      for (const [name, make] of Object.entries(synth)) holdVoice(voices, name, make, ctx);
+      makeTheRest();
+    };
+    if (ctx && synth) holdSynth();
+    else if (ctx) synthLoad.then(() => { if (liveBank === bank) holdSynth(); });
     // W4-T9b: publish the shared ctx + master-bus input so the WeatherSystem can route its storm bed
     // through the same limiter (null-safe: getMasterBus() returns null if the ctx failed to init).
     setAudioBridge(audioContext.current, getMasterBus());
@@ -155,6 +174,8 @@ export const SoundProvider = ({ children }) => {
     const uninstallRecovery = installAudioRecovery(() => audioContext.current);
     return () => {
       uninstallRecovery?.();
+      stopMaking();
+      maker?.stop();
       if (liveBank === bank) liveBank = null;
     };
   }, []);
@@ -180,12 +201,7 @@ export const SoundProvider = ({ children }) => {
 
   const generateSounds = () => {
     if (!audioContext.current) return;
-    const ctx = audioContext.current;
-    const bank = sounds.current;
-    for (const [name, make] of Object.entries(addedVoices)) bank[name] = make(ctx);
-    const fill = () => { for (const [name, make] of Object.entries(synth)) bank[name] ??= make(ctx); }; // a recorded one that came first stays
-    if (synth) fill();
-    else synthLoad.then(() => { if (ctx.state !== 'closed') fill(); });
+    for (const [name, make] of Object.entries(addedVoices)) holdVoice(sounds.current, name, make, audioContext.current);
   };
 
 
@@ -198,6 +214,7 @@ export const SoundProvider = ({ children }) => {
   // modules; only their commentary stayed, so this file documented an API it no longer contained and a
   // reader looking for those generators found paragraphs promising them.
 
+  /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
   const playSound = (soundName, playbackRate = 1) => {
     const voice = soundEnabled && audioContext.current ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;

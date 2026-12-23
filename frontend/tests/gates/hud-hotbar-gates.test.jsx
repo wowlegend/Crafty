@@ -4,7 +4,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.ts';
-import { GameUI } from '../../src/ui/GameHud.jsx';
+import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 
 // X3, SECOND LAYER — the hotbar click threw on DESKTOP too.
@@ -29,7 +29,7 @@ describe('X3 — clicking a hotbar slot actually selects that block', () => {
 
   it('changes the STORE, not just the markup', () => {
     const target = HOTBAR_BLOCKS[1];
-    render(<GameUI gameState={slice()} />);
+    render(<Belt gameState={slice()} />);
     expect(useGameStore.getState().selectedBlock).toBe(HOTBAR_BLOCKS[0]);
     const slot = document.querySelector(`[data-hotbar-block="${target}"]`);
     expect(slot, `no hotbar slot rendered for ${target}`).toBeTruthy();
@@ -43,7 +43,7 @@ describe('X3 — clicking a hotbar slot actually selects that block', () => {
     // reports it to window.onerror instead of letting it propagate out of fireEvent. A test that cannot
     // fail for the reason it names is worse than no test, so the assertion is the store transition itself,
     // swept across the whole hotbar rather than a single slot.
-    render(<GameUI gameState={slice()} />);
+    render(<Belt gameState={slice()} />);
     for (const b of HOTBAR_BLOCKS) {
       fireEvent.click(document.querySelector(`[data-hotbar-block="${b}"]`));
       expect(useGameStore.getState().selectedBlock, `clicking ${b} did not select it`).toBe(b);
@@ -51,7 +51,7 @@ describe('X3 — clicking a hotbar slot actually selects that block', () => {
   });
 
   it('renders a slot per configured block — a hotbar of zero slots would make this suite vacuous', () => {
-    render(<GameUI gameState={slice()} />);
+    render(<Belt gameState={slice()} />);
     expect(document.querySelectorAll('[data-hotbar-block]').length).toBe(HOTBAR_BLOCKS.length);
     expect(HOTBAR_BLOCKS.length).toBeGreaterThan(1);
   });

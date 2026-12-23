@@ -1,25 +1,28 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
-import { ON_WORLD_TEXT } from './onWorldText.js';
+import { useT } from '../i18n/i18n.js';
+import { mobNoun } from '../game/questText.js';
+import { npcName } from './npcName.js';
 
-// The aimed mob's or NPC's nameplate: its name and health over a 4 px health line, on the world as the level and the XP
-// edge are, with no panel behind it (DECISIONS 2026-10-29 item 99: the HUD at rest is flat). It reads the store's
-// targetEntity mirror (written by Components.jsx off the aim cone) and sits in the HUD's encounter column above the
-// boss bar (HUD.jsx). Capture-SUPPRESSED.
+/** The one you are aiming at: its name, and its health as a line that shows what the last blow took. A villager is a name
+ *  alone. A foe weak enough for the snare turns the snare's jade, as its nametag does (game/nametagData.js). It reads the store's targetEntity, mirrored from the aim cone by Components.jsx. */
 export const TargetFrame = React.memo(() => {
+  const t = useT();
+  const locale = useGameStore((s) => s.locale) || 'en';
   const target = useGameStore((s) => s.targetEntity);
-  if (isCaptureMode() || !target) return null;
+  if (!target) return null;
+  const villager = target.type === 'villager';
   const frac = Math.max(0, Math.min(1, (target.health || 0) / (target.maxHealth || 1)));
+  const binds = !target.isAlly && !villager && !target.elite && frac <= useGameStore.getState().getVerbMods().snareHpFrac;
   return (
-    <div data-testid="target-frame" className="min-w-[180px] pointer-events-none">
-      <div className="flex items-center justify-between gap-2 leading-none" style={ON_WORLD_TEXT}>
-        <span className="text-xs font-bold text-text capitalize">{target.name}</span>
-        <span className="text-[10px] font-bold text-text tabular-nums">{Math.max(0, Math.ceil(target.health))}/{target.maxHealth}</span>
-      </div>
-      <div className="relative mt-1 h-1 bg-track rounded-sm overflow-hidden">
-        <div className="absolute inset-y-0 left-0" style={{ width: `${frac * 100}%`, background: target.isAlly ? '#3DFFB0' : frac > 0.5 ? '#4ade80' : frac > 0.25 ? '#F5D76E' : '#FF6B6B' }} />
-      </div>
+    <div data-testid="target-frame" className="foe" data-ally={!!target.isAlly || binds}>
+      <div className="foe-name halo">{villager ? npcName(t, null, target.name) : mobNoun(t, locale, target.type, 1)}</div>
+      {!villager && (
+        <div className="foe-line" key={target.id}>
+          <i className="foe-lost" style={{ transform: `scaleX(${frac})` }} />
+          <i data-fill style={{ transform: `scaleX(${frac})` }} />
+        </div>
+      )}
     </div>
   );
 });

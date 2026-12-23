@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
+import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
 import type { Sunstone } from './sunstone.ts';
 
@@ -43,8 +44,12 @@ export interface CompassMark extends Flat { key: string; hideWithin?: number }
 /** A mission's run: what missions.js asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
   id: string;
+  /** Whether a player at `p` (world) is in its rooms, where it has any. */
+  inside?(p: Point): boolean;
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
+  /** Its story so far, made safe. */
+  record?(): { heard?: boolean; seen?: boolean; done?: boolean };
   /** Four times a second, near or far. */
   tick(): void;
   /** How near its middle the player wakes it, when not the usual distance. */
@@ -69,6 +74,8 @@ export interface MissionRun {
   clang?(mob: Mob, source?: string): void;
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
+  /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
+  offer?(): string | null;
   riseAt?(fell: Point): Rise | null;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
@@ -80,6 +87,20 @@ export interface MissionRun {
   changed?(): void;
   /** Another world was loaded. */
   reset?(): void;
+  /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
+  rematch?: Rematch;
+}
+
+/** A boss that can be fought again, in its own place. */
+export interface Rematch {
+  /** Its name, a line key or one with its vars. */
+  readonly name: string | { key: string; vars?: Record<string, unknown> };
+  /** Where its stone stands, or null while there is no ground there. */
+  at(): Point | null;
+  /** Whether it is up now. */
+  live(): boolean;
+  /** Bring it back, `tier` times as strong as rematch.ts strength says: the leader only. */
+  start(tier: number): void;
 }
 
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
@@ -89,14 +110,22 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt'>> {
   ward(x: number, y: number, z: number): Ward | null;
+  /** Whether its stone or sand stands at this point. */
+  fills(x: number, y: number, z: number): boolean;
+  /** Whether the day waits for the players. */
+  holdsDay(): boolean;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
   swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
   sheds(x: number, y: number, z: number): boolean;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
+  /** Where bosses can be called back, once the game is won (missions/rematch.ts). */
+  stones: ReturnType<typeof makeRematches>['stones'];
+  mark(): CompassMark | null;
+  road(): { id: string; at: CompassMark | null } | null;
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];
@@ -111,6 +140,9 @@ export interface MissionDeps<Game> {
   [more: string]: unknown;
 }
 
+/** A place in a mission's own frame. */
+type Spot = Readonly<{ x: number; h: number; z: number }>;
+
 /** What missions/kit.js missionKit answers: a mission's `Story` record and its `Site`, and what it may ask of the game. */
 export interface MissionKit<Story, Site> {
   site(): Site | null;
@@ -118,6 +150,10 @@ export interface MissionKit<Story, Site> {
   local(x: number, y: number, z: number): { x: number; h: number; z: number };
   here(): boolean;
   hearOfIt(ms?: number): void;
+  announce(): void;
+  film(cuts: { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: string }[]): void;
+  unveil(at: Spot, title: string, yaw?: number): void;
+  mark(at: CompassMark, goal: string | null, where: (goal: string) => { x: number; z: number } | null, m?: number): CompassMark | null;
   /** False when the story does not move for it. */
   ask(event: string, arg?: unknown): boolean;
   changed(): void;
@@ -125,6 +161,8 @@ export interface MissionKit<Story, Site> {
   pay(reward: { xp?: number; coins?: number; item?: string }): void;
   card(name: string): void;
   say(key: string): void;
+  /** Its boss, called back once the game was won, fell again (missions/rematch.ts). */
+  beaten(): void;
   mine(): object[];
   sweep(which: (mob: object) => boolean): void;
   place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;

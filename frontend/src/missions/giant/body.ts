@@ -301,7 +301,6 @@ export async function loadGiantBody(): Promise<GiantBody> {
   const wrote = (b: THREE.Bone): void => { b.matrixWorldNeedsUpdate = true; };
   const show = (name: string, p: V3, on: boolean): void => { const b = get(name); b.matrix.makeScale(on ? 1 : 0, on ? 1 : 0, on ? 1 : 0).setPosition(p.x, p.y, p.z); wrote(b); };
   const glow = root.getObjectByName('giant-light') as THREE.SkinnedMesh, tint = glow.geometry.getAttribute('color') as THREE.BufferAttribute;
-  tint.setUsage(THREE.DynamicDrawUsage);
   const own = (tint.array as Float32Array).slice(), was = new Map<string, number>();
   /** How bright the light on one bone is, each channel. */
   const shine = (name: string, r: number, g: number, b: number): void => {

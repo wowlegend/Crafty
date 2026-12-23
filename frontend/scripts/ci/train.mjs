@@ -24,11 +24,12 @@ import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mj
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
 export const BY_HAND = 'land:by-hand';
+export const FIRST = 'land:first';
 const CARS = 3; // side by side. The account's machines are shared with every PR's own checks.
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
 const GAP = 3 * TICK; // between two departures, so PRs that come together share a car
-const HOLD = 36 * TICK; // the longest a PR that lands by hand is waited for
+const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while its session does nothing
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
@@ -92,7 +93,7 @@ const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclu
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 const seats = new Map(); // PR number: how many may share its car, after a red one
 const asked = new Set(); // heads whose whole check this run started
-const byHand = new Map(); // sha: since when it is waited for
+const since = new Map(); // what a PR that lands by hand is waited for: since when
 let departed = 0;
 let refused = 0;
 
@@ -149,6 +150,13 @@ function board(pr) {
 }
 
 /** Put a new car at the end of the line with every PR that is ready and fits. */
+function tell(pr, why) {
+  if (waits.get(pr.sha) === why) return;
+  log(`#${pr.number} waits: it ${why}`);
+  status(pr.sha, 'pending', `waits: it ${why}`);
+  waits.set(pr.sha, why);
+}
+
 function depart(ready) {
   const n = Math.max(0, ...line.map((c) => c.n), Number(process.env.GITHUB_RUN_NUMBER || 0) * 1000) + 1;
   const tail = line.at(-1)?.sha || 'origin/main';
@@ -160,11 +168,7 @@ function depart(ready) {
     const no = board(pr);
     if (!no) { riders.push(pr); room = Math.min(room, seats.get(pr.number) || SEATS); }
     else if (no.stop) stop(pr, no.stop);
-    else if (waits.get(pr.sha) !== no.wait) {
-      log(`#${pr.number} waits: it ${no.wait}`);
-      status(pr.sha, 'pending', `waits: it ${no.wait}`);
-      waits.set(pr.sha, no.wait);
-    }
+    else tell(pr, no.wait);
   }
   if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
   const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, at: Date.now() };
@@ -191,18 +195,19 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
+  // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
+  // that can fail.
+  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
     for (const p of car.riders) {
       seats.delete(p.number);
       // A push on a PR while it rode: what landed is what was checked, and the rest rides next.
       if (labelled.get(p.number)?.sha === p.sha) unlabel(p.number, LAND);
-      status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`);
+      try { status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`); } catch (e) { log(`#${p.number} was not told: ${e.message.split('\n')[0]}`); }
     }
     log(`landed car ${car.n} (${names(car.riders)}): main is ${sha.slice(0, 10)}`);
     tryGit('push', '--quiet', 'origin', '--delete', car.branch);
   }
-  // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand.
-  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
 }
 
 /** Read the line's checks and act on them. True when something moved, so the round starts over. */
@@ -247,6 +252,20 @@ function judge(labelled) {
 }
 
 /** The PRs that may board now. One red on its own is stopped. */
+const changes = (sha) => git('diff', '--name-only', `origin/main...${sha}`).split('\n');
+/** A big rewrite that carries `land:first`, or null: a PR that changes the same lines waits until it landed, and does not
+ *  knock it off again. For an hour at most, whether it is ready itself or its author is still merging main. */
+function gives(pr, firsts) {
+  for (const f of firsts) {
+    if (f.number === pr.number) return null;
+    if (!since.has(`first ${f.number}`)) since.set(`first ${f.number}`, Date.now());
+    if (Date.now() - since.get(`first ${f.number}`) > 180 * TICK) continue;
+    const theirs = new Set(changes(f.sha));
+    if (changes(pr.sha).some((p) => theirs.has(p)) && tryGit('merge-tree', '--write-tree', pr.sha, f.sha) === null) return f;
+  }
+  return null;
+}
+
 function ready(labelled) {
   const riding = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
   const out = [];
@@ -261,16 +280,20 @@ function ready(labelled) {
 async function round() {
   const heads = git('ls-remote', 'origin', 'refs/heads/main', 'refs/heads/land/revert-*');
   // The guard is putting a revert on main: nothing else moves it.
-  if (heads.includes('land/revert-')) return true;
   git('fetch', '--quiet', 'origin', 'main');
+  const [undo, branch] = heads.split('\n').find((l) => l.includes('land/revert-'))?.split('\t') || [];
+  if (undo) {
+    git('fetch', '--quiet', 'origin', undo);
+    // Each of its tries makes a new commit and waits twenty minutes at most: an older one was left by a guard that was stopped.
+    if (Date.now() / 1000 - Number(git('log', '-1', '--format=%ct', undo)) < 25 * 60) return true;
+    log(`${branch} was left behind: deleted`);
+    tryGit('push', '--quiet', 'origin', '--delete', branch);
+  }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
-  const hand = open.filter((p) => has(p, BY_HAND)).find((p) => {
-    if (!byHand.has(p.head.sha)) byHand.set(p.head.sha, Date.now());
-    return Date.now() - byHand.get(p.head.sha) < HOLD;
-  });
-  if (!labelled.size && !line.length && !hand) return false;
+  const byHand = open.filter((p) => has(p, BY_HAND));
+  if (!labelled.size && !line.length && !byHand.length) return false;
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
   // Main moved by another hand: a car it holds has landed, and one that lacks it checks something that will never be main.
   while (line.length && tryGit('merge-base', '--is-ancestor', line[0].sha, 'origin/main') !== null) drop(0, 'main has it');
@@ -279,11 +302,25 @@ async function round() {
   const left = line.findIndex((c) => c.riders.some((p) => !labelled.has(p.number)));
   if (left >= 0) drop(left, 'a PR got off');
   if (judge(labelled)) return true;
+  // One that lands by hand closes the line while its check runs, and for a moment before and after, in which its session
+  // takes the last car in or moves main. A session that does neither holds no one.
+  const aboard = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
+  const leads = open.some((p) => has(p, FIRST) && has(p, LAND) && !aboard.has(p.head.sha) && !waits.has(p.head.sha));
+  const hand = byHand.find((p) => {
+    const run = runOf(p.head.sha, CAR);
+    if (run && run.status !== 'completed') return true;
+    if (leads && !has(p, FIRST)) return false; // one that goes first boards before it
+    const what = `${p.head.sha} ${run ? 'done' : line.at(-1)?.sha || 'main'}`;
+    if (!since.has(what)) since.set(what, Date.now());
+    return Date.now() - since.get(what) < HOLD;
+  });
+  if (!hand && !labelled.size && !line.length) return false;
   if (hand) {
-    // The line is empty and it holds main: its whole check, which only this token may start. Its session reads the answer.
-    if (!line.length && !runOf(hand.head.sha, CAR) && !asked.has(hand.head.sha)) {
+    // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session
+    // reads the answer (land.mjs).
+    if (!asked.has(hand.head.sha) && !runOf(hand.head.sha, CAR)) {
       git('fetch', '--quiet', 'origin', hand.head.sha);
-      if (tryGit('merge-base', '--is-ancestor', 'origin/main', hand.head.sha) !== null) {
+      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);
@@ -297,6 +334,14 @@ async function round() {
   // GitHub can still list a PR that landed seconds ago.
   const fresh = go.filter((p) => tryGit('merge-base', '--is-ancestor', p.sha, 'origin/main') === null);
   fresh.sort((a, b) => seats.has(a.number) - seats.has(b.number));
+  const firsts = open.filter((p) => has(p, FIRST)).map((p) => ({ number: p.number, sha: p.head.sha }));
+  if (firsts.length) git('fetch', '--quiet', 'origin', ...firsts.map((p) => p.sha));
+  const lead = fresh.find((p) => firsts.some((f) => f.number === p.number));
+  if (lead && depart([lead])) return true;
+  for (let i = fresh.length; i--; ) {
+    const f = gives(fresh[i], firsts);
+    if (f) tell(fresh.splice(i, 1)[0], `gives way to #${f.number}, which goes first`);
+  }
   // One whose own checks still run rides apart from those that passed: a red one takes its whole car off the line.
   // The sound ones may all wait for a car ahead, and then hold no one.
   const sound = fresh.filter((p) => p.sound);

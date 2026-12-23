@@ -37,7 +37,6 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
@@ -186,7 +185,7 @@ describe('the World Manager\'s Save is the same save', () => {
     tick(); act(() => { A.S().addCoins(7); });
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
-    fireEvent.click(screen.getByText('Save Current World'));
+    fireEvent.click(screen.getByTestId('world-save'));
     const entry = () => JSON.parse(localStorage.getItem('crafty_world_saves')).find((w) => w.id === WORLD);
     expect(diskCoins(), 'the manual Save did not land').toBe(107);
     expect({ name: entry().name, created_at: entry().created_at, is_public: entry().is_public },
@@ -199,7 +198,7 @@ describe('the World Manager\'s Save is the same save', () => {
     other.progression.coins = 5000;
     saves.writeWorld(WORLD, { ...entry(), saved_at: new Date(clock).toISOString() }, other);
     tick(); act(() => { A.S().addCoins(1); });
-    fireEvent.click(screen.getByText('Save Current World'));
+    fireEvent.click(screen.getByTestId('world-save'));
     expect(diskCoins(), 'the stale tab\'s manual Save wrote over the other tab\'s').toBe(5000);
     expect(screen.queryByText(STRINGS.en['save.otherTab']), 'the World Manager does not say why it did not save').not.toBeNull();
   }, 30000);

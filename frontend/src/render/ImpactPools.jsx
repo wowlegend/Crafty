@@ -13,10 +13,6 @@ import {
 } from './impactGrammar.js';
 import { makeImpactMarkMaterial } from './impactMarkMaterial.js';
 
-// A staged cast (the lookbook's, frozen at world delta 0) shows its impact this far into its life, the ring half run
-// and the debris in the air, rather than at its first frame, where the debris sits inside the hit.
-export const STAGED_IMPACT_AGE_MS = 220;
-
 const marks = makePool(MARK_CAP);
 const markData = Array.from({ length: MARK_CAP }, () => ({ x: 0, y: 0, z: 0, ring: false, size: 1, seed: 0, color: new THREE.Color() }));
 const debris = makePool(DEBRIS_CAP);
@@ -104,8 +100,8 @@ export function ImpactPools() {
   // Debris is matter, not light: lit flat colour under the scene's sun, no glow.
   const debrisMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#ffffff' }), []);
   const attrs = useMemo(() => ({
-    mark: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 4), 4).setUsage(THREE.DynamicDrawUsage),
-    tint: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    mark: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 4), 4),
+    tint: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 3), 3),
   }), []);
 
   useLayoutEffect(() => {
@@ -114,7 +110,7 @@ export function ImpactPools() {
     for (const mesh of [markRef.current, debrisRef.current]) {
       if (!mesh) continue;
       for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, ZERO);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceMatrix;
       mesh.visible = false;
     }
     const d = debrisRef.current;

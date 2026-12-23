@@ -1,24 +1,16 @@
-// story.ts — the order the missions are told in, when the next one may be heard of, and what ends the story. Pure.
-export const STORY: readonly string[] = ['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'];
+// story.ts — the one road through the game: the missions, then the Shadow Dragon, then the giant and its treasure. Pure.
+export const STORY: readonly string[] = ['bell', 'mirror', 'pup', 'tower', 'maps', 'dragon', 'giant'];
 
-type Records = Record<string, object | undefined> | undefined;
-const done = (record: object | undefined): boolean => (record as { done?: unknown } | undefined)?.done === true;
+/** Whether this world's dragon has fallen, in this game or in a save from any older one. */
+export const dragonFell = (s: { bossTier?: number; bossDefeated?: boolean; gameWon?: boolean }): boolean => (s.bossTier ?? 0) >= 1 || s.bossDefeated === true || s.gameWon === true;
 
-/** Whether the mission told before `id` is done: the nearest earlier one that `built` has, so a mission still being made
- *  never holds up the ones after it. The first is always due. */
-export function dueIn(id: string, missions: Records, built: readonly string[] = STORY): boolean {
-  const before = STORY.slice(0, STORY.indexOf(id)).filter((m) => built.includes(m)).pop();
-  return !before || done(missions?.[before]);
+/** Whether everything told before `id` is done: each earlier step that `built` has, so one still being made never holds up
+ *  the ones after it. The first is always due. */
+export function dueIn(id: string, done: Record<string, { done?: boolean; [k: string]: unknown }> | undefined, built: readonly string[] = STORY): boolean {
+  return STORY.slice(0, STORY.indexOf(id)).filter((m) => built.includes(m)).every((m) => done?.[m]?.done === true);
 }
 
-/** Whether the giant's treasure ends the game: true once `giant` is a line of list.ts. Until then the first dragon's death
- *  does. It is said here because a save loads before the missions' chunk does; story.test.ts holds the two together. */
-const GIANT_IS_LIVE: boolean = true;
-export const giantEnds = (): boolean => GIANT_IS_LIVE;
-
-/** Whether the treasure on the sleeping island was taken in this world. Its record keeps `done` through every rematch. */
-export const treasureTaken = (missions: Records): boolean => done(missions?.giant);
-
-/** Whether a world is won, given the flag its save holds. That flag was the dragon's before the giant came: such a world is
- *  won again by its treasure, and its dragon stays slain by its tier (game/bossPersistence.js). */
-export const wonWorld = (saved: unknown, missions: Records): boolean => treasureTaken(missions) || (!!saved && !giantEnds());
+type Records = Record<string, object | undefined> | undefined;
+/** Whether the giant's treasure was taken in this world, which is what wins it. Its record keeps `done` through every
+ *  rematch. A world whose save says it was won by its dragon, from before there was a giant, is won again by this. */
+export const treasureTaken = (missions: Records): boolean => (missions?.giant as { done?: unknown } | undefined)?.done === true;

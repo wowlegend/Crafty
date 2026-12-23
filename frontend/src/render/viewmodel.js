@@ -1,14 +1,14 @@
 // The first-person hands as a viewmodel: their own scene, camera and render pass, drawn by the composer right after
 // the world (GameScene.jsx PostFX), so they take the grade, SMAA, tone mapping and bloom like everything else but never
-// sink into a wall. No JSX here, so the projection, the pass, the value floor and the anchors are node-testable
+// sink into a wall. No JSX here, so the projection, the value floor and the anchors are node-testable
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
-import { RenderPass } from 'postprocessing';
-import { getToonGradient } from './characterStyle.js';
+import { REAL_RIM } from './characterStyle.js';
+import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
-import { ELEMENT_COLOR } from './beastAvatarParts.js';
+import { ELEMENT_COLOR } from './beastForms.ts';
 import { installValueFloor } from './valueFloor.js';
 
 /**
@@ -45,60 +45,6 @@ export class ViewmodelCamera extends THREE.PerspectiveCamera {
     squashDepth(this.projectionMatrix, this.depthSlice, this.coordinateSystem);
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
   }
-}
-
-/**
- * Draws the viewmodel scene over the composer's input buffer: no clear pass and no background, and the renderer's
- * autoClear off for the draw, because R3F's composer turns autoClear ON around composer.render (its `autoClear` prop
- * defaults to true) and three would then clear the world before drawing the hands. With `hands` given and empty (the
- * lookbook, capture, no Player) it draws nothing; the composer's depth copy after it still runs, as the frame's one.
- */
-export class ViewmodelPass extends RenderPass {
-  constructor(scene, camera, hands = null) {
-    super(scene, camera);
-    this.name = 'ViewmodelPass';
-    this.hands = hands;
-    this.clearPass.enabled = false;
-    this.ignoreBackground = true;
-    // RenderPass.render turns the shadow map's autoUpdate off for the draw and restores it after.
-    this.skipShadowMapUpdate = true;
-    // After this pass the composer copies the depth buffer into the stable depth texture (postprocessing 6.39.5
-    // EffectComposer.render, blitDepthBuffer), which GodRays copies under its light pass so the sun is drawn only where
-    // nothing nearer stands (GodRaysEffect.update). With the hands in that copy, a gauntlet in front of the sun hides it.
-    // The world's RenderPass, just before, is kept from copying too (oneDepthCopy).
-    this.needsDepthBlit = true;
-  }
-
-  render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) {
-    if (this.hands && this.hands.children.length === 0) return;
-    const autoClear = renderer.autoClear;
-    renderer.autoClear = false;
-    try {
-      super.render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest);
-    } finally {
-      renderer.autoClear = autoClear;
-    }
-  }
-}
-
-/**
- * One depth copy a frame. The composer copies the depth buffer after every pass that sets needsDepthBlit, and the
- * world's RenderPass sets it as ViewmodelPass does, so with GodRays mounted the world's copy is overwritten by the one
- * after the hands. While `pass` is enabled and follows a RenderPass directly, that RenderPass does not copy; in
- * any other arrangement it copies again. Returns whether it changed anything. Called each frame by render/postFx.jsx.
- */
-export function oneDepthCopy(composer, pass) {
-  const passes = composer && composer.passes;
-  if (!passes) return false;
-  const i = passes.indexOf(pass);
-  let changed = false;
-  for (let j = 0; j < passes.length; j++) {
-    const p = passes[j];
-    if (!(p instanceof RenderPass) || p === pass) continue;
-    const copies = !(pass.enabled && i === j + 1);
-    if (p.needsDepthBlit !== copies) { p.needsDepthBlit = copies; changed = true; }
-  }
-  return changed;
 }
 
 /**
@@ -222,8 +168,9 @@ export function mirrorSkyLight(frame, cameraQuaternion, rig, keyVisibility = 1, 
 
 let _vm = null;
 
-/** The one viewmodel scene, camera, pass and light rig (process lifetime, like the toon gradient). `hands` is the group
- *  the hands mount into, apart from the rig, so the lookbook can count what is mounted. */
+/** The one viewmodel scene, camera and light rig (process lifetime, like the toon gradient). `hands` is the group the
+ *  hands mount into, apart from the rig, so the lookbook can count what is mounted. `pass` is null until the WebGL chain
+ *  asks for it (render/viewmodelPass.js). */
 export function getViewmodel() {
   if (_vm) return _vm;
   const scene = new THREE.Scene();
@@ -233,8 +180,7 @@ export function getViewmodel() {
   const hands = new THREE.Group();
   hands.name = 'hands';
   scene.add(rig.ambient, rig.hemi, rig.key, rig.key.target, ...rig.points, hands);
-  const pass = new ViewmodelPass(scene, camera, hands);
-  _vm = { scene, camera, pass, rig, hands };
+  _vm = { scene, camera, pass: null, rig, hands };
   return _vm;
 }
 
@@ -270,8 +216,8 @@ export function handAnchors(aspect, fov = VIEWMODEL.fov, out = { right: new THRE
 
 export { installValueFloor };
 
-/** The gauntlets' ink line, and the ember stone set in the back of each: unlit, over Bloom's threshold. */
-export const GAUNTLET = Object.freeze({ ink: '#1A1A1F', core: '#FF9A2E', coreGain: 3 });
+/** The ember stone set in the back of each gauntlet: unlit, over Bloom's threshold. */
+export const GAUNTLET = Object.freeze({ core: '#FF9A2E', coreGain: 3 });
 
 /** The closed hand's box in its own frame (scripts/art/sculpt/cast/_hand.py), which the gestures keep in frame. */
 export const FIST = Object.freeze({ pos: Object.freeze([-0.012, -0.003, -0.095]), size: Object.freeze([0.17, 0.15, 0.18]) });
@@ -286,7 +232,7 @@ export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _embe
 /**
  * The form's colour on the gauntlets (DECISIONS 2026-10-29 item 87). In first person the player's own beast draws
  * nothing but its shadow, so while a form is on the gauntlets carry the form's element glow
- * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their ink outlines, the
+ * (render/beastForms.ts ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
  * rim that runs round every edge the player sees, and in the ember core at the core's gain, which the bloom carries. Not
  * on the plates: added to their ember gold, a cool glow reads salmon or pink, not the form. It eases toward the form with
  * time constant `tauS`, in and out. `colour` is each form's colour on the gauntlets: the beast's own glow, but for fire,
@@ -296,17 +242,19 @@ export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _embe
  */
 export const FORM_TINT = Object.freeze({
   tauS: 0.12,
+  edge: 16, // how many times the plain edge light a form's own burns
   colour: Object.freeze({ ...Object.fromEntries(Object.entries(ELEMENT_COLOR).map(([el, c]) => [el, c.glow])), fire: '#D4142C' }),
 });
 
 const _emberCore = new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGain);
-const _ink = new THREE.Color(GAUNTLET.ink);
+const _edge = new THREE.Color(REAL_RIM.color);
 const _formGlow = Object.freeze(Object.fromEntries(Object.entries(FORM_TINT.colour).map(([el, hex]) => [el, new THREE.Color(hex)])));
 const _formCore = new THREE.Color();
+const _formEdge = new THREE.Color();
 
 /**
- * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' outline materials
- * `rims` (each with a `uniforms.color`, drei's Outlines): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
+ * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' edge lights
+ * `rims` (each a material's `userData.rim`, characterStyle.js installRim): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
  * while the form `el` is on and toward 0 when `el` is null, over `dtS` seconds, keeping the colour of the form that is
  * fading until it has faded. Writes in place; allocates nothing.
  */
@@ -320,13 +268,13 @@ export function stepFormTint(tint, el, dtS, core, rims) {
   if (shown) core.color.copy(_emberCore).lerp(_formCore.copy(shown).multiplyScalar(GAUNTLET.coreGain), tint.w);
   else core.color.copy(_emberCore);
   for (let i = 0; i < rims.length; i++) {
-    const c = rims[i].uniforms.color.value.copy(_ink);
-    if (shown) c.lerp(shown, tint.w);
+    const c = rims[i].uRimColor.value.copy(_edge);
+    if (shown) c.lerp(_formEdge.copy(shown).multiplyScalar(FORM_TINT.edge), tint.w);
   }
   return tint;
 }
 
-/** A toon material with the floor, for anything else the hands hold (the selected block). */
+/** A lit material with the floor, for anything else the hands hold (the selected block). */
 export function makeHeldMaterial(hex) {
-  return installValueFloor(new THREE.MeshToonMaterial({ color: hex, gradientMap: getToonGradient() }));
+  return installValueFloor(realMaterial(null, { color: hex, roughness: 0.9 }));
 }

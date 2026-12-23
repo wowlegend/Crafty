@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
 import { getInput } from '../../src/input/inputState.js';
 
 // ON TOUCH, A TAP ON A CONTROL REACHES THE CONTROL, WHILE THE WORLD STILL TAKES A TAP ON THE WORLD.
@@ -45,7 +46,7 @@ function tap(el) {
 afterEach(() => { cleanup(); });
 
 describe('touch on the controls over the live game, through the real App', () => {
-  it('the gear, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
+  it('the bag, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
     Element.prototype.setPointerCapture = function () {};
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
@@ -63,10 +64,10 @@ describe('touch on the controls over the live game, through the real App', () =>
     // PRESENCE: the router is live and owns a touch on the world.
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
-    const gear = await screen.findByTestId('hud-settings');
-    cancelled.gear = tap(gear.querySelector('svg') || gear);
+    cancelled.bag = tap(await screen.findByTestId('touch-bag'));
 
     await act(async () => { useGameStore.setState({ endingPending: true }); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
     await act(async () => { useGameStore.setState({ endingPending: false }); });
@@ -85,7 +86,7 @@ describe('touch on the controls over the live game, through the real App', () =>
 
     expect(Object.keys(cancelled).length, 'controls checked').toBe(4);
     expect(cancelled, 'controls whose touch the game cancelled, so a finger cannot press them').toEqual({
-      gear: false, keepExploring: false, contextLossPanel: false, respawn: false,
+      bag: false, keepExploring: false, contextLossPanel: false, respawn: false,
     });
     expect(tap(world), 'after the controls, a touch on the world is still the router\'s').toBe(true);
     world.remove();

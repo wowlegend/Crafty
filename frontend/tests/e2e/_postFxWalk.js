@@ -1,6 +1,5 @@
 // post-fx-once.spec.js's walk — its warm-up, its 20 tier steps with 4 horizon flips, and its final settle — and the
-// spec's time budget, kept out of the spec so a unit gate (tests/gates/post-fx-walk-gates.test.js) can drive the walk on
-// a fake page. The same split as _governorPhases.js for tier-governor and _floorSamples.js for mob-floor.
+// spec's time budget, kept out of the spec. The same split as _governorPhases.js for tier-governor and _floorSamples.js for mob-floor.
 //
 // THE DEFECT THIS REPLACES (PR CI run 40652010997, shard 6, the three traces). The spec took every step as Playwright
 // round trips: an evaluate of setQualityTier, waitForTimeout(700), an evaluate of readPostFx. On CI's software renderer

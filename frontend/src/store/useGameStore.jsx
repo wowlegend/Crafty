@@ -5,7 +5,7 @@ import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '.
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers } from '../game/relics.js';
+import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
@@ -18,12 +18,13 @@ import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
-import { getBeastForm } from '../game/beasts.js';
+import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
@@ -32,7 +33,7 @@ import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
-import { treasureTaken, wonWorld } from '../missions/story.ts';
+import { treasureTaken } from '../missions/story.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { seedClimate } from '../world/climate.js';
@@ -257,9 +258,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -648,8 +649,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
-    spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
-    endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -675,10 +674,26 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
+    // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
+    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    ship: null,
+    shipState: null,
+    shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
     travelHint: null,
+    // Fishing (fishing/fishing.js): the player's catches, saved; and what the chunk shows, not saved: a line in the water,
+    // water in reach of a cast, the catch on its card, and what it draws, null until it installs.
+    fishBook: {},
+    fishing: false,
+    fishMonster: false,
+    fishPrompt: false,
+    fishCard: null,
+    fishViews: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -896,7 +911,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
     // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD AbilityBar reads this, never the component-local SM refs.
+    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
     abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
@@ -904,6 +919,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
+    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
+    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
+    clue: null,
+    powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
     // B6 (Phase B, Kevin 2026-06-22): a HUMBLE frontier start so the loot and Forge loop matters: building basics,
@@ -1062,7 +1081,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
@@ -1162,8 +1181,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // player enters play (Components pointer-lock OR touch enterPlay) and never unset (pre-game vs mid-game).
     gameStarted: false,
     markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
-    // The world is won: its treasure was taken (missions/story.ts wonWorld; until the giant is in the game, its first
-    // dragon was slain). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
+    // The world is won: its treasure was taken (missions/story.ts). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
     gameWon: false,
     markGameWon: () => set((state) => (state.gameWon ? {} : { gameWon: true })),
     // The ending is up (ui/ending/): raised by the moment that won the world (ui/ending/ending.ts showEnding), cleared by
@@ -1196,7 +1214,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring || state.endingPending) return; // a friendly battle costs nobody a real heart, and friends' world runs on behind the ending
+        // A friendly battle costs nobody a real heart, nor does a filmed moment, and friends' world runs on behind the ending.
+        if (!state.isAlive || state.sparring || state.missionShot || state.endingPending) return;
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1221,7 +1240,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount);
+        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1256,6 +1275,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
         set({ playerHealth: newHealth });
+        emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
             // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with
@@ -1335,7 +1355,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const isDay = isDayAtUnit(gameTime);
             const missions = liveMissions(saveData.game_state?.missions);
             const savedWin = saveData.game_state?.gameWon ?? state.gameWon;
-            const gameWon = wonWorld(savedWin, missions);
+            const gameWon = treasureTaken(missions);
             // A-bis B2g: restore the ENCOUNTER, not just the win. Hydration is invariant-enforcing, not a
             // spread: a won game can never re-arm the dragon, a defeated one stays defeated, health is
             // clamped into [0, max], and a save with no boss block (written before this existed) reads as
@@ -1387,6 +1407,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
+            const fishBook = liveBook(prog?.fishBook);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1454,9 +1475,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
+                fishBook,
                 missions,
+                ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null,
+                missionCard: null, missionShot: null,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,
