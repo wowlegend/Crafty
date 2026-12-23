@@ -41,6 +41,7 @@ import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { onThud, thud } from './thuds.ts';
+import { earthAt } from './earth.ts';
 import { bodySizeOf, slams } from '../game/mobSlide.ts';
 import { drawnBody } from './seen.ts';
 import { Underfoot } from './underfoot.ts';
@@ -109,8 +110,9 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
 
   // What comes down heavily throws up the ground, and who stands near feels it.
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
-    fx.thud(at, weight, wall);
-    if (rolls) fx.shock(at, rolls, (x, z) => groundAt(x, z, at.y + 0.8) ?? at.y, hot);
+    const earth = earthAt(at.x, at.z);
+    fx.thud(at, weight, wall, earth);
+    if (rolls) fx.shock(at, rolls, (x, z) => groundAt(x, z, at.y + 0.8) ?? at.y, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
     if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
     if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);
