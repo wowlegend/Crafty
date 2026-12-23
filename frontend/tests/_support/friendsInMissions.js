@@ -13,15 +13,15 @@ export const SITES = {
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, { createPlay }, { ecs, mobsQuery }, { mobEntity, MOB_TYPES }, role, players, { GameMethods }, THREE, clock, { makeSpawnMob }, { retireMob }, missions, { missionRuns }, { hasPower }, { EVENTS, emit }, { startSiegeDirector }, { hazards }, { applyZoneEffects }, { slideMob }] = await Promise.all([
+  const [{ useGameStore }, { createPlay }, { ecs, mobsQuery }, { mobEntity, MOB_TYPES }, role, players, { GameMethods }, THREE, clock, { makeSpawnMob }, { retireMob }, missions, { missionRuns }, { hasPower }, { EVENTS, emit }, { startSiegeDirector }, { hazards }, { slideMob }, { registerSworn }] = await Promise.all([
     import('../../src/store/useGameStore'), import('../../src/net/play.js'), import('../../src/ecs/world'), import('../../src/game/mobTypes.js'),
     import('../../src/net/role.js'), import('../../src/net/players.js'), import('../../src/GameMethods'), import('three'), import('../../src/game/worldClock.js'),
     import('../../src/systems/spawnMob.js'), import('../../src/game/retireMob.js'), import('../../src/missions/missions.js'), import('../../src/missions/live.js'), import('../../src/missions/powers.js'),
-    import('../../src/game/eventBus.js'), import('../../src/night/siegeRun.js'), import('../../src/game/mobHazards.ts'), import('../../src/game/elementZones.ts'), import('../../src/game/mobSlide.ts'),
+    import('../../src/game/eventBus.js'), import('../../src/night/siegeRun.js'), import('../../src/game/mobHazards.ts'), import('../../src/game/mobSlide.ts'), import('../../src/missions/secrets/knight.ts'),
   ]);
   const store = useGameStore;
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
-  const b = { store, kinds: MOB_TYPES, role, players, ecs, mobsQuery, hazards, applyZoneEffects, slideMob, GameMethods, camera, hasPower, now: clock.worldNow, leaderNow: clock.leaderNow, emit: (name, ...a) => emit(EVENTS[name], ...a), heard: [], startSiege: startSiegeDirector, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
+  const b = { store, kinds: MOB_TYPES, role, players, ecs, mobsQuery, hazards, slideMob, GameMethods, camera, hasPower, now: clock.worldNow, leaderNow: clock.leaderNow, emit: (name, ...a) => emit(EVENTS[name], ...a), heard: [], startSiege: startSiegeDirector, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
   const spawner = makeSpawnMob({
     getState: store.getState, add: (e) => ecs.add(e), liveCount: () => mobsQuery.entities.filter((e) => !e.remote).length, liveTypes: () => [],
     player: () => camera.position, now: clock.worldNow, idBase: () => players.me().id * 1e6,
@@ -34,6 +34,8 @@ async function browser() {
     getState: store.getState, setState: store.setState, methods: GameMethods, deny() {}, sites: () => SITES, mobs: () => mobsQuery.entities, remove: retireMob, now: clock.worldNow,
   });
   b.missions.reset();
+  GameMethods.mission = b.missions.door;
+  registerSworn();
   store.subscribe((s, was) => { if (s.missions !== was.missions) b.missions.changed(); });
   b.run = (id) => missionRuns()[id];
   // The two ends of a blow that the game's CombatSystem.jsx is: a mob run elsewhere is told, one run here loses health.
@@ -51,6 +53,7 @@ async function browser() {
     e.dyingUntil = clock.worldNow() + 1;
     if (!e.remote) role.net.killed?.(e, source);
     for (const id of ['bell', 'mirror', 'pup', 'tower']) b.run(id)?.killed?.(e);
+    GameMethods.mission.secrets.killed(e);
     emit(EVENTS.mobKill, e.type, [e.position.x, e.position.y, e.position.z], source, e);
     ecs.remove(e);
   };

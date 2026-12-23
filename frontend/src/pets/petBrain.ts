@@ -17,6 +17,8 @@ import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 import { film } from '../missions/shot.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
+import { fightLook } from '../fight/fightView.ts';
+import { eyeOf } from '../render/playerEye.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
@@ -90,6 +92,17 @@ function foe(p: Feet) {
   return best && { e: best, d: bestD };
 }
 
+const FLANK_M = 2.5;
+let flank = -1; // the side a full-grown one runs at: 1 its player's right, where the picture looks over the shoulder
+/** Where a full-grown one heels while its player is seen from behind: at their side, for behind them stands the picture's own eye. Null for no room. */
+function beside(s: PetGame, p: Feet) {
+  if (pet.stage < 3 || fightLook.out < 0.5 || !s.gameCamera) return null;
+  const look = eyeOf(s.gameCamera).rotation.y, c = Math.cos(look), n = Math.sin(look);
+  if (((pet.x - p.x) * c - (pet.z - p.z) * n) * flank < -1) flank = -flank;
+  const x = p.x + c * flank * FLANK_M - n * 0.8, z = p.z - n * flank * FLANK_M - c * 0.8, y = floorAt(s, x, z, p.y);
+  return Number.isFinite(y) && Math.abs(y - p.y) < 2 ? { x, z } : null;
+}
+
 /** Everything it does this frame, `dt` world seconds on. */
 export function stepPet(dt: number) {
   const s: PetGame = useGameStore.getState();
@@ -123,12 +136,14 @@ export function stepPet(dt: number) {
     tx = errand.x; tz = errand.z; stop = can.reach; run = 1.2;
     if (Math.hypot(tx - pet.x, tz - pet.z) < can.reach * 1.6 && now > biteAt) { biteAt = now + can.everyMs; pet.lastAttackTime = now; }
   }
+  const heel = f || errand || s.missionShot ? null : beside(s, p), near = heel ? 0.7 : NEAR;
+  if (heel) { tx = heel.x; tz = heel.z; }
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
-  const going = d > stop || (!f && pet.mps > 0.5 && d > NEAR);
+  const going = (heel ? apart : d) > stop || (!f && pet.mps > 0.5 && d > near);
   if (going) {
-    const pace = Math.min(can.speed * run, f || errand ? Infinity : 2 + (d - NEAR) * 3.2);
-    const step = Math.min(pace * dt, Math.max(0, d - (f || errand ? stop : NEAR)));
+    const pace = Math.min(can.speed * run, f || errand ? Infinity : 2 + (d - near) * 3.2);
+    const step = Math.min(pace * dt, Math.max(0, d - (f || errand ? stop : near)));
     const x = pet.x + (dx / d) * step, z = pet.z + (dz / d) * step;
     const y = floorAt(s, x, z, pet.y);
     // It bounds up what a player would have to climb, and no higher: past that it waits, then takes the long way unseen.

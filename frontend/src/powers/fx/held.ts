@@ -1,4 +1,4 @@
-// held.ts: what is in the player's own hands, drawn: the great spell gathering, the blade alight, the great blade as it swings.
+// held.ts: what is in the player's own hands and in friends', drawn: the great spell gathering, the blade alight, the great blade as it swings.
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { worldNow } from '../../game/worldClock.ts';
@@ -6,7 +6,9 @@ import { fightLook, grip } from '../../fight/fightView.ts';
 import { getViewmodel } from '../../render/viewmodel.js';
 import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { CAST, LIGHT, type Tint } from '../elements.ts';
+import { CAST, LIGHT, type Cast, type Tint } from '../elements.ts';
+import { bearer, theirs } from '../mirror.ts';
+import type { Point } from '../../types/place.ts';
 import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
 import { GREAT_MS, great } from '../runes/steel.ts';
@@ -19,7 +21,7 @@ import { MOTE, RING, type Looks } from './looks.ts';
 type RGB = [number, number, number];
 const rgb = (hex: string): RGB => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow) }])) as Record<Tint, { core: RGB; glow: RGB }>;
-const _r = new THREE.Vector3(), _p = new THREE.Vector3();
+const _r = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /** The element about the blade in the hand: three planes through it, a metre long and one wide until it is sized. */
 function makeSheath(looks: Looks) {
@@ -46,10 +48,8 @@ export function useHeldPowers(looks: Looks) {
   const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null }), [looks]);
   useEffect(() => () => { kit.mesh.removeFromParent(); kit.mesh.geometry.dispose(); kit.look.dispose(); }, [kit]);
 
-  return (fx: Fx, camera: THREE.Camera, dt: number) => {
+  return (fx: Fx, dt: number) => {
     const now = worldNow();
-    _r.crossVectors(eye.dir, camera.up).normalize();
-
     // ---- the blade in the hand
     // In the hero's own fist where the body is drawn, else in the first-person hand.
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
@@ -73,40 +73,51 @@ export function useHeldPowers(looks: Looks) {
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
     breaths.length = 0;
-    if (breath.on) fx.pour(breath.from, breath.dir, dt, 3);
+    if (breath.on) fx.pour(breath.from, breath.dir, dt, 3, breath.lands);
 
-    // ---- the great spell in the hand
-    if (held.el) {
-      const u = Math.min(1, (now - held.from) / 350), c = TINT[held.el];
-      _p.copy(eye.hand).addScaledVector(eye.dir, 0.15);
-      if (held.el === 'fire') fx.pour(_p, eye.dir, dt);
-      else if (Math.random() < dt * 60) {
-        const a = Math.random() * 6.283, R = 0.3 + 0.35 * Math.random();
-        const x = _p.x + (_r.x * Math.cos(a)) * R, y = _p.y + Math.sin(a) * R, z = _p.z + (_r.z * Math.cos(a)) * R;
-        fx.mote(held.el === 'frost' ? MOTE.flake : MOTE.spark, x, y, z, (_p.x - x) * 4, (_p.y - y) * 4, (_p.z - z) * 4, Math.random() < 0.5 ? c.core : c.glow, 0.02 + 0.02 * Math.random(), 0.24, 0, 0, 0.12);
-      }
-      if (held.el !== 'fire') fx.mote(MOTE.glow, _p.x, _p.y, _p.z, 0, 0, 0, c.glow, 0.16 * u + 0.05, 0.05);
-      if (held.el === 'storm') {
-        for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283; fx.lightning(_p.x, _p.y, _p.z, _p.x + _r.x * Math.cos(a) * 0.35, _p.y + Math.sin(a) * 0.35, _p.z + _r.z * Math.cos(a) * 0.35, 0.02, 0.9, Math.random(), c.glow, 0, 0.3); }
-        if (held.to) {
-          // Where the bolt will strike.
-          fx.ring(held.to, 1.5, 0.25 + ((now / 900) % 1) * 0.55, c.glow, RING.pull, 0.3);
-          fx.ring(held.to, 1.1, 0.42, c.glow, RING.crackle, Math.floor(now / 90) * 0.137 % 1);
-        }
-      } else if (held.el === 'frost') {
-        const flat = Math.hypot(eye.dir.x, eye.dir.z) || 1, b = playerBody()?.translation();
-        if (b) for (let i = 0; i < 4; i++) fx.ring({ x: b.x + eye.dir.x / flat * (2.6 + i * 2.6), y: b.y - 0.88, z: b.z + eye.dir.z / flat * (2.6 + i * 2.6) }, 1.05, 0.3 + ((now / 1100 + i * 0.2) % 1) * 0.5, c.glow, RING.frost, i * 0.21);
-      }
-    }
-
-    // ---- the great blade, swung
-    if (great.el) {
-      const u = (now - great.at) / GREAT_MS;
-      if (u >= 1.5) great.el = null;
-      else {
-        const b = playerBody()?.translation(), c = TINT[great.el];
-        if (b) fx.sweep({ x: b.x, y: b.y - 0.1 + great.over, z: b.z }, great.dir, great.side, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, great.reach, great.el, c.glow, c.core, dt);
-      }
+    // ---- the great spell in the hand, and the great blade as it swings
+    if (held.el) gathers(fx, held.el, now - held.from, eye.hand, eye.dir, playerBody()?.translation() ?? null, held.to, now, dt);
+    if (great.el && !swings(fx, great, playerBody()?.translation() ?? null, now, dt)) great.el = null;
+    // ---- and friends'
+    for (const [id, w] of theirs) {
+      if (!w.held && !w.great) continue;
+      const at = bearer(id);
+      if (at && w.held) gathers(fx, w.held.el, now - w.held.from, at.hand, at.dir, at.body, null, now, dt);
+      if (w.great && !swings(fx, w.great, at?.body ?? null, now, dt)) w.great = null;
     }
   };
+}
+
+/** The great spell of `el`, `age` ms in the hand at `hand` of the body at `b`; `to` where its bolt would strike. */
+function gathers(fx: Fx, el: Cast, age: number, hand: THREE.Vector3, dir: THREE.Vector3, b: Point | null, to: Point | null, now: number, dt: number) {
+  const u = Math.min(1, age / 350), c = TINT[el];
+  _r.crossVectors(dir, UP).normalize();
+  _p.copy(hand).addScaledVector(dir, 0.15);
+  if (el === 'fire') { fx.pour(_p, dir, dt); return; }
+  if (Math.random() < dt * 60) {
+    const a = Math.random() * 6.283, R = 0.3 + 0.35 * Math.random();
+    const x = _p.x + (_r.x * Math.cos(a)) * R, y = _p.y + Math.sin(a) * R, z = _p.z + (_r.z * Math.cos(a)) * R;
+    fx.mote(el === 'frost' ? MOTE.flake : MOTE.spark, x, y, z, (_p.x - x) * 4, (_p.y - y) * 4, (_p.z - z) * 4, Math.random() < 0.5 ? c.core : c.glow, 0.02 + 0.02 * Math.random(), 0.24, 0, 0, 0.12);
+  }
+  fx.mote(MOTE.glow, _p.x, _p.y, _p.z, 0, 0, 0, c.glow, 0.16 * u + 0.05, 0.05);
+  if (el === 'storm') {
+    for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283; fx.lightning(_p.x, _p.y, _p.z, _p.x + _r.x * Math.cos(a) * 0.35, _p.y + Math.sin(a) * 0.35, _p.z + _r.z * Math.cos(a) * 0.35, 0.02, 0.9, Math.random(), c.glow, 0, 0.3); }
+    if (to) {
+      // Where the bolt will strike.
+      fx.ring(to, 1.5, 0.25 + ((now / 900) % 1) * 0.55, c.glow, RING.pull, 0.3);
+      fx.ring(to, 1.1, 0.42, c.glow, RING.crackle, Math.floor(now / 90) * 0.137 % 1);
+    }
+  } else if (el === 'frost' && b) {
+    const flat = Math.hypot(dir.x, dir.z) || 1;
+    for (let i = 0; i < 4; i++) fx.ring({ x: b.x + dir.x / flat * (2.6 + i * 2.6), y: b.y - 0.88, z: b.z + dir.z / flat * (2.6 + i * 2.6) }, 1.05, 0.3 + ((now / 1100 + i * 0.2) % 1) * 0.5, c.glow, RING.frost, i * 0.21);
+  }
+}
+
+/** The great blade round the body at `b`; false once it is over. */
+function swings(fx: Fx, g: { el: Tint | null; at: number; side: 1 | -1; dir: THREE.Vector3; reach: number; over: number }, b: Point | null, now: number, dt: number) {
+  const u = (now - g.at) / GREAT_MS;
+  if (u >= 1.5 || !g.el) return false;
+  const c = TINT[g.el];
+  if (b) fx.sweep({ x: b.x, y: b.y - 0.1 + g.over, z: b.z }, g.dir, g.side, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, g.reach, g.el, c.glow, c.core, dt);
+  return true;
 }

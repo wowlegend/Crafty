@@ -52,7 +52,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
   // the browser has not. Once a tab, or a phone that loses it every time would loop.
-  const lost = useGameStore((s) => s.isWebGLContextLost);
+  // While the game is getting its graphics back by itself (game/contextRecovery.ts onDeviceLost) there is nothing to do.
+  const lost = useGameStore((s) => s.isWebGLContextLost && !s.graphicsReturning);
   useEffect(() => {
     if (!lost) return undefined;
     const id = setTimeout(() => {
@@ -82,7 +83,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
 
   return (
     <m.div className={rests ? 'title title-rests' : 'title'} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-      <TitleBackdrop />
+      <TitleBackdrop alive={built} />
       <div className="title-shade" />
       <div className="title-stage">
         <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>

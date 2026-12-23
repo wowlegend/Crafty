@@ -1,8 +1,8 @@
 // frameStep.js — the longest slice of time the world advances in one frame, the same for every mover.
 //
 // The player's walk (Components.jsx, through worldClock.realDelta), the mobs (AIWorkerSystem, through worldDelta and
-// takeTick below), every other world useFrame (worldDelta), the enemy arrows (enemyProjectiles.ts) and the hurl
-// (hurl.js) all read MAX_FRAME_STEP_SEC. A frame longer than it (a stall, a tab restored, a throttled device under
+// takeTick below), every other world useFrame (worldDelta) and the enemy arrows (enemyProjectiles.ts)
+// all read MAX_FRAME_STEP_SEC. A frame longer than it (a stall, a tab restored, a throttled device under
 // 4 fps) runs the whole world in slow motion. When the AI alone was capped and the player took the whole frame, a
 // 3.9 s stall moved the player 3.9 s and every pursuer 0.25 s, and a fight could be out-walked.
 //
@@ -10,7 +10,7 @@
 //   - The player cannot tunnel at any step: the KCC sweeps its capsule (Rapier 0.19.2 computeColliderMovement), and a
 //     single 14 m sweep stops at a 5 cm wall (tests/integration/kinematic-move-rapier.test.js). A lower cap buys the
 //     player nothing.
-//   - Arrows and the hurl substep inside the frame (0.02 s and 0.05 s), so their tunnelling bound is the substep.
+//   - Arrows substep inside the frame (0.02 s), so their tunnelling bound is the substep.
 //   - The AI worker's tick was already capped at 0.25 s, so a mob's longest step is unchanged.
 //   - A lower cap puts more frame rates into slow motion: at 0.1 s, every frame slower than 10 fps would run the game
 //     below real time. CI's software-rendered runner draws a frame in about 227 ms (median), under 0.25 s.

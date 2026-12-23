@@ -359,6 +359,17 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
 const coinRun = { at: -Infinity, n: 0 };
 const COIN_GAP_MS = 35, COIN_RUN_MS = 450;
 
+// The wisps of one kill, and of the next if it is soon, climb a scale that has no wrong note, and hold at its top.
+const wispRun = { at: -Infinity, n: 0 };
+const WISP_GAP_MS = 45, WISP_RUN_MS = 1100, SCALE = [0, 2, 4, 7, 9];
+function wispStep(): number | null {
+  const now = performance.now(), since = now - wispRun.at;
+  if (since < WISP_GAP_MS) return null;
+  wispRun.n = since < WISP_RUN_MS ? Math.min(wispRun.n + 1, 11) : 0;
+  wispRun.at = now;
+  return 2 ** (Math.floor(wispRun.n / 5) + SCALE[wispRun.n % 5] / 12);
+}
+
 // Sound effect hooks for different actions
 export const useGameSounds = () => {
   const { playSound } = useSounds();
@@ -382,6 +393,7 @@ export const useGameSounds = () => {
       else playSound(breakVoice(block));
     },
     playPickup: () => playSound('pickup'),
+    playWisp: () => { const rate = wispStep(); if (rate) playSound('wisp', rate); }, // a wisp of experience breathed in
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
@@ -397,10 +409,6 @@ export const useGameSounds = () => {
     },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
     playDefeat: () => playSound('defeat'),
-    // Enhanced magic sounds
-    playMagicCast: () => playSound('magicCast', 0.9 + Math.random() * 0.2),
-    playMagicHit: () => playSound('magicHit', 0.8 + Math.random() * 0.4),
-    playMagicExplosion: () => playSound('magicExplosion', 0.9 + Math.random() * 0.2),
     // UI foley (panel open/close) — subtle menu chrome responsiveness
     playUIOpen: () => playSound('uiOpen'),
     playUIClose: () => playSound('uiClose')

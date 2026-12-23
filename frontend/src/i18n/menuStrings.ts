@@ -36,6 +36,7 @@ export const MENU_STRINGS = {
   en: {
     ...enItems,
     'slot.weapon': 'Weapon', 'slot.offhand': 'Shield', 'slot.head': 'Head', 'slot.chest': 'Chest', 'slot.boots': 'Boots', 'slot.relic': 'Relic',
+    'hero.yours': 'Your hero', 'hero.warden': 'The Warden', 'hero.wayfinder': 'The Wayfinder', 'hero.spellblade': 'The Spellblade',
     'gear.worn': 'Worn', 'gear.empty': 'Nothing', 'gear.wear': 'Wear', 'gear.takeOff': 'Take off', 'gear.use': 'Use', 'gear.build': 'Build with this', 'gear.fight': 'In a fight',
     'gear.coins': '{n} coins', 'gear.bagEmpty': 'Your bag is empty. What you gather and win lands here.',
     'gear.hint': 'Point at anything to look at it. Click to wear, use or build with it.',
@@ -48,6 +49,7 @@ export const MENU_STRINGS = {
     'set.feedback.what': 'How hard the screen shakes and stops on a hit', 'set.motion.what': 'No shaking and no hit stops',
     'set.view': 'Fight view', 'set.view.what': 'Where you see the fight from. You can change it any time.', 'set.view.behind': 'Behind the hero', 'set.view.eyes': 'The hero\u2019s eyes',
     'set.smooth': 'Smoothest motion', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and keeps a laptop cool.', 'set.stats': 'Performance numbers (F3)',
+    'set.speed': 'Speed test', 'set.speed.what': 'The game plays by itself for two minutes, then says how fast this device runs it. Your world is saved first.', 'set.speed.go': 'Run it',
     'quests.story': 'The story', 'quests.told': 'The story is told. The frontier is free.', 'quests.offer': 'Next: {who} has something to ask.', 'quests.back': 'Done. Go back to {who}.',
     'quests.missions': 'Missions', 'quests.done': 'Done', 'quests.bounties': 'Bounties', 'quests.none': 'No bounties now. The next comes when you finish one.', 'quests.pays': '{xp} XP', 'quest.bounty.title': 'Bounty {n}',
     'quest.hunter.giver': 'Mara the Smith', 'quest.hunter.lore': 'Five more, and I will forge you something worth carrying past the shrines.',
@@ -67,6 +69,7 @@ export const MENU_STRINGS = {
   'zh-CN': {
     ...zhItems,
     'slot.weapon': '武器', 'slot.offhand': '盾牌', 'slot.head': '头部', 'slot.chest': '胸甲', 'slot.boots': '靴子', 'slot.relic': '遗物',
+    'hero.yours': '你的英雄', 'hero.warden': '守望者', 'hero.wayfinder': '寻路人', 'hero.spellblade': '咒剑士',
     'gear.worn': '已穿戴', 'gear.empty': '空', 'gear.wear': '穿上', 'gear.takeOff': '脱下', 'gear.use': '使用', 'gear.build': '用它建造', 'gear.fight': '战斗数值',
     'gear.coins': '{n} 枚金币', 'gear.bagEmpty': '背包是空的。你采集和赢得的东西都会放在这里。',
     'gear.hint': '指向物品即可查看；点击即可穿上、使用或用来建造。',
@@ -79,6 +82,7 @@ export const MENU_STRINGS = {
     'set.feedback.what': '命中时画面震动与停顿的强度', 'set.motion.what': '没有震动，也没有命中停顿',
     'set.view': '战斗视角', 'set.view.what': '从哪里看战斗，随时可以切换。', 'set.view.behind': '主角身后', 'set.view.eyes': '主角眼中',
     'set.smooth': '最流畅的画面', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，笔记本更凉爽。', 'set.stats': '性能数据（F3）',
+    'set.speed': '速度测试', 'set.speed.what': '游戏自己玩两分钟，然后告诉你这台设备跑得有多快。会先保存你的世界。', 'set.speed.go': '开始测试',
     'quests.story': '主线', 'quests.told': '故事已经讲完。边境自由了。', 'quests.offer': '下一步：{who}有事相托。', 'quests.back': '已完成。回去找{who}。',
     'quests.missions': '使命', 'quests.done': '已完成', 'quests.bounties': '悬赏', 'quests.none': '暂时没有悬赏。完成一项后会有新的。', 'quests.pays': '{xp} 经验', 'quest.bounty.title': '悬赏 {n}',
     'quest.hunter.giver': '铁匠玛拉', 'quest.hunter.lore': '再来五只，我就为你锻造一件配得上神龛之外的东西。',

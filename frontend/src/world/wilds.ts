@@ -28,24 +28,38 @@ export function wildness(worldX: number, worldZ: number) {
   return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
 }
 
-// REGIONS (World W2; REVIEW:world-w1:regions). The home valley's climate changes every 200 m (its fields' frequency is
-// 0.005), so past it a walk crossed a biome every 100 to 150 m and none read as a place of its own. Out in the wild the
-// two fields run at REGION_FREQ, and a forest, a savanna or a snowfield is a region about a kilometre across (seed
-// 12345, 8 km square: 960 m area-weighted, 105 m before; the biomes' shares within a point or two of before); a faint
-// finer noise (EDGE_AMP at EDGE_FREQ) frays the borders so one region gives way to the next in tongues and islands tens
-// of metres deep rather than along a smooth contour. The blend is the relief's wildness, so every home-valley and lair
-// column keeps the climate, and the biome, it had (tests/world/regions.test.js).
+// REGIONS. A walk that crosses a biome every hundred metres is a walk through a patchwork, and none of it reads as a place.
+// In the home valley the climate is a compass (homeClimate): the pirate cove lies in the warm country, the snow stands behind
+// the village on the other side, one hand is wet and the other dry, and the Hearth is in the green between them. Out in the
+// wild two slow fields take over (REGION_FREQ) and a forest, a savanna or a snowfield is about a kilometre across; a faint
+// finer noise (EDGE_AMP at EDGE_FREQ) frays the borders into tongues tens of metres deep.
 export const REGION_FREQ = 0.0003;
 export const EDGE_FREQ = 0.01;
 export const EDGE_AMP = 0.03;
+/** How far the home valley's climate leans at its rim, and how much its borders wander. */
+const LEAN = 0.4, BEND = 0.12;
 
-/** A column's moisture and temperature, each about 0 to 1: the home valley's fine fields blended into the wild's regions. */
-export function climateFields(noise2D: Noise, worldX: number, worldZ: number) {
-  const moisture = noise2D(worldX * 0.005, worldZ * 0.005) * 0.5 + 0.5;
-  const temperature = noise2D((worldX + 500) * 0.005, (worldZ + 500) * 0.005) * 0.5 + 0.5;
+/** A direction on the ground, one metre long. */
+export type Way = Readonly<Flat>;
+
+/** The home valley's climate at a column, `warm` pointing from the Hearth to the warm country. */
+function homeClimate(noise2D: Noise, x: number, z: number, warm: Way) {
+  const lean = (along: number) => Math.sign(along) * smooth01(0, HOME_CALM_INNER, Math.abs(along)) * LEAN;
+  const bend = (salt: number) => (noise2D(x * 0.0035 + salt, z * 0.0035 - salt) + noise2D(x * 0.009 - salt, z * 0.009 + salt) * 0.2) * BEND;
+  const calm = smooth01(40, 160, Math.hypot(x, z)); // no border runs through the village
+  return {
+    temperature: 0.52 + lean(x * warm.x + z * warm.z) + bend(311) * calm,
+    moisture: 0.5 + lean(x * -warm.z + z * warm.x) + bend(877) * 2 * calm,
+  };
+}
+
+/** A column's moisture and temperature, each about 0 to 1: the home valley's compass blended into the wild's regions. */
+export function climateFields(noise2D: Noise, worldX: number, worldZ: number, warm: Way) {
   const wild = wildness(worldX, worldZ);
-  if (wild === 0) return { moisture, temperature };
   const fray = noise2D(worldX * EDGE_FREQ - 811, worldZ * EDGE_FREQ + 433) * EDGE_AMP;
+  const home = wild < 1 ? homeClimate(noise2D, worldX, worldZ, warm) : { moisture: 0, temperature: 0 };
+  const moisture = home.moisture + fray, temperature = home.temperature - fray;
+  if (wild === 0) return { moisture, temperature };
   const regionM = noise2D(worldX * REGION_FREQ + 4441, worldZ * REGION_FREQ - 2719) * 0.5 + 0.5 + fray;
   const regionT = noise2D(worldX * REGION_FREQ - 6151, worldZ * REGION_FREQ + 3389) * 0.5 + 0.5 - fray;
   return { moisture: moisture + (regionM - moisture) * wild, temperature: temperature + (regionT - temperature) * wild };

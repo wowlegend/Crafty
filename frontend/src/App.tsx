@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { loadTouchStrings } from './i18n/i18n.ts';
-import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager.tsx';
 import { useSimpleExperience } from './SimpleExperienceSystem.tsx';
@@ -25,13 +25,14 @@ import { MenuSystem } from './MenuSystem.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
 import { loadNight } from './night/nightLoader.ts';
 import { ContextLossPanel } from './ui/ContextLossPanel.tsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.tsx';
-import { selectTier, readDeviceSignals } from './render/quality.ts';
+import { askDevice } from './render/askDevice.ts';
 import { installAutosave } from './game/autosave.ts';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
 import { sessionStore } from './game/worldSwitch.ts';
@@ -44,10 +45,10 @@ import { leadsWorld } from './net/role.ts';
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
 const DebugOverlay = import.meta.env.DEV
-  ? lazy(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
+  ? lazySlot(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
 
-const CoopLayer = lazy(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
+const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
 startPads();
@@ -181,14 +182,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
     }
   }, [isPointerLocked, showPowers, showAchievements]);
 
-  // Select the device quality tier once at startup (runs in prod + dev). On a coarse pointer the render distance is
-  // pinned to this boot tier: a runtime step there must not re-stream the world (render/tierGovernor.js).
-  useEffect(() => {
-    const signals = readDeviceSignals();
-    const tier = selectTier(signals);
-    useGameStore.getState().setQualityTier(tier);
-    useGameStore.setState({ renderDistancePin: signals.coarsePointer ? tier : null });
-  }, []);
+  // The quality tier this device opens on (render/deviceTier.ts).
+  useEffect(() => { askDevice(); }, []);
 
   // M6 settings-persistence: hydrate audio/feedback/look prefs from localStorage + persist on change.
   // ITS OWN EFFECT, and that is the fix. This call used to be the last statement of the DEV-only
@@ -288,8 +283,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
   return (
     <div data-app
-      className="w-full h-screen bg-panel-inset overflow-hidden relative"
-      style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
+      // Its four edges are the page's: 100vh in a phone's browser is the page without its bars, and the bottom would lie under them.
+      className="fixed inset-0 bg-panel-inset overflow-hidden"
     >
       {/* gameState / showAchievements / showPowers were passed here and DELETED 2026-08-11:
           GameScene's signature destructures exactly isWorldBuilt, the boss PRIMITIVES and showStats (the
@@ -351,9 +346,9 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         questSystem={questSystem}
       />
 
-      {withFriends && !hudHidden && <Suspense fallback={null}><CoopLayer /></Suspense>}
+      {withFriends && !hudHidden && <CoopLayer />}
 
-      {import.meta.env.DEV && !hudHidden && (<Suspense fallback={null}><DebugOverlay isWorldBuilt={isWorldBuilt} /></Suspense>)}
+      {import.meta.env.DEV && !hudHidden && <DebugOverlay isWorldBuilt={isWorldBuilt} />}
 
     </div>
   );

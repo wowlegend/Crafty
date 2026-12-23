@@ -20,7 +20,6 @@ import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
@@ -31,7 +30,9 @@ import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
-import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
+import { FrameStats } from './ui/panels/lazyPanels.js';
+import { lazySlot } from './utils/late.ts';
+import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -39,6 +40,7 @@ import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
+import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
@@ -48,13 +50,12 @@ import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.ts';
-import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
+import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
-const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
+const ElementZoneRenderSystem = lazySlot(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -151,7 +152,8 @@ export const GameScene = React.memo(function GameSceneRender({
     const now = performance.now();
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
-      : governorIncline(governor, st.qualityTier, now);
+      : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
+    if (next && kind === 'decline') leftTier(st.qualityTier);
     if (next) st.setQualityTier(next);
     return next;
   }).current;
@@ -278,10 +280,11 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
-          // A real WebGPU device fires no canvas event when it is lost: three r187 reports it only through
-          // renderer.onDeviceLost, and never restores it. Without this the game froze with no panel; with it the same
-          // panel offers its save and reload into this world. There is no restore leg, as three has none to hear.
-          watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
+          // A WebGPU device fires no canvas event when it is lost: three reports it only through renderer.onDeviceLost.
+          watchDeviceLoss(gl, useGameStore, { lost: () => {
+            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
+              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
+          } });
           configureCreatedRenderer(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
@@ -309,9 +312,11 @@ export const GameScene = React.memo(function GameSceneRender({
               return true;
             });
             // DEV-only: the device-loss e2e reports a lost WebGPU device the way three's WebGPU backend does
-            // (device.lost resolving into renderer.onDeviceLost). A browser gives a page no way to lose its own device.
+            // (device.lost resolving into renderer.onDeviceLost). The page's own destroy() really takes the device away, but
+            // three leaves that one unsaid.
             registerTestHook('loseWebGPUDevice', () => {
               if (!gl.isWebGPURenderer) return false;
+              gl.backend?.device?.destroy();
               gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });
@@ -408,7 +413,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
+        <WeatherSystem />
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -425,7 +430,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
+          <ElementZoneRenderSystem />
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             <SpatialAudioController />
             <MinecraftWorld />
@@ -435,13 +440,12 @@ export const GameScene = React.memo(function GameSceneRender({
             {/* After the world and the player: the boot's attempt is taken back on the world's first frame. */}
             <BootSettle />
 
-            <EnhancedMagicSystemInWorld />
             <ArmsSlot />
             <PowersSlot />
 
             <NPCSystem />
 
-            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <CoopScene />}
 
             <Nametags />
 

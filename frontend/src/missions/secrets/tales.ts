@@ -1,0 +1,108 @@
+// tales.ts: four people in the village each have a story that ends at a statue. Talk to one and it begins; the compass shows
+// the statue; what is found there is not what they thought; and back home it has an end. A story is the world's, like the
+// secret it leads to: in the missions' records' `tales`, by who tells it.
+import { act, leadsWorld, onAct } from '../../net/role.ts';
+import { me } from '../../net/players.ts';
+import type { GameState } from '../../store/gameState.ts';
+import type { NeighbourRole } from '../../world/hubLayout.ts';
+import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
+import type { Flat } from '../../types/place.ts';
+import type { MissionDeps } from '../types.ts';
+import { OPEN, type Shared } from './kind.ts';
+import { statueAt, statuesNear } from './statues.ts';
+
+export type Teller = NeighbourRole;
+type Game = Pick<GameState, 'questSpine' | 'travelGear' | 'level'>;
+/** Who tells each, the statue it leads to, when they bring it up, and what it pays at the end. */
+export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: Game) => boolean; xp: number; coins: number }>> = {
+  guide: { statue: 'owl', ready: (s) => (s.questSpine?.index ?? 0) >= 1, xp: 120, coins: 20 },
+  // Every one can be finished when it is told: the wind wants a kite, the riddles storm.
+  healer: { statue: 'head', ready: (s) => !!s.travelGear?.glider, xp: 120, coins: 20 },
+  merchant: { statue: 'king', ready: (s) => (s.level ?? 1) >= 3, xp: 120, coins: 40 },
+  // The knight is the hardest of them, and the one furthest off.
+  smith: { statue: 'guardian', ready: (s) => (s.level ?? 1) >= 4, xp: 160, coins: 40 },
+};
+export const TELLERS = Object.keys(TALES) as Teller[];
+/** A story's record: the statue it leads to, and how far it is: 1 told, 2 found, 3 ended. */
+export interface Tale { to: string; n: 1 | 2 | 3 }
+const FAR_M = 1600, HOME_M = 60;
+export const taleOf = (raw: unknown): Tale | null => {
+  const r = raw as Partial<Tale> | null | undefined;
+  return r && typeof r === 'object' && typeof r.to === 'string' && (r.n === 1 || r.n === 2 || r.n === 3) ? { to: r.to, n: r.n } : null;
+};
+
+export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>, { found, say, sound, once, later }: Shared) {
+  let told: Partial<Record<Teller, number>> = {}; // how far this browser has shown each
+  const record = () => (getState().missions?.tales ?? {}) as Readonly<Record<string, unknown>>;
+  const tale = (who: Teller) => taleOf(record()[who]);
+  const keep = (who: Teller, t: Tale) => setState({ missions: { ...getState().missions, tales: { ...record(), [who]: t } } });
+  /** The nearest statue to the Hearth it can still lead to. */
+  const statueFor = (who: Teller) => statuesNear({ x: 0, z: 0 }, FAR_M, [TALES[who].statue]).filter((s) => found(s.key) < OPEN).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] ?? null;
+  const waiting = (who: Teller) => !tale(who) && TALES[who].ready(getState()) && !!statueFor(who);
+  const card = (who: Teller, mode: 'offer' | 'wait' | 'done') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
+
+  onAct('missions.tales', (args, by) => {
+    const who = TELLERS.find((x) => x === args?.who);
+    if (!who || Math.hypot(by.x, by.z) > HOME_M * 2) return;
+    const t = tale(who), to = !t && args?.step === 'begin' ? statueFor(who) : null;
+    if (to) keep(who, { to: to.key, n: 1 });
+    else if (t?.n === 2 && args?.step === 'end') keep(who, { ...t, n: 3 });
+  });
+
+  return {
+    tale,
+    /** Talk to the villager of `role`: true when their story was the whole of it. */
+    talk(role: NeighbourRole | undefined): boolean {
+      const who = TELLERS.find((x) => x === role);
+      if (!who) return false;
+      const t = tale(who);
+      if (t?.n === 3) return false;
+      if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }
+      if (t) { card(who, 'wait'); return who === 'guide'; }
+      if (!waiting(who)) return false;
+      card(who, 'offer');
+      act('missions.tales', { who, step: 'begin' });
+      return true;
+    },
+    /** Where the story under way leads now: a statue, or back to who told it. */
+    leads(): (Flat & { to: Teller | null }) | null {
+      for (const who of TELLERS) {
+        const t = tale(who), s = t?.n === 1 ? statueAt(t.to) : null;
+        if (s) return { x: s.x, z: s.z, to: null };
+        if (t?.n === 2) return { x: 0, z: 0, to: who };
+      }
+      return null;
+    },
+    /** A statue gave up its secret. The leader moves the story that leads there; `after` ms on, everyone there finds what else there was. */
+    opened(key: string, here: boolean, after: number) {
+      for (const who of TELLERS) {
+        const t = tale(who);
+        if (t?.to !== key || t.n !== 1) continue;
+        if (here) later(after, () => setState({ missionCard: { id: `tale.${who}.found`, at: now() } }));
+        if (leadsWorld()) keep(who, { ...t, n: 2 });
+      }
+    },
+    /** Four times a second: someone at home has something to say. */
+    tick() {
+      const p = me();
+      if (Math.hypot(p.x, p.z) > HOME_M || getState().isDay === false) return;
+      for (const who of TELLERS) if (waiting(who) && once(`tale ${who}`)) { say(`tale.${who}.heard`); return; }
+    },
+    changed() {
+      for (const who of TELLERS) {
+        const n = tale(who)?.n ?? 0, was = told[who] ?? 0;
+        told[who] = n;
+        if (n !== 3 || was === 3) continue;
+        const p = me(), s = getState();
+        if (Math.hypot(p.x, p.z) > HOME_M * 2 && !leadsWorld()) continue;
+        s.grantXP?.(TALES[who].xp, 'Quest');
+        s.addCoins?.(TALES[who].coins);
+        if (who === 'guide') { // he blows it, and is answered
+          sound('tinWhistle', p, 1, 40);
+          later(2200, () => sound('owlCall', { x: p.x + 14, y: p.y + 10, z: p.z - 14 }, 0.92, 90));
+        }
+      }
+    },
+    reset() { told = Object.fromEntries(TELLERS.map((who) => [who, tale(who)?.n ?? 0])); },
+  };
+}

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import * as THREE from 'three';
-import { whenLoaded } from '../../../tests/_support/whenLoaded.js';
+import { whenDrawn, whenLoaded } from '../../../tests/_support/whenLoaded.js';
 
 // tests/gates/_r3f.jsx says why the ESM build. drei's Outlines would bring in the other one.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -15,12 +15,14 @@ const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
 const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
 const { SHIN_M } = await import('./heroBody.tsx');
+const { GameMethods } = await import('../../GameMethods.ts');
+const { useGameStore } = await import('../../store/useGameStore.jsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
-const ANKLE_M = 0.096; // the ankle over its sole
+const ANKLE_M = 0.067; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
-  beast: null, held: false, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
+  beast: null, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
   castAt: 0, spell: null, hurtAt: 0, emote: null, ...over,
 });
 
@@ -201,6 +203,14 @@ describe('what they are doing shows', () => {
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
   });
 
+  it('wears the hero they chose, and changes when they do', async () => {
+    const f = friend({ hero: 0 });
+    const w = await world([f]);
+    expect(w.find('tail3'), 'only the Wayfinder has a braid').toBe(null);
+    f.hero = 1;
+    await whenDrawn(() => w.find('tail3'), () => w.step());
+  });
+
   it('a downed friend lies down, then sinks to a marker, and stands again', async () => {
     const f = friend();
     const w = await world([f]);
@@ -266,5 +276,63 @@ describe('a record with holes in it', () => {
     f.dodging = true; f.alive = undefined;
     await w.step(5);
     w.scene.traverse((o) => expect(o.matrixWorld.elements.every(Number.isFinite), o.name || o.type).toBe(true));
+  });
+});
+
+describe('aboard the ship', () => {
+  const hull = { yaw: 0, rudder: 0 }, turn = new THREE.Quaternion();
+  const ship = { hull: () => hull, turn, onShip: (p, out) => out.set(p.x, p.y, p.z).applyQuaternion(turn) };
+  const heel = () => turn.setFromEuler(new THREE.Euler(0.03, hull.yaw, 0.05, 'YXZ'));
+  /** The friend's record as the session has it: their place on her decks, and in the world by way of her. */
+  const at = (f, x, z, yaw) => { f.deck = { x, y: 3, z, yaw }; heel(); const p = ship.onShip(f.deck, new THREE.Vector3()); Object.assign(f, { x: p.x, y: p.y + EYE_OVER_FEET_M, z: p.z, yaw: yaw + hull.yaw }); };
+  const body = (w) => w.find('friend').children[0];
+  const inBody = (w, bone) => body(w).worldToLocal(w.find(bone).getWorldPosition(new THREE.Vector3()));
+  beforeEach(() => { GameMethods.ship = ship; hull.yaw = 0; });
+  afterEach(() => { GameMethods.ship = null; useGameStore.setState({ helm: -1 }); });
+  /** Their own moves come after the body does. */
+  const alive = async (w) => { for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 25)); await w.step(4); } };
+
+  it('they face where they look, whichever way she lies, and turn with her where they stand', async () => {
+    const f = friend();
+    at(f, 0, 0, 0);
+    const w = await world([f]);
+    await alive(w);
+    const off = () => { const a = new THREE.Vector3(0, 0, 1).applyQuaternion(body(w).getWorldQuaternion(new THREE.Quaternion())); return a.setY(0).normalize().angleTo(new THREE.Vector3(-Math.sin(f.yaw), 0, -Math.cos(f.yaw))); };
+    for (const [yaw, look] of [[0, 0], [1, -1], [3, 0], [0, 3], [2, 1]]) {
+      hull.yaw = yaw;
+      at(f, 0, 0, look);
+      await w.step(240);
+      expect(off(), `she lies at ${yaw}, they look ${look} from her bow`).toBeLessThan(0.12);
+    }
+    let worst = 0;
+    await w.step(90, (dt) => { hull.yaw += 0.6 * dt; at(f, 0, 0, 1); worst = Math.max(worst, off()); });
+    expect(worst, 'under way in a turn').toBeLessThan(0.12);
+  });
+
+  it('they walk to her bow with their feet before them, though she sails east', async () => {
+    const f = friend();
+    hull.yaw = Math.PI / 2;
+    at(f, 0, 4, 0);
+    const w = await world([f]);
+    await alive(w);
+    let z = 4;
+    await w.step(60, (dt) => { z -= 3 * dt; at(f, 0, z, 0); });
+    const long = [], aside = [];
+    await w.step(60, (dt) => { z -= 3 * dt; at(f, 0, z, 0); w.scene.updateMatrixWorld(true); const p = inBody(w, 'foot_L'); long.push(p.z); aside.push(p.x); });
+    const span = (a) => Math.max(...a) - Math.min(...a);
+    expect(span(long)).toBeGreaterThan(0.4);
+    expect(span(aside)).toBeLessThan(span(long) / 3);
+  });
+
+  it('whoever steers her has a hand on each side of the wheel, and not on a sword', async () => {
+    const f = friend();
+    at(f, 0, 5.5, 0);
+    const w = await world([f]);
+    await alive(w);
+    useGameStore.setState({ helm: f.id });
+    await w.step(90);
+    const [l, r] = ['hand_L', 'hand_R'].map((n) => inBody(w, n));
+    for (const p of [l, r]) { expect(p.z, 'before the chest').toBeGreaterThan(0.25); expect(p.y).toBeGreaterThan(0.8); }
+    expect(l.x - r.x, 'one to each side').toBeGreaterThan(0.2);
   });
 });

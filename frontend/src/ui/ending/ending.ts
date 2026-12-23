@@ -3,8 +3,8 @@
 // (ui/panelState.js) until Keep exploring.
 import { useGameStore } from '../../store/useGameStore';
 import { requestGameLock } from '../../input/pointerLock.ts';
-import { leadsWorld } from '../../net/role.ts';
-import { onceRetrying } from '../panels/lazyPanels.js';
+import { act, leadsWorld } from '../../net/role.ts';
+import { onceRetrying } from '../../utils/late.ts';
 import { registerTestHook } from '../../devtest/testBridge.ts';
 
 /** The screen's chunk, fetched once, and again after a failure. */
@@ -19,8 +19,12 @@ export function showEnding(): void {
 }
 registerTestHook('showEnding', showEnding);
 
+/** The player has chosen: their world owes them this ending no more (missions/giant/rules.ts), once it is next saved. */
+export const answered = (): void => { if (leadsWorld()) act('missions.giant', { event: 'ended' }); };
+
 /** Back to the world, with everything kept. The press is the gesture that can take the pointer again (input/pointerLock.js). */
 export function closeEnding(): void {
+  answered();
   useGameStore.setState({ endingPending: false });
   requestGameLock(useGameStore.getState());
 }

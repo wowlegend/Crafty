@@ -1,31 +1,22 @@
-import { useMemo, useRef, useLayoutEffect, useEffect } from 'react';
+import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { getLiveZones } from './ElementZoneSystem.tsx';
 import { makeWarmUp } from '../render/warmUp.js';
-import type { ZoneKind } from '../game/elementZones.ts';
 import type { Point } from '../types/place.ts';
 
 const ZONE_POOL = 24; // the design's decal cap (rings + their ink skirts share it)
 const CHAR_POOL = 16; // scorch ring-buffer (oldest-overwritten)
 
-// the world-side element palette (theme/tokens MAGIC family — zones speak ELEMENT colors;
-// white-gold stays the player-side identity, M6 reference-lock)
-const PALETTE: Readonly<Record<ZoneKind, string>> = {
-  burning: '#FF7A3C',
-  frozen: '#6FC8FF',
-  conductive: '#FFE066',
-  resonant: '#B36BFF',
-};
+const FIRE = '#FF7A3C';
 const CHAR_INK = '#141414';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
-const _c = new THREE.Color();
 
 /** Where a zone stands, or the scorch it left: its middle and its radius. */
 interface Mark extends Point { r: number }
@@ -39,8 +30,7 @@ interface Mark extends Point { r: number }
  * THE CAPTURE STANCE (plan + review-verified): the LOGIC is gated (the bridge keeps the
  * live registry empty in every normal capture) — this renderer stays UN-gated so the
  * showcase card can inject zones and draw them; the breathing pulse freezes via now=0.
- * Char: a burning zone that vanishes leaves a scorch (annihilation/evict too — ACCEPTED:
- * fire was there); a 2-frame grace after the dawn flip absorbs the bridge-order race
+ * Char: a zone that vanishes leaves a scorch; a 2-frame grace after the dawn flip absorbs the bridge-order race
  * (the renderer mounts earlier in the tree and would otherwise see zones vanish AFTER
  * consuming the isDay edge — the review's one-frame-race finding).
  */
@@ -48,7 +38,7 @@ export function ElementZoneRenderSystem() {
   const ringRef = useRef<THREE.InstancedMesh>(null);
   const skirtRef = useRef<THREE.InstancedMesh>(null);
   const charRef = useRef<THREE.InstancedMesh>(null);
-  const prevZonesRef = useRef(new Map<number, Mark & { kind: ZoneKind }>()); // by id, as drawn last frame
+  const prevZonesRef = useRef(new Map<number, Mark>()); // by id, as drawn last frame
   const charsRef = useRef<Mark[]>([]);    // the scorch ring-buffer
   const charWriteRef = useRef(0);
   const prevIsDayRef = useRef(true);
@@ -75,17 +65,6 @@ export function ElementZoneRenderSystem() {
   // baked-once geometries are prop-attached -> dispose on unmount
   useEffect(() => () => { ringGeo.dispose(); charGeo.dispose(); skirtGeo.dispose(); }, [ringGeo, charGeo, skirtGeo]);
 
-  // r172 creates instanceColor LAZILY on first setColorAt — with zones empty (game start
-  // AND every baseline capture) an unguarded instanceColor.needsUpdate would throw every
-  // frame. Prime ALL instances at mount (the BlockParticleSystem idiom).
-  useLayoutEffect(() => {
-    _c.set('#ffffff');
-    if (ringRef.current) {
-      for (let i = 0; i < ZONE_POOL; i++) ringRef.current.setColorAt(i, _c);
-      if (ringRef.current.instanceColor) ringRef.current.instanceColor.needsUpdate = true;
-    }
-  }, []);
-
   useFrame((state) => {
     const ring = ringRef.current;
     const skirt = skirtRef.current;
@@ -105,12 +84,11 @@ export function ElementZoneRenderSystem() {
     }
     prevIsDayRef.current = store.isDay;
 
-    // the char diff: burning ids that vanished since last frame leave a scorch
+    // the char diff: zones that vanished since last frame leave a scorch
     if (dawnGraceRef.current > 0) {
       dawnGraceRef.current -= 1;
     } else {
       for (const [id, z] of prevZonesRef.current) {
-        if (z.kind !== 'burning') continue;
         let alive = false;
         for (const q of zones) if (q.id === id) { alive = true; break; }
         if (!alive) {
@@ -122,21 +100,18 @@ export function ElementZoneRenderSystem() {
     }
     prevZonesRef.current.clear();
     const warm = warming();
-    for (const z of zones) prevZonesRef.current.set(z.id, { x: z.pos.x, y: z.pos.y, z: z.pos.z, kind: z.kind, r: z.radius });
+    for (const z of zones) prevZonesRef.current.set(z.id, { x: z.pos.x, y: z.pos.y, z: z.pos.z, r: z.radius });
 
-    // the zone rings: element color + a gentle breath (the resonant rune breathes ~2x —
-    // it reads as ALIVE); frozen at now=0 under capture.
+    // the zone rings: a gentle breath, frozen at now=0 under capture.
     const n = Math.min(zones.length, ZONE_POOL);
     _q.identity();
     for (let i = 0; i < n; i++) {
       const z = zones[i];
-      const rate = z.kind === 'resonant' ? 5 : 2.2;
-      const sc = z.radius * (1 + 0.06 * Math.sin(now * rate + z.id));
+      const sc = z.radius * (1 + 0.06 * Math.sin(now * 2.2 + z.id));
       _p.set(z.pos.x, z.pos.y + 0.06, z.pos.z);
       _s.set(sc, 1, sc);
       _m.compose(_p, _q, _s);
       ring.setMatrixAt(i, _m);
-      ring.setColorAt(i, _c.set(PALETTE[z.kind] || '#ffffff'));
       // the INK SKIRT: a dark disc under the ring — the toon answer to additive wash-out
       // (additive color over a bright backdrop reads pastel; over ink it POPS).
       _p.set(z.pos.x, z.pos.y + 0.05, z.pos.z);
@@ -150,7 +125,6 @@ export function ElementZoneRenderSystem() {
     if (n > 0) {
       ring.instanceMatrix.needsUpdate = true;
       skirt.instanceMatrix.needsUpdate = true;
-      if (ring.instanceColor) ring.instanceColor.needsUpdate = true;
     }
 
     // the scorch
@@ -178,7 +152,7 @@ export function ElementZoneRenderSystem() {
         <meshBasicMaterial color="#10131a" transparent opacity={0.42} depthWrite={false} />
       </instancedMesh>
       <instancedMesh ref={ringRef} args={[ringGeo, undefined, ZONE_POOL]} count={0} matrixAutoUpdate={false} frustumCulled={false}>
-        <meshBasicMaterial toneMapped={false} transparent opacity={0.55}
+        <meshBasicMaterial color={FIRE} toneMapped={false} transparent opacity={0.55}
           blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </instancedMesh>
     </group>

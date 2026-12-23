@@ -30,6 +30,11 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
+  On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save>:log.txt`.
+- **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
+  Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
+  own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
 - **Old saves** (`tests/saves/`): a change to what a save holds writes one first (`write-save.mjs`, its README).
 - **Screens** (`tests/e2e/every-screen.spec.js`): every page, counter and notice at eight sizes in both languages, read for
   what is cut off, covered, too small, too faint or not translated. A new panel joins by its flag in `PANEL_FLAGS`; how it is
@@ -37,8 +42,6 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
   model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
   it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.
-- **Pace** (`tests/robot/pace.mjs`, `pace.yml`): the same minute of play in two builds, turn about on one machine. Two machines,
-  or one run, say nothing about speed. The label `pace` runs it on a pull request.
 - **By hand** (`scripts/play/by-hand.mjs`, the label `by-hand`): somebody who knows nothing plays from the pictures alone, with
   the clock held while they look. For what no test can say: is it clear what to do. Give them a player's goal and nothing else.
 
@@ -59,3 +62,5 @@ What makes one mean something:
 `tests/e2e/_boot.js` boots the game and enters play (`startPlayActive` for real input). `lean: 'blind'` (`_fixtures.js`)
 stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
+Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
+`[safari]` in a commit); it says what a simulator cannot tell about a phone.

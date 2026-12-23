@@ -15,7 +15,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 // childList writes on <g>, standing still). The slots are now a memoized child with a stable ref setter.
 //
 // NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
-const SLOTS_WITH_ICONS = 15; // every marker but the cardinals has one
+const SLOTS_WITH_ICONS = 16; // every marker but the cardinals has one
 
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
@@ -23,7 +23,7 @@ describe('the compass strip under a re-render', () => {
     const { container, rerender } = render(<Compass {...props()} />);
     const track = container.querySelector('[data-testid="hud-compass"]');
     await whenLoaded(() => track.querySelector('[data-compass-label] svg:has(path)')); // the game icons' chunk
-    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(23);
+    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(24);
     expect(track.querySelectorAll('[data-compass-label] svg:has(path)').length, 'SETUP: the game icons were never drawn').toBe(SLOTS_WITH_ICONS);
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));

@@ -108,6 +108,10 @@ export const dockSolids = Object.freeze([
   { at: [0, DECK_Y - 0.25, (SEA_Z + SHORE_Z) / 2], half: [HALF + 0.05, 0.25, (SHORE_Z - SEA_Z) / 2] },
   { at: [0, DECK_Y - 0.25, SEA_Z + END.long / 2], half: [END.half + 0.05, 0.25, END.long / 2] },
 ] as const);
+/** Whether its planks bear anybody yet: they come with the ship's own chunk, a moment after the land they stand on (Cove.tsx). */
+export const planks = { up: false };
+/** How high its deck is over a place of the sea's frame, world y, or null beside it. */
+export const plankAt = (x: number, z: number) => (dockSolids.some(({ at, half }) => Math.abs(x - at[0]) < half[0] && Math.abs(z - at[2]) < half[2]) ? DECK_Y : null);
 /** What the ship is kept off, in the same frame. */
 export const dockStand = Object.freeze({ x: 0, z: (SEA_Z + SHORE_Z) / 2, half: [HALF + 0.3, (SHORE_Z - SEA_Z) / 2] as const });
 export const dockEnd = Object.freeze({ x: 0, z: SEA_Z + END.long / 2, half: [END.half + 0.25, END.long / 2] as const });

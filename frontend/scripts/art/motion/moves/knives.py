@@ -1,7 +1,7 @@
 """A knife in each fist: five quick cuts, right, left, both, round and out."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-knives', 'arm-twin-knives', (0.08, 0.36)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-knives', 'arm-twin-knives', (0.08, 0.36)
 CUTS = [
     Cut('ready', 'Stable_Sword_Outward_Slash', [(0, 0), (900, 6), (1800, 0)], loop=True, fps=30),
     Cut('light1', 'Stable_Sword_Inward_Slash', [(0, 28), (85, 33.5), (160, 39.5), (240, 43), (390, 54)], live=[[85, 160]], next=215, out=170, ahead=(0.45, 20, 160), then=(240, 'ready')),

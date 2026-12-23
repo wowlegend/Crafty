@@ -47,10 +47,8 @@ vi.mock('@react-three/drei', () => import('@react-three/drei/index.js'));
 const H = vi.hoisted(() => ({ live: null, inbox: [], breaks: [], places: 0, rapier: null, remount: null }));
 vi.mock('../../src/world/terrain.worker.js?worker', () => ({
   default: class FakeTerrainWorker {
-    constructor() { H.live = this; this.listeners = new Set(); }
+    constructor() { H.live = this; }
     postMessage(m) { H.inbox.push(m); }
-    addEventListener(t, fn) { if (t === 'message') this.listeners.add(fn); }
-    removeEventListener(t, fn) { this.listeners.delete(fn); }
     terminate() {}
   },
 }));
@@ -148,7 +146,7 @@ async function pump() {
     if (!forThisChunk(m)) continue;
     const rs = asWorker(() => { workerOnMessage({ data: m }); return replies.splice(0); });
     out.push(...rs);
-    await act(async () => { for (const rep of rs) for (const fn of [...H.live.listeners]) fn({ data: rep }); });
+    await act(async () => { for (const rep of rs) H.live.onmessage({ data: rep }); });
   }
   return out;
 }
@@ -160,7 +158,7 @@ async function pumpUntil(stop) {
     if (!forThisChunk(m)) continue;
     const rs = asWorker(() => { workerOnMessage({ data: m }); return replies.splice(0); });
     out.push(...rs);
-    await act(async () => { for (const rep of rs) for (const fn of [...H.live.listeners]) fn({ data: rep }); });
+    await act(async () => { for (const rep of rs) H.live.onmessage({ data: rep }); });
   }
   return out;
 }
@@ -202,7 +200,7 @@ async function click(button) {
   await act(async () => {
     hit = GameMethods.castBuildRay();
     verb = routeMouseVerb(button, {
-      held: false, meleeHit: false, aimedMobDist: Infinity,
+      meleeHit: false, aimedMobDist: Infinity,
       terrainDist: hit ? hit.toi : Infinity, chestTargeted: !!hit?.chestTargeted, chestHasItems: !!hit?.chestHasItems,
     });
     if (verb === 'mine') GameMethods.terrainVerbs.mine(hit);

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, cleanup } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * A LOST GPU REACHES THE WAY BACK. A phone that backgrounds the tab, or a driver reset, takes the picture away, and the
@@ -93,7 +94,7 @@ describe('GameScene wires the way back from a lost GPU', () => {
     }
   });
 
-  it('under WebGPU, a lost device reaches the same recovery as a lost context', () => {
+  it('under WebGPU, a lost device that cannot be opened again reaches the same recovery as a lost context', async () => {
     // three r187's WebGPU backend reports a lost device only by calling renderer.onDeviceLost; no canvas event fires.
     const three = vi.fn();
     h.gl.isWebGPURenderer = true;
@@ -111,8 +112,9 @@ describe('GameScene wires the way back from a lost GPU', () => {
       expect(gl.contextLossCount(), 'a lost device was not counted for the readout').toBe(1);
       expect(useGameStore.getState().isWebGLContextLost, 'a lost device left the panel down: the game froze with no way back')
         .toBe(true);
-      expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back')
-        .toHaveBeenCalledTimes(1);
+      await whenLoaded(() => exitPointerLock.mock.calls.length);
+      expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back').toHaveBeenCalledTimes(1);
+      expect(useGameStore.getState().graphicsReturning, 'the panel waits for a device that will not come').toBe(false);
     } finally {
       delete document.pointerLockElement;
       delete document.exitPointerLock;

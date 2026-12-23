@@ -13,7 +13,6 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { SpellId } from '../game/spells.ts';
-import type { Ranks, TalentId } from '../game/talentTree.ts';
 import type { Journal } from '../QuestSystem.tsx';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
@@ -40,8 +39,9 @@ import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
-import type { Line, Vars } from '../i18n/i18n.ts';
+import type { Line } from '../i18n/i18n.ts';
 import type { Giver } from '../night/questSpine.ts';
+import type { Teller } from '../missions/secrets/tales.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -189,8 +189,9 @@ interface Filled {
   inventory: { blocks: Counts; tools: Counts; magic: Counts };
   selectedBlock: BlockKey;
   buildingMode: BuildMode;
-  /** Ranks taken, by talent (game/talentTree.js). */
-  unlockedTalents: Ranks;
+  /** Whether they can bind monsters (arms/verbGifts.ts). */
+  /** Creatures that may be bound at once; 0 before the binding is learned. */
+  binds: number;
   runeBook: RuneBook;
   wearRune?: (place: RunePlace, rune: Rune | null) => void;
   wearHeart?: (heart: Heart) => void;
@@ -198,8 +199,7 @@ interface Filled {
   takeRune?: (rune: Rune) => void;
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
-  heldPhantom: { color: string } | null;
-  abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
+  abilityCooldowns: { snare: AbilityCooldown | null };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
@@ -212,13 +212,12 @@ interface Filled {
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  /** Under the objective and beside the vitals (ui/hud/Way.tsx, ui/hud/Vitals.tsx). Nothing sets either yet. */
-  clue: string | { key: Line; vars?: Vars } | null;
+  /** Rounds beside the vitals (ui/hud/Vitals.tsx). */
   powers: { id: string; icon: IconName; label: string }[];
   /** The Journal as it is saved (QuestSystem.jsx). */
   questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
   spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
   spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine | null): boolean; target(spine: QuestSpine | null): SpinePlace | null } | null;
@@ -280,8 +279,8 @@ interface Filled {
   relightHearth: Published<() => unknown>;
   /** What the player has won from the blood moon that is up. */
   bloodTally: Tally;
-  /** Its count on the HUD, and its coins and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
-  bloodViews: { Tally: ComponentType; Coins: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
+  /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
+  bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
   ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
 
@@ -294,7 +293,6 @@ interface Filled {
   /** Whether an arrow from there would get to there. */
   arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
-  friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
@@ -309,14 +307,13 @@ interface Filled {
 
   // Spells, sounds and effects
   activeSpell: SpellId;
-  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
-  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind | 'death', dir?: Point | Triple | null) => void>;
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
@@ -330,6 +327,8 @@ interface Filled {
   onLevelChanged: Published<(level: number) => void>;
 
   qualityTier: Tier;
+  /** The best tier this device holds with room to spare (render/deviceTier.ts). */
+  qualityCeiling: Tier;
   renderDistancePin: Tier | null;
   /** The player's own say on it; null follows the device. */
   reducedMotionChoice: boolean | null;
@@ -351,6 +350,7 @@ interface Takes {
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
   setLocale: [locale: string];
   setIsWebGLContextLost: [lost: boolean];
+  setGraphicsReturning: [returning: boolean];
   setTerrainWorker: [worker: LandWorker | null];
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
@@ -375,7 +375,6 @@ interface Takes {
   transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
   setActiveChestCoords: [chest: string | null];
   setSelectedVillager: [villager: Filled['selectedVillager']];
-  spendTalentPoint: [talent: TalentId];
   setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
@@ -408,13 +407,9 @@ interface Takes {
   setBeastFormActive: [on: boolean, form?: Element | null];
   setBeastCharging: [on: boolean];
   enterBeastForm: [element: Element];
-  setVoidhandHeld: [on: boolean];
-  setHeldPhantom: [phantom: Filled['heldPhantom']];
-  setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];
-  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: BuildMode];
   setBuildSize: [size: number];
   setSelectedBlock: [block: BlockKey];

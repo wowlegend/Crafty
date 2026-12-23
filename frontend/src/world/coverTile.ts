@@ -6,7 +6,7 @@ import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
 import { isGround, type Columns } from './smoothChunk.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
-import { climateFields, landBeforeMissions } from './heightAt.ts';
+import { climateAt, landBeforeMissions } from './heightAt.ts';
 import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
 import { SEAL_M, sealDistance } from '../missions/sites.ts';
 import { pupSealDistance } from '../missions/pup/where.ts';
@@ -90,7 +90,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       shape[o] = byte(-gx * ny * 0.5 + 0.5);
       shape[o + 1] = byte(-gz * ny * 0.5 + 0.5);
       const c = (z + APRON) * SPAN + (x + APRON);
-      const { moisture, temperature } = climateFields(noise2D, wx, wz);
+      const { moisture, temperature } = climateAt(noise2D, wx, wz);
       biomeShares(temperature, moisture, noise2D(wx * 0.0011, wz * 0.0011), shares);
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       // So is all the sand of the pirate sea's islands and its cove, however high it lies.

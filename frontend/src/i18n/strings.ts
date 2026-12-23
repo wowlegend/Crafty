@@ -34,6 +34,7 @@ const EN = {
     'ui.awake_hint': 'Click to step into it.',
     'ui.play': 'Play',
     // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
+    'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
@@ -230,20 +231,19 @@ const EN = {
     'notice.element.storm': 'Storm is yours: press {key}. Hold it to become the lightning',
     'notice.element.void': 'Void is yours: press {key}. Hold it to pick a monster up and throw it',
     'notice.bind': 'You can bind monsters: weaken one, then hold {key} on it and it fights for you',
+    'notice.bind.more': 'One more creature can follow you: {n} at once',
     'notice.rune': 'A rune to choose: press {key}',
     'notice.heart.dragon': 'You are the dragon! Hold {key} to rise, hold attack to breathe fire',
     'notice.heart.won.dragon': 'The Dragon\'s Heart is yours. Press {key} to wear it, and become the dragon',
     'notice.heart.won.giant': 'The Giant\'s Heart is yours. Press {key} to wear it, and grow as tall as the trees',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll', 'a11y.guard': 'Guard',
-    'combat.wallHit': 'Wall slam!',
     'combat.perfectDodge': 'Perfect!',
     'combat.counter': 'Counter!',
     'a11y.pause': 'Pause',
     // Chest / storage transfer panel.
     'chest.backpackEmpty': 'Your bag is empty.',
     'chest.vaultEmpty': 'Nothing in here yet.',
-    // Talent / progression panel.
     // The fire (game/ember.js): its HUD bar, and the notice for a Heart it cannot wake yet.
     'hud.ember': 'Ember', 'hud.frost': 'Frost',
     'act.kindle': 'Light the Hearth',
@@ -321,7 +321,7 @@ const EN = {
     'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',
     'compass.villager': 'Villager',
     'deny.elementShut': 'This element comes at level {level}', 'deny.bindShut': 'Binding monsters comes at level {level}',
-    'notice.powersNew': 'Magic is new! {n} runes are yours to choose: press {key}',
+    'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody near enough to talk to',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',

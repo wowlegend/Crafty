@@ -56,7 +56,7 @@ async function act() {
 /** The game's end, on the runner. */
 async function host() {
   const { chromium } = await import('@playwright/test');
-  const { bundleRobot, serve } = await import('../../tests/robot/run.mjs');
+  const { bundleRobot, openPage, serve } = await import('../../tests/robot/run.mjs');
   const pr = arg('pr'), hands = arg('hands', 'keys'), until = Date.now() + Number(arg('minutes', 100)) * 60000;
   const code = await bundleRobot();
   const server = await serve(resolve(ROOT, 'build'));
@@ -72,7 +72,7 @@ async function host() {
     return read((await r.json()).body); // only who may write to the repo, or opened this pull request in it, can change that
   };
   const publish = (page) => async (said) => {
-    await page.screenshot({ path: join(out, 'frame.jpg'), type: 'jpeg', quality: 72, timeout: 90000 });
+    await page.screenshot({ path: join(out, 'frame.jpg'), type: 'jpeg', quality: 72, scale: 'css', timeout: 90000 });
     const env = { ...process.env, GIT_DIR: git('rev-parse', '--absolute-git-dir'), GIT_INDEX_FILE: join(out, '.index') };
     const g = (...a) => execFileSync('git', a, { cwd: out, env, encoding: 'utf8' }).trim();
     g('read-tree', '--empty');
@@ -81,13 +81,12 @@ async function host() {
     g('push', '--quiet', '--force', 'origin', `${commit}:${refOf(pr)}`);
   };
   try {
-    const context = await browser.newContext(hands === 'touch' ? { viewport: { width: 1024, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' } : { viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
-    const page = await context.newPage();
+    const { page } = await openPage(browser, hands); // fingers are a phone's, held sideways
     page.on('pageerror', (e) => console.error(`page error: ${e.message}`));
     await page.addInitScript(code);
     await page.goto(`${server.url}/?renderer=webgl`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 250 });
-    await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands);
+    await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands === 'phone' ? 'touch' : hands);
     const show = publish(page);
     done = (await turn())?.n ?? 0; // whatever an earlier game was told
     await page.evaluate(() => window.__robot.step(4));

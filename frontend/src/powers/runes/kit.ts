@@ -11,7 +11,7 @@ import type { Cast, Element } from '../elements.ts';
 import type { By, Way } from '../states.ts';
 
 /** One coming down of the blade: the heavy, or a step of the string. */
-export interface Blow { heavy: boolean; finisher: boolean; step: number; moves: Moves; from: Point; dir: THREE.Vector3 }
+export interface Blow { heavy: boolean; finisher: boolean; step: number; /** How the blade leans as it cuts, radians, up to the right. */ slant?: number; moves: Moves; from: Point; dir: THREE.Vector3; /** It broke something that held an element. */ burst?: boolean }
 
 /** What a rune answers; `n` is how great it is, 1 to 3. */
 export interface Deed {

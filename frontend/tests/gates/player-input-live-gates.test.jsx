@@ -11,16 +11,16 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *
  * The input gate (getInput().active) stays up under two openers: a chest opened from the world on touch (there is no lock
  * to lose) and VICTORY, a store write under a held lock. So the Player's frame reads isInputLive once, and the five Aspect
- * machines (roar, grab, snare, fuse, imbue) and the walk, jump and dodge all take that answer, not the gate. This mounts
+ * machines (roar, grab, snare, fuse) and the walk, jump and dodge all take that answer, not the gate. This mounts
  * the real Player with the real Rapier, as tests/gates/player-view-hold-gates.test.jsx does (R3F stubbed so the test drives
  * the frame callback; a floor, a kinematic capsule and the loop's own character controller), stands the player on the
  * floor, raises the gate, and then, for each covering surface (every PANEL_FLAG, VICTORY and the lost-context panel, each
- * put up by a bare store write that drops no gate), drives each verb through its real intent with its talent and a full
+ * put up by a bare store write that drops no gate), drives each verb through its real intent with the binding had and a full
  * ember bar:
  *   - walk: W held for 20 frames moves the body; jump: Space lifts it; dodge: Shift's intent throws it forward;
- *   - roar starts the transform's charge, grab holds a phantom block, snare starts its channel on a weakened mob in the aim
+ *   - roar starts the transform's charge, snare starts its channel on a weakened mob in the aim
  *     (GameMethods.checkMobsInMeleeCone answers with one), fuse starts its channel between two allies near the player that
- *     have a hybrid, imbue arms the next cast.
+ *     have a hybrid.
  * Each verb is first measured with nothing up, in the same harness (PRESENCE), so a dead instrument cannot pass.
  *
  * And Components' keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
@@ -52,8 +52,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -98,7 +96,7 @@ const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, endingPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null, imbueArmed: false,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const allies = [];
 beforeEach(() => {
@@ -127,7 +125,7 @@ afterEach(() => {
   delete GameMethods.checkMobsInMeleeCone;
   useGameStore.setState({
     ...CLEAR, isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
-    unlockedTalents: saved.unlockedTalents, playerPosition: saved.playerPosition,
+    binds: saved.binds, playerPosition: saved.playerPosition,
   });
 });
 
@@ -140,14 +138,11 @@ function standPlayer() {
 
 // Each verb: what it needs beyond the raised gate, and what it did. A movement verb returns metres moved; an Aspect verb
 // returns whether it started.
-const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 };
 const VERBS = {
   walk: { min: 0.5, run: () => { const a = at(); setIntent('moveF', true); frames(20); setIntent('moveF', false); return planar(a, at()); } },
   jump: { min: 0.2, run: () => { const y0 = at().y; let top = y0; setIntent('jump', true); for (let i = 0; i < 12; i++) { frame(); top = Math.max(top, at().y); } return top - y0; } },
   dodge: { min: 0.5, run: () => { const a = at(); setIntent('dodge', true); frames(12); return planar(a, at()); } },
   roar: { run: () => { setIntent('roar', true); frames(3); return useGameStore.getState().beastCharging; } },
-  // The grab commits after its charge (game/voidhand.js GRAB_CHARGE_SEC, 0.35 s): 25 frames.
-  grab: { run: () => { setIntent('grab', true); frames(25); return useGameStore.getState().voidhandHeld; } },
   snare: {
     run: () => {
       // A weakened hostile in the aim: under the snare's health share, so it is a target (Components' snare arbiter).
@@ -171,7 +166,6 @@ const VERBS = {
       return readSnareState().channeling;
     },
   },
-  imbue: { run: () => { setIntent('imbue', true); frames(2); return useGameStore.getState().imbueArmed; } },
 };
 
 const SURFACES = [
@@ -183,7 +177,7 @@ const SURFACES = [
 /** One mount: stand, raise the gate, put the surface up (or none), drive the verb. */
 function measure(verb, surface) {
   standPlayer();
-  act(() => { useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), ...TALENTS }, ember: EMBER_MAX }); });
+  act(() => { useGameStore.setState({ binds: 2, ember: EMBER_MAX }); });
   setActive(true);
   if (surface) act(() => { useGameStore.setState(surface.write); });
   const gates = { active: getInput().active, inputLive: isInputLive(useGameStore.getState(), getInput().active), alive: useGameStore.getState().isAlive };
@@ -226,7 +220,7 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
 
   it('on touch, X typed into World Manager\'s name field, or pressed under VICTORY, raises no toast; in play it does', async () => {
     h.touch = true;
-    act(() => { useGameStore.setState({ unlockedTalents: {} }); });
+    act(() => { useGameStore.setState({ binds: 0 }); });
     render(<Player isWorldBuilt />);
     setActive(true); // touch play: MenuSystem's enterPlay raises the gate, and nothing on this path drops it
     const rows = {};

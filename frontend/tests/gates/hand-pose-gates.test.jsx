@@ -163,6 +163,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
   const findHands = (scene) => ['hand-right-anchor', 'hand-left-anchor'].map((n) => scene.getObjectByName(n)).filter(Boolean);
 
   it('a swing frame puts the right fist where swingPose puts it, and the wand holds its rest pose in the fist', async () => {
+    useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon: null } }));
     const attackStartTime = { current: 0 };
     r = await mountR3F(<StableMagicHands selectedBlock={null} attackType="melee" attackStartTime={attackStartTime} />, { width: 820, height: 1180 });
     await r.step(30); // the hand's clock must be past zero: a start at 0 or below reads as no attack

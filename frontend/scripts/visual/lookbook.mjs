@@ -29,7 +29,7 @@
  * Needs a production build: `npm run build` first, or --build-dir. To look at one thing while working on it,
  * local-eyes.mjs is the quicker tool.
  * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800,webkit-1180x820,webkit-820x1180]
- *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--renderer webgl|webgpu]
+ *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--off clouds] [--renderer webgl|webgpu]
  *           [--build-dir <dir>] [--allow-software] [--headed]
  */
 import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
@@ -209,6 +209,7 @@ async function shootTarget(target, launchOpts, launchId) {
       report.pageErrors.push(text);
     });
     await page.addInitScript(trackGpuMemory);
+    if (arg('--off', '')) await page.addInitScript((names) => { window.__craftyPasses = new Set(names); }, arg('--off', '').split(','));
     await page.addInitScript(trackGpuStalls);
     await page.addInitScript(initScript, initArgs({ touch: target.touch }));
     await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });

@@ -58,7 +58,7 @@ export const LOOKBOOK_PLACES = Object.freeze([
   { id: 'hearth', position: [13, 81, 13], lookAt: [0, 51, 0] },
   { id: 'forest-edge', position: [36, 56, 92], lookAt: [36, 47, 50] },
   { id: 'coast', position: [-60, 78, 40], lookAt: [-110, 22, -6] },
-  { id: 'snow-terrace', position: [20, 82, -20], lookAt: [0, 54, -40] },
+  { id: 'snow-terrace', position: [190, 82, 200], lookAt: [210, 54, 232] },
 ]);
 
 /** Every set lookbook.mjs knows (--sets); a name outside it stops the run before a browser opens. */

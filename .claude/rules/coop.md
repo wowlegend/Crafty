@@ -12,7 +12,7 @@ world does; the others show it. Alone, every helper below is the single player's
 2. **What the world has one of lives in the store** as plain JSON under its own key, replaced and never mutated, and the
    key is listed in `SHARED_STATE` (`net/shared.ts`): a mission's stage, a rung bell, a giant's health and position. Never
    in `useState`, a ref or a module variable: no friend could see it, and a late joiner would never learn it.
-3. **What belongs to a player stays theirs:** bag, gear, health, talents, pet, quest counts. Do not list those. A guest's save
+3. **What belongs to a player stays theirs:** bag, gear, health, powers, pet, quest counts. Do not list those. A guest's save
    takes `player_data`, `progression` and `questState` home and leaves `world_data`, `chests` and `game_state` behind
    (`net/guestSave.ts`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',
@@ -38,7 +38,13 @@ world does; the others show it. Alone, every helper below is the single player's
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is
-    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.tsx`).
+    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.tsx`). A page
+    nobody looks at draws no frame, so what the leader decides may not hang on one: step it from `whileAway`
+    (`net/heartbeat.ts`) as well, as `game/dragonStep.ts` is.
 12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
 13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
     is an event listed in `SHARED_MOMENTS`.
+14. **What powers and weapons put on stage, friends see by itself:** `powers/mirror.ts` reads the stage (`powers/stage.ts`,
+    `fields.ts`, `arms/armsWorld.ts`) and stands it up on their pages as `theirs`, which harms nothing and is worth nothing. So
+    what steps a list of those asks `theirs === undefined` before it hurts, heals, rings or pays, and a new kind of thing on
+    stage gets a note in `powers/notes.ts`. What every page makes for itself (a mission's own) is `told: true`.

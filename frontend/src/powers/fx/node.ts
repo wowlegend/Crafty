@@ -2,14 +2,15 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as THREE from 'three';
+import { grain, SPAN } from './grain.ts';
 import type { Looks } from './looks.ts';
 
 // The shading language's own types lose track of a vector's size after two sums; the pictures are what is checked here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, dot, normalize, clamp, atan, smoothstep, select, cross,
-  positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross,
+  positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
 } = TSL as Any;
 
 /** Our instance attributes carry every place, so three's own instancing is left out. */
@@ -27,13 +28,8 @@ const made = (name: string, uTime: { value: number }, vertex: Any, colour: Any) 
   return Object.assign(m, { uTime });
 };
 
-const hash = Fn(([p]: Any) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
-const noise = Fn(([p]: Any) => {
-  const i = floor(p), f = fract(p);
-  const u = f.mul(f).mul(float(3).sub(f.mul(2)));
-  return mix(mix(hash(i), hash(i.add(vec2(1, 0))), u.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x), u.y);
-});
-const fbm = Fn(([p]: Any) => noise(p).mul(0.55).add(noise(p.mul(2.03).add(7.1)).mul(0.3)).add(noise(p.mul(4.1).add(3.7)).mul(0.15)));
+/** Its own level is named, so a branch may ask for it. */
+const noise = (p: Any) => texture(grain(), p.div(SPAN)).level(0).r, fbm = (p: Any) => texture(grain(), p.div(SPAN)).level(0).g;
 /** A kind that came through a varying is not quite the number it was. */
 const is = (kind: Any, k: number) => abs(kind.sub(k)).lessThan(0.5);
 const view = (p: Any) => modelViewMatrix.mul(vec4(p, 1));
@@ -64,20 +60,25 @@ export const looks: Looks = {
     const vU = varying(u, 'vU'), vKind = varying(kind, 'vKind'), vTint = varying(tint.xyz, 'vTint'), vSeed = varying(fract(pos.w.mul(13.7)), 'vSeed');
     const colour = Fn(() => {
       const p = uv().sub(0.5).mul(2), d = length(p), left = float(1).sub(vU);
-      const soft = smoothstep(1, 0, d);
-      const core = smoothstep(0.45, 0, d);
-      // Sparks and drops: a hot line; glow: a round light; flake: a small star; puff: smoke, which hides what is behind it.
-      const light = select(is(vKind, 0), soft.mul(soft).mul(1.25), soft.mul(soft).mul(0.8).add(core.mul(1.6)));
-      const flick = float(0.7).add(sin(vU.mul(60).add(vSeed.mul(40))).mul(0.3));
-      const star = max(float(1).sub(abs(p.x).mul(7)), float(1).sub(abs(p.y).mul(7))).clamp(0, 1).mul(soft).add(core);
-      const cloud = fbm(p.mul(1.5).add(vec2(vSeed.mul(50), vU.mul(1.4))));
-      const puff = smoothstep(0.12, 0.62, soft.mul(cloud.add(0.35))).mul(smoothstep(0, 0.12, vU)).mul(left.mul(left).mul(0.5).add(left.mul(0.5)));
-      const isPuff = is(vKind, 4);
-      const bright = select(is(vKind, 3), star, light).mul(select(is(vKind, 2), flick, float(1))).mul(select(is(vKind, 0), left.mul(left), left.mul(1.4).min(1)));
-      const white = select(is(vKind, 0), core.mul(0.12), core.mul(0.6));
-      const hot = mix(vTint, vec3(1), white).mul(bright).mul(select(is(vKind, 0), float(0.62), float(1.9)));
-      const shade = vTint.mul(cloud.mul(0.55).add(0.62));
-      return vec4(select(isPuff, shade.mul(puff).mul(0.5), hot), select(isPuff, puff.mul(0.5), select(is(vKind, 5), bright.mul(0.4), float(0))));
+      const soft = smoothstep(1, 0, d), out = vec4(0).toVar();
+      // Smoke, which hides what is behind it.
+      If(is(vKind, 4), () => {
+        const cloud = fbm(p.mul(1.5).add(vec2(vSeed.mul(50), vU.mul(1.4))));
+        const puff = smoothstep(0.12, 0.62, soft.mul(cloud.add(0.35))).mul(smoothstep(0, 0.12, vU)).mul(left.mul(left).mul(0.5).add(left.mul(0.5)));
+        out.assign(vec4(vTint.mul(cloud.mul(0.55).add(0.62)).mul(puff).mul(0.5), puff.mul(0.5)));
+      // Glow: a round light.
+      }).ElseIf(is(vKind, 0), () => {
+        const core = smoothstep(0.45, 0, d);
+        out.assign(vec4(mix(vTint, vec3(1), core.mul(0.12)).mul(soft.mul(soft).mul(left.mul(left)).mul(0.775)), 0));
+      // Sparks and drops: a hot line; flake: a small star.
+      }).Else(() => {
+        const core = smoothstep(0.45, 0, d);
+        const star = max(float(1).sub(abs(p.x).mul(7)), float(1).sub(abs(p.y).mul(7))).clamp(0, 1).mul(soft).add(core);
+        const flick = float(0.7).add(sin(vU.mul(60).add(vSeed.mul(40))).mul(0.3));
+        const bright = select(is(vKind, 3), star, soft.mul(soft).mul(0.8).add(core.mul(1.6))).mul(select(is(vKind, 2), flick, float(1))).mul(left.mul(1.4).min(1));
+        out.assign(vec4(mix(vTint, vec3(1), core.mul(0.6)).mul(bright).mul(1.9), select(is(vKind, 5), bright.mul(0.4), float(0))));
+      });
+      return out;
     })();
     return made('motes', uTime as Any, select(alive, clip, away), colour);
   },

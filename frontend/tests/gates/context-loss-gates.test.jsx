@@ -5,7 +5,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
-import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored } from '../../src/game/contextRecovery.js';
+import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored, onDeviceLost } from '../../src/game/contextRecovery.js';
 import { bootWorld, takeBootNote, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';
@@ -336,5 +336,54 @@ describe('the resumed save spawns the player where they stood', () => {
     expect(bootWorld({ store: useGameStore, session: window.sessionStorage, saves }).kind, 'SETUP: the boot did not resume the world').toBe('world');
     expect(useGameStore.getState().resumeSpawn, 'the resumed save will spawn on the origin column').toEqual(saved);
     useGameStore.setState({ resumeSpawn: null, worldReloading: false });
+  });
+});
+
+describe('a lost WebGPU device comes back without a press', () => {
+  // A renderer that draws once in every frame it is asked for.
+  const drawing = () => { const gl = { isWebGPURenderer: true, info: { render: { calls: 0 } } }; return { gl, raf: (fn) => { gl.info.render.calls += 1; queueMicrotask(fn); } }; };
+  const doc = () => ({ pointerLockElement: {}, exitPointerLock: vi.fn() });
+  const { getState } = useGameStore;
+
+  it('holds the world while it opens, then goes on a tier lighter with the mouse still in the game', async () => {
+    getState().setQualityTier('high');
+    const { gl, raf } = drawing(), d = doc();
+    let seen;
+    const back = await onDeviceLost({ gl, raf, doc: d, now: () => 1e6, getState, reopen: async () => {
+      const { isWebGLContextLost, graphicsReturning } = getState();
+      seen = { isWebGLContextLost, graphicsReturning };
+      cleanup();
+      render(<ContextLossPanel reload={() => {}} />);
+      expect(screen.getByTestId('graphics-returning').querySelector('button'), 'a wait that asks for a press').toBeNull();
+      return true;
+    } });
+    expect(back).toBe(true);
+    expect(seen).toEqual({ isWebGLContextLost: true, graphicsReturning: true });
+    expect(getState()).toMatchObject({ isWebGLContextLost: false, graphicsReturning: false, qualityTier: 'med' });
+    expect(gl.info.render.calls, 'the world showed before it was drawn').toBeGreaterThan(10);
+    expect(d.exitPointerLock).not.toHaveBeenCalled();
+  });
+
+  it('offers the panel when the device goes again at once, and when none opens', async () => {
+    const { gl, raf } = drawing(), d = doc(), reopen = vi.fn(async () => true);
+    expect(await onDeviceLost({ gl, raf, doc: d, now: () => 1e6 + 5000, getState, reopen })).toBe(false);
+    expect(reopen, 'a device lost seconds ago was opened again').not.toHaveBeenCalled();
+    expect(d.exitPointerLock).toHaveBeenCalled();
+    getState().setIsWebGLContextLost(false);
+    expect(await onDeviceLost({ gl, raf, doc: doc(), now: () => 9e6, getState, reopen: async () => false })).toBe(false);
+    expect(getState()).toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+  });
+
+  it('offers the panel when the new device goes before the world is drawn again', async () => {
+    const { gl } = drawing();
+    let opened;
+    const settling = new Promise((r) => { opened = r; });
+    // It opens and never draws: the first loss is still waiting for frames when the second comes.
+    void onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6, getState, reopen: async () => { opened(); return true; } });
+    await settling;
+    await Promise.resolve();
+    expect(getState().graphicsReturning).toBe(true);
+    expect(await onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6 + 900, getState, reopen: vi.fn() })).toBe(false);
+    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
   });
 });

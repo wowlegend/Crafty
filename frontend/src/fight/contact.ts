@@ -1,6 +1,6 @@
 // contact.ts: whether an edge on its way through the air met a body, when and where. The edge is a stretch of the weapon and a body
 // a few capsules; between two frames the edge is swept in small steps, so nothing is jumped over at any frame rate.
-import type { Path, Vec3 } from './types.ts';
+import type { Move, Path, Vec3 } from './types.ts';
 import { readTrack } from './track.ts';
 
 /** A round-ended rod of a body, in its body space: from, to, and how thick. */
@@ -29,6 +29,23 @@ export function edgeAt(path: Path, edge: readonly [number, number], ms: number, 
     out[e * 3 + 1] = s.y + y;
     out[e * 3 + 2] = s.z - x * n2 + z * c;
   }
+}
+
+const _from = [0, 0, 0, 0, 0, 0], _to = [0, 0, 0, 0, 0, 0], HERE: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
+const slants = new WeakMap<Move, number>();
+/** How a move's cut leans to the one who makes it, radians: 0 for a level one, more the more it climbs to their right or falls to their left. By
+ *  the way the blade's point goes while it is live; a thrust, which goes neither way, is level. */
+export function slantOf(move: Move): number {
+  let lean = slants.get(move);
+  if (lean === undefined) {
+    const [a, b] = move.live[move.live.length - 1];
+    edgeAt(move.path, move.edge, a, HERE, _from);
+    edgeAt(move.path, move.edge, b, HERE, _to);
+    const right = _from[3] - _to[3], up = _to[4] - _from[4];
+    lean = Math.hypot(right, up) < 0.4 ? 0 : Math.atan2(right < 0 ? -up : up, Math.abs(right));
+    slants.set(move, lean);
+  }
+  return lean;
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
