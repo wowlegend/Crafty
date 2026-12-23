@@ -4,14 +4,16 @@ Kevin, 2026-12-23: "Should the entire codebase be rewritten to rust or typescrip
 future-proof language ?" No rewrite. TypeScript, because half the code calls three.js and React directly; new files first,
 then what every other file is built on, then whatever is being rewritten anyway.
 
-**`npm run types`** (`scripts/dev/types.mjs`) runs TypeScript 7 over the game in about two seconds: TypeScript files strictly,
-JavaScript loosely. It is in `npm run lint` and in the commit hook. **It compares with main instead of keeping a baseline
-file:** the same check runs on the commit the branch left main at, and only what the branch added fails it. A baseline file
-would conflict in every second PR, and a mistake that did reach main would stop everybody.
+**All of `src/` is TypeScript since the end of that day**, but for the service worker, which the browser runs as it is written. It
+took eight hours, five parts at a time, while everybody went on landing. `npm run types` is TypeScript 7 over the game in three
+seconds, in `npm run lint` and in the commit hook, and main has no mistake in it.
 
-**In JavaScript it reports facts, not guesses.** Replayed over 70 landed PRs, the first version made 84 reports with one real
-mistake among them: most were about shapes TypeScript had worked out by itself and the code then added a field to. Leaving
-those out (`JS_GUESSES`, each with its reason) gave 16, and kept the mistake. What it found in the code as it stood:
+**On the way there it compared with main instead of keeping a baseline file** (`scripts/dev/types.mjs`, gone with the last
+JavaScript): the same check ran on the commit the branch had left main at, and only what the branch added failed it. A baseline
+file would have conflicted in every second PR. JavaScript was read loosely and only facts were reported, not the checker's guesses
+at a shape nobody had written down: over 70 landed PRs that made 16 reports of 84, and kept the one real mistake.
+
+What it found in the code as it stood:
 - `rapier.BodyType` does not exist, so the test for a wall between a sound and the player threw every time, and Rapier takes a
   throw for a yes: flying rubble counted as walls and muffled what was behind it.
 - `wardAt()` had stopped returning an object, so the bell cave's walls no longer won over what an old save had dug there.
@@ -40,8 +42,8 @@ And while files moved, from writing down what a thing can be:
   home with no line, snow and cactus with no look in the bag.
 - the dragon's takeoff and rage carry `hit: 0`, and the rule that armour leaves at least 1 made it 1.
 
-**A move keeps every other file's imports as they were** (`./x.js` finds `x.ts`), but where plain Node reads the file. Rewriting them all touched
-1,300 files and clashed with every open branch; without it the same 270 moves touch 70.
+**A move kept every other file's imports as they were** (`./x.js` finds `x.ts`), but where plain Node reads the file. Rewriting them all
+touched 1,300 files and clashed with every open branch; without it the same 270 moves touched 70.
 
 **A name that finds nothing fails in silence, so the names are types read off the thing they name.** `audio/voiceNames.ts` takes
 every sound from the banks themselves, the recorded bank's JSON included; a missing one fails where it is asked for. The

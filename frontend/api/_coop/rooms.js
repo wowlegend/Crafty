@@ -249,7 +249,7 @@ export function createRooms({
      * and only the two of them know. The same loan for both. `relay` says why there is none: 'none' is set up, the day's
      * loans are 'spent', or Cloudflare would not give it ('down').
      */
-    async ice({ code, id } = {}) {
+    async ice(/** @type {{ code?: string, id?: string }} */ { code, id } = {}) {
       const without = (relay) => ({ iceServers: STUN_SERVERS, relay });
       if (id === undefined) return without('none');
       if (!CODE_SHAPE.test(code) || !ID_SHAPE.test(id)) throw bad();

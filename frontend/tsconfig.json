@@ -1,5 +1,5 @@
 {
-  // The game's TypeScript, strict. `npm run types` runs this and tsconfig.js.json, which reads the JavaScript that is left.
+  // The game, strict. `npm run types` runs this and tsconfig.api.json; main has no mistake in it, so one that shows is new.
   "compilerOptions": {
     "target": "es2025",
     "lib": ["es2025", "dom", "dom.iterable", "dom.asynciterable"],
