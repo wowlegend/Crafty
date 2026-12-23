@@ -21,5 +21,5 @@ export function ShipHud() {
     const id = setTimeout(() => setTeach(false), SHOW_MS);
     return () => clearTimeout(id);
   }, [state]);
-  return teach ? <div data-testid="ship-keys" role="status" className="travel-hint halo">{t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys')}</div> : null;
+  return teach ? <div data-testid="ship-keys" role="status" className="travel-hint ship-keys halo">{t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys')}</div> : null;
 }
