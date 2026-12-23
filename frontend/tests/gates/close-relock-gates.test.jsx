@@ -32,7 +32,7 @@ import { endingChoice } from '../_support/ending.js';
 const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager(gameState, { isAlive: true });
+  const im = useInputManager({ isAlive: true });
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>

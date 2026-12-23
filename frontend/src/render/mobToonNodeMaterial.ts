@@ -1,5 +1,5 @@
 import { MeshStandardNodeMaterial, MeshToonNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, luminance, min } from 'three/tsl';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min } from 'three/tsl';
 import * as THREE from 'three';
 import { getToonGradient, REAL_RIM, RIM, type RimUniforms } from './characterStyle.ts';
 
@@ -75,7 +75,7 @@ function withRim(builder: NodeBuilder, out: Node<'vec4'>) {
   const uRimStrength = ref('uRimStrength', 'float');
   const uFlash = ref('uFlash', 'float');
   const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
-  const rimOwn = mix(1, min(1, luminance(diffuseColor.rgb).mul(2.2).add(0.12)), ref('uRimOwn', 'float'));
+  const rimOwn = mix(vec3(1), min(vec3(1), diffuseColor.rgb.mul(3).add(0.04)), ref('uRimOwn', 'float'));
   const lit = out.rgb.add(uRimColor.mul(pow(rimDot, uRimPower)).mul(uRimStrength).mul(rimOwn));
   // The band facing the key light: the scene's first directional light, as the GLSL's directionalLights[0]. With none,
   // the whole surface flashes, as the GLSL's NUM_DIR_LIGHTS == 0 branch did.

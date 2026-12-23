@@ -12,7 +12,6 @@ import { mobNoun, pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.ts';
 import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
-import { treasureTaken } from '../../missions/story.ts';
 import { inSession, net } from '../../net/role.ts';
 import { Icon, Modal } from '../primitives/index.ts';
 import { EndingPicture } from './EndingPicture.tsx';
@@ -94,8 +93,6 @@ export function EndingScreen() {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const [facts] = useState(() => journeyFacts(useGameStore.getState()));
-  // The giant's story or, in a world won before the giant was in the game, the dragon's.
-  const [tale] = useState<'treasure' | 'dragon'>(() => (treasureTaken(useGameStore.getState().missions) ? 'treasure' : 'dragon'));
   // On a friend's page the world is not theirs to leave behind or to begin again: they stay, or go home (net/session.js).
   const [visiting] = useState(() => !!net.save);
   const [keep] = useState(() => keptName(t('ending.name.won')));
@@ -148,13 +145,13 @@ export function EndingScreen() {
 
   return (
     <m.div className="fixed inset-0 z-modal" exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-      <Modal ref={root} label={t('ending.title')} testId="ending-screen" dismissOnBackdrop={false} className="ending" data-tale={tale} data-told={told || undefined}>
-        <EndingPicture tale={tale} />
+      <Modal ref={root} label={t('ending.title')} testId="ending-screen" dismissOnBackdrop={false} className="ending" data-told={told || undefined}>
+        <EndingPicture />
         <div className="ending-shade" />
         <header className="ending-head">
           <p className="ending-kicker">{t('ending.kicker')}</p>
           <h1 className="ending-title">{t('ending.title')}</h1>
-          <p className="ending-line">{t(`ending.line.${tale}`)}</p>
+          <p className="ending-line">{t('ending.line')}</p>
         </header>
         <div className="ending-foot">
           <ul className="ending-facts" aria-label={t('ending.journey')}>{facts.map((f, i) => <FactTile key={f.id} fact={f} i={i} />)}</ul>
@@ -174,7 +171,7 @@ export function EndingScreen() {
             </section>
           ) : (
             <nav className="ending-choices" data-first data-awake={awake || undefined} data-testid="ending-choices">
-              <Choice id="stay" main line={`ending.stay.line.${tale}`} onPick={stay} />
+              <Choice id="stay" main line="ending.stay.line" onPick={stay} />
               {visiting ? <Choice id="home" line="ending.home.line" onPick={() => ask('home')} /> : (
                 <>
                   <Choice id="again" line="ending.again.line" onPick={() => ask('again')} />
