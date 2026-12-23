@@ -1,0 +1,94 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 4,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.332900000000008,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword"
+   },
+   "game": 31.515,
+   "real": 8.135699999999996,
+   "did": {
+    "steps": 955,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 8,
+    "roars": 2,
+    "jumps": 3,
+    "metres": 146
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "9",
+    "left": 17
+   },
+   "game": 0.594,
+   "real": 0.18289999999999418,
+   "did": {
+    "steps": 18,
+    "metres": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 7.524,
+   "real": 1.9848999999999941,
+   "did": {
+    "steps": 228,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 516,
+    "health": 210
+   },
+   "game": 20.988,
+   "real": 4.703200000000011,
+   "did": {
+    "steps": 636,
+    "jumps": 1,
+    "metres": 192
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
