@@ -3,7 +3,7 @@ import { rollWander } from './mobWander.js';
 
 // A SEEDED CONSTANT IS NOT DETERMINISM, IT IS PARALYSIS.
 //
-// `makeSeededRandom(key)` returns a FRESH generator on every call — captureMode.js is a bare
+// `makeSeededRandom(key)` returns a FRESH generator on every call — seededRandom.ts is a bare
 // `mulberry32(hashKey(key))` with no per-key stream cache — so draw #1 for a given key is a fixed
 // constant. The re-roll keyed on the mob id alone, inside `if (moveTimer <= 0)`, so every re-roll rebuilt
 // the identical sequence: each mob drew ONE heading and ONE hop length and repeated them for its whole
@@ -12,7 +12,7 @@ import { rollWander } from './mobWander.js';
 // This was untestable until the logic came out of ai.worker.ts, which assigns self.onmessage at module
 // scope so importing it under vitest throws. Every claim about it rested on reading it, and the claim was
 // wrong — which is the same reason the greedy mesher was extracted from terrain.worker.js.
-const SEED = 'capture-ai';
+const SEED = 'wander';
 const at = (extra = {}) => ({ id: 7, x: 10, z: -4, wanderSeed: SEED, ...extra });
 
 /** Run `n` consecutive re-rolls the way the worker does, threading the counter back in. */
@@ -44,7 +44,7 @@ describe('rollWander — seeded, and actually wandering', () => {
     expect(moving, 'the mob never rests either — the draw is not being consulted').toBeLessThan(40);
   });
 
-  it('is REPRODUCIBLE across runs — the property capture actually needs', () => {
+  it('is REPRODUCIBLE across runs — the property a replay actually needs', () => {
     // Varying WITHIN a run and identical ACROSS runs are not in tension; the old code had neither.
     expect(sequence(5)).toEqual(sequence(5));
   });
@@ -63,7 +63,7 @@ describe('rollWander — seeded, and actually wandering', () => {
     expect(rollWander(at({ wanderRoll: undefined })).wanderRoll).toBe(1);
   });
 
-  it('outside capture it uses the injected rng and never touches the seeded path', () => {
+  it('without a seed it uses the injected rng and never touches the seeded path', () => {
     const draws = [0.5, 0.9, 0.25, 0.5];
     let i = 0;
     const w = rollWander({ id: 1, x: 0, z: 0, wanderSeed: null, rng: () => draws[i++ % draws.length] });

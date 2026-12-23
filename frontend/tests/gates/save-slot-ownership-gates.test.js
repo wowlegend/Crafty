@@ -25,7 +25,7 @@ import { buildSaveData } from '../../src/game/saveSchema';
 
 const resetStorage = () => {
   localStorage.clear();
-  useGameStore.setState({ isCaptureMode: false, _sessionWorldId: null });
+  useGameStore.setState({ _sessionWorldId: null });
 };
 
 describe('B2a save-slot ownership — an autosave may not overwrite a world it never opened', () => {
@@ -147,12 +147,5 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
     delete pristine.game_state.worldSeed;
     delete after.game_state.worldSeed;
     expect(after).toEqual(pristine);
-  });
-
-  it('capture mode still never touches localStorage', () => {
-    useGameStore.setState({ isCaptureMode: true, level: 9 });
-    useGameStore.getState().saveActiveWorld({ x: 0, y: 18, z: 0 });
-    expect(listWorlds()).toHaveLength(0);
-    expect(getActiveWorldId()).toBeNull();
   });
 });

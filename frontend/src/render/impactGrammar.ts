@@ -9,8 +9,8 @@ type Range = readonly [from: number, to: number];
 export interface Debris { readonly count: number; readonly colors: readonly string[]; readonly size: Range; readonly speed: Range; readonly ms: number }
 
 /**
- * The launch of `spec.count` debris from a seeded stream `rnd` (makeSeededRandom; never Math.random, so a capture
- * frame and a replay throw the same cubes): each an upward cone, its edge length, spin rates, colour index and life.
+ * The launch of `spec.count` debris from a seeded stream `rnd` (makeSeededRandom; never Math.random, so a picture
+ * and a replay throw the same cubes): each an upward cone, its edge length, spin rates, colour index and life.
  */
 export interface Launch { vx: number; vy: number; vz: number; size: number; spinX: number; spinY: number; color: number; ms: number }
 export function debrisLaunch(rnd: () => number, spec: Debris) {

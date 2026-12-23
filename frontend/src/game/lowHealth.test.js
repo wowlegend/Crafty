@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { lowHealthIntensity, heartbeatPeriod, LOW_HEALTH_THRESHOLD } from './lowHealth.js';
 
 // Pure critical-health legibility math: the danger-vignette intensity + the heartbeat pulse period.
-// Locks the contract — silent at safe HP (so capture frames stay byte-identical), ramps 0->1 as HP
+// Locks the contract — silent at safe HP, ramps 0->1 as HP
 // falls, and the heartbeat quickens with danger; all garbage-guarded.
 
 describe('lowHealthIntensity', () => {

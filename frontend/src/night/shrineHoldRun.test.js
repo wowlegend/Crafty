@@ -7,7 +7,7 @@ const SITE = { key: '2_-6', x: 40, z: -88 };
 
 function rig({ refuse = () => false, mobsAt = [], holder = null } = {}) {
   let state = {
-    isDay: true, nightCount: 0, isAlive: true, isCaptureMode: false, bossActive: false, litShrines: [], shrineHold: null,
+    isDay: true, nightCount: 0, isAlive: true, bossActive: false, litShrines: [], shrineHold: null,
     playerPosition: { x: SITE.x, y: 60, z: SITE.z }, notes: [],
   };
   state.addNotification = (k) => { state.notes.push(k); };
