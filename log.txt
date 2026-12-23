@@ -1,0 +1,20 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+ok   first fight (33 s played in 11 s) {"weapon":"Twin Knives"} {"steps":987,"swings":17,"casts":13,"dodges":7,"roars":2,"jumps":4,"metres":137}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"9","left":17} {"steps":40,"metres":10}
+ok   mine and forge (11 s played in 4 s) {"stone":16,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":324,"metres":53}
+ok   watchtower (11 s played in 4 s) {"metres":31,"steps":72,"health":215} {"steps":334,"jumps":3,"metres":73}
+  ... first night, 45 s: 9645 steps, {"at":[2.4,52.8,1.1],"health":"275/275","alive":true,"level":6,"coins":211,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (216 s played in 46 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6547,"swings":117,"casts":19,"dodges":21,"heavies":1,"roars":3,"jumps":7,"metres":475}
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,11],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[7.5,52.8,10.8],"health":"0/275","alive":false,"level":6,"coins":241,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (192 s played in 35 s) {"casts":6,"lit":1,"blows":1,"grown":1,"greats":1,"burst":1} {"steps":5826,"casts":6,"metres":14}
+  ... shrine, 45 s: 12701 steps, {"at":[25.8,98.8,-95.2],"health":"315/315","alive":true,"level":8,"coins":514,"day":true,"night":2,"story":{"index":3,"accepted":true,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":4,"run":{"id":1798043757,"wave":4,"phase":"rest"}},"foes":[],"panel":[]}
+STOP shrine (186 s played in 45 s) {} {"steps":5641,"swings":95,"casts":24,"dodges":24,"heavies":2,"roars":5,"jumps":1,"metres":628}
+::warning title=The robot stopped at "shrine" the first time (touch)::no act-prompt on the screen
+  ... shrine, 45 s: 5355 steps, {"at":[39.9,98.9,-102.2],"health":"315/315","alive":true,"level":8,"coins":415,"day":false,"night":2,"story":{"index":3,"accepted":true,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":4,"run":{"id":1798043654,"wave":4,"phase":"rest"}},"foes":[],"panel":[]}
+ok   shrine (232 s played in 58 s) {"metres":99,"level":8} {"steps":7027,"swings":82,"casts":30,"dodges":21,"heavies":1,"roars":4,"metres":781}
+ok   bell (109 s played in 25 s) {"walked":144,"level":8,"picks":2,"falls":0} {"steps":3295,"swings":10,"casts":4,"jumps":9,"metres":402}
+       278s walked 144 m to the bell
+ok   mirror (56 s played in 15 s) {"walked":169,"level":9,"falls":0} {"steps":1702,"swings":14,"casts":4,"dodges":1,"jumps":6,"metres":342}
+       396s walked 169 m to the mirror
