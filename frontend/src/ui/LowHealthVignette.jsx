@@ -1,7 +1,7 @@
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { lowHealthIntensity } from '../game/lowHealth';
+import { dangerNow } from '../game/lowHealth';
 
 /**
  * LowHealthVignette — the survival-legibility DANGER cue: a red edge vignette that fades IN + PULSES as
@@ -12,10 +12,8 @@ import { lowHealthIntensity } from '../game/lowHealth';
  * in the HUD; zIndex below DamageDirection (38) so a directional hit-glow still layers over it.
  */
 export default function LowHealthVignette() {
-  const health = useGameStore((s) => s.playerHealth);
-  const maxHealth = useGameStore((s) => s.maxHealth);
-  const intensity = lowHealthIntensity(health, maxHealth);
-  if (intensity <= 0) return null; // safe HP (and all capture frames) -> nothing
+  const intensity = useGameStore(dangerNow);
+  if (intensity <= 0) return null; // safe HP, death (and all capture frames) -> nothing
 
   const peak = 0.16 + 0.55 * intensity; // edge opacity scales with how-critical
   const bg = 'radial-gradient(ellipse 78% 78% at 50% 50%, transparent 48%, rgba(198,18,26,0.9) 100%)';

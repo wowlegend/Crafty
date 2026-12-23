@@ -9,11 +9,12 @@ import { isTouchUIMode } from '../input/touchDevice';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../world/Blocks';
 import { ControlsHint } from './CombatInstructions.jsx';
 import { useHudMode } from './hudLayout.js';
+import { onTap } from '../input/touchTap.ts';
 
 // A hotbar slot is a `<button data-hotbar-block>` inside the `data-hud-interactive` container below. The full-screen touch
-// layer (ui/TouchControls.jsx, z-40) sits above the HUD (z-20) and calls preventDefault() on any touch it routes to the
-// move and look zones, which suppresses the synthesized click. `input/touchOwnership.js` (`ownsTouch`) therefore claims
-// both `button[data-touch-btn]` and `[data-hud-interactive]`, so a slot's tap reaches its onClick. The check that keeps
+// layer (ui/TouchControls.jsx, z-40) sits above the HUD (z-20) and takes any touch on scenery for the move and look
+// zones. `input/touchOwnership.js` (`ownsTouch`) therefore claims both `button[data-touch-btn]` and
+// `[data-hud-interactive]`, so a slot's tap is the slot's (input/touchTap.ts). The check that keeps
 // the wiring honest is `scripts/visual/touch-probe.mjs`, which reads `selectedBlock` from the store after a real touch;
 // the unit tests cover the predicate, not the wiring.
 /** The share of a level's XP earned, as a CSS width: 0 to 100%, whatever the caller hands in. */
@@ -62,7 +63,7 @@ const MinecraftHotbar = React.memo((/** @type {HotbarProps} */ { gameState, leve
               key={blockType}
               selected={isSelected}
               className={`${touch ? 'w-12' : 'w-10'} cursor-pointer`}
-              onClick={() => gameState.setSelectedBlock(blockType)}
+              {...onTap(() => gameState.setSelectedBlock(blockType))}
               title={`${blockConfig.name} (${quantity})`}
               // stable seam for the input-driven E2E (X3)
               data-hotbar-block={blockType}
@@ -96,7 +97,7 @@ export const GameUI = ({ gameState, level, xpProgress }) => {
     <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 pointer-events-none z-20">
       <div className="absolute top-4 left-4 right-4 flex justify-end items-start pointer-events-auto">
         <div className="flex gap-2">
-          <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.settings')} data-testid="hud-settings" className="w-[42px] h-[42px]" onClick={() => gameState.setShowSettings(true)}>
+          <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.settings')} data-testid="hud-settings" className="w-[42px] h-[42px]" {...onTap(() => gameState.setShowSettings(true))}>
             <Icon name="settings" size={20} />
           </Button>
         </div>

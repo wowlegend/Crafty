@@ -3,12 +3,16 @@ import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import '../../src/ui/panels/panelStrings.js';
+import '../../src/ui/panels/talentStrings.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). The chest prompt, the Aspect
 // unlock toasts, the panel footers and the villager's chest line told an iPad player to press G, R, Tab or Esc, or to
 // right-click. A touch device loads i18n/touchStrings.js (App.jsx), and t() then reads each of those lines from it: what
 // a finger does (the Aspect ring, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
+//
+// The Talents page taught each power by its key (press V, hold X), and Settings names F3: a chip and a dozen lines.
 //
 // The night chunk's lines that name a key (the Hearth's lend, its lighting, the shrine hold, the quest spine's take) are
 // read the same way, with the chunk's table merged as night/night.js merges it when it installs.
@@ -18,13 +22,15 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 const KEYS = [
   'chest.pressG', 'villager.greet.chests',
   'notice.aspect.roar', 'notice.aspect.grab', 'notice.aspect.snare', 'notice.aspect.imbue',
-  'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
+  'panel.showStats', 'panel.gearHint', 'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
+  'talent.voidhand_grasp.desc', 'talent.wildheart_roar.desc', 'talent.soulbind_snare.desc', 'talent.elemancer_imbue.desc',
+  'guide.wildheart.1', 'guide.voidhand.1', 'guide.voidhand.2', 'guide.soulbind.2', 'guide.soulbind.3', 'guide.elemancer.1', 'guide.elemancer.2',
   'notice.hearthLends', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
   'kite.word.fly', 'kite.word.again',
 ];
 mergeStrings(NIGHT_STRINGS);
 /** A keyboard key, a mouse button or a hover, in either language. */
-const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|R|V|X|Z|B|J|U|Tab|Esc)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
+const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|R|V|X|Z|B|J|U|Tab|Esc|F3|1-4)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
 
 afterEach(() => { useGameStore.setState({ locale: 'en' }); setTouchStrings(TOUCH_STRINGS); });
 

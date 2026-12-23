@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Panel, Button, Icon, Slot } from './primitives/index.js';
 import { useSurfaceProps } from './primitives/Modal.jsx';
+import './panels/panelStrings.js';
 
 export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
     const t = useT();
@@ -39,11 +40,11 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
             exit={{ opacity: 0 }}
             role="dialog"
             {...surface}
-            aria-label="Chest"
+            aria-label={t('chest.title')}
             tabIndex={-1}
             className="absolute inset-0 z-50 overflow-y-auto bg-ink/75"
         >
-            {/* The outer element scrolls and this wrapper centres (SpellUpgradePanel's pattern): centring on the scroll
+            {/* The outer element scrolls and this wrapper centres: centring on the scroll
                 element itself put the stacked card's top, and its only close, above a landscape phone's screen, where
                 no scroll reaches. The wrapper is the backdrop: a press that begins and ends on it closes the panel,
                 the one close a touch player has besides the X (Esc is the keyboard's; the tray sits under the scrim). */}
@@ -63,12 +64,9 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                 <Panel variant="raise" className="p-6 flex flex-col">
                     {/* Header */}
                     <div className="flex items-center justify-between mb-6 pb-4 border-b-chrome border-ink">
-                        <div>
-                            <h2 className="font-display text-2xl uppercase tracking-wide text-accent flex items-center gap-2">
-                                <Icon name="chest-open" size={24} className="flex-none" /> Storage Container Chest
-                            </h2>
-                            <p className="text-text-muted text-xs mt-1">Coordinate Grid Position: {coords}</p>
-                        </div>
+                        <h2 className="font-display text-2xl uppercase tracking-wide text-accent flex items-center gap-2">
+                            <Icon name="chest-open" size={24} className="flex-none" /> {t('chest.title')}
+                        </h2>
                         <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10" data-testid="chest-close">
                             <Icon name="close" size={18} />
                         </Button>
@@ -90,7 +88,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                                             onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'to_chest'))}
                                             role="button"
                                             tabIndex={0}
-                                            aria-label={`Move ${qty} ${item} to chest`}
+                                            aria-label={t('chest.moveIn', { item, n: qty })}
                                             display="flex"
                                             className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
                                         >
@@ -117,7 +115,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                                             onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'from_chest'))}
                                             role="button"
                                             tabIndex={0}
-                                            aria-label={`Move ${qty} ${item} to backpack`}
+                                            aria-label={t('chest.moveOut', { item, n: qty })}
                                             display="flex"
                                             className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
                                         >

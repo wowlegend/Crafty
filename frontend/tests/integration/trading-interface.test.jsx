@@ -50,6 +50,20 @@ describe('TradingInterface (jsdom) — real trade buttons mutate the store', () 
     expect(s.inventory.blocks['Health Potion']).toBe(1);
   });
 
+  it('a trade the purse cannot pay is refused in red, in the language the player reads', () => {
+    // The colour was chosen by finding "Not enough" in the sentence, which only an English sentence holds.
+    const { spendCoins } = useGameStore.getState();
+    useGameStore.setState({ coins: 20, inventory: { blocks: {}, tools: {}, magic: {} }, locale: 'zh-CN', spendCoins: () => false });
+    try {
+      renderTrade();
+      fireEvent.click(screen.getAllByRole('button', { name: '交易' })[0]);
+      expect(screen.getByRole('alert').textContent).toBe('金币不够：需要 12。');
+      expect(useGameStore.getState().inventory.blocks['Health Potion'], 'an unpaid potion was handed over').toBeUndefined();
+    } finally {
+      useGameStore.setState({ locale: 'en', spendCoins });
+    }
+  });
+
   it('a disabled trade does not mutate the store (too few coins)', () => {
     useGameStore.setState({ coins: 5, inventory: { blocks: {}, tools: {}, magic: {} } });
     renderTrade();

@@ -69,6 +69,7 @@ export const useSimpleExperience = () => {
 
 // XP Gain Visual Component
 export const SimpleXPGainVisual = ({ xpGains }) => {
+  const t = useT();
   return (
     <div className="absolute inset-0 pointer-events-none z-40">
       <AnimatePresence>
@@ -98,7 +99,7 @@ export const SimpleXPGainVisual = ({ xpGains }) => {
               style={{ background: 'linear-gradient(180deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-deep)))' }}
             >
               <span className="font-display text-base tabular-nums">+{gain.amount}</span>
-              <span className="text-[10px] font-bold tracking-widest opacity-85 ml-1">XP</span>
+              <span className="text-[10px] font-bold tracking-widest opacity-85 ml-1">{t('hud.xp')}</span>
             </div>
           </m.div>
         ))}
@@ -110,53 +111,59 @@ export const SimpleXPGainVisual = ({ xpGains }) => {
 // The level-up banner: a celebration at the screen's centre, drawn apart from the notification stack (a toast would
 // put it in the corner); its two lines are dictionary keys, so it reads in the player's language (DECISIONS 2026-10-29
 // item 92).
-export const SimpleLevelUpEffect = ({ levelUpEffects, onEffectComplete }) => {
+export const SimpleLevelUpEffect = ({ levelUpEffects, onEffectComplete }) => (
+  <div className="absolute inset-0 pointer-events-none z-50">
+    <AnimatePresence>
+      {levelUpEffects.map((effect) => <LevelUpBanner key={effect.id} effect={effect} onDone={onEffectComplete} />)}
+    </AnimatePresence>
+  </div>
+);
+
+const LevelUpBanner = ({ effect, onDone }) => {
   const t = useT();
+  const done = useRef(onDone);
+  done.current = onDone;
+  // Opening a panel takes the whole HUD away. A banner that has been on screen is over then too, or it would play again
+  // from the start on the way back; a level won behind a panel has not been, and still gets its moment.
+  useEffect(() => () => done.current?.(effect.id), [effect.id]);
   return (
-    <div className="absolute inset-0 pointer-events-none z-50">
-      <AnimatePresence>
-        {levelUpEffects.map(effect => (
-          <m.div
-            key={effect.id}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.5 }}
-            transition={{ duration: 2, ease: "easeOut" }}
-            onAnimationComplete={() => onEffectComplete && onEffectComplete(effect.id)}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            {/* gold radial burst behind the banner (bold-flat accent; bloom-free CSS) */}
-            <m.div
-              initial={{ scale: 0, opacity: 0.55 }}
-              animate={{ scale: [0, 1.6, 2.2], opacity: [0.55, 0.22, 0] }}
-              transition={{ duration: 1.4, ease: 'easeOut' }}
-              className="absolute w-80 h-80 rounded-full"
-              style={{ background: 'radial-gradient(circle, rgba(var(--ui-accent), 0.5) 0%, transparent 64%)' }}
-            />
-            <div className="text-center relative">
-              {/* LEVEL UP — gold sticker banner in the display face + ink frame (S1-C bold-flat) */}
-              <m.div
-                initial={{ scale: 0 }}
-                animate={{ scale: [0, 1.22, 1] }}
-                transition={{ duration: 0.9, times: [0, 0.6, 1], ease: 'easeOut' }}
-                className="inline-block font-display text-text-inverse leading-none px-6 py-2 rounded-lg border-chrome border-ink shadow-elev-md tracking-wide"
-                style={{ fontSize: '3.25rem', background: 'linear-gradient(180deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-deep)))' }}
-              >
-                {t('hud.levelUp')}
-              </m.div>
-              <m.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45, duration: 0.7 }}
-                className="font-display text-accent-raise mt-3 tabular-nums"
-                style={{ fontSize: '1.9rem', textShadow: '2px 2px 0 rgb(var(--ui-ink))' }}
-              >
-                {t('hud.levelReached', { level: effect.level })}
-              </m.div>
-            </div>
-          </m.div>
-        ))}
-      </AnimatePresence>
-    </div>
+    <m.div
+      initial={{ opacity: 0, scale: 0 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.5 }}
+      transition={{ duration: 2, ease: "easeOut" }}
+      onAnimationComplete={() => done.current?.(effect.id)}
+      className="absolute inset-0 flex items-center justify-center"
+    >
+      {/* gold radial burst behind the banner (bold-flat accent; bloom-free CSS) */}
+      <m.div
+        initial={{ scale: 0, opacity: 0.55 }}
+        animate={{ scale: [0, 1.6, 2.2], opacity: [0.55, 0.22, 0] }}
+        transition={{ duration: 1.4, ease: 'easeOut' }}
+        className="absolute w-80 h-80 rounded-full"
+        style={{ background: 'radial-gradient(circle, rgb(var(--ui-accent) / 0.5) 0%, transparent 64%)' }}
+      />
+      <div className="text-center relative">
+        {/* LEVEL UP — gold sticker banner in the display face + ink frame (S1-C bold-flat) */}
+        <m.div
+          initial={{ scale: 0 }}
+          animate={{ scale: [0, 1.22, 1] }}
+          transition={{ duration: 0.9, times: [0, 0.6, 1], ease: 'easeOut' }}
+          className="inline-block font-display text-text-inverse leading-none px-6 py-2 rounded-lg border-chrome border-ink shadow-elev-md tracking-wide"
+          style={{ fontSize: '3.25rem', background: 'linear-gradient(180deg, rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-deep)))' }}
+        >
+          {t('hud.levelUp')}
+        </m.div>
+        <m.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45, duration: 0.7 }}
+          className="font-display text-accent-raise mt-3 tabular-nums"
+          style={{ fontSize: '1.9rem', textShadow: '2px 2px 0 rgb(var(--ui-ink))' }}
+        >
+          {t('hud.levelReached', { level: effect.level })}
+        </m.div>
+      </div>
+    </m.div>
   );
 };

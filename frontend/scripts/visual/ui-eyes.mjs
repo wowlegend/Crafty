@@ -75,7 +75,7 @@ const SCREENS = {
     await store(page, CLOSED); await play(page);
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
-      window.useGameStore.setState({ playerHealth: 38, targetEntity: { id: 'x', name: 'Zombie', type: 'zombie', health: 30, maxHealth: 60, level: 4 } });
+      window.useGameStore.setState({ playerHealth: 38, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60, level: 4 } });
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
     });

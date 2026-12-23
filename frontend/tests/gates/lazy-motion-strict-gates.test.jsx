@@ -10,7 +10,6 @@ import { DamageOverlay, DeathScreen, VictoryOverlay } from '../../src/GameSystem
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import { QuestTracker, NotificationStack, ChestIndicator, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { AchievementsPanel } from '../../src/ui/AchievementsPanel.jsx';
-import { WorldManager } from '../../src/WorldManager.jsx';
 import { TradingInterface } from '../../src/ui/TradingInterface.jsx';
 import { ForgePanel } from '../../src/ui/panels/ForgePanel.jsx';
 import { SpellUpgradePanel } from '../../src/ui/SpellUpgradePanel.jsx';
@@ -90,8 +89,6 @@ const ROWS = [
       return <ChestIndicator chests={[{ id: 'c1', position: [1, 0, 1] }]} openedChestIds={new Set()} />;
     },
     settle: () => waitFor(() => screen.getByText('Treasure', { exact: false }), { timeout: 3000 }) },
-  { file: 'WorldManager.jsx', name: 'WorldManager', marker: () => document.querySelector('.bg-gray-800'),
-    ui: () => <WorldManager onClose={NOOP} /> },
   { file: 'ui/TradingInterface.jsx', name: 'TradingInterface', marker: () => screen.getByText('Coins to Health Potion'),
     ui: () => <TradingInterface villager={{ npcName: 'Test Merchant' }} onClose={NOOP} /> },
   { file: 'ui/panels/ForgePanel.jsx', name: 'ForgePanel', marker: () => screen.getByTestId('forge-panel'),
@@ -156,11 +153,11 @@ describe('every module that renders an animated element mounts under the strict 
     expect(row.marker(), `${row.file} ${row.name} mounted without its marker: SETUP, the mount proves nothing`).toBeTruthy();
   });
 
-  it('the table names thirteen modules and eighteen components, each mounted above', () => {
+  it('the table names twelve modules and seventeen components, each mounted above', () => {
     const files = new Set(ROWS.map((r) => r.file));
-    expect(ROWS.length, 'a row fell out of this table, or one was added here without this count').toBe(18);
-    expect([...files].sort(), 'this table\'s modules differ from the thirteen listed here: a row was removed, or a module was added to the table without this list (a module that is in src and not in the table is not seen by this case)').toEqual([
-      'GameSystems.jsx', 'MenuSystem.jsx', 'QuestSystem.jsx', 'SimpleExperienceSystem.jsx', 'WorldManager.jsx',
+    expect(ROWS.length, 'a row fell out of this table, or one was added here without this count').toBe(17);
+    expect([...files].sort(), 'this table\'s modules differ from the twelve listed here: a row was removed, or a module was added to the table without this list (a module that is in src and not in the table is not seen by this case)').toEqual([
+      'GameSystems.jsx', 'MenuSystem.jsx', 'QuestSystem.jsx', 'SimpleExperienceSystem.jsx',
       'ui/AchievementsPanel.jsx', 'ui/ChestInventoryPanel.jsx', 'ui/DamageDirection.jsx', 'ui/GameHud.jsx',
       'ui/LowHealthVignette.jsx', 'ui/SpellUpgradePanel.jsx', 'ui/TradingInterface.jsx', 'ui/panels/ForgePanel.jsx',
     ]);

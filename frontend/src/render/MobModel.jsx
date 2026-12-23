@@ -412,7 +412,7 @@ const MobModel = React.memo(({ entity }) => {
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
             <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-[10px] tracking-wider uppercase">
-              <Icon name="rune" size={12} /> {t('compass.villager')}
+              <Icon name="rune" size={12} /> {t('mob.villager.one')}
             </div>
             <div className="text-[11px] leading-snug">{t(dialogue)}</div>
           </Panel>
