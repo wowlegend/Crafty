@@ -36,13 +36,14 @@ it('leads to a place whose mission is done, and home again from it', () => {
   stand(mirror.x, mirror.z);
   expect(ring.offer()).toBe(null);
   stand(bell.x, bell.z);
-  expect(ring.offer()).toBe('act.go.bell');
+  expect([ring.offer(), ring.onWay()]).toEqual(['act.go.bell', true]);
   expect(ring.use()).toBe(true);
   run(ring, 1000);
   expect(state.resumeSpawn).toEqual({ x: 200, y: 61, z: 49 });
   // The Player has stood them there.
   Object.assign(at, { x: 200, y: 61, z: 44 }); state.resumeSpawn = null; run(ring, 500);
   expect([state.journey, ring.offer()]).toEqual([null, 'act.go.home']);
+  expect(ring.onWay()).toBe(false);
 });
 
 it('turns with its front to the Hearth where it stands elsewhere: the ways, the steps and coming home', () => {
