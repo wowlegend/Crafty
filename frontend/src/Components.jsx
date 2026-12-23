@@ -110,9 +110,10 @@ import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
+import { groundUnder, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
 import { routeMouseVerb } from './input/verbRouter.ts';
 import { aimContext, aimedMobs } from './input/aimContext.ts';
+import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.js';
@@ -648,7 +649,7 @@ export const Player = ({ isWorldBuilt }) => {
       const store = useGameStore.getState();
       // KEVIN-FIX C2: fire shares movement's gates — dead players don't shoot (the old
       // asymmetry presented as "can fire but cannot move" whenever the booleans disagreed). The one predicate
-      // (input/inputLive.js) adds the surfaces: no click behind a panel, VICTORY or the context-loss panel is a verb.
+      // (input/inputLive.js) adds the surfaces: no click behind a panel, the ending or the context-loss panel is a verb.
       if (!isInputLive(store, getInput().active)) return;
       // The camera is still the title's, coming down from above and behind: a second click on Start is not a verb.
       if (titleViewOn()) return;
@@ -1268,7 +1269,8 @@ export const Player = ({ isWorldBuilt }) => {
         const y = followBlindDrop(follow, ground ? ground.y : null, currentTrans, c.halfHeight() + c.radius(), delta, spawnHold(follow.anchor));
         if (y !== null) standAt = { x: ground.x, y, z: ground.z };
       }
-      if (!standAt) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
+      // The cells it reads are the land's: on a deck that moves (game/movingGround.js) they are nothing to go by.
+      if (!standAt && !travelRef.current.ride.on) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
       if (standAt) {
         // The fit's last resort stands the body on its column's top through whatever rock is over it: said apart.
         console.warn(standAt.by === 'column' ? 'Player was in the rock; stood on its column\'s top, through the rock over it.' : 'Player was in the rock; stood clear where they were.');
@@ -1443,19 +1445,26 @@ export const Player = ({ isWorldBuilt }) => {
     // Ground from the controller's last sweep, kept only where a walkable face bears the capsule (game/grounding.js): the
     // controller's own flag counts a wall, and every reader below (the jump, the coyote time, the glue) takes this one.
     const nowSec = performance.now() / 1000;
-    const standsOn = (steepest) => !!controllerRef.current
-      && supportedGround(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, steepest);
+    const standsOn = (steepest) => !controllerRef.current ? null
+      : groundUnder(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, steepest);
     // On the ship it is her planks (src/ship/deck.ts), which move and no sweep is made of.
     let aboard = GameMethods.ship?.footing() ?? null;
-    const walkable = aboard ? aboard.grounded : standsOn(MAX_SLOPE_CLIMB_RAD);
+    const under = aboard ? null : standsOn(MAX_SLOPE_CLIMB_RAD);
+    const walkable = aboard ? aboard.grounded : under !== null;
     // Out of the water the player hauls up a bank a walker could not climb, and keeps that grip till the ground is level enough.
     const hauling = !aboard && nowSec < haulRef.current;
-    const isGrounded = walkable || (hauling && standsOn(HAUL_OUT_RAD));
+    const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
+    const isGrounded = walkable || ground !== null;
     if (isGrounded && !walkable) haulRef.current = nowSec + HAUL_OUT_S;
     if (hauling !== haulsRef.current) {
       haulsRef.current = hauling;
       controllerRef.current?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
     }
+    // What moves under the player moves first (game/movingGround.ts), and turns their view with it.
+    const ride = travelRef.current.ride;
+    ride.world = world;
+    noteRide(ride, ground, delta);
+    stepCarriers(state.clock.elapsedTime, worldDelta(frameDelta));
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     deeds.grounded = isGrounded;
@@ -1735,9 +1744,10 @@ export const Player = ({ isWorldBuilt }) => {
     } else if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
-      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
+      const g = rideDue(ride, was, due);
+      const asked = { x: displacement.x + due.x - was.x - g.x, y: displacement.y + due.y - was.y - g.y, z: displacement.z + due.z - was.z - g.z };
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
       if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
       else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), bodyDt);
       // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.
@@ -1914,6 +1924,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Defensive camera pitch clamp to prevent gimbal lock or out-of-bounds rotation
     camera.rotation.order = 'YXZ';
+    camera.rotation.y += rideTurn(ride);
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
