@@ -50,6 +50,8 @@ export const selectHudState = (state) => ({
   showFieldGuide: state.showFieldGuide,
   setShowFieldGuide: state.setShowFieldGuide,
   showWorldManager: state.showWorldManager,
+  showFriends: state.showFriends,
+  setShowFriends: state.setShowFriends,
   setShowWorldManager: state.setShowWorldManager,
   selectedVillager: state.selectedVillager,
   // 2026-08-09 AUDIT — this setter's absence was the single most self-indicting finding of the 108.
@@ -97,6 +99,7 @@ export const selectHudState = (state) => ({
  */
 /** @internal Exported for the tests that enumerate it. */
 export const HUD_CALLABLE_KEYS = [
+  'setShowFriends',
   'addToInventory',
   'removeFromInventory',
   'setShowInventory',

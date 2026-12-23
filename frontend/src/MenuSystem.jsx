@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -20,6 +20,7 @@ import {
   ControlsPanel,
   FieldGuidePanel,
 } from './ui/panels/lazyPanels.js';
+import { COOP } from './net/coopFlag.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
 import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
@@ -30,6 +31,8 @@ import { requestGameLock } from './input/pointerLock.js';
 import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.jsx';
+
+const CoopPanel = COOP ? lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel }))) : null;
 
 export function MenuSystem({
   gameState,
@@ -86,7 +89,7 @@ export function MenuSystem({
   };
   // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.
   const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
-  const openFromTitle = (panel) => (panel === 'worlds' ? gameState.setShowWorldManager(true) : gameState.setShowSettings(true));
+  const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
 
   // A tab in the Character or Journal strip opens its panel and closes the group's others (ui/panelGroups.js).
   const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };
@@ -256,6 +259,16 @@ export function MenuSystem({
                 gameState.setShowWorldManager(false);
                 // KEVIN-FIX C4: the relock-on-close the other panels already do (in-game only)
                 if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+              }}
+            />
+          </Suspense>
+        )}
+        {CoopPanel && gameState.showFriends && (
+          <Suspense key="CoopPanel" fallback={null}>
+            <CoopPanel
+              onClose={() => {
+                gameState.setShowFriends(false);
+                leavePanel();
               }}
             />
           </Suspense>

@@ -13,6 +13,7 @@ import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.js';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.js';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.js';
+import { leadsWorld } from '../net/role.js';
 import { bossCombat, bossDamage } from '../game/bossCombat.js';
 import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
@@ -115,7 +116,8 @@ export const useBossSystem = (playerLevel) => {
         if (!(bossTier > 0 && bossDefeated) && !lairDisarmed.current) preloadDragon();
         const lair = blightHeartSite();
         const interval = setInterval(() => {
-            if (bossSpawned.current || isWorldFrozenNow()) return;
+            // In a friend's world the dragon is the host's to wake; it is not shared yet (decisions.d/2026-12-23-coop-shape.md).
+            if (bossSpawned.current || isWorldFrozenNow() || !leadsWorld()) return;
             if (bossTier > 0 && bossDefeated) {
                 const s = useGameStore.getState();
                 if (!bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;

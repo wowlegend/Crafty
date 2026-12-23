@@ -24,6 +24,7 @@ import { isStaggered } from '../game/perfectDodge.js';
 import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.js';
 import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
 import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.js';
+import { pickPrey } from '../game/mobPrey.js';
 
 // PURE per-key stream factory only. Importing the module's FLAG would be meaningless here: a worker is
 // its own module realm, so isCaptureMode() would read a separate binding that is permanently false.
@@ -42,7 +43,8 @@ self.onmessage = function(e) {
     // B4: the Y is no longer elided. It was always being SENT and thrown away here, under a comment saying
     // "the mob brain reasons on the XZ plane only" — which is exactly why pillaring up, walling in or going
     // underground gave zero protection and building was strategically pointless.
-    const [playerX, playerY, playerZ] = playerPos;
+    // With friends in the world each mob goes for one of them (game/mobPrey.js); alone, `playerPos` is the one there is.
+    const players = e.data.players || [{ id: 0, x: playerPos[0], y: playerPos[1], z: playerPos[2] }];
     
     // E3: aggro / melee / cooldown / leash are now PER-TYPE (game/mobArchetypes.js), resolved inside the
     // mob loop below. The defaults in that table are these exact numbers, so an undesigned type plays
@@ -84,7 +86,8 @@ self.onmessage = function(e) {
       let charging = false; // the shoulder charge is under way this tick (game/mobMovement.js)
       const staggered = isStaggered(entity, now);
       let pendingAttack = null; // M2 #4: what this mob WOULD strike this tick (gated through the windup below)
-      
+
+      const { id: prey, x: playerX, y: playerY, z: playerZ } = pickPrey(entity, players);
       const dx = playerX - x;
       const dy = playerY - y;
       const dz = playerZ - z;
@@ -256,7 +259,7 @@ self.onmessage = function(e) {
         if (staggered) { pendingAttack = null; windupUntil = 0; }
         const phase = attackPhase(now, windupUntil, !!pendingAttack);
         windupUntil = phase.windupUntil;
-        if (phase.action === 'strike') { attacks.push(pendingAttack); lastAttackTime = now; }
+        if (phase.action === 'strike') { attacks.push({ ...pendingAttack, prey }); lastAttackTime = now; }
         // 'cancel' = dodged during the windup -> whiff. 'charge'/'windup'/'idle' = nothing to emit.
         
         // --- Step 3: Voxel Height-Aware 3D A* Path Steering ---
@@ -361,7 +364,7 @@ self.onmessage = function(e) {
       
       updates.push({
         id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, isCoverSeeking,
-        wanderRoll, chargeX, chargeZ, chargeAt, chargeReadyAt,
+        wanderRoll, chargeX, chargeZ, chargeAt, chargeReadyAt, prey,
       });
     }
     
