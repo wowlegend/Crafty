@@ -6,11 +6,13 @@
  * could not get past, says what it was doing, and leaves a picture.
  *
  *   node tests/robot/run.mjs                       the whole journey, on a keyboard and mouse
- *   node tests/robot/run.mjs --hands touch         the same on a tablet; --hands phone, on a phone held sideways
+ *   node tests/robot/run.mjs --hands touch         the same on an iPad held sideways; --hands phone, on an iPhone held sideways,
+ *                                                  which is turned upright and back now and then
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
  *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
  *   --profile says after each leg where the page's processor time went
+ *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -21,6 +23,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { chromium } from '@playwright/test';
+import { screenFaults } from '../e2e/_screenFaults.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -28,6 +31,16 @@ const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return 
 const has = (k) => process.argv.includes(`--${k}`);
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
+
+/** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar), full
+ *  screen as from the home screen. Upright is the same turned. */
+const FINGERS = { hasTouch: true, isMobile: true };
+const HELD = {
+  touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
+  phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 440 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, upright: { top: 62, right: 0, bottom: 34, left: 0 } }, // iPhone 16 Pro Max
+};
+/** What of the game's screen is looked at when the phone is turned. */
+const SCREEN = '.hud, [data-touch-layer], .news, [role="dialog"], [role="alertdialog"], .menu-head, [data-testid="mission-card"], [data-testid="act-prompt"], [data-testid="ship-hud"]';
 
 /** The build as a static host serves it. */
 export function serve(dir) {
@@ -77,16 +90,23 @@ async function main() {
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
   const code = await bundleRobot();
   const server = await serve(dir);
-  const results = [], pageErrors = [];
+  const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
   try {
     browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-    const fingers = { hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
-    const context = await browser.newContext({ serviceWorkers: 'block', ...{ touch: { ...fingers, viewport: { width: 1024, height: 700 } }, phone: { ...fingers, viewport: { width: 956, height: 440 } } }[hands] ?? { viewport: { width: 1280, height: 720 } } });
+    const { safe, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
+    const context = await browser.newContext({ serviceWorkers: 'block', ...held });
     const page = await context.newPage();
+    const cdp = safe && await context.newCDPSession(page);
+    const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
+    if (safe) await edges(safe);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
-    const save = arg('save');
+    const save = arg('save'), from = arg('from');
+    if (from) {
+      const all = JSON.parse(readFileSync(resolve(ROOT, from), 'utf8'));
+      await page.addInitScript((entries) => { if (!localStorage.getItem('robot-save')) for (const [k, v] of [...entries, ['robot-save', '1']]) localStorage.setItem(k, v); }, all);
+    }
     if (save) {
       // A save is one world in the browser's own storage, as the game keeps them (src/game/worldSaves.ts).
       const { id, name, created_at, is_owner, saved_at, ...data } = JSON.parse(readFileSync(resolve(ROOT, save), 'utf8'));
@@ -101,15 +121,46 @@ async function main() {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
       await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed });
     };
-    const shoot = async (name) => {
+    const shoot = async (name, wait = 60) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
-        await page.evaluate(async () => { await window.__robot.step(60); window.__robot.blind(false); await window.__robot.step(2); });
-        await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 60000 });
+        await page.evaluate(async (n) => { if (n) await window.__robot.step(n); window.__robot.blind(false); await window.__robot.step(2); }, wait);
+        await page.screenshot({ path: file, type: 'jpeg', quality: 70, scale: 'css', timeout: 60000 });
         await page.evaluate(() => window.__robot.blind(true));
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
     };
+    const pictures = arg('pictures', 'all') === 'all';
+    if (pictures) await page.exposeFunction('__robotPicture', (name) => shoot(name, 0));
+    /** Turn what is held, and say what is wrong with the screen after: what is cut off, covered, crossed or under the notch, and whether
+     *  the picture fills the glass, as sharp as before. */
+    const sharp = () => page.evaluate(() => {
+      const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0], r = c.getBoundingClientRect();
+      return { dots: c.width / c.clientWidth, box: [r.left, r.top, r.right, r.bottom].map(Math.round), screen: [innerWidth, innerHeight], shape: c.width / c.height };
+    });
+    const turnTo = async (way) => {
+      const { width, height } = held.viewport;
+      if (safe) await edges(way === 'upright' ? upright : safe);
+      await page.setViewportSize(way === 'upright' ? { width: height, height: width } : { width, height });
+      await page.waitForFunction((tall) => (innerHeight > innerWidth) === tall, way === 'upright', { polling: 100, timeout: 10000 });
+      await new Promise((ok) => setTimeout(ok, 300)); // the browser's own resize events
+    };
+    if (upright) await page.exposeFunction('__robotTurn', async (name, way) => {
+      const was = await sharp();
+      await turnTo(way);
+      await page.evaluate(async () => { await window.__robot.step(45); });
+      const is = await sharp(), faults = [];
+      if (is.box[0] > 0 || is.box[1] > 0 || is.box[2] < is.screen[0] || is.box[3] < is.screen[1]) faults.push(`the picture covers ${is.box} of a screen of ${is.screen}`);
+      if (Math.abs(is.shape / (is.screen[0] / is.screen[1]) - 1) > 0.02) faults.push(`the picture is ${is.shape.toFixed(2)} wide to high on a screen that is ${(is.screen[0] / is.screen[1]).toFixed(2)}`);
+      if (Math.abs(is.dots / was.dots - 1) > 0.05) faults.push(`the picture went from ${was.dots.toFixed(2)} to ${is.dots.toFixed(2)} dots a pixel`);
+      const file = pictures ? await shoot(`turned ${way} ${name}`, 0) : null;
+      await page.evaluate(() => { document.documentElement.style.opacity = ''; });
+      faults.push(...await page.evaluate(screenFaults, { root: SCREEN, touch: true, zh: false, keep: [], safe: way === 'upright' ? upright : safe }));
+      await page.evaluate(() => window.__robot.blind(true));
+      turned.push({ name, way, dots: is.dots, faults, file });
+      console.log(`  turned ${way} ${name}: ${faults.length ? faults.join('; ') : `nothing wrong, ${is.dots.toFixed(2)} dots a pixel`}`);
+      return faults.filter((f) => !/^(faint|short|words|crossed|cut|covered|small|under):/.test(f)); // those are for a reader; a picture that is off stops the game
+    });
     /** Close the page on a world and open it again: what the title offers and what comes back. */
     const reload = async (name) => {
       const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
@@ -125,10 +176,13 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?renderer=webgl${save ? '' : `&seed=${seed}`}`;
+    const start = `${server.url}/?renderer=webgl${save || from ? '' : `&seed=${seed}`}`;
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
-    const keepGood = async () => { good = await page.evaluate(async () => { await window.__robot.wait(10); return Object.entries({ ...localStorage }); }); };
+    const keepGood = async (leg) => {
+      good = await page.evaluate(async () => { await window.__robot.wait(10); return Object.entries({ ...localStorage }); });
+      writeFileSync(join(out, `after-${leg.replace(/\W+/g, '-')}-${hands}.json`), JSON.stringify(good));
+    };
     const backToGood = async () => {
       await page.goto(`${server.url}/nothing.txt`); // a page of the same site without the game, which would save over it
       await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of all) localStorage.setItem(k, v); }, good);
@@ -137,7 +191,9 @@ async function main() {
       return (await page.evaluate(() => window.__robot.play('title'))).error;
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
+    if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim());
@@ -158,8 +214,8 @@ async function main() {
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
       for (const s of r.said) console.log(`       ${s}`);
       if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
-      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(leg.name);
-      if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(); continue; }
+      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(leg.name, 60);
+      if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(leg.name); continue; }
       if (!has('keep-going')) break;
       const why = good ? await backToGood() : 'nothing was saved yet';
       if (why) { console.log(`       and could not go on: ${why}`); break; }
@@ -170,7 +226,7 @@ async function main() {
     await browser?.close().catch(() => {});
     server.close();
   }
-  writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results }, null, 1));
+  writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results, turned }, null, 1));
   const game = results.reduce((a, r) => a + (r?.game ?? 0), 0), real = results.reduce((a, r) => a + (r?.real ?? 0), 0);
   console.log(`\nrobot (${hands}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
   process.exit(process.exitCode || (names.length && reached === names.length ? 0 : 1));

@@ -1,9 +1,12 @@
-// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the dragon and the
-// world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
+// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the dragon, the ship
+// and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
+import { GameMethods } from './GameMethods.ts';
 import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
 import { missionRuns } from './missions/live.ts';
 import { bossCombat } from './game/bossCombat.js';
 import { worldNow } from './game/worldClock.js';
 
-export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, now: worldNow });
+const ship = Object.freeze({ hull: () => GameMethods.ship?.hull() ?? null, aboard: () => GameMethods.ship?.aboard() ?? false });
+
+export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, ship, now: worldNow });

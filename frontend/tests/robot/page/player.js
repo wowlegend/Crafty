@@ -252,7 +252,30 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
   async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
 
+  // ---- the phone itself ----
+  /** The phone is turned upright and back in the middle of `name`, the thumb still on the stick, and looked at both ways (run.mjs
+   *  turn). A keyboard has nothing to turn. */
+  async function turn(name) {
+    if (!window.__robotTurn) return;
+    const running = !openPanel().length && !(S().shipState === 'wheel') && S().isAlive;
+    for (const way of ['upright', 'sideways']) {
+      if (running) { hands.move({ f: 1 }); await seconds(0.4); }
+      const faults = await window.__robotTurn(name, way);
+      if (running) {
+        // The finger's lift never came: nobody may be walking now.
+        hands.forget();
+        await seconds(0.7);
+        const a = body(); await seconds(1); const b = body(), d = far(a, b);
+        if (d > 2.5 && !foes(8).length && S().isAlive) faults.push(`running: the phone was turned with a thumb on the stick, and the hero ran on, ${d.toFixed(1)} m in a second`);
+      } else hands.forget();
+      if (faults.length) fail(`the phone was turned ${way} ${name}: ${faults.join('; ')}`);
+    }
+  }
+  /** A picture of this moment, while the leg goes on. */
+  const picture = async (name) => { await window.__robotPicture?.(name); };
+
   return {
+    turn, picture,
     hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };

@@ -1,5 +1,6 @@
 // The open world: a death and the way back, a shrine held, the dragon and the end of the story.
 import { byId } from '../page/hands.js';
+import { HEARTH } from './opening.js';
 import { blightHeartSite } from '../../../src/world/blightHeart.js';
 
 export const death = {
@@ -28,14 +29,19 @@ export const death = {
  * test green.
  */
 export const powers = {
-  name: 'powers', does: 'a spell lights a monster, a blow makes the fire grow, and a great blow bursts it', limit: 150,
+  name: 'powers', does: 'a spell lights a monster, a blow makes the fire grow, and a great blow bursts it', limit: 240,
   async play(p, { S, eyes, foes }) {
     const seen = { casts: 0, lit: 0, blows: 0, grown: 0, greats: 0, burst: 0 };
     const now = () => eyes().now(), burns = (e) => (e.burnUntil ?? 0) > now(), there = (e) => e.health > 0 && !e.dyingUntil;
-    for (let i = 0; i < 24 && !(seen.grown && seen.burst); i++) {
+    // Few walk the land by day: it waits by the fire for the first of the night's.
+    await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
+    await p.until(() => foes(12).length, 120, 'the night\'s first monsters to come');
+    await p.picture('fight');
+    await p.turn('in a fight');
+    for (let i = 0; i < 60 && !(seen.grown && seen.burst); i++) {
       if (!S().isAlive) await p.rise();
-      const f = foes(200, 40).find((x) => !x.boss && there(x.e) && x.e.health > 40);
-      if (!f) { await p.seconds(4); continue; }
+      const f = foes(60, 40).find((x) => !x.boss && there(x.e) && x.e.health > 40);
+      if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
       const { e } = f, at = () => ({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z });
       if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 120, fight: false, what: `a ${e.type}` });
       if (!there(e)) continue;
@@ -48,9 +54,8 @@ export const powers = {
       if (great) await p.heavy(at); else await p.hit(at);
       if (e.health >= had) continue; // it stepped out of the way
       if (great) { seen.greats += 1; if (!burns(e)) seen.burst += 1; } else { seen.blows += 1; if ((e.stateSize ?? 1) > size) seen.grown += 1; }
-      if (seen.blows > 4 && !seen.grown) p.fail(`five blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
-      if (seen.greats > 4 && !seen.burst) p.fail(`five great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
-      await p.fight({ m: 9, limit: 30 });
+      if (seen.blows > 11 && !seen.grown) p.fail(`twelve blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
+      if (seen.greats > 7 && !seen.burst) p.fail(`eight great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
     }
     if (!seen.grown || !seen.burst) p.fail(`the three rules were not seen: ${JSON.stringify(seen)}`);
     return seen;

@@ -99,13 +99,14 @@ function mouse() {
 
 function touch() {
   const down = new Map(); // finger -> { target, x, y }
+  let gone = 0; // a finger set down after the browser lost one is a new one to it
   const send = (type, id) => {
     const f = down.get(id);
-    const t = new Touch({ identifier: id, target: f.target, clientX: f.x, clientY: f.y, pageX: f.x, pageY: f.y });
-    const touches = [...down].filter(([k]) => !(type === 'touchend' && k === id)).map(([k, v]) => new Touch({ identifier: k, target: v.target, clientX: v.x, clientY: v.y }));
+    const t = new Touch({ identifier: id + gone, target: f.target, clientX: f.x, clientY: f.y, pageX: f.x, pageY: f.y });
+    const touches = [...down].filter(([k]) => !(type === 'touchend' && k === id)).map(([k, v]) => new Touch({ identifier: k + gone, target: v.target, clientX: v.x, clientY: v.y }));
     return f.target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, changedTouches: [t], touches, targetTouches: touches.filter((q) => q.target === f.target) }));
   };
-  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10, pointerType: 'touch', isPrimary: false, button: 0 }))); };
+  const pointer = (type, id) => { const f = down.get(id); f.target.dispatchEvent(new PointerEvent(type, at(f.x, f.y, { pointerId: id + 10 + gone, pointerType: 'touch', isPrimary: false, button: 0 }))); };
   const press = (id, target, x, y) => { pressed(); down.set(id, { target, x, y }); pointer('pointerdown', id); send('touchstart', id); };
   const slide = (id, x, y) => { const f = down.get(id); f.x = x; f.y = y; send('touchmove', id); };
   const lift = (id) => { if (!down.has(id)) return true; pointer('pointerup', id); const free = send('touchend', id); down.delete(id); return free; };
@@ -164,6 +165,8 @@ function touch() {
     slide: (x, y, finger = TAP) => slide(finger, x, y),
     escape: () => tap(byId('touch-pause'), 'touch-pause'),
     tap,
+    /** The browser takes every finger away and tells nobody, as a phone turned in the hand can. */
+    forget() { down.clear(); gone += 20; },
     rest() { for (const id of [...down.keys()]) lift(id); },
   };
 }
