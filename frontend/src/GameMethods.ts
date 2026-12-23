@@ -1,0 +1,56 @@
+/**
+ * What one system asks another to do inside a frame, without React and without the store. A system installs its own when it
+ * mounts, so before that, and in a test, a method is missing: every one is optional.
+ */
+import type { Color } from 'three';
+import type { EntityId, Mob } from './ecs/entity.ts';
+import type { BuildHit, MissionDoor } from './missions/types.ts';
+import type { Point, Triple } from './types/place.ts';
+import type { createCellEdits } from './world/cellEdits.js';
+import type { createPlacedCellColliders } from './world/placedCellColliders.js';
+
+/** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
+export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
+type Tint = string | number | Color;
+
+interface Methods {
+  // systems/CombatSystem.jsx
+  /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
+  damageMob(id: EntityId, damage?: number, type?: string, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
+  /** Its death as this browser shows and pays it. */
+  killMob(mob: Mob, source?: DamageSource): void;
+  captureMob(id: EntityId): Mob | null;
+  /** Set it alight: `dps` for `secs` (EnhancedMagicSystem.jsx). */
+  burnMob(id: EntityId, secs: number, dps: number): void;
+  /** The nearest mob a shot at `pos` hits. */
+  checkMobCollision(pos: Point, range?: number, excludeIds?: Iterable<EntityId> | null): Mob | null;
+  checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
+
+  // systems/_npcShared.js, SimpleExperienceSystem.jsx
+  spawnLootDrop(item: string, xp: number, pos: Triple | null): void;
+  grantXP(amount: number, reason?: string): void;
+
+  // SimplifiedNPCSystem.jsx: words and bursts over the world
+  spawnXPText(amount: number, position: Point): void;
+  spawnAnvilText(position: Point): void;
+  spawnPerfectText(position: Point): void;
+  spawnLootPop(position: Point, color: Tint): void;
+  spawnDeathFx(position: Triple, flashY: number, color: Tint): void;
+
+  // world/Terrain.jsx
+  /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */
+  placedCells: ReturnType<typeof createPlacedCellColliders>;
+  editCells: ReturnType<typeof createCellEdits>['request'];
+  castBuildRay(): BuildHit;
+  /** The ground or a build along a ray, never the player: how far, or null. */
+  castWorldRay(origin: Point, dir: Point, maxToi: number): { toi: number } | null;
+  terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
+
+  // missions/missions.js
+  mission: MissionDoor;
+  hasPower(name: Power): boolean;
+}
+
+export const GameMethods: Partial<Methods> = {};
+

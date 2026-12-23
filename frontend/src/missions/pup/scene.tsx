@@ -134,7 +134,8 @@ function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[] 
       const f = list[i];
       if (spots.current[i] || Math.hypot(f.x - camera.position.x, f.z - camera.position.z) > 34) continue;
       const feet = ground(f.x, f.z) + 0.6;
-      const y = getMobFloor(f.x, f.z, feet), yx = getMobFloor(f.x + 0.4, f.z, feet), yz = getMobFloor(f.x, f.z + 0.4, feet);
+      const floor = (x: number, z: number) => getMobFloor(x, z, feet) ?? NaN; // null: no ground there yet
+      const y = floor(f.x, f.z), yx = floor(f.x + 0.4, f.z), yz = floor(f.x, f.z + 0.4);
       if (![y, yx, yz].every(Number.isFinite)) continue;
       spots.current[i] = true;
       tmp.n.set(-(yx - y) / 0.4, 1, -(yz - y) / 0.4).normalize();
