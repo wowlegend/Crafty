@@ -306,6 +306,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     const now = worldNow();
     const m = packMob(e);
     const pos = at(e);
+    if (!host && !shownTo(to).has(e.id)) send(to, { t: 'mob', o: self(), m, p: pos });
     send(to, { t: 'give', to, m, p: pos, r: e.rotation, h: e.health, a: !!e.isAggro, w: Math.max(0, (e.windupUntil || 0) - now) });
     e.remote = true;
     const rec = record(e.id, to, m, pos);
@@ -454,7 +455,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!packed(m) || !isPlace(p) || !isInt(to)) return;
       const had = known.get(m.id);
       if (isMine(find(m.id))) return;
-      if (host && (had ? had.owner !== from : !may(from) || !mayBring(from, m.id))) return;
+      if (host && had?.owner !== from) return; // the leader hears of a mob before it can be handed to anyone
       const was = had?.m.f ?? null;
       const r = record(m.id, to, host ? vetted(m, was) : m, p);
       const windup = inRange(w, 0, 1000, 0);

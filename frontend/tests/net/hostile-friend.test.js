@@ -51,12 +51,15 @@ it('an arrow flies only from an archer that is there, and hits as hard as it doe
 
 it('brings so many monsters and no more, whoever is made to run them, and none stronger than its kind', () => {
   for (let i = 0; i < 600; i++) {
-    g.send({ t: 'give', to: 0, m: mob(1000100 + i, { maxHealth: 60000, damage: 500, speed: 20 }), p: [30, 40, i % 40], r: 0, h: 60000, a: true, w: 0 });
+    const m = mob(1000100 + i, { maxHealth: 60000, damage: 500, speed: 20 }), p = [30, 40, i % 40];
+    if (i % 2) g.send({ t: 'mob', o: 1, m, p });
+    g.send({ t: 'give', to: 0, m, p, r: 0, h: 60000, a: true, w: 0 });
     if (i % 5 === 0) g.run(32);
   }
   g.run(500);
   const here = [...g.host.mobsQuery.entities];
   expect(here.length).toBeGreaterThan(20);
+  expect(here.every((e) => e.id % 2), 'one handed over that was never told of').toBe(true);
   expect(here.length).toBeLessThanOrEqual(120);
   for (const e of here) {
     expect(e.health).toBeLessThanOrEqual(800);
@@ -65,6 +68,7 @@ it('brings so many monsters and no more, whoever is made to run them, and none s
   }
   // One that dies makes room for another.
   g.host.ecs.remove(here[0]);
+  g.send({ t: 'mob', o: 1, m: mob(1002000), p: [30, 40, 0] });
   g.send({ t: 'give', to: 0, m: mob(1002000), p: [30, 40, 0], r: 0, h: 100, a: true, w: 0 });
   g.run(300);
   expect(g.host.mobsQuery.entities.some((e) => e.id === 1002000)).toBe(true);

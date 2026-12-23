@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { recordPlaced } from '../world/blockRecord.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
+import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
 import { chestHasItems } from '../game/chestState.js';
@@ -166,6 +167,8 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     const c = cellOf(k), f = friends().find((p) => p.id === from);
     return !!c && !!f && Math.hypot(c.x - f.x, c.z - f.z) < REACH_M && Math.abs(c.y - f.y) < REACH_M;
   };
+  /** Whether `k` is a mission's own stone, which no pick can dig (world/mineAtHit.js). */
+  const missionStone = (k: string) => { const c = cellOf(k); return !!c && GameMethods.mission?.ward(c.x, c.y, c.z) === 'stone'; };
   const may = (from: PlayerId, n: number) => {
     const t = performance.now();
     let b = spent.get(from);
@@ -177,7 +180,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   const forHost: Handlers = {
     dig(from, { c }) {
       const cells = readCells(c);
-      const ok = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k)) : [];
+      const ok = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k) && !missionStone(k)) : [];
       write(ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
       // the two would be in no chest.
