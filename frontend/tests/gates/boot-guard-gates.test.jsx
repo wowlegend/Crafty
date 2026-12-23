@@ -53,6 +53,8 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
  *   G0 identity (a comment edit)                                              -> must SURVIVE
  */
 
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The 3D world, stood in: it breaks as it mounts when it holds the world `__crashWorld` names (the throw reaches the real
 // ErrorBoundary, as R3F's Canvas rethrows a scene error to its parent, @react-three/fiber 9.5 Canvas), and otherwise it
 // runs, which takes back the boot's attempt as the real world's first frame does (systems/BootSettle.jsx).

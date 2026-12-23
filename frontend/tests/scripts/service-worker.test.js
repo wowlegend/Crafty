@@ -71,11 +71,12 @@ function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheSt
     listeners[type]({ waitUntil: (p) => { done = p; } });
     await done;
   };
-  const request = async (path, { mode = 'cors', method = 'GET', headers = {} } = {}) => {
+  const request = async (path, { mode = 'cors', method = 'GET', headers = {}, early } = {}) => {
     let responded = null;
     const later = [];
     listeners.fetch({
       request: { url: abs(path), method, mode, headers: new Headers(headers) },
+      preloadResponse: early,
       respondWith: (p) => { responded = p; },
       waitUntil: (p) => { later.push(p); },
     });
@@ -174,6 +175,14 @@ describe('service worker — serving', () => {
     expect(await text(await w.request('/?lang=zh', { mode: 'navigate' }))).toBe('page v2');
   });
 
+  it('takes the page the browser asked for while the worker was starting, and asks itself where there is none', async () => {
+    const w = await installed();
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.resolve(new Response('early')) }))).toBe('early');
+    expect(w.online.fetched).toEqual([]);
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.resolve(undefined) }))).toBe('page v2');
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.reject(new TypeError('offline')) }))).toBe('page v2');
+  });
+
   it('a built chunk comes from the cache without touching the network', async () => {
     const w = await installed();
     expect(await text(await w.request('/assets/index-a.js'))).toBe('app');
@@ -245,13 +254,11 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  // three's WebGPU build ships only to a page opened with ?renderer=webgpu (render/webgpuRenderer.js); precaching it
-  // would download it into every player's offline copy.
-  it("does not precache the chunk built from three's WebGPU build, and precaches every other chunk", () => {
-    const gpu = 'assets/three.webgpu-f.js';
-    const { precache } = emit([...BUILT, gpu], { modules: { [gpu]: ['/app/node_modules/three/build/three.webgpu.js'] } });
-    expect(precache).not.toContain(`/${gpu}`);
-    for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache, 'control: the other chunks').toContain(`/${f}`);
+  // Which renderer draws is known only once the browser has answered for its GPU, offline as online.
+  it("precaches both renderers' code and Rapier's WebAssembly, without which nothing starts offline", () => {
+    const needed = ['assets/three.webgpu-f.js', 'assets/postprocessing-g.js', 'assets/rapier_wasm3d_bg-h.wasm'];
+    const { precache } = emit([...BUILT, ...needed], { modules: { [needed[0]]: ['/app/node_modules/three/build/three.webgpu.js'] } });
+    for (const f of needed) expect(precache).toContain(`/${f}`);
   });
 
   it('a renamed file gives a new version, and the same files the same one', () => {

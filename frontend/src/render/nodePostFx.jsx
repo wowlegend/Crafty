@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
-import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
+import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.js';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { renderScaleFor } from './pixelBudget.js';
