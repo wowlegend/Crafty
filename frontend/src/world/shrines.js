@@ -1,5 +1,6 @@
 import { isLandmarkChunk, landmarkTypeAt } from './landmarks.js';
 import { surfaceBlockAt, getClimateSeed } from './climate.js';
+import { seaClearHere } from '../sea/seaClear.js';
 
 const CHUNK = 16;
 // A landmark stands on land at least this high: below it the tower would rise out of the seabed or the beach.
@@ -13,7 +14,7 @@ let siteCacheSeed = null;
 
 /**
  * THE landmark that exists in chunk (cx, cz), or null: { cx, cz, worldX, worldZ, type, surfaceY }. A hashed chunk holds
- * one only on land (the climate sampler's column at the chunk centre). LandmarkField.jsx draws exactly these, and the
+ * one only on land (the climate sampler's column at the chunk centre), and never on the pirate sea's shore or islands. LandmarkField.jsx draws exactly these, and the
  * finder below, and so the beam, compass, minimap, objective and reward chest, lead to exactly these.
  */
 export function landmarkAt(cx, cz) {
@@ -25,7 +26,7 @@ export function landmarkAt(cx, cz) {
   if (site === undefined) {
     const worldX = cx * CHUNK + CHUNK / 2, worldZ = cz * CHUNK + CHUNK / 2;
     const { surfaceY, isWater } = surfaceBlockAt(worldX, worldZ);
-    site = isWater || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, worldX, worldZ, type: landmarkTypeAt(cx, cz), surfaceY };
+    site = isWater || surfaceY < LANDMARK_MIN_SURFACE_Y || seaClearHere(worldX, worldZ) ? null : { cx, cz, worldX, worldZ, type: landmarkTypeAt(cx, cz), surfaceY };
     siteCache.set(key, site);
   }
   return site;
