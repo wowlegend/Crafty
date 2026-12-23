@@ -135,7 +135,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     over = shoulder;
     roundV += ((wantRound - fightLook.round) * 3.2 * Math.min(1, still / 0.35) - roundV) * (1 - Math.exp(-dt * 7));
     fightLook.round += roundV * dt;
-    const heading = rotation.y + fightLook.round * k;
+    // In the eyes for want of room, the room asked for is where the picture would stand: straight behind there may be some, and it would go out and in for ever.
+    const heading = rotation.y + fightLook.round * (tight ? 1 : k);
     c = Math.cos(heading); s = Math.sin(heading);
 
     // Someone who stands between the eye and the hero, or in the eye's own place: it rises over them and looks down.
