@@ -6,6 +6,7 @@ import { useSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
 import { _audioDir } from './_sceneScratch';
 import { pickVoice } from '../audio/voicePick.js';
+import { canSound } from '../audio/audioRecovery.js';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
@@ -79,7 +80,7 @@ const SpatialAudioController = () => {
     // 4. Expose spatial trigger globally with lowpass occlusion node allocation
     useGameStore.setState({
       playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
-        const voice = soundEnabled && sounds && listenerRef.current ? pickVoice(sounds, soundName) : null;
+        const voice = soundEnabled && sounds && listenerRef.current && canSound(audioContext) ? pickVoice(sounds, soundName) : null;
         if (!voice) return;
 
         try {

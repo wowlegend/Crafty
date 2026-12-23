@@ -1,4 +1,5 @@
 import manifest from './sfxManifest.json';
+import bankUrl from './bank.bin?url'; // named by its content, so no cache can answer with another build's bank
 
 // recordedVoices.js: the recorded sound bank (scripts/audio/bake-sfx.py), fetched whole after the player's first gesture and
 // put into the live bank take by take, over the synth voices. A lazy chunk: boot carries none of it. If the file, or one
@@ -19,11 +20,11 @@ export function trimLead(ctx, buffer, floor = 0.003) {
 }
 
 /** Loads the bank into `sounds` (the live { name: AudioBuffer | { takes } }). Resolves to the number of takes it put there. */
-export async function loadRecordedVoices(ctx, sounds, { url = '/sfx/bank.bin', get = fetch } = {}) {
-  const res = await get(url);
+export async function loadRecordedVoices(ctx, sounds, { get = fetch } = {}) {
+  const res = await get(bankUrl);
   if (!res.ok) return 0;
   const bytes = await res.arrayBuffer();
-  if (bytes.byteLength !== manifest.bytes) return 0; // a host's fallback page, or another build's bank
+  if (bytes.byteLength !== manifest.bytes) return 0; // a host's fallback page
   let n = 0;
   await Promise.all(Object.entries(manifest.voices).map(async ([name, takes]) => {
     const decoded = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
