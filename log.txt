@@ -1,0 +1,40 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (41 s played in 7 s) {"weapon":"Wood Axe"} {"steps":1238,"swings":35,"casts":16,"dodges":5,"heavies":1,"roars":3,"jumps":6,"metres":188}
+ok   first errand (66 s played in 1 s) {"level":3,"coins":62,"at":"9","left":16} {"steps":176,"jumps":1,"metres":32}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":320,"metres":53}
+ok   works (22 s played in 33 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":5,"broken":4} {"steps":657,"metres":28}
+::warning title=A known fault (touch)::169s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (11 s played in 2 s) {"metres":30,"steps":64,"health":215} {"steps":343,"jumps":3,"metres":82}
+ok   first night (161 s played in 20 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":4873,"swings":90,"casts":15,"dodges":21,"heavies":1,"roars":3,"jumps":4,"metres":404}
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 0 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[7.2,52.8,8.5],"health":"0/275","alive":false,"level":6,"coins":267,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1400 s played in 20 s) {"casts":9,"lit":3,"blows":2,"grown":1,"greats":2,"burst":1} {"steps":6052,"casts":9,"metres":19}
+       1414s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (214 s played in 28 s) {"metres":108,"level":8} {"steps":6475,"swings":89,"casts":18,"dodges":17,"heavies":1,"roars":4,"jumps":3,"metres":645}
+ok   bell (1312 s played in 14 s) {"walked":145,"level":8,"picks":3,"falls":1} {"steps":3387,"swings":3,"casts":3,"jumps":7,"metres":386}
+       1683s walked 145 m to the bell
+       2917s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (99 s played in 14 s) {"walked":168,"level":9,"falls":1} {"steps":3004,"swings":5,"casts":3,"jumps":32,"metres":530}
+       3049s walked 168 m to the mirror
+ok   pup (124 s played in 18 s) {"metres":372,"rode":457,"rodeFor":28} {"steps":3770,"swings":9,"casts":1,"dodges":1,"roars":1,"jumps":17,"metres":1120}
+STOP tower (133 s played in 23 s) {} {"steps":4025,"swings":105,"casts":33,"dodges":28,"roars":3,"jumps":6,"metres":983}
+       3347s walked 397 m to the tower
+       3363s turned the library from the wrong place: {"copy":"up","x":-1.72747802734375,"n":34.95008697509766,"z":-1.95172119140625}
+::warning title=The robot stopped at "tower" the first time (touch)::a blow on the glass l3 did not turn the tower | {"at":[-161,67,385.3],"health":"337/355","alive":true,"level":10,"coins":1261,"day":true,"night":3,"story":{"index":4,"accepted":false,"done":false},"missionHere":"tower","goal":"mission.tower.go.plate","local":[0,8.1,2.7],"record":{"heard":true,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":2,"from":"down"},"foes":[],"panel":[]}
+ok   tower (141 s played in 25 s) {"walked":400,"level":10,"falls":0} {"steps":4262,"swings":33,"casts":7,"dodges":6,"roars":1,"jumps":11,"metres":762}
+       63s walked 400 m to the tower
+STOP captain (94 s played in 14 s) {} {"steps":2835,"swings":14,"casts":7,"dodges":7,"jumps":6,"metres":571}
+::warning title=The robot stopped at "captain" the first time (touch)::dawn came and the captain errand is not met | {"at":[12,53,17.7],"health":"355/355","alive":true,"level":10,"coins":1524,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["spider 8.1 m"],"panel":[]}
+STOP captain (101 s played in 18 s) {} {"steps":3047,"swings":16,"casts":14,"dodges":4,"heavies":1,"roars":1,"jumps":9,"metres":572}
+::error title=The robot stopped at "captain" (touch)::dawn came and the captain errand is not met | {"at":[3.2,52.9,4.3],"health":"355/355","alive":true,"level":10,"coins":1571,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (171 s played in 28 s) {"tries":1,"level":10,"weapon":"Wood Axe"} {"steps":5184,"swings":121,"casts":22,"dodges":14,"heavies":4,"roars":1,"jumps":14,"metres":1295}
+  ... maps, 46 s: 11751 steps, {"at":[-222,30.4,-658.3],"health":"355/355","alive":true,"level":10,"coins":1684,"day":true,"night":3,"story":{"index":4,"accepted":false,"done":false},"missionHere":"maps","goal":"mission.maps.go.ghost","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":["showSeaMap"]}
+  ... maps, 90 s: 17178 steps, {"at":[-164.4,30.7,-862.5],"health":"355/355","alive":true,"level":10,"coins":1815,"day":true,"night":3,"story":{"index":4,"accepted":false,"done":false},"missionHere":"maps","goal":"mission.maps.go.sleeper","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":true,"island":false,"dig":false,"done":false,"eyes":3,"ghost":5,"bottle":{"x":-193,"z":57},"digs":0,"hoards":0,"sail":0},"foes":[],"panel":["showSeaMap"]}
+ok   maps (1622 s played in 97 s) {"captain":145,"kegBalls":1,"wreck":1405,"eyeBalls":2,"skull":1504,"shown":1,"ghostBalls":9,"ghost ship":1566,"bottle":1584,"the X":1622,"level":10} {"steps":12787,"swings":16,"casts":14,"dodges":7,"roars":2,"jumps":36,"metres":4904}
+       1536s put away for 20 minutes at the ship's wheel, and all stood as it was left
+ok   giant (124 s played in 30 s) {"acts":{"stomp":2,"stand":25,"buck":11,"reel":3,"walk":6,"swat":6},"falls":0,"thrown":3,"level":11} {"steps":3746,"swings":108,"jumps":1,"metres":712}
+       1924s the giant lies down: {"acts":{"stomp":2,"stand":25,"buck":11,"reel":3,"walk":6,"swat":6},"falls":0,"thrown":3}
+
+robot (touch): 18 of 19 legs, 94 min of play in 6.1 min, "tower" at the second try; stopped at "captain"
