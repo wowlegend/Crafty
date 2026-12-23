@@ -41,12 +41,13 @@ const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTu
 const LIES_M = 0.13, TREADS_M = 0.5, UNDER_M = 1.75;
 const WIDE_M = 0.05;      // stood with a foot this far off its place for this long, it takes a step of this length in time to bring it in
 const WIDE_S = 0.45;
-const SHIFT_S = 0.3;
+const SHIFT_S = 0.3, SET_K = 0.45;
 const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
 const _w = new Float32Array(4), _r = new Float32Array(4), _b = new Float32Array(3);
 const _hq = new Float32Array(4), _root = new Float32Array(3), _pl = new Float32Array(3), _pr = new Float32Array(3), _ql = new Float32Array(4), _qr = new Float32Array(4), _v = new Float32Array(3), _rel = new Float32Array(3), _qh = new Float32Array(4);
+const _sl = new Float32Array(3), _sr = new Float32Array(3), _cl = new Float32Array(4), _cr = new Float32Array(4);
 const LEVEL = new Float32Array([0, 0, 0, 1]);
 
 interface Leg {
@@ -59,6 +60,8 @@ interface Leg {
   down: boolean; lockX: number; lockZ: number;
   /** How long it has stood off its place, and what is left of the small step that puts that right, s. */
   wide: number; shift: number;
+  /** Where it was in the world a frame ago. */
+  wasX: number; wasZ: number;
   /** What the foot is moved by from where the clip has it, in the world. */
   offX: number; offZ: number; lift: number;
   /** Where it is in the world, the ground's height there, and whether that is an edge it is held out over. */
@@ -68,7 +71,7 @@ interface Leg {
 }
 
 /** An arm on the chest: where its joints' turns are, and the way from each to the next. */
-interface Arm { arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array; /** How far the hand gets. */ long: number }
+interface Arm { /** The collarbone's joint, or none: then the arm hangs on the chest itself. */ clav: number; toArm: Float32Array; arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array; /** How far the hand gets. */ long: number }
 
 export class LivingBody extends BodyMotion {
   /** Where it faces: the turn to give its root. */
@@ -117,12 +120,12 @@ export class LivingBody extends BodyMotion {
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
     const arm = (s: string): Arm => {
       const toFore = off(`fore_${s}`), toHand = off(`hand_${s}`);
-      return { arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: off(`arm_${s}`), toFore, toHand, long: (Math.hypot(...toFore) + Math.hypot(...toHand)) * 0.99 };
+      return { clav: ix(`clav_${s}`) * 4, toArm: off(`arm_${s}`), arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: ix(`clav_${s}`) >= 0 ? off(`clav_${s}`) : off(`arm_${s}`).map((v, i) => v + off(`clav_${s}`)[i]), toFore, toHand, long: (Math.hypot(...toFore) + Math.hypot(...toHand)) * 0.99 };
     };
     const l = arm('L'), r = arm('R');
     this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
     for (const s of LEGS) {
-      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, wide: 0, shift: 0, offX: 0, offZ: 0, lift: 0, x: 0, z: 0, y: null, over: false, rises: 0, leans: 0 };
+      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, wide: 0, shift: 0, wasX: 0, wasZ: 0, offX: 0, offZ: 0, lift: 0, x: 0, z: 0, y: null, over: false, rises: 0, leans: 0 };
       leg.rest = off('hips')[1] + leg.at[1] + leg.toShin[1] + leg.toFoot[1];
       leg.long = Math.hypot(...leg.toShin) + Math.hypot(...leg.toFoot);
       if (leg.thigh >= 0 && leg.shin >= 0 && leg.foot >= 0) this.legs.push(leg);
@@ -367,18 +370,23 @@ export class LivingBody extends BodyMotion {
       const down = afoot && this.v < HOLD_MPS && l.p[1] < l.rest + SOLE_M && l.shift <= 0;
       if (down && !l.down) { l.lockX = x + l.offX; l.lockZ = z + l.offZ; }
       l.down = down && Math.hypot(l.lockX - x, l.lockZ - z) < SLIP_M * this.size;
+      if (down && !l.down && legs.every((o) => o.shift <= 0)) { l.shift = SHIFT_S; l.wide = 0; } // too far off to hold: it steps there, and does not slide
       if (l.down) { l.offX = l.lockX - x; l.offZ = l.lockZ - z; } else if (l.shift > 0) {
         const u = Math.min(1, dt / l.shift), k = l.shift / SHIFT_S, left = (v: number) => v * v * (3 - 2 * v);
         const e = u < 1 ? left(k - dt / SHIFT_S) / left(k) : 0;
-        l.offX *= e; l.offZ *= e;
+        if (k > SET_K) { l.lockX = x; l.lockZ = z; } // as it comes down it goes to one place, wherever the clip's foot goes on to
+        l.offX = l.lockX + (l.wasX - l.lockX) * e - x; l.offZ = l.lockZ + (l.wasZ - l.lockZ) * e - z;
       } else { const e = Math.exp(-dt * 13); l.offX *= e; l.offZ *= e; if (Math.abs(l.offX) + Math.abs(l.offZ) < 1e-3) l.offX = l.offZ = 0; }
+      l.wasX = x + l.offX; l.wasZ = z + l.offZ;
       // Where a landing or a stop left it standing wide, it brings that foot in with a small step, one foot at a time.
       l.wide = l.down && this.v < 0.1 && Math.hypot(l.offX, l.offZ) > WIDE_M * this.size ? l.wide + dt : 0;
-      if (l.shift > 0) l.shift = afoot ? Math.max(0, l.shift - dt) : 0;
-      else if (l.wide > WIDE_S && legs.every((o) => o.shift <= 0)) { l.shift = SHIFT_S; l.wide = 0; l.down = false; }
+      if (l.shift > 0) {
+        l.shift = afoot ? l.shift - dt : 0;
+        if (l.shift < 1e-4) { l.shift = 0; l.down = afoot; } // set down where it was going, and held there
+      } else if (l.wide > WIDE_S && legs.every((o) => o.shift <= 0)) { l.shift = SHIFT_S; l.wide = 0; l.down = false; }
       const { to } = l;
       to[0] = l.p[0] + (l.offX * c - l.offZ * s) / this.size;
-      to[1] = l.p[1] + l.lift + (l.shift > 0 ? 0.07 * Math.sin((l.shift / SHIFT_S) * Math.PI) : 0);
+      to[1] = l.p[1] + l.lift + (l.shift > 0 ? (0.07 + 0.3 * Math.hypot(l.offX, l.offZ) / this.size) * Math.sin((l.shift / SHIFT_S) * Math.PI) : 0);
       to[2] = l.p[2] + (l.offX * s + l.offZ * c) / this.size;
       // Legs apart, or a foot on lower ground, bring the hips down rather than lift the foot.
       if (!l.down) continue;
@@ -433,11 +441,12 @@ export class LivingBody extends BodyMotion {
     hand(q, R, _pr, _w); hand(q, L, _pl, _ql);
     // Out of the left arm's reach, both hands come in by what is missing.
     _v.set(_pr); carry(_v, _w, _rel);
-    const x = L.at[0] - _v[0], y = L.at[1] - _v[1], z = L.at[2] - _v[2], far = Math.hypot(x, y, z), over = (far - L.long) / far * k;
+    shoulder(q, L, _sl, _cl); shoulder(q, R, _sr, _cr);
+    const x = _sl[0] - _v[0], y = _sl[1] - _v[1], z = _sl[2] - _v[2], far = Math.hypot(x, y, z), over = (far - L.long) / far * k;
     if (over > 0) {
       _pr[0] += x * over; _pr[1] += y * over; _pr[2] += z * over;
       _qh.set(_w);
-      limb(q, R.arm, R.fore, R.hand, LEVEL, R.at, R.toFore, R.toHand, _pr, _qh);
+      limb(q, R.arm, R.fore, R.hand, _cr, _sr, R.toFore, R.toHand, _pr, _qh);
       hand(q, R, _pr, _w);
     }
     carry(_pr, _w, _rel);
@@ -448,7 +457,7 @@ export class LivingBody extends BodyMotion {
     n = 1 / Math.sqrt(n || 1);
     for (let i = 0; i < 4; i++) _ql[i] *= n;
     for (let i = 0; i < 3; i++) _pl[i] += (_pr[i] - _pl[i]) * k;
-    limb(q, L.arm, L.fore, L.hand, LEVEL, L.at, L.toFore, L.toHand, _pl, _ql);
+    limb(q, L.arm, L.fore, L.hand, _cl, _sl, L.toFore, L.toHand, _pl, _ql);
   }
 }
 
@@ -467,10 +476,16 @@ const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));
 
+/** Where an arm hangs, and how what it hangs from is turned, in the chest's space. */
+function shoulder(q: Float32Array, a: Arm, p: Float32Array, turn: Float32Array): void {
+  p.set(a.at); turn.set(LEVEL);
+  if (a.clav >= 0) { copy(turn, q, a.clav); carry(p, turn, a.toArm); }
+}
+
 /** Where an arm's hand is and how it is turned, in the chest's space. */
 function hand(q: Float32Array, a: Arm, p: Float32Array, turn: Float32Array): void {
-  p.set(a.at);
-  copy(turn, q, a.arm); carry(p, turn, a.toFore);
+  shoulder(q, a, p, turn);
+  times(turn, q, a.arm); carry(p, turn, a.toFore);
   times(turn, q, a.fore); carry(p, turn, a.toHand);
   times(turn, q, a.hand);
 }

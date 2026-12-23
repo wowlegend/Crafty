@@ -12,7 +12,7 @@ const pack = (name) => { const b = gunzipSync(new Uint8Array(read(`motion/packs/
 const motion = joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-sword'));
 
 function hero(moves = motion) {
-  const glb = read('render/models/hero-a.glb'), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
+  const glb = read('render/models/hero-warden.glb'), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
   const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
   doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
   const root = new Object3D();
@@ -34,8 +34,10 @@ function hero(moves = motion) {
   };
 }
 const FEET = ['foot_L', 'foot_R'];
+/** The ankle over its sole, as the model stands. */
+const ANKLE = hero().where('foot_L').y;
 /** How a weapon lies in each fist, as the model says. */
-function fists() { const glb = read('render/models/hero-a.glb'); return JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))).scenes[0].extras.fists; }
+function fists() { const glb = read('render/models/hero-warden.glb'); return JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))).scenes[0].extras.fists; }
 
 it('has a bone for every joint its moves turn, and every move the game calls by name', () => {
   const { body } = hero();
@@ -59,7 +61,7 @@ it('turns round with steps of its own, whichever way, and ends where it looks', 
     let lifted = 0;
     h.go(1.4, () => { lifted = Math.max(lifted, ...FEET.map((f) => h.where(f).y)); });
     expect(Math.cos(h.body.yaw - yaw), `to ${yaw}`).toBeGreaterThan(0.99);
-    expect(lifted).toBeGreaterThan(0.12);
+    expect(lifted - ANKLE).toBeGreaterThan(0.03);
   }
 });
 
@@ -106,7 +108,7 @@ it('plants a foot on whatever ground is under it', () => {
   h.at.floor = slope;
   h.at.z = 2; h.at.y = slope(0, 2);
   h.go(1);
-  for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(0.09, 1); }
+  for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(ANKLE, 1); }
 });
 
 it('brings a foot that a landing left wide back under it, with a step and not a slide', () => {
@@ -118,7 +120,7 @@ it('brings a foot that a landing left wide back under it, with a step and not a 
   h.go(0.3);
   let slid = 0;
   const was = FEET.map((f) => h.where(f).clone());
-  h.go(3, () => FEET.forEach((f, i) => { const p = h.where(f); if (Math.max(p.y, was[i].y) < 0.1) slid = Math.max(slid, Math.hypot(p.x - was[i].x, p.z - was[i].z) / DT); was[i].copy(p); }));
+  h.go(3, () => FEET.forEach((f, i) => { const p = h.where(f); if (Math.max(p.y, was[i].y) < ANKLE + 0.02) slid = Math.max(slid, Math.hypot(p.x - was[i].x, p.z - was[i].z) / DT); was[i].copy(p); }));
   for (const f of FEET) { const a = h.where(f), b = rest.where(f); expect(Math.hypot(a.x - b.x, a.z - b.z), f).toBeLessThan(0.09); }
   expect(slid, 'a planted sole slid, m/s').toBeLessThan(1.2);
 });
@@ -183,7 +185,7 @@ it('leaps as long as the game leaps, and takes the ground with its knees', () =>
   h.go(0.3, () => { low = Math.min(low, h.where('hips').y); });
   expect(low).toBeLessThan(stood - 0.1);
   h.go(1.2);
-  expect(h.where('hips').y).toBeCloseTo(stood, 1);
+  expect(Math.abs(h.where('hips').y - stood)).toBeLessThan(0.06); // its breath and its weight's shift are in this
   expect(h.body.clip).toBeNull();
 });
 
