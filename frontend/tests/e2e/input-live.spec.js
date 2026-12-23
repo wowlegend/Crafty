@@ -215,7 +215,10 @@ test.describe('a chest opened from the world on touch', () => {
     if (!started) throw new Error('SETUP: the game did not start, so the world clock runs behind the title by design');
 
     // PRESENCE: in play the clock runs and a held W walks.
-    const liveClock = await worldClockOver(page, 600);
+    // Waited for, not timed: a frame moves the clock by a clamped step, and a slow machine draws two frames in 600 ms.
+    const from = await page.evaluate(() => window.__craftyTest.call('worldNow'));
+    const liveClock = await page.waitForFunction((t0) => { const ms = window.__craftyTest.call('worldNow') - t0; return ms > 200 && ms; }, from, { timeout: 20000 })
+      .then((h) => h.jsonValue(), () => 0);
     const liveWalk = await walkFrames(page, 10, 'w');
     console.log(`[input-live] touch, in play: world clock +${liveClock} ms, walk ${liveWalk} m`);
     expect(liveClock, 'SETUP: the world clock does not run in play, so a hold cannot be seen').toBeGreaterThan(200);

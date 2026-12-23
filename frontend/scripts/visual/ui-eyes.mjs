@@ -31,7 +31,8 @@ const DEVICES = {
 // The bag, the wallet and the vitals a mid-game player holds, so a panel is judged full rather than empty.
 const STOCK = {
   grass: 42, dirt: 118, stone: 230, wood: 64, planks: 32, cobblestone: 12, glass: 8, lantern: 6, chest: 1,
-  'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5,
+  'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5, 'Weapon Crate': 4,
+  Everfrost: 1, "Mason's Maul": 2, Tidepiercer: 1, 'Twin Knives': 1,
 };
 
 const store = (page, patch) => page.evaluate((p) => window.useGameStore.setState(p), patch);
@@ -42,6 +43,7 @@ const PANELS = {
   forge: { showForge: true, selectedVillager: { id: 'smith', name: 'Bram', type: 'blacksmith', profession: 'blacksmith' } },
   trade: { showTradingInterface: true, selectedVillager: { id: 'bram', name: 'Bram', type: 'merchant', profession: 'merchant' } },
   worlds: { showWorldManager: true }, credits: { showCredits: true },
+  crates: { showCrates: true },
   chest: { showChestInterface: true, activeChestCoords: '0,0,0' },
 };
 const CLOSED = Object.fromEntries(Object.values(PANELS).flatMap((p) => Object.keys(p)).map((k) => [k, k.startsWith('show') ? false : null]));
@@ -53,6 +55,21 @@ const SCREENS = {
     await store(page, { ...CLOSED, ...patch });
     await page.waitForTimeout(900);
   }])),
+  // The crate shut, its lid up, the reel, and what it held: a sword of the crate's rarest kind, then one of its plainest.
+  'crates-open': async (page) => {
+    await store(page, { ...CLOSED, showCrates: true });
+    await page.waitForTimeout(700);
+    for (const [kind, luck] of [['rarest', 0.99999], ['plainest', 0.00001]]) {
+      await page.evaluate((u) => { const real = Math.random; Math.random = () => u; document.querySelector('[data-testid=crate-open]').click(); Math.random = real; }, luck);
+      for (const [name, ms] of [['lid', 250], ['reel', 1500]]) { await page.waitForTimeout(ms); if (kind === 'rarest') await shot(page, `crate-${name}`); }
+      await page.evaluate(() => { document.querySelector('[data-testid=crate-lid]')?.click(); });
+      await page.waitForTimeout(100);
+      await page.evaluate(() => { document.querySelector('[data-testid=crate-reel]')?.click(); });
+      await page.waitForTimeout(1100);
+      await shot(page, `crate-${kind}`);
+    }
+    return true;
+  },
   hud: async (page) => { await store(page, CLOSED); await play(page); await page.waitForTimeout(1500); },
   'hud-busy': async (page) => {
     await store(page, CLOSED); await play(page);
@@ -85,7 +102,7 @@ const SCREENS = {
 
 const TOLD = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
 async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
-  await store(page, { ...CLOSED, endingPending: false, missions, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }] });
+  await store(page, { ...CLOSED, endingPending: false, missions, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }], pup: missions.pup?.done ? { name: 'Comet', stage: 3, wins: 41 } : null });
   await page.waitForTimeout(900); // the quest log hears of the level and writes its own counts
   await page.evaluate(() => {
     const log = window.useGameStore.getState().questState ?? {};

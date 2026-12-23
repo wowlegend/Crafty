@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -39,7 +40,7 @@ const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
-  act(() => useGameStore.getState().damageBoss(99999));
+  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
   hook.rerender({ l: lvl });
   return hook;
 };
@@ -109,7 +110,7 @@ describe('the kill', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: BOSS_BASE_LEVEL } });
     poll();
     bossCombat.hitAt = 0;
-    act(() => useGameStore.getState().damageBoss(10));
+    act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
     expect(bossCombat.hitAt, 'a hit left no flinch clock').toBeGreaterThan(0);
     hook.unmount();
   });

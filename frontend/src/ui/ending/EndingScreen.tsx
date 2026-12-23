@@ -10,7 +10,8 @@ import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { mobNoun, pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.js';
-import { freshSeed, givenName, keptName, startWorld } from '../../game/newWorld.ts';
+import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
+import { mintWorldSeed } from '../../world/worldMint.ts';
 import { treasureTaken } from '../../missions/story.ts';
 import { inSession, net } from '../../net/role.js';
 import { Icon, Modal } from '../primitives/index.js';
@@ -57,13 +58,21 @@ function useAwake(): { awake: boolean; told: boolean } {
   return { awake, told };
 }
 
+const friendName = (f: NonNullable<Fact['friend']>, t: ReturnType<typeof useT>, locale: string): string =>
+  ('type' in f ? mobNoun(t, locale, f.type, 1) : f.name ?? t('pup.unnamed'));
+
+/** Past this many letters (a Chinese one is as wide as two) a name takes a line of its own on a small page. */
+const LONG_NAME = 8;
+const wide = (name: string): boolean => [...name].reduce((n, c) => n + (c > '\u2e80' ? 2 : 1), 0) > LONG_NAME;
+
 function FactTile({ fact, i }: { fact: Fact; i: number }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const label = `ending.fact.${fact.id}${fact.counted ? `.${pluralForm(locale, fact.n)}` : ''}`;
+  const friend = fact.friend && friendName(fact.friend, t, locale);
   return (
-    <li className="ending-fact" style={{ '--i': i } as React.CSSProperties} data-fact={fact.id}>
-      <b><Icon name={fact.icon} size={24} className="ending-fact-icon" />{fact.friend ? mobNoun(t, locale, fact.friend, 1) : fact.n?.toLocaleString(locale)}</b>
+    <li className="ending-fact" style={{ '--i': i } as React.CSSProperties} data-fact={fact.id} data-long={friend && wide(friend) ? '' : undefined}>
+      <b><Icon name={fact.icon} size={24} className="ending-fact-icon" />{friend ?? fact.n?.toLocaleString(locale)}</b>
       <span>{t(label)}</span>
     </li>
   );
@@ -107,10 +116,9 @@ export function EndingScreen() {
     // The line is drawn before the page is busy saving and gone.
     requestAnimationFrame(() => setTimeout(() => {
       if (way === 'home') { import('../../net/session.js').then((s) => s.goHome(), () => setState('failed')); return; }
-      const seed = useGameStore.getState().worldSeed;
       const made = way === 'again'
-        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed, keep })
-        : startWorld({ name: t('ending.name.new'), seed: freshSeed(seed), keep });
+        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed: useGameStore.getState().worldSeed, keep })
+        : startWorld({ name: t('ending.name.new'), seed: mintWorldSeed(), keep });
       if (!made) setState('failed');
     }, 0));
   };

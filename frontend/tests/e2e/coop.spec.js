@@ -19,6 +19,17 @@ const stand = (page, at, yaw) => page.evaluate(([p, y]) => {
 }, [at, yaw]);
 const body = (page) => page.evaluate(() => { const t = window.useGameStore.getState().playerRigidBodyRef.current.translation(); return { x: t.x, y: t.y, z: t.z }; });
 const enter = async (page) => { await startPlay(page); await store(page, (s) => { s.getState().markGameStarted(); }); };
+/** Where the time goes between two games: the wire, bytes waiting to leave, and how late a busy page comes to what is due. */
+const tellLink = async (host, guest) => {
+  for (const [who, p, id] of [['host', host, 1], ['guest', guest, 0]]) {
+    const late = await p.evaluate(async () => {
+      const lates = [];
+      for (let i = 0; i < 30; i++) lates.push(await new Promise((done) => { const t = performance.now(); setTimeout(() => done(Math.round(performance.now() - t - 40)), 40); }));
+      return lates.sort((a, b) => a - b);
+    });
+    console.log(`[coop] ${who}: there and back`, Math.round((await friends(p))[0].rtt), 'ms, on the wire', JSON.stringify(await hook(p, 'readWire', id)), 'the page is late by', late[15], 'ms, at worst', late[29]);
+  }
+};
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
 test('a friend knocks, is let in, and the two play in one world', async ({ page: guest, browser }) => {
@@ -34,7 +45,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
 
   try {
     // The host opens their world from the title and starts to play. Their world has something built in it.
-    await bootDev(host, { path: '/?coop' });
+    await bootDev(host);
     await host.getByTestId('title-friends').click();
     await shot(host, '1-friends-panel');
     await host.getByTestId('coop-open').click();
@@ -70,7 +81,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       const [seen, is] = [(await friends(host))[0], await body(guest)];
       return Math.hypot(seen.x - is.x, seen.z - is.z);
     }, { timeout: 20000 }).toBeLessThan(0.5);
-    console.log('[coop] the link takes', Math.round((await friends(host))[0].rtt), 'ms there and back');
+    await tellLink(host, guest);
 
     // Each builds and digs in the other's sight, the real verb through the real ground.
     const build = (p, dx, type) => p.evaluate(async ([d, t]) => {
@@ -115,6 +126,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(guest, '6-friend-sees-host');
     }
 
+    await tellLink(host, guest);
     // A friendly battle: one asks, the other agrees, the ring rises, and a blow takes battle hearts and no real ones.
     await stand(guest, { x: at.x, y: at.y + 0.5, z: at.z - 4 }, Math.PI);
     await stand(host, at, 0);
@@ -179,6 +191,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
   } catch (e) {
     // The two games' own words on it: a run far away leaves nothing else to go by.
     const tell = (s) => { const g = s.getState(); return JSON.stringify({ health: g.playerHealth, alive: g.isAlive, active: g.inputActive, time: g.gameTime, night: g.nightCount, siege: g.siege, boss: g.bossActive, duel: g.duel, tab: document.visibilityState, says: document.body.innerText.replace(/\s+/g, ' ').slice(-600) }); };
+    await tellLink(host, guest).catch(() => {});
     for (const [who, p] of [['host', host], ['guest', guest]]) console.log(`[${who}]`, await store(p, tell).catch(String), JSON.stringify(await friends(p).catch(String)));
     throw e;
   } finally {

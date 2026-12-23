@@ -23,6 +23,7 @@ const { raycastFloor, raycastTop } = await import('./rapierGroundProbes.js');
 const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.js');
 const { makeMissions } = await import('../../src/missions/missions.js');
 const { missionRuns } = await import('../../src/missions/live.js');
+const { growPet } = await import('../../src/pets/petBrain.ts');
 const { sitesHere } = await import('../../src/missions/ward.js');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.js');
@@ -88,7 +89,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
 
   /** Walk at a local point as a person does: face it, hold forward, and jump when held up. Returns whether it got there. */
   function walkTo(x, z, { within = 0.7, limit = 14, y = null, jump = true } = {}) {
-    let ok = false, still = 0, last = null;
+    let ok = false, still = 0, last = null, stuck = 0, aside = 0, side = 'moveR';
     act(() => {
       for (let i = 0; i < limit * 60 && !ok; i++) {
         const p = bodyAt();
@@ -98,10 +99,14 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
         setIntent('moveF', !ok && Math.hypot(p.x - x, p.z - z) > 0.25);
         still = last && Math.hypot(p.x - last.x, p.z - last.z) < 0.012 ? still + 1 : 0;
         last = p;
-        if (jump && still > 6) { setIntent('jump', true); still = 0; }
+        if (jump && still > 6) { setIntent('jump', true); still = 0; stuck++; }
+        // Two jumps did not clear it: a trunk, which a person steps round.
+        if (stuck > 2) { stuck = 0; aside = 26; side = side === 'moveL' ? 'moveR' : 'moveL'; }
+        setIntent('moveL', aside > 0 && side === 'moveL'); setIntent('moveR', aside > 0 && side === 'moveR');
+        aside--;
         frame();
       }
-      setIntent('moveF', false);
+      setIntent('moveF', false); setIntent('moveL', false); setIntent('moveR', false);
       for (let i = 0; i < 12; i++) frame();
     });
     return ok;
@@ -134,6 +139,12 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     return pos;
   };
 
+  /** Have the worker make the chunks round a world point, `r` each way, and stand on them. */
+  const load = (x, z, r) => {
+    for (let cx = chunkOf(x) - r; cx <= chunkOf(x) + r; cx++) for (let cz = chunkOf(z) - r; cz <= chunkOf(z) + r; cz++) if (!chunks.has(`${cx}_${cz}`)) io.post({ type: 'generate', payload: { cx, cz } });
+    mountMeshes();
+  };
+
   async function begin() {
     await RAPIER.init();
     await loadTerrainWorker();
@@ -141,10 +152,10 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     io.post({ type: 'init', payload: { seed: 12345, ground: 'smooth' } });
     site = sitesHere()[id];
     h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
-    const m = at(...middle);
-    for (let cx = chunkOf(m.x) - 3; cx <= chunkOf(m.x) + 3; cx++) for (let cz = chunkOf(m.z) - 3; cz <= chunkOf(m.z) + 3; cz++) io.post({ type: 'generate', payload: { cx, cz } });
+    const m = at(...(typeof middle === 'function' ? middle(site) : middle));
+    load(m.x, m.z, 3);
     mountMeshes();
-    const from = at(...start);
+    const from = at(...(typeof start === 'function' ? start(site) : start));
     h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(from.x, from.y, from.z));
     h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);
     h.world.step();
@@ -159,7 +170,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
       const e = mobs.find((x) => x.id === mobId);
       if (!e || e.crusted || e.health <= 0) return null;
       e.health -= damage;
-      if (e.health <= 0) { mobs = mobs.filter((x) => x !== e); run().killed(e); }
+      if (e.health <= 0) { mobs = mobs.filter((x) => x !== e); run().killed?.(e); }
       return e;
     };
     let nextId = 1;
@@ -185,9 +196,9 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   }
 
   return {
-    begin, end, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, swing, heavy, dig, shoot, syncDoors, run,
+    begin, end, load, site: () => site, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, swing, heavy, dig, shoot, syncDoors, run,
     record: () => run().record(), goal: () => run().goal(), mobs: () => mobs, hurts, S,
-    store: useGameStore, methods: GameMethods, jump: () => setIntent('jump', true), step: frame, act, worldNow,
+    store: useGameStore, methods: GameMethods, jump: () => setIntent('jump', true), hold: (key, on) => setIntent(key, on), changed: () => { missions.changed(); growPet(); }, step: frame, act, worldNow,
     pickAt: (p) => { look(p); act(() => { mineAtHit(castBuildRay(h.world, RAPIER, h.camera, undefined), { post: io.post, editCells: io.editCells }); }); },
     teleport: (p) => h.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true), mountMeshes,
   };

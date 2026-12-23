@@ -161,8 +161,7 @@ export function bootWorld({ store, session, saves }) {
   // Before the choice, so the world the page loads is never one it deletes (worldSaves.js pruneEmptySlots).
   saves.pruneEmptySlots?.(note && note.world);
   if (note && note.fresh) {
-    // A slot written for a new world holds the seed of its land (game/newWorld.ts).
-    store.getState().startNewWorld(note.world, note.world ? saves.readWorld(note.world)?.game_state?.worldSeed : undefined);
+    store.getState().startNewWorld(note.world);
     return { kind: 'fresh', id: note.world };
   }
   const noted = note && note.world ? notedWorld(saves, note.world) : null;

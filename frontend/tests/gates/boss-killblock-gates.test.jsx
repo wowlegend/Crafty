@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, act } from '@testing-library/react';
 import { applyBossDamage, runBossKillEffects } from '../../src/game/bossKill';
 import { useBossSystem } from '../../src/world/bossSystem';
@@ -65,7 +66,7 @@ describe('B2h wiring — the win survives a throwing reward', () => {
     spawnBoss();
     rerender({ lvl: 10 });
 
-    act(() => useGameStore.getState().damageBoss(BOSS_CONFIG.health + 100)); // one-shot to 0
+    act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE)); // one-shot to 0
     rerender({ lvl: 10 });
 
     expect(useGameStore.getState().gameWon).toBe(true);
@@ -79,7 +80,7 @@ describe('B2h wiring — the win survives a throwing reward', () => {
     spawnBoss();
     rerender({ lvl: 10 });
 
-    act(() => useGameStore.getState().damageBoss(BOSS_CONFIG.health + 100));
+    act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE));
     rerender({ lvl: 10 });
 
     // Before the fix the throw stranded markGameWon (which ran after grantXP in the updater). Now each effect is

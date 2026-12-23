@@ -13,9 +13,6 @@ import { endingChoice } from '../../tests/_support/ending.js';
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
 // a panel was added/removed without keeping the canonical list — fix the list, not the test.
 
-// The friends panel is behind ?coop until friends have played an evening (net/coopFlag.js).
-vi.mock('../net/coopFlag.js', () => ({ COOP: true, JOIN_CODE: null }));
-
 describe('isAnyPanelOpen — single source of truth for panel-open', () => {
   it('false when nothing is open (and for empty/null input)', () => {
     expect(isAnyPanelOpen(null)).toBe(false);
@@ -39,16 +36,16 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     }
   });
 
-  it('is the COMPLETE set of 15 panels (catch a forgotten new panel)', () => {
+  it('is the COMPLETE set of 17 panels (catch a forgotten new panel)', () => {
     // W1: the auth panel was deleted (auth subsystem purge) -> the auth flag is gone.
     // M-NARRATIVE.3: showQuestLog added (the quest LOG panel, now the Journal's Quests tab).
     // 2026-10-27: showStats REMOVED — the F3 readout is not a panel (panelState.js header: it stranded a player on ESC).
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
-    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx).
+    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), and showPupName (the pup's name: PupNamePanel.jsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showFriends',
+      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName',
     ]);
   });
 });

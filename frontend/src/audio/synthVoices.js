@@ -45,22 +45,6 @@ export const makeTone = (ctx, frequency, duration, type = 'sine') => {
     return buffer;
 };
 
-export const makeNoise = (ctx, duration) => {
-    if (!ctx) return null;
-
-    const sampleRate = ctx.sampleRate;
-    const frameCount = Math.floor(sampleRate * duration);
-    const buffer = ctx.createBuffer(1, frameCount, sampleRate);
-    const channelData = buffer.getChannelData(0);
-
-    for (let i = 0; i < frameCount; i++) {
-      const envelope = Math.exp(-i / frameCount * 10);
-      channelData[i] = (Math.random() * 2 - 1) * envelope * 0.1;
-    }
-
-    return buffer;
-};
-
 export const makeRoarSound = (ctx) => {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
@@ -722,6 +706,7 @@ export const makeThunderSound = (ctx) => {
 };
 
 import { MOTIFS } from './aspectMotifs';
+import { makeNoise } from './noise.js';
 
 /** name -> factory; the SoundProvider's generateSounds loops this registry. */
 export const VOICES = {

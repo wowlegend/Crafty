@@ -211,7 +211,8 @@ describe('the HTTP face', () => {
 
   it('slows one caller without slowing another, and lets them back in', async () => {
     let caller = 'a';
-    const limit = createLimiter({ capacity: 25, perSecond: 1 });
+    let t = 0; // its own clock: `run` lets more of the fake one pass the busier the machine is
+    const limit = createLimiter({ now: () => t, capacity: 25, perSecond: 1 });
     const { send } = service({ limit: (_, cost) => limit(caller, cost) });
     await send({ op: 'open' });
     await send({ op: 'open' });
@@ -219,7 +220,7 @@ describe('the HTTP face', () => {
     caller = 'b';
     expect((await send({ op: 'open' })).status).toBe(200);
     caller = 'a';
-    await vi.advanceTimersByTimeAsync(10_000);
+    t += 10_000;
     expect((await send({ op: 'open' })).status).toBe(200);
   });
 

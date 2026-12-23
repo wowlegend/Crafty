@@ -76,11 +76,15 @@ export const GameSystemsProvider = ({ children }) => {
 
     // Mana regeneration - FAST REGEN for action combat. Held with the world, so a pause is not a free refill.
     useEffect(() => {
+        let last = null;
         manaRegenTimer.current = setInterval(() => {
-            if (isWorldFrozenNow()) return;
+            if (isWorldFrozenNow()) { last = null; return; }
+            // Ten a second of play, whatever the machine's ticks come at.
+            const now = performance.now(), s = last === null ? 1 : Math.min((now - last) / 1000, 5);
+            last = now;
             const state = useGameStore.getState();
             if (state.isAlive) {
-                state.setMana(prev => Math.min(prev + 10, state.maxMana));
+                state.setMana(prev => Math.min(prev + 10 * s, state.maxMana));
             }
         }, 1000);
         return () => clearInterval(manaRegenTimer.current);

@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { bootWorld } from './worldBoot.js';
 import { listWorlds, readWorld, writeWorld } from './worldSaves.js';
 import { buildSaveData } from './saveSchema.js';
-import { freshSeed, givenName, keptName, nextName, startWorld } from './newWorld.ts';
+import { givenName, keptName, nextName, startWorld } from './newWorld.ts';
 
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('./pageReload.js', () => ({ reloadPage: reload }));
@@ -71,12 +71,5 @@ describe('a new world beside the one that was won', () => {
     expect([givenName(), keptName('The Won Frontier')]).toEqual([null, 'The Won Frontier']);
     expect(startWorld({ name: 'A New Land', seed: 5, keep: keptName('The Won Frontier') })).toBe(true);
     expect(listWorlds().map((w) => w.name).sort()).toEqual(['A New Land', 'The Won Frontier']);
-  });
-
-  it('a fresh seed is one a world may have, and another than the last', () => {
-    for (let i = 0; i < 50; i++) expect(Number.isInteger(freshSeed()) && freshSeed() >= 0 && freshSeed() <= 0xffffffff).toBe(true);
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => { (a as Uint32Array).set([777, 9]); return a; });
-    expect(freshSeed(777)).toBe(9);
-    expect(freshSeed(1)).toBe(777);
   });
 });

@@ -42,6 +42,10 @@ export const EVENTS = Object.freeze({
   forgeBought: 'forgeBought',
   /** (verb: string) — the player's verb went out (Components.jsx): one of game/feats.js VERBS. */
   verbUsed: 'verbUsed',
+  /** (x: number, z: number, radius: number, giant: boolean) — Everfrost let its frost go (arms/strike.js). */
+  frostNova: 'frostNova',
+  /** (weapon: string, rarity: string) — a weapon crate was opened (store openCrate). */
+  crateOpened: 'crateOpened',
 });
 
 const EMPTY = Object.freeze([]);

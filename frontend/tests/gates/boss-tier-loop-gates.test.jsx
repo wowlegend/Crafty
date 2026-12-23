@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -54,7 +55,7 @@ const fightAndKill = (lvl) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned — the scenario did not happen').toBe(true);
-  act(() => useGameStore.getState().damageBoss(99999));
+  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
   hook.rerender({ l: lvl });
   return hook;
 };
@@ -145,7 +146,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     hook.rerender({ l: due });
     poll();
     GameMethods.grantXP = vi.fn();
-    act(() => useGameStore.getState().damageBoss(99999));
+    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
     hook.rerender({ l: due });
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);

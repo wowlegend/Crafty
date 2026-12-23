@@ -212,7 +212,7 @@ const CELL_KEY = /^-?\d+_-?\d+_-?\d+$/;
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
  * into the same throw.
  * @param {unknown} blocks a save's world_data.blocks
- * @returns {Array<[string, unknown]>}
+ * @returns {Array<[string, number]>} (what each cell holds is taken as it was saved)
  */
 export function liveBlocks(blocks) {
   return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0])) : [];
@@ -301,10 +301,10 @@ export function splitTombstone(saveData, paidQuestIds = []) {
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
-  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
+  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
-  'questSpine', 'missions',
+  'questSpine', 'missions', 'travelGear',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -330,7 +330,7 @@ export const loadedVital = (v, max, min) => (Number.isFinite(v) && v >= min ? Ma
  * While a load's spot is pending (`resumeSpawn`, until the Player places the body there), the save keeps that spot: the
  * body is in the sky freeze over the origin until the world is built, then held, and a save then wrote the freeze over
  * the place the world was saved at.
- * @param {{playerRigidBodyRef?: {current: ?{translation: () => {x: number, y: number, z: number}, collider?: (i: number) => ?{halfHeight: () => number, radius: () => number}}}, playerPosition?: object, resumeSpawn?: ?{x: number, y: number, z: number}}} state
+ * @param {{playerRigidBodyRef?: ?{current: ?{translation: () => {x: number, y: number, z: number}, collider?: (i: number) => ?{halfHeight: () => number, radius: () => number}}}, playerPosition?: object, resumeSpawn?: ?{x: number, y: number, z: number}}} state
  */
 export function savePosition(state) {
   const r = state.resumeSpawn;
@@ -365,6 +365,8 @@ export function buildSaveData(state, { position } = {}) {
     questState: withSpine(withHeldQuests(state.questState || null, tomb.quests), state.questSpine),
     progression: {
       ...tomb.progression,
+      // What the player found to travel with (travel/gear.js).
+      travelGear: state.travelGear,
       level: state.level,
       currentXP: state.currentXP,
       totalXP: state.totalXP,
@@ -373,6 +375,9 @@ export function buildSaveData(state, { position } = {}) {
       equipment: state.equipment,
       // The tier Mara's Forge tempered each relic to (game/relics.js).
       relicTiers: state.relicTiers,
+      // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
+      crates: state.crates,
+      weaponTemper: state.weaponTemper,
       talentPoints: state.talentPoints,
       unlockedTalents: state.unlockedTalents,
       coins: state.coins,
@@ -390,6 +395,8 @@ export function buildSaveData(state, { position } = {}) {
       squad: state.squad,
       // The creatures this world has seen and bound (game/fieldGuide.js).
       fieldGuide: state.fieldGuide,
+      // The storm pup and what the player called it (pets/pup.ts).
+      pup: state.pup,
     },
     game_state: {
       ...tomb.game_state,
