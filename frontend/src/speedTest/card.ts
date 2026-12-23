@@ -115,14 +115,17 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
       const few: number[] = [], many: number[] = [], script: number[] = [];
       await lot(1);
       const round = together();
-      for (let i = 0; i < rounds; i++) {
+      const more = () => Math.min(...many) - Math.min(...few);
+      // Something else on the chip can make one frame take as long as four: asked again, up to three times as often, until it does not.
+      for (let i = 0; i < rounds || (more() <= 0 && i < rounds * 3); i++) {
         few.push((await lot(1)).card);
-        const more = await lot(1 + round);
-        many.push(more.card); script.push(more.script);
+        const lots = await lot(1 + round);
+        many.push(lots.card); script.push(lots.script);
         await breathe();
       }
       const each = many.map((m, i) => Math.max(0, m - few[i]) / round);
-      return { card: Math.max(0, Math.min(...many) - Math.min(...few)) / round, range: [Math.min(...each), Math.max(...each)], code: Math.min(...script) };
+      // Still no longer: the lot itself, the trip in it, is the most that each of its frames can have cost. Never nothing.
+      return { card: more() > 0 ? more() / round : Math.min(...many) / (1 + round), range: [Math.min(...each), Math.max(...each)], code: Math.min(...script) };
     }),
     /** What a frame gains without each part, dearest first, what is left of it with nothing in the world drawn, and between
      *  what the same whole frame came out at each time: a part that costs less than that differs is a guess. */

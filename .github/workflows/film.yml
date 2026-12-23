@@ -1,0 +1,40 @@
+name: film
+
+# A film of the running game, drawn by a real graphics card with the game's own sound: what the front page and the release show, and how a fight or a
+# spell looks at full quality. A cloud session's own machine takes a quarter of an hour for a few seconds of it, small.
+#
+# Push a commit to a claude/ branch that says `[film fight]`, or `[film fight,dragon --fps 30 --scale 1]`: shots of frontend/scripts/visual/_shots.mjs
+# and any option of media.mjs. The films are at `git fetch origin refs/lab/<day>-<sha8>-film && git archive FETCH_HEAD | tar x -C <dir>`; the run's
+# summary has the line. They go after a week.
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write # refs/lab/*, outside refs/heads
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  film:
+    if: contains(github.event.head_commit.message, '[film ')
+    concurrency: { group: mac-pictures, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet ffmpeg
+      - name: Film
+        env:
+          SAID: ${{ github.event.head_commit.message }}
+        run: |
+          asked=$(printf %s "$SAID" | sed -n 's/.*\[film \([^]]*\)\].*/\1/p' | head -1)
+          node scripts/visual/media.mjs --out "$RUNNER_TEMP/films" --scale 1.5 --fps 60 --crf 15 --sound --only $asked
+          find "$RUNNER_TEMP/films" -mindepth 2 -name '*.jpg' -delete
+      - run: scripts/lab/publish.sh "$RUNNER_TEMP/films" film
