@@ -5,6 +5,7 @@
 // shared load. The body, its animation and three's GLTFLoader are one lazy chunk, fetched with the first model.
 import type { ComponentType } from 'react';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { Motion } from '../motion/pack.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import type { Neighbour } from '../world/npcSpawn.ts';
 import smithUrl from './models/hub-smith.glb?url';
@@ -67,8 +68,8 @@ export function characterModelUrl(entity: Mob | Ally | null | undefined): string
   return MOB_MODEL_URLS[entity.type] || null;
 }
 
-/** A loaded model, and the component that draws it, whose props are its own. */
-export interface CharacterModel { gltf: GLTF; Body: ComponentType<any> }
+/** A loaded model, the moves recorded for it where it has any, and the component that draws it, whose props are its own. */
+export interface CharacterModel { gltf: GLTF; motion?: Motion | null; Body: ComponentType<any> }
 interface Load { model: CharacterModel | null; promise: Promise<CharacterModel | null> }
 const cache = new Map<string, Load>();
 
