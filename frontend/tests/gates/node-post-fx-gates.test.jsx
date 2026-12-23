@@ -22,7 +22,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
   DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -584,6 +584,22 @@ describe('the e2e read', () => {
     };
     try { pass.updateBefore({ renderer }); } catch { /* the stub renderer cannot draw; the sizing comes first */ }
     expect([pass.renderTarget.width, pass.renderTarget.height]).toEqual([600, 450]);
+  });
+
+  it('a chain that is replaced leaves nothing it drew into on the GPU', () => {
+    const sun = new W.Mesh(new W.SphereGeometry(1), new W.MeshBasicNodeMaterial());
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), sun, { temporal: true });
+    const freed = [], held = {
+      world: c.world.renderTarget, history: c.temporal._historyRenderTarget, resolve: c.temporal._resolveRenderTarget,
+      'ambient light': c.ambient.pass._ssgiRenderTarget, 'lit frame': c.ambient.input.renderTarget,
+      bloom: c.bloom._renderTargetBright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
+    };
+    for (const [name, target] of Object.entries(held)) target.addEventListener('dispose', () => freed.push(name));
+    for (const [name, own] of [['the sun\'s shape', sun.geometry], ['the sun\'s material', sun.material]]) own.addEventListener('dispose', () => freed.push(name));
+    const pipeline = { disposed: 0, dispose() { this.disposed++; } };
+    disposeChain({ ...c, pipeline });
+    expect(freed.sort()).toEqual(Object.keys(held).sort());
+    expect(pipeline.disposed).toBe(1);
   });
 
   it('a mounted chain counts its build and answers readPostFx and readComposerSize', async () => {
