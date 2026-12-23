@@ -117,7 +117,7 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     expect(ship().aboard()).toBe(false);
     goTo(...local(w.kegs), { within: 7, limit: 16 });
     seconds(0.6);
-    expect(p.mobs().length).toBe(4);
+    expect(p.mobs().length).toBe(5);
     for (const m of p.mobs()) reachable(m, w.wreck, 14);
     expect(goal()).toBe('mission.maps.go.crew');
     goTo(...local(w.wreckBox), { within: 2.6, limit: 12 });
