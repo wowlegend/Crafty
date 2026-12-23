@@ -31,7 +31,7 @@ const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.js', '../../src/re
 const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat), origin: new W.Vector2() });
 const ARGS = {
   createGrassNodeMaterial: () => [createCoverMap().textures],
-  createCoverPropNodeMaterial: () => [createCoverMap().textures],
+  createCoverPropNodeMaterial: () => [createCoverMap().textures, { detail: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1), relief: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }],
   createFarLandNodeMaterial: () => [{ cut: cut() }],
   createFarTreeNodeMaterial: () => [{
     atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },

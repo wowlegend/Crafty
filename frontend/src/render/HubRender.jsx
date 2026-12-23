@@ -1,79 +1,33 @@
+// HubRender.jsx: the Hearth's village (world/hubLayout.js) and its fire. The models load as one lazy chunk
+// (render/HubModels.jsx); the fire's light is here, mounted from the first frame and dark while the Hearth is cold,
+// because mounting a light re-links every lit program (render/lightPool.jsx).
 import React from 'react';
-import { Cube } from './mascots/voxelKit';
-import { Static } from './Static.jsx';
-import { CaptureNullGlow } from './captureGlow.jsx';
-import { HUB_BUILDINGS } from '../world/hubLayout.js';
-import { HEARTH_Y } from '../world/homeAnchor.js';
+import { useFrame } from '@react-three/fiber';
+import { useGameStore } from '../store/useGameStore';
+import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { WorldPointLight } from './lightPool.jsx';
+import { hearthGlowRef } from './hearthGlow.js';
+import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../ui/panels/lazyPanels.js';
 
-// The Hearth's outpost buildings (forge, stall, watchtower, cabin) ringing the raised plinth: authored, painted models
-// (render/HubModels.jsx), with voxelKit Cube stand-ins until they load. The forge fire and the lookout lantern are
-// CaptureNullGlow, which writes `visible` every frame: these buildings render once and never again, so a guard read in
-// the render body would keep the value from mount time, before the capture harness sets its flag.
-// The base is the plinth cap (HEARTH_Y + 0.5), from homeAnchor.js; stampHub there lays a flush terrace under each.
-const HEARTH_TOP = HEARTH_Y;
-const PAL = { wood: '#6B4A2F', stone: '#8A8A8A', roof: '#7A3B2E', dark: '#3A2A1C', iron: '#4A4A52' };
+const HubModels = lazySlot(() => import('./HubModels.jsx'));
 
-function Forge() {
-  return (
-    <group>
-      <Cube position={[0, 0.4, 0]} size={[3.4, 0.8, 3.0]} color={PAL.stone} castShadow={false} />
-      <Cube position={[0, 1.4, -0.4]} size={[2.4, 1.6, 1.6]} color={PAL.dark} castShadow={false} />
-      <Cube position={[0, 2.6, -0.4]} size={[0.7, 1.0, 0.7]} color={PAL.iron} castShadow={false} />{/* chimney */}
-    </group>
-  );
-}
-function Stall() {
-  return (
-    <group>
-      <Cube position={[0, 1.4, 0]} size={[0.25, 2.8, 0.25]} color={PAL.wood} castShadow={false} />
-      <Cube position={[2.4, 1.4, 0]} size={[0.25, 2.8, 0.25]} color={PAL.wood} castShadow={false} />
-      <Cube position={[1.2, 0.5, 0]} size={[2.8, 1.0, 1.4]} color={PAL.wood} castShadow={false} />{/* counter */}
-      <Cube position={[1.2, 2.9, 0]} size={[3.2, 0.3, 1.8]} color="#B23A48" castShadow={false} />{/* striped awning */}
-    </group>
-  );
-}
-function Watchtower() {
-  return (
-    <group>
-      <Cube position={[0, 3.0, 0]} size={[2.2, 6.0, 2.2]} color={PAL.wood} castShadow={false} />
-      <Cube position={[0, 6.0, 0]} size={[3.3, 0.4, 3.3]} color={PAL.stone} castShadow={false} />{/* platform */}
-      <Cube position={[0, 9.4, 0]} size={[3.8, 0.9, 3.8]} color={PAL.roof} castShadow={false} />{/* roof */}
-    </group>
-  );
-}
-function Cabin() {
-  return (
-    <group>
-      <Cube position={[0, 0.9, 0]} size={[3.0, 1.8, 2.6]} color={PAL.wood} castShadow={false} />
-      <Cube position={[0, 2.1, 0]} size={[3.4, 0.5, 3.0]} color={PAL.roof} castShadow={false} />
-      <Cube position={[-1.0, 0.5, 1.4]} size={[0.5, 0.5, 0.5]} color="#3E7D32" castShadow={false} />{/* herb box */}
-    </group>
-  );
-}
-const KIND = { forge: Forge, stall: Stall, watchtower: Watchtower, cabin: Cabin };
-const blocks = (kind) => { const C = KIND[kind]; return C ? <C /> : null; };
-// The fire and the lantern stand apart from the bodies, so they glow over the authored model and its stand-in alike.
-const GLOWS = {
-  forge: () => <CaptureNullGlow position={[0, 1.0, 0.8]} size={0.4} color="#FF7A1A" intensity={2.6} />,
-  watchtower: () => <CaptureNullGlow position={[0, 8.55, 0]} size={0.4} color="#F5D76E" intensity={2.2} />,
-};
-function Placed({ render }) {
-  return HUB_BUILDINGS.map((b, i) => (
-    <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>{render(b.kind)}</Static>
-  ));
-}
-const glow = (kind) => { const G = GLOWS[kind]; return G ? <G /> : null; };
+/** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.js). */
+export const hearthFlameOf = (s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
 
-// The authored models (scripts/art/build-building.py) and three's GLTFLoader load as one lazy chunk; the block
-// stand-ins show until then, and stay for any model that fails.
-const HubModels = lazySlot(() => import('./HubModels.jsx'), <Placed render={blocks} />);
-
-export const HubRender = React.memo(() => {
+/** `index`: the ground as monsters read it (world/groundIndex.js), which the houses are walls in. */
+export const HubRender = React.memo(({ index }) => {
+  // A rare subscription: it changes at the kindle and at the flame's quarter steps.
+  const flame = useGameStore(hearthFlameOf);
+  useFrame((_, delta) => {
+    // The drawn fire eases to its new height; the light steps, as the siege reads it.
+    const k = 1 - Math.exp(-worldDelta(delta) * 3);
+    hearthGlowRef.current += (hearthFlameOf(useGameStore.getState()) - hearthGlowRef.current) * k;
+  });
   return (
-    <group position={[0, HEARTH_TOP + 0.5, 0]}>
-      <HubModels buildings={HUB_BUILDINGS} fallback={blocks} />
-      <Placed render={glow} />
-    </group>
+    <>
+      <WorldPointLight position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
+      <HubModels index={index} />
+    </>
   );
 });

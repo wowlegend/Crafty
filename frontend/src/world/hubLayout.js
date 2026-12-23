@@ -1,34 +1,38 @@
-// Deterministic frontier-outpost layout around the Hearth (world origin). Pure data (no RNG, no
-// state) so it regenerates identically every load — zero save data, capture-safe (the render group
-// + NPC spawns are capture-suppressed). Buildings ring the raised plinth so the spawn vista reads as
-// "a small settlement at the edge of the frontier", not a generic MMO town. Coords are world X/Z
-// offsets from origin; the render group (render/HubRender.jsx) sits them on the HEARTH_Y grade and
-// world/homeAnchor.js flattens each footprint so they sit flush (no floating buildings).
-/** The height every building's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
-export const HUB_FOOT_Y = 51.5;
-/** `walls`: what a building fills at body height, [x0, z0, x1, z1] in its own frame. */
-export const HUB_BUILDINGS = [
-  { kind: 'forge', pos: [10, -8], rot: 0.4, walls: [-1.75, -1.75, 1.75, 0.75] },    // the smith's forge (NE)
-  { kind: 'stall', pos: [-11, -6], rot: -0.5, walls: [-0.6, -0.6, 2.6, 0.7] },      // the merchant's market stall (NW)
-  { kind: 'watchtower', pos: [-9, 12], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] },     // the guide's watchtower over the frontier (SW)
-  { kind: 'cabin', pos: [12, 9], rot: -0.3, walls: [-1.6, -1.5, 1.6, 1.5] },        // the healer's herb cabin (SE)
-];
-/** The lodge on the pad itself (homeAnchor.js HEARTH_BOXES), its middle and its walls. */
-export const LODGE = Object.freeze({ pos: [-2.5, -2.5], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] });
+// The village at the Hearth (the world's origin), as data: its fire, its buildings and its people, where each stands and
+// which way it looks (its small things, walls and lights: hubDressing.js). Pure, so it is the same on every load and
+// nothing of it is saved.
+//
+// It is built round one fire. A player wakes in the middle of the square looking north, at the fire and the great broken
+// ring behind it; the smith and a family's house are to their right, the trader and the lodge to their left, the healer
+// and the tower at their back, and the gate between those two on the road out.
+//
+// Coordinates are metres east (x) and south (z) of the origin. `yaw` turns a thing about Y so that its front (+Z in its
+// own model) looks that way. render/villageGeometry.js sets the models out; world/homeAnchor.js levels the ground: it
+// cuts a stone terrace under each of HUB_BUILDINGS and eases the land from all of them.
 
-/** The ground columns whose middle stands inside a building, [[x, z]]: a wall to a monster (world/groundIndex.js). */
-export function outpostWalls() {
-  const out = [];
-  for (const { pos: [px, pz], rot, walls: [x0, z0, x1, z1] } of [LODGE, ...HUB_BUILDINGS]) {
-    const c = Math.cos(rot), s = Math.sin(rot);
-    for (let x = Math.floor(px) - 4; x <= px + 4; x++) for (let z = Math.floor(pz) - 4; z <= pz + 4; z++) {
-      const dx = x + 0.5 - px, dz = z + 0.5 - pz;
-      const lx = dx * c - dz * s, lz = dx * s + dz * c;
-      if (lx > x0 && lx < x1 && lz > z0 && lz < z1) out.push([x, z]);
-    }
-  }
-  return out;
-}
+/** The square's middle and the fire's place (world/homeAnchor.js HEARTH_BRAZIER is the same point). */
+export const HUB_FIRE = Object.freeze({ x: 0.5, z: -3.9 });
+
+/** The yaw that turns a front at (x, z) to look at (tx, tz). */
+const facing = (x, z, tx = 0.5, tz = 0.5) => Math.atan2(tx - x, tz - z);
+
+/** The height the watchtower's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
+export const HUB_FOOT_Y = 51.5;
+
+/** The buildings, each on a terrace whose cells run HUB_PAD either side of `pos`. A cell covers [n, n + 1), so the
+ *  terrace's middle, and the building, is half a metre past `pos`; the watchtower stands on `pos` itself (`off` 0), where
+ *  its ladder, its board and the wind before it have always been. */
+export const HUB_BUILDINGS = [
+  { kind: 'forge', pos: [12, -8], rot: facing(12, -8, 1.5, -2.5) },
+  { kind: 'stall', pos: [-12, -7], rot: facing(-12, -7, -1.5, -2.5) },
+  { kind: 'house', pos: [12, 1], rot: facing(12, 1, 0, 0.5) },
+  { kind: 'lodge', pos: [-13, 2], rot: facing(-13, 2, 0, 1.2) },
+  { kind: 'cabin', pos: [11, 11], rot: facing(11, 11, 0.5, 1.5) },       // the healer's cottage
+  { kind: 'watchtower', pos: [-9, 12], rot: 0, off: 0 },     // the warden's, over the frontier
+];
+
+/** A building's middle in the world. */
+export const standsAt = (b) => ({ x: b.pos[0] + (b.off ?? 0.5), z: b.pos[1] + (b.off ?? 0.5) });
 
 /** The great broken ring before the pad, straight ahead of where a player starts (missions/mend/ring.ts): its middle and foot,
  *  and how far out from it the ground is level and is bare earth. */
@@ -47,9 +51,15 @@ export const WATCHTOWER = (() => {
     tip: Object.freeze({ x: x - 3.97, z }),
   });
 })();
+
+/** Where the first chest of a new game lies: beside the road out, past the gate. */
+export const FIRST_CHEST = Object.freeze({ x: 5.7, z: 15.6 });
+
+// A person stands where they work, clear of every wall in HUB_WALLS (hubDressing.js), and looks to the square. By day they
+// take a lap by their post, `roam` metres about a point that far south of it (game/npcRoutine.js), clear of the walls too.
 export const HUB_NPC_ANCHORS = [
-  { role: 'merchant', pos: [-9, -5], facing: -0.5 }, // by the stall
-  { role: 'smith', pos: [8, -7], facing: 0.4 },      // by the forge
-  { role: 'guide', pos: [-7, 10], facing: 0.2 },     // by the watchtower
-  { role: 'healer', pos: [10, 8], facing: -0.3 },    // by the cabin
+  { role: 'merchant', roam: 0.35, pos: [-11.4, -6.45], facing: facing(-12, -7, -1.5, -2.5) }, // behind his counter, under the awning
+  { role: 'smith', roam: 0.3, pos: [12.3, -6.85], facing: facing(12, -8, 1.5, -2.5) },       // between her fire and her anvil
+  { role: 'guide', roam: 1.0, pos: [-6.1, 9.0], facing: facing(-6.1, 9.0) },                 // at the foot of his tower
+  { role: 'healer', roam: 0.8, pos: [8.5, 9.3], facing: facing(8.5, 9.3) },                  // at the end of her garden
 ];

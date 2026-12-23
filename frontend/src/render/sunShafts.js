@@ -15,7 +15,7 @@ const SHAFTS_FROM = 0.02;
 const SHAFTS_FULL_ABOVE = 0.05;
 export const SHAFTS_FULL_BELOW = 0.2;
 export const SHAFTS_HIGH_ABOVE = 0.48;
-export const SHAFTS_HIGH = 0.35;
+export const SHAFTS_HIGH = 0.18;
 
 const rise = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
