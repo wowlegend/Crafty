@@ -24,7 +24,8 @@ export function missionLeg(id, { does, limit = 420, foot, play }) {
         },
         /** The same, without a complaint when it is not reached: for a push against a wall or down a step. */
         push: async (x, z, s = 2) => { try { await p.walk(at(x, 0, z), { within: 0.7, limit: s, fight: false }); return true; } catch { p.still(); return false; } },
-        use: async (want, what) => { await p.talk(); await p.until(want, 3, what); },
+        // A film on the screen takes the first press for its own end, so a player presses again.
+        use: async (want, what) => { for (let i = 0; i < 2 && !want(); i++) { await p.talk(); await p.seconds(1.5); } await p.until(want, 3, what); },
       };
       const mark = run().mark?.();
       const start = body();

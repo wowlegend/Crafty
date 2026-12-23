@@ -581,6 +581,34 @@ describe('each sees the other', () => {
       expect(await told()).toBeCloseTo(Math.PI / 2, 1); // the foe stands at the left hand
     } finally { unseeFight(); playerFight.afoot(false); playerFight.kit = null; }
   });
+  it('each move of a fight from its first moment, as fast as theirs goes, held where theirs is held, though packets are lost', async () => {
+    const { host, friend } = w, now = () => host.page.window.performance.now();
+    const { playerFight } = await host.page.load('/src/fight/playerFight.ts'), { movesFor } = await friend.page.load('/src/fight/friendFight.ts');
+    playerFight.kit = { style: 'sword', moves: {} };
+    playerFight.afoot(true);
+    w.wire.loss = 0.2;
+    const seen = () => friend.friends()[0], blow = (name) => ({ id: `sword.${name}`, live: [[180, 260]], end: 700 });
+    const told = [], at = now(), me = playerFight.me;
+    const act = () => {
+      const t = now() - at;
+      me.move = t < 700 ? (me.move?.id === 'sword.light1' ? me.move : blow('light1')) : t < 1200 ? (me.move?.id === 'sword.light2' ? me.move : blow('light2')) : null;
+      me.ms = t < 700 ? Math.min(t, 200) + Math.max(0, t - 350) : t < 1200 ? t - 700 : 0; // held for 150 ms in what it cut
+      const { act: n, actMs } = seen();
+      if (n) told.push([movesFor('sword')[n - 1], actMs]);
+    };
+    try {
+      await w.seconds(1.7, act);
+      expect(seen().act).toBe(0);
+      for (const [name, end] of [['light1', 550], ['light2', 500]]) {
+        const ms = told.filter(([m]) => m === name).map(([, t]) => t);
+        expect(ms[0], name).toBeLessThan(100);
+        expect(ms.at(-1), name).toBeGreaterThan(end - 90);
+        for (let i = 1; i < ms.length; i++) expect(ms[i] - ms[i - 1], `${name} ${ms.join(' ')}`).toBeGreaterThan(-90); // guessed on a packet too far into a hold: the body waits there
+      }
+      expect([...new Set(told.map(([m]) => m))]).toEqual(['light1', 'light2']);
+      expect(told.filter(([m, t]) => m === 'light1' && Math.abs(t - 200) < 40).length, 'held').toBeGreaterThan(3);
+    } finally { playerFight.afoot(false); playerFight.kit = null; me.move = null; }
+  });
   it('health, a fall, the way back, and the beast they are', async () => {
     for (const p of w.both) p.store.setState({ isPlayerInvincible: () => false });
     await w.seconds(5); // nobody is hurt in the first five seconds
@@ -730,7 +758,7 @@ describe('one crowd of monsters', () => {
     await w.seconds(1);
     const { damageMob } = friend.game.methods.GameMethods;
     for (let i = 0; i < 30; i++) {
-      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot', false);
+      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot');
       await w.seconds(0.1);
     }
     await w.seconds(0.4);

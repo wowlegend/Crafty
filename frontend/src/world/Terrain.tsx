@@ -8,7 +8,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { useGameSounds } from '../SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
-import { BlockParticleSystem } from './BlockParticleSystem.tsx';
+import { breakUp } from './breakUp.ts';
 import { activeTerrainMaterial } from './terrainMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
@@ -58,6 +58,7 @@ const nextEditSeq = createEditSeq();
 const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
+worker.addEventListener('message', (e) => breakUp(e.data));
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
@@ -115,8 +116,7 @@ const TargetOutline = () => {
             const parent = collider.parent();
             return !parent || parent.handle !== playerHandle;
         };
-        // Every world query here passes EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris
-        // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
+        // What moves by itself is no cell to aim at: every world query here passes EXCLUDE_DYNAMIC.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
         const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
         if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
@@ -338,7 +338,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <GroundCover />
             <TreeField />
             <TargetOutline />
-            <BlockParticleSystem worker={worker} />
             <Chests />
             <HubRender index={ground} />
             <LandmarkModels />

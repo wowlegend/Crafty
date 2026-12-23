@@ -15,12 +15,10 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
  * twice and counted twice toward Miner and Deep Digger for one block (registry AUDIT:numeric:mine-credit-paid-by-click-
  * not-break); an empty chest mined came back as one wood, not the chest the Forge sold for eight
  * (AUDIT:numeric:empty-chest-pickup-returns-wood); the dragon's smash, which no player asks for, paid its blocks into the
- * bag, aimed at the air above the ground and took a chest's wood (AUDIT:numeric:dragon-crater-pays-player-and-aims-at-air);
- * and for the 2 s debris tumbles, its dynamic bodies caught the build ray, so the next click mined the empty cell they lay
- * in (AUDIT:verbs:debris-colliders-catch-mine-rays).
+ * bag, aimed at the air above the ground and took a chest's wood (AUDIT:numeric:dragon-crater-pays-player-and-aims-at-air).
  *
  * Mounted: the real MinecraftWorld (world/Terrain.jsx) through R3F's own reconciler under the real <Physics> of
- * @react-three/rapier 2.2 (its ESM build, so it shares the reconciler), with the real BlockParticleSystem, the real
+ * @react-three/rapier 2.2 (its ESM build, so it shares the reconciler), with the real
  * castBuildRay, castWorldRay, ground probe and target outline, the real mine and place verbs, and the real quest hook. The
  * real terrain worker runs in this process; its replies are delivered when the test pumps them, so a click before the pump
  * is a click inside the window between the click and the worker's answer. Clicks are routed by the real verb router as
@@ -29,13 +27,10 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
  *  - a mine clicked twice before the worker answers is one break: one block, one count, one sound, heard at the block;
  *  - every block the hotbar holds and every good the Forge sells, placed and mined, comes back as itself;
  *  - the dragon's smash breaks only blocks (never the air above them, never a chest) and pays, counts and sounds nothing;
- *  - for 120 frames of debris over the aimed cell, the build ray, the outline, the anvil ray and the ground probe all see
- *    the terrain, while a ray that does not exclude dynamic bodies sees the debris (the instrument's presence check);
  *  - before the world steps again, the next click's build ray and the outline meet a cell just placed, while the world's
  *    own query still meets the ground behind it (Terrain.jsx hands world/buildRay.js placedCells.unindexed()).
  *
- * WHAT THIS DOES NOT CHECK: the Player loop's own queries (the ledge vault's rays and the controller's sweep:
- * tests/gates/player-debris-gates.test.jsx), a real browser's worker timing (the window is made by the pump), the Delete
+ * WHAT THIS DOES NOT CHECK: the Player loop's own queries, a real browser's worker timing (the window is made by the pump), the Delete
  * Tool's batched removal (tests/gates/terrain-quest-callback-gates.test.js), and sound mixing.
  *
  * Mutation-Proof: see the commit trailer.
@@ -80,7 +75,7 @@ const ROW_MS = 60000;
 let act, r, GameMethods, store, S, routeMouseVerb, HOTBAR_BLOCKS, GOODS, destroyVoxelsInRadius, setActive, blockForId, RAPIER;
 let mineTarget;
 
-// The debris' bursts and the smash's order are drawn from Math.random: seeded, so every run plays the same session.
+// The smash's order is drawn from Math.random: seeded, so every run plays the same session.
 function mulberry32(a) {
   return () => {
     a = (a + 0x6D2B79F5) | 0;
@@ -166,7 +161,7 @@ async function pumpUntil(stop) {
 async function land() { const rs = await pump(); await r.step(1); return rs; }
 
 const world = () => H.rapier.world;
-/** The top face of column (x, z), from the fixed colliders only, so this instrument never sees debris. */
+/** The top face of column (x, z), from the fixed colliders only. */
 function topAt(x, z) {
   const hit = world().castRay(new RAPIER.Ray({ x: x + 0.5, y: 250, z: z + 0.5 }, { x: 0, y: -1, z: 0 }), 300, true,
     RAPIER.QueryFilterFlags.ONLY_FIXED);
@@ -178,7 +173,7 @@ function surfaceAt(x, z) {
   const hit = world().castRay(new RAPIER.Ray({ x, y: 250, z }, { x: 0, y: -1, z: 0 }), 300, true, RAPIER.QueryFilterFlags.ONLY_FIXED);
   return hit ? 250 - hit.timeOfImpact : null;
 }
-/** The cell the camera's ray takes with no debris in the world: the fixed colliders' hit, read by the mine's own rule. */
+/** The cell the camera's ray takes: the fixed colliders' hit, read by the mine's own rule. */
 function terrainCellAhead() {
   const dir = new THREE.Vector3();
   camera().getWorldDirection(dir);
@@ -260,7 +255,7 @@ describe('a mine pays, counts and sounds the block the worker broke', () => {
     expect(cellOf(brokenIn(rs)[0]), 'SETUP: the worker did not break the cell the click aimed at').toBe(first.cell);
     expect(H.breaks.at(-1), 'the break sound did not play at the block the worker broke').toEqual(centreOf(first.cell));
 
-    // The control: once the answer has landed and the debris has gone (2 s), a click takes the next block and is paid.
+    // The control: once the answer has landed, a click takes the next block and is paid.
     await r.step(125);
     const third = await click(0);
     expect(third.cell, 'SETUP: the rebuilt trimesh did not move the ray to the next block').not.toBe(first.cell);
@@ -288,8 +283,6 @@ describe('a mine pays, counts and sounds the block the worker broke', () => {
       aimAtBlock(c, top);
       const mine = await click(0);
       const rs = await land();
-      // The mine's debris lives 2 s (120 frames): the next kind is placed once it is gone, so this row reads identity alone.
-      await r.step(125);
       const b1 = read();
       out[kind] = {
         routed: `${place.verb}/${mine.verb}`, onPlaced: mine.cell === placedKey, cells: `${placedKey} ${mine.cell}`, broke: brokenIn(rs).length,
@@ -332,72 +325,6 @@ describe('the dragon\'s smash is a hazard: it breaks the ground under it and pay
       .toEqual({ chest: true, chestTop: chestTop + 1 });
     expect({ bag: bagDelta(b0.bag, b1.bag), broken: b1.broken - b0.broken, sounds: b1.sounds - b0.sounds },
       'the smash paid, counted or sounded a break').toEqual({ bag: {}, broken: 0, sounds: 0 });
-  }, ROW_MS);
-});
-
-describe('the debris a mine bursts is not the world: 120 frames of it under the aim', () => {
-  it('the build ray, the outline, the anvil ray and the ground probe see the terrain under a live cube', async () => {
-    const c = SITES[3];
-    const top = aimAtTop(c);
-    await click(0);
-    const rs = await pump();
-    expect(brokenIn(rs).length, 'SETUP: the mine broke nothing, so no debris burst').toBe(1);
-    expect(topAt(c.x, c.z), 'SETUP: the mined column did not drop a block').toBe(top - 1);
-    setActive(true);
-    const outline = [];
-    r.three().scene.traverse((o) => { if (o.isLineSegments) outline.push(o); });
-    expect(outline.length, 'SETUP: the target outline is not in the scene').toBe(1);
-    const every = { frames: 0, aimed: 0, debrisSeen: 0, build: 0, outline: 0, anvil: 0, ground: 0 };
-    const wrong = [];
-    for (let f = 0; f < 120; f++) {
-      await r.step(1);
-      every.frames++;
-      // Each frame, from just over a cube not parked (in flight or at rest, asleep or not) that lies over ground in reach,
-      // aimed through its centre at the ground under it: the lowest such cube.
-      let pick = null;
-      world().forEachRigidBody((b) => {
-        if (!b.isDynamic()) return;
-        const p = b.translation();
-        const fx = p.x - Math.floor(p.x), fz = p.z - Math.floor(p.z);
-        if (fx < 0.02 || fx > 0.98 || fz < 0.02 || fz > 0.98) return; // on a column's edge the cell under it is a toss-up
-        const ground = surfaceAt(p.x, p.z);
-        if (ground == null || p.y < ground || p.y - ground > 5) return;
-        if (!pick || p.y < pick.p.y) pick = { p, ground };
-      });
-      if (!pick) continue;
-      const { p, ground } = pick;
-      every.aimed++;
-      aim([p.x, p.y + 1.5, p.z - 0.05], [p.x, ground, p.z]);
-      const dir = new THREE.Vector3();
-      camera().getWorldDirection(dir);
-      const seen = world().castRay(new RAPIER.Ray(camera().position, dir), 8, true);
-      if (seen && seen.collider.parent()?.isDynamic()) every.debrisSeen++;
-      const terrainCell = terrainCellAhead();
-      const h = GameMethods.castBuildRay();
-      if (h?.targetCoords === terrainCell) every.build++; else wrong.push(`f${f} build ${h?.targetCoords} not ${terrainCell}`);
-      // Frames of no time, so the world does not move: one from a metre up, then one from this pose. The outline recasts at
-      // 20 Hz or when the camera moves a few centimetres, so the move there and back makes it cast from this very pose.
-      const pose = camera().position.clone();
-      camera().position.y += 1;
-      camera().updateMatrixWorld(true);
-      await r.step(1, 0);
-      camera().position.copy(pose);
-      camera().updateMatrixWorld(true);
-      await r.step(1, 0);
-      const o = outline[0].position;
-      if (`${o.x - 0.5}_${o.y - 0.5}_${o.z - 0.5}` === terrainCell) every.outline++; else wrong.push(`f${f} outline ${o.x},${o.y},${o.z}`);
-      const down = GameMethods.castWorldRay({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }, 8);
-      if (down && Math.abs(down.toi - (p.y + 1 - ground)) < 1e-3) every.anvil++; else wrong.push(`f${f} anvil ${down?.toi}`);
-      const g = S().getMobGroundLevel(p.x - 0.1, p.z - 0.1); // the probe reads 0.1 on, so this is the column at p
-      if (g != null && Math.abs(g - ground) < 1e-3) every.ground++; else wrong.push(`f${f} ground ${g}`);
-    }
-    setActive(false);
-    process.stdout.write(`\nverb ledger, debris under the aim: ${JSON.stringify(every)}\n`);
-    // The presence check: a ray that does not exclude dynamic bodies meets the cube in this pose, so it was there.
-    expect(every.aimed, 'SETUP: too few frames had a live cube to aim through').toBeGreaterThanOrEqual(90);
-    expect(every.debrisSeen, 'SETUP: the aim did not pass through the cube, so this measured nothing').toBe(every.aimed);
-    expect(every, `a world query saw the debris (${wrong.slice(0, 6).join('; ')})`)
-      .toEqual({ ...every, build: every.aimed, outline: every.aimed, anvil: every.aimed, ground: every.aimed });
   }, ROW_MS);
 });
 

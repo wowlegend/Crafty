@@ -11,6 +11,7 @@ import { SHAKE_WEIGHT_MAX, shakeOffset } from '../game/trauma.ts';
 import { MOUNTS, rideEye, riding } from '../pets/ride.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { kickUp } from '../scatter/kickUp.ts';
 import { viewFov, viewRoll } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
 import { footstepTypeAt } from '../world/climate.ts';
@@ -39,16 +40,21 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
 /** Footsteps in stride, by what is underfoot, and the thud and the dip of a landing. */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = useGameStore.getState().playSpatialSound;
-  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z));
+  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
   if (walks && pace > 1.2 && now - p.lastStep > Math.max(0.28, 0.42 - pace * 0.01)) {
     p.lastStep = now;
-    play?.(`footstep:${ground()}`, [x, y, z], 1, 5);
+    const on = ground();
+    play?.(`footstep:${on}`, [x, y, z], 1, 5);
+    if (pace > 5) dust(on);
   }
   if (walks && !p.prevGrounded) {
-    play?.(`land:${ground()}`, [x, y, z], 1, 8);
+    const on = ground();
+    play?.(`land:${on}`, [x, y, z], 1, 8);
     p.lastStep = now;
+    dust(on, -p.fell);
     addKick(p.kick, KICK_PROFILES.land);
   }
+  p.fell = f.grounded || f.swimming ? 0 : p.velocityY;
   p.prevGrounded = f.grounded;
 }
 

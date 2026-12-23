@@ -114,7 +114,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
   const { world, rapier } = useRapier();
-  const paint = useMemo(() => makePlaceMaterial({ lamps: true }), []);
+  const paint = useMemo(() => makePlaceMaterial({ lamps: true }), []), stands = useMemo(() => makePlaceMaterial({ lamps: true, opens: true }), []);
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
   useEffect(() => {
     let live = true;
@@ -164,7 +164,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
     lay();
     return () => { clearInterval(timer); setWays(null); made?.dispose(); };
   }, [village, paint]);
-  useEffect(() => () => paint.material.dispose(), [paint]);
+  useEffect(() => () => { paint.material.dispose(); stands.material.dispose(); }, [paint, stands]);
   useFrame(({ camera }) => {
     if (!near.current || !far.current) return;
     const away = Math.hypot(camera.position.x, camera.position.z) > FAR_M;
@@ -177,7 +177,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   return (
     <group name={`village-${HUB_BUILDINGS.length}`}>
       <group ref={near}>
-        <mesh name="village" geometry={village.near} material={paint.material} userData={wear} castShadow receiveShadow />
+        <mesh name="village" geometry={village.near} material={stands.material} userData={wear} castShadow receiveShadow />
         <mesh name="village-floor" geometry={village.floor} material={paint.material} userData={wear} receiveShadow />
         {ways && <mesh name="village-ways" geometry={ways} material={paint.material} userData={wear} receiveShadow />}
         <Fire smoke={village.smoke} />

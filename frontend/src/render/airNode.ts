@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   attribute, uniform, varying, uv, vec2, vec3, vec4, float, floor, fract, sin, cos, mix, max, abs, length, normalize, cross, smoothstep,
-  select, step, exp, positionGeometry, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot,
+  select, step, exp, positionGeometry, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, screenSize, dot,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { WIND_DIR, wind } from './wind.ts';
@@ -47,6 +47,9 @@ const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMa
 };
 const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
 const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
+/** How wide `n` pixels of the picture are, metres, at `far` metres: a small screen's pixel is a wide one, and a drop of
+ *  rain thinner than it is drawn as a row of dots. */
+const pixels = (n: number, far: Float) => far.mul(float(2 * n).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y))) as Float;
 /** The floored remainder: WGSL's own keeps the sign of a negative number. */
 const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
 /** A seed's place in a box that stands before the camera, carried along by `moved` metres: it leaves one side and enters
@@ -81,7 +84,7 @@ function rain(count: number): Fall {
   const away = at.sub(cameraPosition);
   const far = length(away);
   const side = normalize(cross(along, away));
-  const wide = max(float(0.0075), far.mul(0.0014)).toVar();
+  const wide = max(float(0.0075), max(far.mul(0.0014), pixels(1.5, far))).toVar();
   const long = depth.mul(0.012).add(0.62).mul(seed2.y.mul(0.5).add(0.75));
   const p = at.add(side.mul(positionGeometry.x).mul(wide)).add(along.mul(positionGeometry.y).mul(long));
   // A drop under a roof, or past the ground, is not there.
@@ -167,7 +170,7 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   let there = smoothstep(0.5, 1.8, far).mul(edge);
   if (ground === 'rest') there = there.mul(step(g, at.y));
   if (above) there = there.mul(float(1).sub(smoothstep(above[0], above[1], at.y.sub(g)))).mul(step(-100, g));
-  const s = max(seed2.w.mul(size[1]).add(size[0]), far.mul(0.0013)).toVar();
+  const s = max(seed2.w.mul(size[1]).add(size[0]), far.mul(0.0013), pixels(1.4, far)).toVar();
   const toEye = normalize(away);
   let right = normalize(cross(vec3(0, 1, 0), toEye));
   let up = cross(toEye, right);

@@ -3,6 +3,18 @@
 // are both DEV-only, so these drive the REAL booted game without fighting pointer-lock:
 // we read/assert via useGameStore.getState() and drive via store actions / registered hooks.
 
+/** No blow reaches the player on this page, from its first moment on: for a check that asks something other than the fight. A slow machine takes
+ *  a minute to bring what the check waits for, and a player who stands still that long is struck, moved and killed. */
+export const holdOffMonsters = (page) => page.addInitScript(() => {
+  const unhurt = () => {};
+  const hold = () => {
+    const s = window.useGameStore?.getState?.();
+    if (s && s.damagePlayer !== unhurt) window.useGameStore.setState({ damagePlayer: unhurt });
+    requestAnimationFrame(hold);
+  };
+  requestAnimationFrame(hold);
+});
+
 /** Navigate to the dev app and wait until the store + test bridge are live. Returns a
  *  growing array of captured runtime errors when { withErrors: true }. `path` is the URL opened: the lookbook seam
  *  (render/lookbookSeam.js) installs only for `/?lookbook=1`. */
@@ -66,7 +78,7 @@ async function pinSuiteTier(page) {
  *  pointerlockchange to clobber it". Something does; see `startPlayActive`. */
 export async function startPlay(page) {
   await page
-    .waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 45000 })
+    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 45000 })
     .catch(() => {}); // store-driven specs still assert without it
   await pinSuiteTier(page);
   await page.evaluate(() => window.__craftyTest.call('forcePlay'));
@@ -120,16 +132,19 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
   // A failure here is a PRECONDITION, not the spec's subject: it says "SETUP:" so a mutation run
   // (scripts/dev/mutate-e2e.sh) reports COULD NOT CHECK instead of scoring a slow world as a caught mutant.
   await page
-    .waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: worldTimeout })
+    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: worldTimeout })
     .catch((e) => {
       throw new Error(`SETUP: the world never built (isSpawnChunkLoaded) within ${worldTimeout} ms — ${e.message}`);
     });
   await pinSuiteTier(page);
+  // The player stands still until the spec has the controls, and no monster has them before.
+  await page.evaluate(() => { const s = window.useGameStore; window.__hurt = s.getState().damagePlayer; s.setState({ damagePlayer: () => {} }); });
   await holdActive(page);
   // The title's camera comes down to the player's eyes in 1.7 s (render/titleView.js); a view read or turned before it is
   // there is the film's, not the player's.
   await page.waitForFunction(() => window.__craftyTest.call('titleViewOn') === false, null, { timeout: 60000, polling: 100 })
     .catch((e) => { throw new Error(`SETUP: the title's camera never came down to the player: ${e.message}`); });
+  await page.evaluate(() => window.useGameStore.setState({ damagePlayer: window.__hurt }));
 }
 
 /** Re-assert the input gate until it HOLDS, and throw naming it if it never does. startPlayActive ends with this; a spec

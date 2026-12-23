@@ -33,13 +33,15 @@ import { titleViewOn } from '../render/titleView.js';
 import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { dragonFoe } from './dragonFoe.ts';
-import { Effects } from './effects.ts';
+import { fightEffects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
+import { onFriendBlow } from './friendFight.ts';
+import type { Landed } from './strike.ts';
 import { onThud, thud } from './thuds.ts';
 import { earthAt } from './earth.ts';
 import { bodySizeOf, slams } from '../game/mobSlide.ts';
@@ -71,7 +73,7 @@ const weaponNow = () => useGameStore.getState().equipment?.weapon as string | un
 
 function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
-  const fx = useMemo(() => new Effects(), []);
+  const fx = fightEffects();
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
@@ -101,13 +103,13 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
   // What lands is seen and heard.
-  useEffect(() => onBlow((l) => {
+  useEffect(() => { const seen = (l: Landed) => {
     fx.landed(l);
-    const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me;
+    const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
-    hear.contact({ kind, force }, mine ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
-  }), [fx]);
+    hear.contact({ kind, force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
+  }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
@@ -127,7 +129,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
       if (!(e.health > 0) || e.remote || wnow - (e.slammedAt ?? -1e9) < 900) return;
       e.slammedAt = wnow;
       // As much as a good cut of the weapon in hand, and never much of a small one's life: a boss is no weaker for the wall behind it.
-      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade', false);
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade');
       e.staggerUntil = Math.max(e.staggerUntil ?? 0, wnow + 1100);
     };
     return () => { slams.hear = null; };
@@ -153,12 +155,13 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
-    fx.group.visible = (shows || st.beastFormActive) && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
+    fx.group.visible = !st.missionShot && !titleViewOn();
+    fx.without = size < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
     g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null;
-    if (!g.visible) { fx.update(real, camera, () => -1e3); return; }
+    if (!g.visible) { fx.update(real, camera); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
 
@@ -238,8 +241,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
       fx.glint(b.x + Math.sin(way) * 2.2, b.y + 0.9, b.z + Math.cos(way) * 2.2, 2.6);
       fightLine.hear?.tell('heavy', [b.x, b.y, b.z]);
     }
-    const floor = soles;
-    fx.update(real, camera, () => floor);
+    fx.update(real, camera);
   });
 
   return (

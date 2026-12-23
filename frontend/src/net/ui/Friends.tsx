@@ -8,7 +8,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
-import { heldBlade } from '../../render/heldItems.js';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
@@ -31,7 +30,10 @@ import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
-import { BladeTrail } from '../../render/BladeTrail.ts';
+import { FriendFight } from '../../fight/friendFight.ts';
+import { fightEffects } from '../../fight/effects.ts';
+import { kitOf } from '../../fight/heroKit.ts';
+import { weaponMoves } from '../../game/weapons.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
 import { axeAway } from '../../arms/armsWorld.ts';
@@ -49,10 +51,6 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const num = (v: unknown, d = 0) => (Number.isFinite(v) ? v as number : d);
 const wrap = (a: number) => a - 2 * PI * floor((a + PI) / (2 * PI));
 
-/** The colour a swing leaves behind: the blade's own, or the wand's. */
-const swingLight = (weapon: string | null) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
-/** From where to where along it each kind of weapon cuts, m from the fist. */
-const EDGE: Readonly<Record<Style, readonly [number, number]>> = { sword: [0.2, 0.95], knives: [0.06, 0.42], spear: [0.9, 1.6], axe: [0.45, 0.95], great: [0.3, 1.5], hammer: [0.7, 1.25] };
 const B = BONES;
 
 /** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
@@ -61,11 +59,8 @@ const beastLift = (el: Element) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M 
 // ---------------------------------------------------------------------------------------------------------------------
 // The motion.
 
-const SWING_S = [0.44, 0.44, 0.6]; // the string's steps, on past the 0.3 s cooldown so the next swing takes it over
-const HEAVY_S = 0.75;
 const CAST_S = 0.5;
 const HURT_S = 0.35;
-const ROLL_S = 0.4; // the dodge's own length (player/dodge.ts)
 const FALL_S = 0.6;
 const SINK_FROM_S = 1.8;
 const SINK_S = 0.9;
@@ -79,7 +74,7 @@ export function makeMotion() {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
-    rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
+    downAt: 0, down: 0, sunk: 0,
     cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
@@ -270,7 +265,7 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 
   let hop = 0;
   const emote = f.emote;
-  if (alive && emote && !m.rolling) {
+  if (alive && emote) {
     const at = since(emote.at, now);
     if (at >= 0 && at * 1000 < EMOTE_MS) hop = gesture(emote.kind as EmoteKind, at, B, mix); // a kind a newer page has moves nothing here
   }
@@ -286,79 +281,6 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     mix(B.spine, 0.12, lerp(0.35, -0.38, push), 0, w);
     mix(B.armR, 0.45, 0, -0.5, w);
     m.cast = w;
-  }
-
-  // --- The sword. Each swing starts from where the last one ends, so the string reads as one line.
-  const swingT = since(f.swingAt, now);
-  const step = f.swingStep === 2 ? 2 : f.swingStep === 3 ? 3 : 1;
-  const heavy = f.heavy === true;
-  const swingS = heavy ? HEAVY_S : SWING_S[step - 1];
-  if (alive && swingT >= 0 && swingT < swingS) {
-    const w = envelope(swingT, 0.045, 0.16, swingS);
-    if (heavy) {
-      // Up over the head on the toes, then down into the ground with the whole back.
-      const cut = ease((swingT - 0.17) / 0.12);
-      mix(B.armR, lerp(-3.0, -0.75, cut), lerp(0, 0.35, cut), 0, w);
-      mix(B.foreR, lerp(-0.9, -0.05, cut), 0, 0, w);
-      mix(B.handR, lerp(0.3, 0.8, cut), 0, 0, w);
-      mix(B.armL, lerp(-2.7, -0.7, cut), lerp(0, -0.5, cut), 0, w);
-      mix(B.foreL, lerp(-0.9, -0.4, cut), 0, 0, w);
-      mix(B.spine, lerp(-0.35, 0.75, cut), 0, 0, w);
-      mix(B.head, lerp(-0.1, -0.35, cut), 0, 0, w);
-      mix(B.legL, lerp(-0.7, -0.95, cut), 0, 0, w); mix(B.shinL, lerp(1.0, 0.95, cut), 0, 0, w);
-      mix(B.legR, lerp(0.2, 0.6, cut), 0, 0, w); mix(B.shinR, lerp(0.5, 0.5, cut), 0, 0, w);
-      hop += (0.3 * sin(PI * clamp01(swingT / 0.29)) - 0.16 * cut) * w;
-    } else if (step === 3) {
-      // The finisher: a full turn with the blade held out.
-      const turn = ease(swingT / 0.36);
-      const inOut = envelope(swingT, 0.07, 0.2, swingS);
-      add(B.hips, 0, 2 * PI * turn, 0);
-      mix(B.armR, -1.5, lerp(-1.5, -0.7, turn), 0, inOut);
-      mix(B.foreR, -0.05, 0, 0, inOut);
-      mix(B.handR, 1.45, 0, PI / 2, inOut);
-      mix(B.armL, -0.6, 0, 1.25, inOut);
-      mix(B.foreL, -0.3, 0, 0, inOut);
-      mix(B.spine, 0.22, lerp(-0.45, 0.5, turn), 0, inOut);
-      mix(B.legL, -0.5, 0, 0.18, inOut); mix(B.shinL, 0.75, 0, 0, inOut);
-      mix(B.legR, 0.15, 0, -0.2, inOut); mix(B.shinR, 0.45, 0, 0, inOut);
-      mix(B.cape, 1.25, 0, 0, inOut); mix(B.hem, 0.4, 0, 0, inOut);
-      hop += 0.1 * sin(PI * clamp01(swingT / 0.36)) * inOut;
-    } else {
-      // Right to left and down, then back up the other way.
-      const cut = ease((swingT - 0.03) / 0.17);
-      const a = step === 1 ? cut : 1 - cut;
-      mix(B.armR, step === 1 ? lerp(-2.05, -1.05, a) : lerp(-1.95, -1.1, a), lerp(-1.45, 0.95, a), 0, w);
-      mix(B.foreR, lerp(-0.5, -0.12, sin(PI * cut)), 0, 0, w);
-      mix(B.handR, 1.3, 0, PI / 2, w);
-      mix(B.spine, 0.2, lerp(-0.7, 0.75, a), lerp(0.08, -0.08, a), w);
-      mix(B.head, 0, -lerp(-0.5, 0.55, a), 0, w * 0.8);
-      mix(B.armL, 0.35, 0, 0.55, w);
-      mix(B.foreL, -0.9, 0, 0, w);
-      const lunge = w * (1 - m.move) * (1 - m.air);
-      mix(B.legL, -0.6, 0.1, 0.06, lunge); mix(B.shinL, 0.62, 0, 0, lunge);
-      mix(B.legR, 0.42, -0.2, -0.08, lunge); mix(B.shinR, 0.22, 0, 0, lunge);
-      m.hipY -= 0.07 * lunge;
-      m.hipZ += 0.12 * lunge;
-    }
-  }
-
-  // --- The dodge: a forward roll the way they are going.
-  if (f.dodging === true && !m.rolling) { m.rollAt = now; m.rollYaw = speed > 1 ? atan2(left, ahead) : 0; }
-  m.rolling = f.dodging === true || since(m.rollAt, now) < ROLL_S;
-  const rollT = since(m.rollAt, now);
-  if (alive && rollT < ROLL_S) {
-    const w = envelope(rollT, 0.05, 0.16, ROLL_S);
-    const around = lerp(clamp01(rollT / 0.34), ease(rollT / 0.34), 0.5); // on the feet as the body opens
-    P[B.hips * 3] = 2 * PI * around;
-    P[B.hips * 3 + 1] = m.rollYaw * w;
-    P[B.hips * 3 + 2] = 0;
-    mix(B.spine, 1.15, 0, 0, w); mix(B.head, 0.75, 0, 0, w);
-    mix(B.legL, -2.1, 0, 0.1, w); mix(B.shinL, 2.2, 0, 0, w);
-    mix(B.legR, -1.9, 0, -0.1, w); mix(B.shinR, 2.0, 0, 0, w);
-    mix(B.armL, -1.3, 0, 0.1, w); mix(B.foreL, -1.7, 0, 0, w);
-    mix(B.armR, -0.9, 0, -0.5, w); mix(B.foreR, -1.2, 0, 0, w); mix(B.handR, 1.0, 0, 0, w);
-    mix(B.cape, 0.15, 0, 0, w); mix(B.hem, 0.6, 0, 0, w); mix(B.cap, 0.2, 0, 0, w);
-    m.hipY = lerp(m.hipY, 0.56, w);
   }
 
   // --- Struck: the body jolts back and whitens on its lit side, as a mob does.
@@ -536,7 +458,6 @@ const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Textur
 });
 
 /** A friend who struck this lately still swings, and their shadow with them, ms. */
-const SWING_MS = 700;
 
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
@@ -546,8 +467,9 @@ function Friend({ f }: { f: Known }) {
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
   const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
-  const trail = useMemo(() => new BladeTrail(), []);
-  useEffect(() => () => trail.dispose(), [trail]);
+  const fight = useMemo(() => new FriendFight(f.id), [f.id]);
+  useEffect(() => () => fightEffects().drops(fight.f), [fight]);
+  const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
@@ -602,7 +524,7 @@ function Friend({ f }: { f: Known }) {
     }
     turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
-    if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
+    if (dist < SHADOW_M) { if (f.act) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
@@ -625,7 +547,6 @@ function Friend({ f }: { f: Known }) {
       beast.flash = m.flash;
     } else if (hero && dist < DRAW_BODY_M) {
       hero.far = dist > DETAIL_M;
-      hero.flash = m.flash;
       hero.light = 1 - 0.5 * m.away;
       const l = life.current, style = styleOf(f.weapon);
       if (l.hero !== hero || l.style !== style) {
@@ -633,6 +554,12 @@ function Friend({ f }: { f: Known }) {
         l.hero = hero; l.style = style;
         // Until its moves have come, or if they never do, the puppet's poses stand in.
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
+      }
+      const h = holds.current;
+      if (h.weapon !== f.weapon) { h.weapon = f.weapon; const w = weaponMoves(f.weapon ?? undefined); fightEffects().wields(fight.f, w.trail, w.art); }
+      if (gltf && (h.hero !== hero || h.style !== style)) {
+        h.hero = hero; h.style = style; fight.kit = null;
+        kitOf(gltf.scene, style).then((kit) => { if (h.hero === hero && h.style === style) fight.kit = kit; }, () => {});
       }
       // Aboard, the body lives in the ship's own space, its feet on her planks: what turns with her does not turn on her.
       if (l.now && l.aboard !== !!ship) { l.now.body.yaw += (ship ? -1 : 1) * (GameMethods.ship?.hull().yaw ?? 0); l.aboard = !!ship; }
@@ -644,21 +571,16 @@ function Friend({ f }: { f: Known }) {
       } else if (l.now) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
-        if (ship) l.now.step(sailor, m, sailor.y, dt, now);
-        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
+        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
         hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
-
-    // The light the blade leaves, through where it has been.
-    if (hero && !form && dist < LOOSE_M * 2) {
-      const [from, to] = EDGE[styleOf(f.weapon)];
-      trail.mesh.material.color.set(swingLight(f.weapon));
-      trail.step(hero.fistR, from, to, dt);
-    } else trail.mesh.visible = false;
+    fight.rest();
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
@@ -758,7 +680,6 @@ function Friend({ f }: { f: Known }) {
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
       {winged && <WornDragon read={() => flown} />}
-      <primitive object={trail.mesh} />
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </mesh>

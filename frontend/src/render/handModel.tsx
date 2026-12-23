@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cloneSkinned } from './cloneSkinned.ts';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from './modelDecoder.ts';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './modelLoader.ts';
 import { realMaterial } from './realMaterial.ts';
 import { foldFar } from './characterInstance.ts';
 import { getToonGradient } from './characterStyle.ts';
@@ -184,7 +184,7 @@ const loads = new Map<string, Promise<GLTF>>();
 export function loadHeldModel(url: string): Promise<GLTF> {
   let load = loads.get(url);
   if (!load) {
-    loads.set(url, load = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(foldFar).catch((err) => { loads.delete(url); throw err; }));
+    loads.set(url, load = loadModel(url).then(foldFar).catch((err) => { loads.delete(url); throw err; }));
   }
   return load;
 }
