@@ -1,0 +1,93 @@
+// crew.ts — the ship among friends: who has her wheel, and how her way through the water gets from the browser that sails
+// her to the others.
+//
+// WHOEVER STEERS SAILS HER. The helmsman's own browser moves her and tells the rest where she is, by way of the leader. Sent
+// to the leader and back, a turn of the wheel would be felt a tenth of a second late or more, and she is a thing of small
+// corrections; seen from the deck, that tenth is nothing. The leader still decides who has the wheel, takes her back the
+// moment that player lets go, falls, or is not heard from, and keeps where she lies. Alone, all of this is one comparison.
+import { useGameStore } from '../store/useGameStore';
+import { act, inSession, leadsWorld, onAct, type Actor } from '../net/role.ts';
+import { me, players } from '../net/players.ts';
+import { shareVessel, type VesselPose } from '../net/vessels.ts';
+import type { Hull, Way } from './sail.ts';
+
+export const NOBODY = -1;
+/** A friend at the wheel who has said nothing for this long has lost it, ms. */
+const SILENT_MS = 3000;
+/** A pose older than this says nothing of where she is, seconds: she lies to until the next. */
+const LOST_S = 1.6;
+/** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
+const REACH_M = 40;
+
+export const helm = () => useGameStore.getState().helm;
+export const setHelm = (id: number) => { if (helm() !== id) useGameStore.setState({ helm: id }); };
+/** Whose browser sails her: whoever has the wheel, and the leader's while nobody does. */
+export const pilot = () => Math.max(0, helm());
+export const sailsHere = () => pilot() === me().id;
+
+/** What each of her moments has come to: they only grow, so a lost packet loses none of them. */
+export const count = { leaps: 0, bumps: 0, shots: 0 };
+export const lastShot = { x: 0, y: 0, z: 0 };
+
+const WAY = ['x', 'z', 'yaw', 'vx', 'vz', 'spin', 'rudder', 'gust', 'set'] as const satisfies readonly (keyof Way)[];
+const COUNTS = ['leaps', 'bumps', 'shots'] as const;
+const LONG = WAY.length + 5 + COUNTS.length;
+/** Where whoever sails her has her, for a browser that does not; `fresh` until ship.ts has taken it up. */
+export const told = {
+  fresh: false,
+  way: { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, rudder: 0, gust: 0, set: 0 } as Way,
+  gunYaw: 0, gunPitch: 0, shot: { x: 0, y: 0, z: 0 }, leaps: 0, bumps: 0, shots: 0,
+};
+
+let heardAt = -Infinity, held = { by: NOBODY, at: 0 };
+/** The leader's eye on whoever has her wheel, so nobody who is gone can keep it. */
+export function mindTheWheel() {
+  const by = helm(), now = performance.now();
+  if (by !== held.by) held = { by, at: now };
+  if (by <= 0 || !leadsWorld()) return;
+  const who = players().find((p) => p.id === by && !p.self);
+  if (!who || !who.alive || who.away || now - Math.max(held.at, heardAt) > SILENT_MS) setHelm(NOBODY);
+}
+
+interface Gun { yaw: number; pitch: number }
+interface Shot { at: number[]; v: number[]; left: number }
+const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
+
+/** Join her to the session. `fly` puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
+export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly: (at: number[], v: number[], left: number) => void; call: (by: Actor) => void }) {
+  let shotAt = -Infinity;
+  shareVessel('ship', {
+    read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, lastShot.x, lastShot.y, lastShot.z, ...COUNTS.map((k) => count[k] % 65536)],
+    put(pose, age) {
+      if (!pose || pose.length !== LONG) return;
+      heardAt = performance.now() - age * 1000;
+      if (age > LOST_S) return;
+      WAY.forEach((k, i) => { told.way[k] = pose[i]; });
+      const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
+      told.gunYaw = yaw; told.gunPitch = pitch;
+      Object.assign(told.shot, { x, y, z });
+      COUNTS.forEach((k, i) => { told[k] = counts[i]; });
+      told.fresh = true;
+    },
+    // Asked at each step of the session, a hidden page's too, where no frame would look after her.
+    pilot: () => {
+      mindTheWheel();
+      // The leader looked away with the wheel in hand: she stops, and a friend may take it.
+      if (helm() === 0 && inSession() && leadsWorld() && document.visibilityState === 'hidden') { setHelm(NOBODY); Object.assign(hull, { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 }); }
+      return pilot();
+    },
+  });
+  onAct('ship.helm', (args: { take?: unknown } | null, by) => {
+    if (args?.take !== true) { if (helm() === by.id) setHelm(NOBODY); return; }
+    if (helm() === NOBODY && Math.hypot(by.x - hull.x, by.z - hull.z) < REACH_M) setHelm(by.id);
+  });
+  onAct('ship.fire', (args: Partial<Shot> | null, by) => {
+    const { at, v, left } = args ?? {}, now = performance.now();
+    if (helm() !== by.id || !isTriple(at) || !isTriple(v) || !Number.isFinite(left) || now - shotAt < 450) return;
+    if (Math.hypot(at[0] - hull.x, at[2] - hull.z) > REACH_M || Math.hypot(...v) > 140) return;
+    shotAt = now;
+    fly(at, v, Math.min(5, Math.max(0, left!)));
+  });
+  onAct('ship.call', (_args, by) => call(by));
+}
+export const askWheel = (take: boolean) => act('ship.helm', { take });
