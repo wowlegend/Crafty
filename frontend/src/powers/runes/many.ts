@@ -5,7 +5,7 @@ import { alliesQuery, ecs } from '../../ecs/world.ts';
 import { isBindable } from '../../game/allegiance.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { bladeHolds, inHand } from '../caster.ts';
-import { breakIt, grow, lightUp, nearest, world } from '../deeds.ts';
+import { breakIt, grow, lightUp, nearest, ringsRound, world } from '../deeds.ts';
 import { idols, shade } from '../fields.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -94,6 +94,7 @@ export const many: Record<Place, Deed> = {
       show('ring', el, at, 620, 3);
       show('burst', 'dust', at, 420, 2);
       pounds(at, 3);
+      ringsRound(at, 3, 3);
     },
     clear() { clearOwn(idols); },
   },
