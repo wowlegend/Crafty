@@ -96,17 +96,18 @@ function Ways({ ring }: { ring: HomeRing }) {
 }
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
-  const [near, setNear] = useState(0), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
+  const [near, setNear] = useState(0), [where, setWhere] = useState(''), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
   useFrame(() => {
     if (asked.current++ % 15) return;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;
     const d = Math.hypot(p.x - HOME_RING.x, p.z - HOME_RING.z), now = d < 60 ? 2 : d < DRAWN_M ? 1 : 0;
     if (now !== near) setNear(now);
+    setWhere(`${HOME_RING.x},${HOME_RING.z}`); // another world's ring may stand elsewhere, and a body keeps the place it was made at
   });
   if (!near) return null;
   return (
-    <group position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]}>
+    <group key={where} position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]} rotation={[0, HOME_RING.yaw, 0]}>
       <mesh geometry={steps()} material={surface('worn', { color: COLOURS.step })} castShadow={near === 2} receiveShadow dispose={null} />
       {near === 2 && <><Moss ends={STEPS.ends} rise={STEPS.rise} /><Kerb r={8.1} /></>}
       <Ways ring={ring} />

@@ -1,6 +1,7 @@
 // landMessages.ts — what the page and the land's worker (terrain.worker.js) say to each other. A message with a chunk (cx, cz)
 // names its cells inside that chunk; one without names world cells.
 import type { groundMode } from './groundMode.js';
+import type { RingSpot } from './ringSpot.ts';
 
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }
@@ -21,7 +22,7 @@ export type ToLand =
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
-  | { type: 'load_modifications'; payload: { seed?: number; modifications: [cx: number, cz: number, index: number, block: number][] } };
+  | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
 export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: string }
 
