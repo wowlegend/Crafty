@@ -1,13 +1,14 @@
 // scene.jsx — what stands in the Mirror Shrine beside its stone: the lens, the standing mirrors, the sleeping doors and
-// their eyes, the light itself, the chests and the dark the Gloam wears. All of it is drawn from the run
+// their eyes, the light itself and the chests. All of it is drawn from the run
 // (missions/mirror/run.js) and the plan's numbers.
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
 import { siteYaw } from '../sites.js';
@@ -142,37 +143,6 @@ function Door({ door, open }) {
   );
 }
 
-const SHROUD = [[0, 1.3, 0, 1.15], [0.6, 0.9, 0.5, 0.8], [-0.6, 0.95, 0.4, 0.8], [0.1, 0.8, -0.8, 0.9], [0, 2.0, -0.2, 0.75], [0.7, 1.6, -0.4, 0.6], [-0.7, 1.7, -0.3, 0.6]];
-
-/** The dark the Gloam wears, torn away while the light holds it. */
-function Shroud({ run }) {
-  const group = useRef(null);
-  useFrame(() => {
-    if (!group.current) return;
-    const e = run.keeper();
-    group.current.visible = !!e?.crusted;
-    if (!e?.crusted) return;
-    const t = worldNow() / 1000;
-    group.current.position.copy(e.position);
-    group.current.position.y -= 0.5;
-    group.current.children.forEach((m, i) => {
-      const s = SHROUD[i][3] * (1 + 0.12 * Math.sin(t * 3 + i * 1.7));
-      m.scale.setScalar(s);
-      m.rotation.set(t * 0.6 + i, t * 0.8 + i * 2, 0);
-    });
-  });
-  return (
-    <group ref={group} visible={false}>
-      {SHROUD.map(([x, y, z], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <icosahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color="#0E0A1C" emissive="#2C1658" emissiveIntensity={0.3} transparent opacity={0.72} depthWrite={false} roughness={1} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 const IVORY = new THREE.Color('#FFE0A8'), LAPIS = new THREE.Color('#3E8FE8'), ROSE = new THREE.Color('#F5A878');
 const tone = new THREE.Color();
 /** Ivory stone, a rose foot and a course of lapis round every room. */
@@ -188,6 +158,7 @@ export function MirrorScene({ run }) {
   const look = useMemo(() => new THREE.Vector3(), []);
   const raw = useGameStore((s) => s.missions?.mirror);
   const r = useMemo(() => sanitize(raw), [raw]);
+  useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
   useFrame(() => run.frame(0, null, camera.getWorldDirection(look)));
   return (
     <>
@@ -220,7 +191,6 @@ export function MirrorScene({ run }) {
         <GlowLamp at={[10.8, 0, -26]} lamp={3} color="#B79CFF" />
         <GlowLamp at={[-4.2, 0, -30.8]} lamp={5} color="#8FE6FF" />
       </group>
-      <Shroud run={run} />
     </>
   );
 }

@@ -538,3 +538,7 @@ def moves(r):
 
     return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'run', RUN_S, run, True), bake(r, 'windup', 0.5, windup),
             bake(r, 'strike', 0.55, strike), bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.15, death)]
+
+
+# What each colour is made of (matter.py).
+MATTER = {BONE: 'bone', OLD: 'bone', PIT: 'bone', CLOTH: 'cloth', LINING: 'cloth', TRIM: 'cloth', HEM: 'cloth', SACK: 'cloth', ROPE: 'straw', RUST: 'metal', IRON: 'metal', WOOD: 'bark', '*': 'bone'}

@@ -5,8 +5,8 @@ import { normalizeItemName } from '../data/items.js';
 // Save-migration: legacy saves keyed inventory items by an emoji-prefixed name; the registry decoupled
 // identity from emoji, so on load every key is normalized (emoji stripped) and colliding keys MERGE
 // their quantities. Locks the merge + the structure/garbage passthrough so a load can't drop or double
-// items. NOTE: emoji are written as \u{...} escapes (not literal glyphs) so this test does not trip the
-// zero-emoji-in-src/ hard gate (tests/gates/static-gates.test.js) — the runtime string is identical.
+// items. NOTE: emoji are written as \u{...} escapes (not literal glyphs) as everywhere in
+// src/; the runtime string is identical.
 const FIRE_CRYSTAL = '\u{1F525} Crystal'; // fire-emoji-prefixed "Crystal" -> normalizes to "Crystal"
 const DAGGER_SWORD = '\u{1F5E1}\u{FE0F} Sword'; // dagger-emoji(+VS16)-prefixed "Sword" -> normalizes to "Sword"
 

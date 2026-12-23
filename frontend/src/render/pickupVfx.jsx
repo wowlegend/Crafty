@@ -8,11 +8,12 @@ import * as THREE from 'three';
 import { getItemRarity } from '../data/items.js';
 import { rarityBeam } from '../game/lootJuice.js';
 import { isCaptureMode } from '../devtest/captureMode';
+import { worldDelta } from '../game/worldClock.js';
 
 export const XPOrbRender = React.memo(({ entity }) => {
   const meshRef = useRef();
 
-  useFrame(() => {
+  useFrame((_, frameDelta) => {
     if (!meshRef.current) return;
     meshRef.current.position.copy(entity.position);
     // A DECLARED RESTING POSE under capture, not an accumulating one. Both siblings in this file are
@@ -24,8 +25,9 @@ export const XPOrbRender = React.memo(({ entity }) => {
       meshRef.current.rotation.set(0, 0, 0);
       return;
     }
-    meshRef.current.rotation.x += 0.02;
-    meshRef.current.rotation.y += 0.02;
+    const turn = 1.2 * worldDelta(frameDelta);
+    meshRef.current.rotation.x += turn;
+    meshRef.current.rotation.y += turn;
   });
 
   return (
@@ -61,7 +63,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   // (SVG Icon glyphs can't render into a Three.js CanvasTexture without a new
   // texture pipeline — out of T3 scope).
 
-  useFrame((state) => {
+  useFrame((state, frameDelta) => {
     if (!meshRef.current) return;
     meshRef.current.position.copy(entity.position);
     // Capture-determinism (mirrors MobModel): in capture mode the bob/spin must hold
@@ -72,7 +74,7 @@ export const LootDropRender = React.memo(({ entity }) => {
     if (isCaptureMode()) {
       meshRef.current.rotation.y = 0;
     } else {
-      meshRef.current.rotation.y += 0.03;
+      meshRef.current.rotation.y += 1.8 * worldDelta(frameDelta);
     }
     meshRef.current.rotation.x = Math.sin(elapsed * 2) * 0.2;
 

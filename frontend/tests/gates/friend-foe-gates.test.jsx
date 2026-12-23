@@ -186,7 +186,7 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
 
   // EMBER (DECISIONS 2026-10-28 W1-H item 5): bank by day, by your own hand. The same Husk kill through the same bus,
   // made by an ally, or made by the player at night, adds nothing; the day kill above is the presence it is read against.
-  it('a Husk kill by an ally, or by the player at night, adds no ember', () => {
+  it('a Husk kill by an ally adds no ember, one by the player at night half, by day all of it', () => {
     const allyKill = spawn({ id: 9203, type: 'zombie', pos: [0, 0, -2] });
     GameMethods.damageMob(allyKill.id, 9999, 'physical', 'ally');
     expect(allyKill.health, 'SETUP: the ally did not kill the Husk').toBeLessThanOrEqual(0);
@@ -195,11 +195,11 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     const night = spawn({ id: 9204, type: 'zombie', pos: [0, 0, -3] });
     GameMethods.damageMob(night.id, 9999, 'physical', 'player');
     expect(night.health, 'SETUP: the night Husk did not die').toBeLessThanOrEqual(0);
-    expect(useGameStore.getState().ember, 'a night kill banked ember').toBe(0);
-    useGameStore.setState({ isDay: true });
+    expect(useGameStore.getState().ember, 'a night kill').toBe(8);
+    useGameStore.setState({ isDay: true, ember: 0 });
     const day = spawn({ id: 9205, type: 'zombie', pos: [0, 0, -4] });
     GameMethods.damageMob(day.id, 9999, 'physical', 'player');
-    expect(useGameStore.getState().ember, 'the same instrument cannot see a day kill, so the zeros above prove nothing').toBe(16);
+    expect(useGameStore.getState().ember, 'the same instrument cannot see a day kill, so the zero above proves nothing').toBe(16);
   });
 
   it('a Settler kill drops no XP; a Husk or a Boar kill drops its whole declared worth', () => {

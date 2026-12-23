@@ -9,16 +9,16 @@
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
-import { GameMethods } from '../GameMethods.ts';
+import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
 import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
-import { worldNow } from '../game/worldClock.js';
-import { damageArgsForAttack } from '../game/mobDamage.js';
+import { worldNow } from '../game/worldClock.ts';
+import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
-import { EVENTS, emit } from '../game/eventBus.js';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
@@ -62,7 +62,7 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
 const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];
@@ -140,7 +140,7 @@ const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.len
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
 const readHit = ({ id, d, y, o, k, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
-  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: typeof y === 'string' ? y.slice(0, 20) : 'physical', o: o === true,
+  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true,
   k: isShove(k) ? k : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
 } : null);
 
@@ -165,7 +165,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
   const budgets = new Map<PlayerId, { at: number; n: number }>();
-  let blows: { e: Mob; d: number; y: string; own: boolean }[] = [];
+  let blows: { e: Mob; d: number; y: DamageKind; own: boolean }[] = [];
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
@@ -599,7 +599,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         const until = e?.staggerUntil ?? 0;
         if (!(until > now) || until === r.seenStagger) continue;
         r.seenStagger = until;
-        send(r.owner, { t: 'hit', id: r.id, d: 0, y: '', k: null, s: until - now, w: true, l: null });
+        send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, s: until - now, w: true, l: null });
       }
       show();
     },

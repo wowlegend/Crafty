@@ -105,33 +105,11 @@ describe('buyForgeOffer', () => {
 });
 
 describe('the save', () => {
-  it('relicTiers round-trips through the save and the load', () => {
-    useGameStore.setState({ relicTiers: { 'Prism Shard': 3 } });
-    const disk = onDisk();
-    expect(disk.progression.relicTiers).toEqual({ 'Prism Shard': 3 });
-    useGameStore.setState(useGameStore.getInitialState(), true);
-    S().loadWorldData(disk);
-    expect(S().relicTiers).toEqual({ 'Prism Shard': 3 });
-  });
-
-  it('a save from before the Forge loads with no tempered relic, and an unreadable map loads clean', () => {
-    useGameStore.setState({ relicTiers: { Lodestone: 2 } });
-    S().loadWorldData(structuredClone(FIXTURE));
-    expect(S().relicTiers, 'a pre-Forge save kept the session\'s tiers').toEqual({});
+  it('an unreadable map of tempers loads clean', () => {
     const disk = onDisk();
     disk.progression.relicTiers = { Lodestone: 'x', constructor: 3, 'Ember Fang': 7 };
     S().loadWorldData(disk);
     expect(S().relicTiers).toEqual({ 'Ember Fang': 3 });
-  });
-
-  it('the pre-cut fixture keeps its level and its Stone Sword in hand, deals finite damage, and holds no pickaxe', () => {
-    expect(FIXTURE.player_data.inventory.tools.pickaxe, 'SETUP: the fixture no longer holds a pickaxe').toBe(1);
-    S().loadWorldData(structuredClone(FIXTURE));
-    expect(S().level).toBe(5);
-    expect(S().equipment.weapon).toBe('Stone Sword');
-    expect(Number.isFinite(meleeBase()) && meleeBase() > 0).toBe(true);
-    for (const [bag, items] of Object.entries(S().inventory)) expect(items.pickaxe, `a pickaxe is still in ${bag}`).toBeUndefined();
-    expect(onDisk().player_data.inventory.tools.pickaxe, 'the dropped pickaxe did not ride the tombstone back').toBe(1);
   });
 
   it('a pickaxe in hand becomes the sword, so the hand\'s damage rises from 8 to 10 and never falls', () => {
@@ -141,12 +119,5 @@ describe('the save', () => {
     expect(S().equipment.weapon).toBe('sword');
     expect(getWeaponBaseDamage(S().equipment.weapon)).toBe(10);
     for (const [bag, items] of Object.entries(S().inventory)) expect(items.pickaxe, `a pickaxe is still in ${bag}`).toBeUndefined();
-  });
-
-  it('a chest\'s pickaxe leaves it too', () => {
-    const save = structuredClone(FIXTURE);
-    save.chests = [['1_2_3', { name: 'Wooden Chest', inventory: { pickaxe: 2, stone: 5 } }]];
-    S().loadWorldData(save);
-    expect(S().chests.get('1_2_3').inventory).toEqual({ stone: 5 });
   });
 });

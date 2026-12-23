@@ -6,26 +6,27 @@
 // rewards are the ones every other hit gets.
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
-import { useGameStore } from '../store/useGameStore';
-import { GameMethods } from '../GameMethods';
-import { swingOrigin } from '../combat/swingOrigin.js';
-import { isPointInCone } from '../combat/cone.js';
-import { isHostile } from '../combat/targeting.js';
-import { bossCombat, bossHitByCone, registerBossHeavy } from '../game/bossCombat.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods, type DamageKind } from '../GameMethods.ts';
+import { swingOrigin } from '../combat/swingOrigin.ts';
+import { isPointInCone } from '../combat/cone.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { sparkFor } from '../game/mobHitFx.js';
 import { hitstopForHit } from '../game/hitstop.js';
 import { HITSTOP } from '../game/trauma.js';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
-import { freezeMob } from '../game/frost.js';
-import { slideMob } from '../game/mobSlide.js';
-import { EVENTS, emit } from '../game/eventBus.js';
-import { net } from '../net/role.js';
-import { mobsQuery } from '../ecs/world';
-import { reached, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.js';
+import { wornPower } from '../game/relics.ts';
+import { freezeMob } from '../game/frost.ts';
+import { slideMob } from '../game/mobSlide.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { net } from '../net/role.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { reached, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
@@ -47,7 +48,7 @@ export interface Strike {
   /** The damage before the step's or the heavy's own part. */
   dealt: number;
   isCrit: boolean;
-  sparkType: string;
+  sparkType: DamageKind;
   /** The last blow of its swing: only a flurry has more than one. */
   last: boolean;
   /** It struck something with Everfrost, which charges. */
@@ -62,7 +63,7 @@ const slow = (e: Mob, mult: number, ms: number) => {
   e.spellSlowMult = mult;
   e.spellSlowUntil = performance.now() + ms;
 };
-const stagger = (e: Mob, ms: number) => {
+export const stagger = (e: Mob, ms: number) => {
   e.staggerUntil = Math.max(e.staggerUntil || 0, worldNow() + ms);
   e.windupUntil = 0;
 };
@@ -136,12 +137,20 @@ function nova(s: Strike, store: GameState) {
   return n;
 }
 
+/** The Echo Bell (game/relics.js): a heavy lands once more on what it struck. */
+function echo(s: Strike, id: EntityId, damage: number) {
+  if (!s.heavy) return;
+  const share = wornPower(useGameStore.getState(), 'echo');
+  if (share) strikeLater(id, Math.round(damage * share / 100), 420, 'arcane', 'player-dot');
+}
+
 /** The dragon takes the blow, as a monster does: the freeze, the sound and the sparks at its body. */
 function hitDragon(s: Strike, store: GameState, damage: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
   if (!bp || !store.damageBoss) return false;
   const juice = store.juiceIntensity ?? 1;
   store.damageBoss(damage);
+  echo(s, BOSS_TARGET_ID, damage);
   store.triggerHitstop?.(hitstopForHit(damage, juice));
   // THE HEAVY CHAIN (game/bossCombat.js registerBossHeavy): a heavy on the staggered dragon refreshes the stagger, and
   // the third knocks it down.
@@ -160,6 +169,7 @@ function hitDragon(s: Strike, store: GameState, damage: number, heavy: boolean) 
 /** One monster takes one blow. */
 function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, toss = 0 }: Shove) {
   const damage = artDamage(s.moves.art, e, base);
+  echo(s, e.id, damage);
   const hostile = isHostile(e);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType)) return;
   if (hostile && s.moves.art === 'freeze') s.frost = true;
@@ -281,6 +291,10 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   if (reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
+  if (h && s.last !== false && wornPower(store, 'echo')) {
+    const { x, y, z } = _from;
+    setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);
+  }
   if (s.isCrit) store.triggerCameraShake?.(1.6);
   if (s.shape.finisher && !h) {
     store.triggerHitstop?.(HITSTOP.heavy * juice);

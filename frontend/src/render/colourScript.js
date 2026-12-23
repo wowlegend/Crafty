@@ -39,7 +39,8 @@
 //            ground gold (hue 78-79) and keep the brazier's light on it orange; a redder or bluer grey turns the
 //            fire-lit pad pink, a step from maroon.
 import * as THREE from 'three';
-import { aoFloorColor } from '../world/biomeTable.js';
+import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.js';
+import { weatherTheAir } from './skyWeather.js';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */
 export const KEY_S = Object.freeze({ night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 });
@@ -60,7 +61,7 @@ const AUTHORED = {
     ambient: { color: '#7E8496', intensity: 0.42 },
     hemi: { sky: '#7A84A2', ground: '#4A4A56', intensity: 0.68 },
     fog: { color: '#333B58', density: 0.0024 },
-    sky: { top: '#0A1028', mid: '#18234A', horizon: '#34406E' },
+    sky: { top: '#0B1030', mid: '#14284E', horizon: '#354E7C' },
     glow: { color: '#000000', strength: 0 },
     grade: { saturation: -0.10, brightness: 0.03, contrast: 0.02 },
     stars: 1, motes: 1, exposure: 1.7,
@@ -74,7 +75,7 @@ const AUTHORED = {
     sky: { top: '#141C46', mid: '#34447E', horizon: '#8A90C0' },
     glow: { color: '#8A90C0', strength: 0.15 },
     grade: { saturation: -0.02, brightness: 0.03, contrast: 0.04 },
-    stars: 0.5, motes: 0.3, exposure: 1.4,
+    stars: 0.14, motes: 0.3, exposure: 1.4,
   },
   sunrise: {
     sun: { color: '#FFB870', intensity: 2.4 },
@@ -93,7 +94,7 @@ const AUTHORED = {
     ambient: { color: '#C4C6CC', intensity: 0.26 },
     hemi: { sky: '#9DB8D6', ground: '#B49670', intensity: 0.80 },
     fog: { color: '#CFE3EC', density: 0.00045 },
-    sky: { top: '#2A64C8', mid: '#5A9AE0', horizon: '#CFE6F2' },
+    sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },
     grade: { saturation: 0.12, brightness: 0.04, contrast: 0.06 },
     stars: 0, motes: 0, exposure: 1.0,
@@ -118,7 +119,7 @@ const AUTHORED = {
     sky: { top: '#1A2350', mid: '#3A4C88', horizon: '#9A90C0' },
     glow: { color: '#9A90C0', strength: 0.20 },
     grade: { saturation: 0.0, brightness: 0.03, contrast: 0.04 },
-    stars: 0.5, motes: 0.6, exposure: 1.4,
+    stars: 0.14, motes: 0.6, exposure: 1.4,
   },
 };
 
@@ -158,22 +159,26 @@ const SETTING = [['night', KEY_S.night], ['dusk', KEY_S.twilight], ['sunset', KE
 /** Noon: what a non-finite or non-number fraction means (a corrupt save must never be a black, key-less sky). */
 const NOON = 0.25;
 
-/** The solar phase of a cycle fraction: `s` (the normalised elevation), and which branch the sun is on. */
-export function solarPhase(f) {
+/** The solar phase of a cycle fraction: `s` (the normalised elevation), and which branch the sun is on. Written into `out`,
+ *  which a caller in the frame loop holds. */
+export function solarPhase(f, out = {}) {
   const ff = typeof f === 'number' && Number.isFinite(f) ? ((f % 1) + 1) % 1 : NOON;
   const theta = 2 * Math.PI * ff;
-  return { s: Math.sin(theta), rising: Math.cos(theta) >= 0, f: ff };
+  out.s = Math.sin(theta); out.rising = Math.cos(theta) >= 0; out.f = ff;
+  return out;
 }
 
-/** The two keys bracketing `f` on its branch, lower `s` first, and how far between them (0..1). */
-export function scriptKeysAt(f) {
-  const { s, rising } = solarPhase(f);
+const _phase = { s: 0, rising: true, f: 0 };
+/** The two keys bracketing `f` on its branch, lower `s` first, and how far between them (0..1). Written into `out`. */
+export function scriptKeysAt(f, out = {}) {
+  const { s, rising } = solarPhase(f, _phase);
   const anchors = rising ? RISING : SETTING;
   const sc = Math.min(KEY_S.day, Math.max(KEY_S.night, s));
   let i = 0;
   while (i < anchors.length - 2 && sc > anchors[i + 1][1]) i++;
-  const [lo, sLo] = anchors[i], [hi, sHi] = anchors[i + 1];
-  return { from: lo, to: hi, t: (sc - sLo) / (sHi - sLo) };
+  const lo = anchors[i], hi = anchors[i + 1];
+  out.from = lo[0]; out.to = hi[0]; out.t = (sc - lo[1]) / (hi[1] - lo[1]);
+  return out;
 }
 
 const lerp = THREE.MathUtils.lerp;
@@ -196,6 +201,13 @@ export function makeScriptFrame() {
 }
 
 const _scratch = makeScriptFrame();
+const _keys = { from: '', to: '', t: 0 };
+const _rgb = [0, 0, 0];
+
+/** The AO floor under an `ambient` colour (world/biomeTable.js aoFloorColor), written into `color`. */
+export function setAoFloor(color, ambient) {
+  return color.fromArray(aoFloorColor(ambient.toArray(_rgb), AO_SKY_STRENGTH, AO_FLOOR, _rgb));
+}
 
 /**
  * PURE. The resolved script frame for cycle fraction `f`, written into `out` (a persistent scratch when omitted: read
@@ -207,10 +219,9 @@ const _scratch = makeScriptFrame();
  *                                      corner of the low tier, which has no other AO)
  */
 export function sampleScript(f, out = _scratch) {
-  const ph = solarPhase(f);
-  const { from, to, t } = scriptKeysAt(ph.f);
+  solarPhase(f, out);
+  const { from, to, t } = scriptKeysAt(out.f, _keys);
   const a = SCRIPT_KEYS[from], b = SCRIPT_KEYS[to];
-  out.s = ph.s; out.rising = ph.rising; out.f = ph.f;
   out.sun.color.lerpColors(a.sun.color, b.sun.color, t); out.sun.intensity = lerp(a.sun.intensity, b.sun.intensity, t);
   out.moon.color.lerpColors(a.moon.color, b.moon.color, t); out.moon.intensity = lerp(a.moon.intensity, b.moon.intensity, t);
   out.ambient.color.lerpColors(a.ambient.color, b.ambient.color, t);
@@ -228,8 +239,7 @@ export function sampleScript(f, out = _scratch) {
   out.stars = lerp(a.stars, b.stars, t);
   out.motes = lerp(a.motes, b.motes, t);
   out.exposure = lerp(a.exposure, b.exposure, t);
-  out.daylight = THREE.MathUtils.smoothstep(ph.s, KEY_S.twilight, KEY_S.day);
-  const ao = aoFloorColor([out.ambient.color.r, out.ambient.color.g, out.ambient.color.b]);
-  out.aoFloor.setRGB(ao[0], ao[1], ao[2]);
-  return out;
+  out.daylight = THREE.MathUtils.smoothstep(out.s, KEY_S.twilight, KEY_S.day);
+  setAoFloor(out.aoFloor, out.ambient.color);
+  return weatherTheAir(out);
 }
