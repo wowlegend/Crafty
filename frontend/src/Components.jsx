@@ -163,8 +163,8 @@ export const Player = ({ isWorldBuilt }) => {
     attackTimer.current = setTimeout(() => setAttackType(null), ms);
   };
   useEffect(() => () => clearTimeout(attackTimer.current), []);
-  const rigidBodyRef = useRef();
-  const playerVisualAnchorRef = useRef(); // .parent === the RigidBody's Object3D (see settlePlayerToGround)
+  const rigidBodyRef = useRef(null);
+  const playerVisualAnchorRef = useRef(null); // .parent === the RigidBody's Object3D (see settlePlayerToGround)
   const { rapier, world } = useRapier();
 
   const velocityY = useRef(0);

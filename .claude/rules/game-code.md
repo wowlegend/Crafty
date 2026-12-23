@@ -19,7 +19,7 @@ Each line cost a player something once. Change one when you have a better way, a
 - **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
   moonlight-cream text, one hot colour (ember) that means live (hover, focus, selected), pale green-blue for magic; the
   signature shape is `.cut`; rarity is a colour AND a count of cubes. Tokens in `src/theme/tokens.ts`, classes in
-  `firelight.css` beside it, primitives and our own icons (`glyphs.js`) in `src/ui/primitives/`. Every string a player
+  `firelight.css` beside it, primitives and our own icons (`glyphs.ts`) in `src/ui/primitives/`. Every string a player
   reads goes through `t()`. `node scripts/visual/ui-eyes.mjs` shoots every screen at every size in both languages.
 
 **The loop**
@@ -29,18 +29,18 @@ Each line cost a player something once. Change one when you have a better way, a
 - Per-frame code allocates nothing, and pools are capped and tier-gated. Aim a frame-cost cut with the `[e2e-frame]` lines
   in a CI e2e log, not a guess.
 - A rate on a `setInterval` credits the `worldNow()` span since its last tick, capped: timers fire late on slow machines
-  (`regenTick` in `game/vitality.js` is the pattern).
+  (`regenTick` in `game/vitality.ts` is the pattern).
 - The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
-  pickup calls `casterMoved(object)` (`render/shadowSchedule.js`) each frame after posing it, or its shadow stands still.
+  pickup calls `casterMoved(object)` (`render/shadowSchedule.ts`) each frame after posing it, or its shadow stands still.
 - Combat never edits voxels: a re-mesh in a fight drops frames, so a grabbed or thrown block is a pooled phantom.
 - Add no `isCaptureMode()` guard to game code. Where one exists, read it inside the callback: capture turns on after mount.
 
 **The world**
-- Key every table over block ids by name through `BLOCK_ID` (`world/blockIds.js`): a new block shifts the texture layers
+- Key every table over block ids by name through `BLOCK_ID` (`world/blockIds.ts`): a new block shifts the texture layers
   under a numeric key with no error.
-- Shape the ground round a placed thing in `world/heightAt.js`, as `hearthGrade` does, not as raised cells: cube steps
+- Shape the ground round a placed thing in `world/heightAt.ts`, as `hearthGrade` does, not as raised cells: cube steps
   beside smooth land are walls to monsters.
 - Test a placement hash at chunk 0,0, where every player starts: `fract(sin(0))` is 0, so it always fires there, on top of
-  the Hearth (`roomOverlapsHome` in `world/dungeonStamp.js` is the pattern).
+  the Hearth (`roomOverlapsHome` in `world/dungeonStamp.ts` is the pattern).
 
 **Done** means a fresh player can find it: its key is taught, a refused action says why, and it makes a sound.

@@ -33,3 +33,14 @@ it('whatever a tool imports from the game, Node finds', () => {
   expect(seen.size).toBeGreaterThan(20);
   expect(gone).toEqual([]);
 });
+
+// A rule is shown to whoever edits a file its `paths:` name. One that names a file that has moved is shown to nobody.
+it('every path a rule is for is there', () => {
+  const repo = join(root, '..');
+  const rules = globSync('.claude/rules/*.md', { cwd: repo });
+  const gone = rules.flatMap((rule) => [...(readFileSync(join(repo, rule), 'utf8').split(/^---$/m)[1] ?? '').matchAll(/^\s+- "(.+)"$/gm)]
+    .filter(([, path]) => !globSync(path, { cwd: repo }).length)
+    .map(([, path]) => `${rule} is for ${path}`));
+  expect(rules.length).toBeGreaterThan(4);
+  expect(gone).toEqual([]);
+});

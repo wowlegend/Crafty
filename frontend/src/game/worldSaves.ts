@@ -5,6 +5,7 @@
  * (quota / parse / private-mode). No React/store imports.
  */
 import type { Stored } from './saveSchema.ts';
+import { STARTING_BAG } from './startingBag.ts';
 
 /** What the index says of a world beside its id. */
 export interface WorldMeta { name?: string | null; created_at?: string; saved_at?: string; is_owner?: boolean; is_public?: unknown }
@@ -80,16 +81,21 @@ export const KEEP_EMPTY_SLOTS = 3;
 /** A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData). The
  *  screens call it by ui/worldName.ts. */
 export const unnamed = (w: { name?: string | null | undefined } | null | undefined) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
-const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
-// Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest
-// claimed, no shrine reached (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
-// it holds cannot be read off it, so it is never empty.
+const count = (v: unknown) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+/** More of anything in the bag than a new world gives. */
+const gathered = (bag: Readonly<Record<string, number>> = {}) => Object.entries(bag).some(([item, n]) => n > ((STARTING_BAG as Record<string, number>)[item] ?? 0));
+// Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest claimed, no shrine
+// reached (reaching one grants nothing, store reachShrine), and none of what comes with no XP: a catch, an opened crate, a thing
+// picked up, a creature or the pup at heel, a mission begun, the ship sailed, something to travel with. A save with no
+// progression slice is from before the slice, and what it holds cannot be read off it, so it is never empty.
 function holdsNothing(data: WorldSave | null) {
   const p = data && data.progression;
   if (!p || typeof p !== 'object') return false;
   const g = data.game_state;
   return !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.world_data?.blocks) && !count(data.chests)
-    && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached);
+    && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached)
+    && !count(p.fishBook) && !(p.crates && p.crates.opened > 0) && !gathered(data.player_data?.inventory?.blocks) && !count(p.squad) && !p.pup
+    && !count(g?.missions) && !g?.ship && !Object.values(p.travelGear ?? {}).some(Boolean);
 }
 
 /** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */

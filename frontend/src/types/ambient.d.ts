@@ -1,12 +1,7 @@
 // What the libraries' own types leave out, for the JavaScript that has not been moved yet and for TypeScript alike.
-import type { ReactNode, ComponentType, RefObject } from 'react';
+import type {} from 'react';
 
 declare module 'react' {
-  // The runtime takes no argument; React 19's types ask for one.
-  function useRef<T = any>(): RefObject<T>;
-  // Around a component written in JavaScript these two come out as taking no props at all.
-  function memo<T extends ComponentType<any>>(Component: T): T & { displayName?: string };
-  function forwardRef(render: (props: any, ref: any) => ReactNode): ComponentType<any>;
   interface CSSProperties {
     [custom: `--${string}`]: string | number | undefined;
   }
@@ -20,12 +15,6 @@ declare module 'three/src/core/Object3D.js' {
     isInstancedMesh?: boolean;
     isBone?: boolean;
     isLight?: boolean;
-  }
-}
-declare module 'three/src/materials/Material.js' {
-  interface Material {
-    /** What a node material hangs its uniforms on, so the same code drives it and its GLSL twin. */
-    uniforms?: any;
   }
 }
 declare module 'three/src/renderers/WebGLRenderer.js' {
