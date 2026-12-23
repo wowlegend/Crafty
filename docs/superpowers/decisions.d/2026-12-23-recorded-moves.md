@@ -34,3 +34,6 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - The light of a swing is drawn through where the blade was (`src/render/BladeTrail.ts`), not painted beside it, so any weapon and any swing has it.
 - A finishing blow for each kind of weapon (`finish`) is nobody's recording: it was made with NVIDIA Kimodo from words and key poses for both hands, and
   its six short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. A spear set made the same way was tried and left: it hunches.
+- What goes on six or eight legs (spider, skitterling) has no recording and plays no clip: `src/motion/crawl.ts` gives each foot a place on the ground that it
+  keeps until the body has left it behind and its turn in the stride has come, so it scuttles, sidles, turns and climbs without a sliding foot. What it does
+  with that body (rear, slam, crouch, spring, reel, die on its back) is `src/render/crawling.ts`. The clips in its model are no longer played.

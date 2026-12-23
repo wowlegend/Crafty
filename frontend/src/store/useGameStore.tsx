@@ -16,25 +16,26 @@ import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
-import { isBloodNight } from '../game/bloodMoon.ts';
-import { GameMethods } from '../GameMethods.ts';
-import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.ts';
-import { ALL_WEAPONS, giantOf } from '../game/weapons.ts';
-import { aspectUnlockHint } from '../game/aspectHints.ts';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.ts';
-import { resolvePlacement } from '../world/placementEconomy.ts';
-import { motionIntensity } from '../game/a11y.ts';
-import { teleportPlayer } from '../game/stanceState.ts';
-import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
-import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.ts';
-import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.ts';
-import { formHide, getBeastForm } from '../game/beasts.ts';
-import { BOSS_CONFIG } from '../game/bossConfig.ts';
-import { hydrateBossState } from '../game/bossPersistence.ts';
-import { liveSquad } from '../game/squadRoster.ts';
-import { liveGear } from '../travel/gear.ts';
-import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.ts';
-import { liveBook } from '../fishing/book.ts';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { GameMethods } from '../GameMethods';
+import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
+import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
+import { aspectUnlockHint } from '../game/aspectHints.js';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
+import { resolvePlacement } from '../world/placementEconomy.js';
+import { motionIntensity } from '../game/a11y.js';
+import { teleportPlayer } from '../game/stanceState.js';
+import { addShake, decayShake } from '../game/cameraShakeChannel.js';
+import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
+import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
+import { formHide, getBeastForm } from '../game/beasts.js';
+import { BOSS_CONFIG } from '../game/bossConfig.js';
+import { hydrateBossState } from '../game/bossPersistence.js';
+import { MISSION_CHESTS } from '../missions/sites.ts';
+import { liveSquad } from '../game/squadRoster.js';
+import { liveGear } from '../travel/gear.js';
+import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.ts';
 import { hitDirection } from '../game/damageDirection.ts';
@@ -146,17 +147,11 @@ const writtenSince = (disk: string | undefined, known: string | null) => {
   return !Number.isFinite(k) || d > k;
 };
 
-// One of `item` out of the first bag that has any, and one back into the bag that names it, or among the blocks. Both write
-// the bags they are given.
-type Bags = GameState['inventory'];
-const takeOne = ({ blocks, tools, magic }: Bags, item: ItemName) => {
+/** One of `item` out of the first bag that has any, in the bags it is given. */
+const takeOne = ({ blocks, tools, magic }: GameState['inventory'], item: ItemName) => {
   const bag = [blocks, tools, magic].find((b) => (b[item] ?? 0) > 0);
   if (bag) bag[item] = (bag[item] ?? 0) - 1;
   return !!bag;
-};
-const putBack = ({ blocks, tools, magic }: Bags, item: ItemName) => {
-  const bag = [blocks, tools, magic].find((b) => item in b) ?? blocks;
-  bag[item] = (bag[item] ?? 0) + 1;
 };
 
 // The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
@@ -191,7 +186,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -210,8 +205,9 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // The save keys this build does not write, as loaded (game/saveSchema.js splitTombstone); buildSaveData writes them
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
-    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR).
-    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR] },
+    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
+    // over a chest of its (missions/missions.js clearGround).
+    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
     // (e.g. the character-closeup visual fixture). Default false -> HUD always shows
@@ -273,9 +269,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     isWebGLContextLost: false,
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
-    activeHostilesCount: 0,
     fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
-    setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
     // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
@@ -313,6 +307,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -444,7 +439,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         
         const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
         if (!takeOne(inventory, itemName)) return {};
-        if (currentEquipped) putBack(inventory, currentEquipped);
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) inventory.blocks[currentEquipped] = (inventory.blocks[currentEquipped] ?? 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -465,8 +461,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
-        putBack(inventory, currentEquipped);
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -474,7 +469,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
         return {
             equipment: newEquipment,
-            inventory: { ...state.inventory, ...inventory },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -520,6 +515,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+    titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -640,6 +637,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
+    arrowFlies: null, // the same
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
@@ -830,7 +828,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         
@@ -1437,6 +1436,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 lastNightfall: null,
                 siege: null,
                 shrineHold: null,
+                fightSize: 0,
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,

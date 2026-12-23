@@ -6,13 +6,14 @@
 import type { BossCombat } from '../game/bossCombat.ts';
 import { DRAGON_MOVES, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
+import { DRAGON_DEATH_S } from '../game/slowMo.ts';
 import type { DragonHeld, DragonLoop } from './dragonInstance.ts';
 import type { DragonHold } from './lookbookSeam.ts';
 
 /** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S: Readonly<Record<DragonHeld, number>> = {
   windup_bite: 12 / 24, bite: 8 / 24, windup_breath: 18 / 24, breath: 12 / 24, roar: 18 / 24, hit: 6 / 24,
-  stagger: 24 / 24, death: 36 / 24,
+  stagger: 24 / 24, death: DRAGON_DEATH_S,
 };
 /** The roar clip's first part is its windup, rearing back with the jaw opening: it peaks at frame 8. */
 export const ROAR_PEAK_S = 8 / 24;
@@ -50,7 +51,7 @@ export interface DragonMemory {
   health: number | null; hitAt: number;
 }
 /** What of the fight's record it reads. */
-type Fight = Pick<BossCombat, 'airborne' | 'move' | 'windupUntil' | 'castUntil' | 'health' | 'staggerUntil' | 'knockdownUntil' | 'strike'>;
+type Fight = Pick<BossCombat, 'airborne' | 'move' | 'windupUntil' | 'castUntil' | 'health' | 'staggerUntil' | 'knockdownUntil' | 'strike' | 'dyingAt'>;
 
 /** A fresh memory for one dragon body. */
 export function makeDragonMemory(): DragonMemory {
@@ -76,11 +77,11 @@ function chooseLoop(mem: DragonMemory, airborne: boolean): DragonLoop {
 /**
  * The pose for this frame, written into `out`: `loop` and its `rate`, and the `held` clip (or null) at `t` seconds in.
  * `rec` is the fight's record at world time `now` (ms), the body stands at (x, y, z) after a step of `dt` world seconds,
- * and `dyingAt` (ms, 0 for none) starts the death. In order: the death; staggered or knocked down, the stagger; a
+ * and `rec.dyingAt` (ms, 0 for none) starts the death. In order: the death; staggered or knocked down, the stagger; a
  * windup running, its tell scrubbed by how far through it is; a windup that ran out, its strike, played from then; a hit
  * that just landed, the flinch; else none.
  */
-export function dragonPose(rec: Fight, mem: DragonMemory, now: number, x: number, y: number, z: number, dt: number, out: DragonPose, dyingAt = 0): DragonPose {
+export function dragonPose(rec: Fight, mem: DragonMemory, now: number, x: number, y: number, z: number, dt: number, out: DragonPose): DragonPose {
   // Motion: metres a second, smoothed.
   if (mem.has && dt > 0) {
     const k = Math.min(1, dt / SMOOTH_S);
@@ -116,9 +117,9 @@ export function dragonPose(rec: Fight, mem: DragonMemory, now: number, x: number
 
   out.held = null;
   out.t = 0;
-  if (dyingAt > 0) {
+  if (rec.dyingAt > 0) {
     out.held = 'death';
-    out.t = Math.min(DRAGON_CLIP_S.death, Math.max(0, (now - dyingAt) / 1000));
+    out.t = Math.min(DRAGON_CLIP_S.death, Math.max(0, (now - rec.dyingAt) / 1000));
     return out;
   }
   if (rec.staggerUntil > now || rec.knockdownUntil > now) {

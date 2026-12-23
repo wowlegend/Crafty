@@ -65,7 +65,7 @@ export type TowerRun = ReturnType<typeof makeTower>;
 export function makeTower(deps: MissionDeps<TowerGame>) {
   const { getState, now, mobs, remove } = deps;
   const id = 'tower';
-  const kit: MissionKit<TowerStory, BuiltSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  const kit: MissionKit<TowerStory, BuiltSite> = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'turn', 'works', 'hall', 'keeper'] }, deps, changedTo);
   const { record, ask, site, near, world } = kit;
 
   // What this browser is showing, none of it saved: `carry` a turn it has heard of and its player has not made yet.
@@ -74,7 +74,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let roll: { at: number; side: number } | null = null; // the view on its way back upright
   let struck = { id: '', at: -Infinity }, shovedAt = 0;
   let thornAt = -Infinity, landed = true, waveHit: number | null = null;
-  let overUntil = 0, stompAt = 0, hurt = Infinity, placed = false, pressAt: number | null = null;
+  let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
   let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
 
@@ -158,10 +158,10 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   };
 
   /** Turn the tower for everyone in the copy `from`, on the world's leader. */
-  onAct('missions.tower.turn', (args) => {
+  onAct('missions.tower.turn', (args, by) => {
     const from: Copy = args?.from === 'down' ? 'down' : 'up';
     const t = now();
-    if (t - ledAt < sandMs() * 0.9) return;
+    if (!near(by, REACH_M) || t - ledAt < sandMs() * 0.9) return;
     ledAt = t;
     ask('turn', from);
   });
@@ -475,21 +475,19 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       slept = !!keeper()?.missionAsleep;
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
-      if (!all.length) { placed = false; if (e && leads) { hurt = Infinity; kit.sweep(() => true); } return; }
+      if (!all.length) { if (e && leads) { hurt = Infinity; kit.sweep(() => true); } return; }
       const inside = all.filter((p) => near(p, REACH_M)).map((p) => ownOf(p)).map((p) => ({ ...p, room: roomAt(p.at) }));
       const inHall = inside.filter((p) => p.room === 'hall');
       if (e && !e.remote) fight(e, inside, inHall);
+      else if (e) hurt = e.health; // the friend whose browser runs it may leave, and it comes back as hurt as it was
       if (!leads) return;
       if (!r.seen && inside.some((p) => p.room === 'attic')) ask('seen');
       if (!r.works && stoneHome(r) && inside.some((p) => p.copy === 'down')) { pressAt ??= t; if (t - Math.max(pressAt, turnedAt) > 700) ask('works'); }
       // Whoever is in the hall came by its hatch, whatever a save says: nobody is to be shut in it.
       if (!r.works && inHall.length) ask('works');
-      if (!inside.length) placed = false;
       if (!record().works || r.keeper || !inHall.length) return;
       ask('hall');
-      // Out of this browser's sight, a friend's runs the one it was given.
-      if (!e && (!placed || near(me(), 80))) {
-        placed = true;
+      if (!e) {
         const health = maxHealth();
         lay(inHall[0].copy, { missionAsleep: true, health: Math.min(hurt, health), maxHealth: health, staggerUntil: t + 1500 });
       }
@@ -554,7 +552,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     },
 
     reset() {
-      carry = null; roll = null; turnedAt = ledAt = pushedAt = thornAt = -Infinity; dimAt = null; stoneFrom = null; landed = true; waveHit = null; overUntil = stompAt = 0; hurt = Infinity; pressAt = null; placed = false; films = []; slept = skySeen = false; called = 0;
+      carry = null; roll = null; turnedAt = ledAt = pushedAt = thornAt = -Infinity; dimAt = null; stoneFrom = null; landed = true; waveHit = null; overUntil = stompAt = 0; hurt = Infinity; pressAt = null; films = []; slept = skySeen = false; called = 0;
       struck = { id: '', at: -Infinity };
       kit.reset();
     },
