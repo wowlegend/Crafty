@@ -1,0 +1,310 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 12,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.9382000000000117,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade"
+   },
+   "game": 31.317,
+   "real": 7.351100000000006,
+   "did": {
+    "steps": 949,
+    "swings": 19,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 206
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 59,
+    "at": "11",
+    "left": 16
+   },
+   "game": 1.056,
+   "real": 0.2516000000000058,
+   "did": {
+    "steps": 32,
+    "metres": 7
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 7.491,
+   "real": 1.7111000000000058,
+   "did": {
+    "steps": 227,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "steps": 79,
+    "health": 215
+   },
+   "game": 6.798,
+   "real": 2.526100000000006,
+   "did": {
+    "steps": 206,
+    "jumps": 1,
+    "metres": 41
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 6.765,
+   "real": 1.5316999999999972,
+   "did": {
+    "steps": 205,
+    "metres": 49
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 10.028,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -39,
+     11
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 0.6720999999999767,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "14s fell: {\"at\":[-39.4,44.5,11.2],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":73,\"day\":true,\"night\":0,\"story\":{\"index\":1,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 5
+   },
+   "game": 179.784,
+   "real": 19.58,
+   "did": {
+    "steps": 5448,
+    "swings": 13,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 198
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 186,
+    "level": 6,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 182.028,
+   "real": 29.776399999999995,
+   "did": {
+    "steps": 5516,
+    "swings": 22,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 46,
+    "metres": 577
+   },
+   "said": [
+    "305s walked 186 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 7,
+    "falls": 1
+   },
+   "game": 44.055,
+   "real": 8.18970000000001,
+   "did": {
+    "steps": 1335,
+    "swings": 7,
+    "casts": 3,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 334
+   },
+   "said": [
+    "432s walked 172 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 372,
+    "rode": 457,
+    "rodeFor": 28
+   },
+   "game": 155.265,
+   "real": 27.7745,
+   "did": {
+    "steps": 4705,
+    "swings": 63,
+    "casts": 22,
+    "dodges": 25,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 11,
+    "metres": 1415
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 9,
+    "falls": 1
+   },
+   "game": 116.655,
+   "real": 19.374600000000004,
+   "did": {
+    "steps": 3535,
+    "swings": 12,
+    "casts": 5,
+    "dodges": 3,
+    "jumps": 8,
+    "metres": 629
+   },
+   "said": [
+    "678s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 35.409,
+   "real": 7.686200000000012,
+   "did": {
+    "steps": 1073,
+    "swings": 2,
+    "casts": 2,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 425
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Bramble Blade"
+   },
+   "game": 146.52,
+   "real": 26.303399999999964,
+   "did": {
+    "steps": 4440,
+    "swings": 126,
+    "casts": 11,
+    "dodges": 7,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 1150
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  }
+ ]
+}
