@@ -255,7 +255,7 @@ def crust(atlas, gems):
             col = mix(mix(col, ramp(np.clip(0.6 + fine, 0, 1), PLATE), np.clip(cone * 2, 0, 1)), lin('#1c1815'), hole)
             col = mix(col, lin('#9ff0e6'), crack * 0.8)
             ao = np.clip(1 - 0.5 * deep, 0, 1) * np.clip(0.5 + s * 3, 0, 1)
-            made = (relief.astype(np.float32), np.clip(col, 0, 1).astype(np.float32), ao, 0.7 - 0.2 * fine, crack)
+            made = (relief.astype(np.float32), np.clip(col * 1.5, 0, 1).astype(np.float32), ao, 0.7 - 0.2 * fine, crack)
         relief, col, ao, rough, crack = made
         p = patch(atlas, 'crust', P, np.linspace(0, H - 1, 9).round(), np.linspace(0, W - 1, 13).round(), relief, col, ao, rough, wrap=True, name=f'crust{k}', mesh='land', bone=f'crystal{k}_crusted', paste=k == 0)
         out = np.stack([np.sin(th), 0.1 + 0 * th, np.cos(th)], -1)[np.ix_(np.linspace(0, H - 1, 9).round().astype(int), np.linspace(0, W - 1, 13).round().astype(int))].reshape(-1, 3)
@@ -284,10 +284,10 @@ def petals(atlas):
     P = np.stack([u, v, 0 * u], -1)
     vein = step(0.05, 0.0, np.abs(noise(P, 0.9, 3, 251)))
     col = mix(col, lin('#57d8cf'), vein * 0.7 * step(1.2, 2.6, v))
-    f, f2, k1 = cells(P * np.array([1, 1, 1]), 0.16, 252)
-    gem = ramp(np.clip(0.25 + 0.75 * k1 + 0.4 * (0.4 - f), 0, 1), [(0, '#0b4a58'), (0.5, '#22b5b3'), (1, '#c9fff4')])
+    f, f2, k1 = cells(P, 0.13, 252)
+    gem = ramp(np.clip(0.30 + 0.45 * k1 + 0.7 * (0.35 - f), 0, 1), [(0, '#07303c'), (0.4, '#137f88'), (0.75, '#4fd0c8'), (1, '#e6fffa')])
     inner = step(3.1, 3.14, u)
-    col, h = mix(col, gem, inner), mix(h, 0.10 * (0.5 - f) + 0.05 * k1, inner)
+    col, h = mix(col, gem, inner), mix(h, 0.16 * (0.5 - f) * (0.4 + k1), inner)
     px = 5.0 / W
     n = unit(np.stack([-np.gradient(h, axis=1) / px, -np.gradient(h, axis=0) / px, np.ones_like(h)], -1))
     atlas.paste('petal', np.clip(col, 0, 1).astype(np.float32), n, np.stack([np.clip(1 - 0.6 * crease * (1 - inner), 0, 1), mix(0.75, 0.22, inner), 0 * h], -1))

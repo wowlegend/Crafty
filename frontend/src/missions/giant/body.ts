@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ARMS, BARNACLES, CRYSTALS, EYES, LEGS, footOf, shellPoint } from './plan.ts';
 import type { V3 } from '../../game/movingGround.ts';
-import modelUrl from './model/giant.glb?url';
+import { makeHeldSky } from '../../render/heldLook.js';
+import type { makeSkyFrame } from '../../render/mood.js';
+import modelUrl from './model/giant.glb.gz?url';
 import chitinColor from './model/chitin.color.webp?url';
 import chitinNormal from './model/chitin.normal.webp?url';
 import chitinOrm from './model/chitin.orm.webp?url';
@@ -16,6 +18,7 @@ import leafColor from './model/leaf.color.webp?url';
 import lightColor from './model/light.color.webp?url';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
+type SkyFrame = ReturnType<typeof makeSkyFrame>;
 export type CrystalState = 'crusted' | 'bare' | 'broken';
 export type BarnacleState = 'shut' | 'open' | 'vent';
 export interface GiantBody {
@@ -36,6 +39,9 @@ export interface GiantBody {
   crown(open: number): void;
   /** The jaws' small doors: 0 shut, 1 apart. They chew while it fights, and gape when it roars. */
   mouth(open: number): void;
+  /** What wet shell and crystal mirror. Give it the sky's frame (render/mood.js skyFrameRef.current) each frame: it repaints only
+   *  when the sky has changed. Without it they are lit, but dry. */
+  sky(frame: SkyFrame): void;
   dispose(): void;
 }
 
@@ -97,6 +103,77 @@ function bearers(bone: string): Array<{ bone: string; mirror: boolean }> {
   return (m[1] === 'leg' ? LEGS : ARMS).map((l, i) => ({ bone: `${m[1]}${i}_${m[2]}`, mirror: l.side < 0 }));
 }
 
+/** The model file, unzipped by the browser; a server that has already unzipped it is no trouble. */
+async function model(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`the giant's model did not load: ${res.status}`);
+  const raw = await res.arrayBuffer(), [a, b] = new Uint8Array(raw, 0, 2);
+  if (a !== 0x1f || b !== 0x8b) return raw;
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+type Stops = ReadonlyArray<readonly [number, string]>;
+/** A rematch's shell, dark to light, and its pale parts likewise. Knobs and thorns are the light end, so they take the second colour. */
+const COATS: ReadonlyArray<{ shell: Stops; pale: Stops; moss: Stops | null; embers: boolean }> = [
+  { shell: [[0, '#030b1e'], [0.22, '#0b2a5e'], [0.42, '#1656a6'], [0.6, '#2f8fd0'], [0.74, '#d9a53a'], [1, '#ffeaa6']], pale: [[0, '#1b2c4a'], [0.5, '#6f9cc0'], [0.8, '#d9e6e4'], [1, '#fff4cf']], moss: null, embers: false },
+  { shell: [[0, '#4a2036'], [0.2, '#a95c7c'], [0.4, '#e6a3b8'], [0.6, '#f7d3da'], [0.78, '#fff1f0'], [1, '#ffffff']], pale: [[0, '#8a6a78'], [0.5, '#e9dbe2'], [1, '#ffffff']], moss: [[0, '#5b6f4a'], [1, '#d9e6b8']], embers: false },
+  { shell: [[0, '#040406'], [0.25, '#121117'], [0.5, '#25232c'], [0.68, '#3f3c49'], [0.82, '#7c7788'], [1, '#d8d2e0']], pale: [[0, '#0c0b0e'], [0.6, '#33303a'], [1, '#8b8494']], moss: [[0, '#1c1a1a'], [1, '#5d5450']], embers: true },
+];
+
+function canvasOf(t: THREE.Texture): { c: HTMLCanvasElement; g: CanvasRenderingContext2D; d: ImageData } {
+  const image = t.image as HTMLImageElement, c = document.createElement('canvas');
+  c.width = image.width; c.height = image.height;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0);
+  return { c, g, d: g.getImageData(0, 0, c.width, c.height) };
+}
+function asTexture(c: HTMLCanvasElement): THREE.Texture {
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** The shell's picture in another coat: coral goes to the coat's own colours by how light it was, cream to its pale ones; what is
+ *  neither (crystal, eye, weed) stays. Through a table of 15-bit colours, so four million texels take a moment. */
+function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): THREE.Texture {
+  const { c, g, d } = canvasOf(source), px = new Uint32Array(d.data.buffer), table = new Uint32Array(32768), k = new THREE.Color();
+  const along = (stops: Stops, x: number, out: number[]): number[] => {
+    let i = 1;
+    while (i < stops.length - 1 && x > stops[i]![0]) i++;
+    const [a, p] = stops[i - 1]!, [b, q] = stops[i]!, t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    k.set(p); const A = [k.r, k.g, k.b]; k.set(q); k.r = A[0]! + (k.r - A[0]!) * t; k.g = A[1]! + (k.g - A[1]!) * t; k.b = A[2]! + (k.b - A[2]!) * t;
+    k.convertLinearToSRGB(); out[0] = k.r; out[1] = k.g; out[2] = k.b;
+    return out;
+  };
+  const shell: number[] = [], pale: number[] = [], moss: number[] = [];
+  for (let i = 0; i < 32768; i++) {
+    const r = ((i & 31) + 0.5) / 32, gr = ((i >> 5 & 31) + 0.5) / 32, b = ((i >> 10) + 0.5) / 32;
+    const max = Math.max(r, gr, b), min = Math.min(r, gr, b), sat = (max - min) / Math.max(max, 1e-3), light = 0.34 * r + 0.56 * gr + 0.10 * b;
+    const warm = r >= gr && gr >= b * 0.82 ? 1 : 0, green = gr > r * 0.99 && gr > b * 1.15 ? 1 : 0;
+    const red = warm * smooth(0.42, 0.62, sat), dull = warm * (1 - smooth(0.42, 0.62, sat));
+    along(coat.shell, smooth(0.02, 0.86, light) * 0.5 + light * 0.5, shell); along(coat.pale, light, pale);
+    if (coat.moss) along(coat.moss, light, moss);
+    const m = coat.moss ? green * smooth(0.2, 0.45, sat) : 0;
+    const f = (n: number, was: number) => was * (1 - red - dull - m) + shell[n]! * red + pale[n]! * dull + (m ? moss[n]! * m : 0);
+    table[i] = Math.round(f(0, r) * 255) | Math.round(f(1, gr) * 255) << 8 | Math.round(f(2, b) * 255) << 16 | 0xff000000;
+  }
+  for (let i = 0; i < px.length; i++) { const v = px[i]!; px[i] = table[v >> 3 & 31 | (v >> 11 & 31) << 5 | (v >> 19 & 31) << 10]!; }
+  g.putImageData(d, 0, 0);
+  return asTexture(c);
+}
+
+/** Fire in the shell's cracks: where its occlusion is deep. */
+function embers(orm: THREE.Texture): THREE.Texture {
+  const { c, g, d } = canvasOf(orm), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const k = smooth(0.80, 0.42, p[i]! / 255);
+    p[i] = 255 * Math.min(1, k * 1.5); p[i + 1] = 255 * k * k * 0.42; p[i + 2] = 255 * k ** 4 * 0.10;
+  }
+  g.putImageData(d, 0, 0);
+  return asTexture(c);
+}
+
 async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   const t = await new THREE.TextureLoader().loadAsync(url);
   t.flipY = false; t.anisotropy = 8;
@@ -106,7 +183,7 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
 }
 
 export async function loadGiantBody(): Promise<GiantBody> {
-  const [gltf, cc, cn, co, lc, ln, lo, fc, gc] = await Promise.all([new GLTFLoader().loadAsync(modelUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
+  const [gltf, cc, cn, co, lc, ln, lo, fc, gc] = await Promise.all([model(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
     picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true)]);
   const root = new THREE.Group();
   root.name = 'giant';
@@ -174,6 +251,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   }
   for (const o of list) o.geometry.dispose();
 
+  const mirror = makeHeldSky();
   const materials: Record<Draw, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = {
     land: new THREE.MeshStandardMaterial({ map: lc, normalMap: ln, aoMap: lo, roughnessMap: lo, roughness: 1, metalness: 0, vertexColors: true }),
     chitin: new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true }),
@@ -206,7 +284,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   };
   const M = new THREE.Matrix4(), axis = new THREE.Vector3(), turn = new THREE.Euler(), whipZ = shellPoint(27.4, -0.9, 0.05).z;
   const now: CrystalState[] = ['crusted', 'crusted', 'crusted', 'crusted'];
-  let crowned = 0, shining = 1;
+  let crowned = 0, shining = 1, tier = 0, coats: THREE.Texture[] = [];
   const api: GiantBody = {
     root, limbs,
     eyes(open, heat, yaw, pitch) {
@@ -240,7 +318,24 @@ export async function loadGiantBody(): Promise<GiantBody> {
       const b = BARNACLES[i];
       if (b) for (const s of BARNACLE_STATES) show(`barnacle${i}_${s}`, footOf(b), s === state);
     },
-    tier() {},
+    tier(n) {
+      const t = Math.min(COATS.length, Math.max(0, Math.round(n)));
+      if (t === tier) return;
+      tier = t;
+      const shell = materials.chitin as THREE.MeshStandardMaterial, coat = COATS[t - 1];
+      for (const old of coats) old.dispose();
+      coats = coat ? [recoat(cc, coat)] : [];
+      if (coat?.embers) coats.push(embers(co));
+      shell.map = coats[0] ?? cc;
+      shell.emissiveMap = coats[1] ?? null;
+      shell.emissive.setScalar(coats[1] ? 1 : 0); shell.emissiveIntensity = 1.5;
+      shell.needsUpdate = true;
+    },
+    sky(frame) {
+      mirror.paint(frame);
+      const shell = materials.chitin as THREE.MeshStandardMaterial;
+      if (shell.envMap !== mirror.texture) { shell.envMap = mirror.texture; shell.envMapIntensity = 0.55; shell.needsUpdate = true; }
+    },
     crown(open) {
       if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, shining); }
       for (let i = 0; i < PETALS; i++) {
@@ -256,7 +351,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
     dispose() {
       root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
       for (const m of Object.values(materials)) m.dispose();
-      for (const t of [cc, cn, co, lc, ln, lo, fc, gc]) t.dispose();
+      for (const t of [cc, cn, co, lc, ln, lo, fc, gc, mirror.texture, ...coats]) t.dispose();
       skeleton.dispose();
     },
   };

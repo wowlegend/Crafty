@@ -24,7 +24,7 @@ const VIEWS = {
   terrace2: { up: 9, on: [17.4, 200], look: [13.4, 178, 11.5], fov: 75 },
   upper: { up: 9, on: [11.0, 80], look: [4.0, 110, 17], fov: 75 },
   crown: { up: 9, on: [6.6, 40], look: [0.5, 215, 17.6], fov: 75 },
-  hollow: { up: 9, on: [6.4, 40], look: [0.5, 215, 14.8], fov: 75, crown: 1 },
+  hollow: { up: 9, on: [5.6, 92], look: [0.3, 272, 14.6], fov: 75, crown: 1 },
   belly: { up: 9, eye: [14, 0.6, 40], to: [0, 6, 10], fov: 60 },
   joint: { up: 9, eye: [33, 9, 44], to: [25, 12, 30], fov: 50 },
   palm: { up: 9, eye: [-26, 9, 60], to: [-21, 5, 40], fov: 55 },
@@ -132,7 +132,6 @@ async function shoot(name) {
   light.key.color.copy(f.keyColor); light.key.intensity = f.keyIntensity;
   // The sun over the viewer's left shoulder: the game's own noon sun, turned to this beach.
   light.key.position.set(-0.52, 0.66, 0.54).multiplyScalar(130); light.key.target.position.set(0, 4, 0);
-  gl.toneMappingExposure = f.exposure;
   giant.sky?.(f);
   giant.root.position.y = v.up;
   giant.root.visible = true;
