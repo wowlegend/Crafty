@@ -6,7 +6,7 @@
 
 /* The bay's own sky and sand, until its picture is in. */
 .ending-picture { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(180deg, #3F7DB8, #A9A6C6 30%, #F3B384 50%, #F6C06F 60%, #2E6A80 62%, #4B8C93 76%, #D9A06A 79%, #C08A5A); }
-.ending-paint { position: absolute; inset: 0 0 auto; width: 100%; height: 95%; object-fit: cover; object-position: 50% 66%; transform-origin: 50% 60%; animation: ending-near 14s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
+.ending-paint { position: absolute; inset: 0 0 auto; width: 100%; height: 95%; object-fit: cover; object-position: 50% 66%; mask-image: linear-gradient(#000 88%, transparent); transform-origin: 50% 60%; animation: ending-near 14s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
 @keyframes ending-near { from { transform: scale(1.09); } to { transform: scale(1); } }
 /* It comes up out of the light of the win. */
 .ending-dawn { position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 52%, #FFF6DA, #FFC873 45%, #C9671F 100%); animation: ending-dawn 2.6s ease-out both; }
@@ -29,8 +29,8 @@
 .ending-line { margin: 0.5em auto 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 22px); line-height: 1.35; text-wrap: balance; }
 
 .ending-foot { align-self: end; width: min(1180px, 92vw); margin: 0 auto; padding: 20px 0 max(4vh, env(safe-area-inset-bottom)); }
-.ending-facts { display: flex; justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto 16px; padding: 11px 0 12px;
-  background: linear-gradient(90deg, transparent, rgb(var(--ui-ink) / 0.78) 9%, rgb(var(--ui-ink) / 0.78) 91%, transparent); }
+.ending-facts { display: flex; justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto 16px; padding: 11px 34px 12px;
+  background: linear-gradient(90deg, transparent, rgb(var(--ui-ink) / 0.78) 12%, rgb(var(--ui-ink) / 0.78) 88%, transparent); }
 .ending-fact { padding: 0 30px; text-align: center; }
 .ending-fact + .ending-fact { border-left: 1px solid rgb(var(--ui-text) / 0.24); }
 .ending-fact b { display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 34px/1 theme('fontFamily.display'); font-variant-numeric: tabular-nums; }
@@ -69,7 +69,7 @@
 .ending[data-told] :is(.ending-kicker, .ending-title, .ending-line, .ending-fact, .ending-choices, .ending-dawn) { animation-delay: 0s; animation-duration: 0.35s; }
 
 @media (max-aspect-ratio: 1/1) {
-  .ending-paint { height: 70%; object-position: 50% 63%; mask-image: linear-gradient(#000 86%, transparent); }
+  .ending-paint { height: 70%; object-position: 50% 63%; }
   .ending-picture { background: linear-gradient(180deg, #3F7DB8, #E9AE86 40%, #C9925F 62%, #A8713F 72%, #6B4426); }
   .ending-glow { left: 33%; top: 57%; }
   .ending-sparks { left: 22%; width: 22%; top: 34%; bottom: 43%; }

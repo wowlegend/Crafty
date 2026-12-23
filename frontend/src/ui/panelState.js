@@ -40,7 +40,7 @@ export function isAnyPanelOpen(flags) {
 
 /**
  * coveringSurfaceUp(state) -> whether a surface covers the live game, each with its own way back: a panel (each renders a
- * control that closes it), VICTORY (Keep exploring), the lost-WebGL-context panel (a tap reloads into the same world),
+ * control that closes it), the ending (Keep exploring), the lost-WebGL-context panel (a tap reloads into the same world),
  * the two-tab conflict panel (Reload, into the other tab's newer save: ui/SlotConflictPanel.jsx), or the end of a visit to
  * a friend's world (net/ui/CoopLayer.jsx). The death screen is the last surface over the game; it is `isAlive === false`, which every reader here already asks first
  * (input/inputLive.js blockingSurfaceUp counts it in).
@@ -80,14 +80,14 @@ export function shouldShowResumeOverlay(state) {
   if (!state) return false;
   if (state.isAlive === false) return false; // the DeathScreen owns that moment (as with the title menu)
   if (!state.gameStarted) return false; // pre-game unlock is the title/click-to-play screen's job
-  // A covering surface is already a way back; the overlay over VICTORY would hide Keep exploring under a second scrim.
+  // A covering surface is already a way back; the overlay over the ending would hide Keep exploring under a second scrim.
   return !state.isPointerLocked && !coveringSurfaceUp(state);
 }
 
 /**
  * shouldOpenPauseOnUnlock(state) -> whether an in-game unlock (the player's ESC) opens the pause panel. App calls it on the
  * active true->false TRANSITION. A covering surface already up keeps the screen (a panel's scrim and close control,
- * VICTORY's Keep exploring, the context-loss tap are the way back; VICTORY releases the lock itself, and that unlock
+ * the ending's Keep exploring, the context-loss tap are the way back; the ending releases the lock itself, and that unlock
  * must not open Settings under it); touch has no lock to lose; the DeathScreen owns death; before Start an unlock is
  * the title's.
  * @param {object} state { isTouch, isAlive, gameStarted, endingPending, isWebGLContextLost, ...panelFlags }

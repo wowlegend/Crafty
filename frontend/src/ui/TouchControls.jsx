@@ -92,7 +92,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
   // interactive (no camera-drag fight, no preventDefault eating panel scroll). anyPanel also suppresses
   // tap-to-play so taps reach the panel; the panel's own close (X) returns to the tap-to-play state.
   const anyPanel = useGameStore((s) => s.showInventory || s.showForge || s.showBuildingTools || s.showMagic);
-  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, VICTORY, the lost-context panel). A
+  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, the ending, the lost-context panel). A
   // held control must not outlive one going up (review F3): the WORLD opener (a chest, through the interact verb) does
   // not lower `active` on touch — there is no pointer lock to lose — so a roar held across it kept charging and
   // committed the beast form behind the chest, and a held heavy kept slowing the walk and threw on the lift. A boolean
@@ -151,7 +151,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     // open(h), via the interact verb) does not — it gets away with it on desktop only because exiting
     // pointer-lock lowers `active` as a side effect. On touch there is no pointer lock, so opening a chest
     // by walking up to it left `active` true and every tap inside that panel was swallowed by the
-    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
+    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, the ending,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
     // screen: play stays live on touch at a death (DECISIONS 2026-10-30 item 164). Transient getState read

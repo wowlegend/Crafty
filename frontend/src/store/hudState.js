@@ -85,7 +85,7 @@ export const selectHudState = (state) => ({
   activeSpell: state.activeSpell,
   setActiveSpell: state.setActiveSpell,
   // The two covering surfaces that are not panels (ui/panelState.js coveringSurfaceUp): MenuSystem's resume overlay reads
-  // them through this slice; without them it would draw PAUSED over VICTORY, on top of Keep exploring.
+  // them through this slice; without them it would draw PAUSED over the ending, on top of Keep exploring.
   endingPending: state.endingPending,
   isWebGLContextLost: state.isWebGLContextLost,
 });

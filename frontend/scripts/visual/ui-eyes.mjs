@@ -70,20 +70,29 @@ const SCREENS = {
   ending: (page) => ending(page),
   'ending-opening': (page) => ending(page, { wait: 1700 }),
   'ending-ask': (page) => ending(page, { press: 'ending-again' }),
+  'dragon-fell': async (page) => {
+    await store(page, CLOSED); await play(page);
+    await page.waitForFunction(() => window.useGameStore.getState().missionViews, null, { timeout: 60000 });
+    await page.evaluate(() => {
+      window.useGameStore.getState().addNotification?.('notice.bossDefeated', 'danger', { vars: { boss: { key: 'boss.dragon' }, xp: 600 }, boss: true });
+      window.useGameStore.setState({ missionCard: { id: 'mission.dragon.fellFirst', at: performance.now(), grand: true } });
+    });
+    await page.waitForTimeout(2200);
+  },
   'ending-dragon': (page) => ending(page, { missions: { bell: { done: true } } }),
 };
 
 const TOLD = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
 async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
-  await store(page, { ...CLOSED, endingPending: false });
-  await page.waitForTimeout(700);
-  await page.evaluate((told) => {
-    const s = window.useGameStore.getState();
-    window.useGameStore.setState({ missions: told, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }],
-      questState: { ...(s.questState ?? {}), stats: { ...(s.questState?.stats ?? {}), kills: 1284 } }, endingPending: true });
-  }, missions);
+  await store(page, { ...CLOSED, endingPending: false, missions, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }] });
+  await page.waitForTimeout(900); // the quest log hears of the level and writes its own counts
+  await page.evaluate(() => {
+    const log = window.useGameStore.getState().questState ?? {};
+    window.useGameStore.setState({ questState: { ...log, stats: { ...log.stats, kills: 1284 } }, endingPending: true });
+  });
   await page.getByTestId('ending-screen').waitFor({ timeout: 20000 });
   await page.waitForTimeout(wait);
+  if (press) await page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 30000 });
   if (press) { await page.getByTestId(press).click(); await page.waitForTimeout(700); }
 }
 

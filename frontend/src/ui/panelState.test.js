@@ -119,7 +119,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
     }
   });
 
-  it('is SUPPRESSED by VICTORY and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
+  it('is SUPPRESSED by the ending and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
     expect(shouldShowResumeOverlay({ ...live, endingPending: true }), 'a second scrim over Keep exploring').toBe(false);
     expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
   });

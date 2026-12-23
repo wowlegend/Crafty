@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
+import { m } from 'framer-motion';
 import { Panel } from '../ui/primitives/index.js';
+import { Sparks } from '../ui/title/Flame.jsx';
 import { missionRuns } from './live.js';
 
 const CARD_MS = 9000;
@@ -19,6 +21,7 @@ export function MissionCard() {
     return () => clearTimeout(id);
   }, [shown]);
   if (!shown) return null;
+  if (shown.grand) return <GrandCard key={shown.at} id={shown.id} />;
   return (
     <div data-testid="mission-card" data-mission-card={shown.id}
       className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 136, width: 420, maxWidth: '92vw' }}>
@@ -27,6 +30,25 @@ export function MissionCard() {
         <div className="mt-1 text-text text-sm leading-snug">{t(`${shown.id}.text`)}</div>
       </Panel>
     </div>
+  );
+}
+
+/** A card for the few moments a player tells of afterwards (`grand`): a line of light across the sky over the fight, with
+ *  the game going on under it. */
+function GrandCard({ id }) {
+  const t = useT();
+  return (
+    <m.div data-testid="mission-card" data-mission-card={id} data-grand
+      className="pointer-events-none absolute inset-x-0 z-30 text-center" style={{ top: '19%' }}
+      initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: CARD_MS / 1000, times: [0, 0.05, 0.9, 1] }}>
+      <Sparks n={16} rise={150} spread={260} className="absolute inset-x-0 bottom-2 top-0" />
+      <div className="relative py-3" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-ink) / 0.74) 24%, rgb(var(--ui-ink) / 0.74) 76%, transparent)' }}>
+        <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
+        <div className="px-4 pt-2 font-display font-bold text-accent-raise" style={{ fontSize: 'clamp(30px, 4.6vw, 60px)', lineHeight: 1.05, textShadow: '0 2px 0 rgb(66 26 8 / 0.7), 0 0 34px rgb(var(--ui-ember) / 0.6)' }}>{t(id)}</div>
+        <div className="mx-auto max-w-[36em] px-4 pb-2 pt-1 text-md text-text" style={{ textWrap: 'balance' }}>{t(`${id}.text`)}</div>
+        <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
+      </div>
+    </m.div>
   );
 }
 

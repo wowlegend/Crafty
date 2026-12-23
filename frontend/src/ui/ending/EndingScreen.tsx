@@ -10,7 +10,7 @@ import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { mobNoun, pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.js';
-import { freshSeed, givenName, startWorld } from '../../game/newWorld.ts';
+import { freshSeed, givenName, keptName, startWorld } from '../../game/newWorld.ts';
 import { treasureTaken } from '../../missions/story.ts';
 import { inSession, net } from '../../net/role.js';
 import { Icon, Modal } from '../primitives/index.js';
@@ -89,6 +89,7 @@ export function EndingScreen() {
   const [tale] = useState<'treasure' | 'dragon'>(() => (treasureTaken(useGameStore.getState().missions) ? 'treasure' : 'dragon'));
   // On a friend's page the world is not theirs to leave behind or to begin again: they stay, or go home (net/session.js).
   const [visiting] = useState(() => !!net.save);
+  const [keep] = useState(() => keptName(t('ending.name.won')));
   const { awake, told } = useAwake();
   const [asked, setAsked] = useState<Way | null>(null);
   const [state, setState] = useState<'here' | 'leaving' | 'failed'>('here');
@@ -108,16 +109,16 @@ export function EndingScreen() {
       if (way === 'home') { import('../../net/session.js').then((s) => s.goHome(), () => setState('failed')); return; }
       const seed = useGameStore.getState().worldSeed;
       const made = way === 'again'
-        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed })
-        : startWorld({ name: t('ending.name.new'), seed: freshSeed(seed) });
+        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed, keep })
+        : startWorld({ name: t('ending.name.new'), seed: freshSeed(seed), keep });
       if (!made) setState('failed');
     }, 0));
   };
 
   // The safe line has the focus: the first choice, and Not yet when it asks again.
   useEffect(() => {
-    if (awake) root.current?.querySelector<HTMLElement>('[data-first]  button, button[data-first]')?.focus({ preventScroll: true });
-  }, [awake, asked]);
+    if (awake) root.current?.querySelector<HTMLElement>('button[data-first], [data-first] button')?.focus({ preventScroll: true });
+  }, [awake, asked, state]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -153,7 +154,7 @@ export function EndingScreen() {
             <section className="cut cut-slab ending-ask" data-testid="ending-ask" data-asked={asked} aria-live="polite">
               <div>
                 <h2>{t(`ending.sure.${asked}`)}</h2>
-                <p>{t(state === 'failed' ? 'ending.failed' : asked === 'home' ? 'ending.sure.home.line' : 'ending.sure.line')}</p>
+                <p>{t(state === 'failed' ? 'ending.failed' : asked === 'home' ? 'ending.sure.home.line' : 'ending.sure.line', { name: keep })}</p>
                 {asked !== 'home' && inSession() && <p>{t('ending.sure.friends')}</p>}
               </div>
               {state === 'leaving' ? <p role="status" className="ending-leaving">{t('ending.leaving')}</p> : (

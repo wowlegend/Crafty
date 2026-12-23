@@ -3,7 +3,7 @@
 import { useGameStore } from '../store/useGameStore';
 import { ROMAN } from './bossTier.js';
 import { buildSaveData, savePosition } from './saveSchema.js';
-import { deleteWorld, listWorlds, mintWorldId, writeWorld } from './worldSaves.js';
+import { deleteWorld, listWorlds, mintWorldId, renameWorld, writeWorld } from './worldSaves.js';
 import { goToWorld } from './worldSwitch.js';
 
 /** A land nobody chose: any seed a world may have (world/worldSeed.js), and never `not`. */
@@ -22,23 +22,28 @@ export function nextName(name: string, taken: readonly string[]): string {
   return `${stem} ${ROMAN[n] ?? n}`;
 }
 
+const names = (): string[] => listWorlds().map((w) => w.name);
 /** The name the player gave the world in play, or null when an autosave named it. */
 export function givenName(): string | null {
   const id = useGameStore.getState()._sessionWorldId;
   const name = listWorlds().find((w) => w.id === id)?.name;
   return typeof name === 'string' && name && !PLACEHOLDER.test(name) ? name : null;
 }
+/** The name the world in play is left under: its own, or `fallback` in place of an autosave's `Save_<time>`, which nobody
+ *  could tell from another in the list. */
+export const keptName = (fallback: string): string => givenName() ?? nextName(fallback, names());
 
 /**
  * Make a world of day one in the land of `seed`, for a new character, and go to it. The world in play is saved first and
- * stays in Worlds. False when the browser would not store something: then the page stays and nothing changed.
+ * stays in Worlds, as `keep` (keptName). False when the browser would not store something: then the page stays.
  */
-export function startWorld({ name, seed }: { name: string; seed: number }): boolean {
+export function startWorld({ name, seed, keep }: { name: string; seed: number; keep: string }): boolean {
   const { getState, getInitialState } = useGameStore;
   const now = getState();
   if (now.gameStarted && !now.saveActiveWorld(savePosition(now))) return false;
+  if (!givenName()) renameWorld(getState()._sessionWorldId, keep);
   const id = mintWorldId();
-  const meta = { name: nextName(name, listWorlds().map((w) => w.name)), created_at: new Date().toISOString(), is_owner: true };
+  const meta = { name: nextName(name, names()), created_at: new Date().toISOString(), is_owner: true };
   const made = writeWorld(id, meta, buildSaveData({ ...getInitialState(), worldSeed: seed }, { position: { x: 0, y: 18, z: 0 } }));
   if (made && goToWorld({ fresh: true, world: id })) return true;
   deleteWorld(id); // a slot this page cannot go to is not left in the list

@@ -159,7 +159,7 @@ export const STRINGS = {
     // half-English result the ratchet exists to prevent.
     'ui.on': 'ON',
     'ui.off': 'OFF',
-    // Death / victory overlays (GameSystems) and the quest log.
+    // The death overlay (GameSystems) and the quest log.
     'ui.respawn': 'Respawn',
     'overlay.deathLine': 'The frontier claims another wanderer.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
