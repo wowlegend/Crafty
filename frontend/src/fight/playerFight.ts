@@ -83,6 +83,17 @@ export class PlayerFight {
   /** Until then no blow throws the hero off their feet again: two foes who take turns would never let go. */
   private steady = -1e9;
   private dodging = 0;
+  /** When the player last struck, guarded or was struck. */
+  private fought = -1e9;
+  /** Where whom they fight stands from the hero, for the view to stay with (follow.ts): null while they fight nobody. */
+  opponent(): { x: number; z: number } | null {
+    if (this.clock - this.fought > 2.8 || this.ending) return null;
+    const f = this.focus();
+    if (!f || f.dead || Math.hypot(f.x - this.me.x, f.z - this.me.z) > 6.5) return null;
+    this.from.x = f.x - this.me.x; this.from.z = f.z - this.me.z;
+    return this.from;
+  }
+  private readonly from = { x: 0, z: 0 };
 
   get style(): Style { return this.kit?.style ?? 'sword'; }
   /** The hero stands on their own feet: no saddle, sail, water or beast's body, where the old ways of striking hold. */
@@ -124,7 +135,7 @@ export class PlayerFight {
   private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
-  press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, at: this.clock }; this.busy = this.clock; }
+  press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, at: this.clock }; this.busy = this.fought = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
@@ -135,7 +146,7 @@ export class PlayerFight {
   guard(on: boolean) {
     if (on === this.guardHeld) return;
     this.guardHeld = on;
-    if (on) this.busy = this.guardAsked = this.clock;
+    if (on) this.busy = this.guardAsked = this.fought = this.clock;
   }
   /** The dodge the controller has begun, going (x, z) in the world. */
   dodge(x: number, z: number) {
@@ -193,7 +204,7 @@ export class PlayerFight {
     const steady = this.clock < this.steady;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
     const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : undefined }, kit.moves.parry);
-    this.busy = this.clock;
+    this.busy = this.fought = this.clock;
     if (me.reaction && me.reaction.kind !== 'flinch' && !steady) this.steady = this.clock + 2.4;
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {

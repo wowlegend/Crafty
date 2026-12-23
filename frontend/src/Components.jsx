@@ -47,6 +47,8 @@ import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
 import { padPlay } from './input/gamepad.ts';
+import { padHeld } from './input/pad.ts';
+import { Follow } from './fight/follow.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
@@ -119,7 +121,7 @@ import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.t
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.js';
-import { releasePointerLock } from './input/pointerLock.js';
+import { byFinger, releasePointerLock } from './input/pointerLock.js';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
@@ -741,6 +743,8 @@ export const Player = ({ isWorldBuilt }) => {
   };
 
   const handsRef = useRef(null);
+  const followRef = useRef(null);
+  followRef.current ??= new Follow();
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state, frameDelta) => {
@@ -1659,6 +1663,7 @@ export const Player = ({ isWorldBuilt }) => {
       playerFight.charge(isLocked && held);
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
+      if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
       const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }

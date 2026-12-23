@@ -24,6 +24,9 @@ export function releasePointerLock(doc: Partial<Pick<Document, 'exitPointerLock'
 // a touch press asks for nothing; a mouse, a pen (an iPad's trackpad is a mouse) or a key asks as before.
 let lastPressKind: string | null = null;
 
+/** Whether the latest press was a finger's. */
+export const byFinger = () => lastPressKind === 'touch';
+
 /** Record the latest press: its pointerType, or null for a key. */
 export function notePress(e?: Event & { pointerType?: unknown }) {
   lastPressKind = typeof e?.pointerType === 'string' && e.pointerType ? e.pointerType : null;
