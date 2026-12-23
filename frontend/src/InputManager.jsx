@@ -1,3 +1,4 @@
+import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
 import { useState, useEffect, useRef } from 'react';
 import { HOTBAR_BLOCKS } from './world/Blocks';
@@ -120,7 +121,9 @@ export function useInputManager(gameState, gameSystems) {
         }
       }
 
-      if (live) {
+      const nth = /^Digit[1-4]$/.test(event.code) ? Number(event.code[5]) : 0;
+      if (live && nth && GameMethods.powers) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
+      else if (live) {
         if (event.code === 'Digit1') state.setActiveSpell('fireball');
         if (event.code === 'Digit2') state.setActiveSpell('iceball');
         if (event.code === 'Digit3') state.setActiveSpell('lightning');
