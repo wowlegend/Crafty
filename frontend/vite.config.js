@@ -33,14 +33,24 @@ function preloadGameIcons() {
 // package as published. A Rapier whose text no longer reads this way fails the build here rather than shipping both copies.
 const RAPIER_SCRIPT = /[\\/]@dimforge[\\/]rapier3d-compat[\\/]rapier\.mjs$/;
 const RAPIER_WASM = 'rapier_wasm3d_bg.wasm';
+// @react-three/rapier starts Rapier when <Physics> first renders, and suspends the world on it: the scene is drawn
+// without a world, thrown a promise, and React shows the world 300 ms later at the soonest. A build starts it as the script
+// runs, under the very key <Physics> asks for, so the world is there on the first render.
+const RAPIER_REACT = /[\\/]@react-three[\\/]rapier[\\/]dist[\\/]react-three-rapier\.esm\.js$/;
+const RAPIER_WAIT = /\bsuspend\((importRapier, \[[^\]]*\])\)/;
 const INLINE_WASM = /[\w$]+\.toByteArray\("(AGFzb[\w+/=]+)"\)\.buffer/;
 export function streamRapier() {
     return {
         name: 'crafty:stream-rapier',
         apply: 'build',
         transform: {
-            filter: { id: RAPIER_SCRIPT },
+            filter: { id: [RAPIER_SCRIPT, RAPIER_REACT] },
             handler(code, id) {
+                if (RAPIER_REACT.test(id)) {
+                    const wait = RAPIER_WAIT.exec(code);
+                    if (!wait) throw new Error(`crafty:stream-rapier: ${id} no longer waits for Rapier with suspend-react`);
+                    return { code: `import { preload as __craftyPreload } from 'suspend-react';\n${code}\n__craftyPreload(${wait[1]});\n`, map: null };
+                }
                 const inline = INLINE_WASM.exec(code);
                 const file = id.replace(/rapier\.mjs$/, RAPIER_WASM);
                 if (!inline || !existsSync(file) || !Buffer.from(inline[1], 'base64').equals(readFileSync(file))) {
