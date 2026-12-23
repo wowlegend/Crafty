@@ -28,7 +28,6 @@ import { initSettingsPersistence } from './game/settingsPersist.js';
 import { ONBOARDING_TIPS } from './game/onboardingTips.js';
 import { readPrologueEligible } from './game/prologueFlags.js';
 import { loadNight } from './night/nightLoader.js';
-import { PerfProbeRunner } from './devtest/PerfProbeRunner';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
 import { selectTier, readDeviceSignals } from './render/quality';
@@ -311,9 +310,6 @@ function GameApp({ experienceSystem }) {
           showStats={showStats}
         />
       </Suspense>
-
-      {/* S2-B2-M2 perf probe (dev-only, self-nulls unless ?perf=A..E) — DOM layer, outside the Canvas */}
-      {import.meta.env.DEV && <PerfProbeRunner />}
 
       {/* A lost WebGL context gets a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
       <ContextLossPanel />
