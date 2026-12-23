@@ -176,6 +176,14 @@ export const BURN_TICK = 4;   // burning DoT per FX tick (~13 dps in-zone at ~3.
 export const SHOCK_TICK = 6;  // conductive pulse per FX tick
 export const SLOW_MULT = 0.4; // frozen: mobs crawl at 40% (the mobsData speed line consumes)
 
+/** A zone lies on the ground at the height it was cast, and reaches this far up and down from there, metres. */
+const ZONE_REACH_UP_M = 3;
+/** Whether `e` stands in zone `z`: a body with a bodyRadius (the dragon) in one that reaches its edge, not only its centre. */
+function inZone(e, z) {
+  const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z, r = z.radius + (e.bodyRadius || 0);
+  return dx * dx + dz * dz <= r * r && Math.abs(e.position.y - z.pos.y) <= ZONE_REACH_UP_M + (e.bodyRadius || 0);
+}
+
 /**
  * applyZoneEffects(zones, mobs, damageFn) — one FX tick of chemistry-on-combat.
  * TWO-PASS frozen semantics: membership first (a Set), then mults — so a mob inside
@@ -190,10 +198,7 @@ export function applyZoneEffects(zones, mobs, damageFn) {
   for (const z of zones) {
     if (z.kind !== 'frozen') continue;
     for (const e of mobs) {
-      if (!e || e.health <= 0) continue;
-      const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z;
-      const r = z.radius + (e.bodyRadius || 0);
-      if (dx * dx + dz * dz <= r * r) frozenIds.add(e.id);
+      if (e && e.health > 0 && inZone(e, z)) frozenIds.add(e.id);
     }
   }
   for (const e of mobs) {
@@ -205,11 +210,7 @@ export function applyZoneEffects(zones, mobs, damageFn) {
     if (!e || e.health <= 0) continue;
     let burning = false, conductive = false, resonant = false;
     for (const z of zones) {
-      if (z.kind === 'frozen') continue;
-      // A body with a bodyRadius (the dragon) stands in a zone that reaches its edge, not only its centre.
-      const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z;
-      const r = z.radius + (e.bodyRadius || 0);
-      if (dx * dx + dz * dz > r * r) continue;
+      if (z.kind === 'frozen' || !inZone(e, z)) continue;
       if (z.kind === 'burning') burning = true;
       else if (z.kind === 'conductive') conductive = true;
       else if (z.kind === 'resonant') resonant = true;
