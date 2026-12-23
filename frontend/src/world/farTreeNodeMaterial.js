@@ -35,6 +35,7 @@ class FarTreeMaterial extends NodeMaterial {
  */
 export function createFarTreeNodeMaterial({ atlas, reach, cut }) {
   const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => self.value.fromArray(skyFrameRef.current.keyDir));
+  const key = uniform(new THREE.Color()).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity));
   const sunDir = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current);
   const cover = uniform(1).onRenderUpdate(() => cloudCoverRef.current);
   const origin = uniform(cut.origin);
@@ -88,11 +89,11 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }) {
 
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
-  material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.24, 0.02, -0.26).mul(own2.x))).mul(own2.y), 1);
+  material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y), 1);
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(light));
-  material.surface = { leaf: float(1), through, ao: shape.a };
+  material.surface = { leaf: float(1), through, ao: shape.a, key: key.mul(light) };
   return material;
 }

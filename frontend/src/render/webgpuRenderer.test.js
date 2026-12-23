@@ -18,6 +18,7 @@ vi.mock('three/webgpu', () => ({
   },
 }));
 
+vi.mock('./trees/treeNodeMaterial.js', () => ({ TreeNodeMaterial: class {}, TreeShadowNodeMaterial: class {} }));
 const nodeTerrain = { name: 'terrain (node)' };
 vi.mock('../world/terrainNodeMaterial.js', () => ({ createTerrainNodeMaterial: () => nodeTerrain }));
 const FarLandStub = () => null;
