@@ -10,7 +10,13 @@ import type { Mob } from '../ecs/entity.ts';
 /** The blows a body may have, in the order it throws them. */
 const BLOWS = ['swipeR', 'swipeL'] as const;
 /** The moves of the monsters' mind (game/mobMoves.ts) that have a recording of their own; any other is one of the blows. */
-const OWN: Readonly<Record<string, string>> = { slam: 'slam', lunge: 'lunge' };
+const OWN: Readonly<Record<string, string>> = { slam: 'slam', lunge: 'lunge', charge: 'roar' };
+/** One that only gets out of the way has no blow to draw. */
+const QUIET = 'hop';
+/** Where a clip that strikes nothing is at its height, ms: a roar comes to it as the charge begins. */
+const HEIGHT_MS = 1300;
+/** How far a blow may carry the body from the place the world holds for it, m: a leap of three metres would land behind its prey. */
+const LUNGE_M = 0.9;
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
@@ -56,25 +62,30 @@ export function stepRecorded(me: Recorded, entity: Mob | null, dt: number, mps: 
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
   body.step(dt, mps);
-  // The world holds its place while it swings: the body goes ahead on its own feet and comes back as it recovers.
-  // In a rush the world carries it, and its feet must not carry it twice.
-  const on = body.clip?.live && body.clip.name !== 'lunge' && body.ms <= body.clip.live[1] + 60 ? stepAt(body.clip, body.ms) : 0;
-  me.ahead = on || me.ahead * Math.exp(-dt * 5);
+  me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(body) || me.ahead * Math.exp(-dt * 5);
   if (Math.abs(me.ahead) < 1e-3) me.ahead = 0;
   me.root.position.z = me.ahead;
   return me.dead;
 }
 
+/** The world holds its place while it swings: the body goes ahead on its own feet, and comes back as it recovers. In a lunge the
+ *  world carries it, and its feet must not carry it twice. */
+function lunge({ clip, ms }: BodyMotion): number {
+  if (!clip?.live || clip.name === 'lunge' || ms > clip.live[1] + 60) return 0;
+  return stepAt(clip, ms) * Math.min(1, LUNGE_M / Math.max(0.01, stepAt(clip, clip.live[1])));
+}
+
 /** Throw the next blow as a windup starts, so that its edge goes live as the windup runs out. */
 function swing(me: Recorded, entity: Mob, wnow: number): void {
   const { body } = me, until = entity.windupUntil ?? 0;
-  if (until > wnow && until !== me.windup && me.blows.length && !me.reeling) {
+  if (until > wnow && until !== me.windup && me.blows.length && !me.reeling && entity.act !== QUIET) {
     me.windup = until;
-    const own = OWN[entity.act ?? ''], name = own && body.has(own) ? own : me.blows[me.thrown++ % me.blows.length], live = body.motion.clips.get(name)!.live![0], left = until - wnow;
+    const own = OWN[entity.act ?? ''], name = own && body.has(own) ? own : me.blows[me.thrown++ % me.blows.length], live = body.motion.clips.get(name)!.live?.[0] ?? HEIGHT_MS, left = until - wnow;
     // The time to read it is the game's: a longer wind-up of the body's own quickens, and past half as fast again starts part way in.
     const rate = Math.min(1.5, Math.max(0.6, live / left));
     body.play(name, { at: Math.max(0, live - left * rate), rate, blend: 130 });
   }
+  if (body.clip?.name === OWN.charge && entity.rushing) body.play(null, { blend: 140 }); // and off it goes, on its own feet
   const live = body.clip?.live;
   if (!live) return;
   if (body.ms >= live[0]) body.rate = 1;
