@@ -1655,7 +1655,8 @@ export const Player = ({ isWorldBuilt }) => {
       playerFight.charge(isLocked && held);
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
-      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
+      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ,
+        delta > 0 ? bodyDt / delta : 1); // what freezes the world, the dragon struck, holds the swing with it
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }
     }
