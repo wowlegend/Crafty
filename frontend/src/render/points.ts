@@ -1,3 +1,3 @@
-/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
+/** Of the points a frame would shade, how many it does, when a perf probe or `?points=0.67` says so; undefined, and the frame's own size does (pixelBudget.ts). */
 const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
 export const pointsShare = (): number | undefined => globalThis.window?.__craftyShare ?? POINTS;

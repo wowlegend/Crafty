@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [passes]
+        what: [tear]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -112,9 +112,11 @@ jobs:
       - run: npm run build
       - shell: bash --noprofile --norc {0}
         run: |
-          mkdir -p ../vista-out; sleep 45; uptime
+          mkdir -p ../vista-out; [ ${{ matrix.what }} = tear ] || sleep 45; uptime
           places=field,open,jungle,lane; ways='thick grass,points 0.67,thick grass and points 0.67'
-          if [ ${{ matrix.what }} = passes ]; then
+          if [ ${{ matrix.what }} = tear ]; then
+            node scripts/vista/tree-check.mjs ../vista-out
+          elif [ ${{ matrix.what }} = passes ]; then
             node scripts/perf/card-parts.mjs --by-pass --screens phone --tiers med --places field,night --rounds 3
             node scripts/perf/card-parts.mjs --by-pass --screens laptop --tiers high --places field --rounds 2
           elif [ ${{ matrix.what }} = cost ]; then
@@ -126,7 +128,7 @@ jobs:
           fi
           uptime
       - name: Publish the pictures
-        if: always() && matrix.what == 'shots'
+        if: always() && (matrix.what == 'shots' || matrix.what == 'tear')
         run: |
           shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"

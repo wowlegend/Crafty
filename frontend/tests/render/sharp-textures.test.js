@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finer, installSharpTextures } from '../../src/render/sharpTextures.ts';
+import { installSharpTextures } from '../../src/render/sharpTextures.ts';
 
 const builder = (stage) => ({
   shaderStage: stage,
@@ -15,10 +15,6 @@ const made = (stage, steps) => {
 };
 
 describe('textures read a step finer than the points ask', () => {
-  it('is finer the fewer points are shaded', () => {
-    expect(finer(1)).toBeCloseTo(-0.434, 2);
-    expect(finer(0.5)).toBeCloseTo(finer(1) - 0.5, 5);
-  });
   it('writes the step into a surface\'s reads, by the point or by its slope', () => {
     const b = made('fragment', -1);
     expect(b.generateTexture({}, 'bark', 'uv', null, null)).toBe('bias(bark, uv, -1.000)');

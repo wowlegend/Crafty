@@ -4,7 +4,7 @@
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
 //   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, and what is left when none is drawn
-//   --shots <dir> [--cases 'points 0.67']   no timing: the same moments drawn each way, in motion, as pictures
+//   --shots <dir> [--cases 'all points']   no timing: the same moments drawn each way, in motion, as pictures
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
@@ -19,10 +19,10 @@ const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] },
 };
-/** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded, whose grass, and a part of it done over (`times`). */
+/** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
-  'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass and points 0.67': { ...thick, share: 0.67 },
+  'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass and all points': { ...thick, share: 1 },
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
@@ -46,7 +46,7 @@ function leavePasses() {
 }
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hide = null, leave = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share, grass = 'plain', times = {}, less = [], hide = null, leave = [], frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -94,7 +94,7 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hi
   } finally { window.__clock = clock; window.__leave.clear(); Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
-async function on({ share = 1, grass = 'plain', frames = 30 }) {
+async function on({ share, grass = 'plain', frames = 30 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -118,7 +118,7 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick&points=1') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
       if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {

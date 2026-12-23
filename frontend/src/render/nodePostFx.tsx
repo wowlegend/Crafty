@@ -25,7 +25,7 @@ import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
-import { renderScaleFor } from './pixelBudget.ts';
+import { renderScaleFor, shadedShare } from './pixelBudget.ts';
 import { Crowd } from './crowd.ts';
 import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -436,7 +436,7 @@ export function buildNodePostChain(
   }
   let resolved = null;
   let frame = beauty, clear: Vec3 = beauty.rgb;
-  const crispness = pointsShare() === undefined ? null : uniform(0);
+  const crispness = temporal ? uniform(0) : null;
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
@@ -577,7 +577,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    const share = Math.min(1, Math.max(0.25, pointsShare() ?? 1)), scale = (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(share);
+    const whole = budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1, { width, height } = state.gl.domElement;
+    const share = pointsShare() ?? shadedShare(width * height * whole * whole), scale = whole * Math.sqrt(share);
     applyRenderScale(chain, scale);
     if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);

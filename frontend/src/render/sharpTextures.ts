@@ -1,15 +1,12 @@
 import type { WebGPURenderer } from 'three/webgpu';
-import { pointsShare } from './points.ts';
 
 // The world is drawn on fewer points than the screen has, and TAAU puts the picture together from many frames. But a texture is
 // read only as finely as those fewer points ask, so what it holds between them is in no frame, and no history can bring it back:
 // stone, bark and cloth stay a step too soft. So every read of a texture is taken that step finer, in the shader's text itself,
-// and no material has to know of it. Fewer points still, and the step is wider.
+// and no material has to know of it.
 
-/** How many points the world has for one of the screen's along a side, at the size most play at (pixelBudget.ts). */
-const USUAL = 0.74;
-/** Steps down a texture's sizes; below nought is finer. */
-export const finer = (share = pointsShare() ?? 1) => Math.log2(USUAL * Math.sqrt(share));
+/** Steps down a texture's sizes, below nought is finer: a big screen shades 0.6 of its points along a side, a small one 0.75 (pixelBudget.ts). */
+const FINER = Math.log2(0.6);
 
 type Snippet = string | null;
 /** What of three's WGSL builder is touched. */
@@ -22,7 +19,7 @@ interface Builder {
 }
 
 /** Make three's WebGPU backend write its texture reads finer by `steps`. */
-export function installSharpTextures(renderer: WebGPURenderer, steps = finer()) {
+export function installSharpTextures(renderer: WebGPURenderer, steps = FINER) {
   const backend = renderer.backend as unknown as { createNodeBuilder(object: object, renderer: object): Builder };
   const make = backend.createNodeBuilder.bind(backend), bias = steps.toFixed(3), grown = (2 ** steps).toFixed(4);
   backend.createNodeBuilder = (object, r) => {
