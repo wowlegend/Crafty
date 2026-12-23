@@ -13,6 +13,8 @@
 - **`endingPending` is the one flag** (it was `victoryPending`): a covering surface, never saved, raised by
   `ui/ending/ending.ts` `showEnding()` on each browser for its own player. Nobody can be hurt behind it, since with friends
   in the world does not stop.
+- **An ending nobody answered comes back.** The giant's record holds `owed` from the treasure until the world's own player has chosen: a page
+  lost in front of it, or a host who was elsewhere when a friend took the treasure, sees it at the next quiet moment, and once answered never again.
 - **Three ways on.** Keep exploring closes the screen and nothing else. Play again and New world each make a saved world of
   day one for a new character (`game/newWorld.ts`), on the same seed or a fresh one, after asking again in place; the won
   world is saved first and stays in Worlds. A friend visiting may only stay or go home. A new world's slot is written before the
