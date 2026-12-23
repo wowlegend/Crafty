@@ -4,6 +4,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { Panel } from './primitives/index.js';
+import { t } from '../i18n/i18n.js';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 
 // A circular clipped radial minimap with persistent destination blips. Reuses the seams the compass
@@ -35,6 +36,8 @@ export const RadialMinimap = React.memo(({ position = 'bottom-20 right-4', coord
     const draw = () => {
       const pp = useGameStore.getState().playerPosition; if (!pp) return;
       setCoords({ x: Math.round(pp.x), z: Math.round(pp.z) });
+      // Nothing below is opaque, so a map drawn over the last one would grow whiter at the rim with every redraw.
+      ctx.clearRect(0, 0, SIZE, SIZE);
       // circular clip
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
       ctx.fillStyle = 'rgba(12,10,18,0.88)'; ctx.fillRect(0, 0, SIZE, SIZE);
@@ -55,7 +58,7 @@ export const RadialMinimap = React.memo(({ position = 'bottom-20 right-4', coord
       ctx.restore();
       // rim + N tick (token system font, not the retired off-brand display face)
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', cx, 11);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t('compass.n'), cx, 11);
     };
     const id = setInterval(draw, 250); draw();
     return () => clearInterval(id);

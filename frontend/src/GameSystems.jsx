@@ -199,12 +199,12 @@ export const DeathScreen = ({ onRespawn }) => {
             <m.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
                 <Panel variant="raise" className="text-center px-10 py-8 max-w-sm">
                     <h1 className="font-display text-5xl font-bold text-danger mb-2" style={{ textShadow: '3px 3px 0 var(--ui-ink)' }}>
-                        YOU DIED
+                        {t('overlay.died')}
                     </h1>
                     <p className="text-text-muted mb-6">{t('overlay.deathLine')}</p>
                     <div className="flex justify-center gap-8 mb-7">
-                        <RunStat label="Level" value={level} />
-                        <RunStat label="Nights survived" value={nights} />
+                        <RunStat label={t('run.level')} value={level} />
+                        <RunStat label={t('run.nights')} value={nights} />
                     </div>
                     <Button variant="primary" size="lg" onClick={onRespawn} data-testid="death-respawn">{t('ui.respawn')}</Button>
                 </Panel>
@@ -235,12 +235,12 @@ export const VictoryOverlay = ({ onDismiss }) => {
             <m.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
                 <Panel variant="raise" className="text-center px-10 py-8 max-w-md">
                     <h1 className="font-display text-5xl font-bold text-warn mb-2" style={{ textShadow: '3px 3px 0 var(--ui-ink)' }}>
-                        VICTORY
+                        {t('overlay.victory')}
                     </h1>
                     <p className="text-text-muted mb-6 max-w-sm mx-auto">{t('overlay.victoryLine')}</p>
                     <div className="flex justify-center gap-8 mb-7">
-                        <RunStat label="Level" value={level} />
-                        <RunStat label="Nights survived" value={nights} />
+                        <RunStat label={t('run.level')} value={level} />
+                        <RunStat label={t('run.nights')} value={nights} />
                     </div>
                     <Button variant="primary" size="lg" onClick={onDismiss} data-testid="victory-keep-exploring">{t('ui.keepExploring')}</Button>
                 </Panel>

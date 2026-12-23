@@ -15,14 +15,14 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
     return (
         <Modal
             testId="quest-log-panel"
-            label="Quest Log"
-            className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in"
+            label={t('panel.questLog')}
+            className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in"
             onClose={onClose}
         >
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[460px] max-w-[95vw] max-h-[80vh] overflow-hidden p-0 flex flex-col"
+                className="w-[460px] max-w-[95vw] max-h-full overflow-hidden p-0 flex flex-col"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}

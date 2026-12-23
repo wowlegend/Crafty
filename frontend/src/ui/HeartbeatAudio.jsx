@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
-import { lowHealthIntensity, heartbeatPeriod } from '../game/lowHealth';
+import { dangerNow, heartbeatPeriod } from '../game/lowHealth';
 
 /**
  * HeartbeatAudio — the AUDIO half of the low-health danger cue (pairs with LowHealthVignette). While the
@@ -11,15 +11,13 @@ import { lowHealthIntensity, heartbeatPeriod } from '../game/lowHealth';
  * safe HP -> no interval (silent). Capture-safe: audio is null under capture + the player is full HP there.
  */
 export default function HeartbeatAudio() {
-  const health = useGameStore((s) => s.playerHealth);
-  const maxHealth = useGameStore((s) => s.maxHealth);
+  const intensity = useGameStore(dangerNow);
   const { playHeartbeat } = useGameSounds();
   // useGameSounds returns a fresh object each render, so playHeartbeat's identity churns every render.
   // Read it through a ref so the interval effect can depend on [bucket] ALONE (re-arm only on a real
   // danger-bucket change, the quantization's intent) instead of restarting on every HP tick.
   const playRef = useRef(playHeartbeat);
   playRef.current = playHeartbeat;
-  const intensity = lowHealthIntensity(health, maxHealth);
   const bucket = intensity > 0 ? Math.ceil(intensity * 4) : 0; // 0..4
 
   useEffect(() => {

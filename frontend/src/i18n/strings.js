@@ -116,8 +116,6 @@ export const STRINGS = {
     'stat.physicalHit': 'Physical Hit',
     'stat.critStrike': 'Crit Strike',
     'stat.mitigation': 'Mitigation',
-    'stat.spellPower': 'Spell Power',
-    'stat.moveVelocity': 'Move Velocity',
     // Magic / building / settings panels (GamePanels).
     'panel.magicSpells': 'Magic Spells',
     'panel.buildingTools': 'Building Tools',
@@ -161,6 +159,7 @@ export const STRINGS = {
     // Death / victory overlays (GameSystems) and the quest log.
     'ui.respawn': 'Respawn',
     'ui.keepExploring': 'Keep exploring',
+    'overlay.died': 'YOU DIED', 'overlay.victory': 'VICTORY', 'run.level': 'Level', 'run.nights': 'Nights survived',
     'overlay.deathLine': 'The frontier claims another wanderer.',
     'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
     'panel.questLog': 'Quest Log',
@@ -272,6 +271,7 @@ export const STRINGS = {
     'hud.level': 'Lv {level}',
     // The level-up banner at the screen's centre (SimpleExperienceSystem.jsx): a celebration, not a notice in the stack.
     'hud.levelUp': 'LEVEL UP',
+    'hud.xp': 'XP',
     'hud.levelReached': 'Level {level}',
     'hud.questsDone': 'All quests completed!',
     'hud.quests': 'Quests',
@@ -325,7 +325,6 @@ export const STRINGS = {
     'compass.shrine': 'SHRINE {m}m',
     'compass.blight': 'BLIGHT HEART {m}m',
     'compass.npc': '{name} {m}m',
-    'compass.villager': 'Villager',
     'compass.chest': 'Chest {m}m',
     'compass.siege': 'SIEGE',
     'compass.hearth': 'HEARTH {m}m',
@@ -349,13 +348,6 @@ export const STRINGS = {
     'talent.maxRank': 'Max Rank',
     'talent.requiresParent': 'Requires Parent Node',
     'ui.upgrade': 'Upgrade',
-    // World manager.
-    'world.manager': 'World Manager',
-    'world.loading': 'Loading worlds...',
-    'world.createNew': 'Create New World',
-    'world.name': 'World Name',
-    'world.namePlaceholder': 'Enter world name...',
-    'world.makePublic': 'Make world public',
     'spell.fire': 'Flame Bolt',
     'spell.ice': 'Frost',
     'spell.lightning': 'Lightning',

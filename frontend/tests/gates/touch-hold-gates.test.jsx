@@ -182,6 +182,15 @@ describe('the roar sector is press-and-hold', () => {
     expect(getInput().roar, 'the roar stayed held with input dead — the next press would have no rising edge').toBe(false);
   });
 
+  it('a jump held into a pause is over: play resumes standing', () => {
+    render(<TouchControls isWorldBuilt />);
+    fireEvent.pointerDown(screen.getByTestId('touch-jump'), { pointerId: 7 });
+    expect(getInput().jump, 'SETUP: the press did not raise the jump').toBe(true);
+    act(() => setActive(false)); // the button goes away under the finger: no lift ever reaches it
+    act(() => setActive(true));
+    expect(getInput().jump, 'the character jumps by itself when play resumes').toBe(false);
+  });
+
   // REWRITTEN 2026-10-27 (review F4): this tap was IMPOSSIBLE when written — the ring's first sector sat on its own
   // opener, so no finger could reach the opener while the ring was open, and the "tap" was a bare pointerup with no
   // press and no pointer of its own. The fan now starts one step inward (tests/gates/touch-layout-gates.test.jsx asserts
@@ -706,5 +715,31 @@ describe('openTalents — the touch form of the KeyU open branch', () => {
     expect(calls).toHaveLength(7);
     expect(calls.slice(0, 6).every(([, v]) => v === false)).toBe(true);
     expect(calls[6]).toEqual(['setShowSpellUpgrades', true]);
+  });
+});
+
+describe('the drawn stick', () => {
+  const touches = (type, list) => {
+    const ev = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'changedTouches', { value: list });
+    act(() => { window.dispatchEvent(ev); });
+  };
+  const finger = (identifier, clientX, clientY) => ({ identifier, clientX, clientY, target: document.body });
+  const knob = () => document.querySelector('[data-touch-knob]').style.transform;
+  const HOME = 'translate(-50%, -50%)';
+
+  it('goes home when its thumb lifts, though a frame was waiting to draw the last move, and not for another finger', () => {
+    render(<TouchControls isWorldBuilt />);
+    touches('touchstart', [finger(1, 80, 600)]);
+    touches('touchmove', [finger(1, 80, 570)]);
+    advance(40);
+    expect(knob(), 'SETUP: the knob never followed the thumb').toContain('30px');
+    touches('touchstart', [finger(2, 900, 300)]);
+    touches('touchend', [finger(2, 900, 300)]);
+    expect(knob(), 'the look finger\'s lift sent the held stick home').toContain('30px');
+    touches('touchmove', [finger(1, 80, 560)]);
+    touches('touchend', [finger(1, 80, 560)]); // before the frame that would draw that move
+    advance(40);
+    expect(knob(), 'the knob is still pushed out with no thumb on it').toBe(HOME);
   });
 });

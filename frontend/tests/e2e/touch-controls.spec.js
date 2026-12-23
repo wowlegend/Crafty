@@ -34,10 +34,14 @@ async function enterTouchPlay(page, sel) {
     { timeout: 90000 }
   );
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
+  // Up and still up a moment later: the reset can come just after the first look.
+  const there = () => page.evaluate((s) => !!document.querySelector(s), sel);
   for (let i = 0; i < 25; i++) {
     await page.evaluate(() => window.__craftyTest.call('forcePlay'));
     await page.waitForTimeout(600);
-    if (await page.evaluate((s) => !!document.querySelector(s), sel)) break;
+    if (!(await there())) continue;
+    await page.waitForTimeout(400);
+    if (await there()) break;
   }
 }
 const rectOf = (page, sel) =>
@@ -68,14 +72,16 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
       const k = document.querySelector('[data-touch-knob]');
       if (!k) return null;
       const cs = getComputedStyle(k);
-      return { bg: cs.backgroundColor, borderWidth: cs.borderTopWidth, borderColor: cs.borderTopColor };
+      const accent = document.body.appendChild(document.createElement('i'));
+      accent.style.color = 'rgb(var(--ui-accent))';
+      return { bg: cs.backgroundColor, accent: getComputedStyle(accent).color, borderWidth: cs.borderTopWidth, borderColor: cs.borderTopColor };
     });
     console.log('knob computed style:', JSON.stringify(style));
 
     expect(style, 'the touch joystick knob must render').not.toBeNull();
     // (1) FILL: bare `var(--ui-accent)` = "201 168 106" is an invalid color -> transparent on HEAD.
     expect(style.bg, 'the knob fill is transparent (invalid bare-channel color)').not.toBe('rgba(0, 0, 0, 0)');
-    expect(style.bg, 'the knob fill should be the ember accent (theme/tokens.js)').toBe('rgb(255, 176, 74)');
+    expect(style.bg, 'the knob is not filled with the theme\'s accent').toBe(style.accent);
     // (2) BORDER: `border: 4px solid <invalid-channels>` drops the whole shorthand -> width 0 on HEAD.
     expect(style.borderWidth, 'the knob ink border was dropped (invalid bare-channel color)').toBe('4px');
   });
@@ -162,42 +168,110 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
       { timeout: 5000 }).toBe(true)
       .catch(() => { throw new Error(`the gear tap did not open Settings: ${JSON.stringify(last)}`); });
     console.log(`touch gear tap: ${JSON.stringify(last)}`);
-    await expect(page.getByText('Show Stats (F3)'), 'Settings opened in the store but its panel did not draw').toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Show Stats'), 'Settings opened in the store but its panel did not draw').toBeVisible({ timeout: 15000 });
   });
 });
 
-// A FINGER DRINKS A POTION FROM THE BAG (AUDIT:ultra-1101:4-ui-1). A tap on a potion's tile made it the build block and
-// closed the bag, and Use showed only on hover, which a finger has none of. At an iPad's 1180x820 the bag opens, the
-// Health Potion's tile is tapped as a finger taps (Playwright's touchscreen), and the player is healed, one potion is
-// spent, the build block is unchanged and the bag stays open. tests/integration/inventory-consume.test.jsx holds the
-// same rule on the panel in jsdom.
-test.describe('the bag on an iPad', () => {
-  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
-  test('a tap on a Health Potion drinks it and leaves the bag open', async ({ page }) => {
-    test.setTimeout(240000);
-    await bootDev(page);
-    await startPlayActive(page);
+// TWO THUMBS. A browser sends a second finger's tap no click, so with one thumb on the stick Pause and the hotbar did
+// nothing until both had lifted; they act on the lift now (input/touchTap.ts). Real touches, the first held throughout.
+// And the World Manager, which stood under the touch controls: its card is on top wherever they are drawn.
+test('with a thumb on the stick a hotbar slot and Pause answer the other, and the World Manager stands over the controls', async ({ page }) => {
+  test.setTimeout(240000);
+  await enterTouchPlay(page, '[data-testid="touch-pause"]');
+  await page.evaluate(() => window.useGameStore.setState({ gameStarted: true })); // as a pressed Play leaves it: no title
+  const cdp = await page.context().newCDPSession(page);
+  const centre = async (sel) => { const r = await rectOf(page, sel); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const stick = { ...(await centre('[data-touch-knob]')), id: 0 };
+  const tapBeside = async (sel) => {
+    const finger = { ...(await centre(sel)), id: 1 };
+    await touch('touchStart', stick, finger);
+    await page.waitForTimeout(80);
+    await touch('touchEnd', finger); // the finger that lifts; the stick's stays down
+  };
+
+  const other = await page.evaluate(() => [...document.querySelectorAll('[data-hotbar-block]')].map((el) => el.dataset.hotbarBlock).find((b) => b !== window.useGameStore.getState().selectedBlock));
+  await touch('touchStart', stick);
+  try {
+    await tapBeside(`[data-hotbar-block="${other}"]`);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().selectedBlock), { message: 'the hotbar did not answer the second thumb', timeout: 5000 }).toBe(other);
+    await tapBeside('[data-testid="touch-pause"]');
+    await expect.poll(() => page.evaluate(() => window.__craftyTest.call('readIntents').active), { message: 'Pause did not answer the second thumb', timeout: 5000 }).toBe(false);
+  } finally {
+    await touch('touchCancel');
+  }
+
+  await page.evaluate(() => window.__craftyTest.call('forcePlay'));
+  await page.evaluate(() => window.useGameStore.setState({ showSettings: false, showWorldManager: true }));
+  const card = page.locator('[data-testid="world-manager"] > *').first();
+  await card.waitFor({ state: 'visible', timeout: 45000 });
+  const covered = await card.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const out = [];
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const hit = document.elementFromPoint(b.left + (b.width * i) / 10, b.top + (b.height * j) / 10);
+      if (!el.contains(hit)) out.push(hit?.dataset.testid || hit?.outerHTML.slice(0, 160));
+    }
+    return [...new Set(out)];
+  });
+  expect(covered, 'a control lies over the World Manager').toEqual([]);
+});
+
+// THE BAG UNDER A FINGER, on a phone held upright and on an iPad. The three columns shared a phone's width: the bag's
+// slots were 17 px and the worn weapon stood outside its column, out of reach. Every slot is at least 44 px and under its
+// own centre, the card about a tapped thing and its button are on screen, and the button does what it says.
+// tests/integration/inventory-consume.test.jsx holds what each kind of item does, in jsdom.
+test('the bag on a phone and an iPad: slots a thumb can hit, and a card that says what a thing is before it is used', async ({ page }) => {
+  test.setTimeout(240000);
+  await bootDev(page);
+  await startPlayActive(page);
+  const inventory = '[data-testid="inventory-modal"]';
+  const state = () => page.evaluate(() => {
+    const s = window.useGameStore.getState();
+    return { health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock, weapon: s.equipment.weapon, open: s.showInventory };
+  });
+  /** Taps `sel` where the browser finds it: its own box, at least 44 px, on screen and not covered. */
+  const tap = async (sel, what) => {
+    await page.locator(sel).waitFor({ state: 'visible', timeout: 45000 });
+    const r = await page.evaluate((q) => {
+      const el = document.querySelector(q);
+      const b = el.getBoundingClientRect();
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      return { x, y, w: b.width, h: b.height, own: el.contains(document.elementFromPoint(x, y)) };
+    }, sel);
+    expect(r.w >= 44 && r.h >= 44 && r.own, `${what} is under 44 px, off screen or covered: ${JSON.stringify(r)}`).toBe(true);
+    await page.touchscreen.tap(r.x, r.y);
+  };
+  for (const [width, height] of [[390, 844], [1180, 820]]) {
+    const at = `at ${width}x${height}`;
+    await page.setViewportSize({ width, height });
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
-      window.useGameStore.setState({ playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
-        inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Health Potion': 2 } } });
+      window.useGameStore.setState({ showInventory: true, playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
+        equipment: { ...s.equipment, weapon: 'Iron Sword' }, inventory: { ...s.inventory, blocks: { stone: 5, 'Health Potion': 2, Leather: 1 } } });
     });
-    await page.evaluate(() => window.__craftyTest.call('openModal', 'inventory'));
-    const tile = page.locator('[data-testid="inventory-modal"] [title="Health Potion"]');
-    await tile.waitFor({ state: 'visible', timeout: 45000 });
-    await tile.tap({ timeout: 30000 });
-    const read = () => page.evaluate(() => {
-      const s = window.useGameStore.getState();
-      return { health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock,
-        open: !!document.querySelector('[data-testid="inventory-modal"]') };
-    });
-    let last = null;
-    await expect.poll(async () => { last = await read(); return last.left; }, { timeout: 5000 }).toBe(1)
-      .catch(() => { throw new Error(`a tap on the Health Potion did not drink it: ${JSON.stringify(last)}`); });
+    await page.locator(inventory).waitFor({ state: 'visible', timeout: 45000 });
+    const small = await page.evaluate((q) => [...document.querySelectorAll(`${q} .slot`)].map((el) => el.getBoundingClientRect())
+      .filter((b) => b.width < 44 || b.height < 44 || b.left < 0 || b.right > innerWidth || b.bottom > innerHeight).map((b) => `${Math.round(b.width)}x${Math.round(b.height)}`), inventory);
+    expect(small, `${at}: slots under 44 px or off the screen`).toEqual([]);
+
+    await tap(`${inventory} [title="Health Potion"]`, `${at}: the potion's tile`);
+    await expect(page.getByTestId('item-use'), `${at}: the tap showed no card`).toBeVisible();
+    expect((await state()).left, `${at}: the tap that asks what it is drank it`).toBe(2);
+    await tap('[data-testid="inventory-act"]', `${at}: the card's button`);
+    await expect.poll(async () => (await state()).left, { message: `${at}: Use did not drink the potion`, timeout: 5000 }).toBe(1);
     // Health at least the potion's 30 over 10: calm regeneration may add to it while the poll waits.
-    expect({ ...last, healed: last.health >= 40 }, 'the tap drank the potion but did more than that, or healed less')
-      .toEqual({ ...last, healed: true, left: 1, block: 'dirt', open: true });
-  });
+    const after = await state();
+    expect({ ...after, health: after.health >= 40 }, `${at}: Use did more than drink the potion, or healed less`)
+      .toEqual({ health: true, left: 1, block: 'dirt', weapon: 'Iron Sword', open: true });
+
+    await tap('[data-testid="weapon-slot"] > div', `${at}: the worn weapon`);
+    await tap('[data-testid="inventory-act"]', `${at}: Unequip`);
+    await expect.poll(async () => (await state()).weapon, { message: `${at}: Unequip left the weapon on`, timeout: 5000 }).toBe(null);
+    await page.evaluate(() => window.useGameStore.setState({ showInventory: false }));
+    await expect(page.locator(inventory)).toHaveCount(0);
+  }
 });
 
 // EVERY EDGE OF A DRAWN THUMB BUTTON TAKES A TAP (AUDIT:ultra-1101:4-ui-3). The action, cast, jump and dodge hit-targets
