@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE } from '../game/bossCombat.js';
 import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
@@ -52,7 +53,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); resetBossCombat(bossCombat); us
 describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   it('PRESENCE: the probe reads the hook\'s HP, and a direct damageBoss moves it', () => {
     expect(hp()).toBe(300);
-    act(() => { useGameStore.getState().damageBoss(7, 'player'); });
+    act(() => { useGameStore.getState().damageBoss(7 * BOSS_HIDE, 'player'); });
     settle();
     expect(hp()).toBe(293);
   });
@@ -62,7 +63,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     act(() => applyZoneEffects([{ kind: 'burning', pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
       bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
     settle();
-    expect(hp()).toBe(300 - BURN_TICK);
+    expect(hp()).toBeCloseTo(300 - BURN_TICK / BOSS_HIDE, 1);
   });
 
   it('a squad ally beside it strikes it (an ally\'s hit is never a riposte)', () => {
@@ -72,7 +73,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     expect(attacks).toEqual([{ id: 1, targetId: BOSS_TARGET_ID }]);
     act(() => { for (const at of attacks) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally'); });
     settle();
-    expect(hp()).toBe(300 - ALLY_DPS_HIT);
+    expect(hp()).toBeCloseTo(300 - ALLY_DPS_HIT / BOSS_HIDE, 1);
   });
 
   it('an ally\'s killing blow wins the fight for the player: the XP, the defeat and the win', () => {
@@ -84,7 +85,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     GameMethods.grantXP = grantXP;
     useGameStore.setState({ markGameWon, addToInventory: vi.fn() });
     try {
-      act(() => { useGameStore.setState({ bossHealth: ALLY_DPS_HIT }); });
+      act(() => { useGameStore.setState({ bossHealth: ALLY_DPS_HIT / BOSS_HIDE }); });
       settle();
       act(() => { GameMethods.damageMob(BOSS_TARGET_ID, ALLY_DPS_HIT, 'physical', 'ally'); });
       settle();
@@ -109,7 +110,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     expect(r.hit?.id).toBe(BOSS_TARGET_ID);
     act(() => { GameMethods.damageMob(r.hit.id, HURL_DAMAGE, 'fire'); });
     settle();
-    expect(hp()).toBe(300 - HURL_DAMAGE);
+    expect(hp()).toBeCloseTo(300 - HURL_DAMAGE / BOSS_HIDE, 1);
   });
 
   it('a burn ticks on it, the player\'s damage: the riposte applies while it is staggered', () => {
@@ -122,14 +123,14 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     burns.start(BOSS_TARGET_ID, 2, 10, () => GameMethods.damageMob);
     frames(1000);
     settle();
-    expect(hp()).toBe(290);
+    expect(hp()).toBeCloseTo(300 - 10 / BOSS_HIDE, 1);
     bossCombat.staggerUntil = worldNow() + 60000;
     frames(1000);
     settle();
-    expect(hp(), 'the second tick on a staggered dragon is a riposte').toBe(275);
+    expect(hp(), 'the second tick on a staggered dragon is a riposte').toBeCloseTo(300 - 25 / BOSS_HIDE, 1);
     frames(3000);
     settle();
-    expect(hp(), 'the burn outlived its two ticks').toBe(275);
+    expect(hp(), 'the burn outlived its two ticks').toBeCloseTo(300 - 25 / BOSS_HIDE, 1);
     burns.stopAll();
   });
 
@@ -153,7 +154,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
       expect(frozen(), `a hit from ${source} froze the world`).toBe(false);
     }
     settle();
-    expect(hp(), 'SETUP: the four hits did not all land').toBe(260);
+    expect(hp(), 'SETUP: the four hits did not all land').toBeCloseTo(300 - 40 / BOSS_HIDE, 1);
   });
 
   it('a burn stops when the fight is over: damageMob hands back nothing for a dragon that is not fighting', () => {

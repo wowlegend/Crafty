@@ -31,6 +31,7 @@ const TICK_MS = 250;
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
 export function makeMissions(deps) {
   setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
+  /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
   const sunstone = makeSunstone(deps, () => all);
@@ -48,6 +49,7 @@ export function makeMissions(deps) {
     return null;
   };
 
+  /** @type {import('./types.ts').MissionDoor} */
   const door = {
     waterFace: (x, y, z) => {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
