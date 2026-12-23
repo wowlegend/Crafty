@@ -4,11 +4,13 @@
 // moved to where the hero's own line of aim lands on this picture, so both views aim alike.
 import { addAfterEffect, addEffect } from '@react-three/fiber';
 import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { standsOff } from '../render/playerEye.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
+import { form, reshaped } from '../powers/form.ts';
 import { viewNow } from './viewPick.ts';
 
 export const fightLook = {
@@ -75,13 +77,21 @@ function pick(which: number, aspect: number): Stand {
 let narrow = 0;
 /** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
 const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
+/** On a vine or a ladder they look up it: from no higher than they are, or they would be under the picture's edge. */
+const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0.06 };
 /** The end of a foe: in close and low, from the side. */
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
+/** Behind the wings of the dragon the player is. */
+const WINGED: Stand = { back: 8.4, side: 0, up: 3.3, round: 0, fov: 2, nod: 0 };
+/** How far down it looks past the dragon's wings, or over a giant's shoulder: what they fight is on the ground. */
+const LOOKS_DOWN = 0.12;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
 const FAR = 60;
+/** The eye over the soles (FightHero.tsx). */
+const EYE_M = 0.95 + EYE_HEIGHT_M;
 const _p = new Vector3(), _at = new Vector3();
 
 /** Someone else has the camera, for a film or a title: nothing of the fight's is on it. */
@@ -96,18 +106,20 @@ export function skipFight(camera: PerspectiveCamera) {
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
   shake.amount = juice;
-  const o = shake.step(dt), behind = on && viewNow() === 'behind';
-  const want = behind && !tight ? 1 : 0;
+  const o = shake.step(dt), changed = reshaped(), behind = on && (changed || viewNow() === 'behind'); // a body not their own is seen from outside
+  // A giant's eye is as high over the ground as a giant's is, and everything it stands off by is a giant's too.
+  const size = form.tall, lift = EYE_M * (size - 1);
+  const want = behind && (changed || !tight) ? 1 : 0;
   fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
   playerFight.behind = fightLook.out > 0.5;
   if (!on && !fightLook.out) { moveSight(0, 0); camera.updateProjectionMatrix(); return; }
   const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
-  let right = o.x - h.x * near, up = o.y + h.y * near, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
+  let right = o.x - h.x * near, up = o.y + h.y * near + lift, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 
   if (behind || k > 0) {
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? WINGED : playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
@@ -143,20 +155,21 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     rise += (Math.max(0, block) - rise) * (1 - Math.exp(-dt * 4));
 
     // Off to the side of the head, then back along the look: as far as there is room.
-    const from = { x: p.x, y: p.y + now.up + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
+    const nowUp = now.up * size, nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
+    const from = { x: p.x, y: p.y + lift + nowUp + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, nowSide), across = to * Math.min(nowSide, beside ?? 99);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
-    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
+    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, nowBack), free = Math.min(nowBack, wall ?? nowBack);
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
-    tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
-    const lift = fighting ? Math.max(0, boom - stand.back) * 0.3 : 0;
-    right += across * k; up += (now.up + rise * 0.95 + lift - sp * boom) * k; ahead -= cp * boom * k;
+    tight = tight ? free < Math.min(1.5, nowBack) : free < 0.9;
+    const over_ = fighting && size < 1.1 ? Math.max(0, boom - stand.back) * 0.3 : 0;
+    right += across * k; up += (nowUp + rise * 0.95 + over_ - sp * boom) * k; ahead -= cp * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
-    toeY += (-Math.atan2(now.up, boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24) * k;
+    toeY += (-Math.atan2(nowUp + lift, boom + d) * toe - toeY) * ease2;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - LOOKS_DOWN * Math.max(form.dragon, Math.min(1, (size - 1) / 4) * 0.6)) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = 0; tight = false; }
 

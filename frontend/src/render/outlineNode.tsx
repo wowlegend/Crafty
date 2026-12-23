@@ -28,15 +28,16 @@ const OUTLINE_COLOUR = vec4(COLOUR, OPACITY);
  * shape, which the feedback grammar, the dev bridge and the gauntlets' form tint find and write as they do drei's.
  */
 export function createOutlineNodeMaterial() {
-  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false });
+  const material = Object.assign(new MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }), {
+    uniforms: {
+      color: { value: new THREE.Color('black') },
+      opacity: { value: 1 },
+      thickness: { value: 0.05 },
+      size: { value: new THREE.Vector2() },
+    },
+  });
   material.vertexNode = OUTLINE_VERTEX;
   material.colorNode = OUTLINE_COLOUR;
-  material.uniforms = {
-    color: { value: new THREE.Color('black') },
-    opacity: { value: 1 },
-    thickness: { value: 0.05 },
-    size: { value: new THREE.Vector2() },
-  };
   material.name = 'ink outline (node)';
   // Nothing wears a black line at rest (Kevin, 2026-12-23). A mob's hull shows only while it says something: a blow coming
   // or a hit landing (render/feedbackGrammar.js applyMobLook).

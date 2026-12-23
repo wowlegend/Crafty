@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
-import { isTouchDevice } from '../input/touchDevice';
-import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
-import { useActiveInput } from '../input/useActiveInput';
-import { setIntent, setActive, getInput } from '../input/inputState';
-import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold';
-import { cancelHeavy } from '../game/heavyAttack';
-import { makeTouchRouter } from '../input/touchMath';
-import { ownsTouch } from '../input/touchOwnership';
-import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { useT } from '../i18n/i18n.ts';
+import { useActiveInput } from '../input/useActiveInput.ts';
+import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
+import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold.ts';
+import { cancelHeavy } from '../game/heavyAttack.ts';
+import { makeTouchRouter } from '../input/touchMath.ts';
+import { ownsTouch } from '../input/touchOwnership.ts';
+import { handleTouchMove, handleTouchEnd } from '../input/touchHandlers.ts';
 import { onTap } from '../input/touchTap.ts';
-import TouchControlsSurface from './TouchControlsSurface';
-import { coveringSurfaceUp } from './panelState.js';
-import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
+import TouchControlsSurface from './TouchControlsSurface.tsx';
+import { coveringSurfaceUp } from './panelState.ts';
+import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
+import { useHudMode } from './hudLayout.ts';
 import { otherView } from '../fight/viewPick.ts';
-import { useHookButton } from './useHookButton.js';
-import { GameMethods } from '../GameMethods.js';
+import { useHookButton } from './useHookButton.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
 import { useFoeNear } from './touch/fightNow.ts';
@@ -30,7 +31,8 @@ import { useFoeNear } from './touch/fightNow.ts';
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
  * those glyphs, are the real targets.
  */
-export default function TouchControls({ powersOpen = false, otherPanelOpen = false }) {
+interface Covered { powersOpen: boolean; otherPanelOpen: boolean }
+export default function TouchControls({ powersOpen = false, otherPanelOpen = false }: Partial<Covered>) {
   if (isCaptureMode()) {
     return getCaptureOpts().showTouch ? <TouchControlsSurface /> : null;
   }
@@ -43,7 +45,7 @@ export default function TouchControls({ powersOpen = false, otherPanelOpen = fal
 // A press keeps its pointer: with capture, a thumb that drifts off the control still releases ON it. A synthetic or
 // already-ended pointer cannot be captured (setPointerCapture throws NotFoundError), and jsdom has no capture at all;
 // the release handlers below still end the hold, so the throw is swallowed rather than allowed to abort the press.
-function capturePointer(e) {
+function capturePointer(e: PointerEvent) {
   const el = e.currentTarget;
   if (!el || typeof el.setPointerCapture !== 'function') return;
   try {
@@ -55,27 +57,30 @@ function capturePointer(e) {
 // Every way a touch can end. iOS can swallow pointerup inside a system gesture and deliver pointercancel instead;
 // capture can be lost with neither; pointerleave covers a browser that does not capture. Each handler must be
 // idempotent, because one lift delivers pointerup AND lostpointercapture AND (for touch) pointerleave.
-const releaseHandlers = (end) => ({ onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end, onPointerLeave: end });
+const releaseHandlers = (end: (e: PointerEvent) => void) => ({ onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end, onPointerLeave: end });
 // A long press must not raise a platform menu over a hold control. Defensive: not verified on a device.
-const noMenu = (e) => e.preventDefault();
+const noMenu = (e: MouseEvent) => e.preventDefault();
 // Ends every hold at once: the hook's and the jump's intents drop, and the touch heavy is CANCELLED, never thrown. For every way a held
 // control loses its finger without a lift reaching it. The power button's own hold is PowerPad's to drop.
-function dropHolds(actionClaim) {
+function dropHolds(actionClaim: ReturnType<typeof makePointerClaim>) {
   if (actionClaim.clear()) cancelHeavy();
   GameMethods.fishing?.release();
-  for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
+  for (const held of ['hook', 'kite', 'jump'] as const) setIntent(held, false);
 }
 
 // powersOpen, otherPanelOpen: the Powers and the Feats flags, from App, for the hold cancel below. Show Stats is not a
 // panel (ui/panelState.js): it draws a readout in the canvas, and the buttons stay live under it.
-function TouchControlsLive({ powersOpen, otherPanelOpen }) {
+/** Where the move thumb has pushed the knob, pixels from its middle; null at rest. */
+type Nub = ReturnType<typeof handleTouchMove>;
+
+function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   const t = useT();
-  const rootRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const routerRef = useRef(makeTouchRouter());
   const active = useActiveInput();              // SAFE reactive read (transition-state only)
   // W4-T11: the drawn knob follows the thumb by a direct DOM write, one a frame, never React state (GLI trap-6): where it
   // should be, and the frame that will put it there.
-  const nubRef = useRef(null);
+  const nubRef = useRef<Nub>(null);
   const nubRafRef = useRef(0);
   // The action button's held charge belongs to ONE finger: a second finger's press does not swing again
   // or take the charge over, and its lift does not throw or end the first finger's heavy.
@@ -129,7 +134,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
     // buttons only ever worked because they are its CHILDREN. The ownership test was asking the wrong
     // element. The root is now transparent to hit-testing (see the style below) so the real target is the
     // HUD control itself; `t.target` is then exactly the element the touch began on.
-    const isButton = (t) => ownsTouch(t.target);
+    const isButton = (t: Touch) => ownsTouch(t.target);
 
     // FOCUS GATE. `getInput().active` alone is not the invariant. There are TWO panel openers with
     // different focus contracts: the bag lowers `active` by hand, the WORLD opener (Terrain's
@@ -143,21 +148,21 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
     // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
     const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
-    const placeKnob = (nub) => {
-      const knob = rootRef.current?.querySelector('[data-touch-knob]');
+    const placeKnob = (nub: Nub) => {
+      const knob = rootRef.current?.querySelector<HTMLElement>('[data-touch-knob]');
       if (knob) knob.style.transform = nub ? `translate(calc(-50% + ${nub.x}px), calc(-50% + ${nub.y}px))` : 'translate(-50%, -50%)';
     };
 
-    const onStart = (e) => {
+    const onStart = (e: TouchEvent) => {
       if (!touchFocusOpen()) return; // focus gate: paused, or ANY panel open (see touchFocusOpen)
       const w = window.innerWidth;
       let routed = false;
       for (const t of e.changedTouches) if (!isButton(t)) { router.onStart(t, w); routed = true; }
       if (routed) e.preventDefault(); // skip for pure button taps so iOS does not suppress onPointerUp
     };
-    const onMove = (e) => {
+    const onMove = (e: TouchEvent) => {
       if (!touchFocusOpen()) return; // focus gate: let panel scroll / native touch through
-      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setIntent, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
+      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
       e.preventDefault();
       // The move INTENTS are written every event inside handleTouchMove; this only nudges the drawn knob, and only when
       // the move thumb is in this batch (n is null on a look-only event -> the held stick is not recentred).
@@ -169,10 +174,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
         });
       }
     };
-    const onEnd = (e) => {
+    const onEnd = (e: TouchEvent) => {
       // Cleanup runs UNCONDITIONALLY and before any gate: a touch that ends after the gate closed (a panel
       // opened mid-drag) must still clear its intents, or the player keeps walking with no finger down.
-      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setIntent });
+      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setStick });
       // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
       // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
       // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
@@ -202,15 +207,16 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
       cancelAnimationFrame(nubRafRef.current);
-      for (const k of MOVE_KEYS) setIntent(k, false); // clear on unmount
+      setStick(0, 0); // clear on unmount
       setActive(false); // relinquish the active gate so it never stays stuck with no touch surface
     };
   }, []);
 
   const binds = useGameStore((s) => s.binds);
+  const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
-  const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
+  const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
     <div
       ref={rootRef}
@@ -299,7 +305,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
       {/* The fight's view: behind the hero, or their own eyes. */}
       {active && (
         <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
-          style={{ ...hit, ...TOP_CLUSTER.view }} />
+          style={{ ...hit, ...viewAt }} />
       )}
 
       {active && binds && (

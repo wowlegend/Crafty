@@ -89,7 +89,7 @@ export const pull: Record<Place, Deed> = {
       const p = me(), now = worldNow();
       if (!p) return;
       const ms = 1500 + 500 * n;
-      for (const e of nearest(p, 8, undefined, 5)) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; e.stillUntil = now + ms; }
+      for (const e of nearest(p, 8, undefined, 5)) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; }
       show('ring', 'void', { x: p.x, y: p.y - 0.85, z: p.z }, 800, 8);
       sound('rune', p, 0.4, 40);
       world.show('grow', p, { size: 2 });

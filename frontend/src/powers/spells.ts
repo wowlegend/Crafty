@@ -16,8 +16,9 @@ import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
-import { net } from '../net/role.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { deeds } from '../game/playerDeeds.ts';
+import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
 import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
@@ -292,7 +293,7 @@ function cast(el: Cast) {
   show('motes', el, { ...eye.hand }, 300, 0.7);
   lightBlade(el);
   S().onSpellCast?.();
-  deeds.casts += 1; // a friend sees the hand go up (net/play.ts)
+  deeds.casts += 1; // a friend's screen moves the hand by it
   GameMethods.castPose?.(el);
 }
 
@@ -335,6 +336,7 @@ const HAND_M = 3.4;
 function takeHold() {
   const e = aimed(16, 0.4);
   hand.since = worldNow();
+  emit(EVENTS.verbUsed, 'grab');
   if (e && grip(e)) {
     hand.mob = e;
     show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 520, 1.8);

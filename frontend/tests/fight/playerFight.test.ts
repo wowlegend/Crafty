@@ -7,6 +7,7 @@ import { PlayerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
+import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
 
 const HERE = { x: 0, y: 0, z: 0 }, NAMED: Record<Style, string> = { sword: 'Militia Sword', knives: 'Twin Knives', spear: 'Hunting Spear', axe: 'Wood Axe', great: 'Gravecleaver', hammer: "Mason's Maul" };
@@ -15,7 +16,7 @@ const husk = (z: number, more: Partial<Mob> = {}) => { const e = ecs.add({ isMob
 function fighter(style: Style = 'sword') {
   const f = new PlayerFight(), struck: number[] = [];
   f.kit = { style, moves: KITS[style] } as unknown as Kit;
-  f.books = { hurt: (e) => { struck.push(e.id as number); return null; }, swung: () => false };
+  f.books = { hurt: (e) => { struck.push(e.id as number); return null; }, swung: () => false, over: () => {} };
   f.afoot(true);
   const run = (seconds: number, fps = 60) => { for (let t = 0; t < seconds; t += 1 / fps) f.step(1 / fps, HERE, 0, 0, 0, 0); };
   run(0.05);
@@ -25,15 +26,17 @@ beforeEach(() => { mobs = []; });
 afterEach(() => { for (const e of mobs) ecs.remove(e); });
 
 describe('a full charge', () => {
-  it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate', (style) => {
+  it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate, and is over after that and not before', (style) => {
     const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
     for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
       // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
-      f.books = { ...f.books!, swung: () => { if (whole) struck.push(e.id as number); return whole; } };
+      const metBy: number[] = [];
+      let on = false;
+      f.books = { ...f.books!, swung: () => { on = true; if (whole) struck.push(e.id as number); return whole; }, over: () => { if (on) metBy.push(struck.length); on = false; } };
       f.press('heavy');
       run(2.5, fps);
-      expect([fps, struck.length]).toEqual([fps, 1]);
+      expect([fps, struck.length, metBy]).toEqual([fps, 1, [1]]);
     }
   });
 });
@@ -162,5 +165,36 @@ describe('under a pack', () => {
       run(0.1);
     }
     expect(could).toBeGreaterThan(26);
+  });
+});
+
+describe('on the move', () => {
+  const step = (f: PlayerFight, seconds: number, v = 0, y = 0) => { for (let t = 0; t < seconds; t += 1 / 60) f.step(1 / 60, { x: 0, y, z: 0 }, 0, 0, 0, v); };
+
+  it('the first cut of a run is a leap ahead, and not where a foe already stands at the chest', () => {
+    const { f } = fighter();
+    step(f, 0.5, 13);
+    f.press('light'); step(f, 0.05, 13);
+    expect(f.me.move?.clip).toBe('dash');
+    step(f, 2);
+    husk(1.2); step(f, 0.5, 13);
+    f.press('light'); step(f, 0.05, 13);
+    expect(f.me.move?.clip).toBe('light1');
+  });
+  it.each(STYLES)('a leap\'s blow with the %s waits for the ground, and strikes there once', (style) => {
+    const e = husk(1.2), { f, struck } = fighter(style), fell: number[] = [];
+    const off = onThud((t) => { fell.push(t.weight); });
+    f.grounded = false; step(f, 0.3, 0, 3);
+    f.press('light'); step(f, 0.8, 0, 2);
+    expect([f.me.move?.clip, struck.length, f.drop]).toEqual(['fall', 0, true]);
+    f.grounded = true; step(f, 0.6);
+    expect([struck, fell.length, f.drop]).toEqual([[e.id], 1, false]);
+    off();
+  });
+  it('a great blow let go early is a heavy one', () => {
+    husk(1.4);
+    const { f, run } = fighter();
+    f.mean(); f.letGo(); run(0.05);
+    expect(f.me.move?.clip).toBe('heavy');
   });
 });
