@@ -50,6 +50,9 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
     return `${super.customProgramCacheKey()}|mobRealRim`;
   }
 
+  /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts), not the painted one the WebGL material wears. */
+  setupEnvironment() { return null; }
+
   setupOutput(builder, outputNode) {
     return withRim(builder, super.setupOutput(builder, outputNode));
   }

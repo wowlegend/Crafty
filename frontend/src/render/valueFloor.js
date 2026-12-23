@@ -3,9 +3,10 @@
 
 /**
  * THE VALUE FLOOR: a lit surface never falls below this share of its own albedo, so the gauntlets read at midnight. Lit
- * light above the floor is untouched, so the day's shading is the world's.
+ * light above the floor is untouched, so the day's shading is the world's, and so is the shade by day: the sky puts about
+ * 0.3 of an albedo there, a moonless hall a tenth.
  */
-export const HAND_VALUE_FLOOR = 0.45;
+export const HAND_VALUE_FLOOR = 0.13;
 const VALUE_FLOOR_GLSL = 'outgoingLight = max( outgoingLight, diffuseColor.rgb * uValueFloor );';
 
 /** Patch `material` (a three lit material whose fragment declares `outgoingLight` before `opaque_fragment`, as toon,

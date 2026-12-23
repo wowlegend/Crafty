@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 
-// The loaded chunks' cover tiles (world/coverTile.js) side by side in four textures a metre a texel, wrapped: world
+// The loaded chunks' cover tiles (world/coverTile.js) side by side in a few textures a metre a texel, wrapped: world
 // column (x, z) is always texel (x mod SIZE, z mod SIZE), so a chunk is written once where it stands and the player
 // walking moves nothing. SIZE is wider than the loaded square of any tier. Every blade and every plant reads the ground
 // it stands on from here, so no draw carries heights or colours of its own.
@@ -22,13 +22,15 @@ const texture = (data, format, type, { filter = THREE.LinearFilter, srgb = false
 
 export function createCoverMap() {
   const n = COVER_SIZE * COVER_SIZE;
-  const data = { height: new Float32Array(n), shape: new Uint8Array(n * 4), tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4) };
+  const data = { height: new Float32Array(n), shape: new Uint8Array(n * 4), tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
   const textures = {
     // A height needs its centimetres at 200 m up, so it is a full float, which a GPU need not filter: the shader blends it.
     height: texture(data.height, THREE.RedFormat, THREE.FloatType, { filter: THREE.NearestFilter }),
     shape: texture(data.shape, THREE.RGBAFormat, THREE.UnsignedByteType),
     tip: texture(data.tip, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
     root: texture(data.root, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
+    mat: texture(data.mat, THREE.RGBAFormat, THREE.UnsignedByteType),
+    wild: texture(data.wild, THREE.RGBAFormat, THREE.UnsignedByteType),
   };
   const held = new Map();
   const slots = new Map();
@@ -41,7 +43,7 @@ export function createCoverMap() {
     for (let z = 0; z < CHUNK_SIZE; z++) {
       const at = (z0 + z) * COVER_SIZE + x0, from = z * CHUNK_SIZE;
       data.height.set(tile.height.subarray(from, from + CHUNK_SIZE), at);
-      for (const k of ['shape', 'tip', 'root']) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
+      for (const k of ['shape', 'tip', 'root', 'mat', 'wild']) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
     }
     span(x0, z0, tile);
   }

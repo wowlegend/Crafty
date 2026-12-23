@@ -43,6 +43,11 @@ export function toNotification(message, type = 'info', opts = {}) {
   return { ...base, type, dedupe: opts.key ?? (isKey && !opts.each ? message : null), ...mark };
 }
 
+/** What the first fight says itself, under the compass (night/firstFight.ts). */
+const COACHED = new Set(['notice.hearthLends', 'notice.aspect.roar', 'notice.emberSleeps']);
+/** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
+export const hushed = (n, coach) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
+
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One
  *  with no dedupe key always shows. */
 export const admits = (recent, dedupe, now, windowMs = TOAST_MS) => {

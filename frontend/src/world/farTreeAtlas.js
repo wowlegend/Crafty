@@ -1,9 +1,10 @@
 import { MeshBasicNodeMaterial, RenderTarget } from 'three/webgpu';
-import { attribute, texture, uv, vec3, vec4, int, mix, sqrt, step } from 'three/tsl';
+import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { PLANTED_KINDS } from './treeKinds.js';
 import { FAR_SHAPES } from './farTrees.js';
-import { leafTexture } from '../render/trees/treeGeometry.js';
+import { foliageTextures } from '../render/trees/foliage.ts';
+import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 
 // Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
 // kind in FAR_SHAPES shapes seen from four sides, level and from above, its colour in one sheet and in another the way its
@@ -48,8 +49,8 @@ function crownTone(grown) {
 }
 
 /**
- * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the painted
- * layers' mip levels (both from render/trees/treeModels.worker.js). Returns { colour (its square root; alpha the
+ * The two sheets, `size` texels a picture. `shapes` maps `${kind}-${shape}` to growTree's answer and `layers` is the two
+ * arrays' mip levels (both from render/trees/treeModels.worker.js). Returns { colour (its square root; alpha the
  * silhouette), shape (facing; alpha the sky seen), bounds: a Vector2 for each kind's shapes in turn (the picture's middle
  * over the foot, its half width), tones: { kind: a crown's mean linear colour } }.
  */
@@ -63,7 +64,7 @@ export function bakeTreeAtlas(renderer, shapes, layers, size) {
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const leaves = leafTexture(layers), trash = [leaves];
+  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash = [];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
@@ -72,11 +73,8 @@ export function bakeTreeAtlas(renderer, shapes, layers, size) {
   // The tree material's own paint (render/trees/treeNodeMaterial.js), less what each tree adds of its own.
   const tint = attribute('tint', 'vec4'), skin = attribute('skin', 'vec4'), leaf = step(0.5, skin.y);
   const texel = texture(leaves, uv()).depth(int(skin.x.mul(255).add(0.5)));
-  const c = tint.rgb.mul(tint.rgb), v = texel.r.sub(0.5).mul(2), h = texel.g.sub(0.5).mul(2);
-  const paint = mix(
-    c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))),
-    c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.15, 0.03, -0.14).mul(h))), leaf,
-  );
+  const c = tint.rgb.mul(tint.rgb);
+  const paint = mix(barkPaint(c, texel), leafPaint(c, texel), leaf);
   const cut = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
   const paints = { colour: vec4(sqrt(paint.max(0)), 1), shape: vec4(attribute('facing', 'vec4').xyz, tint.a) };
   const flat = (colorNode, maskNode = null) => {

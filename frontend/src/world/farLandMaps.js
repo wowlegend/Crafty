@@ -1,6 +1,6 @@
 import {
   Fn, If, uniform, uniformArray, texture, textureLoad, ivec2, float, int, floor, max, mix, dot, clamp, log2,
-  smoothstep, cameraPosition,
+  smoothstep, cameraPosition, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell } from './farLevels.js';
@@ -98,10 +98,13 @@ export const levelFor = (d) => clamp(int(floor(log2(max(d, 1).div(RING_CELLS * f
 
 /**
  * What the maps say at `xz`, blending map `level` toward the next by `k`: { a, b, c } as world/farLevels.js makeLevel names
- * them, `sky` the openness, and `key` how much of the key light clears the hills there.
+ * them.
  */
-export function readLand(xz, level, k) {
-  const read = (name) => Fn(() => {
+export const readLand = (xz, level, k) => ({ a: readMap('a', xz, level, k), b: readMap('b', xz, level, k), c: readMap('c', xz, level, k) });
+/** How much of the key light clears the hills round `xz`: for the vertex stage, whose vertices stand on the map's texels. */
+export const readKey = (xz, level, k) => keyClears(readMap('d0', xz, level, k), readMap('d1', xz, level, k));
+function readMap(name, xz, level, k) {
+  return Fn(() => {
     const p = place.element(level);
     const v = texture(maps[name], uvOn(p, xz)).depth(int(p.z)).level(0).toVar();
     If(k.greaterThan(0.001), () => {
@@ -110,7 +113,6 @@ export function readLand(xz, level, k) {
     });
     return v;
   })().toVar();
-  return { a: read('a'), b: read('b'), c: read('c'), key: keyClears(read('d0'), read('d1')) };
 }
 
 /** The share of the key light that clears the land round a point, from its horizon: a soft edge the sun's own width and
@@ -141,3 +143,13 @@ export const landShadowNode = Fn(([point]) => {
   return out;
 });
 
+/** The far land's own ground colour at a point `far` metres off, and 1 where the maps are in: what the near ground's turf
+ *  turns to before the loaded chunks end, so that no line shows where they do. For the vertex stage. */
+export const farColour = Fn(([xz, far]) => {
+  const out = vec4(0).toVar();
+  If(finest.lessThan(FAR_LEVELS), () => {
+    const p = place.element(levelFor(far));
+    out.assign(vec4(texture(maps.b, uvOn(p, xz)).depth(int(p.z)).level(0).rgb, 1));
+  });
+  return out;
+});

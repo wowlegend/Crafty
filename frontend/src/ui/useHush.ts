@@ -9,8 +9,8 @@ const LOOK_EVERY_MS = 500;
 
 /** PURE. Whether nothing on screen is wanted: well, nobody about to strike, nothing to take or answer, and no first lesson
  *  still up. */
-export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown }, threatened: boolean, touch: boolean) =>
-  !threatened && !s.targetEntity && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
+export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown; coach?: unknown }, threatened: boolean, touch: boolean) =>
+  !threatened && !s.targetEntity && !s.coach && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
 
 /** True while the player stands in play and only looks: no key, button or finger down for HUSH_MS, and at ease. The mouse
  *  may look round; anything pressed brings the screen back at once. */
