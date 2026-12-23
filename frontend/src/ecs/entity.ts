@@ -67,6 +67,34 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
+  burnUntil?: number;
+  chargedUntil?: number;
+  wetUntil?: number;
+  /** Off its feet, hanging in the air. */
+  liftedUntil?: number;
+  /** Cold gathering, 0 to 1, and when it last did. */
+  chill?: number;
+  chillAt?: number;
+  stateSize?: number;
+  grownAt?: number;
+  /** Who lit it. */
+  burnBy?: 'player' | 'friend' | 'ally' | 'world';
+  /** What fills before a big body takes a state. */
+  fillOf?: string;
+  fill?: number;
+  fillAt?: number;
+  /** Safe from ice and from hanging until then. */
+  steadyUntil?: number;
+  /** A mighty one: the next break cracks its balance; what knocks it off balance counts double. */
+  crackedUntil?: number;
+  looseUntil?: number;
+  /** A body of fire, put out until then. */
+  outUntil?: number;
+  /** The share of its health it loses when its ice breaks; all of it for Everfrost's. */
+  iceShare?: number;
+  /** When lightning last ran through it. */
+  ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;

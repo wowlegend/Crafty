@@ -1,0 +1,156 @@
+// bodies.ts: monsters off their feet. One that hangs floats where it is until its time is up; one that is flung flies the
+// way of the blow, through everyone in it, and passes on whatever it holds (rule one). While either lasts the monster is
+// `gripped`: this owns where it is, and it neither walks nor strikes (systems/AIWorkerSystem.tsx).
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { reached, dragonOnLine, bodyRadius } from '../arms/armsWorld.ts';
+import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
+import { isMighty } from './elements.ts';
+import { show } from './stage.ts';
+
+const HANG_M = 1.5;
+const FALL = 20;
+const FLING_MPS = 26;
+/** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */
+const WORTH = { through: 1.5, bump: 0.5, land: 0.6, wall: 1.7 };
+
+interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number }
+const loose = new Map<Mob, Loose>();
+export const isLoose = (e: Mob) => loose.has(e);
+
+/** Whether it can leave the ground: not a guardian's body, a captain, or one another browser runs. */
+export const canLift = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && !isMighty(e) && !e.dyingUntil;
+
+const groundAt = (x: number, z: number, y: number) => {
+  const s = useGameStore.getState();
+  return floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y) ?? -Infinity;
+};
+
+export function hang(e: Mob, ms: number, by: By) {
+  if (!canLift(e) || (e.gripped && !loose.has(e))) return false;
+  e.gripped = true;
+  e.slide = null;
+  e.toss = undefined;
+  e.windupUntil = 0;
+  loose.set(e, { e, vx: 0, vy: 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6 });
+  return true;
+}
+
+/** Push a hanging one: it drifts. */
+export function nudge(e: Mob, x: number, y: number, z: number) {
+  const l = loose.get(e);
+  if (l && !l.flying) { l.vx += x; l.vy += y; l.vz += z; }
+}
+
+export function fling(e: Mob, way: Way, by: By, size: number) {
+  let l = loose.get(e);
+  if (!l) { if (!hang(e, 100, by)) return; l = loose.get(e)!; }
+  const d = Math.hypot(way.x, way.z) || 1;
+  l.flying = true;
+  l.by = by;
+  l.size = size;
+  l.vx = (way.x / d) * FLING_MPS;
+  l.vz = (way.z / d) * FLING_MPS;
+  l.vy = 3 + (way.y ?? 0) * FLING_MPS;
+  l.until = worldNow() + 1500;
+}
+
+function letGo(l: Loose) {
+  loose.delete(l.e);
+  l.e.gripped = false;
+  l.e.snapSync = true;
+  l.e.liftedUntil = 0;
+}
+
+/** What it holds goes over to what it meets. */
+function passOn(from: Mob, to: Mob, w: World, by: By) {
+  const now = w.now();
+  if (burning(from, now)) touch(to, 'fire', w, by);
+  if (charged(from, now)) touch(to, 'storm', w, by);
+  if (wet(from, now)) touch(to, 'water', w, by);
+}
+
+function land(l: Loose, w: World, wall: boolean) {
+  const { e } = l, at = e.position, blow = w.blow(l.by);
+  letGo(l);
+  const worth = l.flying ? (wall ? WORTH.wall : WORTH.land * 1.6) : WORTH.land;
+  show('ring', 'void', { x: at.x, y: at.y - 0.4, z: at.z }, 520, l.flying ? 3 : 1.6);
+  w.hurt(e, blow * worth, { el: 'void', by: l.by, force: l.flying ? 4 : 2, stagger: 900 });
+  if (!l.flying) return;
+  for (const o of [...reached(at.x, at.y, at.z, 2.6, 3)]) {
+    if (o === e || l.hit.has(o.id) || !isHostile(o)) continue;
+    w.hurt(o, blow * 0.9, { el: 'void', by: l.by, force: 3, from: at, stagger: 700 });
+    passOn(e, o, w, l.by);
+  }
+}
+
+/** One frame, `dt` world seconds. */
+export function stepBodies(dt: number, w: World) {
+  if (dt <= 0 || !loose.size) return;
+  const now = worldNow();
+  for (const l of [...loose.values()]) {
+    const { e } = l;
+    if (e.dyingUntil || !mobsQuery.entities.includes(e)) { letGo(l); continue; }
+    e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + 300);
+    e.snapSync = true;
+    const floor = groundAt(e.position.x, e.position.z, e.position.y + 0.3);
+    if (!l.flying) {
+      if (now >= l.until || !(e.liftedUntil! > now)) {
+        l.vy -= FALL * dt;
+        e.position.y += l.vy * dt;
+        if (!Number.isFinite(floor) || e.position.y <= floor + 0.5) { if (Number.isFinite(floor)) e.position.y = floor + 0.5; land(l, w, false); }
+        continue;
+      }
+      // Drawn up to its height as a cork is, turning a little, and what pushed it dies away.
+      const to = (Number.isFinite(floor) ? floor : e.position.y - HANG_M) + 0.5 + HANG_M + Math.sin(now * 0.0024 + l.phase) * 0.16;
+      l.vy += (to - e.position.y) * 26 * dt - l.vy * 5 * dt;
+      const k = Math.exp(-2.6 * dt);
+      l.vx *= k;
+      l.vz *= k;
+      const nx = e.position.x + l.vx * dt, nz = e.position.z + l.vz * dt, ahead = groundAt(nx, nz, e.position.y + 0.3);
+      if (!(ahead > e.position.y + 0.6)) { e.position.x = nx; e.position.z = nz; } else l.vx = l.vz = 0;
+      e.position.y += l.vy * dt;
+      continue;
+    }
+    l.vy -= 9 * dt;
+    const steps = Math.max(1, Math.ceil((Math.hypot(l.vx, l.vy, l.vz) * dt) / 0.6));
+    for (let i = 0; i < steps && loose.has(e); i++) {
+      const nx = e.position.x + (l.vx * dt) / steps, nz = e.position.z + (l.vz * dt) / steps;
+      const g = groundAt(nx, nz, e.position.y + 0.5);
+      if (g + 0.5 > e.position.y + 0.9) { land(l, w, true); break; }
+      e.position.x = nx;
+      e.position.z = nz;
+      e.position.y += (l.vy * dt) / steps;
+      if (e.position.y <= g + 0.5) { e.position.y = g + 0.5; land(l, w, false); break; }
+      for (const o of [...reached(e.position.x, e.position.y, e.position.z, bodyRadius(e) + 0.55, 2.2)]) {
+        if (l.hit.has(o.id) || !isHostile(o)) continue;
+        l.hit.add(o.id);
+        const blow = w.blow(l.by);
+        w.hurt(o, blow * WORTH.through * (0.7 + 0.3 * l.size), { el: 'void', by: l.by, force: 4, stagger: 900 });
+        slideMob(o, l.vx + (o.position.x - e.position.x) * 8, l.vz + (o.position.z - e.position.z) * 8, 2.4, now, 1);
+        // One that hangs in the way is sent on.
+        if (loose.has(o) && !loose.get(o)!.flying) fling(o, { x: l.vx, z: l.vz }, l.by, l.size);
+        passOn(e, o, w, l.by);
+        w.hurt(e, blow * WORTH.bump, { el: 'void', by: l.by, quiet: true });
+        l.vx *= 0.88;
+        l.vz *= 0.88;
+        if (e.dyingUntil) break;
+      }
+      if (!l.dragon && dragonOnLine(e.position.x, e.position.y, e.position.z, 0, 0, 0, bodyRadius(e) + 0.5)) {
+        l.dragon = true;
+        useGameStore.getState().damageBoss?.(Math.round(w.blow(l.by) * 2.6));
+        land(l, w, true);
+      }
+    }
+    if (loose.has(e) && now > l.until) land(l, w, false);
+  }
+}
+
+export const tilt = (e: Mob) => { const l = loose.get(e); return l ? l.phase + worldNow() * (l.flying ? 0.02 : 0.0012) : 0; };
+export function dropBodies() { for (const l of [...loose.values()]) letGo(l); }
+export const heightOf = (e: Mob) => bodySizeOf(e)[1];
