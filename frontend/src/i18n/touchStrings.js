@@ -23,6 +23,8 @@ export const TOUCH_STRINGS = {
     'notice.holdFell': 'The shrine went dark when you fell. Tap Talk at it to try again.',
     'spine.takeHint': 'Tap Talk again to take it on.',
     'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and tap the hook button to zip to it. Hold it and let go halfway to swing. Hanging there, Jump leaps and pulling back drops.',
+    'hint.travel.fly': 'Turn by looking. Look down to dive. Tap Jump to fold the kite.',
+    'hint.travel.again': 'To fly again, jump from somewhere high and tap Jump in the air.',
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   },
   'zh-CN': {
@@ -42,6 +44,8 @@ export const TOUCH_STRINGS = {
     'notice.holdFell': '你倒下时神龛暗了下去。在它旁边点“交谈”再试一次。',
     'spine.takeHint': '再次点“交谈”接下任务。',
     'notice.power.hook': '余烬钩爪归你了！看向悬崖或高塔，点一下钩爪按钮飞速拉过去。按住，途中松开就能荡出去。悬挂时点跳跃跃起，向后拉摇杆落下。',
+    'hint.travel.fly': '看向哪里就飞向哪里，往下看可俯冲。点跳跃收起风筝。',
+    'hint.travel.again': '想再飞，就从高处跳下，在空中再点跳跃。',
     'notice.power.glider': '余烬风筝归你了！从高处跳下，再点一次跳跃就能滑翔。向下看俯冲，向上看爬升。',
   },
 };

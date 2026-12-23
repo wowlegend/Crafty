@@ -20,6 +20,7 @@ const KEYS = [
   'notice.aspect.roar', 'notice.aspect.grab', 'notice.aspect.snare', 'notice.aspect.imbue',
   'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
   'notice.hearthLends', 'notice.lightHearth', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
+  'hint.travel.fly', 'hint.travel.again',
 ];
 mergeStrings(NIGHT_STRINGS);
 /** A keyboard key, a mouse button or a hover, in either language. */
