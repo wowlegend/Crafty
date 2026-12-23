@@ -87,8 +87,9 @@ jobs:
         with: *node
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
+      # One retry: with two, a spec that is really red runs into the time limit and reads as a slow machine.
       - name: Play
-        run: npx playwright test $(printf 'tests/e2e/%s.spec.js ' ${{ matrix.group.specs }}) --grep-invert="@local-only"
+        run: npx playwright test $(printf 'tests/e2e/%s.spec.js ' ${{ matrix.group.specs }}) --grep-invert="@local-only" --retries=1
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
