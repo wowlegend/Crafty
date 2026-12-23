@@ -100,7 +100,7 @@ const touchStart = (cdp, p, at) => cdp.send('Input.dispatchTouchEvent', { type: 
 const touchEnd = (cdp, at) => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], ...stampOf(at) });
 
 /** The centre of a control, and proof a thumb there lands ON it. Throws SETUP otherwise, naming what covers it: the
- *  hit element and the nearest [data-testid] around it (a bare "CANVAS" cannot tell the world from the title diorama). */
+ *  hit element and the nearest [data-testid] around it (a bare "CANVAS" does not say which layer). */
 async function aimAt(page, testid) {
   const a = await page.evaluate((id) => {
     const el = document.querySelector(`[data-testid="${id}"]`);
@@ -181,7 +181,7 @@ async function uncovered(page, testid, why) {
 
 // REVIEW F2's flake (CI run 40517958583, 1 of 2: "SETUP: the centre of touch-action hits CANVAS"). The overlay mounts
 // the moment input goes live, but the title menu LEAVES on an exit animation: MenuSystem keeps it mounted under
-// AnimatePresence — a fixed, z-index 9999, pointer-events-auto layer holding the title diorama's canvas — until the fade
+// AnimatePresence — a fixed, full-screen layer — until the fade
 // ends, which on a loaded software renderer outlasts startPlayActive's 500 ms of held gate (measured 2026-10-27 on a
 // loaded machine: 12 of 13 entries covered by "CANVAS in title-diorama" for 2.8-8.8 s after it returned). A case that
 // aimed straight away (F2) hit-tested a control the menu still covered. The entry now waits for the overlay to be

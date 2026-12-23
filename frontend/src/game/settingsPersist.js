@@ -100,7 +100,7 @@ export function initSettingsPersistence(store, isCapture, storage = (typeof loca
   // as the value in effect: the next save of any dial reads the choice.
   if (Object.prototype.hasOwnProperty.call(loaded, 'juiceIntensity')) loaded.juiceIntensityChoice = loaded.juiceIntensity;
   // The locale goes through setLocale, which fetches the Chinese lines before it flips: a raw write would show their
-  // keys until the fetch, and would leave <html lang> and the CJK fonts behind.
+  // keys until the fetch, and would leave <html lang> behind.
   const { locale, ...dials } = loaded;
   if (Object.keys(dials).length) store.setState(dials);
   if (locale) store.getState().setLocale?.(locale);
