@@ -1,4 +1,4 @@
-// Serpent.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
+// SerpentView.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
 // at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts).
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
