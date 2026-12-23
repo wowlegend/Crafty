@@ -77,7 +77,7 @@ export class PlayerFight {
   private look = 0;
   private step_ = 0;
   private stringUntil = 0;
-  private want: { act: Act; at: number } | null = null;
+  private want: { act: Act; at: number; /** Made as this blow landed: it waits for its end, however long that is held. */ after: Move | null } | null = null;
   private charging = false;
   private swung = false;
   /** The blow whose edge is live. */
@@ -153,7 +153,7 @@ export class PlayerFight {
   private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
-  press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, at: this.clock }; this.busy = this.fought = this.clock; }
+  press(act: Act) { if (act === 'heavy') this.meant = false; const { move: m, ms } = this.me; this.want = { act, at: this.clock, after: m?.live.length && ms >= m.live[0][0] - 80 ? m : null }; this.busy = this.fought = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
   /** No hand is at the controls: nothing that was held is held on to. */
@@ -273,7 +273,8 @@ export class PlayerFight {
     const { me, kit, out } = this, end = this.ending;
     // The last blow of a fight is seen: time drags as it comes, and longer once it has gone through.
     if (end) slow *= end < 0.55 ? 1 : end < 1 ? 0.6 : end < 1.45 ? 0.32 : 0.8;
-    this.clock += dt;
+    // A frame a second long is no second of the player's: what waits for them, a press or the next cut of a string, is counted in frames then.
+    this.clock += Math.min(dt, 0.1);
     this.pitch = pitch; this.look = yaw;
     me.poise = Math.max(0, me.poise - dt * 18);
     this.airborne = this.grounded ? 0 : this.airborne + dt;
@@ -333,7 +334,7 @@ export class PlayerFight {
     const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt || me.ms >= m.out);
     if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = (clock - this.guardAsked) * 1000; me.reaction = null; if (m?.live.length || m?.clip === 'charge') me.move = null; }
     if (!this.guardHeld) me.guard.up = false;
-    if (this.want && clock - this.want.at > KEEP_MS / 1000) this.want = null;
+    if (this.want && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && this.want.after === m)) this.want = null;
     const { want } = this;
     if (want && free) {
       const may = !m || !m.live.length && (m.clip === 'charge' || me.ms >= m.next) || m.live.length > 0 && me.ms >= m.next;

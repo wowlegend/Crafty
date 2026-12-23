@@ -89,6 +89,9 @@ const LOOKS_DOWN = 0.12;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
+/** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
+let climb = 0, wantClimb = 0;
+const CLIMBS = [0.45, 0.9];
 const FAR = 60;
 /** The eye over the soles (FightHero.tsx). */
 const EYE_M = 0.95 + EYE_HEIGHT_M;
@@ -158,22 +161,32 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const nowUp = now.up * size, nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
     const from = { x: p.x, y: p.y + lift + nowUp + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, nowSide), across = to * Math.min(nowSide, beside ?? 99);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
-    const way = { x: s * cp, y: -sp, z: c * cp }, wall = room.sweep(at, way, nowBack);
-    let free = Math.min(nowBack, wall ?? nowBack);
-    for (const g of playerFight.greats) free = g.clear(at, way, free);
+    const far = (up_: number) => {
+      const a = Math.max(-1.4, rotation.x - up_), way = { x: s * Math.cos(a), y: -Math.sin(a), z: c * Math.cos(a) };
+      let d = Math.min(nowBack, room.sweep(at, way, nowBack) ?? nowBack);
+      for (const g of playerFight.greats) d = g.clear(at, way, d);
+      return d;
+    };
+    // With its back to something the eye goes up over it and looks down at the hero, before it gives up and goes into their head.
+    const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
+    if (level >= needs + (wantClimb ? 0.3 : 0)) wantClimb = 0;
+    else if (!wantClimb || far(wantClimb) < needs) wantClimb = CLIMBS.find((u) => far(u) >= needs) ?? 0;
+    climb += (wantClimb - climb) * (1 - Math.exp(-dt * 9));
+    if (climb < 0.004 && !wantClimb) climb = 0;
+    const free = climb ? far(climb) : level, could = wantClimb ? Math.max(needs, free) : level, slope = Math.max(-1.4, rotation.x - climb);
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
-    tight = tight ? free < Math.min(1.5, nowBack) : free < 0.9;
+    tight = tight ? could < Math.min(1.5, nowBack) : could < 0.9;
     const over_ = fighting && size < 1.1 ? Math.max(0, boom - stand.back) * 0.3 : 0;
-    right += across * k; up += (nowUp + rise * 0.95 + over_ - sp * boom) * k; ahead -= cp * boom * k;
+    right += across * k; up += (nowUp + rise * 0.95 + over_ - Math.sin(slope) * boom) * k; ahead -= Math.cos(slope) * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(nowUp + lift, boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - LOOKS_DOWN * Math.max(form.dragon, Math.min(1, (size - 1) / 4) * 0.6)) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.8 - LOOKS_DOWN * Math.max(form.dragon, Math.min(1, (size - 1) / 4) * 0.6)) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
-  } else { fightLook.round = roundV = 0; tight = false; }
+  } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }
 
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
   laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll;
