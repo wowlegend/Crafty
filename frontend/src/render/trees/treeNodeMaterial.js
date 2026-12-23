@@ -1,6 +1,6 @@
 import { NodeMaterial, LightingModel } from 'three/webgpu';
 import {
-  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
+  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
   normalize, length, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
   cameraViewMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
 } from 'three/tsl';
@@ -48,7 +48,7 @@ class TreeLighting extends LightingModel {
   }
 }
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
-const GLOW = vec3(1.5, 1.42, 0.72);
+const GLOW = vec3(1.22, 1.45, 0.62);
 
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
 const SHADED = vec3(0.62, 0.35, 0.7);
@@ -67,8 +67,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
       haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)),
       cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
-      tick: uniform(0).onFrameUpdate(({ frameId }) => frameId % 64),
-      // The cloud shadows' clock, the terrain's own (render/TreeField.jsx writes it).
+      // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
+      tick: uniform(0),
       time: uniform(0),
     };
     this.compose(layers);
@@ -122,7 +122,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(smoothstep(0.5, 1.5, eye).oneMinus().mul(0.55));
       const kept = texel.a.greaterThan(thin.add(0.5)).or(leaf.lessThan(0.5));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
-      const n = interleavedGradientNoise(screenCoordinate.xy.add(u.tick.mul(5.588238)));
+      const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
       return kept.and(mine);
     })();
@@ -144,7 +144,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       // One leaf from the next: lighter and warmer, darker and cooler.
       const leafy = c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.15, 0.03, -0.14).mul(h)));
       // One tree from the next.
-      const own = leafy.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))).mul(look2.y);
+      const own = leafy.mul(vec3(1).add(vec3(0.15, 0.02, -0.16).mul(look2.x))).mul(look2.y);
       const wood = c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))).mul(mix(1, look2.y, 0.6));
       const green = mix(vec3(0.075, 0.14, 0.032), vec3(0.24, 0.32, 0.07), texel.g).mul(v.mul(0.8).add(1.05));
       return vec4(mix(mix(wood, green, mossed().mul(0.85)), own, leaf), 1);

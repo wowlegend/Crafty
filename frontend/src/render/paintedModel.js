@@ -1,4 +1,4 @@
-// An authored, vertex-painted model (scripts/art/build-tree.py, build-building.py) as the one geometry the game draws
+// An authored, vertex-painted model (scripts/art/build-building.py) as the one geometry the game draws
 // it with: the toon material reads its painted colour, so every part merges into one draw.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

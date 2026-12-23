@@ -16,7 +16,7 @@ const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t
 /** No flora grows denser: the cheap first cut of the column hash. */
 export const DENSEST = 0.075;
 /** Trees keep this far apart, metres, trunk to trunk. */
-const ROOM = { great: 14, jungle: 4, acacia: 7, willow: 5 };
+const ROOM = { great: 18, jungle: 4, acacia: 7, willow: 5 };
 const ROOM_MOST = 3;
 /** Rise over the four metres round a trunk that nothing grows on. */
 const STEEP = 3.4;
@@ -184,7 +184,7 @@ const HEAD = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine
 export function treeCells(kind, roll) {
   const [least, span] = TRUNK[kind], height = least + Math.floor(roll * span);
   const [r, layers] = HEAD[kind];
-  const trunk = [], leaves = [], girth = kind === 'great' ? 1 : 0;
+  const trunk = [], leaves = [], girth = kind === 'great' ? 2 : 0;
   for (let dy = 1; dy <= height; dy++) for (let dz = -girth; dz <= girth; dz++) for (let dx = -girth; dx <= girth; dx++) trunk.push([dx, dy, dz]);
   for (let l = 0; l < layers; l++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.abs(dx) + Math.abs(dz) <= r + (r === 1 ? 1 : 0) - (l === layers - 1 && r > 1 ? 1 : 0)) leaves.push([dx, height + l + (r ? 0 : 1), dz]);

@@ -39,7 +39,7 @@ import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
 import { groundMode } from './groundMode.js';
 import { loadedTrees } from './loadedTrees.js';
 
-// The authored trees load with their models and the glTF loader, after the world first draws.
+// The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));

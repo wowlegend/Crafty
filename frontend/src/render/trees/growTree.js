@@ -279,20 +279,20 @@ const BARK = {
 
 /** Colours are sRGB as painted: deep in the crown, its body, and where the sun lands. */
 const LEAF = {
-  oak: { deep: hex('#4B7165'), body: hex('#8CAB69'), tip: hex('#C7DA88') },
-  oakWarm: { deep: hex('#526F5D'), body: hex('#9EAE6A'), tip: hex('#DADB8C') },
-  birch: { deep: hex('#6F8F6C'), body: hex('#B4C97C'), tip: hex('#E6EDA1') },
-  mapleGreen: { deep: hex('#56775C'), body: hex('#A7B86E'), tip: hex('#E6DB8C') },
+  oak: { deep: hex('#4B716C'), body: hex('#80AB69'), tip: hex('#B8DA88') },
+  oakWarm: { deep: hex('#526F61'), body: hex('#94AE6A'), tip: hex('#CEDB8C') },
+  birch: { deep: hex('#6C8F6F'), body: hex('#A7C97C'), tip: hex('#D9EDA1') },
+  mapleGreen: { deep: hex('#567762'), body: hex('#9BB86E'), tip: hex('#E2E68C') },
   mapleGold: { deep: hex('#9D7B5C'), body: hex('#E6B975'), tip: hex('#FFDF9B') },
   mapleRed: { deep: hex('#8B575B'), body: hex('#D48472'), tip: hex('#FDBD94') },
   pine: { deep: hex('#3B5E5A'), body: hex('#60896E'), tip: hex('#99B785') },
   snow: { deep: hex('#3B5C66'), body: hex('#5C8277'), tip: hex('#90AE95') },
-  jungle: { deep: hex('#3A6659'), body: hex('#6DA064'), tip: hex('#BADA85') },
-  acacia: { deep: hex('#6A7C5B'), body: hex('#A8B172'), tip: hex('#DFD997') },
-  willow: { deep: hex('#5E7960'), body: hex('#A4B77C'), tip: hex('#DAE2A3') },
-  palm: { deep: hex('#4D755F'), body: hex('#8DB36D'), tip: hex('#CCDA8F') },
-  sapling: { deep: hex('#6C9265'), body: hex('#AFC97E'), tip: hex('#DFED9E') },
-  great: { deep: hex('#436C63'), body: hex('#82A96D'), tip: hex('#CBDF8E') },
+  jungle: { deep: hex('#3A665D'), body: hex('#68A064'), tip: hex('#B3DA85') },
+  acacia: { deep: hex('#677C5B'), body: hex('#A3B172'), tip: hex('#DFDF97') },
+  willow: { deep: hex('#5E7964'), body: hex('#9BB77C'), tip: hex('#D1E2A3') },
+  palm: { deep: hex('#4D7563'), body: hex('#86B36D'), tip: hex('#C4DA8F') },
+  sapling: { deep: hex('#659266'), body: hex('#A2C97E'), tip: hex('#D2ED9E') },
+  great: { deep: hex('#436C69'), body: hex('#79A96D'), tip: hex('#BFDF8E') },
   moss: { deep: hex('#5A7352'), body: hex('#8DA168'), tip: hex('#B9C482') },
 };
 
@@ -533,6 +533,10 @@ function conifer(level, v, snow) {
   const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#EEF3FB'), SB = hex('#B9CBE8');
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
+  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
+  const heart = [0.34, 0.5, 0.66][level];
+  t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+    (u) => W * heart * Math.pow(1 - u, 0.9) + 0.02, { sides: 9, rings: 6, colour: (p, u) => mix3(leaf.deep, leaf.body, 0.25 + 0.45 * u) });
   const whorls = Math.round((H - skirt) / [0.52, 0.76, 0.98][level]);
   for (let i = 0; i < whorls; i++) {
     const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.965, 1 - Math.pow(1 - k, 1.12));
@@ -547,7 +551,7 @@ function conifer(level, v, snow) {
       const from = add(c, o, 0.05);
       const pts = [from, add(from, [o[0] * l * 0.35, lift * 0.5 - drop * 0.18, o[2] * l * 0.35]), add(from, [o[0] * l * 0.7, -drop * 0.62, o[2] * l * 0.7]), add(from, [o[0] * l, -drop + l * 0.05, o[2] * l])];
       const wide = [-o[2], (r() - 0.5) * 0.3, o[0]], ph = r(), shade = 0.86 + 0.14 * r();
-      const width = l * lerp(0.92, 0.95, k) * [1, 1.22, 1.45][level] + 0.16;
+      const width = l * lerp(0.92, 0.95, k) * [1, 1.24, 1.6][level] + 0.16;
       const seen = (p, u) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.7, 1, k) * shade);
       t.strip(pts, wide, () => width, {
         layer: LAYER.spray, rows: 3, fold: 0.34, phase: ph, swing: 0.7, flutter: 0.6, through: 0.45,

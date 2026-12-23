@@ -54,7 +54,7 @@ describe('the great trees', () => {
     const [g] = home, cx = Math.floor(g.x / CHUNK_SIZE), cz = Math.floor(g.z / CHUNK_SIZE);
     const planted = w.plant(cx, cz), great = planted.find((t) => t.kind === 'great');
     expect([great.x, great.z]).toEqual([g.x, g.z]);
-    for (const t of planted) if (t !== great) expect(Math.hypot(t.x - g.x, t.z - g.z)).toBeGreaterThanOrEqual(14);
+    for (const t of planted) if (t !== great) expect(Math.hypot(t.x - g.x, t.z - g.z)).toBeGreaterThanOrEqual(18);
     for (const [dx, , dz] of treeCells('great', 0.9).trunk) {
       expect(Math.floor((g.x + dx) / CHUNK_SIZE)).toBe(cx);
       expect(Math.floor((g.z + dz) / CHUNK_SIZE)).toBe(cz);
