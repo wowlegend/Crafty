@@ -260,7 +260,7 @@ const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
@@ -329,17 +329,17 @@ const RENDERER_MARKERS = [
 // quoted matcher can see a literal at all. The achievements panel (the Journal's feats tab) and the controls panel (H)
 // followed for PR C's next index units (DECISIONS 2026-11-01 (W3-A PR C) item 495); the controls card and hint stay.
 const ON_DEMAND_MARKERS = [
-  { module: 'ui/BossHealthBar.jsx', marker: 'boss-health-bar' },
+  { module: 'ui/BossHealthBar.tsx', marker: 'boss-health-bar' },
   { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
-  { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
-  { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
+  { module: 'ui/AchievementsPanel.tsx', marker: 'achievements-panel' },
+  { module: 'ui/ControlsPanel.tsx', marker: 'controls-panel' },
   // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
   { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
   // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
   // the mesh name only its module carries.
   { module: 'world/FarField.jsx', marker: 'far-field' },
 ];
-const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
+const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);

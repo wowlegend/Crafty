@@ -4,18 +4,24 @@
 // tab label, which shows before the chunk is in, lives in i18n/strings.js.
 import type { CreatureId } from '../game/creatureIds.ts';
 import { CREATURE_DEFS, type CreatureDef } from '../game/creatureRoster.ts';
+import type { LinesOf } from './strings.ts';
 
-const LINE_KEY = (line: CreatureDef['line']) => line.toLowerCase().replace(/ line$/, '');
+/** What a line is called in a key: "Ember line" is `ember`. */
+type Family<L = CreatureDef['line']> = L extends `${infer F} line` ? Lowercase<F> : never;
+const LINE_KEY = (line: CreatureDef['line']) => line.toLowerCase().replace(/ line$/, '') as Family;
+/** The ones that have a title, as well as a name. */
+export type Legend = 'ashwhale' | 'aurorel' | 'thunderstilt' | 'orrery';
+type Nouns = Record<`mob.${CreatureId}.${'one' | 'other'}`, string>;
 
 const EN = {
   // A creature's name is its mob noun, the word on its nametag, as i18n/strings.js derives the others' from MOB_TYPES.
-  ...Object.fromEntries(CREATURE_DEFS.flatMap((d) => [[`mob.${d.id}.one`, d.name], [`mob.${d.id}.other`, `${d.name}s`]])),
+  ...Object.fromEntries(CREATURE_DEFS.flatMap((d) => [[`mob.${d.id}.one`, d.name], [`mob.${d.id}.other`, `${d.name}s`]])) as Nouns,
   ...Object.fromEntries(CREATURE_DEFS.flatMap((d) => [
     [`creature.${d.id}.blurb`, d.blurb],
     [`creature.${d.id}.skill`, d.role],
     ...(d.title ? [[`creature.${d.id}.title`, d.title]] : []),
-  ])),
-  ...Object.fromEntries([...new Set(CREATURE_DEFS.filter((d) => !d.legend).map((d) => d.line))].map((l) => [`creature.line.${LINE_KEY(l)}`, l])),
+  ])) as Record<`creature.${CreatureId}.${'blurb' | 'skill'}` | `creature.${Legend}.title`, string>,
+  ...Object.fromEntries([...new Set(CREATURE_DEFS.filter((d) => !d.legend).map((d) => d.line))].map((l) => [`creature.line.${LINE_KEY(l)}`, l])) as Record<`creature.line.${Family}`, string>,
   'panel.fieldGuide': 'Field Guide',
   'panel.footer.fieldGuide': 'Strike a creature to rouse it, weaken it, then Soulbind it',
   'fieldGuide.count': '{seen} seen · {bound} bound of {total}',
@@ -56,7 +62,7 @@ const ZH = {
     runekit: '符文兔', jackalumen: '灵辉兔', astralope: '星角羚',
     coffret: '小匣怪', lockjaw: '锁颚箱', vaultmaw: '金库巨口',
     ashwhale: '烬鲸', aurorel: '极光麋', thunderstilt: '雷鹭', orrery: '星轨仪',
-  } satisfies Record<CreatureId, string>).flatMap(([id, n]) => [[`mob.${id}.one`, n], [`mob.${id}.other`, n]])),
+  } satisfies Record<CreatureId, string>).flatMap(([id, n]) => [[`mob.${id}.one`, n], [`mob.${id}.other`, n]])) as Nouns,
   'creature.scorchnewt.blurb': '一只小蝾螈，石质的背脊仍带着孵化地熔岩的余光。它爱在暖石上打盹，受惊时会吱吱地迸出火星。',
   'creature.slagrunner.blurb': '奔跑时背甲裂开，喷出闪烁的热浪。黄昏时它们成群掠过冷却的熔岩流。',
   'creature.calderox.blurb': '一座会走路的熔炉。冲锋时背上的两个排气口轰鸣不止，脚印能闷燃一个小时。',
@@ -151,10 +157,11 @@ const ZH = {
   'element.lightning': '雷',
   'element.arcane': '奥术',
   'notice.creatureEvolved': '{from}进化成了{to}！',
-} satisfies Record<`creature.${CreatureId}.${'blurb' | 'skill'}`, string> & Record<string, string>;
+};
 
 /** The roster's lines, en and zh-CN together, for night/nightStrings.js mergeStrings. */
 export const CREATURE_STRINGS = { en: EN, 'zh-CN': ZH };
+export type CreatureLine = LinesOf<typeof CREATURE_STRINGS>;
 
 /** The i18n key of a creature line's name. */
-export const lineKey = (line: CreatureDef['line']) => `creature.line.${LINE_KEY(line)}`;
+export const lineKey = (line: CreatureDef['line']) => `creature.line.${LINE_KEY(line)}` as const;

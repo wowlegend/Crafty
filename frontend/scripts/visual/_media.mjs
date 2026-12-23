@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { LOOKBOOK_PLACES, OBSTRUCTION_M, CYCLE_TOLERANCE, classifyRenderer, shotVerdict, handCount } from './_lookbook.mjs';
 import { LOOK_TIMES } from '../../src/render/colourScript.js';
 import { HUB_NPCS } from '../../src/world/npcSpawn.ts';
-import { BRAND } from '../../src/brand.js';
+import { BRAND } from '../../src/brand.ts';
 
 /** The times of day by name, dawn-origin cycle fractions: the light script's own (render/colourScript.js LOOK_TIMES). */
 export const MEDIA_TIMES = LOOK_TIMES;

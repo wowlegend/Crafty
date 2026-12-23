@@ -18,6 +18,7 @@ import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import type { Line } from '../../i18n/i18n.ts';
 
 export const REWARD = Object.freeze({ power: { xp: 140 }, keeper: { xp: 180 }, treasure: { xp: 350, coins: 200 } });
 const DOOR_KEYS = Object.keys(DOORS) as DoorKey[];
@@ -174,7 +175,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     return MIRRORS[lit.at(-1) ?? 'a'].at;
   };
   /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
-  const whereOf = (goal: string) => {
+  const whereOf = (goal: Line) => {
     switch (goal) {
       case 'mission.mirror.go.one': return MIRRORS.a.at;
       case 'mission.mirror.go.three': return nextMirror();

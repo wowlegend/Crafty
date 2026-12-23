@@ -18,6 +18,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { net } from '../net/role.ts';
 import { zoneTier } from '../world/zoneTier.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export const HOLD_NOTICE = Object.freeze({
   dragon: 'notice.holdDragon', begun: 'notice.holdBegun', wave: 'notice.holdWave', lit: 'notice.shrineLit', left: 'notice.holdLeft', fell: 'notice.holdFell',
@@ -45,7 +46,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
   let queue: (Flat & { type: string; wave: number })[] = []; // wave by wave, leader first
   const placedIn = new Set<number>(); // the waves at least one member of which stands
 
-  const notify = (key: string, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
+  const notify = (key: Line, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
 
   const end = () => {
     ev = null;

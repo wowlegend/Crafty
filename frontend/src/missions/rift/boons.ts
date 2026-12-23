@@ -2,6 +2,7 @@
 // player is offered. Pure. What the battle ones do is where the relic of the same power does it (game/relics.ts wornPower,
 // arms/relicPowers.ts); the rest is missions/rift/powers.ts.
 import type { BattlePower } from '../../game/relics.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 export type BoonId = Exclude<BattlePower, 'glass'> | 'might' | 'hide' | 'chain' | 'meteor' | 'hole' | 'frost' | 'phoenix' | 'feast'
   | 'blizzard' | 'firestorm' | 'bladestorm' | 'bloodthorn';
@@ -90,6 +91,6 @@ export function offerThree(b: Boons, random: () => number = Math.random): BoonId
 }
 
 /** What a stone says its power does, with `n` of it in hand once it is taken: the key of the line and its number. */
-export function boonWords(id: BoonId, n: number): [string, { n: number }] {
+export function boonWords(id: BoonId, n: number): [Line, { n: number }] {
   return [id === 'phoenix' && n === 1 ? 'rift.boon.phoenix.once' : `rift.boon.${id}.text`, { n: boonNumber(id, n) }];
 }
