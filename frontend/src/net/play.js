@@ -7,6 +7,7 @@
 import { useGameStore } from '../store/useGameStore';
 import { deeds } from '../game/playerDeeds.js';
 import { BEAST_FORMS } from '../game/beasts.js';
+import { getItemSlot } from '../game/equipment.js';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.js';
 import { cleanName, COLOURS } from './names.js';
 import { me, setFriends } from './players.js';
@@ -21,6 +22,7 @@ import { createWorldSync } from './worldSync.js';
 
 export const MAX_PLAYERS = 4;
 const SEND_MS = 50;
+const SLOWEST_MS = 400;
 const ROLL_MS = 250;
 const SETTLE_MS = 1000;
 /** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
@@ -116,7 +118,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (host) for (const f of friends) send(f.id, { ...l, i: 0 }); else send(0, l);
   }
   function wear(f, { w, l, b }) {
-    f.weapon = isWord(w) ? w : null;
+    f.weapon = getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && Object.hasOwn(BEAST_FORMS, b) ? b : null;
     const level = Number.isInteger(l) && l > 0 && l < 1000 ? l : 1;
     if (level === f.level) return false;
@@ -136,8 +138,13 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const mine = selfPacket();
     const at = me();
     const state = (peer, players) => {
+      const link = links.get(peer.id)?.link;
+      // A page drawing a few frames a second hears about one message between two of them: told twenty times a second it
+      // fell further behind with each, until its friend stood where they had been ten seconds ago. Told less, it keeps up.
+      if (!link || now - (link.toldAt ?? -Infinity) < Math.min(link.rtt / 4, SLOWEST_MS) - 4) return;
+      link.toldAt = now;
       const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)), boss });
-      links.get(peer.id)?.link.sendFast(buf);
+      link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
     if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, [mine]); return; }
@@ -333,12 +340,12 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     enter(link, { id: mine, players, state }) {
       id = mine;
       world.as(() => id);
-      attach(0, link);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (Number.isInteger(p?.id) && p.id !== id && p.id >= 0 && p.id < 256) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.on(0, { t: 'world', v: state });
       publish();
+      attach(0, link); // last: what changed since that state was taken is waiting in the link
     },
     /** The guest's world stands and they have started: the others may see them. */
     here() { send(0, { t: 'here' }); lastLook = ''; look(); this.shown = true; },

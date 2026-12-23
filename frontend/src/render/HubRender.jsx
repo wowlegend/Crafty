@@ -36,8 +36,8 @@ function Watchtower() {
   return (
     <group>
       <Cube position={[0, 3.0, 0]} size={[2.2, 6.0, 2.2]} color={PAL.wood} castShadow={false} />
-      <Cube position={[0, 6.3, 0]} size={[2.8, 0.6, 2.8]} color={PAL.stone} castShadow={false} />{/* platform */}
-      <Cube position={[0, 7.0, 0]} size={[2.4, 0.8, 2.4]} color={PAL.roof} castShadow={false} />{/* roof */}
+      <Cube position={[0, 6.0, 0]} size={[3.3, 0.4, 3.3]} color={PAL.stone} castShadow={false} />{/* platform */}
+      <Cube position={[0, 9.4, 0]} size={[3.8, 0.9, 3.8]} color={PAL.roof} castShadow={false} />{/* roof */}
     </group>
   );
 }
@@ -55,7 +55,7 @@ const blocks = (kind) => { const C = KIND[kind]; return C ? <C /> : null; };
 // The fire and the lantern stand apart from the bodies, so they glow over the authored model and its stand-in alike.
 const GLOWS = {
   forge: () => <CaptureNullGlow position={[0, 1.0, 0.8]} size={0.4} color="#FF7A1A" intensity={2.6} />,
-  watchtower: () => <CaptureNullGlow position={[0, 6.8, 0]} size={0.5} color="#F5D76E" intensity={2.2} />,
+  watchtower: () => <CaptureNullGlow position={[0, 8.55, 0]} size={0.4} color="#F5D76E" intensity={2.2} />,
 };
 // The authored models (scripts/art/build-building.py) and three's GLTFLoader load as one lazy chunk; the block
 // stand-ins show until then, and stay for any model that fails.

@@ -51,13 +51,12 @@ import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-import { COOP } from './net/coopFlag.js';
 import { inSession } from './net/role.js';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
 const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -103,6 +102,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Studio-card captures (character/boss/spell-cast close-ups) suppress the explore-scene
   // motes so the warm cloud doesn't drift across the framed hero. Always false in gameplay
   // (a mount toggle that flips only during capture setup, never in the hot loop).
+  const withFriends = useGameStore((s) => s.withFriends);
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -433,7 +433,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <NPCSystem />
 
-            {CoopScene && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
 
             <Nametags />
 

@@ -70,6 +70,12 @@ describe('two browsers in one world', () => {
     expect(host.said).toContainEqual(['join', 1, undefined]);
   });
 
+  it('a friend whose page falls behind is told less often, and one on a good link is not', () => {
+    const told = (rtt) => { let n = 0; const real = net.a.sendFast; net.a.rtt = rtt; net.a.sendFast = (b) => { n += 1; real(b); }; run(2000); net.a.sendFast = real; return n; };
+    expect(told(120)).toBeGreaterThan(28);
+    expect(told(3000)).toBeLessThan(7);
+  });
+
   it('walks smoothly between packets', () => {
     const seen = guest.play.friends[0];
     let last = seen.x, worst = 0;
@@ -353,6 +359,14 @@ describe('two browsers in one world', () => {
     let hello = null;
     host.play.let(again.a, { name: [3, 3], colour: 2 }, (w) => { hello = w; });
     expect(hello.id).toBe(2);
+  });
+
+  it('a friend is seen with the weapon they hold, whatever its name', () => {
+    for (const weapon of ['Twin Knives', "Watchman's Pike", 'Giant Everfrost', 'Iron Sword', null]) {
+      guest.store.setState({ equipment: { ...guest.store.getState().equipment, weapon } });
+      run(1500);
+      expect(host.play.friends[0].weapon, String(weapon)).toBe(weapon);
+    }
   });
 
   it('nonsense from a friend changes nothing', () => {

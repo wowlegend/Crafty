@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
@@ -84,6 +84,7 @@ export function preloadScene() {
         transformIndexHtml: {
             order: 'post',
             handler(html, ctx) {
+                if (!ctx.path.endsWith('/index.html')) return html; // the e2e build's probe page
                 const bundle = ctx.bundle ?? {};
                 const chunkOf = (module) => {
                     const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(module));
@@ -182,11 +183,29 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
 // over a stream emptied at transform time (tests/scripts/vite-console-drop.test.js). Vite bundles web workers in a pass
 // of their own that reads `worker.rolldownOptions`, not `build.rolldownOptions`, so both carry it.
 // CRAFTY_READABLE=1 keeps the names, for a CPU profile that says which function the time went to (.github/workflows/perf.yml).
-const buildMinify = (command) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE ? false : { compress: { dropConsole: true, dropDebugger: true } });
+const buildMinify = (command, mode) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE || mode === 'e2e' ? false : { compress: { dropConsole: true, dropDebugger: true } });
+
+// The e2e build only: a spec reaches the game's own modules in the page by their source path, as `import('/src/net/role.js')`.
+// The dev server answers those; here each path a spec names is a chunk under that name, onto the very module the game runs.
+const E2E = new URL('./tests/e2e/', import.meta.url);
+const specModules = () => ({
+    name: 'crafty:spec-modules',
+    buildStart() {
+        const text = readdirSync(E2E).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(f, E2E), 'utf8')).join('\n');
+        for (const path of new Set([...text.matchAll(/['"`]\/(src\/[\w./-]+\.jsx?)['"`]/g)].map((m) => m[1]))) {
+            this.emitFile({ type: 'chunk', id: fileURLToPath(new URL(`./${path}`, import.meta.url)), fileName: path, preserveSignature: 'strict' });
+        }
+    },
+});
 
 // `command` is 'serve' for `vite dev` / `vite preview`'s server, and 'build' for a production build. The config is a
 // FUNCTION so the console drop can depend on it.
-export default defineConfig(({ command }) => ({
+//
+// `vite build --mode e2e` is the build the play specs run on (playwright.config.js): what players get, bundled the same
+// way with React's production build, plus the test bridge and the names, which specs read. A page loads its few files
+// at once where the dev server sends it several hundred modules.
+export default defineConfig(({ command, mode }) => ({
+    ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
         react(),
         streamRapier(),
@@ -194,13 +213,14 @@ export default defineConfig(({ command }) => ({
         preloadScene(),
         serviceWorker(),
         coopApi(),
+        ...(command === 'build' && mode === 'e2e' ? [specModules()] : []),
     ],
     server: {
         port: 3000,
         open: true,
     },
     build: {
-        outDir: 'build',
+        outDir: mode === 'e2e' ? 'build-e2e' : 'build',
         sourcemap: false,
         // The browsers Crafty supports: the first versions that ship WebGPU on by default where they ship it (Chrome and
         // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones (Kevin, 2026-12-17: old versions "go
@@ -210,13 +230,15 @@ export default defineConfig(({ command }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
+            ...(mode === 'e2e' ? { input: ['index.html', 'tests/e2e/_fog-probe.html'] } : {}),
             // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
             // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
             // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
             // that package's N8AO component.
-            treeshake: { moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
+            // annotations: devtest/testBridge.js marks its hooks as droppable for the players' build; the e2e build needs them.
+            treeshake: { annotations: mode !== 'e2e', moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
             output: {
-                minify: buildMinify(command),
+                minify: buildMinify(command, mode),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
                 // import, so no gameplay stutter), but an app-code deploy no longer busts the multi-MB vendor
                 // bytes and the browser fetches them in parallel. Each group names its packages exactly and
@@ -239,5 +261,5 @@ export default defineConfig(({ command }) => ({
         },
     },
     // Only for a build: the worker pass spreads this output over its own default minify, so an undefined would turn it off.
-    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command) } } } : {},
+    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {},
 }));

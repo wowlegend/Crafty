@@ -1,7 +1,8 @@
 // TravelRig.jsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
 //   TravelView  in the hands' own scene (render/ViewmodelLayer.jsx): the kite over the player's head and its two cords.
 //               The wing keeps the flight's own heading, so a look round finds it where a real one would hang.
-//   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and the embers over a relit shrine.
+//   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and what shows where the air rises:
+//               embers over a relit shrine, wisps in the wind before the watchtower.
 //   HookLine    in the world: the hook's line and claw, and the mark on what it would bite.
 // Everything reads travelPose transiently; nothing here re-renders in flight.
 import { useEffect, useMemo, useRef } from 'react';
@@ -12,11 +13,13 @@ import { registerVoices } from '../SoundManager.jsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.js';
 import { getToonGradient } from '../render/characterStyle.js';
+import { WATCHTOWER } from '../world/hubLayout.js';
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkTop, LIT_EMBER } from '../world/landmarkShapes.js';
 import { travelPose } from './travel.js';
-import { UPDRAFT } from './updrafts.js';
-import { buildWing, CORD_AT } from './wingShape.js';
+import { UPDRAFT, HILL_WIND } from './updrafts.js';
+import { CORD_AT } from './wingShape.js';
+import { wingGeometry, rippleWing } from './wingGeometry.js';
 import { TRAVEL_VOICES } from './voices.js';
 import { makeWindBed } from './windBed.js';
 import { HookLine } from './HookLine.jsx';
@@ -26,29 +29,6 @@ registerVoices(TRAVEL_VOICES);
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** Past 1 and back: the cloth snapping taut. */
 const spring = (t) => (t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
-
-export function wingGeometry() {
-  const w = buildWing();
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(w.positions, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(w.colors, 3));
-  g.setIndex(new THREE.BufferAttribute(w.index, 1));
-  g.computeVertexNormals();
-  g.userData.rest = w.positions.slice();
-  g.userData.sway = w.sway;
-  return g;
-}
-
-/** Ripple the cloth, `gust` its strength. */
-export function rippleWing(g, time, gust) {
-  const p = g.getAttribute('position').array, r = g.userData.rest, s = g.userData.sway;
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] === 0) continue;
-    const x = r[i * 3], z = r[i * 3 + 2];
-    p[i * 3 + 1] = r[i * 3 + 1] + s[i] * gust * (Math.sin(time * 17 + x * 3.1 - z * 5) * 0.045 + Math.sin(time * 29 - x * 5.3) * 0.02);
-  }
-  g.getAttribute('position').needsUpdate = true;
-}
 
 const _cam = new THREE.Quaternion(), _fly = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
@@ -114,14 +94,22 @@ const _c = new THREE.Color();
 const wrap = (d, box) => d - box * Math.round(d / box);
 const hash = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
+/** A column of rising air to draw: its middle and foot, height, inner and outer radius, metres its top leans west, and its colour. */
+const HILL = { x: HILL_WIND.x, y: WATCHTOWER.y + 1, z: HILL_WIND.z, h: 32, r0: 1, r1: HILL_WIND.radius - 2, lean: 14, tint: new THREE.Color('#CFE8FF').multiplyScalar(0.5) };
+const EMBER_TINT = new THREE.Color(LIT_EMBER).multiplyScalar(1.6);
+function shrineColumn(key) {
+  const c = key.indexOf('_', 1);
+  const s = landmarkAt(Number(key.slice(0, c)), Number(key.slice(c + 1)));
+  return s && { x: s.worldX, y: s.surfaceY + 1, z: s.worldZ, h: landmarkTop(s.surfaceY) + UPDRAFT.over - s.surfaceY, r0: 5.5, r1: UPDRAFT.radius - 1, lean: 0, tint: EMBER_TINT };
+}
+
 const additive = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending });
 
 export function TravelAir() {
   const motes = useRef(null), embers = useRef(null), wind = useRef(null);
   const materials = useMemo(() => ({ mote: additive(), ember: additive() }), []);
   const at = useMemo(() => Float32Array.from({ length: MOTES * 3 }, (_, i) => hash(i, 1) * MOTE_BOX), []);
-  const ember = useMemo(() => new THREE.Color(LIT_EMBER).multiplyScalar(1.6), []);
-  const site = useRef({ key: '', list: [] });
+  const site = useRef({ key: null, list: [] });
   useEffect(() => () => { materials.mote.dispose(); materials.ember.dispose(); wind.current?.stop(); }, [materials]);
 
   useFrame((state, delta) => {
@@ -152,28 +140,26 @@ export function TravelAir() {
       }
     }
 
-    // The embers that show where the air rises: the nearest relit shrine's, wound upward.
+    // What shows where the air rises, wound upward in the nearest column.
     const heat = embers.current;
     if (heat) {
       const lit = useGameStore.getState().litShrines || [];
       const key = lit.join('|');
-      if (key !== site.current.key) {
-        site.current = { key, list: lit.map((k) => { const c = k.indexOf('_', 1); return landmarkAt(Number(k.slice(0, c)), Number(k.slice(c + 1))); }).filter(Boolean) };
-      }
+      if (key !== site.current.key) site.current = { key, list: [HILL, ...lit.map(shrineColumn).filter(Boolean)] };
       let near = null, best = EMBER_SEE_M;
-      for (const s of site.current.list) { const d = Math.hypot(s.worldX - cam.x, s.worldZ - cam.z); if (d < best) { best = d; near = s; } }
+      for (const c of site.current.list) { const d = Math.hypot(c.x - cam.x, c.z - cam.z); if (d < best) { best = d; near = c; } }
       heat.visible = !!near;
       if (near) {
-        const time = worldNow() / 1000, h = landmarkTop(near.surfaceY) + UPDRAFT.over - near.surfaceY;
+        const time = worldNow() / 1000;
         const fade = smooth((EMBER_SEE_M - best) / 30);
         _q.identity();
         for (let i = 0; i < EMBERS; i++) {
-          const k = (hash(i, 2) + (time * (6 + 5 * hash(i, 3))) / h) % 1;
-          const r = 5.5 + (UPDRAFT.radius - 6.5) * hash(i, 4), a = hash(i, 5) * 6.283 + k * 5;
-          _p.set(near.worldX + Math.cos(a) * r, near.surfaceY + 1 + k * h, near.worldZ + Math.sin(a) * r);
+          const k = (hash(i, 2) + (time * (6 + 5 * hash(i, 3))) / near.h) % 1;
+          const r = near.r0 + (near.r1 - near.r0) * hash(i, 4), a = hash(i, 5) * 6.283 + k * 5;
+          _p.set(near.x + Math.cos(a) * r - near.lean * k, near.y + k * near.h, near.z + Math.sin(a) * r);
           _s.set(1, 1.5 + 5 * hash(i, 6), 1);
           heat.setMatrixAt(i, _m.compose(_p, _q, _s));
-          heat.setColorAt(i, _c.copy(ember).multiplyScalar(fade * smooth(k / 0.08) * smooth((1 - k) / 0.3)));
+          heat.setColorAt(i, _c.copy(near.tint).multiplyScalar(fade * smooth(k / 0.08) * smooth((1 - k) / 0.3)));
         }
         heat.instanceMatrix.needsUpdate = true;
         heat.instanceColor.needsUpdate = true;
