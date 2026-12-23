@@ -12,6 +12,9 @@ monster thrown over the edge is a kill.
 **Why each wave pays as it falls.** There is nothing to lose by stepping into the beam, falling, or closing the page on a
 phone. Coins there are fewer a kill (0.4) because they come by the dozen; they come from play only.
 
+**Its look.** Natural stone and moss with gold run into every crack, and the gold burns brighter as the waves climb: gold light is
+only where there is magic. Danger there is red-orange (the ground about to split), so it stands out from the gold.
+
 **With friends.** The leader keeps the waves; everyone in the ring picks their own powers, and the next wave waits for them at
 most half a minute. A wave is bigger for each friend in it. Whoever falls can ride up again while the others fight on.
 
