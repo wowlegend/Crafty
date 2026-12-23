@@ -58,7 +58,7 @@ const HUNT = { id: 'zombie_slayer', mobType: 'zombie', title: 'Zombie Slayer', d
 const HUD_STATE = { selectedBlock: null, inventory: { blocks: {} }, setSelectedBlock: () => {}, setShowSettings: () => {} };
 const HUNT_DONE = { ...HUNT, progress: 10, completed: true };
 const TOASTS = [
-  { id: 1, type: 'warn', key: 'notice.dusk' },
+  { id: 1, type: 'warn', key: 'notice.dusk', vars: { how: '' } },
   { id: 2, type: 'danger', key: 'notice.siege.ferocious', vars: { n: 5 } },
   { id: 3, type: 'warn', key: 'notice.dawnReward', vars: { xp: 250, coins: 50, item: { key: 'loot.dawn.legendary' } } },
   { id: 4, type: 'danger', key: 'notice.bossDefeated', vars: { boss: { key: 'boss.dragonRisenN', vars: { roman: 'II', n: 2 } }, xp: 900 } },

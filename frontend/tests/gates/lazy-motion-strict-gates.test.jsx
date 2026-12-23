@@ -44,7 +44,7 @@ const NOOP = () => {};
 const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
 const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+  showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };

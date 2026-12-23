@@ -10,7 +10,7 @@ test.use({ lean: 'blind' });
 // none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'clue-line', 'radial-minimap', 'coin-readout'];
-const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-aspects'];
+const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
@@ -70,7 +70,7 @@ async function walk(page, sizes, controls) {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 } });
-      s.addNotification('notice.dusk', 'warn', { each: true }); // the same news at the next size is no repeat
+      s.addNotification('notice.dusk', 'warn', { each: true, vars: { how: ' (R)' } }); // the same news at the next size is no repeat
       s.addNotification('notice.dawn', 'success', { each: true });
     });
     await page.waitForTimeout(600); // a notice slides in

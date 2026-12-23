@@ -20,7 +20,9 @@ import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
-import { putOn } from './build.ts';
+import { build, putOn } from './build.ts';
+import { wornRune } from '../game/relics.ts';
+import type { GameState } from '../store/gameState.ts';
 import { giveLessons } from './lessons.ts';
 import { powersAsked } from './on.ts';
 import { makeSolids } from './fx/solids.ts';
@@ -95,11 +97,14 @@ export function PowersRig({ looks }: { looks: Looks }) {
     };
   }, [fx, solids]);
 
-  // What the player wears is the book's, unless the address names it (build.ts wearNamed).
+  // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
   useEffect(() => {
-    if (powersAsked) return;
-    putOn(useGameStore.getState().runeBook);
-    return useGameStore.subscribe((s, p) => { if (s.runeBook !== p.runeBook) putOn(s.runeBook); });
+    const dress = (s: GameState, p?: GameState) => {
+      if (!powersAsked && s.runeBook !== p?.runeBook) putOn(s.runeBook);
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) build.relic = wornRune(s);
+    };
+    dress(useGameStore.getState());
+    return useGameStore.subscribe(dress);
   }, []);
 
   useFrame((_, delta) => {

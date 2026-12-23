@@ -10,20 +10,23 @@ export const TIER_NUMERAL = Object.freeze(['', 'I', 'II', 'III']);
 // Each verb's string key, and the amounts English writes as a word ("one more", "twice"), which take their own key.
 const WORDS = Object.freeze({
   roar: { all: 'relic.roar' },
-  grab: { all: 'relic.grab', 1: 'relic.grab.one' },
   snare: { all: 'relic.snare', 2: 'relic.snare.two' },
-  imbue: { all: 'relic.imbue', 1: 'relic.imbue.one' },
 });
+
+/** Said before the menu's chunk, which has the runes' own words, may be in. */
+const RUNE_WORDS = Object.freeze({ 'pull-kill': 'relic.debris', 'weave-kill': 'relic.passing' });
 
 /** What relic `name` does at `tier`, through `t`; '' for a name no relic has. */
 export function relicEffectText(t, name, tier) {
   const relic = relicByName(name);
-  if (relic?.power) return t(`relic.power.${relic.power}`, { n: relic.n[Math.min(relic.n.length, Math.max(1, tier)) - 1] });
+  const at = (of) => ({ n: of[Math.min(of.length, Math.max(1, tier)) - 1] });
+  if (relic?.power) return t(`relic.power.${relic.power}`, at(relic.n));
+  if (relic?.rune) return t(RUNE_WORDS[relic.rune], at(relic.n));
   const words = relic && WORDS[relic.verb];
   if (!words) return '';
   const { key } = relic.mod;
-  const at = foldVerbMods({}, name, tier)[key];
+  const folded = foldVerbMods({}, name, tier)[key];
   // The snare's aim reads as a multiple of its base arc; every other verb as the amount the relic adds.
-  const n = Math.round(key === 'snareArc' ? at / VERB_BASE.snareArc : at - VERB_BASE[key]);
+  const n = Math.round(key === 'snareArc' ? folded / VERB_BASE.snareArc : folded - VERB_BASE[key]);
   return t(words[n] || words.all, { n });
 }

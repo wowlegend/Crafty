@@ -25,7 +25,7 @@ beforeEach(() => {
   document.body.requestPointerLock = vi.fn();
   setActive(true); // input live / pointer-locked, i.e. actively playing
   useGameStore.setState({
-    showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+    showInventory: false, showForge: false, showBuildingTools: false,
     showSettings: false, showChestInterface: false, showTradingInterface: false,
     showWorldManager: false, showCredits: false, selectedBlock: undefined,
   });
@@ -74,7 +74,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
     const { result } = renderHook(() => useInputManager({}, {}));
     for (const c of ['KeyE', 'KeyM', 'KeyU', 'KeyL', 'KeyQ']) pressKey(c);
     const s = useGameStore.getState();
-    expect([s.showInventory, s.showMagic, s.showQuestLog, result.current.showPowers]).toEqual([false, false, false, false]);
+    expect([s.showInventory, s.showQuestLog, result.current.showPowers]).toEqual([false, false, false]);
   });
 
   it('control: with no panel open and the pointer unlocked, the title menu DOES show', () => {

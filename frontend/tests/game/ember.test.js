@@ -184,7 +184,7 @@ describe('an old save\'s four banks become one', () => {
 });
 
 it('duskNotice: a full fire wakes the Heart, on its key with a keyboard and on none on touch', () => {
-  expect(duskNotice()).toEqual({ key: 'notice.dusk.heart', vars: { how: { key: 'notice.keyHint', vars: { key: 'R' } } } });
-  expect(duskNotice(true)).toEqual({ key: 'notice.dusk.heart', vars: { how: '' } });
+  expect(duskNotice()).toEqual({ key: 'notice.dusk', vars: { how: { key: 'notice.keyHint', vars: { key: 'R' } } } });
+  expect(duskNotice(true)).toEqual({ key: 'notice.dusk', vars: { how: '' } });
   expect(KEY_MAP.some((r) => r.key === 'R'), 'the key it names is bound').toBe(true);
 });

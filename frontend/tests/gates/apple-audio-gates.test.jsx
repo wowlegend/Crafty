@@ -137,7 +137,7 @@ describe('the audio context comes back after the platform stops it', () => {
 });
 
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false, showSettings: false,
+  showInventory: false, showForge: false, showBuildingTools: false, showSettings: false,
   showChestInterface: false, showTradingInterface: false, showWorldManager: false, showCredits: false, showQuestLog: false,
 };
 const NOOP = () => {};

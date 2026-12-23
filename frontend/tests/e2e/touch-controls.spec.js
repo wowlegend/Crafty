@@ -9,7 +9,7 @@ test.use({ lean: 'blind' });
 // press is held in jsdom (tests/gates/touch-hold-gates.test.jsx, touch-layout-gates.test.jsx); a browser is needed for
 // the stacking order it hit-tests and the compatibility mouse events it sends after a tap.
 //   the start:   a finger on Start asks for no pointer lock.
-//   the reach:   each button answers at every edge it draws; with the full fire and the ring open, each control owns its centre.
+//   the reach:   each button answers at every edge it draws; with the full fire and the binding up, each control owns its centre.
 //   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
 //   the powers:  a flick throws the element it points at and the button keeps it; a tap on the full fire wakes the Heart.
 //   the bag:     a tap opens the menu on the gear, a tap on a Health Potion drinks it, and the last tab is the settings.
@@ -171,7 +171,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
     expect(delta('mousedown', 'dropped'), `a compat mousedown was not dropped as an echo: ${where}`).toBeGreaterThanOrEqual(mousedowns.length);
   });
 
-  await test.step('with the full fire up and the ring open, every control owns its centre', async () => {
+  await test.step('with the full fire and the binding up, every control owns its centre', async () => {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       s.setTimeOfDay?.(0.5);
@@ -184,8 +184,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
         unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 }, runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], heart: 'beast' } });
     });
     await attached(page, 'touch-awaken', 'the full fire showed no button');
-    await press(page, cdp, await aimAt(page, 'touch-aspects'), 60);
-    await attached(page, 'touch-aspect-snare', 'a tap on touch-aspects opened nothing');
+    await attached(page, 'touch-bind', 'a binding that is had showed no button');
     const sweep = await page.evaluate(() => [...document.querySelectorAll('[data-touch-btn]')].map((el) => {
       const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -194,10 +193,9 @@ test('a finger starts the game without asking for the pointer, sees every contro
     }));
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-controls] all open: ${sweep.length} controls: ${sweep.map((r) => r.control).join(' ')}`);
-    // pause, bag, action, jump, dodge, power, awaken + the ring's opener and the snare in it.
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open: ${JSON.stringify(sweep)}`).toBe(9);
+    // pause, bag, action, jump, dodge, power, awaken, bind.
+    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(8);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
-    await press(page, cdp, await aimAt(page, 'touch-aspects'), 60);
   });
 
   await test.step('a flick to the right throws storm, and a tap on the full fire wakes the Heart', async () => {

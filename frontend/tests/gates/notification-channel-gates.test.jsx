@@ -42,21 +42,21 @@ describe('the notification channel', () => {
     const { result } = renderHook(() => useQuestSystem());
     act(() => {
       useGameStore.getState().addNotification('notice.dusk', 'warn');
-      useGameStore.getState().addNotification('Not enough ember', 'warn');
-      useGameStore.getState().addNotification('Not enough ember', 'warn');
+      useGameStore.getState().addNotification('Your fire is not full yet', 'warn');
+      useGameStore.getState().addNotification('Your fire is not full yet', 'warn');
     });
-    expect(result.current.notifications.map((n) => n.key || n.text)).toEqual(['notice.dusk', 'Not enough ember', 'Not enough ember']);
+    expect(result.current.notifications.map((n) => n.key || n.text)).toEqual(['notice.dusk', 'Your fire is not full yet', 'Your fire is not full yet']);
   });
 
   it('a keyed toast reads in Chinese when zh-CN is selected, and in English when it is not', () => {
     const { result } = renderHook(() => useQuestSystem());
-    act(() => useGameStore.getState().addNotification('notice.dusk', 'warn'));
+    act(() => useGameStore.getState().addNotification('notice.dusk', 'warn', { vars: { how: '' } }));
     const { rerender } = render(<NotificationStack notifications={result.current.notifications} />);
     expect(screen.getByTestId('notification').textContent).toMatch(/^Dusk approaches/);
     expect(screen.getByTestId('notification').getAttribute('data-notification-key')).toBe('notice.dusk');
     act(() => useGameStore.setState({ locale: 'zh-CN' }));
     rerender(<NotificationStack notifications={result.current.notifications} />);
-    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至，做好准备。');
+    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至，做好准备。火焰积满即可唤醒你的心。');
   });
 
   it('the dusk watcher sends the dusk KEY once on the edge, and again only after a night', () => {
