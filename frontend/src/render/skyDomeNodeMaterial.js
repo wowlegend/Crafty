@@ -47,7 +47,7 @@ const starLayer = Fn(([d, cells, share, size, gain, px, time]) => {
   const bright = pow(k.x, 5).mul(0.95).add(0.07);
   // A star is never smaller than a pixel, or it would flicker as the view moves; its light is kept.
   const r = size.mul(bright.mul(0.7).add(0.6));
-  const drawn = max(r, px.mul(0.62));
+  const drawn = max(r, px.mul(0.8));
   const off = length(d.sub(at)).div(drawn);
   const twinkle = sin(time.mul(k.y.mul(3).add(1.2)).add(k.z.mul(40))).mul(0.32).add(0.82);
   const light = exp(off.mul(off).negate()).mul(bright).mul(r.div(drawn).mul(r.div(drawn))).mul(twinkle).mul(gain);
@@ -202,7 +202,7 @@ export function createSkyDomeNodeMaterial() {
     const haze = min(cloud.z.div(full), 1).toVar();
     const close = float(1).sub(smoothstep(0.05, 0.42, haze));
     const lit = clamp(cloud.x.div(full).mul(1.12).sub(0.03), 0, 1).toVar();
-    const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.3).add(1)).add(u.sunlit.mul(thin.mul(rim).mul(close)))
+    const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.2).add(1)).add(u.sunlit.mul(thin.mul(rim).mul(close)))
       .add(u.ember.mul(cloud.y.mul(cloud.y)).mul(exp(max(h, 0).mul(-6)).mul(near.mul(0.5).add(0.5)))).toVar();
     const bolt = (b, tight) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
     light.addAssign(vec3(0.72, 0.8, 1.15).mul(bolt(u.strike, 40).mul(0.7).add(bolt(u.strike, 4).mul(0.3)).add(bolt(u.sheet, 14).mul(0.6)))

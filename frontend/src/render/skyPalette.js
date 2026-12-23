@@ -26,7 +26,7 @@ const AUTHORED = {
   },
   late: {
     near: ['#F4E4C4', '#C8D8E8', '#8CBCEC'], far: ['#C4DCF0', '#84B4EA'],
-    sunlit: ['#FFF1D8', 0.86], shade: ['#A0AEDE', 0.86], halo: ['#FFE6B8', 0.45],
+    sunlit: ['#FFF1D8', 0.8], shade: ['#A0AEDE', 0.86], halo: ['#FFE6B8', 0.45],
   },
   day: {
     near: ['#E4F0F2', '#A8D8F0', '#5CB0EC'], far: ['#A4D4F0', '#58A8EA'],
