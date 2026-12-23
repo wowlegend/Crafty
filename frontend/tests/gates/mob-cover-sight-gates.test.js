@@ -17,7 +17,7 @@ import { buildMobPayload } from '../../src/game/mobStateSync.js';
  *
  * This is the verifier's scene, driven by the real parts: a chunk meshed by the real mesher into a real Rapier world,
  * the real floor probe and a column-top cast as Terrain.jsx registers them, the grids as AIWorkerSystem builds them
- * (mobGridsAt), and the real ai.worker.js tick. A wounded zombie stands at one end of a flat plain; a wall 10 blocks high
+ * (mobGridsAt), and the real ai.worker.ts tick. A wounded zombie stands at one end of a flat plain; a wall 10 blocks high
  * crosses the plain between it and the player; the player stands on a pillar of 1 to 8 blocks. The worker must send it
  * for cover at every pillar height; with no wall there is no cover to seek, and it must not.
  *
@@ -70,7 +70,7 @@ const realSelf = globalThis.self;
 beforeAll(async () => {
   await RAPIER.init();
   globalThis.self = fakeSelf;
-  try { await import('../../src/workers/ai.worker.js'); } finally { globalThis.self = realSelf; }
+  try { await import('../../src/workers/ai.worker.ts'); } finally { globalThis.self = realSelf; }
 });
 
 /** One worker tick of a wounded zombie, with the grids AIWorkerSystem would send. */

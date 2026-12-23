@@ -7,15 +7,23 @@ import { LEGS } from '../legs/index.js';
 
 installSteppedClock();
 lendPointerLock();
+// Motion hands its animations to the browser, which runs them on real time from a start read off the stepped clock: none
+// would ever end. Without this door it plays them itself, frame by frame.
+delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels.
+// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
+// title is, since what the game paints once for good (the light on every material) is painted there.
 let blind = false;
-for (const C of [window.WebGL2RenderingContext]) {
-  for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) {
-    const real = C.prototype[name];
-    C.prototype[name] = function draw(...a) { if (!blind) real.apply(this, a); };
-  }
-}
+const mute = (gl, names) => { for (const name of names) { const real = gl[name]; gl[name] = function draw(...a) { if (!blind) real.apply(this, a); }; } };
+const GL = window.WebGL2RenderingContext.prototype;
+mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer']);
+// The land is one BatchedMesh (world/landMesh.js), and that is drawn through an extension.
+const getExtension = GL.getExtension;
+GL.getExtension = function ask(name) {
+  const ext = getExtension.call(this, name);
+  if (name === 'WEBGL_multi_draw' && ext && !ext.muted) { mute(ext, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']); ext.muted = true; }
+  return ext;
+};
 
 let player = null;
 window.__robot = {
@@ -26,13 +34,14 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  blind(on) { blind = on; },
+  // The page is not painted either, though it is laid out and takes a press where it always did.
+  blind(on) { blind = on; document.documentElement.style.opacity = on ? '0' : ''; },
   async play(name) {
     const leg = LEGS.find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);
     const t0 = performance.now(), r0 = window.__clock.realNow(), before = { ...player.tally };
     let error = null, out = null;
-    try { out = await leg.play(player, see); } catch (e) { error = `${e.message}${e.name === 'Error' && e.constructor.name !== 'Stuck' ? `\n${e.stack}` : ''}`; }
+    try { out = await leg.play(player, see); } catch (e) { error = `${e.message}${e.name === 'Error' && e.constructor.name !== 'Stuck' && e.stack ? `\n${e.stack}` : ''}`; }
     player.hands.rest();
     const did = Object.fromEntries(Object.entries(player.tally).map(([k, v]) => [k, Math.round(v - before[k])]).filter(([, v]) => v));
     return { name, ok: !error, error, out, game: (performance.now() - t0) / 1000, real: (window.__clock.realNow() - r0) / 1000, did, said: player.said.splice(0) };
@@ -40,6 +49,7 @@ window.__robot = {
   /** Stand here for `s` seconds, and answer what comes. */
   wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
+  pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
   keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
   at: () => see.body(),

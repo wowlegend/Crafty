@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { Inventory } from '../../src/ui/GamePanels.jsx';
+import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
 import { relicEffectText } from '../../src/ui/relicText.js';
@@ -11,8 +11,8 @@ import { t } from '../../src/i18n/i18n.js';
 //
 // A relic tempered at Mara's Forge counts its modifier once per tier (game/verbMods.js foldVerbMods), so words fixed at
 // tier I would tell a player holding a tier-III Ember Fang 4 s where the roar gains 12. An item that is not gear names
-// only a use the game gives it: a block the place verb puts down, a price the Forge takes, a consumable, a chest, or no
-// use yet (Leather, Iron Nugget and Spider Eye, which nothing places and the Forge never takes). Both halves are driven
+// only a use the game gives it: a block the place verb puts down, a price the Forge takes, a consumable, a chest, or a
+// drop the merchant buys. Both halves are driven
 // through the real Inventory panel by a hover, as the player reaches them, and the relic words are checked at every
 // relic and tier against numbers written here by hand from each relic's modifier.
 //
@@ -22,9 +22,9 @@ import { t } from '../../src/i18n/i18n.js';
 // Mutation-Proof: see the commit trailer.
 
 const hover = (item) => {
-  const tile = document.querySelector(`[title="${item}"]`);
+  const tile = document.querySelector(`[data-item="${item}"]`);
   expect(tile, `SETUP: no inventory tile for "${item}"`).toBeTruthy();
-  fireEvent.mouseEnter(tile);
+  fireEvent.focus(tile);
 };
 const bag = (blocks, extra = {}) => useGameStore.setState({
   inventory: { blocks, magic: {}, tools: {} },
@@ -71,24 +71,23 @@ describe('a relic reads what it does at its own tier', () => {
     bag({}, { relicTiers: { 'Prism Shard': 2 } });
     useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, relic: 'Prism Shard' } });
     render(<Inventory onClose={() => {}} />);
-    const worn = screen.getByTestId('relic-slot').firstElementChild;
-    fireEvent.mouseEnter(worn);
+    fireEvent.focus(screen.getByTestId('relic-slot'));
     expect(screen.getByTestId('relic-effect').textContent, 'the worn tier-II Prism Shard read its tier-I words').toBe('An imbued zone leaps to 2 more hostiles.');
   });
 });
 
 describe('an item that is not gear says what it is for', () => {
   const CASES = [
-    ['Leather', 'Nothing in the game uses it yet.'],
-    ['Iron Nugget', 'Nothing in the game uses it yet.'],
-    ['Spider Eye', 'Nothing in the game uses it yet.'],
+    ['Leather', 'A price Mara\'s Forge takes.'],
+    ['Iron Nugget', 'A price Mara\'s Forge takes.'],
+    ['Spider Eye', 'Bram pays 2 coins for one.'],
     ['stone', 'A block to build with, and a price Mara\'s Forge takes.'],
     ['coal', 'A block to build with, and a price Mara\'s Forge takes.'],
     ['cobblestone', 'A block to build with.'],
     ['chest', 'A storage chest: place it and keep items in it.'],
     ['lantern', 'A light: place it, and nothing wild spawns within 16 m of it at night.'],
-    ['Health Potion', 'Consumable: restores health or mana.'],
-    ['Star Fragment', 'Consumable: use it from your inventory.'],
+    ['Health Potion', 'Heals 30 health.'],
+    ['Star Fragment', 'Gives 100 XP.'],
   ];
 
   it('each in the bag reads its own use', () => {
@@ -108,7 +107,7 @@ describe('an item that is not gear says what it is for', () => {
     useGameStore.setState({ locale: 'zh-CN' });
     render(<Inventory onClose={() => {}} />);
     hover('Leather');
-    expect(screen.getByTestId('item-use').textContent).toBe('游戏里暂时没有用到它。');
+    expect(screen.getByTestId('item-use').textContent).toBe('玛拉的锻炉收取的材料。');
     hover('stone');
     expect(screen.getByTestId('item-use').textContent).toBe('可用来建造的方块，也是玛拉锻炉收取的材料。');
   });

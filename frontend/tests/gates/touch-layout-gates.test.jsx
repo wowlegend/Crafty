@@ -5,9 +5,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { SPELL_ORDER } from '../../src/input/spellPicker.js';
-import { TRAY_PANELS } from '../../src/ui/touchTray.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { GameUI } from '../../src/ui/GameHud.jsx';
 import { GameMethods } from '../../src/GameMethods.js';
 import { vp, VIEWPORTS } from './_touchViewports.js';
 
@@ -20,17 +18,11 @@ GameMethods.hasPower = () => true; // the hook's button too
 // check could see it — jsdom has no layout, and every gate here asserted that a control EXISTS, never WHERE. The opener
 // had overlapped the jump for every player with an Aspect unlocked since X1; 0c only widened who was hit.
 //
-// REVIEW ROUND 2. Raising the rows for F1 put the spell row's opener on the CENTRE of the HUD's Settings gear in Safari's
-// landscape on an iPhone 14 / 15 Pro / SE, and this gate stayed green: it modelled the overlay alone, and the gear lives
-// in the HUD (a z-20 layer UNDER the z-40 overlay, so a control over it takes every tap meant for Settings). The HUD's
-// controls in the top band now join the universe, from a fixed table checked against the rendered GameUI (HUD_CONTROLS),
-// and the spell row moves inward past the Pause where the stack does not fit (aspectWheel.js TOP_BAND_PX).
-//
-// WHAT IS MEASURED. The overlay is rendered for real, with EVERYTHING open at once (the tray, the Aspect ring and the
-// spell ring are independent states, so a player can have all three open), ONCE PER VIEWPORT: the spell row's anchor
+// WHAT IS MEASURED. The overlay is rendered for real, with EVERYTHING open at once (the Aspect ring and the spell ring are
+// independent states, so a player can have both open), ONCE PER VIEWPORT: the spell row's anchor
 // depends on the viewport's height (input/useSpellAnchor.js reads window.innerHeight), so each viewport gets its own
-// render. Every `[data-touch-btn]` it renders, plus the joystick base (the zone the drawn stick sends the thumb to),
-// plus the HUD's top-band controls, is a control. Each overlay control's rectangle is computed from the EXACT style
+// render. Every `[data-touch-btn]` it renders, plus the joystick base (the zone the drawn stick sends the thumb to), is a
+// control. Each overlay control's rectangle is computed from the EXACT style
 // object React was handed — the CSS strings the browser will evaluate — by a small evaluator below that resolves calc() /
 // env(safe-area-inset-*) / max() / min() / % against each viewport. jsdom cannot be used for that: its CSS parser
 // rewrites `calc(env(...) + 26px)` into garbage and drops `max(env(...), 7%)` (measured), so the gate reads React's own
@@ -54,37 +46,8 @@ GameMethods.hasPower = () => true; // the hook's button too
 // overlap is red and a fixed one is red until its row is deleted (it may fall, never rise). Every row predates F1 or is
 // arithmetic the layout cannot beat (each is explained where it is declared). F1's pair is not in it.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, 2026-10-27, one defect at a time, each observed RED unless marked:
-//   L1 src/input/aspectWheel.js plausible-wrong: ASPECT_ROW_BOTTOM back at its old 104 px (onto the jump)
-//   L1b src/input/aspectWheel.js plausible-wrong: the rows back on the action cluster's 11% anchor
-//   L2 src/input/aspectWheel.js plausible-wrong: the fan's item 0 back on its opener (`-i * step`)
-//   L3 src/input/aspectWheel.js plausible-wrong: SPELL_ROW_BOTTOM 207, one pixel into the Aspect row
-//   L6 src/ui/TouchControls.jsx: the jump hit-target moved up onto the Aspect opener (11% + 150 px)
-//   L5 src/ui/TouchControls.jsx: a new control no registry counts
-//   L7 src/ui/TouchControlsSurface.jsx: the joystick zone unmarked (the gate would stop measuring it)
-//   L4 this file: the evaluator resolves every env() inset to 0
-//   L0 identity (a comment edit in src/input/aspectWheel.js) SURVIVED, as it must.
-// Review round 2 (items 1 and 5; 14 tests), each observed RED unless marked:
-//   L8 src/input/aspectWheel.js: SPELL_SHORT_SHIFT 0 — the spell row back on the gear (the regression itself)
-//   L9 plausible-wrong: SPELL_SHORT_SHIFT 80, 4 px into the Pause
-//   L10 plausible-wrong: TOP_BAND_PX 56, the band measured to the Pause alone — caught ONLY by the height sweep (no named
-//       viewport lies in the 2 px it opens), and by src/input/aspectWheel.test.js's boundary
-//   L11 spellRowStacks always true   L12 spellRowStacks always false (portraits move, a 320 px fan leaves the screen)
-//   L13 src/ui/TouchControls.jsx: the spell opener's hit-target ignores the anchor
-//   L17 / L17b src/ui/TouchControlsSurface.jsx: the spell opener's / fan's glyphs ignore the anchor (the glyph check)
-//   L14 a transform on the jump's hit-target   L15 a margin on the cast's   L16 a transform on the overlay layer
-//   L18 src/ui/GameHud.jsx: the gear grows to 48 px   L19 its row moves to top-2   L20 a margin class on the gear
-//   L0 identity (a comment edit in src/input/aspectWheel.js) SURVIVED, as it must.
-// AUDIT:ultra-1101:4-ui-3, each observed RED: L21 src/ui/TouchControls.jsx: the action hit-target back at its own 84 px
-//   L22 src/ui/TouchControlsSurface.jsx: the jump glyph drawn 8 px right of the cluster's rectangle
-//
-// BLIND SPOTS, stated: this is geometry, not hit-testing — stacking order, pointer-events and a real browser's CSS
-// engine are tests/e2e/touch-controls.spec.js's "every control owns its own centre". Of the HUD it models only the
-// interactive controls of the top-right band (on touch: the Settings gear; the coin and XP readouts, the quest toasts and
-// the minimap there are pointer-events none). It does not model the top-left quest tracker (interactive, but sized by its
-// content, so no fixed rectangle can be honest about it), the hotbar, the on-screen keyboard, or Safari's toolbar
-// animating mid-play. The glyph layer is checked for the spell row and the right thumb's action / cast / jump / dodge:
-// each glyph must sit on its hit-target exactly (both read one anchor, or one rectangle in ui/thumbCluster.js).
+// BLIND SPOTS: this is geometry, not hit-testing (tests/e2e/touch-hold.spec.js's "every control owns its own centre"), and it
+// models the overlay alone: the HUD's own pieces, the belt and the Talk prompt among them, are tests/e2e/hud-at-rest.spec.js's.
 
 vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
@@ -203,109 +166,11 @@ const intersects = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 <
 
 // The debt, measured 2026-10-27 on the F1 layout. Each row is `viewport :: control x control` with its cause; the
 // measured set must EQUAL the rows, so a new overlap is red and a fixed one is red until its row is deleted.
-//   TRAY  pre-existing: the tray column (left edge, rows at 50% - 84px + 56px*i) runs down into the joystick base
-//         (13% from the bottom, 148px) on every phone. Neither moved for F1; the zone was simply never measured.
 //   SE    pre-existing: on a 320px-wide phone the cast and dodge columns reach the joystick base.
-//   (SHORT — the spell row meeting the Pause on a ~340 px landscape — was six rows here. Round 2 deleted them: the spell
-//         row now moves inward past the Pause where the stack does not fit, and none remains.)
-//   FAN   introduced, accepted: on a 320px-wide phone the fan's last sector reaches the tray column when the tray and a
-//         ring are open together. The fan now starts one step inward so its opener stays a toggle (F4): 26px + 5 x
-//         58px - 6px = 310px of a 320px width.
 const KNOWN_OVERLAPS = [
-  ['iPhone 14 :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 14 cover landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone 14 cover landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone 14 cover landscape :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 14 landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone 14 landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone 14 landscape :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 15 Pro :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 15 Pro Max :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 15 Pro Max cover landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone 15 Pro Max cover landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone 15 Pro Max cover landscape :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 15 Pro Max landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone 15 Pro Max landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone 15 Pro Max landscape :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone 15 Pro landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone 15 Pro landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone 15 Pro landscape :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone SE (3rd gen) :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone SE (3rd gen) landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone SE (3rd gen) landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone SE (3rd gen) landscape :: joystick x touch-tray-journal', 'TRAY'],
   ['iPhone SE :: joystick x touch-cast', 'SE'],
   ['iPhone SE :: joystick x touch-dodge', 'SE'],
-  ['iPhone SE :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone SE :: joystick x touch-tray-journal', 'TRAY'],
-  ['iPhone SE :: touch-aspect-imbue x touch-tray-build', 'FAN'],
-  ['iPhone SE :: touch-aspect-imbue x touch-tray-talk', 'FAN'],
-  ['iPhone SE :: touch-spell-arcane x touch-tray-talk', 'FAN'],
-  ['iPhone SE :: touch-spell-arcane x touch-tray-character', 'FAN'],
-  ['iPhone SE landscape :: joystick x touch-tray-build', 'TRAY'],
-  ['iPhone SE landscape :: joystick x touch-tray-talk', 'TRAY'],
-  ['iPhone SE landscape :: joystick x touch-tray-journal', 'TRAY'],
 ];
-
-// The safe-area debt, measured the same way: the overlay's own controls have none. These rows are the HUD's: GameHud's top
-// row is placed with top-4 / right-4 and no env() inset, so under viewport-fit=cover the Settings gear sits 16 px from
-// the edge, inside the notch's inset (47 / 59 px). Pre-existing, outside this overlay; may fall, never rise.
-const KNOWN_OUTSIDE = [
-  'iPhone 14 cover :: hud-settings',
-  'iPhone 14 cover landscape :: hud-settings',
-  'iPhone 15 Pro Max cover :: hud-settings',
-  'iPhone 15 Pro Max cover landscape :: hud-settings',
-];
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The HUD's interactive controls in the top band (round 2). The HUD is Tailwind classes, not inline styles, so each one's
-// rectangle is a FIXED TABLE here — and the table is checked against the rendered GameUI before it is used: a listed
-// class missing from the control or its row, another class that could move or size it, or the control no longer the last
-// of its row, fails SETUP rather than measure a gear that has moved. Tailwind's spacing scale at a 16 px root: 4 = 16 px.
-// ---------------------------------------------------------------------------------------------------------------------
-const HUD_CONTROLS = [
-  {
-    // GameHud.jsx: the last control of the top row (`absolute top-4 left-4 right-4 flex justify-end items-start`), so
-    // its top is the row's (16 px) and its right edge the row's (16 px); `w-[42px] h-[42px]`.
-    name: 'hud-settings',
-    own: ['w-[42px]', 'h-[42px]'],
-    row: ['absolute', 'top-4', 'left-4', 'right-4', 'flex', 'justify-end', 'items-start'],
-    style: { position: 'absolute', top: 16, right: 16, width: 42, height: 42 },
-  },
-];
-const HUD_STATE = {
-  selectedBlock: null, inventory: { blocks: {} },
-  setSelectedBlock: () => {}, setShowSettings: () => {}, setShowInventory: () => {}, setShowForge: () => {},
-  setShowMagic: () => {}, setShowBuildingTools: () => {},
-};
-// A class that could move or size a box: margins, sizes, offsets, translates, position. Padding is not one (border-box).
-const MOVERS = /^-?(?:m[trblxy]?|w|h|min-w|min-h|max-w|max-h|size|translate-[xy]|top|right|bottom|left|inset(?:-[xy])?)-|^(?:absolute|relative|fixed|sticky)$/;
-const classesOf = (el) => new Set(String((el && el.className) || '').split(/\s+/).filter(Boolean));
-
-/** The HUD's top-band controls as [{ name, style }], each checked against the rendered GameUI. */
-function hudControls() {
-  render(<GameUI gameState={HUD_STATE} />);
-  const out = [];
-  for (const c of HUD_CONTROLS) {
-    const el = screen.queryByTestId(c.name);
-    if (!el) throw new Error(`SETUP: GameUI rendered no [data-testid="${c.name}"] — the HUD table is stale`);
-    const wrap = el.parentElement;
-    const row = wrap && wrap.parentElement;
-    const root = row && row.parentElement;
-    const wrong = [
-      ...c.own.filter((k) => !classesOf(el).has(k)).map((k) => `${c.name} lacks ${k}`),
-      ...c.row.filter((k) => !classesOf(row).has(k)).map((k) => `its row lacks ${k}`),
-      ...['absolute', 'inset-0'].filter((k) => !classesOf(root).has(k)).map((k) => `the HUD root lacks ${k}`),
-      ...[...classesOf(el)].filter((k) => MOVERS.test(k) && !c.own.includes(k)).map((k) => `${c.name} carries ${k}`),
-      ...[...classesOf(wrap)].filter((k) => MOVERS.test(k)).map((k) => `its wrapper carries ${k}`),
-    ];
-    if (!row || row.lastElementChild !== wrap || wrap.lastElementChild !== el) wrong.push(`${c.name} is not the last control of its row, so its right edge is not the row's`);
-    if (wrong.length) throw new Error(`SETUP: the HUD table no longer matches GameHud.jsx — ${wrong.join('; ')}`);
-    out.push({ name: c.name, style: c.style });
-  }
-  cleanup();
-  return out;
-}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The universe: render the overlay with everything open and read each control's own style object
@@ -341,8 +206,8 @@ function setViewport(v) {
 
 // The spell row's glyphs and their hit-targets: both read one viewport-dependent anchor, so the two layers must agree.
 const SPELL_GLYPH_PAIRS = [['touch-spells', 'touch-spells-glyph'], ...SPELL_ORDER.map((id) => [`touch-spell-${id}`, `spell-glyph-${id}`])];
-// The right thumb's four buttons: the glyph and the hit-target read one rectangle (ui/thumbCluster.js; AUDIT:ultra-1101:4-ui-3).
-const THUMB_GLYPH_PAIRS = ['action', 'cast', 'jump', 'dodge', 'hook'].map((id) => [`touch-${id}`, `touch-${id}-glyph`]);
+// The right thumb's five buttons and the corner's two: the glyph and the hit-target read one rectangle (ui/thumbCluster.js; AUDIT:ultra-1101:4-ui-3).
+const THUMB_GLYPH_PAIRS = ['action', 'cast', 'jump', 'dodge', 'hook', 'bag', 'pause'].map((id) => [`touch-${id}`, `touch-${id}-glyph`]);
 
 /** Every control of the live overlay rendered into `v`, everything open: { controls: [{ name, style }], glyphDrift }. */
 function renderUniverse(v) {
@@ -350,7 +215,6 @@ function renderUniverse(v) {
   useGameStore.setState({ unlockedTalents: {} });
   setActive(true);
   render(<TouchControls isWorldBuilt />);
-  fireEvent.pointerUp(screen.getByTestId('touch-panels'));
   fireEvent.pointerUp(screen.getByTestId('touch-aspects'));
   fireEvent.pointerUp(screen.getByTestId('touch-spells'));
   const controls = [];
@@ -378,13 +242,8 @@ function renderUniverse(v) {
   return { controls, glyphDrift };
 }
 
-/** Every viewport's universe: the overlay rendered into it, plus the HUD's top band. */
-function renderAll(viewports, hud) {
-  return viewports.map((v) => {
-    const { controls, glyphDrift } = renderUniverse(v);
-    return { v, controls: [...controls, ...hud], glyphDrift };
-  });
-}
+/** Every viewport's universe: the overlay rendered into it. */
+const renderAll = (viewports) => viewports.map((v) => ({ v, ...renderUniverse(v) }));
 
 /** The overlaps (`viewport :: a x b`, names sorted) and the out-of-safe-area controls, over every viewport's universe. */
 function measure(universes) {
@@ -448,20 +307,18 @@ describe('the evaluator reads the overlay\'s CSS as a browser would', () => {
 
 describe('F1 — no two touch controls overlap, in any viewport', () => {
   let universes;
-  let hud;
   beforeAll(() => {
-    hud = hudControls();
-    universes = renderAll(VIEWPORTS, hud);
+    universes = renderAll(VIEWPORTS);
   });
 
-  it('the universe is every control the overlay renders with everything open, plus the HUD\'s top band — in every viewport', () => {
-    // pause, action, cast, jump, dodge, hook, the tray toggle, the Aspect opener, the spell opener; each tray row; each
-    // Aspect sector; each spell sector; the joystick base; and the HUD's top-band controls.
-    const expected = 9 + TRAY_PANELS.length + ASPECT_VERBS.length + SPELL_ORDER.length + 1 + HUD_CONTROLS.length;
+  it('the universe is every control the overlay renders with everything open, in every viewport', () => {
+    // bag, pause, action, cast, jump, dodge, hook, the Aspect opener, the spell opener; each Aspect sector; each spell sector; and
+    // the joystick base.
+    const expected = 9 + ASPECT_VERBS.length + SPELL_ORDER.length + 1;
     expect(universes, 'not every viewport was rendered').toHaveLength(VIEWPORTS.length);
     for (const { v, controls } of universes) {
       const names = controls.map((c) => c.name);
-      for (const must of ['touch-jump', 'touch-hook', 'touch-aspects', 'touch-spells', 'touch-pause', 'joystick', 'hud-settings']) {
+      for (const must of ['touch-jump', 'touch-hook', 'touch-aspects', 'touch-spells', 'touch-pause', 'touch-bag', 'joystick']) {
         expect(names, `${v.name}: ${must} is missing from the universe`).toContain(must);
       }
       expect(names).not.toContain('touch-tap-to-play'); // input is live: it is not a control here
@@ -489,21 +346,19 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
       .toEqual(KNOWN_OVERLAPS.map(([row]) => row).sort());
   });
 
-  // ROUND 2: the regression this gate could not see. Nothing may sit over the HUD's Settings gear (a tap there would open
-  // the overlay control instead of Settings) or over the Pause — in any viewport, with no debt row to hide behind.
-  it('no control sits over the HUD\'s Settings gear or the Pause, in any viewport', () => {
+  it('no control sits over the bag or the Pause, in any viewport', () => {
     const { overlaps } = measure(universes);
-    expect(overlaps.filter((row) => /hud-settings|touch-pause/.test(row))).toEqual([]);
+    expect(overlaps.filter((row) => /touch-bag|touch-pause/.test(row))).toEqual([]);
   });
 
-  it('PRESENCE: the matrix places the spell row both ways — on the edge where the stack fits, inward of the Pause where it does not', () => {
+  it('PRESENCE: the matrix places the spell row both ways — on the edge where the stack fits, inward of the bag where it does not', () => {
     const placed = { edge: [], inward: [] };
     for (const { v, controls } of universes) {
       const r = rectOf(controls.find((c) => c.name === 'touch-spells').style, v);
-      const pauseInner = v.w - 64 - 46; // TouchControls' Pause: right 64, 46 px wide
+      const inner = v.w - 68 - 46; // the bag (ui/thumbCluster.js TOP_CLUSTER): right 68, 46 px wide
       if (r.x1 === v.w - v.insets.right - 26) placed.edge.push(v.name);
-      else if (r.x1 <= pauseInner) placed.inward.push(v.name);
-      else throw new Error(`${v.name}: the spell opener is neither on the edge nor inward of the Pause (x1 ${r.x1})`);
+      else if (r.x1 <= inner) placed.inward.push(v.name);
+      else throw new Error(`${v.name}: the spell opener is neither on the edge nor inward of the bag (x1 ${r.x1})`);
     }
     expect(placed.inward, 'no viewport exercised the short-landscape placement — the switch is untested here').not.toEqual([]);
     expect(placed.edge, 'no viewport exercised the stacked placement').not.toEqual([]);
@@ -512,7 +367,7 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
 
   it('the spell row\'s and the thumb cluster\'s glyphs sit exactly on their hit-targets, in every viewport', () => {
     const compared = universes.length * (SPELL_GLYPH_PAIRS.length + THUMB_GLYPH_PAIRS.length);
-    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length + 5));
+    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length + 7));
     expect(universes.flatMap((u) => u.glyphDrift)).toEqual([]);
   });
 
@@ -530,9 +385,9 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
     expect(overlaps.filter((row) => /touch-aspect-\w+ x touch-aspects|touch-spell-\w+ x touch-spells/.test(row))).toEqual([]);
   });
 
-  it('every control lies inside the safe area of every viewport — the overlay\'s all do; the HUD\'s debt is declared', () => {
+  it('every control lies inside the safe area of every viewport', () => {
     const { outside } = measure(universes);
-    expect(outside).toEqual([...KNOWN_OUTSIDE].sort());
+    expect(outside).toEqual([]);
   });
 });
 
@@ -546,13 +401,12 @@ describe('round 2 — the spell row and the top band, swept across every height 
   // 320. It may fall, never rise: nothing at all at or above the floor, and below it only those two.
   const ASPECT_ROW_FLOOR_PX = 306;
 
-  it('no height puts the spell row on the Settings gear or the Pause, or off the screen (181 of 181)', () => {
-    const hud = hudControls();
+  it('no height puts the spell row on the bag or the Pause, or off the screen (181 of 181)', () => {
     const sweep = [];
     for (let h = 300; h <= 480; h++) sweep.push(vp(`sweep 900x${h}`, 900, h));
-    const universes = renderAll(sweep, hud);
+    const universes = renderAll(sweep);
     const { overlaps, outside } = measure(universes);
-    const band = /hud-settings|touch-pause/;
+    const band = /touch-bag|touch-pause/;
     const spellRow = /touch-spell/;
     const heightOf = (row) => Number(/^sweep 900x(\d+) ::/.exec(row)[1]);
     const touching = overlaps.filter((row) => band.test(row) || spellRow.test(row));

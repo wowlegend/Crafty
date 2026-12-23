@@ -1,7 +1,6 @@
 import { byId } from '../page/hands.js';
 import { LAST, LEGS } from '../../../src/missions/pup/rules.ts';
 import { stonesOf } from '../../../src/missions/pup/trail.ts';
-import { closePanels } from '../legs/opening.js';
 
 // Its ground is a trail over the world and not a room, so it is walked in the world's own coordinates.
 export const pup = {
@@ -46,7 +45,7 @@ export const pup = {
     p.hands.tap(byId('pup-name-keep'), 'the button that keeps the name');
     await p.seconds(0.5);
     if (S().pup?.name !== 'Biscuit') p.fail(`the pup's name was not kept: ${JSON.stringify(S().pup)}`);
-    await closePanels(p, S);
+    await p.close();
     // Its mother kneels: up on her back, and home.
     await p.until(() => run().mother.placed, 8, 'the pup\'s mother');
     await p.walk(() => run().mother, { within: 3.2, limit: 40, what: 'the pup\'s mother', fight: false });

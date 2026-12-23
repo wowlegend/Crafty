@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
-import { SettingsPanel } from '../../src/ui/GamePanels.jsx';
+import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { initSettingsPersistence, SETTINGS_KEY } from '../../src/game/settingsPersist.js';
 
 // THE LANGUAGE SETTING A PLAYER CAN REACH (registry AUDIT:replica-1101:4-ui-10). The only locale control was the DEV
 // primitives showcase's, and the locale was not saved, so no player of the shipped game could read it in Chinese. The
-// Settings panel's language button is clicked here through the real store: the panel's own words turn Chinese, a second
-// click turns them back, and the choice is saved and restored by the real persistence glue.
+// Settings panel's language choice is clicked here through the real store: the panel's own words turn Chinese, English
+// turns them back, and the choice is saved and restored by the real persistence glue.
 //
 // Mutation-Proof: see the commit trailer.
 
@@ -28,25 +28,24 @@ afterEach(() => {
 });
 
 const panel = () => render(<SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} />);
+const language = (name) => screen.getByRole('button', { name });
 
 describe('Settings: the language', () => {
-  it('a click reads the panel in Chinese, a second click in English', async () => {
+  it('the choice of Chinese reads the panel in it, and English in English', async () => {
     panel();
-    const toggle = screen.getByTestId('locale-toggle');
-    expect(toggle.getAttribute('aria-label'), 'the language button has no accessible name').toMatch(/Language/);
-    fireEvent.click(toggle);
+    fireEvent.click(language('\u4e2d\u6587'));
     await waitFor(() => expect(useGameStore.getState().locale, 'the click did not switch to Chinese').toBe('zh-CN'));
-    expect(screen.getByTestId('settings-panel').textContent, 'the panel does not read in Chinese after the switch').toContain('帧率');
-    fireEvent.click(screen.getByTestId('locale-toggle'));
-    expect(useGameStore.getState().locale, 'a second click did not switch back').toBe('en');
-    expect(screen.getByTestId('settings-panel').textContent).toContain('Frame Rate');
+    expect(screen.getByTestId('settings-panel').textContent, 'the panel does not read in Chinese after the switch').toContain('语言');
+    fireEvent.click(language('English'));
+    expect(useGameStore.getState().locale, 'English did not switch back').toBe('en');
+    expect(screen.getByTestId('settings-panel').textContent).toContain('Language');
   });
 
   it('the choice is saved and a later boot restores it', async () => {
     const storage = memoryStorage();
     stop = initSettingsPersistence(useGameStore, () => false, storage);
     panel();
-    fireEvent.click(screen.getByTestId('locale-toggle'));
+    fireEvent.click(language('\u4e2d\u6587'));
     await waitFor(() => expect(useGameStore.getState().locale).toBe('zh-CN'));
     expect(JSON.parse(storage.getItem(SETTINGS_KEY)).locale, 'the switch to Chinese was not saved').toBe('zh-CN');
     stop();

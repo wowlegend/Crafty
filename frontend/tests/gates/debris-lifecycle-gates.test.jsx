@@ -2,25 +2,26 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import React, { Suspense } from 'react';
+import { WARM_FRAMES } from '../../src/render/warmUp.js';
 
 /**
- * THE BLOCK-BREAK DEBRIS IS DRAWN WHILE IT LIVES, GONE WHEN IT DIES, AND COSTS NOTHING WHILE IT WAITS
- * (world/BlockParticleSystem.jsx: 200 dynamic cubes, eight a broken block, 2 s each).
+ * THE BLOCK-BREAK DEBRIS IS DRAWN WHILE IT LIVES, AND WHILE NONE LIVES IT IS NOTHING: no body, no object, no draw
+ * (world/BlockParticleSystem.jsx over world/debrisPool.js: eight dynamic cubes a broken block, 2 s each, 200 at most).
  *
- * Three defects, one pool (registry AUDIT:silent:block-debris-frustum-culled, AUDIT:ultra:ultra-player-world-8):
- *  - three culls an InstancedMesh by a bounding sphere computed once, from the instances at the park far below the world,
- *    so the debris was almost never drawn wherever a block was mined;
- *  - a dead cube is parked asleep, and @react-three/rapier 2.2 writes no instance matrix for a sleeping body, so with the
- *    cull off the dead debris stays drawn where it came to rest until its slot is reused (the half-fix's trap);
- *  - every body was made dynamic and awake at one point under the world, so all 200 fell, overlapping, from mount.
+ * What it guards:
+ *  - three culls an InstancedMesh by a bounding sphere computed once, so the debris was almost never drawn wherever a
+ *    block was mined;
+ *  - a pool of 200 standing bodies cost every physics step a copy of each one's pose, and the renderer 400 objects to
+ *    walk, with nothing on screen;
+ *  - a cube's drawn place follows its body, between two physics steps too.
  *
  * Mounted: the real BlockParticleSystem under the real <Physics> of @react-three/rapier 2.2 (its ESM build, so it shares
- * the reconciler) through R3F's own createRoot, with a renderer whose render() runs three r172's own cull decision
+ * the reconciler) through R3F's own createRoot, with a renderer whose render() runs three's own cull decision
  * (WebGLRenderer.projectObject: visible, layers, then `!frustumCulled || frustum.intersectsObject(object)`), and the
  * debris' worker message sent as the terrain worker sends it. Each row reads its instrument's positive case first.
  *
- * WHAT THIS DOES NOT CHECK: pixels or a GPU (the lookbook is read by a person), the debris' colour, what the world's
- * queries see of it (tests/gates/verb-ledger-gates.test.jsx, tests/gates/player-debris-gates.test.jsx).
+ * WHAT THIS DOES NOT CHECK: pixels or a GPU (the lookbook is read by a person), what the world's queries see of it
+ * (tests/gates/verb-ledger-gates.test.jsx, tests/gates/player-debris-gates.test.jsx).
  *
  * Mutation-Proof: see the commit trailer.
  */
@@ -28,6 +29,11 @@ import React, { Suspense } from 'react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/rapier', () => import('@react-three/rapier/dist/react-three-rapier.esm.js'));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// A burst's throws are drawn from Math.random: seeded, so every run throws the same cubes.
+{
+  let seed = 7;
+  vi.spyOn(Math, 'random').mockImplementation(() => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; });
+}
 
 const _proj = new THREE.Matrix4();
 const frustum = new THREE.Frustum();
@@ -66,36 +72,35 @@ const worker = {
 };
 const breakBlock = (x, y, z) => { for (const fn of listeners) fn({ data: { type: 'block_broken', payload: { x, y, z, color: '#7a5230', blockType: 2 } } }); };
 
+let useGameStore;
 let root, store, act, advance, mesh, rapierWorld, t = 0;
 const H = { rapier: null };
-const step = async (n = 1) => {
-  for (let i = 0; i < n; i++) { t += 1 / 60; await act(async () => { advance(t, true, store.getState()); }); }
-};
+const frame = async (dt) => { t += dt; await act(async () => { advance(t, true, store.getState()); }); };
+const step = async (n = 1) => { for (let i = 0; i < n; i++) await frame(1 / 60); };
 const camera = () => store.getState().camera;
 const look = (eye, at) => { camera().position.set(...eye); camera().lookAt(...at); camera().updateMatrixWorld(); };
-const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 /** Instance i as it would be drawn: in the camera's frustum with a nonzero scale. */
 const instanceShown = (i) => {
   mesh.getMatrixAt(i, _m);
   _m.decompose(_p, _q, _s);
   return _s.x * _s.y * _s.z > 1e-9 && frustum.containsPoint(_p);
 };
-const awakeDynamic = () => {
-  let n = 0;
-  rapierWorld.forEachRigidBody((b) => { if (b.isDynamic() && !b.isSleeping()) n++; });
-  return n;
-};
+const cubeAt = (i) => { mesh.getMatrixAt(i, _m); return new THREE.Vector3().setFromMatrixPosition(_m); };
+const drawnInstances = () => (mesh.visible ? [...Array(mesh.count).keys()].filter(instanceShown) : []);
 const dynamicBodies = () => {
   const out = [];
   rapierWorld.forEachRigidBody((b) => { if (b.isDynamic()) out.push(b); });
   return out;
 };
+const objectsInScene = () => { let n = 0; store.getState().scene.traverse(() => { n++; }); return n; };
 
 beforeAll(async () => {
   let createRoot, extend;
   ({ createRoot, advance, act, extend } = await import('@react-three/fiber'));
   const { Physics, RigidBody, CuboidCollider, useRapier } = await import('@react-three/rapier');
   const { BlockParticleSystem } = await import('../../src/world/BlockParticleSystem.jsx');
+  ({ useGameStore } = await import('../../src/store/useGameStore.jsx'));
   extend(THREE);
   function RapierProbe() { H.rapier = useRapier(); return null; }
   const canvas = document.createElement('canvas');
@@ -121,62 +126,73 @@ beforeAll(async () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     store.getState().scene.traverse((o) => { if (o.isInstancedMesh) mesh = o; });
   }
-  expect(mesh?.count, 'SETUP: the debris pool did not mount').toBe(200);
+  expect(mesh?.instanceMatrix.count, 'SETUP: the debris pool did not mount').toBe(200);
   expect(listeners.size, 'SETUP: the debris does not listen to the worker').toBe(1);
   rapierWorld = H.rapier.world;
+  useGameStore.setState({ isSpawnChunkLoaded: true });
 });
 afterAll(async () => { await act(async () => { root.unmount(); }); });
 
-describe('at mount, before any block breaks', () => {
-  it('no debris body is awake, none falls, and no two parked bodies overlap', async () => {
-    const bodies = dynamicBodies();
-    expect(bodies.length, 'SETUP: the pool has not made its 200 bodies').toBe(200);
-    // The instrument reads an awake body: one woken by hand counts, then is put back.
-    bodies[0].wakeUp();
-    expect(awakeDynamic(), 'SETUP: the awake count does not see an awake body').toBeGreaterThanOrEqual(1);
-    bodies[0].sleep();
-    // Pairs of bodies whose 0.25 m cubes touch. Read at mount, before the first step, as well as after the 120 frames: a
-    // pool made at one point scatters itself within a second, so only the first reading can see the stack.
-    const overlapping = () => {
-      const ps = bodies.map((b) => b.translation());
-      let n = 0;
-      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
-        if (Math.abs(ps[i].x - ps[j].x) < 0.25 && Math.abs(ps[i].y - ps[j].y) < 0.25 && Math.abs(ps[i].z - ps[j].z) < 0.25) n++;
-      }
-      return n;
-    };
-    const stackedAtMount = overlapping();
-    let mostAwake = 0;
-    const y0 = bodies.map((b) => b.translation().y);
-    for (let f = 0; f < 120; f++) { await step(1); mostAwake = Math.max(mostAwake, awakeDynamic()); }
-    const fell = bodies.filter((b, i) => b.translation().y < y0[i] - 0.01).length;
-    const overlaps = Math.max(stackedAtMount, overlapping());
-    expect({ mostAwake, fell, overlaps }, 'the pool is awake, falling or stacked inside itself at mount')
-      .toEqual({ mostAwake: 0, fell: 0, overlaps: 0 });
+describe('while no block has broken', () => {
+  it('there is no body and one scene object, which draws no instance and leaves the frame once its program is built', async () => {
+    const gl = () => store.getState().gl;
+    await step(1);
+    expect(gl().drawn.has(mesh), 'the first frames must hold the mesh, or its program is built at the first burst').toBe(true);
+    expect(drawnInstances(), 'a cube is drawn with no block broken').toEqual([]);
+    await step(WARM_FRAMES + 1);
+    // The scene, the floor's body and collider, and the debris' one mesh.
+    expect({ bodies: dynamicBodies().length, drawn: gl().drawn.has(mesh), objects: objectsInScene() })
+      .toEqual({ bodies: 0, drawn: false, objects: 4 });
   });
 });
 
 describe('a block broken in view', () => {
-  it('its debris is drawn while it lives, and none of it is drawn once it has died', async () => {
-    // A mine 40 m from spawn, looking at the block (probe 35's scene A).
+  it('its eight cubes are drawn while they live, and then their bodies are gone and nothing is drawn', async () => {
+    // A mine 40 m from spawn, looking at the block.
     look([40.5, 21.6, -26.5], [40.5, 20.5, -29.5]);
     breakBlock(40, 20, -30);
-    let inView = 0, drawn = 0;
+    expect(dynamicBodies().length).toBe(8);
+    const gl = () => store.getState().gl;
+    let inView = 0, drawn = 0, moved = 0;
+    let last = cubeAt(0);
     for (let f = 0; f < 60; f++) {
       await step(1);
-      const gl = store.getState().gl;
-      if ([...Array(200).keys()].some(instanceShown)) inView++;
-      if (gl.drawn.has(mesh)) drawn++;
+      if (drawnInstances().length > 0) inView++;
+      if (gl().drawn.has(mesh)) drawn++;
+      const at = cubeAt(0);
+      if (at.distanceTo(last) > 1e-4) moved++;
+      last = at;
     }
     expect(inView, 'SETUP: no live debris lay in the camera\'s view, so this measured nothing').toBe(60);
     expect(drawn, 'live debris in view was culled').toBe(60);
-    expect(awakeDynamic(), 'SETUP: the burst woke no bodies').toBeGreaterThanOrEqual(1);
+    expect(moved, 'the drawn cube does not follow its body').toBeGreaterThan(20);
+    mesh.getColorAt(3, _c);
+    expect(_c.getHexString(), 'the cube is not the block\'s colour').toBe('7a5230');
 
-    // Past its 2 s: every cube is dead.
-    await step(90);
-    const gl = store.getState().gl;
-    const shown = [...Array(200).keys()].filter(instanceShown);
-    expect({ meshDrawn: gl.drawn.has(mesh), shown: shown.length, awake: awakeDynamic() },
-      'dead debris is still drawn where it came to rest, or still awake').toEqual({ meshDrawn: true, shown: 0, awake: 0 });
+    await step(65); // past its 2 s
+    expect({ bodies: dynamicBodies().length, drawn: gl().drawn.has(mesh), instances: drawnInstances().length })
+      .toEqual({ bodies: 0, drawn: false, instances: 0 });
+  });
+
+  it('on a display twice as fast as the physics step, a falling cube moves on every frame', async () => {
+    breakBlock(40, 30, -30);
+    for (let i = 0; i < 6; i++) await frame(1 / 120);
+    const path = [];
+    for (let i = 0; i < 12; i++) { await frame(1 / 120); path.push(cubeAt(0)); }
+    const still = path.slice(1).filter((at, i) => at.distanceTo(path[i]) < 1e-5).length;
+    expect(still, 'the cube stood still between two physics steps').toBe(0);
+    await step(130);
+    expect(dynamicBodies().length).toBe(0);
+  });
+
+  it('bursts past the cap take the oldest cubes, so the world never holds more than 200', async () => {
+    for (let i = 0; i < 30; i++) breakBlock(i, 40, 0);
+    expect(dynamicBodies().length).toBe(200);
+    await step(1);
+    expect(mesh.count).toBe(200);
+    // The first blocks' cubes were taken by the last ones.
+    expect(dynamicBodies().filter((b) => b.translation().x < 5).length, 'an old cube outlived a newer one').toBe(0);
+    await step(130);
+    expect({ bodies: dynamicBodies().length, visible: mesh.visible }).toEqual({ bodies: 0, visible: false });
   });
 });

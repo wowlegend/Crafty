@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { Inventory } from '../../src/ui/GamePanels.jsx';
+import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
 // Inventory panel, clicks Use on a Health Potion, and asserts the player healed + one potion consumed.
+/** Look at `item`, then press the button its card shows. */
+const pressUse = (item) => {
+  fireEvent.focus(document.querySelector(`[data-item="${item}"]`));
+  const button = screen.getByTestId('item-act');
+  expect(button.textContent, `SETUP: the ${item} is not one to use`).toBe('Use');
+  fireEvent.click(button);
+};
+
 const ORIGINAL_INV = useGameStore.getState().inventory;
 
 beforeEach(() => {
@@ -27,9 +35,7 @@ describe('inventory consumable Use (jsdom) — heal + decrement', () => {
     expect(useGameStore.getState().playerHealth).toBe(10);
     expect(useGameStore.getState().inventory.blocks['Health Potion']).toBe(2);
 
-    const useButtons = screen.getAllByRole('button', { name: /^use$/i });
-    expect(useButtons.length).toBeGreaterThan(0);
-    fireEvent.click(useButtons[0]);
+    pressUse('Health Potion');
 
     const after = useGameStore.getState();
     expect(after.playerHealth).toBe(40); // +30 (CONSUMABLE_EFFECTS['Health Potion'].heal)
@@ -52,9 +58,7 @@ describe('inventory consumable Use at the cap (jsdom) — refused and said, neve
   afterEach(() => { vi.restoreAllMocks(); });
   const use = (potion) => {
     render(<Inventory onClose={() => {}} />);
-    const row = screen.getAllByRole('button', { name: /^use$/i });
-    expect(row.length, `SETUP: the bag shows no Use button for the ${potion}`).toBe(1);
-    fireEvent.click(row[0]);
+    pressUse(potion);
   };
 
   it.each([
@@ -93,7 +97,10 @@ describe('a tap on a bag tile acts on what the item is', () => {
   const tap = (name) => {
     const onClose = vi.fn();
     render(<Inventory onClose={onClose} />);
-    fireEvent.click(document.querySelector(`[title="${name}"]`));
+    // The first tap looks at it, the second acts (jsdom is a touch device to the game).
+    const tile = () => document.querySelector(`[data-item="${name}"]`);
+    fireEvent.click(tile());
+    fireEvent.click(tile());
     return onClose;
   };
   it('a tap on a Health Potion drinks it, selects nothing and leaves the bag open', () => {
@@ -112,11 +119,5 @@ describe('a tap on a bag tile acts on what the item is', () => {
     useGameStore.setState({ selectedBlock: 'dirt', inventory: { blocks: { stone: 5 }, tools: {}, magic: {} } });
     const onClose = tap('stone');
     expect({ block: useGameStore.getState().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'stone', closed: 1 });
-  });
-  it('Use is drawn at rest, not only on hover', () => {
-    useGameStore.setState({ inventory: { blocks: { 'Health Potion': 1 }, tools: {}, magic: {} } });
-    render(<Inventory onClose={() => {}} />);
-    const holder = screen.getByRole('button', { name: /^use$/i }).parentElement;
-    expect(holder.classList.contains('hidden'), `Use is hidden until hover: ${holder.className}`).toBe(false);
   });
 });

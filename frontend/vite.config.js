@@ -1,16 +1,80 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { coopApi } from './scripts/dev/coopApi.mjs';
 
+// Rapier ships as one script with its WebAssembly inside it as base64 text: 1.6 MB of code that the main thread must parse
+// as a string, decode and hand over whole before any of it compiles. The package also carries the same bytes as a .wasm, so
+// a build takes the text out and compiles that file as it streams in, on another thread, from the moment the script runs:
+// a quarter fewer bytes on the line and nothing for the main thread to decode. The dev server and the tests keep the
+// package as published. A Rapier whose text no longer reads this way fails the build here rather than shipping both copies.
+const RAPIER_SCRIPT = /[\\/]@dimforge[\\/]rapier3d-compat[\\/]rapier\.mjs$/;
+const RAPIER_WASM = 'rapier_wasm3d_bg.wasm';
+// @react-three/rapier starts Rapier when <Physics> first renders, and suspends the world on it: the scene is drawn
+// without a world, thrown a promise, and React shows the world 300 ms later at the soonest. A build starts it as the script
+// runs, under the very key <Physics> asks for, so the world is there on the first render.
+const RAPIER_REACT = /[\\/]@react-three[\\/]rapier[\\/]dist[\\/]react-three-rapier\.esm\.js$/;
+const RAPIER_WAIT = /\bsuspend\((importRapier, \[[^\]]*\])\)/;
+const INLINE_WASM = /[\w$]+\.toByteArray\("(AGFzb[\w+/=]+)"\)\.buffer/;
+export function streamRapier() {
+    return {
+        name: 'crafty:stream-rapier',
+        apply: 'build',
+        transform: {
+            filter: { id: [RAPIER_SCRIPT, RAPIER_REACT] },
+            handler(code, id) {
+                if (RAPIER_REACT.test(id)) {
+                    const wait = RAPIER_WAIT.exec(code);
+                    if (!wait) throw new Error(`crafty:stream-rapier: ${id} no longer waits for Rapier with suspend-react`);
+                    return { code: `import { preload as __craftyPreload } from 'suspend-react';\n${code}\n__craftyPreload(${wait[1]});\n`, map: null };
+                }
+                const inline = INLINE_WASM.exec(code);
+                const file = id.replace(/rapier\.mjs$/, RAPIER_WASM);
+                if (!inline || !existsSync(file) || !Buffer.from(inline[1], 'base64').equals(readFileSync(file))) {
+                    throw new Error(`crafty:stream-rapier: ${id} no longer holds the WebAssembly of ${RAPIER_WASM} beside it as base64`);
+                }
+                const compiled = '__craftyRapierModule';
+                return {
+                    code: `import ${compiled}Url from ${JSON.stringify(`${file}?url`)};\nconst ${compiled} = WebAssembly.compileStreaming(fetch(${compiled}Url));\n${compiled}.catch(() => {});\n`
+                        + code.slice(0, inline.index) + compiled + code.slice(inline.index + inline[0].length),
+                    map: null,
+                };
+            },
+        },
+    };
+}
+
+// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.js says why).
+export function bakeBlockTexels() {
+    return {
+        name: 'crafty:bake-block-texels',
+        apply: 'build',
+        load: {
+            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.js$/ },
+            async handler() {
+                const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
+                    import('./src/world/proceduralTextures.js'), import('./src/world/blockTexels.js'), import('./src/world/materialGrammar.js'),
+                ]);
+                const texels = paintBlockTexels();
+                const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);
+                if (!Buffer.from(texels).equals(unpackTexels(packed, TILE_TEXELS))) throw new Error('crafty:bake-block-texels: the packed texels do not unpack to the painted ones');
+                const ref = this.emitFile({ type: 'asset', name: 'block-texels.bin', source: deflateRawSync(packed, { level: 9 }) });
+                return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+            },
+        },
+    };
+}
+
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
-// fill the line behind the title's own files. The WebGPU renderer's chunk is asked for only where the page has WebGPU, by a
-// line of script, since a tag cannot ask that.
+// fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
+// ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
 const SCENE_MODULE = '/src/GameScene.jsx';
 const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+const WEBGL_MODULE = '/src/render/postChain.jsx';
 export function preloadScene() {
     let base = '/';
     return {
@@ -34,12 +98,15 @@ export function preloadScene() {
                 };
                 const inPage = (f) => html.includes(f);
                 const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
-                const webgpu = [...closure(chunkOf(WEBGPU_MODULE))].filter((f) => !inPage(f) && !scene.includes(f));
+                const only = (module) => JSON.stringify([...closure(chunkOf(module))].filter((f) => !inPage(f) && !scene.includes(f)).map((f) => `${base}${f}`));
+                const wasm = Object.keys(bundle).find((f) => f.endsWith('.wasm'));
+                if (!wasm) throw new Error('crafty:preload-scene: the build holds no .wasm, so Rapier has nothing to stream');
                 return [
+                    { tag: 'link', attrs: { rel: 'preload', as: 'fetch', type: 'application/wasm', crossorigin: true, fetchpriority: 'low', href: `${base}${wasm}` }, injectTo: 'head' },
                     ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
                     {
                         tag: 'script',
-                        children: `if(navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search))for(const f of ${JSON.stringify(webgpu.map((f) => `${base}${f}`))})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
+                        children: `for(const f of navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search)?${only(WEBGPU_MODULE)}:${only(WEBGL_MODULE)})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
                         injectTo: 'head',
                     },
                 ];
@@ -61,8 +128,8 @@ export function preloadScene() {
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
-// three's WebGPU build (three/webgpu, render/rendererBackend.js) and the TSL module it imports, lazy and opt-in: kept out
-// of the `three` vendor chunk below, which loads at boot, and out of the precache.
+// three's WebGPU build (three/webgpu) and the TSL module it imports, fetched where WebGPU draws (render/rendererBackend.js):
+// kept out of the `three` vendor chunk below, which every page loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
 // An addon that imports three/webgpu or three/tsl goes with them: Rolldown pulls a grouped module's imports into its
 // group, so one such addon in the `three` group would carry the whole WebGPU build into the boot chunk.
@@ -90,10 +157,7 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             for (const f of publicFiles) this.addWatchFile(onDisk(inPublic(f)));
         },
         generateBundle: { order: 'post', handler(_options, bundle) {
-            // three's WebGPU build is fetched only by a page opened with ?renderer=webgpu (render/rendererBackend.js): left
-            // out, so it is not downloaded into every player's offline copy.
-            const optIn = (f) => (bundle[f].moduleIds ?? []).some((id) => THREE_WEBGPU.test(id));
-            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !optIn(f)).sort().map((f) => `/${f}`);
+            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
             if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
@@ -152,6 +216,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
         react(),
+        streamRapier(),
+        bakeBlockTexels(),
         preloadScene(),
         serviceWorker(),
         coopApi(),
@@ -192,7 +258,10 @@ export default defineConfig(({ command, mode, isPreview }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
-                        { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
+                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](?!postprocessing)/, priority: 10 },
+                        // WebGL's post chain, which a WebGPU page never runs (render/postChain.jsx). Under r3f, or it would take
+                        // React Three Fiber, which it imports, with it.
+                        { name: 'postprocessing', test: /node_modules[\\/](@react-three[\\/]postprocessing|postprocessing)[\\/]/, priority: 5 },
                     ],
                 },
             },

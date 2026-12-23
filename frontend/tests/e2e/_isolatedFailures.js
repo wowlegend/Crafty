@@ -1,7 +1,7 @@
 // What an e2e test collects from its page while it runs: every isolated reactor or effect that threw, over every load of
 // the page, and whether the instrument was there to see it.
 //
-// The page prints each failure in a dev server (src/game/isolatedEffects.js: console.error, under ISOLATED_PREFIX), and
+// The page prints each failure in a dev server (src/game/isolatedEffects.ts: console.error, under ISOLATED_PREFIX), and
 // every game page fetches that module. The fixture only LISTENS: it hands this tracker the page's console events and its
 // requests, both of which a page keeps sending across reloads, so a failure before a reload is kept, and it makes one
 // tracker per test, so the count is that test's. It never calls into the page: Playwright delivers a binding's result,
@@ -12,11 +12,11 @@
 // hiding the throw from every test (AUDIT:debt:isolation-swallows-errors, lane L12).
 // Its verdict is tested in tests/gates/isolated-failures-gates.test.jsx, since a Playwright fixture cannot run in the unit suite.
 
-/** What src/game/isolatedEffects.js prints first on a failure's console.error line. */
+/** What src/game/isolatedEffects.ts prints first on a failure's console.error line. */
 export const ISOLATED_PREFIX = 'isolated failure in ';
 
 /** The module that reports: a game page that fetched it has the instrument. */
-export const PRODUCER_PATH = '/src/game/isolatedEffects.js';
+export const PRODUCER_PATH = '/src/game/isolatedEffects.ts';
 
 /** The module script an HTML page loads (`<script type="module" src="...">`), or null: the game's entry, from index.html. */
 export function gameEntryOf(html) {
@@ -62,7 +62,7 @@ export function isolatedFailureTracker(gameEntry, producerPath = PRODUCER_PATH) 
       if (failures.length) {
         return {
           line: `[isolated-failures] ${failures.length} over ${loads} page load(s) · ${t}`,
-          problem: `${failures.length} isolated failure(s) while this test ran (over ${loads} page load(s)), the last: ${failures[failures.length - 1]}. A reactor or effect threw and the game carried on; the console has each one (src/game/isolatedEffects.js).`,
+          problem: `${failures.length} isolated failure(s) while this test ran (over ${loads} page load(s)), the last: ${failures[failures.length - 1]}. A reactor or effect threw and the game carried on; the console has each one (src/game/isolatedEffects.ts).`,
         };
       }
       if (loads > 0) return { line: `[isolated-failures] 0 over ${loads} page load(s) · ${t}`, problem: null };

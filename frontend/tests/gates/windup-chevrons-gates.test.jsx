@@ -16,7 +16,7 @@ import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
  *
  * This renders the REAL component against the real store, the real ECS world and a real three.js camera, and drives the
  * real HUD ticker by hand (claimHudTick + emitHudTick: one tick per call, no rAF), as
- * tests/gates/objective-tracker-capture-gates.test.jsx does. The plan asked for a stubbed subscribeHudTick; the real
+ * tests/gates/hud-pieces-gates.test.jsx does. The plan asked for a stubbed subscribeHudTick; the real
  * ticker is the stronger instrument, since a component subscribed to the wrong clock would then go RED here too.
  *
  * Game-Loop isolation is the claim under test: the layer writes DOM through refs from the ticker and never sets React

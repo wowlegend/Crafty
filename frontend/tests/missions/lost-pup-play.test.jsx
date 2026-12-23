@@ -129,7 +129,7 @@ describe('the Lost Pup, start to finish', () => {
   });
 
   it('it asks for a name once, and follows', () => {
-    seconds(3);
+    seconds(8); // the pup and its mother are looked at first (missions/shot.ts)
     expect(S().showPupName).toBe(true);
     p.act(() => { S().setShowPupName(false); p.store.setState({ pup: { ...S().pup, name: 'Rex' } }); });
     p.act(() => { for (let i = 0; i < 60; i++) stepPet(1 / 60); });
@@ -142,8 +142,11 @@ describe('the Lost Pup, start to finish', () => {
     const m = p.run().mother, s = p.site();
     walkTo(m.x - s.x, m.z - s.z, { within: 4, limit: 8 });
     expect(goal()).toBe('mission.pup.go.climb');
+    p.act(() => { S().enterBeastForm('fire'); }); // still roaring from the fight
+    expect(S().beastFormActive).toBe(true);
     use();
     expect(riding()).toBe('mother');
+    expect(S().beastFormActive, 'and a person again').toBe(false);
     const coins = S().coins ?? 0;
     let top = 0, t = 0, still = 0;
     const seen = h.camera.position.y - bodyAt().h;

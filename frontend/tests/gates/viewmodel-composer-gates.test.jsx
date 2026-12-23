@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { render, cleanup } from '@testing-library/react';
 
 /**
- * THE HANDS ARE THE COMPOSER'S FIRST PASS AFTER THE WORLD (GameScene.jsx PostFX; DECISIONS 2026-10-28 item 33).
+ * THE HANDS ARE THE COMPOSER'S FIRST PASS AFTER THE WORLD (render/postChain.jsx PostFX; DECISIONS 2026-10-28 item 33).
  *
- * The viewmodel draws only if GameScene's <EffectComposer> carries its pass: @react-three/postprocessing 3.0.4 adds the
+ * The viewmodel draws only if PostFX's <EffectComposer> carries its pass: @react-three/postprocessing 3.0.4 adds the
  * composer's own RenderPass first, then each child that is a Pass as a pass and each run of Effects as one EffectPass,
  * in child order (dist/index.js, the composer's layout effect), so deleting the pass from PostFX, with its import, is a
  * change only a reading of the composer's children can see. This renders the real PostFX with the composer
@@ -24,27 +24,24 @@ vi.mock('@react-three/postprocessing', async (importOriginal) => ({
     return null;
   },
 }));
-// GameScene's other imports load at module scope; two of them cannot in jsdom (Terrain spawns a Worker at import).
-vi.mock('../../src/world/Terrain', () => ({ MinecraftWorld: () => null }));
-vi.mock('../../src/Components', () => ({ Player: () => null }));
-
-const { PostFX } = await import('../../src/GameScene.jsx');
-const { getViewmodel } = await import('../../src/render/viewmodel.js');
+const { PostFX } = await import('../../src/render/postChain.jsx');
+const { viewmodelPass } = await import('../../src/render/viewmodelPass.js');
+const { PostFxSlot } = await import('../../src/render/postFxSlot.jsx');
 
 /** The composer's children, named: the viewmodel pass by identity, a JSX tag by its string, a component by its name. */
 const named = () => h.children.map((c) => {
-  if (c.type === 'primitive') return c.props.object === getViewmodel().pass ? 'viewmodel-pass' : 'another-primitive';
+  if (c.type === 'primitive') return c.props.object === viewmodelPass() ? 'viewmodel-pass' : 'another-primitive';
   if (typeof c.type === 'string') return c.type;
   const t = c.type.type || c.type.render || c.type; // memo and forwardRef wrap the function
   return t.displayName || t.name || 'anonymous';
 });
 
-describe('GameScene PostFX hands the composer the viewmodel pass first', () => {
+describe('PostFX hands the composer the viewmodel pass first', () => {
   for (const withGodRays of [false, true]) {
     it(`the viewmodel's pass is the first child, ahead of every effect (GodRays ${withGodRays ? 'mounted' : 'absent'})`, () => {
       h.children = null;
       const sun = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial());
-      render(<PostFX sunMesh={sun} withGodRays={withGodRays} />);
+      render(<PostFxSlot sunMesh={sun} withGodRays={withGodRays} />); // where GameScene mounts it, once its chunk has loaded
       cleanup();
       expect(h.children, 'SETUP: PostFX never rendered its composer').not.toBeNull();
       const names = named();
