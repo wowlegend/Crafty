@@ -17,7 +17,6 @@ export const TOUCH_STRINGS = {
     'panel.footer.build': '', 'panel.footer.settings': '', 'panel.footer.journal': '',
     // The night chunk's lines (night/nightStrings.js).
     'notice.hearthLends': 'The Hearth lends you its fire. Hold WILDHEART on the Aspect ring.',
-    'notice.lightHearth': 'Old Pike: the Hearth has gone cold. Light it before dark: stand by the brazier and tap Talk.',
     'notice.hearthDoused': 'The Hearth is out. Clear the brazier, then tap Talk to light it again.',
     'notice.holdLeft': 'You left the ring and the shrine went dark. Tap Talk at it to try again.',
     'notice.holdFell': 'The shrine went dark when you fell. Tap Talk at it to try again.',
@@ -38,7 +37,6 @@ export const TOUCH_STRINGS = {
     'panel.footer.spells': '“施法”按钮施放所选法术',
     'panel.footer.build': '', 'panel.footer.settings': '', 'panel.footer.journal': '',
     'notice.hearthLends': '炉火借你一身火力。在化身之力轮盘上按住 WILDHEART。',
-    'notice.lightHearth': '老派克：火塘熄了。天黑前把它点燃：站到火盆旁点“交谈”。',
     'notice.hearthDoused': '火塘熄灭了。清开火盆旁的敌人，再点“交谈”重新点燃。',
     'notice.holdLeft': '你离开了光圈，神龛暗了下去。在它旁边点“交谈”再试一次。',
     'notice.holdFell': '你倒下时神龛暗了下去。在它旁边点“交谈”再试一次。',

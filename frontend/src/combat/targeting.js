@@ -26,6 +26,7 @@
  * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
+import { bodySizeOf } from '../game/mobSlide.js';
 import { isPointInCone } from './cone.js';
 
 /** The hub questgivers. Nothing may damage these — the hard invariant. */
@@ -74,10 +75,13 @@ export function isAutoTargetable(e) {
   return isHostile(e);
 }
 
+const girth = (e) => { const [w, , d] = bodySizeOf(e); return Math.max(0, (w + d) / 4 - 0.35); };
+
 /** Everything the player's swing may legitimately connect with, inside the cone. */
 export function damageableInCone(entities, playerPos, lookDir, range, angleRad) {
   return (entities || []).filter(
-    (e) => canPlayerDamage(e) && e.position && isPointInCone(playerPos, lookDir, e.position, range, angleRad)
+    // To its near side: a brute's arm in reach is a brute in reach.
+    (e) => canPlayerDamage(e) && e.position && isPointInCone(playerPos, lookDir, e.position, range + girth(e), angleRad)
   );
 }
 
