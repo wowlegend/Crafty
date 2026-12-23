@@ -129,7 +129,7 @@ beforeAll(async () => {
   expect(mesh?.instanceMatrix.count, 'SETUP: the debris pool did not mount').toBe(200);
   expect(listeners.size, 'SETUP: the debris does not listen to the worker').toBe(1);
   rapierWorld = H.rapier.world;
-  useGameStore.setState({ isSpawnChunkLoaded: true });
+  useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
 });
 afterAll(async () => { await act(async () => { root.unmount(); }); });
 

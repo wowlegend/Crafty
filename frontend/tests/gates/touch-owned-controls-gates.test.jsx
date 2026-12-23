@@ -57,7 +57,7 @@ describe('touch on the controls over the live game, through the real App', () =>
     await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
     fireEvent.click(await screen.findByTestId('title-start'));
     const world = document.createElement('canvas');
     document.body.appendChild(world);

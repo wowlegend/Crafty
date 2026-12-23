@@ -84,7 +84,7 @@ export async function play(h) {
   io.post({ type: 'init', payload: { seed: S().worldSeed, ground: 'smooth' } });
   S().setTerrainWorker({ postMessage: io.post });
   useGameStore.setState({
-    worldReloading: false, isSpawnChunkLoaded: true, gameStarted: true, gameCamera: h.camera, playerRigidBodyRef: { current: null },
+    worldReloading: false, isSpawnChunkLoaded: true, worldDrawn: true, gameStarted: true, gameCamera: h.camera, playerRigidBodyRef: { current: null },
     getMobGroundLevel: raycastTop(RAPIER, h.world), getMobFloor: raycastFloor(RAPIER, h.world), spawnMob: () => null, playSpatialSound: () => {},
   });
   const edit = { post: io.post, editCells: io.editCells };
