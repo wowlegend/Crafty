@@ -102,7 +102,7 @@ export const FOOTHILL_AMP = 18;
  */
 export function hearthGrade(land, worldX, worldZ, ring = HOME_RING) {
   const ahead = ring !== null && ringAhead(ring.x, ring.z);
-  const d = outpostDistance(worldX, worldZ, ahead), pad = HEARTH_Y + 0.5;
+  const d = outpostDistance(worldX, worldZ, ahead ? ring : null), pad = HEARTH_Y + 0.5;
   const y = d >= HEARTH_BLEND ? land : pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
   if (ring === null || ahead) return y;
   const out = Math.hypot(worldX + 0.5 - ring.x, worldZ + 0.5 - ring.z) - HOME_RING.level, level = ring.y - RING_AHEAD.over;

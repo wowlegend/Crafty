@@ -12,10 +12,12 @@ export type RingSpot = readonly [x: number, y: number, z: number];
 type LandAt = (x: number, z: number) => number;
 
 const AHEAD: RingSpot = [RING_AHEAD.x, RING_AHEAD.y, RING_AHEAD.z];
-/** Out to here round the Hearth nothing but the Hearth is placed by the game: the first mission keeps past 150 m. */
-const HOME_M = 90, NEAR_M = 20;
-/** How far under the ring's foot and over it a block is in its way. */
+/** Out to here round the Hearth nothing else is placed by the game: the Rift's beam stands from 75 m, the first mission from 150. */
+const HOME_M = 60, NEAR_M = 20;
+/** How far under the ground and over the ring's foot a block is in its way. */
 const UNDER = 6, OVER = 14;
+/** What a metre further from the Hearth costs, against a metre of earth moved; and the rise at the rim that stays walkable. */
+const FAR = 0.12, GENTLE = 3.2;
 
 /** Stand the ring at `spot`, on this thread. It faces the Hearth. */
 export function standRing([x, y, z]: RingSpot) {
@@ -37,34 +39,35 @@ export function findRing(blocks: ReadonlyMap<string, number>, landAt: LandAt): R
     const [x, y, z] = key.split('_').map(Number);
     if (Math.abs(x) < reach && Math.abs(z) < reach) edits.push({ x: x + 0.5, y, z: z + 0.5, put: block !== 0 });
   }
-  const foot = (y: number, e: { y: number }) => e.y > y - UNDER && e.y < y + OVER;
-  // Ahead, the ground is eased further out, so there a block is in the way as far as the ground under it moved.
+  // Ahead, the ground is eased further out, so there a block is in the way as far as the ground under it moved: up from the
+  // land as it was, which may lie well under the ring's own level.
   const inWay = edits.some((e) => {
-    if (!e.put || !foot(AHEAD[1], e)) return false;
     const d = Math.hypot(e.x - AHEAD[0], e.z - AHEAD[2]);
-    if (d < HOME_RING.level + 1) return true;
-    const land = landAt(e.x, e.z);
-    return d < 21 && Math.abs(hearthGrade(land, e.x, e.z, RING_AHEAD) - hearthGrade(land, e.x, e.z, null)) > 0.6;
+    if (!e.put || d > 21 || e.y > AHEAD[1] + OVER) return false;
+    const land = landAt(e.x, e.z), was = hearthGrade(land, e.x, e.z, null);
+    return e.y > Math.min(was, AHEAD[1]) - UNDER && (d < HOME_RING.level + 1 || Math.abs(hearthGrade(land, e.x, e.z, RING_AHEAD) - was) > 0.6);
   });
   if (!inWay) return AHEAD;
 
+  const wide = HOME_RING.level + RING_BLEND;
   let best: RingSpot = AHEAD, least = Infinity;
-  for (let r = NEAR_M; r <= HOME_M && r * 0.12 < least; r += 3) {
-    for (let k = 0; k < 24; k++) {
+  for (let r = NEAR_M; r <= HOME_M && r * FAR < least; r += 2) {
+    for (let k = 0; k < 32; k++) {
       // From straight ahead, a side at a time.
-      const a = -Math.PI / 2 + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (Math.PI / 12);
-      const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), wide = HOME_RING.level + RING_BLEND;
+      const a = -Math.PI / 2 + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (Math.PI / 16);
+      const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r);
       if (hearthDistance(x, z) < wide || HUB_BUILDINGS.some((b) => Math.hypot(b.pos[0] - x, b.pos[1] - z) < wide + 4) || landmarkBy(x, z, wide + 4)) continue;
-      const own: number[] = [];
-      for (let i = 0; i < 17; i++) {
-        const out = i === 0 ? 0 : i < 9 ? HOME_RING.level : HOME_RING.level / 2, b = (i * Math.PI) / 4, px = x + Math.cos(b) * out, pz = z + Math.sin(b) * out;
-        own.push(hearthGrade(landAt(px, pz), px, pz, null));
-      }
-      const lo = Math.min(...own), hi = Math.max(...own), cost = hi - lo + r * 0.12;
-      if (lo < 34 || cost >= least) continue;
-      const y = Math.round((lo + hi) / 2) + 0.5 + RING_AHEAD.over;
-      if (edits.some((e) => foot(y, e) && Math.hypot(e.x - x, e.z - z) < wide + 1)) continue;
-      best = [x, y, z]; least = cost;
+      const own = (out: number) => { const at: number[] = []; for (let b = 0; b < 8; b++) { const px = x + Math.cos(b * Math.PI / 4) * out, pz = z + Math.sin(b * Math.PI / 4) * out; at.push(hearthGrade(landAt(px, pz), px, pz, null)); } return at; };
+      const on = [...own(0.01), ...own(HOME_RING.level / 2), ...own(HOME_RING.level)], lo = Math.min(...on), hi = Math.max(...on);
+      if (lo < 34) continue; // the beach, or the sea
+      const level = Math.round((lo + hi) / 2) + 0.5;
+      // Its rim must be a slope to walk up: as steep as the land it meets stands over it or under.
+      const rim = Math.max(...own(wide).map((h) => Math.abs(h - level)));
+      let cost = hi - lo + r * FAR + Math.max(0, rim - GENTLE) * 8;
+      if (cost >= least) continue;
+      // What was built there counts over everything, so a home built over on every side loses the least; holes, a little.
+      for (const e of edits) if (e.y > lo - UNDER && e.y < level + OVER && Math.hypot(e.x - x, e.z - z) < wide + 1) { cost += e.put ? 1000 : 0.2; if (cost >= least) break; }
+      if (cost < least) { best = [x, level + RING_AHEAD.over, z]; least = cost; }
     }
   }
   return best;
