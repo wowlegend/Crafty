@@ -398,3 +398,14 @@ describe('a zone reaches a big body at its edge (row 25)', () => {
     expect(d.zoneSlowMult).toBeLessThan(1);
   });
 });
+
+describe('a zone lies on the ground it was cast on', () => {
+  it('burns and slows who stands in it up or down its slope, and nobody in the room below or on the ledge above', () => {
+    const zones = [{ kind: 'burning', radius: 3, pos: { x: 0, y: 40, z: 0 } }, { kind: 'frozen', radius: 3, pos: { x: 0, y: 40, z: 0 } }];
+    const mobs = [33, 7, 1.5, 0.5, -1.5, -7].map((up) => ({ id: up, health: 50, position: { x: 1, y: 40 + up, z: 0 } }));
+    const burnt = [];
+    applyZoneEffects(zones, mobs, (id) => burnt.push(id));
+    expect(burnt).toEqual([1.5, 0.5, -1.5]);
+    expect(mobs.filter((m) => m.zoneSlowMult < 1).map((m) => m.id)).toEqual([1.5, 0.5, -1.5]);
+  });
+});

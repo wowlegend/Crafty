@@ -21,6 +21,7 @@ defaults:
 jobs:
   play:
     name: changed specs
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 30
     permissions:

@@ -2,24 +2,31 @@
 // the shade has come, as the sun's own width makes it. three's own filter turns five taps by a noise at every pixel,
 // which leaves a shadow's edge in crumbs until many frames have settled it; this one lays its taps the same way at every
 // pixel, so a still edge is a smooth line in one frame and does not crawl as the view moves.
-import { Fn, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalWorld, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
+import { Fn, If, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalViewGeometry, cameraViewMatrix, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
 import * as THREE from 'three';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a shadow filter's arguments */
 type N = any;
 
-/** How fast the edge widens with the way the shade has come: the sun's half width, a little over life. */
-const SPREAD = 0.028;
+/** How fast the edge widens with the way the shade has come: the sun's half width, five times over life, as a painter softens it. */
+const SPREAD = 0.05;
 /** The kernel's radius in texels, at the caster and at its widest. */
 export const TIGHT = 1.15;
-export const WIDE = 6;
+export const WIDE = 8;
 const TAPS = 12;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const disk = Array.from({ length: TAPS }, (_, i) => [Math.sqrt((i + 0.5) / TAPS) * Math.cos(i * GOLDEN), Math.sqrt((i + 0.5) / TAPS) * Math.sin(i * GOLDEN)]);
 /** Where the shade's caster is looked for: the point itself and a ring. */
 const RING = [[0, 0], ...Array.from({ length: 5 }, (_, i) => [Math.cos((i / 5) * 2 * Math.PI) * 0.7, Math.sin((i / 5) * 2 * Math.PI) * 0.7])];
 
-export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { depthTexture: THREE.DepthTexture; shadowCoord: N; shadow: THREE.DirectionalLightShadow }) => {
+/** For leaves and tufts, whose own shapes are smaller than a shadow's edge: one near step off a cross, no search. */
+const CROSS = [[0, 0], [1.7, 0.6], [-0.6, 1.7], [-1.7, -0.6], [0.6, -1.7]];
+
+export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { depthTexture: THREE.DepthTexture; shadowCoord: N; shadow: THREE.DirectionalLightShadow }, builder: N) => {
+  if (builder.material?.userData.leafy) {
+    const step: N = vec2(1).div(reference('mapSize', 'vec2', shadow));
+    return CROSS.map(([x, y]) => (texture(depthTexture, shadowCoord.xy.add(vec2(x!, y!).mul(step))) as N).compare(shadowCoord.z)).reduce((a: N, b: N) => a.add(b)).div(CROSS.length);
+  }
   const mapSize: N = reference('mapSize', 'vec2', shadow);
   const right: N = reference('camera.right', 'float', shadow), left: N = reference('camera.left', 'float', shadow);
   const deep: N = reference('camera.far', 'float', shadow).sub(reference('camera.near', 'float', shadow)) as N;
@@ -28,8 +35,10 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
   const at: N = shadowCoord.xy.toVar();
   const z: N = shadowCoord.z.toVar();
   // How the surface itself falls away from the light across the map, so that a wide kernel on a slope or a long flat wall
-  // measures against the wall's own plane and never finds the wall shading itself.
-  const n: N = (reference('camera.matrixWorldInverse', 'mat4', shadow) as N).mul(vec4(normalWorld, 0)).xyz.toVar();
+  // measures against the wall's own plane and never finds the wall shading itself. The shape's facing, never the relief
+  // on it: a plane laid by a ridge of bark or a grain of soil dips under the surface, and each such pixel went dark.
+  const facing: N = (normalViewGeometry as N).transformNormalByInverseViewMatrix(cameraViewMatrix);
+  const n: N = (reference('camera.matrixWorldInverse', 'mat4', shadow) as N).mul(vec4(facing, 0)).xyz.toVar();
   const fall: N = clamp(vec2(n.x, n.y.negate()).div(max(n.z, 0.12)), -2.5, 2.5).mul(texel.div(deep)).toVar();
   const texels: N = vec2(1).div(mapSize).toVar();
 
@@ -44,18 +53,22 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
     near.addAssign(max(gap, 0).mul(is));
     found.addAssign(is);
   }
-  const way = near.div(max(found, 0.001));
-  const radius: N = clamp(way.mul(SPREAD).div(texel), TIGHT, WIDE).toVar();
+  // Most of the land stands in the open with nothing over it: that is known here, for a third of the reads.
+  const share = float(1).toVar();
+  If(found.greaterThan(0), () => {
+    const way = near.div(max(found, 0.001));
+    const radius: N = clamp(way.mul(SPREAD).div(texel), TIGHT, WIDE).toVar();
 
-  // Only a wide edge is turned from pixel to pixel, and only by the width of one tap: it hides the taps, not the edge.
-  const turn: N = (interleavedGradientNoise as N)(screenCoordinate.xy).sub(0.5).mul(smoothstep(2.5, WIDE, radius)).mul(0.3).toVar();
-  const c: N = cos(turn).mul(radius).toVar(), s: N = sin(turn).mul(radius).toVar();
-  const lit = float(0).toVar();
-  for (const [x, y] of disk) {
-    const o: N = vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
-    lit.addAssign((texture(depthTexture, at.add(o.mul(texels))) as N).compare(z.add(dotted(fall, o))));
-  }
-  const share = lit.div(TAPS);
+    // Only a wide edge is turned from pixel to pixel, and only by the width of one tap: it hides the taps, not the edge.
+    const turn: N = (interleavedGradientNoise as N)(screenCoordinate.xy).sub(0.5).mul(smoothstep(2.5, WIDE, radius)).mul(0.3).toVar();
+    const c: N = cos(turn).mul(radius).toVar(), s: N = sin(turn).mul(radius).toVar();
+    const lit = float(0).toVar();
+    for (const [x, y] of disk) {
+      const o: N = vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
+      lit.addAssign((texture(depthTexture, at.add(o.mul(texels))) as N).compare(z.add(dotted(fall, o))));
+    }
+    share.assign(lit.div(TAPS));
+  });
   // The kernel's own ramp is straight; an edge reads as light when it eases in and out.
   return vec3(min(smoothstep(0.02, 0.98, share), 1)).x;
 }) as N;

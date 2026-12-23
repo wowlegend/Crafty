@@ -13,13 +13,14 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getClimateSeed } from '../world/climate.js';
 import { landmarksInSight } from '../world/landmarkField.js';
-import { nearestLandmark } from '../world/shrines.js';
+import { nearestShrine } from '../world/shrines.js';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
 import { loadPlace } from './placeModels.js';
 import { modelCollider, inStone } from '../world/structureColliders.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { me } from '../net/players.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
+import { worldNow } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.js';
 
 const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
@@ -29,6 +30,8 @@ const GUIDE_CHUNKS = 16;
 /** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
 const SOLID_M = 60;
 /** Past this a landmark's shadow falls nowhere the sun's maps cover. */
+/** How long the gold takes to rise through a shrine as it wakes. */
+const MENDS_MS = 4200;
 const SHADOW_M = 170;
 
 /** One kind's geometries, asked for once: { near, far, solid } or null while they load or if they failed. */
@@ -95,7 +98,7 @@ export default function LandmarkModels() {
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
     const solid = makePlaceMaterial();
-    const s = { solid: solid.material, drawn: new Map(), walls: new Map(), key: '', stale: true };
+    const s = { solid: solid.material, drawn: new Map(), walls: new Map(), mending: new Map(), key: '', stale: true };
     s.stars = createStars();
     s.library = createLibrary(solid.prepare, () => { s.stale = true; });
     return s;
@@ -113,6 +116,10 @@ export default function LandmarkModels() {
     const g = group.current;
     const { playerPosition: p, litShrines } = useGameStore.getState();
     if (!g || !p) return;
+    for (const [mesh, since] of state.mending) {
+      const k = mesh.userData.mended = Math.min(1, (worldNow() - since) / MENDS_MS);
+      if (k === 1) state.mending.delete(mesh);
+    }
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
     if (!state.stale && state.key === key && state.lit === litShrines) return;
     state.key = key; state.lit = litShrines; state.stale = false;
@@ -121,7 +128,7 @@ export default function LandmarkModels() {
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
     const lit = litShrines || [];
-    const next = nearestLandmark(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
+    const next = nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;
@@ -149,6 +156,11 @@ export default function LandmarkModels() {
       const size = m.fade * (2 - m.fade);
       if (mesh.scale.x !== size) { mesh.scale.setScalar(size); mesh.updateMatrix(); mesh.updateMatrixWorld(true); }
       mesh.userData.lit = m.lit ? 1 : 0;
+      // A sleeping shrine is cracked; woken, its stones are mended in gold (mendedGold.ts), before the eyes of who woke it.
+      if (m.kind === 'shrine') {
+        if (m.lit && mesh.userData.mended === 0) state.mending.set(mesh, worldNow());
+        else if (!state.mending.has(mesh)) mesh.userData.mended = m.lit ? 1 : 0;
+      }
       const casts = dist < SHADOW_M + design.reach;
       if (casts !== mesh.castShadow || casts) casters = true;
       mesh.castShadow = casts;

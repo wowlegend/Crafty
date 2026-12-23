@@ -72,6 +72,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => (await friends(host))[0]?.seen, { timeout: 60000 }).toBe(true);
     await expect.poll(async () => (await friends(guest))[0]?.seen, { timeout: 30000 }).toBe(true);
     await expect(host.getByTestId('coop-party')).toContainText(/\w/);
+    // They stand still for a minute or two, the last of it before the dragon: whoever cannot fall is still there to be paid.
+    for (const p of [host, guest]) await store(p, (s) => { s.setState({ maxHealth: 1e5, playerHealth: 1e5 }); });
 
     // Where one stands, the other sees them.
     const at = await body(host);
@@ -174,7 +176,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(host, '11-dragon-with-friend');
     }
     const paid = await store(guest, (s) => s.getState().totalXP);
-    await guest.evaluate(() => window.useGameStore.getState().damageBoss(5000, 'player'));
+    // Blow after blow until it falls: the host takes no blow of more than 5000 from a friend, and a dragon outlives one.
+    await expect.poll(() => store(guest, (s) => { s.getState().damageBoss(5000, 'player'); return s.getState().bossActive; }), { timeout: 20000 }).toBe(false);
     await expect.poll(() => store(guest, (s) => s.getState().totalXP), { timeout: 20000 }).toBeGreaterThan(paid);
     expect(await store(guest, (s) => [s.getState().bossActive, s.getState().bossTier])).toEqual([false, await store(host, (s) => s.getState().bossTier)]);
 

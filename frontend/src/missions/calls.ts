@@ -2,6 +2,7 @@
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { players } from '../net/players.js';
+import type { MissionId } from './types.ts';
 
 /** A monster this near anyone is a fight, metres; and how long after one the world is quiet again. */
 const LOUD_M = 22;
@@ -24,5 +25,5 @@ export function makeEar(now: () => number, mobs: () => Iterable<Mob>) {
   };
 }
 
-export const announce = (id: string, setState: (patch: object) => void, at: number) =>
+export const announce = (id: MissionId, setState: (patch: object) => void, at: number) =>
   setState({ missionCard: { id: `mission.${id}.heard`, title: `mission.${id}.title`, text: `mission.${id}.heard`, over: 'mission.new', at } });

@@ -8,6 +8,8 @@
 import { bankForKill } from './mobBank.ts';
 import { isPlainObject } from './saveSchema.ts';
 import { KEY_MAP, type AspectVerb } from './keyMap.ts';
+import type { Line } from '../i18n/i18n.ts';
+import type { NoticeVars } from '../store/gameState.ts';
 
 export const EMBER_MAX = 100;
 
@@ -121,7 +123,7 @@ export function emberMarks(unlockedTalents: Ranks) {
  * The dusk warning (ui/DuskWarning.jsx): once the roar is unlocked it adds that a full bar wakes the beast, on its key
  * where there is a keyboard. On touch the roar is a sector of the Aspect ring, so the line names no key there.
  */
-export function duskNotice(unlockedTalents: Ranks, touch = false) {
+export function duskNotice(unlockedTalents: Ranks, touch = false): { key: Line; vars?: NoticeVars } {
   const roar = KEY_MAP.find((r) => r.verb === 'roar');
   if (!roar?.talent || !((unlockedTalents?.[roar.talent] ?? 0) > 0)) return { key: 'notice.dusk' };
   return { key: 'notice.dusk.roar', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: roar.key } } } };

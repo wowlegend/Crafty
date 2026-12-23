@@ -48,12 +48,6 @@ export const selectHudState = (state: GameState) => ({
   requestPointerLock: state.requestPointerLock,
   selectedBlock: state.selectedBlock,
   setSelectedBlock: state.setSelectedBlock,
-  // The covering surfaces that are not panels (ui/panelState.js coveringSurfaceUp): without one the resume overlay would
-  // draw PAUSED over VICTORY, on top of Keep exploring.
-  victoryPending: state.victoryPending,
-  isWebGLContextLost: state.isWebGLContextLost,
-  slotConflict: state.slotConflict,
-  visitOver: state.visitOver,
 });
 
 export type HudState = ReturnType<typeof selectHudState>;

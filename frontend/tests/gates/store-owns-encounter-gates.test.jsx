@@ -9,6 +9,7 @@ import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
+import { canStartHold } from '../../src/night/shrineHold.js';
 
 /**
  * THE STORE OWNS THE ENCOUNTER AND THE QUEST LOG: A LOAD INTO A MOUNTED GAME REACHES THE HOOKS (deep audit 2026-10-30,
@@ -82,13 +83,18 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     expect(written, 'the next save does not hold the loaded world\'s dragon').toEqual({ health: 0, active: false, defeated: true, tier: 1, killNight: 4 });
   });
 
-  it('a fight at 600, then a world mid-fight at 210 loads: the hook fights at 210, quietly, and hits land on it', () => {
+  it('a fight at 600, then a world mid-fight at 210 loads: the dragon is at its lair, and fights on at 210, quietly', () => {
     const hook = mountAndFight(600);
     useGameStore.getState().addNotification.mockClear();
     loadInPlace(save({ health: 210, active: true, defeated: false, tier: 0, killNight: 0 }));
-    expect(encounter(hook.result.current)).toEqual({ active: true, health: 210, defeated: false, tier: 0 });
+    // No dragon is in the air until somebody comes to the lair, so nothing may say that one is: the bar, the music and the
+    // black sky read bossActive, and so does a shrine asked for its hold.
+    expect(encounter(hook.result.current)).toEqual({ active: false, health: 210, defeated: false, tier: 0 });
+    expect(useGameStore.getState().dangerLevel, 'the sky stayed black with no dragon').toBe(0);
+    expect(canStartHold(useGameStore.getState(), { key: '1_1', x: 0, z: 0 }, 0, 0).reason, 'the shrine refused for a dragon that is not there').not.toBe('dragon');
     expect(hook.result.current.bossPhase, 'the phase is not the loaded health\'s').toBe(2);
     poll();
+    expect(encounter(hook.result.current), 'the lair did not wake it').toEqual({ active: true, health: 210, defeated: false, tier: 0 });
     expect(notices(), 'the load or the resumed wake announced something: a phase or the entrance').toEqual([]);
     resetBossCombat(bossCombat);
     act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
@@ -101,7 +107,8 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE));
     expect(useGameStore.getState().bossDefeated, 'SETUP: the first kill did not land').toBe(true);
     loadInPlace(save({ health: 50, active: true, defeated: false, tier: 0, killNight: 0 }));
-    expect(hook.result.current.bossActive, 'the loaded fight is not on').toBe(true);
+    poll();
+    expect(hook.result.current.bossActive, 'the loaded fight is not on at the lair').toBe(true);
     act(() => useGameStore.getState().damageBoss(50 * BOSS_HIDE));
     expect(storeEncounter(), 'the loaded world\'s dragon could not be killed').toEqual({ active: false, health: 0, defeated: true, tier: 1 });
     expect(GameMethods.grantXP, 'the second kill paid nothing').toHaveBeenCalledTimes(2);
