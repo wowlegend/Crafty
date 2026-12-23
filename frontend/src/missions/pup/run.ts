@@ -207,6 +207,12 @@ export function makePup(deps: MissionDeps<PupGame>) {
       }
       return false;
     },
+    offer() {
+      if (!site()) return null;
+      const r = record(), p = playerFeet();
+      if (canClimb(p) && !riding()) return 'act.climb';
+      return r.pack && !r.pet && by(p, cub, 4.5) ? 'act.hand' : null;
+    },
     riseAt(fell: Spot) {
       const r = record();
       if (!site() || !r.seen || r.done || toTrail(fell) > 60) return null;
