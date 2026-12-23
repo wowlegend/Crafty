@@ -235,7 +235,7 @@ export const useQuestSystem = () => {
     });
 
     const [completedQuestIds, setCompletedQuestIds] = useState(() => new Set(_arrOr(useGameStore.getState().questState?.completedQuestIds, [])));
-    const [stats, setStats] = useState(() => _objOr(useGameStore.getState().questState?.stats as QuestStats | undefined, freshQuestState().stats));
+    const [stats, setStats] = useState(() => _statsOr(useGameStore.getState().questState?.stats));
     // The LIVE mirror of `stats`. applyStats reads and writes it, so a batch of kills accumulates
     // correctly without any state updater doing work a re-render would have to repeat.
     const statsRef = useRef(stats);

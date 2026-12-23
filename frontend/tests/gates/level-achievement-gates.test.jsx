@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { useQuestSystem } from '../../src/QuestSystem';
 import { useSimpleExperience } from '../../src/SimpleExperienceSystem';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -34,6 +35,14 @@ describe('B6c — the level achievements can actually unlock', () => {
     expect(result.current.unlockedAchievements).not.toContain('level5');
     act(() => useGameStore.getState().onLevelChanged(5));
     expect(result.current.unlockedAchievements).toContain('level5');
+  });
+
+  it('a save whose counts are not all there still counts: every world is loaded before the Journal mounts', () => {
+    useGameStore.setState({ questState: { stats: { kills: 24 } } });
+    const { result } = mount();
+    act(() => { emitMobKill('zombie', [0, 50, 0]); });
+    expect(result.current.stats).toMatchObject({ kills: 25, spells: 0, kills_by_type: { zombie: 1 } });
+    expect(result.current.unlockedAchievements).toContain('serial_killer');
   });
 
   it('does NOT unlock it below the target — the threshold is real', () => {
