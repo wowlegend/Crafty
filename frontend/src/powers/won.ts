@@ -5,11 +5,12 @@ import type { GameState } from '../store/gameState.ts';
 import { leadsWorld } from '../net/role.ts';
 import { winHeart } from './book.ts';
 
+const SAYS = { dragon: 'notice.heart.won.dragon', giant: 'notice.heart.won.giant' } as const;
 export function win(h: 'dragon' | 'giant') {
   const s = useGameStore.getState(), runeBook = winHeart(s.runeBook, h);
   if (runeBook === s.runeBook) return;
   useGameStore.setState({ runeBook });
-  s.addNotification?.(`notice.heart.won.${h}`, 'reward', { vars: { key: 'K' } });
+  s.addNotification?.(SAYS[h], 'reward', { vars: { key: 'K' } });
 }
 /** What the player's own world says they have beaten. A friend's world says what the friend did. */
 export function claim(s: Pick<GameState, 'bossTier' | 'missions'>) {
