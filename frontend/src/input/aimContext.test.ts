@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { damageableInCone } from '../combat/targeting.ts';
-import { ecs, mobsQuery } from '../ecs/world';
+import { ecs, mobsQuery } from '../ecs/world.ts';
 import { net } from '../net/role.ts';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import type { BuildHit } from '../missions/types.ts';
 import { aimContext } from './aimContext.ts';

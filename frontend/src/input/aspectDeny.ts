@@ -9,7 +9,7 @@
 // (Shift arms no dodge then either). The check sits here, where no caller can leave it out, as routeExpressVerb keeps its
 // own (input/expressVerbs.js).
 import type { GameState } from '../store/gameState.ts';
-import { notifyDenied } from '../ui/denyToast';
+import { notifyDenied } from '../ui/denyToast.js';
 import { ASPECT_VERBS } from './aspectWheel.js';
 import { getInput, type Intent } from './inputState.ts';
 import { isInputLive } from './inputLive.ts';

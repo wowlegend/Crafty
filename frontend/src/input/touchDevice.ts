@@ -20,7 +20,7 @@ export function isTouchDevice(): boolean {
  * fixture (isCaptureMode + showTouch) so the baseline shows the touch UI. Lets the overlay AND the
  * HUD key off ONE consistent predicate. Imported lazily-safe (captureMode is dev-inert in prod).
  */
-import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
+import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode.js';
 export function isTouchUIMode(): boolean {
   if (isCaptureMode()) return !!getCaptureOpts().showTouch;
   return isTouchDevice();

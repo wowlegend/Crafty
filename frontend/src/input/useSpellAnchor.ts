@@ -8,7 +8,7 @@
  * re-renders on that transition alone (Game-Loop Isolation: a rare event, never a per-frame read).
  */
 import { useSyncExternalStore } from 'react';
-import { spellAnchorRight } from './aspectWheel';
+import { spellAnchorRight } from './aspectWheel.js';
 import { subscribeResize } from '../ui/hudLayout.js';
 
 const snapshot = () => spellAnchorRight(window.innerHeight);

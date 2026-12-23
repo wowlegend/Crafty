@@ -11,7 +11,7 @@
  * no infinite-render loop.
  */
 import { useSyncExternalStore } from 'react';
-import { subscribeActive, getActiveSnapshot } from './inputState';
+import { subscribeActive, getActiveSnapshot } from './inputState.ts';
 
 export function useActiveInput() {
   // 3rd arg = server snapshot (harmless for SSR-less Vite; keeps signature explicit).

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Object3D } from 'three';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import type { look as shipLook } from './ship.ts';
 import { loadShip, makeShip } from './shipModel.js';
