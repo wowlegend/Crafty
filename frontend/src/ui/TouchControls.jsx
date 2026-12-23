@@ -260,6 +260,12 @@ function TouchControlsLive({ isWorldBuilt, powersOpen, otherPanelOpen }) {
       )}
       <PowerPad live={active && !panelOpen} />
       {active && (
+        // The hand: it puts the block in hand where the sight is, or opens the chest there.
+        <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
+          onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, true); }}
+          style={{ ...hit, ...THUMB_CLUSTER.use }} />
+      )}
+      {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
           onPointerDown={() => { setIntent('kite', true); setIntent('jump', true); }}
           onPointerUp={() => { setIntent('kite', false); setIntent('jump', false); }}

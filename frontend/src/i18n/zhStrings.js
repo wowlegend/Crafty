@@ -183,7 +183,7 @@ export const ZH_STRINGS = {
   'ui.reload': '重新加载',
   'a11y.tapToPlay': '点击开始',
   'a11y.action': '动作',
-  'a11y.cast': '施法',
+  'a11y.cast': '施法', 'a11y.place': '放置方块或打开宝箱',
   'a11y.awaken': '觉醒',
   'hud.runeWaiting': '有符文可选',
   'notice.element.frost': '冰霜归你了：按 {key}。按住立起冰墙',

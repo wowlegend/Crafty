@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/project-thread-859p60']
+    branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [fight]
+        what: [start, passes]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,7 +52,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: matrix.what != 'start' && matrix.what != 'numbers'
+        if: matrix.what == 'passes' || matrix.what == 'profile'
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: npm run build
@@ -76,16 +76,6 @@ jobs:
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
-      - name: A fight, with the blade alone and with the powers
-        if: matrix.what == 'fight'
-        shell: bash --noprofile --norc {0}
-        run: |
-          sleep 40; uptime
-          for tier in high med high med; do node scripts/perf/play-perf.mjs --tier $tier --only fight --seconds 8 --label head; done
-          uptime
-          node scripts/perf/play-perf.mjs --tier high --only fight --seconds 6 --passes --label head
-          CRAFTY_READABLE=1 npm run build > /dev/null
-          node scripts/perf/play-perf.mjs --tier high --only fight --seconds 6 --profile --label head
       - name: Build this commit and the base
         if: matrix.what == 'numbers'
         run: |

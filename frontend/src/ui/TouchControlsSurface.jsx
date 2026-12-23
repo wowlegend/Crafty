@@ -6,6 +6,7 @@ import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHo
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
 import { Icon } from './primitives/index.js';
+import { readReticle, subscribeReticle } from '../input/reticle.js';
 
 /** One drawn button (theme/hud.css .tb): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
 const Round = ({ at, icon, size, kind = '', children, ...props }) => (
@@ -45,6 +46,13 @@ export default function TouchControlsSurface() {
   const sweepRef = useRef(null);
   const heavyRingRef = useRef(null);
   const heavyRing = useRef({ el: null, deg: null });
+  // The hand is lit while the sight is on ground or a wall in reach: there a block can go.
+  const handRef = useRef(null);
+  useEffect(() => {
+    const paint = (aim) => { if (handRef.current) handRef.current.dataset.lit = String(aim === 'mine' || aim === 'open'); };
+    paint(readReticle());
+    return subscribeReticle(paint);
+  }, []);
   useEffect(() => {
     if (isCaptureMode()) return undefined; // capture frames must stay byte-identical
     let raf;
@@ -79,6 +87,7 @@ export default function TouchControlsSurface() {
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon="sword" size={50} kind="tb-main">
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="tb-charge" />
       </Round>
+      <div ref={handRef} className="tb tb-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>
       <Round data-testid="touch-dodge-glyph" at={THUMB_CLUSTER.dodge} icon="dodge" size={34} />
       <Round data-testid="touch-jump-glyph" at={THUMB_CLUSTER.jump} icon="jump" size={34} />
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}

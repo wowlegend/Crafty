@@ -30,7 +30,7 @@ import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 interface Deps {
   /** What a click of the mouse's `button` does here (Components.jsx). */
-  performVerb(button: number): Pressed | undefined;
+  performVerb(button: number, use?: boolean): Pressed | undefined;
   setState(patch: Partial<GameState>): void;
   getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
   isInputLive(): boolean;
