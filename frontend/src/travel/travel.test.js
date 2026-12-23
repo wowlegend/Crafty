@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
+import { handsFull } from './playerTravel.ts';
+import { biteHook, throwHook } from './hook.js';
 import { updraftOf, liftTop, UPDRAFT } from './updrafts.js';
 
 const base = {
@@ -9,6 +11,15 @@ const base = {
 };
 const f = (over) => ({ ...base, ...over });
 const flying = () => { const tr = makeTravel(); stepTravel(tr, f({ down: true })); stepTravel(tr, f({})); return tr; };
+
+it('a line that hauled them to the ship is let go at her wheel, and does not wait to take them off her deck', () => {
+  const line = () => { const h = throwHook({ x: 0, y: 90, z: -60, nx: 0, ny: 0, nz: 1 }, 62); biteHook(h, base.pos); return Object.assign(makeTravel(), { mode: 'haul', hook: h }); };
+  const deck = f({ grounded: true, clearance: () => 0, vel: { x: 0, y: 0, z: 0 } });
+  expect(stepTravel(line(), deck).on, 'SETUP: the line hauls').toBe(true);
+  const tr = line();
+  handsFull(tr, {});
+  expect(stepTravel(tr, deck).on).toBe(false);
+});
 
 describe('opening and folding the kite', () => {
   it('opens on a jump press high in the air, and only then', () => {

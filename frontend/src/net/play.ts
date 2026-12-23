@@ -60,6 +60,8 @@ const JUMP_M = 12; // further than anyone moves between two packets: they were p
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 export const EMOTE_GAP_MS = 700;
 
+/** What carries whoever is at `d`: the ship, or the giant; null where this browser has none. */
+export const deckOf = (d: DeckPlace | null) => (d ? (d.on ? GameMethods.mission?.deck() : GameMethods.ship) ?? null : null);
 interface Moment { at: number; x: number; y: number; z: number; yaw: number; pitch: number; deck: DeckPlace | null }
 
 /** A friend as net/ui/Friends.jsx draws them and net/players.ts counts them. */
@@ -86,7 +88,7 @@ export interface Friend extends Player {
   castAt: number;
   hurtAt: number;
   emote: { kind: string; at: number } | null;
-  /** Where they are on the ship's decks, in her own space, while they are aboard; x, y, z and yaw above follow from it. */
+  /** Where they are on the ship's decks or the giant's back, in its own space; x, y, z and yaw above follow from it. */
   deck: DeckPlace | null;
   /** They are in the world: a packet of theirs has come. */
   seen: boolean;
@@ -189,7 +191,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
       swings: deeds.swings, step: deeds.step, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
-      deck: GameMethods.ship?.deckPlace() ?? null,
+      deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
     };
   }
   /** What changes seldom goes over the sure channel, when it does. */
@@ -288,19 +290,19 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const span = b.at - a.at;
       if (span <= 0 || t <= a.at) { place(f, a, a, 0, fade); continue; }
       // One step off her deck, or onto it, is no way between two places: they are on it until they are off it.
-      if (!a.deck !== !b.deck || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { const at = t < b.at ? a : b; place(f, at, at, 0, fade); continue; }
+      if (!a.deck !== !b.deck || a.deck?.on !== b.deck?.on || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { const at = t < b.at ? a : b; place(f, at, at, 0, fade); continue; }
       place(f, a, b, Math.min(t - a.at, span + AHEAD_MS) / span, fade);
     }
     glidedAt = now;
   }
   function place(f: Friend, a: Moment, b: Moment, k: number, fade: number) {
-    const ship = a.deck && b.deck ? GameMethods.ship : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
+    const ship = b.deck ? deckOf(a.deck) : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
     const x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, yaw = wrap(p.yaw + wrap(q.yaw - p.yaw) * turn);
     const changed = !!f.deck !== !!ship;
     f.pitch = a.pitch + (b.pitch - a.pitch) * turn;
     if (ship) {
       // Aboard, their place in the world is hers and theirs together: what is drawn takes it from `deck` once she has moved.
-      f.deck = Object.assign(f.deck ?? { x: 0, y: 0, z: 0, yaw: 0 }, { x, y, z, yaw });
+      f.deck = Object.assign(f.deck ?? { x: 0, y: 0, z: 0, yaw: 0 }, { x, y, z, yaw, on: a.deck!.on });
       ship.onShip(f.deck, _at);
       f.x = _at.x; f.y = _at.y + EYE_OVER_SOLES_M; f.z = _at.z;
       f.yaw = wrap(yaw + ship.hull().yaw);

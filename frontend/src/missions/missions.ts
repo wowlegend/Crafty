@@ -33,6 +33,7 @@ import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
 import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
+import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
@@ -121,7 +122,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     mend, ring,
-    stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
+    deck: () => missionRuns().giant?.deck ?? null,
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
@@ -190,7 +192,7 @@ export const findSites = () => findPupSite(climateNoise());
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
-  makeShapesAhead([...ringShapes, ...sealShapes]);
+  makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {

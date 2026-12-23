@@ -11,7 +11,7 @@ import { surface } from '../render/surface.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
 import { palmSpots, seaToWorld } from './pirateSea.js';
-import { BELL, buildBell, buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
+import { BELL, buildBell, buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES, planks } from './dock.ts';
 import { rung } from '../ship/ship.ts';
 import { buildPalm } from './palm.ts';
 
@@ -56,6 +56,7 @@ function Dock() {
       glass: new THREE.MeshStandardMaterial({ color: '#FFD890', emissive: '#FFB648', emissiveIntensity: 0.7, roughness: 0.3 }), bulb: new THREE.CylinderGeometry(0.085, 0.085, 0.32, 10),
     };
   }, []);
+  useEffect(() => { planks.up = true; return () => { planks.up = false; }; }, []);
   useEffect(() => () => { for (const x of [made.wood, made.rope, made.iron, made.brass, made.cord, made.glass, made.bulb]) x.dispose(); }, [made]);
   useFrame((_, delta) => {
     const night = useGameStore.getState().isDay === false ? 1 : 0, k = 1 - Math.exp(-0.8 * (realDelta(delta) as number));

@@ -110,6 +110,27 @@ describe('the first fight', () => {
     expect(mobs).toHaveLength(0);
   });
 
+  it.each([['husk', 'zombie'], ['brute', 'moss_brute']])('walked away from, the %s holds nothing back, and comes again by the fire', (stage, type) => {
+    run(2000);
+    if (stage === 'brute') { kill(mobs[0]); run(9000); while (mobs.length) kill(mobs[0]); run(3000); }
+    expect([fight.stage(), state.coach, mobs.map((e) => e.type)]).toEqual([stage, `coach.${stage}`, [type]]);
+    player.x = 160;
+    try {
+      run(500);
+      expect(state.coach, 'nobody is there to be told of').toBeNull();
+      mobs.length = 0; // as the world drops what is a hundred metres behind
+      run(60000);
+      expect([mobs.length, state.coach]).toEqual([0, null]);
+    } finally { player.x = 0; }
+    run(500);
+    expect([state.coach, mobs.map((e) => e.type)]).toEqual([`coach.${stage}`, [type]]);
+    run(20000);
+    expect(mobs, 'one, and no more').toHaveLength(1);
+    kill(mobs[0]);
+    run(2000);
+    expect(fight.stage()).toBe(stage === 'brute' ? 'crate' : 'pack');
+  });
+
   it('a place that takes nobody is passed over for one beside it', () => {
     let calls = 0;
     const put = state.spawnMob;
