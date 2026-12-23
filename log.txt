@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (26 s played in 6 s) {"weapon":"Stormcaller"} {"steps":796,"swings":21,"casts":8,"dodges":1,"roars":1,"metres":145}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":68,"at":"12","left":16} {"steps":34,"metres":6}
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Stormcaller"} {"steps":291,"metres":57}
+ok   watchtower (7 s played in 2 s) {"metres":28,"steps":61,"health":260} {"steps":201,"metres":60}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.2 min
