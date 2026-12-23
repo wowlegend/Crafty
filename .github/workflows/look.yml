@@ -10,30 +10,28 @@ name: look (real GPU)
 # `look frames` shoots the lookbook's eye, hero and wild sets on the production build; `look judge` scores them against the
 # storybook reference and main's last frames (scripts/visual/look-judge.mjs) and publishes them. Advice, never a check: a
 # landing does not wait for it. The frames are for reading.
+#
+# The account has five macOS runners and the full suite needs three after every landing. So main is shot as it moves (a
+# landing that comes while one waits replaces it) and a PR only when somebody will read its frames: it carries `look`.
 on:
   pull_request:
     branches: [main]
-    paths: &look_paths
+    types: [labeled, synchronize, reopened]
+  push:
+    branches: [main]
+    paths:
       - 'frontend/src/**'
       - 'frontend/public/**'
       - 'frontend/index.html'
       - 'frontend/vite.config.*'
       - 'frontend/scripts/visual/**'
       - 'frontend/package-lock.json'
-  push:
-    branches: [main]
-    paths: *look_paths
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: write # a run whose PR has landed cancels itself
   pull-requests: read
-
-concurrency:
-  group: look-${{ github.event_name }}-${{ github.ref }}
-  # On main a run is the baseline the next PRs are judged against: landings minutes apart must not cancel each one's.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -42,10 +40,19 @@ defaults:
 jobs:
   frames:
     name: look frames
+    if: >-
+      github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
+      && (github.event.action != 'labeled' || github.event.label.name == 'look'))
+    # On the job, not the workflow: another label's run, which does nothing, must not cancel the one that is shooting.
+    concurrency:
+      # One for main, whether a push or the train started it.
+      group: look-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      # On main a run is the baseline the next PRs are judged against: landings minutes apart must not cancel each one's.
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      # The account has five macOS runners. A PR that landed while this waited for one is shot on main instead.
+      # A PR that landed while this waited for one is shot on main instead.
       - name: Still open
         if: github.event_name == 'pull_request'
         working-directory: .
@@ -118,7 +125,7 @@ jobs:
   judge:
     name: look judge
     needs: frames
-    if: always()
+    if: always() && needs.frames.result != 'skipped'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # pushes the look sheet to refs/look/<sha>, outside refs/heads

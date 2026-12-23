@@ -9,7 +9,7 @@ import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
@@ -36,6 +36,7 @@ import { worldNow } from '../game/worldClock.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
+import { net } from '../net/role.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -149,6 +150,8 @@ export const useGameStore = create((set, get) => ({
     // Set when saveActiveWorld refused to write over a newer save of the slot from another tab: { id }, or null. Once set,
     // the tab saves nothing more and the conflict panel offers the reload (ui/SlotConflictPanel.jsx). Transient.
     slotConflict: null,
+    // The friend whose world this page shows has closed it, or the link was lost (net/session.js): the way home is up.
+    visitOver: false,
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
@@ -208,8 +211,8 @@ export const useGameStore = create((set, get) => ({
     weatherMoodBoost: 0,
     setWeatherMoodBoost: (n) => set({ weatherMoodBoost: Number(n) || 0 }),
 
-    // UI locale (S1-C): 'en' default + togglable 'zh-CN'. setLocale lazy-loads the
-    // CJK fonts on the flip to zh-CN (see the dynamic import below).
+    // UI locale (S1-C): 'en' default + togglable 'zh-CN'. The Chinese faces load by themselves at the first Chinese
+    // character drawn (theme/cjkFonts.css).
     locale: 'en',
     setLocale: (loc) => {
       const next = loc === 'zh-CN' ? 'zh-CN' : 'en';
@@ -226,12 +229,8 @@ export const useGameStore = create((set, get) => ({
       // M6 #5: keep <html lang> in sync (was static 'en' -> wrong for screen readers/SEO under zh-CN).
       // The locale values are valid BCP-47 codes; harmless under capture (the attr is invisible).
       if (typeof document !== 'undefined') document.documentElement.lang = next;
-      if (next === 'zh-CN') import('../i18n/cjkFonts.js').then((m) => m.loadCjkFonts());
     },
 
-    // Dev-only: full-screen primitives showcase for the visual-regression gate.
-    showcaseView: false,
-    setShowcaseView: (on) => set({ showcaseView: !!on }),
 
     isWebGLContextLost: false,
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
@@ -462,6 +461,7 @@ export const useGameStore = create((set, get) => ({
     // The opaque title screen covers the game canvas (render/canvasPace.js paces it down). ONE writer: MenuSystem,
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
+    atTitle: false,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -598,6 +598,13 @@ export const useGameStore = create((set, get) => ({
     // The shrines relit (W3-B), chunk keys: each is a light (game/lights.js).
     litShrines: [],
     lightShrine: (key) => set((s) => (s.litShrines.includes(key) ? s : { litShrines: [...s.litShrines, key] })),
+    // The missions (missions/): each one's record by its id, saved in game_state.missions and replaced, never mutated. The
+    // rest is the missions chunk's and is not saved: the mission whose ground the player is on, the card it is showing, and
+    // what it draws (missions/missions.js), null until it installs.
+    missions: {},
+    missionHere: null,
+    missionCard: null,
+    missionViews: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -886,6 +893,8 @@ export const useGameStore = create((set, get) => ({
     showWorldManager: false,
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
+    showFriends: false,
+    setShowFriends: (show) => set({ showFriends: !!show }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
@@ -970,12 +979,10 @@ export const useGameStore = create((set, get) => ({
     fieldGuide: EMPTY_GUIDE,
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), the title's parade of bound creatures (render/
-    // CreatureParade.jsx, which render/TitleDiorama.jsx mounts), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
-    creatureParade: null,
     creaturesReady: false,
     noteCreatures: (seen, bound) => set((s) => {
         const fieldGuide = noteInGuide(s.fieldGuide, seen, bound);
@@ -1286,6 +1293,7 @@ export const useGameStore = create((set, get) => ({
             const fieldGuide = liveGuide(prog?.fieldGuide);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
+            const missions = liveMissions(saveData.game_state?.missions);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1347,6 +1355,9 @@ export const useGameStore = create((set, get) => ({
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
+                missions,
+                missionHere: null,
+                missionCard: null,
                 chests,
                 maxHealth,
                 maxMana,
@@ -1458,6 +1469,7 @@ export const useGameStore = create((set, get) => ({
     // index's newer refuses, and `slotConflict` tells the player (ui/SlotConflictPanel.jsx). Returns whether it wrote.
     saveActiveWorld: (position) => {
         if (get().isCaptureMode || get()._slotDeleted) return false;
+        if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
         // A dead player is saved as Respawn would leave them (game/saveSchema.js asRespawned): a refresh on the death
         // screen is not a way back to life where they fell.
         const built = buildSaveData(get(), { position });

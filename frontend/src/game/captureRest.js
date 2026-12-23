@@ -121,7 +121,7 @@ function shoveAgainstWalls(pos, tx, tz, floorAt) {
 export function drainKnockback(entities, capture, floorAt = null) {
   let drained = 0;
   for (const e of entities || []) {
-    if (!e || e.health <= 0 || e.isStatic || !e.knockback) continue;
+    if (!e || e.health <= 0 || e.isStatic || e.remote || !e.knockback) continue; // a remote mob's shove is its own browser's
     if (!capture) {
       const tx = e.position.x + e.knockback[0] * KNOCKBACK_SHOVE_S;
       const tz = e.position.z + e.knockback[2] * KNOCKBACK_SHOVE_S;

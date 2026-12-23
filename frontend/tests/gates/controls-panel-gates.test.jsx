@@ -49,7 +49,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); setActive(false); useGameStore.
 describe('the controls panel', () => {
   it('lists every key a player is taught, in every group, each with its label through t()', () => {
     render(<ControlsPanel onClose={() => {}} />);
-    const taught = KEY_MAP.filter((r) => !r.panelHide);
+    const taught = KEY_MAP.filter((r) => !r.panelHide && !r.power);
     expect(taught.length, 'SETUP: KEY_MAP teaches nothing').toBeGreaterThan(15);
     expect(document.querySelectorAll('[data-controls-group]').length).toBe(KEY_GROUPS.length);
     for (const r of taught) {

@@ -59,6 +59,10 @@ import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
+import { COOP } from './net/coopFlag.js';
+import { inSession } from './net/role.js';
+
+const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
 // particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
@@ -211,7 +215,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, panelCovering, unfocused: !focused, harness: isCaptureMode || isPerfProbe() });
+  const pace = paceFor({ frameCap, titleCovering, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -522,6 +526,8 @@ export const GameScene = React.memo(function GameSceneRender({
             <EnhancedMagicSystem />
 
             <NPCSystem />
+
+            {CoopScene && <Suspense fallback={null}><CoopScene /></Suspense>}
 
             <Nametags />
 

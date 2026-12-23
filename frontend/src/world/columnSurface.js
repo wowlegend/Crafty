@@ -4,7 +4,8 @@
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
 import { pickBiome } from './biomeTable.js';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, oceanGroundY } from './oceanProfile.js';
-import { computeHeight } from './heightAt.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { inMissionBowl } from '../missions/sites.js';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
 // as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above
@@ -46,7 +47,7 @@ export function columnSurface(noise2D, worldX, worldZ) {
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
   const biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
   let { surfaceBlock, secondaryBlock } = biome;
-  if (surfaceY < BEACH_BAND_TOP) {
+  if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
   } else if (snowCap) {

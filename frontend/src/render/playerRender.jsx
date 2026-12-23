@@ -1,8 +1,9 @@
-// The player's first-person render cluster: StableMagicHands (the ember gauntlets) orchestrates ProceduralWeapon,
-// ProceduralRibbonTrail and the spell hand FX. It renders inside the viewmodel scene (render/ViewmodelLayer.jsx), in
+// The player's first-person render cluster: StableMagicHands moves the sculpted hands and what they hold
+// (render/handModel.jsx), the swing's ribbon and the spell hand FX. It renders inside the viewmodel scene (render/ViewmodelLayer.jsx), in
 // view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
-import React, { useRef, useMemo, useEffect, useSyncExternalStore } from 'react';
+import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import { lineHand, travelPose } from '../travel/travel.js';
 import { useFrame } from '@react-three/fiber';
 import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
@@ -12,21 +13,22 @@ import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, 
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
 import { OUTLINE } from './characterStyle';
-import { MagicWand } from './magicWand.jsx';
+import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
 import { worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
-import { lookbookHandPose, lookbookHandPoseKind, subscribeLookbook } from './lookbookState.js';
-import {
-  GAUNTLET, GAUNTLET_PARTS, HAND_REST_ROT, gauntletGeometry, VIEWMODEL, handAnchors, installValueFloor, makeGauntletMaterials, makeHeldMaterial, stepFormTint,
-} from './viewmodel.js';
-import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose } from './handPose.js';
+import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
+import { GAUNTLET, HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
+import { WAND, heldBlade } from './heldItems.js';
+import { makeSway, stepSway } from './handSway.js';
+import handRightUrl from './models/hand-right.glb?url';
+import handLeftUrl from './models/hand-left.glb?url';
+import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW } from './handPose.js';
 
 // Swing-ribbon scratch, allocated once at the ring's capacity: re-filled in place with needsUpdate, because swapping a
-// BufferAttribute re-uploads the whole buffer anyway. The anchors are the blade's base and tip in the hand's frame.
-const TRAIL_TIP_LOCAL = Object.freeze({ x: 0, y: 0.84, z: -0.04 });
-const TRAIL_BASE_LOCAL = Object.freeze({ x: 0, y: 0.15, z: -0.04 });
+// BufferAttribute re-uploads the whole buffer anyway.
+const _line = new THREE.Vector3();
 const _ribbonTip = new THREE.Vector3();
 const _ribbonBase = new THREE.Vector3();
 const _ribbonPositions = new Float32Array(TRAIL_CAPACITY * 2 * 3);
@@ -43,90 +45,34 @@ const GLOVE_OUTLINE_T = OUTLINE.prop.thickness;
  */
 export const HELD_REST = Object.freeze({
   weapon: Object.freeze({ position: Object.freeze([0, 0.02, -0.04]), rotation: Object.freeze([0, 0, 0]) }),
-  wand: Object.freeze({ position: Object.freeze([0, 0.1, -0.05]), rotation: Object.freeze([0.1, 0, -0.12]) }),
+  wand: Object.freeze({ position: Object.freeze([0, 0.03, -0.04]), rotation: Object.freeze([0.12, 0, -0.1]) }),
 });
 
-// The sword and the wand are modelled at world scale (a 1.25 m blade, a 0.8 m wand handle); in the fist, at 0.9 m from
-// the eye, that size fills half the frame, so they are drawn smaller in the hand. The swing trail's anchors above sit
-// on the scaled blade.
-const HELD_SCALE = Object.freeze({ weapon: 0.6, wand: 0.55 });
-
-/** The held weapon's materials by type: standard materials with the hands' value floor, since the viewmodel has no
- *  environment map and a 0.95-metal blade lit by the moon alone reads near black. */
-function makeWeaponMaterials(type) {
-  const bladeColor = { 'Stone Sword': '#555555', 'Iron Sword': '#dcdcdc', 'Diamond Sword': '#00ffff' }[type] || '#cccccc';
-  const bladeEmissive = { 'Diamond Sword': '#00faff', 'Iron Sword': '#204060' }[type] || '#000000';
-  const hiltColor = { 'Diamond Sword': '#3c1053', 'Iron Sword': '#4e2f1d', 'Stone Sword': '#7c4d28' }[type] || '#7c3f00';
-  const guardColor = { 'Diamond Sword': '#ffca00', 'Iron Sword': '#697a8a', 'Stone Sword': '#3a3a3a' }[type] || '#b0b0b0';
-  const metalness = type === 'Stone Sword' ? 0.05 : 0.95;
-  const roughness = type === 'Stone Sword' ? 0.88 : 0.08;
-  const floored = (params) => installValueFloor(new THREE.MeshStandardMaterial(params));
-  return {
-    blade: floored({ color: bladeColor, metalness, roughness, emissive: bladeEmissive, emissiveIntensity: type === 'Diamond Sword' ? 0.38 : type === 'Iron Sword' ? 0.15 : 0 }),
-    edge: floored({ color: bladeColor, metalness, roughness }),
-    tip: floored({ color: bladeColor, metalness, roughness, emissive: bladeEmissive, emissiveIntensity: type === 'Diamond Sword' ? 0.38 : 0 }),
-    guard: floored({ color: guardColor, roughness: 0.35, metalness: 0.8 }),
-    hilt: floored({ color: hiltColor, roughness: 0.88, metalness: 0.1 }),
-  };
+/**
+ * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
+ * in the boot chunk: they arrive while the world is still building.
+ */
+function useHeldModel(url) {
+  const [model, setModel] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (url) {
+      import('./handModel.jsx')
+        .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
+        .catch((err) => console.warn(`[hands] ${url} did not load`, err));
+    }
+    return () => { live = false; };
+  }, [url]);
+  return model && model.url === url ? model : null;
 }
 
-const ProceduralWeapon = React.memo(({ type = 'Iron Sword', position = [0, 0, 0], rotation = [0, 0, 0] }) => {
-  const m = useMemo(() => makeWeaponMaterials(type), [type]);
-  useEffect(() => () => { for (const mat of Object.values(m)) mat.dispose(); }, [m]);
-
-  return (
-    <group position={position} rotation={rotation}>
-      {/* Blade Core */}
-      <mesh position={[0, 0.72, 0]} material={m.blade}>
-        <boxGeometry args={[0.07, 1.25, 0.02]} />
-      </mesh>
-      {/* Beveled edges */}
-      <mesh position={[0.04, 0.72, 0]} rotation={[0, 0, -0.04]} material={m.edge}>
-        <boxGeometry args={[0.013, 1.23, 0.007]} />
-      </mesh>
-      <mesh position={[-0.04, 0.72, 0]} rotation={[0, 0, 0.04]} material={m.edge}>
-        <boxGeometry args={[0.013, 1.23, 0.007]} />
-      </mesh>
-      {/* Diamond Pointed Tip */}
-      <mesh position={[0, 1.365, 0]} rotation={[0, 0, Math.PI / 4]} material={m.tip}>
-        <boxGeometry args={[0.058, 0.058, 0.018]} />
-      </mesh>
-      {/* Guard */}
-      <mesh position={[0, 0.12, 0]} material={m.guard}>
-        <boxGeometry args={[0.28, 0.05, 0.065]} />
-      </mesh>
-      <mesh position={[0.13, 0.15, 0]} rotation={[0, 0, 0.45]} material={m.guard}>
-        <boxGeometry args={[0.05, 0.07, 0.05]} />
-      </mesh>
-      <mesh position={[-0.13, 0.15, 0]} rotation={[0, 0, -0.45]} material={m.guard}>
-        <boxGeometry args={[0.05, 0.07, 0.05]} />
-      </mesh>
-      {/* Leather/Wood wrapped Hilt */}
-      <mesh position={[0, -0.09, 0]} material={m.hilt}>
-        <cylinderGeometry args={[0.03, 0.034, 0.32, 8]} />
-      </mesh>
-      {/* Pommel */}
-      <mesh position={[0, -0.27, 0]} material={m.guard}>
-        <sphereGeometry args={[0.052, 8, 8]} />
-      </mesh>
-    </group>
-  );
-});
-
 // Dynamic Camera-Local Sword Ribbon Trail Component
-const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, weaponType }) => {
+const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, blade }) => {
   const meshRef = useRef(null);
   const geomRef = useRef(null);
   const trailPoints = useRef(makeTrailRing()); // fixed-capacity ring of plain numbers, not objects
 
-  const uColor = useMemo(() => {
-    switch (weaponType) {
-      case 'Diamond Sword': return new THREE.Color('#00ffff');
-      case 'Iron Sword': return new THREE.Color('#80d0ff');
-      case 'Stone Sword': return new THREE.Color('#909090');
-      default: return new THREE.Color('#ffffff');
-    }
-  }, [weaponType]);
+  const uColor = useMemo(() => new THREE.Color(blade.trail), [blade]);
 
   const material = useMemo(() => makeRibbonMaterial(uColor), [uColor]);
 
@@ -139,8 +85,8 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, weaponType }) => {
     const time = state.clock.getElapsedTime();
 
     if (isSwinging) {
-      _ribbonTip.copy(TRAIL_TIP_LOCAL).applyMatrix4(rightHandRef.current.matrix);
-      _ribbonBase.copy(TRAIL_BASE_LOCAL).applyMatrix4(rightHandRef.current.matrix);
+      _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(rightHandRef.current.matrix);
+      _ribbonBase.set(0, blade.edge[0], HELD_REST.weapon.position[2]).applyMatrix4(rightHandRef.current.matrix);
       // The RING holds plain numbers, not Vector3s: one entry per swing frame, reused forever.
       pushTrailPoint(trailPoints.current, _ribbonTip, _ribbonBase, time);
     }
@@ -205,18 +151,30 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, weaponType }) => {
   );
 };
 
-/** One ember gauntlet, in the fist's frame: the rounded boxes of render/viewmodel.js GAUNTLET_PARTS, which the anchor
- *  gate projects to keep each fist in frame. */
-const Gauntlet = ({ mats, children }) => (
-  <>
-    {GAUNTLET_PARTS.map((p) => (
-      <mesh key={p.name} position={p.pos} material={mats[p.mat]} geometry={gauntletGeometry()[p.name]}>
-        {p.outline && <Outlines thickness={GLOVE_OUTLINE_T} color={GAUNTLET.ink} toneMapped={false} />}
-      </mesh>
-    ))}
-    {children}
-  </>
-);
+let _slash = null;
+/** The swing's crescent, once for the page: thin at both ends, brightest along its leading edge and dying away behind it.
+ *  Drawn additively, so black is nothing. */
+function slashGeometry() {
+  if (_slash) return _slash;
+  const N = 40, from = Math.PI * 0.12, sweep = Math.PI * 0.95;
+  const pos = [], col = [], index = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const a = from + sweep * u;
+    const wide = 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 1.4;
+    const light = Math.sin(Math.PI * u) ** 0.8 * (1 - 0.75 * u);
+    for (const [r, l] of [[0.64, 1.6], [0.64 - wide * 0.22, 0.7], [0.64 - wide, 0]]) {
+      pos.push(Math.cos(a) * r, Math.sin(a) * r, 0);
+      col.push(l * light, l * light, l * light);
+    }
+    if (i < N) for (const k of [0, 1]) { const p = i * 3 + k; index.push(p, p + 3, p + 1, p + 1, p + 3, p + 4); }
+  }
+  _slash = new THREE.BufferGeometry();
+  _slash.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  _slash.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  _slash.setIndex(index);
+  return _slash;
+}
 
 const HeldBlock = ({ blockId }) => {
   const color = BLOCK_TYPES[blockId]?.color || '#567C35';
@@ -234,8 +192,18 @@ const HeldBlock = ({ blockId }) => {
 
 // The cast orb is an HDR colour so the composer's bloom gives it its glow.
 const ORB_GAIN = 2.5;
+const GEM_GAIN = 2.2;
 // The cast's gesture lasts while the Player holds attackType 'spell' (Components.jsx, 150 ms).
 const CAST_S = 0.15;
+// A gesture takes the hand over TAKE_S, so a swing starts from where the hand was, and gives it back over SETTLE_S: the
+// arm carries through and comes home instead of jumping there.
+const TAKE_S = 0.045;
+const SETTLE_S = 0.26;
+const _from = new THREE.Vector3();
+const _fromQ = new THREE.Quaternion();
+const _qb = new THREE.Quaternion();
+const _elbow = new THREE.Vector3();
+const _look = new THREE.Euler(0, 0, 0, 'YXZ');
 
 // The ember gauntlets, in view space (the viewmodel camera sits at the origin looking down -z).
 export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }) => {
@@ -254,24 +222,38 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const currentSpellColor = SPELL_COLORS[activeSpell] || SPELL_COLORS.fireball;
   const orbColor = useMemo(() => new THREE.Color(currentSpellColor).multiplyScalar(ORB_GAIN), [currentSpellColor]);
 
-  const mats = useMemo(() => makeGauntletMaterials(), []);
-  useEffect(() => () => { for (const m of Object.values(mats)) m.dispose(); }, [mats]);
-  // The beast form's colour on the gauntlets (render/viewmodel.js stepFormTint), eased per frame: the core in `mats`
-  // and the gauntlets' own outlines, found once they have mounted (drei's Outlines adds each outline mesh as a child of
-  // a group inside the part it outlines; the held item's outlines are not the gauntlets').
+  const core = useMemo(() => makeCoreMaterial(), []);
+  useEffect(() => () => core.dispose(), [core]);
+  const rightModel = useHeldModel(handRightUrl);
+  const leftModel = useHeldModel(handLeftUrl);
+  const blade = heldBlade(equippedWeapon);
+  const heldModel = useHeldModel(blade ? blade.model : WAND.model);
+  const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
+  useEffect(() => () => gemMat.dispose(), [gemMat]);
+  useEffect(() => { gemMat.color.set((WAND_CONFIGS[activeSpell] || WAND_CONFIGS.fireball).gemColor).multiplyScalar(GEM_GAIN); }, [gemMat, activeSpell]);
+
+  const swayRef = useRef();
+  const leftHoldsRef = useRef(false);
+  const offItemRef = useRef(null);
+  const sway = useMemo(() => makeSway(), []);
+  // Each hand's own bones and clips (render/handModel.jsx), stepped below.
+  const fingers = useRef({ right: null, left: null }).current;
+  // The beast form's colour on the hands (render/viewmodel.js stepFormTint), eased per frame: the stones' material and
+  // the hands' own outlines, found as each hand mounts (what they hold keeps its ink).
   const formTint = useMemo(() => ({ w: 0, el: null }), []);
   const rims = useRef([]);
-  useEffect(() => {
-    const parts = Object.values(mats);
+  const onHand = useCallback((side, hand) => {
+    fingers[side] = hand;
     const found = [];
-    for (const hand of [rightHandRef.current, leftHandRef.current]) {
-      hand?.traverse((o) => {
-        const part = o.parent?.parent;
-        if (o.isMesh && o.material?.uniforms?.color && part && parts.includes(part.material)) found.push(o.material);
-      });
+    for (const group of [rightHandRef.current, leftHandRef.current]) {
+      group?.getObjectByName('hand-model')?.traverse((o) => { if (o.isMesh && o.material?.uniforms?.color) found.push(o.material); });
     }
     rims.current = found;
-  }, [mats]);
+  }, [fingers]);
+  const onRight = useCallback((hand) => onHand('right', hand), [onHand]);
+  const onLeft = useCallback((hand) => onHand('left', hand), [onHand]);
+  // Where the last gesture left the hand, and when: what the next one, or rest, starts from.
+  const hold = useMemo(() => ({ kind: null, since: 0, blend: 0, still: false, aim: 0, away: 0, p: new THREE.Vector3(), q: new THREE.Quaternion() }), []);
 
   // The fists' rest positions follow the window's aspect (render/viewmodel.js handAnchors), so both stay in frame on a
   // portrait iPad, and so do the swing and the charge (render/handPose.js): their frame scale and their fits are
@@ -289,7 +271,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
     // Read transiently: the form changes the materials, never the render (Game-Loop Isolation). World time: a hitstop
     // holds the ease with the form it follows, as it holds the hands' key fade (render/ViewmodelLayer.jsx).
     const form = useGameStore.getState();
-    stepFormTint(formTint, form.beastFormActive ? form.activeBeastForm : null, worldDelta(delta), mats, rims.current);
+    stepFormTint(formTint, form.beastFormActive ? form.activeBeastForm : null, worldDelta(delta), core, rims.current);
     if (rightHandRef.current && leftHandRef.current) {
       const aspect = state.size.height > 0 ? state.size.width / state.size.height : 1;
       if (aspect !== anchors.aspect) {
@@ -330,20 +312,22 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         // the roll mirrored, fitted so the fist stays in frame at this aspect.
         let fit = anchors.swingFit.get(sw);
         if (fit === undefined) {
-          fit = swingFit(sw, baseRightPos, aspect, restR);
+          fit = swingFit(sw, baseRightPos, aspect);
           anchors.swingFit.set(sw, fit);
         }
-        swingPose(t, sw, baseRightPos, aspect, fit, pose, restR);
+        swingPose(t, sw, baseRightPos, aspect, fit, pose);
         rightHandRef.current.position.set(pose.position.x + noiseX, pose.position.y + noiseY, pose.position.z + noiseZ);
         rightHandRef.current.rotation.set(pose.rotation[0], pose.rotation[1], pose.rotation[2]);
 
-        // Left hand raises slightly to balance
+        // The off hand draws back out of the blade's way, and what it carries with it.
+        const away = still ? 1 : hold.away + (1 - hold.away) * (1 - Math.exp(-worldDelta(delta) * 30));
+        hold.away = still ? 0 : away;
         leftHandRef.current.position.set(
-          baseLeftPos.x + noiseX,
-          baseLeftPos.y + 0.12 * anchors.k.y * Math.sin(t * Math.PI) + noiseY,
-          baseLeftPos.z + noiseZ
+          baseLeftPos.x - 0.1 * anchors.k.x * away + noiseX,
+          baseLeftPos.y - 0.13 * anchors.k.y * away + noiseY,
+          baseLeftPos.z + 0.1 * away + noiseZ
         );
-        leftHandRef.current.rotation.set(restL[0] + 0.12 * Math.sin(t * Math.PI), restL[1], restL[2]);
+        leftHandRef.current.rotation.set(restL[0] - 0.12 * away, restL[1], restL[2]);
 
         if (held) {
           // The held item keeps its rest pose in the fist; the swing is the hand's.
@@ -385,14 +369,63 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           rightHandRef.current.rotation.set(pose.rotation[0], pose.rotation[1], pose.rotation[2]);
         }
 
-        leftHandRef.current.position.copy(baseLeftPos);
-        leftHandRef.current.rotation.set(restL[0], restL[1], restL[2]);
+        hold.away = still ? 0 : hold.away * Math.exp(-worldDelta(delta) * 8);
+        if (hold.away < 1e-3) hold.away = 0;
+        leftHandRef.current.position.set(baseLeftPos.x - 0.1 * anchors.k.x * hold.away, baseLeftPos.y - 0.13 * anchors.k.y * hold.away, baseLeftPos.z + 0.1 * hold.away);
+        leftHandRef.current.rotation.set(restL[0] - 0.12 * hold.away, restL[1], restL[2]);
 
         if (held) {
           wandRef.current.rotation.set(held.rotation[0], held.rotation[1], held.rotation[2]);
           wandRef.current.position.y = held.position[1];
         }
       }
+      // The hook's line runs from the off hand (src/travel/HookLine.jsx), thrown out toward where it bites.
+      if (lineHand.k > 0) {
+        leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
+        leftHandRef.current.rotation.x += 0.5 * lineHand.k;
+      }
+
+      const charging = !isSwingingMelee && !isCastingSpell && (still?.kind === 'charge' || heavyChargeLevel(performance.now()) > 0);
+      const kind = isSwingingMelee ? `swing${swingLatch.current.startS}` : isCastingSpell ? 'cast' : charging ? 'charge' : '';
+      const hand = rightHandRef.current;
+      if (still || hold.still || hold.kind === null) {
+        hold.blend = 0;
+      } else if (kind !== hold.kind) {
+        // On the gesture's own clock, so a frame that sees it late does not start it late.
+        hold.since = isSwingingMelee || isCastingSpell ? time - swingElapsed : time;
+        hold.blend = kind === '' ? SETTLE_S : TAKE_S;
+        _from.copy(hold.p);
+        _fromQ.copy(hold.q);
+      }
+      hold.still = !!still;
+      hold.kind = kind;
+      const b = hold.blend > 0 ? (time - hold.since) / hold.blend : 1;
+      if (b < 1) {
+        const e = 1 - (1 - b) ** 3;
+        hand.position.lerpVectors(_from, hand.position, e);
+        hand.quaternion.slerpQuaternions(_fromQ, _qb.copy(hand.quaternion), e);
+      }
+      hold.p.copy(hand.position);
+      hold.q.copy(hand.quaternion);
+
+      // The hands' own life, held still for a lookbook's fixed pose; none for a player who turned motion down.
+      const dtW = worldDelta(delta);
+      if (swayRef.current && !still && !lookbookPinned()) {
+        _look.setFromQuaternion(state.camera.quaternion);
+        const s = stepSway(sway, dtW, _look.y, _look.x, state.camera.position, form.juiceIntensity === 0 ? 0 : 1);
+        swayRef.current.position.set(s.x, s.y, s.z);
+        swayRef.current.rotation.set(s.pitch, 0, s.roll);
+      }
+      if (fingers.right) {
+        fingers.right.step(dtW, 'grip');
+        const cut = isSwingingMelee ? 1 : 0;
+        hold.aim = still ? cut : hold.aim + (cut - hold.aim) * (1 - Math.exp(-dtW * (cut ? 45 : 9)));
+        _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
+        fingers.right.aim(_elbow, hold.aim);
+      }
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
+      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
+      if (fingers.left) fingers.left.step(dtW, onLine ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.
       if (slashRef.current) {
@@ -400,7 +433,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           const t = Math.min(1, swingElapsed / sw.durationS);
           slashRef.current.visible = true;
           slashRef.current.rotation.z = (-1.15 + t * 2.3) * sw.dir;      // diagonal sweep, mirrored with the hand
-          const s = (0.85 + t * 0.5) * anchors.k.y; slashRef.current.scale.set(s, s, s); // grow through the arc
+          const s = (0.85 + t * 0.5) * anchors.k.y; slashRef.current.scale.set(s * sw.dir, s, s); // grow through the arc, its bright edge leading
           slashRef.current.material.opacity = Math.sin(t * Math.PI) * 0.85; // bloom in -> fade out
         } else if (slashRef.current.visible) {
           slashRef.current.visible = false;
@@ -410,53 +443,37 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
     }
   });
 
-  const isWeaponEquipped = ['Stone Sword', 'Iron Sword', 'Diamond Sword', 'sword'].includes(equippedWeapon);
+  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock;
+  leftHoldsRef.current = holdsBlock;
+  const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
 
   return (
-    <group>
-      {isWeaponEquipped && (
-        <ProceduralRibbonTrail
-          rightHandRef={rightHandRef}
-          isSwinging={shownAttack === 'melee'}
-          weaponType={equippedWeapon}
-        />
-      )}
+    <group ref={swayRef}>
+      {blade && <ProceduralRibbonTrail rightHandRef={rightHandRef} isSwinging={shownAttack === 'melee'} blade={blade} />}
 
       <mesh ref={slashRef} position={[0, -0.1, -1.0]} visible={false}>
-        <ringGeometry args={[0.32, 0.62, 32, 1, Math.PI * 0.2, Math.PI * 0.85]} />
-        <meshBasicMaterial color="#cdeeff" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <primitive object={slashGeometry()} attach="geometry" />
+        <meshBasicMaterial vertexColors color={blade ? blade.trail : '#cdeeff'} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
       </mesh>
 
-      <group ref={rightHandRef} rotation={restR}>
-        <Gauntlet mats={mats}>
-          {/* The transforms and userData.rest come from HELD_REST, so the authored pose and the frame loop's resets agree. */}
-          {isWeaponEquipped ? (
-            <group ref={wandRef} position={HELD_REST.weapon.position} rotation={HELD_REST.weapon.rotation} userData={{ rest: HELD_REST.weapon }}>
-              <group scale={HELD_SCALE.weapon}>
-                <ProceduralWeapon type={equippedWeapon} />
-              </group>
-            </group>
-          ) : (
-            <group ref={wandRef} position={HELD_REST.wand.position} rotation={HELD_REST.wand.rotation} userData={{ rest: HELD_REST.wand }}>
-              <group scale={HELD_SCALE.wand}>
-                <MagicWand wandType={activeSpell} />
-              </group>
-            </group>
-          )}
-        </Gauntlet>
+      <group ref={rightHandRef} name="hand-right-anchor" rotation={restR}>
+        {rightModel && <rightModel.kit.Hand gltf={rightModel.gltf} core={core} onHand={onRight} />}
+        {/* The transforms and userData.rest come from HELD_REST, so the authored pose and the frame loop's resets agree. */}
+        <group key={blade ? 'weapon' : 'wand'} ref={wandRef} position={rest.position} rotation={rest.rotation} userData={{ rest }}>
+          {heldModel && <heldModel.kit.Held gltf={heldModel.gltf} />}
+          {heldModel && !blade && <heldModel.kit.WandGem material={gemMat} />}
+        </group>
       </group>
-      <group ref={leftHandRef} rotation={restL}>
-        <Gauntlet mats={mats}>
-          {shownAttack === 'spell' && (
-            <mesh position={[0, 0.14, -0.12]}>
-              <sphereGeometry args={[0.07, 10, 10]} />
-              <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
-            </mesh>
-          )}
-          {shownAttack !== 'spell' && selectedBlock && <HeldBlock blockId={selectedBlock} />}
-        </Gauntlet>
+      <group ref={leftHandRef} name="hand-left-anchor" rotation={restL}>
+        {leftModel && <leftModel.kit.Hand gltf={leftModel.gltf} core={core} onHand={onLeft} />}
+        {shownAttack === 'spell' && (
+          <mesh position={[0, 0.14, -0.12]}>
+            <sphereGeometry args={[0.07, 10, 10]} />
+            <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
+          </mesh>
+        )}
+        <group ref={offItemRef}>{holdsBlock && <HeldBlock blockId={selectedBlock} />}</group>
       </group>
     </group>
   );
 };
-

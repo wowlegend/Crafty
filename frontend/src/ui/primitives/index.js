@@ -9,3 +9,5 @@ export { Icon } from './Icon.jsx';
 export { Toast } from './Toast.jsx';
 export { Slider } from './Slider.jsx';
 export { Modal } from './Modal.jsx';
+export { Key } from './Key.jsx';
+export { Toggle } from './Toggle.jsx';

@@ -15,14 +15,17 @@
  *
  * Needs a build: `npx vite build --outDir <dir>`.
  * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 800x500] [--frames 3]
- *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02] [--seed N] [--query "&x=1"]
- *   a shot is a lookbook place (scripts/visual/_lookbook.mjs) or eye:<bearing>, at a dawn-origin time of day
+ *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02,cam:-60/40/3/290/-5@0.48] [--seed N] [--query "&x=1"]
+ *          [--hud] [--eval "js"] [--driver swiftshader]
+ *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
+ *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
+ *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
  */
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,11 +33,19 @@ import { brotliDecompressSync } from 'node:zlib';
 import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
+import { grabInit } from './_grab.mjs';
+import { computeHeight } from '../../src/world/heightAt.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
 const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';
 const CACHE = join(homedir(), '.cache', 'crafty-eyes', CHROMIUM_NPM);
 const WORLD_TIMEOUT_MS = 90000;
+// The open side of the Hearth, and a mob turned to show its flank and its face.
+const MOB_HEADING = 60;
+const MOB_TURN = 40;
 
 /** The browser's path, fetched and unpacked on the first call. */
 export function localChromium(dir = CACHE) {
@@ -56,9 +67,34 @@ export function localChromium(dir = CACHE) {
   return bin;
 }
 
+const LVP_ICD = '/usr/share/vulkan/icd.d/lvp_icd.json';
+const SHIM_SRC = new URL('./lvp-shim.c', import.meta.url).pathname;
+
+/** The same browser with Mesa's llvmpipe behind WebGPU (lvp-shim.c says why), or null where the driver or a C compiler is
+ *  missing: `apt-get install -y mesa-vulkan-drivers libvulkan-dev` gives both on a cloud session. */
+export function llvmpipeChromium(bin, dir = join(homedir(), '.cache', 'crafty-eyes', 'lvp')) {
+  if (!existsSync(LVP_ICD)) return null;
+  const own = join(dir, 'chromium');
+  if (existsSync(own)) return own;
+  mkdirSync(dir, { recursive: true });
+  try {
+    execFileSync('gcc', ['-shared', '-fPIC', '-O2', '-o', join(dir, 'libvk_swiftshader.so'), SHIM_SRC, '-ldl'], { stdio: 'ignore' });
+  } catch { return null; }
+  for (const f of ['libEGL.so', 'libGLESv2.so', 'libvulkan.so.1', 'locales']) cpSync(join(bin, '..', f), join(dir, f), { recursive: true });
+  cpSync(bin, own);
+  return own;
+}
+
 /** Playwright launch options for a software browser on `renderer`. */
-export function softwareLaunch(bin, renderer = 'webgpu') {
+export function softwareLaunch(bin, renderer = 'webgpu', driver = 'swiftshader') {
   const dir = resolve(bin, '..');
+  if (driver === 'llvmpipe') {
+    return {
+      executablePath: bin,
+      args: ['--no-sandbox', '--use-angle=vulkan', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
+      env: { ...process.env, LD_LIBRARY_PATH: `/usr/lib/x86_64-linux-gnu:${dir}`, VK_ICD_FILENAMES: LVP_ICD },
+    };
+  }
   const gpu = renderer === 'webgpu'
     ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [];
   return {
@@ -80,10 +116,32 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       if (!Number.isFinite(heading)) throw new RangeError(`local-eyes: "${raw}" needs a bearing in degrees`);
       return { name, heading, cycle };
     }
+    if (what.startsWith('mob:')) {
+      const [type, moment = 'idle'] = what.slice(4).split('/');
+      return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
+    }
+    if (what.startsWith('cam:')) {
+      // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
+      const [x, z, up, heading, pitch = 0] = what.slice(4).split('/').map(Number);
+      if (![x, z, up, heading, pitch].every(Number.isFinite)) throw new RangeError(`local-eyes: "${raw}" needs cam:x/z/up/heading/pitch`);
+      return { name: name.replaceAll('/', '_'), cam: { x, z, up, heading, pitch }, cycle };
+    }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
+}
+
+const seedOf = () => Number(process.argv[process.argv.indexOf('--seed') + 1] * (process.argv.includes('--seed') ? 1 : NaN)) || undefined;
+let noise = null;
+const groundAt = (x, z) => computeHeight((noise ??= makeWorldNoise(seedOf())).noise2D, x, z).baseHeight;
+
+/** PURE. A free camera shot as the lookbook's pose. The ground is the generator's own height. */
+export function camPose({ x, z, up, heading, pitch }) {
+  const y = Math.max(groundAt(x, z), SEA_LEVEL) + up;
+  const h = heading * Math.PI / 180;
+  const p = pitch * Math.PI / 180;
+  return { position: [x, y, z], lookAt: [x + Math.sin(h) * Math.cos(p) * 20, y + Math.sin(p) * 20, z - Math.cos(h) * Math.cos(p) * 20] };
 }
 
 /** Two drawn frames, so the shot shows what was just set. */
@@ -92,6 +150,21 @@ const frames = (page, n) => page.evaluate((k) => new Promise((done) => {
   tick();
 }), n);
 
+/** The chunk under a free camera is on screen, and no chunk has arrived for a second and a half. */
+async function groundIn(page, { x, z }) {
+  const key = `${Math.floor(x / CHUNK_SIZE)}_${Math.floor(z / CHUNK_SIZE)}`;
+  const from = Date.now();
+  let count = -1;
+  let since = Date.now();
+  while (Date.now() - from < WORLD_TIMEOUT_MS) {
+    const chunks = (await info(page)).chunks;
+    if (chunks.length !== count) { count = chunks.length; since = Date.now(); }
+    if (chunks.includes(key) && Date.now() - since > 1500) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`the ground at ${x}, ${z} never came in`);
+}
+
 async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
   const renderer = arg('--renderer', 'webgpu');
@@ -99,6 +172,7 @@ async function main() {
   const [width, height] = arg('--size', '800x500').split('x').map(Number);
   const shots = parseShots(arg('--shots', 'hearth@0.25,eye:120@0.25'));
   const tier = arg('--tier', 'med');
+  const js = arg('--eval', ''); // run in the page before each shot: window.__craftyLookbook.three() is the scene, camera and renderer
   mkdirSync(out, { recursive: true });
   const t0 = Date.now();
   const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
@@ -106,10 +180,17 @@ async function main() {
   let browser = null;
   try {
     await server.waitReady();
-    browser = await chromium.launch(softwareLaunch(localChromium(), renderer));
+    const bin = localChromium();
+    const lvp = arg('--driver', '') === 'swiftshader' ? null : llvmpipeChromium(bin);
+    browser = await chromium.launch(softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : 'swiftshader'));
+    say(lvp ? 'driver llvmpipe' : 'driver SwiftShader (apt-get install -y mesa-vulkan-drivers libvulkan-dev draws five times faster)');
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = new Map();
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 160); errors.set(k, (errors.get(k) ?? 0) + 1); });
+    page.on('console', (m) => {
+      if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
+    });
+    await page.addInitScript(grabInit);
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
@@ -120,16 +201,22 @@ async function main() {
     const stand = await restingBody(page);
     say(`standing at ${JSON.stringify(stand)}`);
     for (const s of shots) {
-      if (s.place) await page.evaluate((p) => window.__craftyLookbook.pose(p), { position: s.place.position, lookAt: s.place.lookAt });
+      if (s.cam) await page.evaluate((p) => window.__craftyLookbook.pose(p), camPose(s.cam));
+      else if (s.place) await page.evaluate((p) => window.__craftyLookbook.pose(p), { position: s.place.position, lookAt: s.place.lookAt });
       else {
         await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
       }
+      if (s.cam) await groundIn(page, s.cam);
+      if (js) await page.evaluate(js);
       await setCycle(page, s.cycle);
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
-      await frames(page, 2);
-      await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
+      if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
+      await frames(page, s.mob ? 6 : 2);
+      if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
+      else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
+      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);

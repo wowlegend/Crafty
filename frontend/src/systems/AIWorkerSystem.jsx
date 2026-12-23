@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { isCaptureMode } from '../devtest/captureMode';
-import { routinePositionInto, npcFollowT } from '../game/npcRoutine.js';
+import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.js';
 import { mobGridsAt, snapMob } from '../game/localPath.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.js';
@@ -13,8 +13,12 @@ import { playerSensePoint } from './playerSensePoint.js';
 const _sense = { x: 0, y: 0, z: 0 };
 const _target = { x: 0, y: 0, z: 0 };
 
+/** The player a mob's attack is meant for: this browser's (null), or a friend's record (net/players.js). */
+const friendPrey = (attack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
+
 // Per-frame scratch + ground cadence for the ambient hub-NPC routine below: its lerp moves each NPC a few centimetres.
 const _npcTarget = { x: 0, z: 0 };
+const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.js';
 // `?worker` — Vite's worker import, the SAME construction src/world/Terrain.jsx has always used for
@@ -29,7 +33,10 @@ import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
 import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { noticeVoice } from '../audio/voicePick.js';
 import { simSeed } from '../game/simRandom.js';
+import { net } from '../net/role.js';
+import { players } from '../net/players.js';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
 // knockback main-thread, and runs the ambient hub-NPC routine. Extracted VERBATIM from
@@ -59,17 +66,19 @@ export const AIWorkerSystem = () => {
         // Handle attacks — minus any from a mob the player's perfect dodge staggered after this reply was computed.
         const byId = (id) => mobsQuery.entities.find((ent) => ent.id === id);
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
+          const friend = friendPrey(attack);
           if (attack.type === 'projectile') {
             // Phase 12: Archer System - Spawn Arrow
             if (store.spawnEnemyProjectile) {
-              const p = playerSensePoint(camera, _target);
+              const p = friend ?? playerSensePoint(camera, _target);
               store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z]);
+              net.arrow?.(attack.position, [p.x, p.y, p.z]);
             }
           } else if (attack.type === 'leap') {
             // Phase 12: Leap System - Physics Impulse
             const entity = mobsQuery.entities.find(ent => ent.id === attack.id);
             if (entity) {
-                const p = playerSensePoint(camera, _target);
+                const p = friend ?? playerSensePoint(camera, _target);
                 const dir = [
                     p.x - entity.position.x,
                     0, // no vertical term: the knockback consumer (below) applies X/Z only, so the leap is horizontal
@@ -78,6 +87,8 @@ export const AIWorkerSystem = () => {
                 const mag = Math.sqrt(dir[0]*dir[0] + dir[2]*dir[2]) || 1; // guard: mob directly under player -> 0 -> NaN position
                 entity.knockback = [dir[0]/mag * 15, dir[1], dir[2]/mag * 15]; // Reuse knockback for leap
             }
+          } else if (friend) {
+            net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
           } else if (store.damagePlayer) {
             // (amount, displaySource, sourcePos -> directional hit cue, ATTACKER KEY). This passed only
             // (damage, type, position) and discarded `attack.id`, so every melee mob in the world shared
@@ -96,7 +107,7 @@ export const AIWorkerSystem = () => {
         // Apply updates
         const entityMap = new Map();
         for (const entity of mobsQuery.entities) {
-          if (entity.health <= 0) continue;
+          if (entity.health <= 0 || entity.remote) continue;
           entityMap.set(entity.id, entity);
         }
 
@@ -109,7 +120,7 @@ export const AIWorkerSystem = () => {
               const nowS = performance.now() / 1000;
               if (nowS - _lastAggroGrowl > AGGRO_GROWL_COOLDOWN_SEC) {
                 _lastAggroGrowl = nowS;
-                store.playSpatialSound('aggroGrowl', [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
+                store.playSpatialSound(noticeVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
               }
             }
             // Position, heading, aggro and EVERY worker-owned state field, from the one list the payload
@@ -141,15 +152,15 @@ export const AIWorkerSystem = () => {
   }, []);
 
   // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
-  // Each isNPC lerps toward routinePosition (a slow daytime patrol around its post; retreat home at
-  // night) and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
+  // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.js), stops and turns
+  // to a player who comes near, and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
   // class). Capture-suppressed -> NPCs freeze + don't even spawn in capture, so baselines are byte-stable.
   const npcProbeFrame = useRef(0);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
-    const gameTime = store.gameTime || 0;
+    const seconds = worldNow() / 1000;
     const capture = isCaptureMode();
     // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
     // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the
@@ -157,17 +168,28 @@ export const AIWorkerSystem = () => {
     // no-op today (SpawnerSystem never spawns the hub NPCs under capture, so the query is empty), which
     // is exactly why it was safe to leave wrong and why fixing it costs no baseline.
     const frame = npcProbeFrame.current++;
+    const player = store.playerPosition;
     const follow = npcFollowT(delta); // per SECOND, not per frame: the pace no longer depends on the refresh rate
     let i = 0;
     for (const e of mobsQuery.entities) {
       if (!e || !e.isNPC) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, gameTime, isDay);
+      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay);
       if (capture) {
         e.position.x = _npcTarget.x;
         e.position.z = _npcTarget.z;
       } else {
-        e.position.x += (_npcTarget.x - e.position.x) * follow;
-        e.position.z += (_npcTarget.z - e.position.z) * follow;
+        const px = player ? player.x - e.position.x : 0;
+        const pz = player ? player.z - e.position.z : 0;
+        e.met = !!player && px * px + pz * pz < NPC_GREET_M * NPC_GREET_M;
+        let face = e.met ? Math.atan2(px, pz) : e.facing ?? 0;
+        if (!e.met) {
+          const dx = _npcTarget.x - e.position.x;
+          const dz = _npcTarget.z - e.position.z;
+          e.position.x += dx * follow;
+          e.position.z += dz * follow;
+          if (dx * dx + dz * dz > 0.01) face = Math.atan2(dx, dz);
+        }
+        e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
       }
       // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
       // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
@@ -216,7 +238,7 @@ export const AIWorkerSystem = () => {
 
     const store = useGameStore.getState();
     const getMobFloor = store.getMobFloor;
-    const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic).map(e => {
+    const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
       let grids = { heightGrid: null, sightGrid: null };
       if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
         // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
@@ -233,9 +255,12 @@ export const AIWorkerSystem = () => {
     // The worker measures every sense and reach test from this point, and the combat stance reads the same one
     // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
     const sense = playerSensePoint(camera, _sense);
+    const everyone = players();
+    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
     workerRef.current.postMessage({
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
+      players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
       now,
       delta: tickDelta,
       mobs: mobsData,
