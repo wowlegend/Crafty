@@ -77,12 +77,16 @@ const split = (text: string) => text.match(/[0-9+!]|[^0-9+!]+/g) ?? [];
 type Said = 'number' | 'xp' | 'coin' | 'wall' | 'perfect' | 'counter';
 interface Mark {
   said: Said | 'ring'; ink: Ink; type: string; amount: number; big: boolean; at: Triple; of: unknown;
+  /** What keeps hurting it, a burn or a storm's crackle: one small number that climbs beside the body. */
+  slow: boolean;
   age: number; vx: number; vy: number; vz: number; cells: Cell[]; wide: number;
 }
 /** The most that hang in the air at once: past it the oldest goes. */
 const MOST = 48, GLYPHS = 320, LIFE_S = 1, RING_S = 0.3;
 /** Blows on one body this close together are one number: what a player did, and not its sum to work out. */
 const SAME_S = 0.09;
+/** And how long a slow hurt's number waits for the next of it. */
+const SLOW_S = 0.95;
 export const marks: Mark[] = [];
 
 const words = (m: Mark) => (m.said === 'perfect' ? t('combat.perfectDodge') : m.said === 'counter' ? t('combat.counter') : m.said === 'wall' ? t('combat.wallHit') : m.said === 'xp' ? t('notice.xp', { n: m.amount })
@@ -98,28 +102,29 @@ function write(m: Mark) {
 function put(m: Pick<Mark, 'said' | 'at'> & Partial<Mark>) {
   if (marks.length >= MOST) marks.shift();
   const a = (Math.random() - 0.5) * 2, speed = 1 + Math.random() * 2;
-  const mark: Mark = { ink: 'plain', type: 'physical', amount: 0, big: false, of: null, age: 0, cells: [], wide: 0, vx: Math.sin(a) * speed, vy: 4.5 + Math.random() * 2, vz: Math.cos(a) * speed, ...m };
+  const mark: Mark = { ink: 'plain', type: 'physical', amount: 0, big: false, of: null, slow: false, age: 0, cells: [], wide: 0, vx: Math.sin(a) * speed, vy: 4.5 + Math.random() * 2, vz: Math.cos(a) * speed, ...m };
   write(mark);
   marks.push(mark);
 }
 /** `amount` off `of`, which stands at `at`. */
-export function showNumber(amount: number, at: Triple, { type = 'physical', big = false, of = null as unknown } = {}) {
-  const last = of === null ? undefined : marks.findLast((m) => m.said === 'number' && m.of === of);
-  if (last && last.age < SAME_S) {
+export function showNumber(amount: number, at: Triple, { type = 'physical', big = false, slow = false, of = null as unknown } = {}) {
+  const last = of === null ? undefined : marks.findLast((m) => m.said === 'number' && m.of === of && m.slow === slow);
+  if (last && last.age < (slow ? SLOW_S : SAME_S)) {
+    if (slow) { last.age = 0; last.at = at; }
     // The bigger part gives the colour.
     if (amount > last.amount / 2) last.type = type;
     last.amount += amount; last.big ||= big; last.ink = inkOf('number', last.type, last.big);
     write(last);
     return;
   }
-  put({ said: 'number', amount, at, type, big, of, ink: inkOf('number', type, big) });
+  put({ said: 'number', amount, at, type, big, slow, of, ink: inkOf('number', type, big) });
 }
 export const showWord = (said: Exclude<Said, 'number'>, at: Triple, amount = 0) => put({ said, at, amount, ink: inkOf(said, '', false) });
 /** The ring a direct blow leaves at a body's feet. */
 export const showRing = (at: Triple, type: string, big: boolean) => put({ said: 'ring', at, type, big });
 
 /** How tall a letter is, metres. */
-const emOf = (m: Mark) => (m.said === 'number' || m.said === 'coin' ? (m.big ? 0.85 : 0.5) : m.said === 'xp' ? 0.41 : 0.54);
+const emOf = (m: Mark) => (m.said === 'number' || m.said === 'coin' ? (m.big ? 0.85 : m.slow ? 0.36 : 0.5) : m.said === 'xp' ? 0.41 : 0.54);
 
 const _right = new THREE.Vector3(), _up = new THREE.Vector3(), _eye = new THREE.Vector3();
 export function makeHitMarks() {
@@ -167,7 +172,8 @@ export function makeHitMarks() {
           continue;
         }
         let x = x0 + m.vx * s, y = y0 + 1.8 + m.vy * s - 6 * s * s, em = emOf(m);
-        const z = z0 + m.vz * s;
+        const z = m.slow ? z0 : z0 + m.vz * s;
+        if (m.slow) { x = x0; y = y0 + 2.1 + 0.25 * s; em *= 1 + 0.3 * Math.exp(-s * 14); }
         if (m.big) {
           const shake = 0.09 * Math.exp(-s * 3.8);
           x += Math.sin(s * 75) * shake; y += Math.cos(s * 90) * shake;
