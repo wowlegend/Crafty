@@ -1,0 +1,154 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.148899999999994,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives"
+   },
+   "game": 28.05,
+   "real": 6.699,
+   "did": {
+    "steps": 850,
+    "swings": 18,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 162
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 68,
+    "at": "11",
+    "left": 14
+   },
+   "game": 63.003,
+   "real": 1.9777000000000116,
+   "did": {
+    "steps": 91,
+    "jumps": 1,
+    "metres": 7
+   },
+   "said": [
+    "69s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg",
+   "first": "the phone was put away for 1 minutes on open ground: 1 of the 2 monsters near are gone | {\"at\":[0.3,52.2,12],\"health\":\"240/240\",\"alive\":true,\"level\":3,\"coins\":58,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Galewing Knives"
+   },
+   "game": 10.626,
+   "real": 2.7968000000000464,
+   "did": {
+    "steps": 322,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 1,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 21.879,
+   "real": 66.46759999999998,
+   "did": {
+    "steps": 663,
+    "metres": 28
+   },
+   "said": [
+    "114s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 28,
+    "lit": 12,
+    "blows": 1,
+    "grown": 6,
+    "greats": 11,
+    "burst": 1
+   },
+   "game": 1409.418,
+   "real": 35.59129999999999,
+   "did": {
+    "steps": 6346,
+    "casts": 28,
+    "falls": 1,
+    "metres": 108
+   },
+   "said": [
+    "1351s put away for 20 minutes in a fight, and all stood as it was left",
+    "1381s fell: {\"at\":[-6.6,52.7,-8.7],\"health\":\"0/265\",\"alive\":false,\"level\":4,\"coins\":99,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 3.5 m\",\"zombie 3.6 m\",\"zombie 4.3 m\",\"zombie 4.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg",
+   "first": "great blows on burning monsters and nothing burst: {\"casts\":42,\"lit\":15,\"blows\":1,\"grown\":5,\"greats\":12,\"burst\":0} | {\"at\":[2.5,53,0.7],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":227,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 32,
+    "steps": 62,
+    "health": 305
+   },
+   "game": 10.065,
+   "real": 3.3892999999999303,
+   "did": {
+    "steps": 305,
+    "jumps": 4,
+    "metres": 64
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-9,53.4,5],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":226,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
