@@ -38,6 +38,7 @@ export const maps = {
     await p.walk(site.cove.dock.to, { within: 1.5, limit: 60, reach: 7, what: 'the end of the dock' }).catch(() => p.still());
     await sea.board();
     await p.turn('at the ship\'s wheel');
+    await p.away('at the ship\'s wheel');
     await sea.sail(() => off(w.kegs, 52), { within: 16, what: 'the wreck\'s seaward side' });
     p.still();
     await p.picture('ship');

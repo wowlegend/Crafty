@@ -55,6 +55,7 @@ export const firstErrand = {
   async play(p, { S, foes, eyes, body, far }) {
     const coins = S().coins;
     await p.turn('on open ground');
+    await p.away('on open ground', 1);
     await p.talkTo('guide', () => S().questSpine?.accepted || S().questSpine?.index > 0, 'being given the first errand');
     await p.turn('while Old Pike talks');
     for (let i = 0; i < 8 && !(S().questSpine.done || S().questSpine.index > 0); i++) {
