@@ -5,7 +5,7 @@
  * JSON-safe object (Maps -> entry arrays). No store/React/axios imports.
  */
 import { normalizeInventoryKeys } from './invNormalize.js';
-import { serializeBossState } from './bossPersistence.js';
+import { serializeBossState } from './bossPersistence.ts';
 import { questRewards } from './questRewards.ts';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';

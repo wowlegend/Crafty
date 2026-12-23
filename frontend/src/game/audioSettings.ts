@@ -4,7 +4,7 @@
  * audioGain(sfxVolume, masterMuted) to the master-bus input gain; the MusicPlayer (S3b) reuses it for
  * the music element volume.
  */
-export function audioGain(volume, muted = false) {
+export function audioGain(volume: number, muted = false): number {
   if (muted) return 0;
   return Math.max(0, Math.min(1, volume));
 }

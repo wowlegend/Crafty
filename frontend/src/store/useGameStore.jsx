@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.js';
 import { mitigateDamage } from '../utils/combat';
-import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
+import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { spellStatsAt } from '../game/spellTiers.ts';
 import { foldVerbMods } from '../game/verbMods.js';
@@ -13,14 +13,14 @@ import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
-import { motionIntensity } from '../game/a11y.js';
+import { motionIntensity } from '../game/a11y.ts';
 import { teleportPlayer } from '../game/stanceState.js';
-import { addShake, decayShake } from '../game/cameraShakeChannel.js';
+import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
 import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
-import { hydrateBossState } from '../game/bossPersistence.js';
+import { hydrateBossState } from '../game/bossPersistence.ts';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
@@ -898,6 +898,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 

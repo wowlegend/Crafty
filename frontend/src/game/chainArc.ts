@@ -1,24 +1,26 @@
-// chainArc.js — PURE jagged-polyline geometry for the chain-lightning inter-target ARC (the signature
+// chainArc.ts — PURE jagged-polyline geometry for the chain-lightning inter-target ARC (the signature
 // visual that was missing: applyChainLightning dealt damage per hop but drew no bolt between targets).
 // Given two world points, returns SEG+1 points zig-zagging from `from` to `to` with DETERMINISTIC
 // perpendicular jitter (seeded sin-hash, no Math.random -> capture-stable). Endpoints are EXACT. No THREE
 // import (plain number arrays) so it unit-tests in node; the render (spellVfx ChainArc) feeds the flat
 // coords into a line bufferGeometry. Style twin of spellVfx's BOLT sin-hash doctrine.
 
+import type { Point, Triple } from '../types/place.ts';
+
 export const ARC_SEGMENTS = 6; // -> ARC_SEGMENTS+1 points per arc
 
 // deterministic pseudo-random in [-1, 1] (sin-hash; no Math.random so capture frames stay byte-stable).
-function hash(n) {
+function hash(n: number): number {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return (s - Math.floor(s)) * 2 - 1;
 }
 
-// Accept either {x,y,z} or [x,y,z].
-const cx = (p) => (p.x ?? p[0]); const cy = (p) => (p.y ?? p[1]); const cz = (p) => (p.z ?? p[2]);
+type At = Point | Triple;
+const cx = (p: At) => ('x' in p ? p.x : p[0]); const cy = (p: At) => ('y' in p ? p.y : p[1]); const cz = (p: At) => ('z' in p ? p.z : p[2]);
 
 // Returns a FLAT number[] of (segments+1)*3 coords forming a jagged bolt from `from` to `to`. Interior
 // points are offset along two axis-perpendicular directions by up to `jitter`; the two endpoints are exact.
-export function chainArcPoints(from, to, { segments = ARC_SEGMENTS, jitter = 0.5, seed = 0 } = {}) {
+export function chainArcPoints(from: At, to: At, { segments = ARC_SEGMENTS, jitter = 0.5, seed = 0 }: { segments?: number; jitter?: number; seed?: number } = {}): number[] {
   const fx = cx(from), fy = cy(from), fz = cz(from);
   const tx = cx(to), ty = cy(to), tz = cz(to);
 
@@ -35,7 +37,7 @@ export function chainArcPoints(from, to, { segments = ARC_SEGMENTS, jitter = 0.5
   // perp2 = axis x perp1 (for a 3D zig, not just a planar one)
   const qx = ay * pz - az * py, qy = az * px - ax * pz, qz = ax * py - ay * px;
 
-  const out = [];
+  const out: number[] = [];
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     let x = fx + (tx - fx) * t, y = fy + (ty - fy) * t, z = fz + (tz - fz) * t;

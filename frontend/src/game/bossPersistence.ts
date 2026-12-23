@@ -1,5 +1,5 @@
 /**
- * bossPersistence.js — the Shadow Dragon encounter survives a reload (A-bis B2g).
+ * bossPersistence.ts — the Shadow Dragon encounter survives a reload (A-bis B2g).
  *
  * THE BUG. `useBossSystem` held the whole encounter in React state — `useState(BOSS_CONFIG.health)`. Nothing
  * about the fight reached the save, so a reload during the boss fight handed the dragon back **every point of
@@ -25,16 +25,16 @@ import { bossTierStats, bossCanReturn } from './bossTier.ts';
 const MAX_PHASE = BOSS_CONFIG.phases.length - 1;
 
 /** A finite number or the fallback — junk from a hand-edited or truncated save must never become HP. */
-const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 /** A non-negative integer or the fallback (tier, kill night). */
-const nat = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback);
+const nat = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback);
 
 /**
  * The phase index for a given health, read off the config thresholds — the single derivation shared by the
  * hook's phase effect and the rehydrate. Total: any input lands inside [0, phases-1] rather than returning
  * undefined and rendering a boss with no phase colour.
  */
-export function phaseForHealth(health, maxHealth) {
+export function phaseForHealth(health: number, maxHealth: number): number {
   const max = num(maxHealth, 0);
   if (max <= 0) return 0; // a zero max would make every percent Infinity or NaN
   const pct = num(health, max) / max;
@@ -45,11 +45,14 @@ export function phaseForHealth(health, maxHealth) {
   return 0;
 }
 
+/** What the store holds of the encounter. */
+interface Encounter { bossActive?: boolean; bossHealth?: number; bossDefeated?: boolean; bossTier?: number; bossKillNight?: number; nightCount?: number; dragonCalled?: boolean }
+
 /**
  * The save payload for the encounter. Health is coerced here rather than at load, because a NaN survives
  * `JSON.stringify` as `null` and comes back as a boss with no health at all.
  */
-export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossTier, bossKillNight, nightCount, dragonCalled } = {}) {
+export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossTier, bossKillNight, nightCount, dragonCalled }: Encounter = {}) {
   const tier = nat(bossTier, 0);
   return {
     health: num(bossHealth, bossTierStats(tier).health),
@@ -73,8 +76,9 @@ export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossT
  * trusted — a won game can hold a live RETURN fight, but only one its return was due for, at the save's own `nightCount`
  * and `level` — and every fight is sized from its tier's max health.
  */
-export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount = 0, level } = {}) {
-  const tiered = !!saved && typeof saved === 'object' && typeof saved.tier === 'number' && Number.isFinite(saved.tier);
+export function hydrateBossState(read: unknown, { maxHealth, gameWon = false, nightCount = 0, level }: { maxHealth?: number; gameWon?: boolean; nightCount?: number; level?: number } = {}) {
+  const saved = !!read && typeof read === 'object' ? read as { readonly [field: string]: unknown } : null;
+  const tiered = !!saved && typeof saved.tier === 'number' && Number.isFinite(saved.tier);
   let tier = tiered ? nat(saved.tier, 0) : (gameWon || saved?.defeated ? 1 : 0);
   if (gameWon && tier < 1) tier = 1; // a won game has slain at least one dragon
   // A kill night the save cannot vouch for (pre-tier, or corrupt) counts the return from tonight.
@@ -90,7 +94,7 @@ export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount
   if (gameWon && (!tiered || nat(saved.tier, 0) < 1)) return slain;
 
   // No boss block at all — a save written before this existed. "Not started", never a half-dead dragon.
-  if (!saved || typeof saved !== 'object') return untouched;
+  if (!saved) return untouched;
 
   if (saved.defeated) return slain;
 
@@ -116,9 +120,8 @@ export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount
  * (the notice, the freeze, the shake, the bloom): a fight on, or one the dragon has lost health in and not been slain.
  * Every world switch is a reload (game/worldBoot.js), and the hook's in-memory record of an entered fight did not survive
  * one (REVIEW:w3b:reload-replays-entrance). A slain dragon's return and a fight never begun get the entrance.
- * @param {{ bossActive?: boolean, bossHealth?: number, bossDefeated?: boolean, bossTier?: number }} state the store
  */
-export function enteredBefore({ bossActive, bossHealth, bossDefeated, bossTier } = {}) {
+export function enteredBefore({ bossActive, bossHealth, bossDefeated, bossTier }: Encounter = {}): boolean {
   if (bossActive) return true;
   if (bossDefeated) return false;
   return num(bossHealth, Infinity) < bossTierStats(nat(bossTier, 0)).health;

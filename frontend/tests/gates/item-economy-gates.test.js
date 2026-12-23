@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.ts';
 import { ITEMS } from '../../src/data/items.js';
 import { getItemSlot } from '../../src/game/equipment.js';
-import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
+import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.ts';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers } from '../../src/game/forge.js';
 import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
 import { CRATE } from '../../src/game/crates.js';

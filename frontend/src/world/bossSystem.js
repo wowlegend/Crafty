@@ -10,10 +10,10 @@ import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
 import { SLOWMO, slowMoAllowed } from '../game/slowMo.js';
-import { applyBossDamage, runBossKillEffects } from '../game/bossKill.js';
+import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.js';
-import { phaseForHealth, enteredBefore } from '../game/bossPersistence.js';
+import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.js';
 import { act, leadsWorld, onAct } from '../net/role.js';
 import { anyPlayerWithin } from '../net/players.js';
@@ -25,7 +25,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
 import { isPlayerSource } from '../combat/damageSource.js';
 import { glassDealt } from '../game/relics.js';
-import { requestZone } from '../game/elemancerChannel.js';
+import { requestZone } from '../game/elemancerChannel.ts';
 import { requestHurl } from '../game/hurlChannel.js';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one

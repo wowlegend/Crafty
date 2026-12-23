@@ -13,7 +13,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { requestZone } from '../game/elemancerChannel.js';
+import { requestZone } from '../game/elemancerChannel.ts';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.js';

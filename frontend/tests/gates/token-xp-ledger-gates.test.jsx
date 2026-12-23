@@ -7,7 +7,7 @@ import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { CHEST_LOOT } from '../../src/data/lootTables.ts';
-import { consumeEffect } from '../../src/game/consumables.js';
+import { consumeEffect } from '../../src/game/consumables.ts';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

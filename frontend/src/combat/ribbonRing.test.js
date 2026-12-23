@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from './ribbonRing.js';
-import { fillRibbonIndices, buildRibbonIndices } from './ribbonIndices.js';
+import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from './ribbonRing.ts';
+import { fillRibbonIndices, buildRibbonIndices } from './ribbonIndices.ts';
 
 // THE SWING TRAIL REBUILT ITSELF FROM SCRATCH EVERY FRAME.
 //

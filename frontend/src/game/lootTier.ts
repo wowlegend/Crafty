@@ -8,7 +8,7 @@ const RARITY_BONUS_PER_TIER = 0.25; // each zone tier adds +25% RELATIVE chance 
 export const RARITY_BONUS_CAP = 1.0;       // capped at +100% (2x) far out
 
 /** Relative drop-chance boost for non-common loot at a given zone tier. 0 at tier 0, rising, capped. */
-export function tierRarityBonus(zoneTier) {
+export function tierRarityBonus(zoneTier: number) {
   const z = Math.max(0, Math.floor(Number(zoneTier) || 0));
   return Math.min(z * RARITY_BONUS_PER_TIER, RARITY_BONUS_CAP);
 }
@@ -16,12 +16,9 @@ export function tierRarityBonus(zoneTier) {
 /**
  * Effective drop chance for a loot row given its item rarity + the kill-position zone tier.
  * common (or nullish) rarity -> unchanged. non-common -> base * (1 + tierRarityBonus), clamped to 1.
- * @param {number} baseChance the row's intrinsic drop chance (0..1]
- * @param {string|null} rarity the item's rarity ('common'|'rare'|'epic'|...) from getItemRarity
- * @param {number} zoneTier distance zone-tier 0..MAX_TIER (see world/zoneTier.js)
- * @returns {number} effective chance, clamped to <= 1
+ * `baseChance` is the row's own, 0 to 1; `zoneTier` the distance's, 0 to MAX_TIER (world/zoneTier.js).
  */
-export function tierLootChance(baseChance, rarity, zoneTier) {
+export function tierLootChance(baseChance: number, rarity: string | null | undefined, zoneTier: number): number {
   if (rarity == null || rarity === 'common') return baseChance;
   return Math.min(1, baseChance * (1 + tierRarityBonus(zoneTier)));
 }
