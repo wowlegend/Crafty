@@ -27,6 +27,8 @@ export const CHILL = '#7fd4ff';
 // drawn, so a slow frame still shows one; SQUASH then holds for SQUASH_MS AND at least MIN_SQUASH_FRAMES, so it lasts
 // about 50 ms at 120 Hz and at 30 fps alike (a frame count would last 25 ms on one and 100 ms on the other).
 export const FLASH_MS = 70;
+/** How far toward white it goes: a glint on the lit side. All the way, a body that burns turns to paper at every tick. */
+export const FLASH_SHARE = 0.3;
 const MIN_FLASH_FRAMES = 1;
 export const SQUASH_MS = 50;
 export const MIN_SQUASH_FRAMES = 2;
@@ -105,7 +107,7 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   const live = !flash && !entity.dyingUntil && !isStaggered(entity, wnow) && windupUntil > wnow;
   const r = live ? windupRamp(wnow, windupUntil, entity.windupMs || WINDUP_MS) : 0;
   out.telegraph = r * r;
-  out.flash = flash ? juice : 0;
+  out.flash = flash ? juice * FLASH_SHARE : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
   // A spell's cold and a frozen zone's: at a third of its pace the edge is most of the way to ice, held still it is all ice.
   out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow) * (entity.zoneSlowMult || 1)));

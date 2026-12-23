@@ -32,13 +32,17 @@ class Bars {
     const { mesh } = this;
     if (mesh.count >= mesh.instanceColor!.count) return;
     if (mesh.count === 0) { mesh.visible = true; mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true; }
-    _p.set(x, 0, z).applyQuaternion(at.quaternion).add(at.position);
-    mesh.setMatrixAt(mesh.count, _m.compose(_p, at.quaternion, _s.set(w, h, 1)));
+    const k = at.scale.x;
+    _p.set(x * k, 0, z * k).applyQuaternion(at.quaternion).add(at.position);
+    mesh.setMatrixAt(mesh.count, _m.compose(_p, at.quaternion, _s.set(w * k, h * k, 1)));
     mesh.setColorAt(mesh.count++, color);
   }
   dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.dispose(); }
 }
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+/** From here on a tag is as big as it is in the world: this far off through a right angle's view, metres. */
+const FULL_M = 6;
+const _eye = new THREE.Vector3();
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
@@ -78,7 +82,10 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
     g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
-    if (textRef.current) { textRef.current.text = text; textRef.current.color = color; }
+    // The same size on the screen from arm's length out to a few steps, and smaller with the distance after that.
+    const away = _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(g.position) * Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 70) * Math.PI / 360);
+    g.scale.setScalar(Math.max(0.12, Math.min(1, away / FULL_M)));
+    if (textRef.current) { textRef.current.visible = text !== ''; textRef.current.text = text; textRef.current.color = color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) have no bar and no board behind one.
     if (!showBar) return;
     bars.lay(g, 0, 0, 1.03, 0.1, BACK);
