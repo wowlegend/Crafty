@@ -97,6 +97,8 @@ const MobModel = React.memo(({ entity }) => {
   const markBodyReady = useCallback(() => setBodyReady(true), []);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
+  const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
+  recorded.current = bodyReady && !!bodyModel?.motion;
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -196,7 +198,10 @@ const MobModel = React.memo(({ entity }) => {
       }
       if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
-      if (hitElapsed < 250) {
+      if (recorded.current) {
+        modelRef.current.scale.set(1, 1, 1);
+        modelRef.current.rotation.set(0, 0, 0);
+      } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
         const wave = Math.sin(t * Math.PI) * (authored.current ? 0.45 : 1);
@@ -314,7 +319,7 @@ const MobModel = React.memo(({ entity }) => {
           </group>
         ) : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (

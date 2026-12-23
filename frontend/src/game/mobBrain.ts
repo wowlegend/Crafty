@@ -293,7 +293,7 @@ function choose(k: Mind, ring: Ring, now: number): string | null {
   let sum = 0;
   const open: [string, number][] = [];
   for (const [name, v] of Object.entries(kind.moves)) {
-    if (flat < v.from || flat > v.to || (v.again && now < m.againAt)) continue;
+    if (flat < v.from || flat > v.to + longer(m, v) || (v.again && now < m.againAt)) continue;
     const far = v.how === 'shoot' || v.how === 'lob';
     if (!far && Math.abs(dy) > (v.lift ? Math.max(k.up, 5) : k.up)) continue;
     if (far && m.blind) continue;
@@ -331,9 +331,13 @@ function begin(k: Mind, name: string, ring: Ring, walk: Walk, now: number, attac
   walk.face(foe.x, foe.z);
   const from: [number, number, number] = [m.x, m.y, m.z];
   const say = { id: m.id, prey: foe.id, position: from, damage: 0, warnMs: m.windupMs };
-  if (move.how === 'slam') attacks.push({ ...say, type: 'slam', damage: blow(m, move), r: move.reach, at: [m.x, m.z] });
+  if (move.how === 'slam') attacks.push({ ...say, type: 'slam', damage: blow(m, move), r: reachOf(m, move), at: [m.x, m.z] });
   if (move.lane) attacks.push({ ...say, type: 'line', r: move.reach, at: [m.actX, m.actZ] });
 }
+
+/** How much further than its kind this one strikes at arm's length: a mission's giant has a giant's arms. */
+const longer = (m: MobPayload, move: Move) => (move.how === 'swing' || move.how === 'slam' ? Math.max(0, m.reach - (move.reach ?? 2.5)) : 0);
+const reachOf = (m: MobPayload, move: Move) => (move.reach ?? 2.5) + longer(m, move);
 
 const blow = (m: MobPayload, move: Move) => Math.round(m.damage * (move.hurt ?? 1));
 
@@ -378,7 +382,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
     if (move.how === 'shoot') attacks.push({ ...said, type: 'projectile', at: [m.actX, m.actZ] });
     if (move.how === 'lob') attacks.push({ ...said, type: 'lob', at: [m.actX, m.actZ], r: move.reach, warnMs: move.air ?? 900, ttlMs: move.burnMs });
     const [next, often] = move.then ?? ['', 0];
-    if (next && chance(m.id, (now | 0) + 5) < often && k.flat <= kind.moves[next].to + 0.5) {
+    if (next && chance(m.id, (now | 0) + 5) < often && k.flat <= kind.moves[next].to + longer(m, kind.moves[next]) + 0.5) {
       const pool = poolOf(kind, move);
       if (pool) ring.busy[pool] -= 1;
       begin(k, next, ring, walk, now, attacks, 0.66);
@@ -419,7 +423,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
 
 /** Whether a swing that comes down now meets the player: near enough, and in front. */
 function lands({ m, dx, dy, dz, flat, up }: Mind, move: Move) {
-  if (flat > (move.reach ?? 2.5) || Math.abs(dy) > up) return false;
+  if (flat > reachOf(m, move) || Math.abs(dy) > up) return false;
   return flat < 0.6 || (dx * Math.sin(m.rotation) + dz * Math.cos(m.rotation)) / flat >= SWING_ARC;
 }
 
