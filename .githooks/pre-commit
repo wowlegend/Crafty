@@ -16,6 +16,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 # A checkout from before main brought these has them in package.json only.
 [ -x node_modules/.bin/oxlint ] && [ -x node_modules/.bin/tsc ] || npm install --no-audit --no-fund >/dev/null || exit 1
 npx oxlint $FILES || exit 1
+node scripts/dev/same-names.mjs || exit 1
 # Two branches that are each right can be wrong together, so a merge is asked too, against the main it takes in.
 if printf '%s\n' "$FILES" | grep -q '^src/'; then node scripts/dev/types.mjs ${MERGING:+--base MERGE_HEAD} || exit 1; fi
 [ -n "$MERGING" ] && exit 0
