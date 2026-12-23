@@ -147,25 +147,22 @@ afterEach(async () => {
 });
 
 describe('StableMagicHands, stepped through R3F', () => {
-  it('lights both hands\' stones and edges in the form\'s colour while it is on, and leaves the edges of what they hold plain', async () => {
+  it('lights both hands\' stones and edges in the form\'s colour while it is on, and gives them back after', async () => {
     r = await mountR3F(<StableMagicHands selectedBlock={1} attackType={null} attackStartTime={{ current: 0 }} />);
     const scene = () => r.three().scene;
     await vi.waitFor(async () => {
       await r.step(1);
       for (const n of ['hand-right-glow', 'hand-left-glow', 'wand']) if (!scene().getObjectByName(n)) throw new Error(`${n} has not loaded`);
     }, { timeout: 10000 });
-    const cores = [], rims = [], held = [];
+    const cores = [], rims = [];
     scene().traverse((o) => {
       if (!o.isMesh) return;
       if (/^hand-(right|left)-glow$/.test(o.name)) cores.push(o);
       if (!o.material.userData.rim) return;
-      let up = o.parent;
-      while (up && up.name !== 'hand-model') up = up.parent;
-      (up ? rims : held).push(o.material.userData.rim);
+      rims.push(o.material.userData.rim);
     });
     expect(cores.length, 'SETUP: the two stones').toBe(2);
     expect(rims.length, 'SETUP: the two hands\' edges').toBe(2);
-    expect(held.length, 'SETUP: the block\'s edge').toBe(1);
     await r.step(2);
     expect(cores.every((m) => near(m.material.color, EMBER_CORE)), 'as a human the stones are not the ember').toBe(true);
     expect(rims.every((m) => near(m.uRimColor.value, EDGE)), 'as a human an edge is not plain').toBe(true);
@@ -173,7 +170,6 @@ describe('StableMagicHands, stepped through R3F', () => {
     await r.step(75);
     expect(cores.every((m) => near(m.material.color, coreOf('arcane'), 1e-3))).toBe(true);
     expect(rims.every((m) => near(m.uRimColor.value, edgeOf('arcane'), 1e-2))).toBe(true);
-    expect(held.every((m) => near(m.uRimColor.value, EDGE)), 'what the hands hold took the form\'s colour').toBe(true);
     useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
     await r.step(90);
     expect(cores.every((m) => near(m.material.color, EMBER_CORE)), 'after the form the stones did not return to the ember').toBe(true);

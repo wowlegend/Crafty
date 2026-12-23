@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STORY, THE_END, dragonFell, dueIn } from './story.ts';
+import { STORY, dragonFell, dueIn, treasureTaken } from './story.ts';
 import { MISSIONS } from './list.ts';
 
 describe('the order the missions are told in', () => {
@@ -26,7 +26,12 @@ describe('the order the missions are told in', () => {
     expect([{}, { bossTier: 0 }].some(dragonFell)).toBe(false);
     expect([{ bossTier: 1 }, { bossDefeated: true }, { gameWon: true }].every(dragonFell)).toBe(true);
   });
-  it('the game ends with the giant from the day it can be fought', () => {
-    expect(THE_END).toBe(MISSIONS.some((m) => m.id === 'giant') ? 'giant' : 'dragon');
+});
+
+describe('what ends the story', () => {
+  it('a treasure taken is a world won, whatever its flag says', () => {
+    expect(treasureTaken({ giant: { done: true } })).toBe(true);
+    expect(treasureTaken({ giant: { done: 'yes' }, bell: { done: true } })).toBe(false);
+    expect(treasureTaken(undefined)).toBe(false);
   });
 });

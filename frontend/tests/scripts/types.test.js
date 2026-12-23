@@ -30,6 +30,7 @@ describe('what is said of JavaScript is a fact, not a guess at a shape nobody wr
     ["TS2322 Type '{ onClosee: () => void; }' is not assignable to type 'IntrinsicAttributes & { onClose: any; }'."],
     ["TS2554 Expected 2-3 arguments, but got 1."],
     ["TS2304 Cannot find name 'msg'."],
+    ["TS2345 Argument of type '\"feat.miner\"' is not assignable to parameter of type 'Line'."],
     ["TS2353 Object literal may only specify known properties, and 'lenght' does not exist in type 'BlowOptions'."],
   ])('reported: %s', (what) => expect(isGuess(what)).toBe(false));
   it.each([
@@ -40,5 +41,6 @@ describe('what is said of JavaScript is a fact, not a guess at a shape nobody wr
     ["TS2345 Argument of type 'any[]' is not assignable to parameter of type '[any, any, any]'."],
     ["TS2741 Property 'shadow' is missing in type '{ def: any; }' but required in type '{ def: any; shadow: any; }'."],
     ["TS2339 Property 'mul' does not exist on type 'ArrayElementNode<string>'."],
+    ["TS2345 Argument of type '`feat.${any}.what`' is not assignable to parameter of type 'Line'."],
   ])('passed over: %s', (what) => expect(isGuess(what)).toBe(true));
 });

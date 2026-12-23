@@ -14,7 +14,7 @@ import { render, cleanup } from '@testing-library/react';
  *
  * WHAT IT READS, en and zh-CN alike: every dictionary string (vars filled with samples); the rendered panels whose
  * footers name keys (the Journal's quest log, Inventory, Magic, Build, Settings) and the controls card, hint and panel;
- * deniedReason's every kind; each villager greeting; the Aspect guide and the talent trees' text.
+ * deniedReason's every kind; each villager greeting.
  * NOT READ: an English literal passed straight to addNotification at a call site that is not one of these (registry
  * REVIEW:w2d:notifications-english-literals), and text drawn on a canvas.
  */
@@ -24,10 +24,10 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
-import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel } from '../../src/ui/panels/panelBundle.js';
+import { Inventory, BuildingTools, SettingsPanel, PowersPanel } from '../../src/ui/panels/panelBundle.js';
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
-import { deniedReason } from '../../src/game/deniedReason.js';
+import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
 import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
@@ -77,7 +77,7 @@ const BOUND = new Set(KEY_MAP.flatMap((r) => {
   return [norm(k)];
 }));
 
-const SAMPLE_VARS = { aspect: 'WILDHEART', key: 'R', n: 2, m: 12, level: 3, count: 3, mob: 'x', name: 'Mara', xp: 50, coins: 10,
+const SAMPLE_VARS = { key: 'R', n: 2, m: 12, level: 3, count: 3, mob: 'x', name: 'Mara', xp: 50, coins: 10,
   item: 'x', boss: 'x', roman: 'II' };
 const strings = (value) => (typeof value === 'string' ? [value]
   : Array.isArray(value) ? value.flatMap(strings)
@@ -91,8 +91,7 @@ function taught(locale) {
   const panels = [
     ['quest log', <QuestLog quests={[]} onClose={() => {}} />],
     ['inventory', <Inventory onClose={() => {}} />],
-    ['magic', <MagicSystem onClose={() => {}} />],
-    ['talents', <SpellUpgradePanel onClose={() => {}} />],
+    ['powers', <PowersPanel onClose={() => {}} />],
     ['build', <BuildingTools onClose={() => {}} />],
     ['settings', <SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} onOpenWorldManager={() => {}} onOpenCredits={() => {}} />],
     ['controls card', <ControlsCard />],
@@ -107,8 +106,8 @@ function taught(locale) {
     out.push([where, parts.join('\n')]);
     unmount();
   }
-  for (const kind of ['no-mana', 'no-ember', 'aspect-locked', 'no-block', 'no-block-forge', 'no-talk', 'unknown']) {
-    out.push([`denied ${kind}`, deniedReason(kind, kind === 'aspect-locked' ? 'WILDHEART' : '')]);
+  for (const kind of Object.keys(DENIED)) {
+    out.push([`denied ${kind}`, deniedReason(kind, kind.endsWith('-shut') ? 4 : '')]);
   }
   for (const k of VILLAGER_GREETINGS) out.push([`villager ${k}`, tIn(locale, k)]);
   return out;
@@ -158,7 +157,7 @@ describe('every key a player-facing string names is a key KEY_MAP binds', () => 
       'A storm is brewing.', '3 级', '由 Leon Lin 的 earshot 混制，源自公有领域录音。', 'Hold still']) {
       expect(keysNamed(prose), prose).toEqual([]);
     }
-    expect(['L', 'U', 'O', 'E', 'M'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);
+    expect(['L', 'U', 'O', 'E'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);
     expect(['Tab', 'J', 'B', 'H', 'G', 'ESC', '3', 'W'].every((k) => BOUND.has(k))).toBe(true);
   });
 });

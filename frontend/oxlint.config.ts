@@ -23,21 +23,27 @@ const GAME = [
   // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
   {
     selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
-    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.js: iOS has no exitPointerLock',
+    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.ts: iOS has no exitPointerLock',
   },
   {
     selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
-    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
+    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.ts, never document.body',
   },
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
-    message: 'use moveKinematic() (src/game/kinematicMove.js) or supportedGround() (src/game/grounding.js)',
+    message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
   },
   // Capture turns on after boot, so a module-scope read is always false.
   {
     selector: "CallExpression[callee.name='isCaptureMode']:not(:function *)",
     message: 'read isCaptureMode() inside the callback: capture turns on after boot',
+  },
+  // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
+  // this frame began: with 4 ms of it the whole game ran a quarter slow.
+  {
+    selector: "CallExpression[callee.property.name=/^(getElapsedTime|getDelta)$/]:matches([callee.object.name='clock'], [callee.object.property.name='clock'])",
+    message: "read clock.elapsedTime (the frame has already advanced it): this call takes the time since the frame's start out of the next frame's delta",
   },
   // Under WebGPU the world draws into several targets at once and three fills them only from colorNode: a fragmentNode
   // material is skipped with a console warning. The sky dome went missing this way.
@@ -69,7 +75,7 @@ const GAME = [
 // Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state
 // (`name: 'Wall'`, `setMessage('Saved')`); keep its key there, or call t() where it is set.
 const COPY = (() => {
-  const message = "say it through t(): a key in src/i18n/strings.js and zhStrings.js, or for a panel in src/i18n/menuStrings.js. "
+  const message = "say it through t(): a key in src/i18n/strings.ts and zhStrings.ts, or for a panel in src/i18n/menuStrings.ts. "
     + "A name that is the same in every language goes in as {'Crafty'}";
   const words = '/[A-Za-z]{2}/';
   const said = 'JSXAttribute[name.name=/^(aria-label|label|title|alt|placeholder)$/]';
@@ -147,7 +153,7 @@ export default defineConfig({
     // The debug overlay and the capture tools are never drawn for a player.
     {
       files: ['src/**/*.{jsx,tsx}'],
-      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.jsx'],
+      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.tsx'],
       rules: { 'crafty/never': ['error', ...GAME, ...COPY] },
     },
     // The types already say these two of TypeScript, where a type's name is no value.

@@ -34,6 +34,7 @@ export function installSteppedClock() {
   window.requestAnimationFrame = (fn) => { const id = nextId++; frames.set(id, fn); return id; };
   window.cancelAnimationFrame = (id) => { frames.delete(id); };
 
+  let spent = 0; // real ms the page itself took, whatever it then waited for a worker
   const guard = (fn, ...args) => { try { fn(...args); } catch (e) { real.setTimeout(() => { throw e; }, 0); } };
   function advanceTo(t) {
     for (let n = 0; n < 5000; n++) {
@@ -122,12 +123,16 @@ export function installSteppedClock() {
     },
     /** One step of `ms`, then wait for the AI's answer to it. */
     async step(ms) {
+      const began = real.now();
       advanceTo(virtual + ms);
+      spent = real.now() - began;
       await breathe();
       const until = real.now() + 250;
       while (answered < asked && real.now() < until) await breathe();
       answered = Math.max(answered, asked); // an answer that has not come by now is not waited for at every step after
     },
+    /** How long the page's own thread took over the last step, in real ms. */
+    spent: () => spent,
     seed(n) { roll = n | 0; },
   };
 }

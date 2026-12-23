@@ -4,9 +4,9 @@
 // The sea is a disc of open water too wide to miss: it wants ground that is mostly sea already, so little land drowns, and
 // a dry walk from the Hearth to its cove. Every world gets one: the search scores each place and takes the best.
 import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
-import { isLandmarkChunk } from '../world/landmarks.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.js';
-import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.js';
+import { isLandmarkChunk } from '../world/landmarks.ts';
+import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.ts';
 
 /** Radius of the water no shore reaches into (but the cove's), metres. */
 export const SEA_R = 460;
@@ -20,7 +20,7 @@ export const SEA_NEAR = 900;
 export const SEA_FAR = 1100;
 export const LAIR_CLEAR = SEA_R + SHORE_WANDER + SHORE_EDGE + LAIR_CALM_INNER;
 /** The cove's beach in the sea's frame: +z is home. */
-const COVE_Z = 445;
+export const COVE_Z = 445;
 
 const RINGS = [SEA_NEAR, 940, 980, 1020, 1060, SEA_FAR];
 const BEARINGS = 48;
@@ -40,6 +40,9 @@ const missionReach = (id) => {
 /**
  * The best place for the sea: { x, z, turn } and how good it is: `share` of its disc that was sea already, `wet` metres of
  * water on the straight walk from the Hearth to the cove, `cost`. `landAt(x, z)` is the land before any mission shapes it.
+ * @param {import('../world/worldNoise.ts').Noise} noise2D
+ * @param {import('../world/worldNoise.ts').LandAt} landAt
+ * @returns {{ x: number, z: number, turn: number, share: number, wet: number, cost: number }}
  */
 export function findSea(noise2D, landAt) {
   const wet = new Uint8Array(N * N);

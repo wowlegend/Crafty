@@ -3,6 +3,7 @@
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
 import { heldSky } from './heldLook.js';
+import { CRACK_BLUNT, CRACK_REACH, CRACK_TILE, crackField, mendOf } from './mendedGold.ts';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -32,9 +33,11 @@ export interface SurfaceLook {
   hollow?: boolean;
   /** Every face looks along x, y or z: a third of the reads. */
   square?: boolean;
+  /** It can be mended in gold: `mesh.userData.mended` 0..1 (mendedGold.ts). */
+  gold?: boolean;
 }
 /** What a material maker is given: the two pictures and the numbers. */
-export interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; params: THREE.MeshStandardMaterialParameters }
+export interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
@@ -60,7 +63,7 @@ export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds
  *  such picture in a hundred passes, so there is one. */
 export const mirroredSky = heldSky();
 
-function classic({ map, relief, tile, bump, rough, square, params }: SurfaceRecipe) {
+function classic({ map, relief, tile, bump, rough, square, gold, params }: SurfaceRecipe) {
   const m = new THREE.MeshStandardMaterial({ ...params, roughness: rough });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uPhoto: { value: map }, uRelief: { value: relief }, uTile: { value: tile }, uBump: { value: bump } });
@@ -88,9 +91,44 @@ vec3 photoN; float photoRough;
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * mix(1.0, photoRough, 0.6), 0.06, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normalMatrix * photoN);\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
   };
-  m.customProgramCacheKey = () => `surface ${square}`;
+  m.customProgramCacheKey = () => `surface ${square} ${gold}`;
+  if (gold) goldClassic(m);
   return m;
 }
+/** mendedGoldNode.ts for the WebGL renderer. A mesh's `mended` goes with its own material there: three sends a shared
+ *  material's numbers once a frame, so the last mesh drawn speaks for all that share it. */
+function goldClassic(m: THREE.MeshStandardMaterial) {
+  const mend = { value: new THREE.Vector3(-1, 0, 1) }, clock = { value: 0 }, laid = m.onBeforeCompile;
+  m.onBeforeRender = (_r, _s, _c, _g, object) => { mendOf(object as THREE.Object3D, mend.value); clock.value = performance.now() / 1000; };
+  m.onBeforeCompile = (shader, renderer) => {
+    laid.call(m, shader, renderer);
+    Object.assign(shader.uniforms, { uMend: mend, uClock: clock, uCracks: { value: crackField() } });
+    shader.vertexShader = shader.vertexShader.replace('varying vec3 vAt;', 'varying vec3 vAt; varying float vRise;').replace('vOut = normal;', 'vOut = normal;\nvRise = position.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('varying vec3 vAt;', 'varying vec3 vAt; varying float vRise; uniform vec3 uMend; uniform float uClock; uniform mediump sampler3D uCracks; vec4 seams;')
+      .replace('#include <roughnessmap_fragment>', `seams = vec4(0.0);
+{
+  float px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+  vec2 f = texture(uCracks, vAt / ${CRACK_TILE.toFixed(3)}).rg;
+  float d = max(f.r * ${CRACK_REACH.toFixed(3)} - ${CRACK_BLUNT.toFixed(5)}, 0.0), across = clamp(max(abs(dFdx(d)), abs(dFdy(d))) / px, 0.0, 1.0);
+  if (uMend.x > -0.5) {
+    float run = uMend.x * 1.12 - clamp((vRise - uMend.y) / (uMend.z - uMend.y), 0.0, 1.0) * 0.72 - f.g * 0.28, here = smoothstep(0.0, 0.05, run);
+    float w = 0.012 * (f.g * 1.1 + 0.5) * (across * 0.65 + 0.35), thin = w * 0.35;
+    float light = (1.0 + 1.6 * (1.0 - smoothstep(0.02, 0.16, run)) * (1.0 - smoothstep(0.96, 1.0, uMend.x))) * (1.0 + 0.13 * sin(uClock * 1.25 + vAt.x));
+    seams.x = (1.0 - smoothstep(max(w - 0.75 * px, 0.0), w + 0.75 * px, d)) * clamp(w * 2.0 / px, 0.0, 1.0) * here;
+    seams.y = (1.0 - smoothstep(max(thin - 0.75 * px, 0.0), thin + 0.75 * px, d)) * clamp(thin * 2.0 / px, 0.0, 1.0) * (1.0 - here);
+    seams.z = clamp(1.0 - d / w, 0.0, 1.0) * light;
+    seams.w = exp(d / -0.035) * here * light;
+  }
+}
+vec3 stoneColour = diffuseColor.rgb;
+diffuseColor.rgb = mix(stoneColour, vec3(1.0, 0.66, 0.24), seams.x) * (1.0 - 0.8 * seams.y);
+#include <roughnessmap_fragment>`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, seams.x);\nmetalnessFactor = mix(metalnessFactor, 0.5, seams.x);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(0.8, 0.4, 0.09), vec3(1.15, 0.8, 0.38), seams.z) * seams.x + stoneColour * vec3(1.0, 0.5, 0.14) * seams.w * (1.0 - seams.x) * 0.6;');
+  };
+}
+
 let make: (r: SurfaceRecipe) => THREE.Material = classic;
 /** render/webgpuRenderer.js puts the node twin (surfaceNode.ts) in before the scene mounts. */
 export function setSurfaceFactory(factory: typeof make) { make = factory; }
@@ -105,7 +143,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     const params: THREE.MeshStandardMaterialParameters = { color: look.color, metalness: metal, vertexColors: !!look.shaded, side: look.hollow ? THREE.DoubleSide : THREE.FrontSide };
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
     if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
-    m = make({ map: picture(`${kind}.color`, true), relief: picture(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, params });
+    m = make({ map: picture(`${kind}.color`, true), relief: picture(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
     m.name = `surface-${kind}`;
     made.set(key, m);
   }

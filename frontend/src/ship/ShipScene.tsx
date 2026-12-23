@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
+import { casterMoved } from '../render/shadowSchedule.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { ShipBody } from './ShipBody.jsx';
 import { MAST } from './shipShape.js';
@@ -13,6 +14,8 @@ import { Wake } from './Wake.tsx';
 
 /** Further off than this she is not drawn. */
 const SEEN_M = 900;
+/** Past the sun's shadow at any tier. */
+const SHADOW_M = 80;
 
 export function ShipScene() {
   const root = useRef<THREE.Group>(null), body = useRef<RapierRigidBody>(null);
@@ -23,7 +26,9 @@ export function ShipScene() {
     if (g) {
       g.position.set(h.x, h.y, h.z);
       g.quaternion.copy(turn);
-      g.visible = Math.hypot(camera.position.x - h.x, camera.position.z - h.z) < SEEN_M;
+      const away = Math.hypot(camera.position.x - h.x, camera.position.z - h.z);
+      g.visible = away < SEEN_M;
+      if (away < SHADOW_M) casterMoved(g); // or the shadows of her sails slide over the deck and jump back
     }
     // The solid keeps her heading and her height and not her roll: it is for swimmers and for whoever jumps at her.
     const b = body.current;
@@ -34,7 +39,7 @@ export function ShipScene() {
   });
   return (
     <>
-      <group ref={root}>
+      <group ref={root} name="ship">
         <ShipBody look={look} />
         <Helmsman />
       </group>

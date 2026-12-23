@@ -163,7 +163,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const lead = (f) => f.d - (f.e.windupUntil > world ? 1.5 : 0);
       const f = list.sort((x, y) => lead(x) - lead(y))[0];
       const s = S();
-      if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
+      if (s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
       else if (roarUntil && ms > roarUntil) { await hands.roar(false); }
       const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);
       const stand = f.boss ? (f.up > 5 ? 8 : 2.6) : k.stand;
@@ -227,7 +227,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** The world has the input: a click on the resume screen where a panel or the browser took it. */
   async function play() {
     for (let i = 0; i < 40; i++) {
-      const back = byId('resume-button') ?? byId('touch-tap-to-play');
+      const back = byId('resume-button');
       if (back) hands.tap(back, 'Resume');
       else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
       else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);

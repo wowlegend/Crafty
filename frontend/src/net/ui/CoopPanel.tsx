@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import { useGameStore } from '../../store/useGameStore';
+import { useT } from '../../i18n/i18n.ts';
+import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
+import { Counter } from '../../ui/menu/Counter.jsx';
+import { nameText } from '../names.ts';
+import { closeWorld, goHome, letIn, newCode, openWorld, removeFriend, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { normalizeCode } from '../signal.ts';
+import { isTouchDevice } from '../../input/touchDevice';
+import { mergeStrings } from '../../night/nightStrings.js';
+import { CardPicker, Gem } from './CardPicker.tsx';
+import { COOP_STRINGS } from './coopStrings.ts';
+
+mergeStrings(COOP_STRINGS);
+
+function Invite({ code, link }: { code: string; link: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const share = isTouchDevice() && !!navigator.share;
+  const send = async () => {
+    try {
+      if (share) { await navigator.share({ title: 'Crafty', url: link }); return; }
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch { /* closed the sheet, or no clipboard: the code is on the screen */ }
+  };
+  return (
+    <>
+      <div className="menu-key">{t('coop.code')}</div>
+      <div className="friends-code" data-testid="coop-code">{code}</div>
+      <Button size="lg" onClick={send} data-testid="coop-copy">{copied && <Icon name="check" size={20} />}{t(copied ? 'coop.copied' : share ? 'coop.share' : 'coop.copy')}</Button>
+      <p>{t('coop.howto')} {t('coop.direct')}</p>
+      <div className="friends-new"><Button variant="ghost" onClick={() => newCode()} data-testid="coop-new-code">{t('coop.newCode')}</Button>{t('coop.newCode.about')}</div>
+    </>
+  );
+}
+
+function JoinByCode() {
+  const t = useT();
+  const [text, setText] = useState('');
+  const code = normalizeCode(text);
+  const go = () => { if (code) location.search = `join=${encodeURIComponent(code)}`; };
+  return (
+    <section className="friends-side">
+      <label className="menu-h" htmlFor="coop-code-in">{t('coop.enterCode')}</label>
+      <form className="friends-join" onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <input id="coop-code-in" className="field" value={text} onChange={(e) => setText(e.target.value.toUpperCase())} onKeyDown={(e) => e.stopPropagation()} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <Button type="submit" variant="secondary" disabled={!code}>{t('coop.join.short')}</Button>
+      </form>
+    </section>
+  );
+}
+
+const Problem = ({ problem }: { problem: Why | null }) => {
+  const t = useT();
+  return problem ? <p className="friends-problem" role="alert">{t(`coop.why.${problem}`)}</p> : null;
+};
+
+/** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
+export function CoopPanel({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const { role, status, problem, code, link, requests, friends } = useCoop();
+  const locale = useGameStore((s) => s.locale);
+  const started = useGameStore((s) => s.gameStarted);
+  const solo = role === 'solo';
+  const host = friends.find((f) => f.id === 0);
+  return (
+    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t('coop.title')} who={t('coop.about')} onClose={onClose} className="friends">
+      <div className="friends-main">
+        {solo && status !== 'ended' && (
+          <>
+            <div className="menu-key">{t('coop.you')}</div>
+            <CardPicker />
+            <Problem problem={problem} />
+            <Button size="lg" onClick={openWorld} disabled={status === 'opening'} data-testid="coop-open">{t(status === 'opening' ? 'coop.opening' : 'coop.open')}</Button>
+          </>
+        )}
+        {role === 'host' && <>{code && link && <Invite key={code} code={code} link={link} />}<Problem problem={problem} /></>}
+        {role === 'guest' && (
+          <>
+            {host && <Gem colour={host.colour} className="me-gem" />}
+            <div className="me-name">{t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
+          </>
+        )}
+      </div>
+      {solo && !started && <JoinByCode />}
+      {!solo && (
+        <section className="friends-side">
+          {requests.map((r) => (
+            <Panel key={r.id} variant="raise" className="friend friend-knock" data-testid="coop-request">
+              <Gem colour={r.colour} />
+              <b>{t('coop.wants', { name: nameText(r.name, locale) })}</b>
+              <Button onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
+              <Button variant="secondary" onClick={() => turnAway(r.id)}>{t(r.refused ? 'coop.block' : 'coop.notNow')}</Button>
+            </Panel>
+          ))}
+          <h3 className="menu-h">{t('coop.here')}</h3>
+          {friends.length === 0 && <p className="menu-key">{t('coop.nobody')}</p>}
+          {friends.map((f) => (
+            <Panel key={f.id} variant="base" className="friend" data-testid="coop-friend">
+              <Gem colour={f.colour} />
+              <b>{nameText(f.name, locale)}</b>
+              <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
+              {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
+            </Panel>
+          ))}
+          {!isTouchDevice() && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}
+          {role === 'host' && <Button variant="ghost" onClick={closeWorld} data-testid="coop-close">{t('coop.close')}</Button>}
+        </section>
+      )}
+    </Counter>
+  );
+}

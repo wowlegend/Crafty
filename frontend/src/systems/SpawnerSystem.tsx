@@ -5,7 +5,6 @@ import { useGameStore } from '../store/useGameStore';
 import { playerPoint } from '../game/playerPoint.ts';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { sweepExpiredCorpses } from './corpseSweep.ts';
-import { countLiveHostiles } from './hostileCount.ts';
 import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { HEARTH_Y } from '../world/homeAnchor.js';
@@ -100,13 +99,13 @@ export const SpawnerSystem = () => {
         // M-NPCS.2: spawn the 4 static hub NPCs ONCE (non-capture path — line 164 returns under capture,
         // so they never appear in the deterministic baselines). They reuse the mob render, and the minimap
         // and compass find them in mobsQuery as type 'villager'; the worker tick + knockback loop skip them
-        // (isStatic) so they hold their post. Placed on the flushed grade via the ground raycast.
+        // (isStatic) so they hold their post. Each stands on
+        // its terrace's stone, whatever the player has built over it and whether or not home is loaded yet.
         if (!_npcSpawned.current) {
           _npcSpawned.current = true;
           for (const npc of HUB_NPCS) {
             const a = makeNpcEntity(npc, takeId(), 0);
-            const gy = state.getMobGroundLevel(a.position.x, a.position.z);
-            a.position.y = (gy != null && !isNaN(gy)) ? gy + 0.5 : HEARTH_Y + 1;
+            a.position.y = HEARTH_Y + 1.5;
             ecs.add(a);
           }
         }
@@ -200,9 +199,8 @@ export const SpawnerSystem = () => {
       // The creatures the player has come near enough to see go into the Field Guide (game/fieldGuide.js).
       const seen = sightings(store.fieldGuide, mobsQuery.entities, playerX, playerZ);
       if (seen.length) store.noteCreatures(seen, []);
-      // Written only when it changes: the music subscribes to it, and an unchanged write would re-render that provider.
-      const hostiles = countLiveHostiles(mobsQuery.entities);
-      if (store.activeHostilesCount !== hostiles) store.setActiveHostilesCount(hostiles);
+      // Written only when it changes: the music subscribes to it. A load ends the fight of the world before.
+      fightMem.size = store.fightSize;
       const fight = fightSize(fightMem, countHunters(mobsQuery.entities, playerX, playerZ), worldNow());
       if (store.fightSize !== fight) useGameStore.setState({ fightSize: fight });
     }

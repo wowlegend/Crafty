@@ -1,7 +1,7 @@
 // The page half of sheet.mjs: the ship's own model code, posed and lit, one cell a shot.
 import * as THREE from 'three';
-import { sampleMood } from '/src/render/mood.js';
-import { loadShip, makeShip } from '/src/ship/shipModel.js';
+import { sampleMood } from '/src/render/mood.ts';
+import { loadShip, makeShip } from '/src/ship/shipModel.ts';
 
 const LOOK = { set: 1, fill: 1, side: 0.55, wheel: 0.35, rudder: -0.25, gunYaw: 0, gunPitch: 0.08, recoil: 0, night: 0 };
 const SHOTS = {

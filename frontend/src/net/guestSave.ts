@@ -6,19 +6,23 @@
 // every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
 // touches. Pure.
 import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
+import { isItemName } from '../data/items.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
+import { liveGear, withPrizes } from '../travel/gear.ts';
+import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
 const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
-const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines'];
+const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines', 'ringAt'];
 const MAX_BLOCKS = 200000;
+const WORLDS_REMEMBERED = 20;
 
 type Obj = Record<string, any>;
 export interface WorldPart {
   world_data: { blocks: [string, number][] };
-  chests: unknown[];
+  chests: [string, Chest][];
   game_state: Obj;
   nightCount: number;
 }
@@ -37,6 +41,16 @@ export function worldPart(save: Obj) {
   };
 }
 
+export const isCount = (n: unknown): n is number => isInt(n) && Math.abs(n) < 1e6;
+
+/** A chest as it arrived: things the game knows, and none of a friend's own words. */
+export function readChest(raw: unknown): Chest | null {
+  if (!isObject(raw)) return null;
+  const inventory: Chest['inventory'] = {};
+  for (const [item, n] of Object.entries(obj(raw.inventory)).slice(0, 200)) if (isItemName(item) && isCount(n) && n >= 0) inventory[item] = n;
+  return { inventory, name: 'Wooden Chest' };
+}
+
 /** A world part as it arrived, with everything a save cannot hold dropped, or null when it is not one. `extra` names the
  *  game_state keys shared since (net/shared.js), which come through as they are. */
 export function readWorldPart(raw: unknown, extra: readonly string[] = []): WorldPart | null {
@@ -44,38 +58,46 @@ export function readWorldPart(raw: unknown, extra: readonly string[] = []): Worl
   const blocks = liveBlocks(obj(raw.world_data).blocks).slice(0, MAX_BLOCKS).filter(([, b]) => isInt(b) && b >= 0 && b < 256);
   return {
     world_data: { blocks },
-    chests: liveChests(raw.chests),
+    chests: liveChests(raw.chests).flatMap(([k, c]): [string, Chest][] => { const chest = readChest(c); return chest ? [[k, chest]] : []; }),
     game_state: { ...pick(raw.game_state, [...HOST_STATE, ...extra]), worldSeed: resolveWorldSeed(raw.game_state.worldSeed), gameTime: Math.max(0, num(raw.game_state.gameTime, 0)) },
     nightCount: Math.max(0, Math.floor(num(raw.nightCount, 0))),
   };
 }
 
+// A shrine's chest is each player's own. A guest's opened ones go home in their progression, by the host's slot, newest
+// world first: the world's own record says which its host has opened.
+type FriendShrines = [slot: string, opened: string[]][];
+const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && Array.isArray(e[1])) : []);
+
 /**
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
- * (readWorldPart), standing at `position`.
+ * (readWorldPart), which its host keeps in `slot`, standing at `position`.
  */
-export function joinedSave(home: Obj, world: WorldPart, position: Point) {
+export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: string | null = null) {
+  const rewarded = friendShrines(home).find(([s]) => s === slot)?.[1] ?? [];
   const night = world.game_state.isDay === false;
   return {
     ...home,
     id: undefined,
     world_data: world.world_data,
     chests: world.chests,
-    game_state: { ...world.game_state, ...pick(obj(home.game_state), IN_HAND) },
+    game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
-    progression: { ...obj(home.progression), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
+    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
   };
 }
 
-/** `live` (the save the visiting page would write) with `home`'s world under the character: what goes in their own slot. */
-export function homeSave(home: Obj, live: Obj) {
+/** `live` (the save the visiting page would write, in the world its host keeps in `slot`) with `home`'s world under the
+ *  character: what goes in their own slot. */
+export function homeSave(home: Obj, live: Obj, slot: string | null = null) {
   const h = obj(home.progression);
   const progression = { ...live.progression };
   for (const k of WORLD_NIGHTS) {
     if (h[k] === undefined) delete progression[k];
     else progression[k] = h[k];
   }
+  if (slot) progression.friendShrines = [[slot, obj(live.game_state.shrines).rewarded ?? []], ...friendShrines(home).filter(([s]) => s !== slot)].slice(0, WORLDS_REMEMBERED);
   return {
     ...live,
     world_data: obj(home.world_data),
