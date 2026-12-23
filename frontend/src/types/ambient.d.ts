@@ -40,6 +40,9 @@ declare global {
   interface Window {
     [hook: `__${string}`]: any;
     webkitAudioContext?: typeof AudioContext;
+    /** The page's store and verbs, for whoever drives it from outside: the specs, the probes, prod-smoke (index.tsx). */
+    useGameStore?: typeof import('../store/useGameStore.jsx').useGameStore;
+    GameMethods?: typeof import('../GameMethods.ts').GameMethods;
     gc?: () => void;
   }
   interface Navigator {

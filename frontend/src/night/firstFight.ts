@@ -11,6 +11,7 @@ import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { CRATE } from '../game/crates.ts';
 import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+import type { Line } from '../i18n/i18n.ts';
 
 /** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
 export const PACK = Object.freeze(['zombie', 'skitterling', 'skitterling', 'zombie', 'skitterling', 'emberhusk', 'zombie', 'skitterling']);
@@ -55,7 +56,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   const go = (to: Stage) => { stage = to; at = null; bodies = []; };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
-  const say = (line: string, kind: NoticeKind) => getState().addNotification?.(line, kind);
+  const say = (line: Line, kind: NoticeKind) => getState().addNotification?.(line, kind);
 
   /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
   const send = (type: string, far: number, turn: number, tag?: Partial<Mob>) => {

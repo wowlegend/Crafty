@@ -27,6 +27,6 @@ describe('the order the missions are told in', () => {
     expect([{ bossTier: 1 }, { bossDefeated: true }, { gameWon: true }].every(dragonFell)).toBe(true);
   });
   it('the game ends with the giant from the day it can be fought', () => {
-    expect(THE_END).toBe(MISSIONS.some((m) => m.id === 'giant') ? 'giant' : 'dragon');
+    expect(THE_END).toBe(MISSIONS.some((m) => (m.id as string) === 'giant') ? 'giant' : 'dragon');
   });
 });

@@ -1,8 +1,8 @@
 // The Lost Pup's words and its pet's, in every locale, merged into the table when the missions' chunk installs
 // (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'compass.pup': 'STORM {m}m',
     'compass.pupTrail': 'PAW PRINTS {m}m',
@@ -96,3 +96,4 @@ export const WORDS: Words = {
     'pup.name.why.kind': '换一个更友善的吧。这些怎么样？',
   },
 };
+export type PupLine = LinesOf<typeof WORDS>;

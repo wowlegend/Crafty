@@ -3,6 +3,7 @@
 import type { Unread } from '../types.ts';
 import { MIRRORS, MIRROR_KEYS, type DoorKey, type MirrorKey } from './plan.ts';
 import { TURNS } from './beam.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 const FLAGS = ['heard', 'seen', 'first', 'hand', 'power', 'court', 'keeper', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -48,7 +49,7 @@ export function step(s: MirrorStory, event: MirrorEvent, arg?: unknown): MirrorS
 }
 
 /** The next step's line key, or null once the mission is done. */
-export function objective(s: MirrorStory): string | null {
+export function objective(s: MirrorStory): Line | null {
   if (s.done) return null;
   if (!s.seen) return 'mission.mirror.go.climb';
   if (s.keeper) return 'mission.mirror.go.treasure';

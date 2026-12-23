@@ -2,7 +2,7 @@
 // bridge (extracted from AdvancedGameFeatures S3-M4 p4; mounted once in App). Verbatim.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
-import type { NoticeKind } from '../store/gameState.ts';
+import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
@@ -31,13 +31,13 @@ import { glassDealt } from '../game/relics.ts';
 import type { ZoneKind } from '../game/elementZones.ts';
 import { requestZone } from '../game/elemancerChannel.ts';
 import { requestHurl } from '../game/hurlChannel.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
  *  takes that line from any other. A toast there clears itself, so nothing here is left to set state after an unmount. */
-type Vars = Record<string, unknown>;
-export const bossCall = (key: string, type: NoticeKind, vars?: Vars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
-const bossNotice = (key: string, vars?: Vars) => bossCall(key, 'danger', vars);
+export const bossCall = (key: Line, type: NoticeKind, vars?: NoticeVars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
+const bossNotice = (key: Line, vars?: NoticeVars) => bossCall(key, 'danger', vars);
 /** Write part of the encounter: the store's setBossEncounter takes the whole of it, and the tier and kill night only when
  *  passed, so a write here never moves them. */
 const writeEncounter = (patch: { health?: number; active?: boolean; defeated?: boolean }) => {

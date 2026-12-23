@@ -21,6 +21,7 @@ import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+import type { Line } from '../../i18n/i18n.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;
@@ -92,7 +93,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   // The great moments, filmed for whoever is here (missions/shot.ts), each once the view has come upright again.
   const later = (ms: number, roll: () => void) => { if (kit.here()) films.push({ at: now() + ms, roll }); };
-  interface Seen { from: Own; to: Own; look: Own; lookTo?: Own; ms: number; title?: string }
+  interface Seen { from: Own; to: Own; look: Own; lookTo?: Own; ms: number; title?: Line }
   /** Film `cuts`, given in the tower's own frame, in the copy this browser's player is in. */
   const filmHere = (cuts: Seen[]) => {
     const { copy } = mine(), at = (p: Own) => toCopy(copy, p);
@@ -238,7 +239,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   };
 
   /** Where the step `goal` is done from `room`, for a player who has not found it (missions/guide.ts). */
-  const whereOf = (goal: string, room: RoomName, copy: Copy): Own | null => {
+  const whereOf = (goal: Line, room: RoomName, copy: Copy): Own | null => {
     const hole = (h: keyof typeof HATCHES) => own((HATCHES[h].x[0] + HATCHES[h].x[1]) / 2, HATCHES[h].n[0], (HATCHES[h].z[0] + HATCHES[h].z[1]) / 2);
     switch (goal.slice('mission.tower.go.'.length)) {
       case 'drop': return hole('attic');
@@ -368,7 +369,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     id, site, world, local: kit.local, record, ask, changed: kit.changed, keeper, body, awake, shut, mine, place, stone, wave,
     turnedAt: () => turnedAt, sandMs, struck: () => struck,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
-    goal(): string | null {
+    goal(): Line | null {
       const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
       if (m && chestNear(m)) return 'mission.open';
       if (r.done) return room === 'hall' ? (m!.copy === 'up' ? 'mission.tower.go.out' : 'mission.tower.go.last') : null;
@@ -430,7 +431,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     },
     mark(): CompassMark | null {
       if (!site() || record().done) return null;
-      const door = world({ x: 0, h: 0, z: ENTRY.z[1] }), at = { x: door.x, z: door.z, key: 'compass.tower', hideWithin: 3 };
+      const door = world({ x: 0, h: 0, z: ENTRY.z[1] }), at = { x: door.x, z: door.z, key: 'compass.tower', hideWithin: 3 } as const;
       const room = near(me(), REACH_M) && roomAt(mine().at);
       return room ? kit.mark(at, this.goal(), (goal) => { const p = whereOf(goal, room, mine().copy); return p && toCopy(mine().copy, p); }) : at;
     },

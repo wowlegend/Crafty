@@ -127,7 +127,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   function tellLoot() {
     tellAt = 0;
     if (!loot.size) return;
-    const items = [...loot].map(([item, n]) => ({ key: 'rift.loot', vars: { n, item } }));
+    const items = [...loot].map(([item, n]) => ({ key: 'rift.loot' as const, vars: { n, item } }));
     loot.clear();
     getState().addNotification?.('notice.looted', 'loot', { vars: { items }, each: true });
   }
