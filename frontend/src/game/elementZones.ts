@@ -2,7 +2,7 @@
  * elementZones.ts: ground left alight by a comet's dash (arms/beastPower.ts), as zones that burn whoever stands in them.
  * Pure: a caller owns the registry. One lit beside another within DEDUPE_DIST renews it, and a full board gives up the
  * soonest to go out: the cap on zones is the cap on their cost. world/ElementZoneSystem.tsx owns the live registry and its
- * tick, world/ElementZoneRenderSystem.tsx the look.
+ * tick, scatter/scatter.ts the look.
  */
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';

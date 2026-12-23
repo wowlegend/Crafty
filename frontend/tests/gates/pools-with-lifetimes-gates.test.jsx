@@ -136,7 +136,7 @@ function harvest() {
 function killAt(x, z) {
   const id = nextMobId++;
   const mob = ecs.add({ isMob: true, id, type: 'zombie', position: { x, y: GROUND + 1.5, z }, health: 100, maxHealth: 100, speed: 2, passive: false, damage: 10, rotation: 0, knockback: null, lastHit: 0 });
-  act(() => { GameMethods.damageMob(id, 999, 'fireball', 'player', false); });
+  act(() => { GameMethods.damageMob(id, 999, 'fireball', 'player'); });
   ecs.remove(mob);
   harvest();
 }

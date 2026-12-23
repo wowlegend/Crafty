@@ -3,12 +3,13 @@
 //   cut       it runs past the edge of what holds it, or of the screen, and nothing there scrolls to it
 //   short     it ends in an ellipsis
 //   covered   something solid is painted over its middle
-//   crossed   two texts are painted over each other
+//   crossed   two texts are painted over each other, or (`buttons`, for the game's own screen) a button and a text that is not its own
 //   small     its letters are under 10 px, or on touch the button is under 24 px a side
 //   faint     its contrast on a plain ground is under 3 to 1
+//   under     it lies under a phone's notch, its round corners or its home bar (`safe`, the insets, px)
 //   words     a string's key, a code name, an empty place in a sentence; English in the Chinese game; a mouse or a key on touch
 /** @returns {string[]} */
-export function screenFaults({ root, touch, zh, keep }) {
+export function screenFaults({ root, touch, zh, keep, safe = null, buttons = false }) {
   const W = innerWidth, H = innerHeight;
   const all = document.createElement('style');
   all.textContent = '*, *::before, *::after { pointer-events: auto !important; transition: none !important; }';
@@ -64,6 +65,15 @@ export function screenFaults({ root, touch, zh, keep }) {
       return null;
     };
 
+    /** What of the phone's own edge lies over the box. What scrolls goes under the top and the bottom and comes out again. */
+    const edge = (b, el) => {
+      if (!safe) return null;
+      let rolls = false;
+      for (let p = el; p && p !== document.documentElement && !rolls; p = p.parentElement) rolls = /auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1;
+      const hid = { left: safe.left - b.l, right: b.r - (W - safe.right), ...(rolls ? {} : { top: safe.top - b.t, bottom: (b.t + b.b) / 2 - (H - safe.bottom) }) };
+      return Object.keys(hid).find((k) => hid[k] > 3) ?? null;
+    };
+
     const words = (text, el) => {
       const say = (what) => out.add(`words: ${what} in ${label(el)}`);
       if (/^[a-z]\w*(\.\w+)+$/.test(text)) say(`the string's key ${text}`);
@@ -71,7 +81,7 @@ export function screenFaults({ root, touch, zh, keep }) {
       if (/\b[a-z]+_[a-z]+\b/.test(text)) say(`a code name, "${text.slice(0, 60)}"`);
       const latin = (text.match(/[A-Za-z][A-Za-z'’-]+/g) || []).filter((w) => !keep.includes(w));
       if (zh && latin.length) say(`English, "${latin.join(' ').slice(0, 60)}",`);
-      if (touch && !zh && /\b(click|mouse|keyboard|press [A-Z]\b|hold [A-Z]\b)/i.test(text)) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
+      if (touch && !zh && (/\b(click|mouse|keyboard)/i.test(text) || /\b([Pp]ress|[Hh]old) [A-Z]\b/.test(text))) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
       if (touch && zh && /\u70B9\u51FB|\u9F20\u6807|\u952E\u76D8|\u6309 ?[A-Z]\b/.test(text)) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
     };
 
@@ -102,6 +112,8 @@ export function screenFaults({ root, touch, zh, keep }) {
         if (b.gone) continue;
         const by = b.b - b.t > r.height * 0.35 && over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
         if (by) { out.add(`covered: ${label(el)} by ${label(by)}`); continue; }
+        const lost = edge(b, el);
+        if (lost) out.add(`under: ${label(el)} by the phone's ${lost} edge`);
         stands = true;
         lines.push({ el, l: b.l, r: b.r, t: b.t, b: b.b });
       }
@@ -145,6 +157,9 @@ export function screenFaults({ root, touch, zh, keep }) {
       if (b.gone) continue;
       const by = over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
       if (by) out.add(`covered: the button ${label(el)} by ${label(by)}`);
+      if (buttons) for (const q of lines) if (!el.contains(q.el) && Math.min(b.r, q.r) - Math.max(b.l, q.l) > 4 && Math.min(b.b, q.b) - Math.max(b.t, q.t) > 4) out.add(`crossed: ${label(q.el)} and the button ${label(el)}`);
+      const lost = edge(b, el);
+      if (lost) out.add(`under: the button ${label(el)} by the phone's ${lost} edge`);
       if (touch && Math.min(r.width, r.height) < 24 && !(el.tagName === 'A' && getComputedStyle(el).display === 'inline')) out.add(`small: a ${Math.round(r.width)}x${Math.round(r.height)} button, ${label(el)}`);
     }
     return [...out];
