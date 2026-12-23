@@ -9,16 +9,12 @@ import { standsOff } from '../render/playerEye.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
+import { viewNow } from './viewPick.ts';
 
-export type View = 'behind' | 'eyes';
-const KEY = 'crafty-view';
-const asked = (): View | null => { try { const q = new URLSearchParams(location.search).get('fight'); return q === 'eyes' || q === 'behind' ? q : localStorage.getItem(KEY) as View | null; } catch { return null; } };
 export const fightLook = {
-  /** What the player picked. What is drawn for one view asks `out` instead: a wall can bring the eye in. */
-  view: (typeof location === 'undefined' ? null : asked()) ?? 'behind' as View,
   /** Where the head has gone from where it rests, body space, metres: a crouch and a lunge carry the eye with them. */
   head: { x: 0, y: 0, z: 0 },
-  /** How far the eye stands off now, 0 in the head to 1 behind. */
+  /** How far the eye stands off now, 0 in the head to 1 behind. What is drawn for one view asks this and not what was picked: a wall can bring the eye in. */
   out: 0,
   /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
   round: 0,
@@ -33,9 +29,6 @@ export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if
 /** The hero's body says where they are, each frame it is drawn (FightHero.tsx), and which bone holds the blade: along its +z, `HELD_SIZE` as long as in the first-person hand. */
 export const handsNow = hands;
 export const grip = { R: null as Object3D | null };
-
-export function setView(view: View) { fightLook.view = view; try { localStorage.setItem(KEY, view); } catch { /* a private window keeps it for the visit */ } }
-export const otherView = () => setView(fightLook.view === 'eyes' ? 'behind' : 'eyes');
 
 const laid: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
 let on_: PerspectiveCamera | null = null; // the camera that wears it now
@@ -82,6 +75,9 @@ function pick(which: number, aspect: number): Stand {
 let narrow = 0;
 /** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
 const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
+/** The end of a foe: in close and low, from the side. */
+const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
+const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
@@ -100,7 +96,7 @@ export function skipFight(camera: PerspectiveCamera) {
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
   shake.amount = juice;
-  const o = shake.step(dt), behind = on && fightLook.view === 'behind';
+  const o = shake.step(dt), behind = on && viewNow() === 'behind';
   const want = behind && !tight ? 1 : 0;
   fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
@@ -111,8 +107,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
   if (behind || k > 0) {
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = doing === 'hang' ? KITE : doing === 'ride' ? SEAT : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
-    const ease = 1 - Math.exp(-dt * 5);
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
