@@ -18,7 +18,7 @@ const PAGES = {
   gear: 'showInventory', spells: 'showMagic', talents: 'showSpellUpgrades', quests: 'showQuestLog', feats: 'showAchievements',
   creatures: 'showFieldGuide', build: 'showBuildingTools', settings: 'showSettings', controls: 'showControls', worlds: 'showWorldManager',
   credits: 'showCredits', friends: 'showFriends', chest: 'showChestInterface', trade: 'showTradingInterface', forge: 'showForge',
-  crates: 'showCrates', 'pup name': 'showPupName',
+  crates: 'showCrates', 'pup name': 'showPupName', 'sea map': 'showSeaMap',
 };
 /** What covers the game without being a panel: how to raise it, and what the store goes back to. */
 const NOTICES = {
@@ -97,7 +97,7 @@ for (const { name, touch, sizes } of HANDS) {
           }, flag);
           await read(screen, lang);
           // Out by the X, pressed as this player presses.
-          const x = page.locator(':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label])').last();
+          const x = page.locator(':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"])').last();
           const left = await (touch ? x.tap({ timeout: 5000 }) : x.click({ timeout: 5000 }))
             .then(() => expect.poll(() => page.evaluate((f) => window.useGameStore.getState()[f], flag), { timeout: 5000 }).toBe(false)).then(() => true, () => false);
           if (!left) {
