@@ -6,7 +6,7 @@ import { runIsolatedEffects } from '../../src/game/isolatedEffects.ts';
 import { useBossSystem } from '../../src/world/bossSystem.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods.ts';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { bossTierStats } from '../../src/game/bossTier.ts';
 import { ISOLATED_PREFIX } from '../e2e/_isolatedFailures.js';
 

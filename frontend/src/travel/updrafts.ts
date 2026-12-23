@@ -5,7 +5,7 @@
 import type { ShrineKey } from '../store/gameState.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkTop } from '../world/landmarkShapes.js';
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 
 export const UPDRAFT = { radius: 13, climb: 11, over: 16 } as const; // metres, m/s, metres past the crown
 

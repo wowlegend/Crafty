@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { KEY_S, KEY_NAMES, SCRIPT_KEYS, solarPhase, scriptKeysAt, sampleScript } from '../../src/render/colourScript.js';
 import { sunArcDirection, MOOD_SCALARS, sampleMood } from '../../src/render/mood.js';
-import { HEARTH_FIRE } from '../../src/world/homeAnchor.js';
+import { HEARTH_FIRE } from '../../src/world/homeAnchor.ts';
 import { rgb, oklch, displayed, stoneFaceUnder, aoOccludedStone, hazed, bytes, pointLightOnUpFace } from './_lightModel.js';
 
 /**

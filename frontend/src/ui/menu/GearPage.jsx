@@ -12,7 +12,7 @@ import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
 import { castNumbers } from '../../utils/spellCast.js';
 import { spellLabelKey } from '../../input/spellPicker';
 import { CRATE } from '../../game/crates.ts';
-import { idForBlock } from '../../world/blockIds.js';
+import { idForBlock } from '../../world/blockIds.ts';
 import { isConsumable, consumeEffect } from '../../game/consumables.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { ItemLook } from './ItemLook.jsx';

@@ -3,7 +3,7 @@ import { makeGroupPlacer, fitToCap } from './groupPlacement.ts';
 import { makeSpawnMob } from '../systems/spawnMob.ts';
 import { scaledStats } from './encounters.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 
 function seeded(seed) {
   let a = seed >>> 0;

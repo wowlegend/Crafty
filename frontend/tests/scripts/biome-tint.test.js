@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BIOMES, BIOME_NAMES, BIOME_ID, BIOME_TINT_RGB, hexToRgb01, tintPreservingLuminance } from '../../src/world/biomeTable.js';
+import { BIOMES, BIOME_NAMES, BIOME_ID, BIOME_TINT_RGB, hexToRgb01, tintPreservingLuminance } from '../../src/world/biomeTable.ts';
 
 /**
  * BIOME TINTS — the consumer the `tint` field never had (QUEUE.md B2 / Q14).

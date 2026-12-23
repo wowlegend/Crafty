@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lanternsIn } from './lanternIndex.js';
+import { lanternsIn } from './lanternIndex.ts';
 
 describe('lanternsIn', () => {
   it('lists the cells holding the lantern id, in the edits\' order, and no others', () => {

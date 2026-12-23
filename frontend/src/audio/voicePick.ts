@@ -1,4 +1,4 @@
-import { BLOCK_ID, BLOCK_NAME } from '../world/blockIds.js';
+import { BLOCK_ID, BLOCK_NAME } from '../world/blockIds.ts';
 import type { VoiceName } from './voiceNames.ts';
 
 // voicePick.ts: which take of a sound plays. The game asks for a voice by name, with what it is made of after a colon

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
+import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.ts';
 
 // World-Design M2: the two shoreline consts must stay distinct (the 28->30 gap is the shoreline),
 // and the worker must route the ocean profile through the named module (no leftover magic 28/30 at the

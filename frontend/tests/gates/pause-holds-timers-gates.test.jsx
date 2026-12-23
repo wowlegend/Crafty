@@ -24,7 +24,7 @@ import { setActive } from '../../src/input/inputState.ts';
 import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { tickWorldClock } from '../../src/game/worldClock.ts';
 import { nearestLandmark } from '../../src/world/shrines.js';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.ts';
 import { ecs, mobsQuery } from '../../src/ecs/world.ts';
 

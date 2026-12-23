@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { BLOCK_TYPES } from '../../src/world/Blocks.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
 
 // Block-PLACE puff (2026-06-14, next-levers #1b). Breaking a block shatters into colored physics debris (worker
 // 'block_broken' -> BlockParticleSystem); placing one settles a gentle dust puff in the placed block's colour, through

@@ -13,7 +13,7 @@ import { makeFirstFight } from './firstFight.ts';
 import { relightHearth, RELIT_NOTICE } from './hearthFlame.ts';
 import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { me, nearestPlayer, players } from '../net/players.ts';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { show } from '../arms/armsWorld.ts';
 import { getInput } from '../input/inputState.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -28,7 +28,7 @@ import { SpineCard, SpineObjective, spineTarget } from './questSpineViews.jsx';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { seaWholeHere } from '../sea/seaClear.js';
+import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.ts';
 

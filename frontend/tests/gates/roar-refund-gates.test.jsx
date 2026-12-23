@@ -55,7 +55,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { ROAR_COST } = await import('../../src/game/ember.ts');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
-const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
+const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

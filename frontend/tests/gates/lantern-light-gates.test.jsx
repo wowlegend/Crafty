@@ -14,7 +14,7 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { LanternLights, LANTERN_LIGHT } = await import('../../src/render/LanternLights.jsx');
 const { pooledLightCount } = await import('../../src/render/lightPool.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { BLOCK_ID } = await import('../../src/world/blockIds.js');
+const { BLOCK_ID } = await import('../../src/world/blockIds.ts');
 
 let r = null;
 afterEach(async () => { await r?.unmount(); r = null; useGameStore.getState().setWorldBlocks(new Map()); });

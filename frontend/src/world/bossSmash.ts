@@ -3,9 +3,9 @@
 // (tests/gates/build-edit-order-gates.test.js).
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { chunkOf, CHUNK_SIZE } from './loadedChunks.js';
-import { recordingAtClick } from './cellEdits.js';
-import { groundCellUnder } from './smoothHit.js';
+import { chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
+import { recordingAtClick } from './cellEdits.ts';
+import { groundCellUnder } from './smoothHit.ts';
 import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');

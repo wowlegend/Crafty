@@ -7,7 +7,7 @@
 // evolves after enough victories at the player's side.
 import type { Element } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
-import type { BIOMES } from '../world/biomeTable.js';
+import type { BIOMES } from '../world/biomeTable.ts';
 import type { CreatureId } from './creatureIds.ts';
 import { CREATURE_DEFS, type CreatureDef } from './creatureRoster.ts';
 import { shapeBounds } from './creatureShape.ts';

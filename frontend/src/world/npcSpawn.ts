@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
-import { HUB_NPC_ANCHORS } from './hubLayout.js';
+import { HUB_NPC_ANCHORS, type NeighbourRole } from './hubLayout.ts';
 
 // The frontier-outpost NPC roster. Each maps to a HUB_NPC_ANCHORS coord by role. These are STATIC
 // ecs entities (isNPC+isStatic) the AI/movement tick skips — they stand at their post and interact
@@ -8,7 +8,7 @@ import { HUB_NPC_ANCHORS } from './hubLayout.js';
 // the solo-frontier fiction (a tiny outpost at the edge of the Blight). They reuse type:'villager' so
 // the existing MobModel villager render (green eyes + nose), the minimap and compass (which find them in
 // mobsQuery by that type) and the G-interact all work unchanged; isStatic is the new AI-skip gate.
-export interface Neighbour { role: 'merchant' | 'smith' | 'guide' | 'healer'; name: string; color: string; glyph: string }
+export interface Neighbour { role: NeighbourRole; name: string; color: string; glyph: string }
 export const HUB_NPCS: readonly Neighbour[] = [
   { role: 'merchant', name: 'Bram the Trader', color: '#8b5a2b', glyph: '?' },
   { role: 'smith', name: 'Mara the Smith', color: '#7A5230', glyph: '!' },
@@ -16,7 +16,7 @@ export const HUB_NPCS: readonly Neighbour[] = [
   { role: 'healer', name: 'Sister Wren', color: '#9A6A4A', glyph: '+' },
 ];
 
-export function anchorFor(role: string): { pos: number[]; facing: number } {
+export function anchorFor(role: string): { pos: readonly number[]; facing: number } {
   return HUB_NPC_ANCHORS.find((a) => a.role === role) || { pos: [0, 6], facing: 0 };
 }
 

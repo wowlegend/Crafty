@@ -4,7 +4,7 @@ import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../src/game/grounding.t
 import { moveKinematic } from '../../src/game/kinematicMove.ts';
 import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.ts';
 import { BASE_CAPSULE } from '../../src/game/beasts.ts';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 
 // SMOOTH LAND WALKS AT LEAST AS FREELY AS THE CUBES IT REPLACES (World W2 U4). The controller climbs a face up to 45
 // degrees and steps 1.05 m; a cube's one-block step is a step, but a smooth hill as steep is a slope, and a slope past

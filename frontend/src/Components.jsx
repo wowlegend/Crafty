@@ -26,7 +26,7 @@ import { StableMagicHands } from './render/playerRender';
 import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
 import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.ts';
 import { buildCooldownMirror } from './game/cooldownMirror.ts';
-import { footstepTypeAt } from './world/climate.js';
+import { footstepTypeAt } from './world/climate.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.ts';
 import { litLights } from './game/lights.ts';
@@ -37,7 +37,7 @@ import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.ts
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.ts';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.ts';
 import { withBossTarget } from './game/bossCombat.ts';
-import { HEARTH_BRAZIER } from './world/homeAnchor.js';
+import { HEARTH_BRAZIER } from './world/homeAnchor.ts';
 import { logImpulse } from './devtest/impulseLog.ts';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.ts';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';

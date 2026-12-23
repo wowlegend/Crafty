@@ -5,16 +5,15 @@
 // is the far end: the Blight Heart stands at one fixed place, which in a quarter of all worlds is sea, and now and then a
 // mission finds nothing dry, or the pirate sea lies across the water from home. Those worlds are drawn again. Each test reads the continent alone, one noise call a sample,
 // and rivers are left out on purpose: at most 28 m of water, a swim.
-import { makeWorldNoise } from './worldNoise.js';
-import { blightHeartSite } from './blightHeart.js';
-import { landBeforeMissions } from './heightAt.js';
-import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { DEFAULT_WORLD_SEED } from './worldSeed.js';
+import { makeWorldNoise, type Noise } from './worldNoise.ts';
+import { blightHeartSite } from './blightHeart.ts';
+import { landBeforeMissions } from './heightAt.ts';
+import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.ts';
+import { DEFAULT_WORLD_SEED } from './worldSeed.ts';
 import { missionSites } from '../missions/sites.ts';
-import { seaPlace } from '../sea/seaColumn.js';
+import { seaPlace } from '../sea/seaColumn.ts';
 import { SEA_R } from '../sea/seaSite.js';
 
-type Noise = (x: number, z: number) => number;
 interface Spot { x: number; z: number }
 
 /** heightAt.js computeHeight's continent, alone. */
@@ -72,10 +71,10 @@ function landRoute(noise2D: Noise, sea: Spot, site: Spot): boolean {
 
 /** Can the whole story be played in the world of `seed`? */
 export function isPlayableSeed(seed: number): boolean {
-  const { noise2D } = makeWorldNoise(seed) as { noise2D: Noise };
-  const lair = blightHeartSite() as Spot;
+  const { noise2D } = makeWorldNoise(seed);
+  const lair = blightHeartSite();
   if (!arenaDry(noise2D, lair)) return false;
-  const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt) as Spot & { wet: number };
+  const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt);
   if (sea.wet > 0 || wetShare(noise2D, sea, lair) > WALK_WET_MAX || !landRoute(noise2D, sea, lair)) return false;
   const sites = missionSites(noise2D, landAt) as Record<string, { dry: boolean; afloat: boolean }>;
   return Object.values(sites).every((s) => s.dry || s.afloat);

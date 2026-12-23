@@ -8,7 +8,7 @@ import { GameMethods } from '../GameMethods';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.ts';
 import { fishGeometry, wriggle } from './fishModel.js';

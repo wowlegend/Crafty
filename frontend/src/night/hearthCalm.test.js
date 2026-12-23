@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { turnAwayFromCalm, calmExit, CALM_OUT_M, CALM_RELEASE_M } from './hearthCalm.ts';
 import { KINDLE_CALM_M } from '../systems/spawnMob.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 
 const mob = (dx, extra = {}) => ({
   type: 'skeleton', health: 10, natural: true,

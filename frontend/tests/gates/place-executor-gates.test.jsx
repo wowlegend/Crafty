@@ -3,11 +3,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 import { GOODS, forgeOffers } from '../../src/game/forge.ts';
-import { blockForId } from '../../src/world/blockIds.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.js';
+import { blockForId } from '../../src/world/blockIds.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.ts';
 import { PLACE_GAIN } from '../../src/game/ember.ts';
 
 // THE PLACE VERB, THROUGH THE FUNCTION THE VERB ROUTER CALLS (DECISIONS 2026-10-28 W1-H item 4: every placement spends

@@ -55,11 +55,11 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.ts');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.ts');
-const { generateMesh } = await import('../../src/world/mesher.js');
-const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
+const { generateMesh } = await import('../../src/world/mesher.ts');
+const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.ts');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
-const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
+const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.ts');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
 const TOP = 30; // the land's top face

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { monolithBoxes, landmarkBoxes } from '../../src/world/landmarkShapes.js';
 import { landmarksInSight } from '../../src/world/landmarkField.js';
 

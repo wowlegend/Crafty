@@ -1,6 +1,6 @@
 // The first minutes: the title, the first fight (night/firstFight.js), Old Pike's first errand, the Forge and the first night.
 import { byId } from '../page/hands.js';
-import { WATCHTOWER } from '../../../src/world/hubLayout.js';
+import { WATCHTOWER } from '../../../src/world/hubLayout.ts';
 
 const HEARTH = { x: 2.4, z: 2.4 };
 const CRATE = 'Weapon Crate'; // game/crates.ts

@@ -14,7 +14,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
 import { lightningFlashRef, moodRef } from './mood';
 import { skyWeather, strikeNow } from './skyWeather.js';
-import { surfaceBlockAt } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 

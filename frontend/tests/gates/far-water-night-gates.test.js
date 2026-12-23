@@ -5,7 +5,7 @@ import { farWaterNight, farWaterNightGlsl, FAR_WATER_Y } from '../../src/world/f
 import { makeFarMaterial } from '../../src/world/FarField.jsx';
 import { farFieldVertices, farInnerRadius, layerMeanLinear, snapCentre, FAR_OUTER, FAR_SKIRT, FAR_SECTORS, FAR_WATER_LINEAR } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
+import { seedClimate, surfaceBlockAt } from '../../src/world/climate.ts';
 import { NIGHT_DESAT, nightOf } from '../../src/render/oceanLook.js';
 import { sampleMood } from '../../src/render/mood.js';
 

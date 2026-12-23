@@ -5,7 +5,7 @@
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { nearestLandmark } from '../world/shrines.js';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { dragonFell } from '../missions/story.ts';
 
 const SCAN_MS = 750; // nearestLandmark scans a chunk grid; nobody outruns a shrine in under a second

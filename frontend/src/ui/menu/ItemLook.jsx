@@ -8,7 +8,7 @@ import { relicByName, relicTier } from '../../game/relics.ts';
 import { isForgeMaterial } from '../../game/forge.ts';
 import { LOOT_BUY_PRICE } from '../../game/merchant.ts';
 import { WARD_RADIUS_M } from '../../game/lights.ts';
-import { idForBlock } from '../../world/blockIds.js';
+import { idForBlock } from '../../world/blockIds.ts';
 import { gearStatRows } from '../../game/gearCompare.ts';
 import { consumeEffect } from '../../game/consumables.ts';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';

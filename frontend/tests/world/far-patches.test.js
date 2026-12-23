@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { FAR_LEVELS, FAR_STEP, FAR_BLOCKS, FAR_REACH, FAR_N, farCell, levelOrigin, makeLevel, moveLevel, LEVEL_ARRAYS } from '../../src/world/farLevels.js';
 import { MAX_PATCHES, PATCH_STRIDE, RING_CELLS, MORPH_FROM, MORPH_TO, selectPatches } from '../../src/world/farPatches.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 
 const EVERYWHERE = Array.from({ length: 6 }, () => ({ normal: { x: 0, y: 1, z: 0 }, constant: 1e6 }));
 const mapsAt = (x, z) => Array.from({ length: FAR_LEVELS }, (_, l) => ({

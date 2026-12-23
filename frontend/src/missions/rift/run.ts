@@ -20,7 +20,7 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { dismount, riding } from '../../pets/ride.ts';
-import { surfaceBlockAt } from '../../world/climate.js';
+import { surfaceBlockAt } from '../../world/climate.ts';
 import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';

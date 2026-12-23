@@ -16,7 +16,7 @@ import {
 import { planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
 import { toWorld } from '../sites.ts';
-import { BLOCK_ID } from '../../world/blockIds.js';
+import { BLOCK_ID } from '../../world/blockIds.ts';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';

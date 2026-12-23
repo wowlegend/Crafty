@@ -4,9 +4,9 @@
 // followed (ui/following.js), which alone carries its distance. compassLayout.js decides where each sits. Not React:
 // ui/Compass.jsx calls it on the HUD ticker.
 import { nearestLandmark } from '../world/shrines.js';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { t } from '../i18n/i18n.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { bearingTo } from './compassLayout.js';
 import { GameMethods } from '../GameMethods';
 import { followed } from './following.js';

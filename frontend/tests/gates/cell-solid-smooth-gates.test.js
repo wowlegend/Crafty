@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { cellSolid } from '../../src/game/formFit.ts';
 
 // A CELL INSIDE SMOOTH GROUND READS SOLID (World W2 U5). The load fit and the stuck-in-rock watch ask whether a cell is

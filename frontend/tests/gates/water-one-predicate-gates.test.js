@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { surfaceBlockAt, seedClimate, footstepTypeAt } from '../../src/world/climate.js';
+import { surfaceBlockAt, seedClimate, footstepTypeAt } from '../../src/world/climate.ts';
 import { ambienceAt } from '../../src/audio/biomeAmbience.ts';
-import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
+import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.ts';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
 
 /**

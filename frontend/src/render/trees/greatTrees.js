@@ -1,8 +1,8 @@
 // The great trees in sight, loaded or not. Here and not in world/climate.js, which is boot code: planting is the lazy
 // tree chunk's and the terrain worker's.
-import { greatTreesNear } from '../../world/treePlanting.js';
-import { columnSurface } from '../../world/columnSurface.js';
-import { makeWorldNoise, vegRandom } from '../../world/worldNoise.js';
+import { greatTreesNear } from '../../world/treePlanting.ts';
+import { columnSurface } from '../../world/columnSurface.ts';
+import { makeWorldNoise, vegRandom } from '../../world/worldNoise.ts';
 
 let world = null;
 

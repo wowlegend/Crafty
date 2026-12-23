@@ -7,7 +7,7 @@ import {
 import { CONTROLLER_OFFSET } from './kinematicMove.ts';
 import { stance } from './stanceState.ts';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
-import { DEEP_FLOOR } from '../world/oceanProfile.js';
+import { DEEP_FLOOR } from '../world/oceanProfile.ts';
 
 // Pure spawn-placement branch logic extracted from the Player loop (void-fall reset + ground probe with
 // bounded retry/fallback). Characterization-pinned to the old inline behavior; safety-critical (a wrong

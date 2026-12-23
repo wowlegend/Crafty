@@ -10,7 +10,7 @@ import { PooledLight } from '../render/lightPool.jsx';
 import { surface } from '../render/surface.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
-import { palmSpots, seaToWorld } from './pirateSea.js';
+import { palmSpots, seaToWorld } from './pirateSea.ts';
 import { buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
 import { buildPalm } from './palm.ts';
 

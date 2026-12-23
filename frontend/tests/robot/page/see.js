@@ -1,7 +1,7 @@
 // see.js: what the robot can see. It plays the build players get, so it looks through two doors that ship: the store on
 // window, and window.__craftyEyes (src/robotEyes.ts), which only reads.
 import { nearestLandmark } from '../../../src/world/shrines.js';
-import { seedClimate } from '../../../src/world/climate.js';
+import { seedClimate } from '../../../src/world/climate.ts';
 import { isHostile } from '../../../src/combat/targeting.ts';
 
 export const S = () => window.useGameStore.getState();

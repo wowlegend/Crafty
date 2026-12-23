@@ -6,7 +6,7 @@ import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { EVENTS, type on as busOn } from '../game/eventBus.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 
 /** At most this many windup voices sound at once: a siege of twenty husks is a few clear tells, not a wall of noise. */
 export const MAX_WINDUP_VOICES = 3;

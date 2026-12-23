@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createLand } from '../../src/world/land.js';
-import { loadedChunkSet } from '../../src/world/loadedChunks.js';
+import { loadedChunkSet } from '../../src/world/loadedChunks.ts';
 
 beforeAll(() => RAPIER.init());
 

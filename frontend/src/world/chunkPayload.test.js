@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { packIndices, packUvs, packMesh } from './chunkPayload.js';
+import { packIndices, packUvs, packMesh } from './chunkPayload.ts';
 
 describe('a chunk\'s arrays in the smallest types that hold them exactly', () => {
   it('indices take 16 bits up to the last vertex WebGL2 can name with them, and 32 past it', () => {

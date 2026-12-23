@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { TIERS, selectTier, readDeviceSignals } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
-import { groundMode } from './groundMode.js';
+import { groundMode } from './groundMode.ts';
 
 const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 

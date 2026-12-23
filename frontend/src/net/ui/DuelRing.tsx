@@ -3,7 +3,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { surfaceBlockAt } from '../../world/climate.js';
+import { surfaceBlockAt } from '../../world/climate.ts';
 import { RING_M } from '../duel.ts';
 
 const TURNS = 144;

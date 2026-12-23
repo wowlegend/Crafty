@@ -1,8 +1,8 @@
 // seaHere.js — the pirate sea of the world the player is in, for the main thread (sea/pirateSea.js holds the record).
-import { climateNoise } from '../world/climate.js';
-import { landBeforeMissions } from '../world/heightAt.js';
-import { pirateSea } from './pirateSea.js';
-import { onOpenSea } from './seaColumn.js';
+import { climateNoise } from '../world/climate.ts';
+import { landBeforeMissions } from '../world/heightAt.ts';
+import { pirateSea } from './pirateSea.ts';
+import { onOpenSea } from './seaColumn.ts';
 
 const COVE_CALM_M = 70;
 

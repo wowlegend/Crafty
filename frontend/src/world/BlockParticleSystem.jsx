@@ -4,7 +4,7 @@ import { useAfterPhysicsStep, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { realDelta } from '../game/worldClock.ts';
 import { makeWarmUp } from '../render/warmUp.js';
-import { debrisBursts } from './debrisBursts.js';
+import { debrisBursts } from './debrisBursts.ts';
 import { createDebrisPool, DEBRIS_CAP, DEBRIS_SIZE } from './debrisPool.js';
 
 /** The cubes a broken block bursts into: eight Rapier bodies a block (world/debrisPool.js), drawn as one instanced mesh

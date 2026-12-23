@@ -12,7 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { lookbookPose } from './lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
-import { surfaceBlockAt } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { nearestLandmark } from '../world/shrines.js';
 
 /** The arc: how far back and up from the player, how far to each side it sways (radians) and how long a sway takes. */

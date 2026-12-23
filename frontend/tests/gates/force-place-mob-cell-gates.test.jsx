@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { routeMouseVerb } from '../../src/input/verbRouter.ts';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { snapMob } from '../../src/game/localPath.ts';
 
 /**

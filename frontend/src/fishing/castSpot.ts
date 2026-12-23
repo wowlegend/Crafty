@@ -1,7 +1,7 @@
 // castSpot.ts: where a cast would land. Pure.
 import type { Flat, Point } from '../types/place.ts';
 import type { Water } from './fish.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 
 const NEAR_M = 4.5, FAR_M = 17, IDLE_M = 11;
 const HIGHEST_M = 14; // eye over the water
