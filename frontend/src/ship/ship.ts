@@ -16,6 +16,7 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
+import { leadsWorld } from '../net/role.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
@@ -129,7 +130,7 @@ function getOff() {
 /** What the screen shows of her: `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' beside her, or null. */
 let shown: 'wheel' | 'near' | 'board' | null = null;
 function publish(near = false) {
-  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) ? 'near' : null) : near ? 'board' : null;
+  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && leadsWorld() ? 'near' : null) : near ? 'board' : null;
   if (word === shown) return;
   shown = word;
   useGameStore.setState({ shipState: word });
@@ -310,12 +311,12 @@ function use() {
     return true;
   }
   if (s.beastFormActive || s.beastCharging || s.isAlive === false) return false;
-  if (rider.on) { if (!atWheel(rider.at)) return false; takeWheel(); return true; }
+  if (rider.on) { if (!atWheel(rider.at) || !leadsWorld()) return false; takeWheel(); return true; }
   if (shown !== 'board') return false;
   const body = s.playerRigidBodyRef?.current;
   if (!body) return false;
   come({ x: PLACES[0].x, y: DECK.quarter, z: PLACES[0].z }, body);
-  takeWheel();
+  if (leadsWorld()) takeWheel();
   return true;
 }
 
