@@ -3,4 +3,4 @@
 // prop (Panel, Button, Toast, Slot), and a className must not restate one; primitive-class-override-gates checks
 // the named ones only, so a className that fights an unnamed default (a Button fill, a Toast background) still
 // renders by stylesheet order.
-export function cn(...parts) { return parts.filter(Boolean).join(' '); }
+export function cn(...parts: (string | false | null | undefined | 0)[]) { return parts.filter(Boolean).join(' '); }

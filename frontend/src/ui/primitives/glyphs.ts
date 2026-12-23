@@ -4,6 +4,8 @@
 // about 1.5 units parts the pieces, so they still read at 16 px. An icon is a list of [path, tone], painted in order
 // in currentColor, evenodd: tone 1 (opacity 1) is the plane facing the fire, left and below; tone 2 (.56) is the plane
 // turned away; tone 3 (.3) is glass, or a part at rest. Where a dim plane runs under a lit one, that hides the seam.
+type Glyph = readonly (readonly [path: string, tone: 1 | 2 | 3])[];
+
 export const GLYPHS = {
  sword: [['m29.6 2.4-.6 6-11.6 11.6-3-3 14.6-14.5m-15.5 15.5 3.9 4 2.6-.6 2.6 2.6-2.6 2.6h-4l-5.7-5.6m-.9 1 1.6 2-2.5 2.7-1.9-1.7m-.1.5 .5 4.1-4-.6v-.4l3-3.2',2],['m14.7 17.3-2.7-2.7 11.6-11.6 6-.6m-21.6 7 2.6 2.6-.6 2.6 3.7 3.7-3.1 3.1-5.2-5.4v-4m2.6 9 1.6 1.4-2.6 2.6-1.7-1.5m-2.3 5.5-.6-4 4.1.5',1]],
  dagger: [['m24.3 5 5.3 1-4.6 6-6 5-3-3.4m-1 .9 6 6-2.7 2.5-6-6m-.9 1 1.9 2-3.6 3.6-1.7-2m-1 .9 .5 4.5-4.5-.6',2],['m12.7 10.4 5.3-5.4h5l1.7.3-8.7 8.7m-7-5.6 6 6.3-2.5 2.7-6.5-6.4m3.5 5 2.1 2.3-3.6 3.7-2-2.3m1 2.8v.5l-3.5 3.5-.5-.1-.6-4.4',1]],
@@ -124,7 +126,7 @@ export const GLYPHS = {
  external: [['m3 7h11.6v4h-7.6v14h14v-7.6h4v11.6h-22',2],['m24.7 10-10.7 11-3-3 11-10.7-4.4-4.3h11.4v11.4',1]],
  character: [['m15.6 2.6h7v11.4h-7m4.4-6h-2.6v2.6h2.6m-4.4 12.4 6.4 6.4h-6.4m0-13.8h8.4l4 4.4v9.4h-3.5l-8.9-8.4',2],['m9.4 2.6h6.6v11.4h-6.6m5.2-6h-2.6v2.6h2.6m-10.6 18.8v-9.4l4-4.3 8 7.7v6m-6-13.8h6v5.4',1]],
  talk: [['m16.6 3h9.8l2.6 2.6v13.8l-2.6 2.6h-9.8v-8h1v-3h-1m7.4 0h-3v3h3',2],['m3 5.6 2.6-2.6h11.4v8h-2.6v3h2.6v8h-.4l-7.2 7.4v-7.4h-3.8l-2.6-2.6m8-8.4h-3v3h3',1]],
-};
+} satisfies Record<string, Glyph>;
 
 // Names that share a drawing.
 export const ALIAS = {
@@ -147,4 +149,4 @@ export const ALIAS = {
   artifact: 'pearl',
   journal: 'book',
   forge: 'anvil',
-};
+} as const satisfies Record<string, keyof typeof GLYPHS>;

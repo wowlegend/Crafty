@@ -1,6 +1,6 @@
-import { forwardRef } from 'react';
-import { cn } from './cn.js';
-import { Icon } from './Icon.jsx';
+import type { ComponentProps } from 'react';
+import { cn } from './cn.ts';
+import { Icon, type IconName } from './Icon.tsx';
 import { isCaptureMode } from '../../devtest/captureMode';
 import { ON_WORLD_TEXT } from '../onWorldText.js';
 
@@ -16,14 +16,18 @@ import { ON_WORLD_TEXT } from '../onWorldText.js';
 const FILL = { health: 'bg-danger', mana: 'bg-info', xp: 'bg-accent', ember: 'bg-ember' };
 const ICON_COLOR = { health: 'text-danger', mana: 'text-info', xp: 'text-accent', ember: 'text-ember' };
 
-export const StatBar = forwardRef(function StatBar(
-  { kind = 'health', value = 0, max = 100, showValue = false, label, icon, slim = false, marks, className, ...props }, ref) {
+type StatBarProps = ComponentProps<'div'> & {
+  kind?: keyof typeof FILL; value?: number; max?: number; showValue?: boolean; label?: string; icon?: IconName; slim?: boolean;
+  marks?: { at: number; lit: boolean; cost: number }[];
+};
+
+export function StatBar({ kind = 'health', value = 0, max = 100, showValue = false, label, icon, slim = false, marks, className, ...props }: StatBarProps) {
   const pct = Math.max(0, Math.min(1, max > 0 ? value / max : 0)) * 100;
   const shown = Math.round(Math.max(0, Math.min(value, max)));
   const fill = <div data-fill className={cn('h-full', FILL[kind] || 'bg-accent', !isCaptureMode() && 'transition-[width] duration-300 ease-out')} style={{ width: `${pct}%` }} />;
   if (slim) {
     return (
-      <div ref={ref} className={cn('inline-flex items-center gap-1.5 h-3.5', className)} {...props}>
+      <div className={cn('inline-flex items-center gap-1.5 h-3.5', className)} {...props}>
         {icon && <Icon name={icon} size={14} className={cn('flex-none', ICON_COLOR[kind] || 'text-accent')} />}
         <div className="relative h-2.5 flex-1 bg-track rounded-sm border border-ink overflow-hidden">
           {fill}
@@ -42,7 +46,7 @@ export const StatBar = forwardRef(function StatBar(
     );
   }
   return (
-    <div ref={ref} className={cn('inline-flex items-center gap-2', className)} {...props}>
+    <div className={cn('inline-flex items-center gap-2', className)} {...props}>
       {icon && <Icon name={icon} size={18} className={ICON_COLOR[kind] || 'text-accent'} />}
       <div className="relative h-5 flex-1 bg-track rounded-md border-chrome border-ink shadow-elev-sm overflow-hidden">
         {fill}
@@ -55,4 +59,4 @@ export const StatBar = forwardRef(function StatBar(
       </div>
     </div>
   );
-});
+}
