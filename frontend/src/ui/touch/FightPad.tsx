@@ -5,7 +5,7 @@ import '../../theme/fightPad.css';
 import { Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
-import { FIGHT_PAD, FLICK } from './fightPadRules.ts';
+import { FIGHT_PAD, FLICK } from './fightPad.ts';
 
 export interface FightPadView {
   /** A foe is near or aimed at: the second button is a guard, and not a hand. */

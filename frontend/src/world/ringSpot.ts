@@ -1,4 +1,4 @@
-// Where the great broken ring stands in this world (missions/mend/ringStone.ts). It is straight ahead of where a player starts,
+// Where the great broken ring stands in this world (missions/mend/ring.ts). It is straight ahead of where a player starts,
 // unless they had built there before it came: then on the nearest clear, level ground round the Hearth. The save keeps the
 // place, so what is built beside the ring later never moves it. The terrain worker and the far land's are each told it.
 import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.ts';

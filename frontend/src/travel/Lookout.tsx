@@ -1,4 +1,4 @@
-// Lookout.jsx: the Ember Kite on the watchtower (lookoutSpot.ts), for a player who has not taken theirs: spread
+// Lookout.jsx: the Ember Kite on the watchtower (lookout.js), for a player who has not taken theirs: spread
 // under the tower's roof, facing the way it wants to go, a warm breath of light under the shingles that is seen from the Hearth, and sparks climbing the ladder's side.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';

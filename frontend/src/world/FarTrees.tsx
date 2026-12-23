@@ -1,4 +1,4 @@
-// FarTrees.jsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTreeTiles.ts), as
+// FarTrees.jsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTrees.js), as
 // one draw of squares that show its shape's picture. Tiles of trees are asked of the far-land worker as the eye moves and
 // written nearest first, so near trees hide far ones before they are shaded.
 import { useEffect, useMemo, useRef } from 'react';
@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import TreeModelsWorker from '../render/trees/treeModels.worker.js?worker';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
-import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTreeTiles.ts';
+import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';

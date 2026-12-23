@@ -12,7 +12,7 @@ import { me } from '../net/players.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
-import { film } from '../missions/shotFrames.ts';
+import { film } from '../missions/shot.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */

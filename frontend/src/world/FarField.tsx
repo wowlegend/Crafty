@@ -1,4 +1,4 @@
-// FarField.jsx — draws the far horizon (world/farRings.ts): land and sea beyond the loaded chunks, out to
+// FarField.jsx — draws the far horizon (world/farField.js): land and sea beyond the loaded chunks, out to
 // FAR_OUTER, from the same column sampler the game already uses. Spec:
 // docs/superpowers/specs/2026-09-22-crafty-far-horizon-design.md.
 //
@@ -7,7 +7,7 @@
 // (render/cloudField.js) and the aerial haze (render/aerialPerspective.js) — so where the loaded terrain meets
 // it there is no change of treatment to read as a seam, least of all in the boss fight (QUEUE R3.7).
 // Its water alone also takes the near sea's night (world/farWater.js), so the far sea fades as the near one does.
-// Vertex colours with smooth normals (farRings.ts ringNormals), so far hills shade like the smooth near ground; no
+// Vertex colours with smooth normals (farField.js ringNormals), so far hills shade like the smooth near ground; no
 // textures at 400 m. TWO rings (World W1): the near ring to FAR_OUTER, and
 // the horizon ring from there to HORIZON_OUTER (2.6 km), where the wild lands' ranges stand over the haze.
 //
@@ -33,7 +33,7 @@ import {
   farFieldVertexSteps, farFieldIndex, farInnerRadius, seamRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
   FAR_SKIRT, HORIZON_OUTER, HORIZON_RECENTRE, HORIZON_RINGS, HORIZON_SECTORS, horizonInnerRadius,
   type FarSurface, type LayerMeans, type RingArrays,
-} from './farRings.ts';
+} from './farField.ts';
 import { travelPose } from '../travel/travel.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { aerialGlsl } from '../render/aerialPerspective.js';
@@ -48,7 +48,7 @@ const CLOUD_SHADOW_GLSL = cloudShadowGlsl();
 const LOADED_MASK_GLSL = loadedMaskGlsl();
 const FAR_WATER_NIGHT_GLSL = farWaterNightGlsl();
 
-// The horizon ring (farRings.ts HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
+// The horizon ring (farField.js HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
 // them all) but the disk the near ring covers, round the near ring's centre, so the two rings never draw the same land.
 /** @internal Exported for the tests, which read its shader. */
 export function makeFarMaterial(maskTex: THREE.Texture, maskOrigin: THREE.Vector2, hole: THREE.Vector3 | null = null) {
@@ -179,7 +179,7 @@ export function stepRing(job: RingJob, geo: THREE.BufferGeometry, cx: number, cz
     const position = geo.getAttribute('position'), color = geo.getAttribute('color'), normal = geo.getAttribute('normal');
     position.array.set(back.positions);
     color.array.set(back.colors);
-    normal.array.set(back.normals); // built with the rows (farRings.ts ringNormals), so no computeVertexNormals here
+    normal.array.set(back.normals); // built with the rows (farField.js ringNormals), so no computeVertexNormals here
     position.needsUpdate = true;
     color.needsUpdate = true;
     normal.needsUpdate = true;
