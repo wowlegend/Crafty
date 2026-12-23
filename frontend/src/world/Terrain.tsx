@@ -31,6 +31,7 @@ import { createLand } from './land.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createGroundIndex } from './groundIndex.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
+import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
 
@@ -82,7 +83,8 @@ const TargetOutline = () => {
         }
         // A click that strikes a mob takes no block (input/reticle.js), so the outline does not frame the wall behind it.
         // The next frame that would take one casts at once.
-        if (readReticle() === 'strike') {
+        // In a fight it frames none: a box round the ground under a monster's feet is in the way of it.
+        if (readReticle() === 'strike' || stance.engaged) {
             meshRef.current.visible = false;
             lastCast.current = -Infinity;
             return;
