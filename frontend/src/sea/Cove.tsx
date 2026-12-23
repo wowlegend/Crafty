@@ -24,7 +24,7 @@ interface Palm { x: number; y: number; z: number; scale: number; yaw: number }
 function Palms({ spots }: { spots: readonly Palm[] }) {
   const meshes = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)];
   const camera = useThree((s) => s.camera);
-  const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, emissive: '#1E3A10', emissiveIntensity: 0.12 }) }), []);
+  const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }) }), []);
   useEffect(() => () => { shapes.forEach((g) => g.dispose()); material.dispose(); }, [shapes, material]);
   const t = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'ZXY'), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
   useFrame(() => {
