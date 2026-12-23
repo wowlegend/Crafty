@@ -10,3 +10,13 @@ gold for magic; this is where it is earned.
 - **One mesh, one draw for the gold.** The gold's beads are sorted lowest first, so how much has run is its draw range.
 - A site plan's `seal` says where its stone stands, on a level round of bare earth no tree grows near (`missions/sites.ts`).
   The next mission gives its own `seal` and needs nothing else.
+
+## The great ring at the Hearth
+
+Straight ahead of where a player starts lies a great ring in six pieces, one for each part of the story. A finished part's
+piece rises and joins the next time the player is home to see it; the giant's treasure (`missions.giant.done`) closes it.
+
+- **It counts in play too.** Five stones before it carry the same signs: Talk on one goes to that mended place, and Talk by a
+  mended stone comes home. No menu: the signs are the map.
+- **Going somewhere is a load's own landing** (`resumeSpawn`): the player is held there under a gold light until its ground
+  has come, so nobody falls through land that is not in yet.

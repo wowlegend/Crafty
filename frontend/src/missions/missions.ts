@@ -26,7 +26,9 @@ import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
+import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
+import { ringShapes } from './mend/Ring.tsx';
 import { hasPower } from './powers.ts';
 import { MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
@@ -49,7 +51,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
-  const mend = makeMend(deps, () => all);
+  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend);
   let told = getState().missions; // the records as they last were
 
   const here = () => {
@@ -107,10 +109,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
+    use: () => all.some((run) => run.use?.()) || again.use() || ring.use() || touchPet(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return ring.offer() ?? petOffer(); },
     stones: again.stones,
-    mend,
+    mend, ring,
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
@@ -163,14 +165,15 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     for (const run of all) run.tick();
     again.tick();
     mend.tick();
+    ring.tick();
     overdue();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
-  makeShapesAhead(sealShapes);
+  makeShapesAhead([...ringShapes, ...sealShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {

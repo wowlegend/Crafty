@@ -1,4 +1,5 @@
 import type { Mend } from './mend/mend.ts';
+import type { HomeRing } from './mend/ring.ts';
 import type { ComponentType } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -148,6 +149,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   stones: ReturnType<typeof makeRematches>['stones'];
   /** The broken places and their mending. */
   mend: Mend;
+  /** The great ring at the Hearth, and the ways between mended places. */
+  ring: HomeRing;
   mark(): CompassMark | null;
   road(): { id: string; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */
