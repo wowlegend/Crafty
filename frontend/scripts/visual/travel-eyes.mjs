@@ -9,7 +9,7 @@
  *   a step is pitch[/turn]:frames, in degrees; `up` is metres over the ground at (x, z).
  */
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
@@ -42,6 +42,9 @@ async function main() {
     const errors = new Map();
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });
     page.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); } });
+    // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
+    const grab = lvp && renderer === 'webgpu' ? await import('./_grab.mjs').catch(() => null) : null;
+    if (grab) await page.addInitScript(grab.grabInit);
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&travel=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
@@ -67,7 +70,8 @@ async function main() {
       await frames(page, Number(count));
       await clearHostiles(page);
       const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
-      await page.screenshot({ path: join(out, name), timeout: 60000 });
+      if (grab) writeFileSync(join(out, name), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
+      else await page.screenshot({ path: join(out, name), timeout: 60000 });
       const i = await info(page);
       say(`${name} body ${JSON.stringify(i.body ?? i.position ?? i.player ?? null)}`);
     }
