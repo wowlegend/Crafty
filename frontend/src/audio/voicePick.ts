@@ -43,11 +43,13 @@ export function pickVoice(bank: Bank | null | undefined, name: string, random = 
 /** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three
  *  copies nothing is louder to the ear; only the limiter bites, and takes every other sound down with it. */
 const AT_ONCE = 3, ONCE_MS = 60;
-const bursts = new Map<string, { at: number; n: number }>();
-/** Whether `name` may start at `now` (ms), counting it when it may. */
-export function roomFor(name: string, now = performance.now()) {
-  const b = bursts.get(name);
-  if (!b || now - b.at >= ONCE_MS) { bursts.set(name, { at: now, n: 1 }); return true; }
+const bursts = new WeakMap<object, Map<string, { at: number; n: number }>>();
+/** Whether `name` may start in `mix`, its audio context, at `now` (ms), counting it when it may. */
+export function roomFor(mix: object, name: string, now = performance.now()) {
+  let started = bursts.get(mix);
+  if (!started) bursts.set(mix, (started = new Map()));
+  const b = started.get(name);
+  if (!b || now - b.at >= ONCE_MS) { started.set(name, { at: now, n: 1 }); return true; }
   return b.n < AT_ONCE && !!++b.n;
 }
 

@@ -91,10 +91,15 @@ const SpatialAudioController = () => {
     // 4. Expose spatial trigger globally with lowpass occlusion node allocation
     useGameStore.setState({
       playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
-        const voice = soundEnabled && sounds && listenerRef.current && canSound(audioContext) && roomFor(soundName) ? pickVoice(sounds, soundName) : null;
-        if (!voice) return;
-
+        if (!soundEnabled || !sounds || !listenerRef.current || !canSound(audioContext)) return;
         try {
+          const [x, y, z] = 'x' in position ? [position.x, position.y, position.z] : position;
+          // Past here it is half as loud as beside you, and has a room of its own: a friend's fight across the field never
+          // takes the place of the blow that lands on you.
+          const { x: ex, y: ey, z: ez } = camera.position;
+          const far = Math.hypot(x - ex, y - ey, z - ez) > distance * 1.5;
+          const voice = roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
+          if (!voice) return;
           const sound = new THREE.PositionalAudio(listenerRef.current);
           sound.setBuffer(voice.buffer);
           sound.setRefDistance(distance);
@@ -113,18 +118,17 @@ const SpatialAudioController = () => {
           sound.setFilter(filterNode);
 
           const soundSource = new THREE.Object3D();
-          if ('x' in position) soundSource.position.copy(position);
-          else soundSource.position.fromArray(position);
+          soundSource.position.set(x, y, z);
 
           soundSource.add(sound);
           scene.add(soundSource);
 
           // Set, not left to three: it only ever ramps the panner from where it is, so the first frame of every sound would
           // travel in from the middle of the world, and on a slow machine that frame is the whole of a blow.
-          const { panner } = sound, from = soundSource.position;
+          const { panner } = sound;
           if (panner.positionX) {
-            panner.positionX.value = from.x; panner.positionY.value = from.y; panner.positionZ.value = from.z;
-          } else panner.setPosition(from.x, from.y, from.z);
+            panner.positionX.value = x; panner.positionY.value = y; panner.positionZ.value = z;
+          } else panner.setPosition(x, y, z);
           sound.play();
 
           const activeSoundObj = {

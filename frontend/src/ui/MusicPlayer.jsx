@@ -3,7 +3,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../SoundManager';
 import { isCaptureMode } from '../devtest/captureMode';
-import { canSound, onPageAway, onUserGesture } from '../audio/audioRecovery.js';
+import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.js';
 import { MUSIC, musicScene } from '../audio/musicScene.js';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
@@ -56,7 +56,7 @@ export default function MusicPlayer() {
         setTimeout(() => {
           if (tracksRef.current !== tracks) return;
           el.load();
-          if (wantRef.current === key && tracks[key].target > 0 && canSound(audioContext)) playTrack(tracks[key]);
+          if (wantRef.current === key && tracks[key].target > 0 && !pageHidden()) playTrack(tracks[key]);
         }, wait);
         wait = Math.min(60000, wait * 2);
       };
@@ -118,7 +118,7 @@ export default function MusicPlayer() {
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
     const key = !musicEnabled || masterMuted ? null : track;
     wantRef.current = key;
-    if (key && tracks[key].el.paused && canSound(audioContext)) playTrack(tracks[key]);
+    if (key && tracks[key].el.paused && !pageHidden()) playTrack(tracks[key]);
     // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
     // for the rest) at FADE_PER_SEC, on the audio clock, so a busy main thread cannot stretch it; once the longest ramp
     // has run, every track whose target is 0 is paused (below).

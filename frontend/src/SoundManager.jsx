@@ -141,7 +141,7 @@ export const SoundProvider = ({ children }) => {
     if (bus && bus.gain) bus.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
-  // Under water the whole mix, music too, comes through the water (audio/masterBus.js).
+  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.js).
   const submerged = useGameStore((s) => s.submerged);
   useEffect(() => {
     const bus = masterBusRef.current;
@@ -224,7 +224,7 @@ export const SoundProvider = ({ children }) => {
 
   /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
   const playSound = (soundName, playbackRate = 1) => {
-    const voice = soundEnabled && canSound(audioContext.current) && roomFor(soundName) ? pickVoice(sounds.current, soundName) : null;
+    const voice = soundEnabled && canSound(audioContext.current) && roomFor(audioContext.current, soundName) ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;
 
     try {

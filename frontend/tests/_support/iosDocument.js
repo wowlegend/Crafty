@@ -65,6 +65,7 @@ function makeAudioContextClass(world) {
       this.sampleRate = 44100; this.state = 'suspended'; this.calls = [];
       this.destination = new FakeNode(this, 'destination');
       this._started = false; this._stuck = false; this._frozen = false; this._clock = 0; this._since = 0;
+      this.slow = 0; this._asked = 0; // ms a resume() takes to land; a suspend() asked for meanwhile lands after it
       world.contexts.push(this);
     }
     get currentTime() {
@@ -80,13 +81,17 @@ function makeAudioContextClass(world) {
       // resume() on a running context has nothing to do (Web Audio, the resume() method), so a stopped clock stays stopped.
       if (this.state === 'running') return Promise.resolve();
       if (!this._started && !world.inGesture) return new Promise(() => {});
+      if (this.slow) {
+        const asked = ++this._asked;
+        return new Promise((land) => { setTimeout(() => { if (asked === this._asked) this._setState('running'); land(); }, this.slow); });
+      }
       this._started = true; this._frozen = false; this._setState('running');
       return Promise.resolve();
     }
     suspend() {
       this.calls.push('suspend');
       if (this.state === 'closed') return Promise.reject(new DOMException('closed', 'InvalidStateError'));
-      this._stuck = false; this._frozen = false; this._setState('suspended');
+      this._asked += 1; this._stuck = false; this._frozen = false; this._setState('suspended');
       return Promise.resolve();
     }
     close() { this._setState('closed'); return Promise.resolve(); }
