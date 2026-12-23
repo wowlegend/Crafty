@@ -248,7 +248,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
       (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
-      useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
+      useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, worldDrawn: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
       Object.assign(camera, { fov: 70, far: 1500 });
       camera.updateProjectionMatrix();

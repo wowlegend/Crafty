@@ -28,7 +28,7 @@ afterEach(async () => {
 
 /** Mount past the warm-up, by day, in a built world. */
 async function mount(element, state = {}) {
-  useGameStore.setState({ isSpawnChunkLoaded: true, isDay: true, playerPosition: { x: 0, y: 60, z: 0 }, ...state });
+  useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, isDay: true, playerPosition: { x: 0, y: 60, z: 0 }, ...state });
   h = await mountR3F(element);
   await h.step(1);
   const meshes = [];

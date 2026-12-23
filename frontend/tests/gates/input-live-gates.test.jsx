@@ -347,7 +347,7 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
   }
   it('PAUSED shows with the pointer free in play, and over none of them', () => {
     resetWorld();
-    useGameStore.setState({ isSpawnChunkLoaded: true });
+    useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };

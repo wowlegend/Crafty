@@ -90,7 +90,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
           for (const one of made) { compiling.set(what, (compiling.get(what) ?? 0) + 1); one.then(() => compiled(what), () => compiled(what)); }
           left -= now() - from;
         }
-        else if (quad) this._nodes.updateBefore(o); // the passes it reads
+        else if (warming) this._nodes.updateBefore(o); // the passes it reads, and the lights' shadow maps
         here.add(what);
       }
       if (warming) return;

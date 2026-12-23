@@ -543,6 +543,8 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
 
 /** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
 const WARM_MS = 10, UNSEEN_MS = 500;
+/** Frames after the land stands before what is seen from there is asked for: the player is put on it, and the camera follows. */
+const STANDS = 3;
 
 /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
 function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
@@ -556,7 +558,7 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean };
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -564,9 +566,10 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   let quads = quadMaterials(chain);
   stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) });
   pipeline.render();
-  const st = useGameStore.getState(), left = stage.waiting().size > 0;
-  if (left) markShadowWorldChanged(); // the shadow maps draw nothing they are not due to
-  if (!st.worldDrawn && st.isSpawnChunkLoaded && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
+  chain.warmed = true;
+  const left = stage.waiting().size > 0;
+  markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
   if (!left || chain.again) return;
   chain.again = true;
   setTimeout(() => {
@@ -602,7 +605,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     pipeline.outputColorTransform = false;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
@@ -637,13 +640,17 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.pipeline.render(); return; }
     if (st.worldDrawn && !st.titleCovering) {
+      if (chain.warmed) chain.stage.play();
+      chain.warmed = false;
       chain.pipeline.render();
       chain.stage.play(); // from the second frame on: a new chain's first shows the whole world or nothing
       return;
     }
+    // What is seen is asked for once the player stands where the save left them.
+    chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); }
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;
