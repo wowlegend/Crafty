@@ -92,7 +92,7 @@ export function LandmarkField() {
   return (
     <group name="landmark-field" matrixAutoUpdate={false}>
       <mesh geometry={body} matrixAutoUpdate={false} frustumCulled={false} castShadow={false} receiveShadow>
-        <MobToonMaterial color="#ffffff" vertexColors alphaHash />
+        <MobToonMaterial color="#ffffff" vertexColors alphaHash moonlit />
       </mesh>
       <mesh geometry={glow} matrixAutoUpdate={false} frustumCulled={false} castShadow={false}>
         <meshBasicMaterial vertexColors alphaHash toneMapped={false} />

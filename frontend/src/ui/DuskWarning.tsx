@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
-import { isDuskApproaching } from '../game/dayPhase.ts';
+import { useGameStore } from '../store/useGameStore';
+import { isCaptureMode } from '../devtest/captureMode';
+import { isDuskApproaching } from '../game/dayPhase';
 import { duskNotice } from '../game/ember.ts';
-import { isTouchUIMode } from '../input/touchDevice.ts';
+import { bloodTonight } from '../game/bloodMoon.ts';
+import { isTouchUIMode } from '../input/touchDevice';
 
 /**
  * DuskWarning — the actionable "night is coming" pre-warning that completes the siege loop:
@@ -30,7 +31,7 @@ export default function DuskWarning() {
       if (isDuskApproaching(s.gameTime, s.isDay)) {
         if (armed.current) {
           armed.current = false;
-          const n = duskNotice(s.unlockedTalents, isTouchUIMode());
+          const n = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(s.unlockedTalents, isTouchUIMode());
           if (n.vars) s.addNotification?.(n.key, 'warn', { vars: n.vars });
           else s.addNotification?.(n.key, 'warn');
         }

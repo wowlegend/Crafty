@@ -164,7 +164,7 @@ describe('the fight', () => {
   });
   it('a foe weak enough for the snare wears the snare\'s jade; one of rank never does', () => {
     const jade = (t) => { set({ targetEntity: { ...MOB, ...t } }); const { getByTestId, unmount } = render(<TargetFrame />); const on = getByTestId('target-frame').dataset.ally; unmount(); return on; };
-    expect([jade({ health: 20 }), jade({ health: 1 }), jade({ health: 1, elite: true })]).toEqual(['false', 'true', 'false']);
+    expect([jade({ health: 20 }), jade({ health: 1 }), jade({ health: 1, elite: 'ember' })]).toEqual(['false', 'true', 'false']);
   });
   it('the dragon\'s line: its tier\'s name in the player\'s language, its life, and a cut at each phase', () => {
     const bar = (p) => <BossHealthBar bossActive bossHealth={350} bossMaxHealth={700} {...p} />;

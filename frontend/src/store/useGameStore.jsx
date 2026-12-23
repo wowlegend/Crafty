@@ -8,6 +8,8 @@ import { foldVerbMods } from '../game/verbMods.ts';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
+import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
+import { isBloodNight } from '../game/bloodMoon.ts';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.ts';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.ts';
@@ -355,6 +357,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.ts). A save
+    // puts them in the bag, so closing the page on one loses nothing.
+    cratesOut: 0,
+    // What the player has won from the blood moon that is up (game/bloodTally.ts), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.tsx, night/spoilsViews.tsx), published by the night chunk.
+    bloodTally: NO_TALLY,
+    bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
     frostCharge: 0,
     setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
@@ -1120,7 +1129,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // persisted). A re-fired dawn for an already-rewarded (or lower) night is a
         // no-op returning null; the caller renders a plain "you survived" toast then.
         if (nightNumber <= state.lastRewardedNight) return null;
-        const reward = dawnReward(nightNumber);
+        // A blood moon's coins are carried by its monsters (night/bloodPay.ts): the morning after one adds none.
+        const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
         state.grantXP(reward.xp, 'Survived the night');
         state.addCoins(reward.coins);
         state.addToInventory(reward.lootItem, 1);
@@ -1403,6 +1413,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             const coins = prog?.coins ?? state.coins;
+            const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
             const nightCount = prog?.nightCount ?? state.nightCount;
             const lastRewardedNight = prog?.lastRewardedNight ?? state.lastRewardedNight;
@@ -1475,6 +1486,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 relicTiers,
                 crates,
                 weaponTemper,
+                cratesOut: 0,
+                bloodTally,
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,

@@ -222,17 +222,16 @@ describe('two browsers in one world', () => {
   it('a night\'s marcher near the friend is theirs to walk, by the host\'s orders', () => {
     guest.camera.position.x = 90;
     host.camera.position.x = 20;
-    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', marchX: 5, marchZ: 5 });
+    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', hunts: true, marchX: 5, marchZ: 5 });
     run(1500);
-    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', marchX: 5 });
+    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', hunts: true, marchX: 5 });
     expect(guest.find(11).remote).toBeUndefined();
     e.marchX = 9;
     run(1500);
     expect(guest.find(11).marchX).toBe(9);
-    for (const k of ['siegeRole', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
+    for (const k of ['siegeRole', 'hunts', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
     run(1500);
-    expect(guest.find(11)).not.toHaveProperty('siegeRole');
-    expect(guest.find(11)).not.toHaveProperty('marchX');
+    for (const k of ['siegeRole', 'hunts', 'marchX']) expect(guest.find(11)).not.toHaveProperty(k);
   });
 
   it('a mob the host retires is gone from the friend who ran it', () => {
