@@ -1,0 +1,137 @@
+{
+ "files": [
+  {
+   "url": "https://ambientcg.com/get?file=Bark001_1K-JPG.zip",
+   "to": "Bark001.zip",
+   "sha256": "a1dbd08cb545b27f42e7208caca06488460de42e27fe34860619d32556e10f60",
+   "bytes": 5744336
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Gravel041_1K-JPG.zip",
+   "to": "Gravel041.zip",
+   "sha256": "89943da9f2aa8555235f16b0bc8eee22bf8eae471bfc5431bedc95eaec468f58",
+   "bytes": 10157025
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ice002_1K-JPG.zip",
+   "to": "Ice002.zip",
+   "sha256": "acd7a8716588600efac0eff1380a9302975adc112fd25b464974a5880fdfce85",
+   "bytes": 6056210
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ice003_1K-JPG.zip",
+   "to": "Ice003.zip",
+   "sha256": "df5279cdfd8b2f9adac595086bc5a17a96492647eabd9459d2ccb77358f86325",
+   "bytes": 5037978
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ivory001A_1K-JPG.zip",
+   "to": "Ivory001A.zip",
+   "sha256": "3a7098bddb6b4fa3c857132fc7eae0d273dadd593a9a16b5b60a945c3f4f9239",
+   "bytes": 2866495
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Ivory002A_1K-JPG.zip",
+   "to": "Ivory002A.zip",
+   "sha256": "969049913c053e2999e21e707221ef637d2074afe9a9a9a45de526f106325ec8",
+   "bytes": 2803336
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Lava004_1K-JPG.zip",
+   "to": "Lava004.zip",
+   "sha256": "fee9256befd26b59a7ff452ab6379dab4cdace5d7bee7f78cd9ad8176dd67c28",
+   "bytes": 8986332
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Lava005_1K-JPG.zip",
+   "to": "Lava005.zip",
+   "sha256": "1d7a1c7891a59d887999e533502745595f086dbfe6afcfc86e84ced229aad1be",
+   "bytes": 9698547
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Marble012_1K-JPG.zip",
+   "to": "Marble012.zip",
+   "sha256": "b04384c6d49ce73baeb70db7ea4abfe9948fc9b74b9fd92c3766970662bf2c43",
+   "bytes": 4672904
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Metal034_1K-JPG.zip",
+   "to": "Metal034.zip",
+   "sha256": "f5b6324dc99379d21b696eb19f332bce89dacdfe8a9dbcb6938ba5fbc53db6bb",
+   "bytes": 3038830
+  },
+  {
+   "url": "https://api.polyhaven.com/files/bark_brown_02",
+   "to": "ph/bark_brown_02.json",
+   "sha256": "5b09142a0882210ebe7cb7c8169dd40abafa79fc761b21c10fc4225c66a31232",
+   "bytes": 30316
+  },
+  {
+   "url": "https://api.polyhaven.com/files/brown_mud_leaves_01",
+   "to": "ph/brown_mud_leaves_01.json",
+   "sha256": "a1529e39aade7ccf239181261d76f1c1bc41df27b6ab0edfcf6a5de95d3c0f8a",
+   "bytes": 28236
+  },
+  {
+   "url": "https://api.polyhaven.com/files/pine_bark",
+   "to": "ph/pine_bark.json",
+   "sha256": "0685b6fbdafcdadf115e60562850e6045a563cd39369342132882c9df21421df",
+   "bytes": 24869
+  },
+  {
+   "url": "https://api.polyhaven.com/files/rocky_trail",
+   "to": "ph/rocky_trail.json",
+   "sha256": "5d181bb110374911183f6a4cbda5c43ae39365bc0ca84c70d274f9177a1af119",
+   "bytes": 25560
+  },
+  {
+   "url": "https://api.polyhaven.com/files/sakura_bark",
+   "to": "ph/sakura_bark.json",
+   "sha256": "542862f124575fec1bda8b4a270372751da68a100b47077448de47bdead725b8",
+   "bytes": 25542
+  },
+  {
+   "url": "https://api.polyhaven.com/files/thatch_roof_angled",
+   "to": "ph/thatch_roof_angled.json",
+   "sha256": "e70941999115c2578ba57d353e8874f1413db212e478bb184e511782e3e361e5",
+   "bytes": 27907
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Plaster001_1K-JPG.zip",
+   "to": "Plaster001.zip",
+   "sha256": "944b4831016e42ace4a89422e4e7190912ca2f7fed6f561354c48ec7bb54d3a4",
+   "bytes": 7414156
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Travertine009_1K-JPG.zip",
+   "to": "Travertine009.zip",
+   "sha256": "09fa1ce1cd590e87ed4053864ebaf0186718fba6373559a8458eb4fa6146fdb7",
+   "bytes": 3292870
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Wood049_1K-JPG.zip",
+   "to": "Wood049.zip",
+   "sha256": "74ec51bcf5ddfc2e9af6205dc5cbcc90ad51c22117e013ff8b1c7258f8ecbc69",
+   "bytes": 6784006
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Wood051_1K-JPG.zip",
+   "to": "Wood051.zip",
+   "sha256": "debf3d60f69a09c30613dc95a94da49c8116160ab8a29f77ac8e32cc33f1a1c3",
+   "bytes": 6712631
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Wood066_1K-JPG.zip",
+   "to": "Wood066.zip",
+   "sha256": "df2226dfec75777b4e4ad9db0694cfaf9a04588dcb8a4f9b4687d79fd3355c51",
+   "bytes": 6056967
+  },
+  {
+   "url": "https://ambientcg.com/get?file=Wood095_1K-JPG.zip",
+   "to": "Wood095.zip",
+   "sha256": "04acff5a13e8ada6749b58ff5f6c49402692aadbfde87d65b06d35d70a9601d8",
+   "bytes": 3882297
+  }
+ ],
+ "failed": []
+}
