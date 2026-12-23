@@ -76,6 +76,7 @@ if (args[0] === '--one') {
   process.send(judge(pic, want), () => process.exit(0)); // the card's own threads would keep Node up
 } else {
   mkdirSync(out, { recursive: true });
+  (await import('../../scripts/dev/draw.mjs')).fetchTools(); // once, and not by each of the drawings below at the same time
   const waiting = args.length ? args : Object.keys(PICTURES);
   let bad = 0;
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
