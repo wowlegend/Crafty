@@ -236,6 +236,11 @@ button.act.cut { position: absolute; }
 .catch h3 { font: 700 34px/1.05 theme('fontFamily.display'); text-shadow: 0 0 26px currentColor; text-wrap: balance; } .catch small { font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
 .catch p { display: flex; gap: 20px; font-size: 19px; font-weight: 700; color: rgb(var(--ui-text)); } .catch p > span { display: inline-flex; align-items: center; gap: 6px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .catch { padding: 8px 20px 12px; gap: 5px; } .hud:is([data-hud='phone'], [data-hud='short']) .catch h3 { font-size: 26px; } .hud[data-hud='short'] .catch { top: 15%; }
+/* The way between two mended places (missions/hud.tsx Journey). */
+.journey { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; pointer-events: none; background: radial-gradient(circle at 50% 46%, #FFF6DC, #FFDC9A 42%, #C98A3C); animation: journey-in 400ms ease-in both; transition: opacity 650ms ease-out; }
+.journey[data-away] { opacity: 0; }
+.journey h3 { font: 700 40px/1.1 theme('fontFamily.display'); color: #4A2C10; text-align: center; padding: 0 24px; }
+@keyframes journey-in { from { opacity: 0; } }
 .earned { position: absolute; left: 50%; top: 25%; width: min(520px, 88vw); transform: translateX(-50%); padding: 22px 40px 26px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
 .earned h3 { font: 700 34px/1.05 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 26px rgb(var(--ui-ember) / 0.9); text-wrap: balance; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }

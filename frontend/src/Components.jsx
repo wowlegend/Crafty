@@ -1142,6 +1142,8 @@ export const Player = ({ isWorldBuilt }) => {
           spawnPosSet.current = true;
           return;
         }
+        returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // its ground never came: home, its whole wait again
+        return;
       }
       // The physics raycast over the four columns the spawn stands across, placed blocks and terrain alike: the
       // spawn-ground DECISION (bounded probe wait + y=60 fallback + the physicsY<=15 reject) lives in
