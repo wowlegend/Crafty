@@ -100,7 +100,7 @@ export function contactSound(blow: { kind: BlowKind; force: Force }, material: M
   const m = BODY[material];
   const pitch = f.rate * size ** -0.35;
   if (result === 'immune') {
-    return { layers: [layer(m.body, f.body - 2, pitch * 1.12), layer('guard:steel', f.body - 7, 1.12), layer('after:metal', -5, 1.15, 12)] };
+    return { layers: [layer(m.body, f.body - 2, pitch * 1.12), layer('guard:steel', f.body - 7, 1.12), layer('after:metal', -5, 1.15, 12), ...(blow.kind === 'edge' ? [layer('skid', -3, 1.05, 10)] : [])] };
   }
   const end = result !== 'hit';
   const layers = [
@@ -110,6 +110,8 @@ export function contactSound(blow: { kind: BlowKind; force: Force }, material: M
   ];
   // Two bodies' worth under the heaviest: the same grain again, an octave down, is what makes a hammer land.
   if (blow.force > 3) layers.push(layer(m.body, f.body - 4, pitch * m.rate * 0.6, 4));
+  // The slap of a hit on something soft: what the ear takes for contact when the body itself is a thud.
+  if ((material === 'flesh' || material === 'hide') && blow.force > 1) layers.push(layer('slap', f.crack - 4, f.rate));
   if (m.after) layers.push(layer(m.after, (blow.force - 3) * 2 + (end ? 4 : 0), m.afterRate, HOLD_MS[blow.force] * 0.7));
   const dip = result === 'killed' ? BY_FORCE[Math.max(3, blow.force) as Force].dip : f.dip;
   return { layers, dip: dip ?? undefined };
@@ -127,12 +129,12 @@ export function hurtSound(force: Force, guarded = false): Sound {
 }
 
 // ---- the ground, the walls, the last blow -------------------------------------------------------------------------------
-export function fallSound(force: Force, size = 1): Sound {
+export function fallSound(force: Force, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass'): Sound {
   const heavy = force > 3 || size > 1.4;
   const rate = size ** -0.35;
   return heavy
     ? { layers: [layer('fall:heavy', 0, rate), layer('low', force - 5, rate * 0.9, 6), layer('after:stone', -5, 1, 60)], dip: size > 2 ? { music: -7, world: -6, ms: 180 } : undefined }
-    : { layers: [layer('fall:light', force - 2, rate), layer('after:hide', 0, 1, 50)] };
+    : { layers: [layer(ground === 'grass' ? 'fall:light' : `fall:${ground}`, force - 2, rate), ...(ground === 'grass' ? [layer('after:hide', 0, 1, 50)] : [])] };
 }
 export function wallSound(force: Force, size = 1): Sound {
   const f = BY_FORCE[force];
@@ -146,9 +148,19 @@ export function finishSound(part: 'drive' | 'pull', material: Material): Sound {
   const s = contactSound({ kind: 'point', force: 4 }, material, 'killed');
   return { layers: [...s.layers, layer('drum', 0, 1, 2)], dip: { music: -14, world: -14, ms: 420 } };
 }
-/** A foe winding up. A quick one is a breath of air; a heavy one is felt; one no guard stops has a sound of its own. */
-export function tellSound(kind: 'quick' | 'heavy' | 'unguardable'): Sound | null {
-  if (kind === 'quick') return null;
+/** A foe winding up. A quick one glints; a heavy one is felt; one no guard stops has a sound of its own. */
+export function tellSound(kind: 'quick' | 'heavy' | 'unguardable'): Sound {
+  if (kind === 'quick') return { layers: [layer('glint')] };
   if (kind === 'heavy') return { layers: [layer('air:gust', -5, 0.7)] };
   return { layers: [layer('warn')], dip: { music: -5, world: -4, ms: 200 } };
 }
+/** A dodge: coat and boots. The perfect one is `contactSound`'s 'dodged'. */
+export const dodgeSound = (): Sound => ({ layers: [layer('roll')] });
+
+// ---- voices ----------------------------------------------------------------------------------------------------------
+/** Two people, so that a hero sounds like the body the player chose. */
+export type Voice = 'high' | 'low';
+/** The hero's breath: now and then on a light swing, behind a great blow, and when hurt. No words. */
+export const effortSound = (kind: 'light' | 'great' | 'hurt', voice: Voice): Sound => ({ layers: [layer(`effort:${voice}:${kind}`)] });
+/** A husk: the hoarse breath before it swings, the grunt when struck, the long sigh going down. */
+export const huskSound = (kind: 'windup' | 'struck' | 'falls', size = 1): Sound => ({ layers: [layer(`husk:${kind}`, 0, size ** -0.35)] });
