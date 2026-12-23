@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
-import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
+import { burning, burst, charged, hanging, iced, lit, sizeOf, smoulder, struck, touch, wet, type World } from './states.ts';
 
 let now = 0;
 let due: { at: number; act: () => void }[] = [];
@@ -141,4 +141,17 @@ it('an Emberhusk is a fire that walks: storm blows it up, frost puts it out', ()
   expect(touch(b, 'frost', world)).toBe('steam');
   expect(burning(b, now)).toBe(false);
   expect(touch(b, 'frost', world, 'player', 0.1)).toBe('ice');
+});
+
+it('what burns lights whom it brushes against, and with a friend in the world only where it is run', () => {
+  const a = husk(0), b = husk(1);
+  touch(a, 'fire', world);
+  touch(b, 'storm', world);
+  const before = b.health;
+  a.remote = true;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect([charged(b, now), b.health]).toEqual([true, before]);
+  a.remote = undefined;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect(seen('blast')).toBe(1);
 });

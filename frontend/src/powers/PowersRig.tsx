@@ -150,11 +150,11 @@ export function PowersRig({ looks }: { looks: Looks }) {
   );
 }
 
-/** Rain wets whoever has no roof, and water whoever stands in it. */
+/** Rain wets whoever has no roof, and water whoever stands in it: each where it is run. */
 function soak() {
   const rain = skyWeather.rain > 0.25;
   for (const e of mobsQuery.entities) {
-    if (!mayHold(e) || e.dyingUntil) continue;
+    if (!mayHold(e) || e.dyingUntil || e.remote) continue;
     const { x, y, z } = e.position;
     const face = GameMethods.mission?.waterFace(x, y, z) ?? openWaterFace(x, y, z, (up) => (GameMethods.castWorldRay?.({ x, y: y + 0.5, z }, { x: 0, y: 1, z: 0 }, up) ?? null) !== null);
     const wade = face !== null && face > y - 0.2;
