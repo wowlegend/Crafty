@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
 import { INTENT_KEYS } from '../../src/input/inputState.js';
 import { EXPRESS_VERBS } from '../../src/input/expressVerbs.js';
-import { blankComments } from '../../scripts/ci/gate-shape.mjs';
+import { blankComments } from '../_support/blankComments.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(resolve(HERE, '../../src/', p), 'utf8');

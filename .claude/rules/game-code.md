@@ -18,8 +18,8 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   Read the frames yourself, every time: `git fetch origin refs/look/<head sha>` then
   `git show FETCH_HEAD:frames/eye-000-0.30.jpg > /tmp/eye.jpg` and open the image (`git show FETCH_HEAD:README.md` is
   the verdict). The played First Night's takes (J1) publish the same way, to `refs/first-night/<head sha>-take-<n>`
-  (`first-night.json`, `hero.jpg`, `frames/`). Say what you saw, against the board, in the PR's DECISIONS item. `land.mjs finish` refuses a regressed
-  look until the PR carries `look:read`, which means a session read the frames and recorded why the look stands.
+  (`first-night.json`, `hero.jpg`, `frames/`). Say what you saw, against the board, in the PR.
+  Nothing waits for the frames: a look that turns out wrong is the next landing.
   `tile-preview.mjs` (CPU diorama) stays the fast loop between pushes (DECISIONS 2026-12-13 item 600, and the look
   judge's item).
 - **A probe matches a drawn object to the state it draws by identity**, a handle the draw carries (MobModel's group
@@ -59,9 +59,6 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   targets at once, and three adds the pass's outputs only to a material whose colour goes through `colorNode` (with
   `opacityNode` for alpha); a `fragmentNode` writes one, WebGPU rejects the pipeline and the draw is skipped with only a
   console warning (the sky dome was missing this way; `node-material-mrt-gates` builds every factory; DECISIONS item 789).
-- **A renderer change reads the WebGPU e2e arm on its own sha before it lands.** `e2e under WebGPU` is not in
-  `ci ok`, so land.mjs lands past it red; a change under `src/render/` or `GameScene.jsx` reads every shard's verdict
-  and diffs a red one against main's last run before `claim` (the sun cascades of DECISIONS item 833 landed with two of its specs red).
 - **Ground built round a placed thing is shaped in the height field, not raised as cells.** On smooth land a stamp's
   cells are cubes beside a smooth surface, so a ramp of cube steps stands as walls and the surface sags beside them.
   Ease the land to the thing's height in `world/heightAt.js` (`hearthGrade` for the Hearth's pad and terraces), and

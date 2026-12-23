@@ -1,0 +1,105 @@
+name: full suite
+
+# THE WHOLE BROWSER SUITE, AFTER A CHANGE IS LIVE. ci.yml holds a landing for about five minutes on the specs that decide
+# whether the game can be played; this runs everything on main, on the macOS runners' real GPU (Apple M1, ANGLE Metal),
+# where a test takes a third of its time on a software renderer. One run at a time with one waiting, so landings that
+# arrive together share a run. A failure goes to the guard (scripts/ci/guard.mjs): it compares with the last good
+# commit, finds the landing that did it, reverts it when the game cannot be played, and otherwise names it.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'memory/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-suite
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: frontend
+
+env:
+  E2E_GPU: '1'
+  E2E_WORKERS: '2'
+
+jobs:
+  play:
+    name: full ${{ matrix.shard }}/3
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: &node
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium webkit
+      - run: npx playwright test --shard=${{ matrix.shard }}/3 --grep-invert="@local-only"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: frontend/test-results/results.json
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: traces-${{ matrix.shard }}
+          path: frontend/test-results/
+          retention-days: 3
+
+  green:
+    name: mark main good
+    needs: play
+    if: success() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write, statuses: write }
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push --quiet --force origin "$GITHUB_SHA:refs/full/green"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context='full suite' -f description='every spec passed'
+
+  guard:
+    name: what broke, and undo it
+    needs: play
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write # the revert, and refs/full/green
+      statuses: write
+      actions: write # starts ci.yml on the revert
+      issues: write # the broke-main label
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with: *node
+      - run: npx --yes playwright@$(node -p "require('./package.json').devDependencies['@playwright/test'].replace('^','')") install chromium webkit
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: guard-results
+      - run: |
+          git config user.name 'crafty guard'
+          git config user.email 'actions@users.noreply.github.com'
+          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results"
+        env:
+          GH_TOKEN: ${{ github.token }}
