@@ -1,0 +1,18 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   death (3 s played in 1 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 8 s) {"metres":28,"level":7} {"steps":1660,"swings":2,"casts":5,"dodges":2,"metres":162}
+ok   bell (108 s played in 20 s) {"walked":185,"level":8,"picks":3,"falls":1} {"steps":3283,"swings":3,"casts":2,"jumps":10,"metres":436}
+       103s walked 185 m to the bell
+ok   mirror (52 s played in 11 s) {"walked":172,"level":8,"falls":1} {"steps":1562,"swings":3,"casts":4,"jumps":10,"metres":314}
+       230s walked 172 m to the mirror
+  page error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+
+STOP pup (169 s played in 31 s) {"metres":372,"rode":455,"rodeFor":26} {"steps":5135,"swings":93,"casts":14,"dodges":11,"heavies":1,"roars":2,"jumps":21,"metres":1347}
+::error title=The robot stopped at "pup" (touch)::the page threw: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+ok   tower (164 s played in 35 s) {"walked":417,"level":9,"falls":0} {"steps":4984,"swings":42,"casts":24,"dodges":12,"roars":3,"jumps":10,"metres":961}
+       82s walked 417 m to the tower
+ok   dragon (149 s played in 29 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":4512,"swings":64,"casts":14,"dodges":7,"heavies":2,"roars":1,"jumps":11,"metres":1263}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch): 8 of 9 legs, 12 min of play in 2.4 min; stopped at "pup"
