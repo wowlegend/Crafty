@@ -27,9 +27,9 @@ export const wine = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate((_, self) =
 const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
 const cloth = (p: Node<'vec2'>) => texture(cloths.cloth, p);
 const slopes = (p: Node<'vec2'>) => texture(cloths.slope, p).mul(2).sub(1);
+type Read = [r: number, g: number, b: number, a: number];
 /** `tex` at `at`, read only where `when` holds and `otherwise` elsewhere: most ground is neither cliff nor wood, and a read
  *  it does not need is half its cost. The gradients are taken before the branch, where every pixel runs. */
-type Read = [r: number, g: number, b: number, a: number];
 const readWhere = (when: Node<'bool'>, tex: THREE.Texture, at: Node<'vec2'>, otherwise: Read) => Fn(() => {
   const uv = at.toVar(), dx = dFdx(uv).toVar(), dy = dFdy(uv).toVar(), v = vec4(...otherwise).toVar();
   If(when, () => { v.assign(texture(tex, uv).grad(dx, dy)); });

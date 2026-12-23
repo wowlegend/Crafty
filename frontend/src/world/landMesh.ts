@@ -18,8 +18,8 @@ const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
 type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'sphere'>;
 
-/** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
 type Space = ReturnType<typeof createSpace>;
+/** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
 export function createSpace(capacity: number) {
   let free = [{ start: 0, size: capacity }];
   return {

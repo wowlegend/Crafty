@@ -34,9 +34,9 @@ export function levelOrigin(p: number, level: number) {
   return Math.round(p / farCell(level) / FAR_STEP) * FAR_STEP - FAR_N / 2;
 }
 
+export type Level = ReturnType<typeof makeLevel>;
 /** A level's maps. `h` metres; `a` half floats: normal x, normal z, arid, bare; `b` sRGB ground colour and the trees'
  *  crowns; `c` snow, openness, the forest's density, how much of it is conifers; `d0`, `d1` the horizon's sines, four directions each. */
-export type Level = ReturnType<typeof makeLevel>;
 export function makeLevel(level: number) {
   const n = FAR_N * FAR_N;
   return {

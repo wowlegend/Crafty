@@ -17,8 +17,8 @@ export const ATLAS_SIDES = 4;
 /** The heights a tree is seen from, radians over the ground. */
 export const ATLAS_LIFTS = [0.03, 0.7] as const;
 export const ATLAS_COLUMNS = FAR_SHAPES * ATLAS_LIFTS.length * ATLAS_SIDES;
-/** The kinds with pictures: every one but the great trees, which the near forest draws at any distance. */
 type AtlasKind = Exclude<PlantedKind, 'great'>;
+/** The kinds with pictures: every one but the great trees, which the near forest draws at any distance. */
 export const ATLAS_KINDS: readonly AtlasKind[] = PLANTED_KINDS.filter((k) => k !== 'great');
 /** A picture's half width in the tree's own radii: a margin keeps neighbours out of each other's coarser mips. */
 const MARGIN = 1.05;
