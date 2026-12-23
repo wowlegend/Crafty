@@ -38,7 +38,8 @@ import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } fro
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
-import { paceFor } from './render/canvasPace.js';
+import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
+import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.js';
@@ -110,12 +111,13 @@ export const GameScene = React.memo(function GameSceneRender({
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
+  const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -314,7 +316,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <CaptureClockTicker />
         <WorldClockTicker />
         {/* render/canvasPace.js `governor`: never under the capture harness or the perf probe, and never behind the
-            title, whose 10 fps pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
+            title, whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
           // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
           // `low` under any transient FPS dip and never recovered. onIncline mirrors it:
@@ -356,7 +358,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): every decision now goes through governorStep, i.e.
           // render/tierGovernor.js — a decline blocks re-inclining to that tier for 60 s and the second decline
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
-          // it counts rendered frames, so behind the title (paced to 10 fps) it read a slow GPU and declined; an unmount
+          // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
           governorSamples(pace, frameCap) && (
             <PerformanceMonitor

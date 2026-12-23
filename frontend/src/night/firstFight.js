@@ -1,0 +1,136 @@
+// firstFight.js: a new player's first minute, as a fight that builds. One husk comes at them over the cold brazier; what
+// burns in it leaps to the fire when it falls and lights the Hearth (night/kindle.js: the roar, and the ember to use it);
+// a pack comes over the ridge to be roared at; then a brute, and the brute drops a weapon crate.
+//
+// Stepped four times a second on the world clock by night/night.js, and only by the browser that leads the world. It runs
+// for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
+import { CRATE } from '../game/crates.js';
+import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+
+/** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
+export const PACK = Object.freeze(['zombie', 'skitterling', 'skitterling', 'zombie', 'skitterling', 'emberhusk', 'zombie', 'skitterling']);
+const HUSK_AFTER_MS = 900;
+const HUSK_M = 9;
+/** The spark's flight from what fell to the brazier. */
+export const SPARK_MS = 850;
+const PACK_AFTER_MS = 2600;
+const PACK_GAP_MS = 350;
+const RIDGE_M = 21;
+/** The brute comes when this few of the pack are left, or this long after the last of them came. */
+const PACK_LEFT = 1;
+const BRUTE_BY_MS = 30000;
+const BRUTE_AFTER_MS = 1200;
+/** The crate opens by itself once it is picked up and nothing stands this near. */
+const QUIET_M = 14;
+/** The turns tried from straight ahead when the ground there takes nobody, radians. */
+const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI];
+
+/**
+ * @param deps.getState the store's; `playing()` whether the game runs under the player's hand; `now()` the world clock, ms
+ * @param deps.player () -> { x, y, z, dx, dz }: where the player stands and the way they look, on the ground
+ * @param deps.mobs () -> the mobs alive; `kindle()` lights the Hearth; `drop(item, at)` leaves a pickup in the world
+ */
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop }) {
+  let stage = getState().hearthLit === false ? 'husk' : 'done';
+  let at = null; // when this stage began, set at its first step
+  let spark = null; // { x, y, z, since }: the husk's fire on its way to the brazier
+  let bodies = [];
+  let next = 0;
+
+  const go = (to) => { stage = to; at = null; bodies = []; };
+  const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
+  const say = (line, kind) => getState().addNotification?.(line, kind);
+
+  /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
+  const send = (type, far, turn, tag) => {
+    const p = player();
+    for (const more of TURNS) {
+      const a = Math.atan2(p.dz, p.dx) + turn + more;
+      const id = getState().spawnMob?.(p.x + Math.cos(a) * far, p.z + Math.sin(a) * far, type, null, { source: 'kindle', group: 'kindle#1', tag: { isAggro: true, ...tag } });
+      if (id != null) return id;
+    }
+    return null;
+  };
+
+  const steps = {
+    husk(t) {
+      if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.js)
+      if (spark) {
+        const u = Math.min(1, (now() - spark.since) / SPARK_MS);
+        if (u < 1) return;
+        spark = null;
+        kindle();
+        go('pack');
+        return;
+      }
+      if (t < HUSK_AFTER_MS || bodies.length) return;
+      const id = send('zombie', HUSK_M, 0, { health: 80, maxHealth: 80 });
+      if (id != null) bodies = [id];
+    },
+    pack(t) {
+      if (t < PACK_AFTER_MS + next * PACK_GAP_MS) return;
+      if (next < PACK.length) {
+        // A fan across the way they look, so the first roar meets a line and not a queue.
+        const id = send(PACK[next], RIDGE_M + (next % 3) * 2, ((next * 5) % PACK.length / (PACK.length - 1) - 0.5) * 1.3);
+        if (id != null) bodies.push(id);
+        next += 1;
+        return;
+      }
+      if (alive().length > PACK_LEFT && t < PACK_AFTER_MS + next * PACK_GAP_MS + BRUTE_BY_MS) return;
+      go('brute');
+    },
+    brute(t) {
+      if (t < BRUTE_AFTER_MS) return;
+      if (next !== -1) {
+        const id = send('moss_brute', RIDGE_M, 0, { speed: MOB_TYPES.moss_brute.speed * 2.2 });
+        if (id == null) return;
+        next = -1;
+        bodies = [id];
+        say('notice.firstBrute', 'warning');
+      }
+    },
+    crate() {
+      const s = getState();
+      if (!(s.inventory?.blocks?.[CRATE] > 0)) { if (s.crates?.opened > 0) go('after'); return; }
+      const p = player();
+      if (mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
+      go('after');
+      s.setShowCrates?.(true);
+    },
+    after(t) {
+      if (getState().showCrates) at = now();
+      else if (t > 1500) { say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type); go('done'); }
+    },
+  };
+
+  return {
+    stage: () => stage,
+    /** Where the husk's fire is now, for whoever draws it, or null. */
+    sparkAt() {
+      if (!spark) return null;
+      const u = Math.min(1, (now() - spark.since) / SPARK_MS), k = u * u * (3 - 2 * u);
+      return [
+        spark.x + (HEARTH_BRAZIER.x - spark.x) * k,
+        spark.y + (spark.to - spark.y) * k + Math.sin(Math.PI * u) * 2.2,
+        spark.z + (HEARTH_BRAZIER.z - spark.z) * k,
+      ];
+    },
+    tick() {
+      if (stage === 'done' || !playing()) return;
+      at ??= now();
+      steps[stage]?.(now() - at);
+    },
+    /** A monster fell at `pos` ([x, y, z]); `entity` is it. */
+    fell(entity, pos) {
+      if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
+        spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
+      } else if (stage === 'brute' && bodies.includes(entity.id)) {
+        drop(CRATE, pos);
+        say('notice.firstCrate', 'success');
+        go('crate');
+      }
+    },
+  };
+}
