@@ -1846,12 +1846,14 @@ export const Player = ({ isWorldBuilt }) => {
         {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
             end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <group ref={handsRef} visible={!inForm}>
-            <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
-          </group>
+          <>
+            <group ref={handsRef} visible={!inForm}>
+              <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+            </group>
+            <TravelSlot part="view" />
+            <FishingSlot part="View" />
+          </>
         )}
-        <TravelSlot part="view" />
-        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );

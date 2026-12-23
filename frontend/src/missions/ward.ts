@@ -6,6 +6,7 @@ import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.ts';
 import { missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
+import { riftSite } from './rift/site.ts';
 import type { Noise2D } from './pup/trail.ts';
 import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
 import type { Point } from '../types/place.ts';
@@ -46,7 +47,7 @@ let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>
 /** This world's mission sites by id: the ones built into the land (missions/sites.ts) and the Lost Pup's trail over it. */
 export function sitesHere() {
   const noise = climateNoise();
-  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise) }) };
+  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), rift: riftSite(noise, landBeforeMissions(noise)) }) };
   return here.sites;
 }
 
