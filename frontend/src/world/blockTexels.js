@@ -18,7 +18,8 @@ function predict(left, up, corner) {
 }
 const CHANNELS = [1, 0, 2]; // green first: the others are kept against it
 
-/** The packed form of an RGBA layer stack whose every layer has one alpha throughout. */
+/** @internal Called by the build (vite.config.js) and the tests. The packed form of an RGBA layer stack whose every layer
+ *  has one alpha throughout. */
 export function packTexels(data, size, layers) {
   const area = size * size;
   const out = new Uint8Array(layers * (1 + 3 * area));
