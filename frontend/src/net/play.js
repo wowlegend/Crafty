@@ -8,6 +8,7 @@ import { travelPose } from '../travel/travel.js';
 import { useGameStore } from '../store/useGameStore';
 import { deeds } from '../game/playerDeeds.js';
 import { BEAST_FORMS } from '../game/beasts.js';
+import { getItemSlot } from '../game/equipment.js';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.js';
 import { cleanName, COLOURS } from './names.js';
 import { me, setFriends } from './players.js';
@@ -118,7 +119,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (host) for (const f of friends) send(f.id, { ...l, i: 0 }); else send(0, l);
   }
   function wear(f, { w, l, b }) {
-    f.weapon = isWord(w) ? w : null;
+    f.weapon = getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && Object.hasOwn(BEAST_FORMS, b) ? b : null;
     const level = Number.isInteger(l) && l > 0 && l < 1000 ? l : 1;
     if (level === f.level) return false;

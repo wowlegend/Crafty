@@ -34,11 +34,7 @@ export default defineConfig({
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
   workers: Number(process.env.E2E_WORKERS || 1),
   retries: process.env.CI ? 2 : 0,
-  // The `json` reporter exists so `scripts/ci/flaky-report.mjs` can NAME the specs that only passed on a
-  // retry. `retries: 2` above means a retry-then-pass concludes the run as `success`, and the conclusion
-  // is the only thing anyone reads — which is how two specs stayed flaky for weeks. The github/list
-  // reporters print a flaky COUNT but nothing machine-readable, and grepping run logs by hand is what
-  // this replaces.
+  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, shards.mjs).
   reporter: process.env.CI
     ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
     : 'list',

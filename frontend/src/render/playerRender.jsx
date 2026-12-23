@@ -47,9 +47,10 @@ export const HELD_REST = Object.freeze({
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
  * in the boot chunk: they arrive while the world is still building.
+ * @param {string} url
  */
-function useHeldModel(url) {
-  const [model, setModel] = useState(null);
+export function useHeldModel(url) {
+  const [model, setModel] = useState(/** @type {null | { kit: typeof import('./handModel.jsx'), gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, url: string }} */ (null));
   useEffect(() => {
     let live = true;
     if (url) {
@@ -326,7 +327,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const sw = still ? stillSweep
         : handSwing(swingLatch.current, attackStartTime.current, attackType === 'melee', performance.now(), swingElapsed);
       const isSwingingMelee = sw !== null;
-      const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0;
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide'; // the left hand is on a cord, its block or its knife put away
+      const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0 && !onLine;
       if (isSwingingMelee) cuts.current = leftCuts ? 'left' : 'right';
       const isCastingSpell = still ? still.kind === 'cast' : attackType === 'spell' && swingElapsed < CAST_S;
 
@@ -457,9 +459,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
       if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.jsx)
-      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
+      if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
         fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
         const cut = leftCuts ? 1 : 0;
@@ -519,8 +520,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         )}
         <group ref={offItemRef}>
           {holdsBlock && <HeldBlock blockId={selectedBlock} />}
-          {blade?.pair && heldModel && shownAttack !== 'spell' && (
-            <group position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
+          {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
+          {blade?.pair && heldModel && (
+            <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
           )}
         </group>
       </group>
