@@ -457,7 +457,7 @@ def coral(r, B):
 
 
 # --- How it moves -------------------------------------------------------------------------------------------------------
-def moves(r, corners=None):
+def moves(r, corners=None, more=None):
     """Poses are plain tables of numbers, so a clip is a walk between them and shared ends meet exactly."""
     def table(**kw):
         base = dict(hips=(0, 0, 0, 0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), lintel=(0, 0, 0), apron=(0,), fL=(0, 0, 0, 0), fR=(0, 0, 0, 0),
@@ -578,6 +578,8 @@ def moves(r, corners=None):
 
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
              bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger)]
+    if more:    # another body on these bones brings moves of its own, made with the same tools (cast/form_golem.py)
+        clips += more(put, table, off, between, REST)
     if corners is None:
         return clips
 

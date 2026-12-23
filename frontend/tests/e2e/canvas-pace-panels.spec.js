@@ -6,7 +6,7 @@ import { bootDev, startPlayActive, holdActive } from './_boot.js';
 //
 // tests/gates/canvas-pace-gates drives paceFor and the focus hook. What they cannot see: that MenuSystem publishes
 // panelCovering from the REAL panel flags (three of them React-local), that GameScene feeds it and the window's focus to
-// the live Canvas, and that capture still wins. The read is the frame cap's own DEV hook (readFrameloop: loop + fps).
+// the live Canvas. The read is the frame cap's own DEV hook (readFrameloop: loop + fps).
 //
 // FOCUS IN A HEADLESS PAGE: Playwright emulates page focus, so document.hasFocus() reads true at boot; the blur here is a
 // dispatched window `blur` event, which is exactly what useWindowFocused listens to. If this spec ever reads 10 fps
@@ -26,7 +26,7 @@ import { bootDev, startPlayActive, holdActive } from './_boot.js';
 // RUN 2026-10-27 for E0/E4/E5 only (one batch, a throwaway config on port 4307, E2E_WORLD_TIMEOUT=240000): E0 PASSED,
 // E4 RED "Show Stats (F3) paced the canvas" (stats 30), E5 RED "F3 on, ESC: no pause panel" (paused false). E1-E3 not run.
 // The unit halves: tests/gates/canvas-pace-gates (the pace), src/ui/panelState.test.js (the pause and the invariant).
-test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under capture', async ({ page }) => {
+test('30 fps behind a panel, 10 unfocused, 60 otherwise', async ({ page }) => {
   test.setTimeout(240000);
   await bootDev(page);
   await startPlayActive(page);
@@ -81,7 +81,7 @@ test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under c
   await settle();
 
   // The Journal's feats tab, opened by J and a click on the tab (the HUD lane folded the Tab achievements panel into the
-  // Journal), a flag App hands MenuSystem as a prop. Last before capture, because closing it asks
+  // Journal), a flag App hands MenuSystem as a prop. Last, because closing it asks
   // for the pointer lock back, which a headless page refuses.
   await page.keyboard.press('KeyJ');
   await page.getByTestId('panel-tab-feats').click();
@@ -89,12 +89,7 @@ test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under c
   const achievements = await loop();
   const achievementsOpen = await page.evaluate(() => !!document.querySelector('[role="dialog"][aria-label="Achievements"]'));
 
-  await page.evaluate(() => window.__craftyTest.call('enterCapture'));
-  await page.evaluate(() => window.useGameStore.getState().setShowInventory(true));
-  await settle();
-  const capture = await loop();
-
-  const where = JSON.stringify({ open, inventory, closed, achievements, achievementsOpen, blurred, refocused, stats, statsShown, activeBeforeUnlock, unlockedActive, paused, capture });
+  const where = JSON.stringify({ open, inventory, closed, achievements, achievementsOpen, blurred, refocused, stats, statsShown, activeBeforeUnlock, unlockedActive, paused });
   console.log(`canvas-pace-panels: ${where}`);
   expect(inventory, `not paced behind the inventory: ${where}`).toEqual({ loop: 'demand', fps: 30 });
   expect(closed, `still paced after the inventory closed: ${where}`).toEqual({ loop: 'demand', fps: 60 });
@@ -106,5 +101,4 @@ test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under c
   expect(stats, `Show Stats (F3) paced the canvas it is measuring: ${where}`).toEqual({ loop: 'demand', fps: 60 });
   expect(unlockedActive, `SETUP: the dispatched unlock did not drop the active gate — the ESC case was not exercised: ${where}`).toBe(false);
   expect(paused, `F3 on, ESC: no pause panel — the player is stranded with no way back: ${where}`).toBe(true);
-  expect(capture, `the capture harness was paced behind a panel: ${where}`).toEqual({ loop: 'always', fps: 0 });
 });

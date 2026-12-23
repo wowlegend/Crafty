@@ -18,6 +18,7 @@ import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
+import { GameMethods } from '../GameMethods.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -64,6 +65,7 @@ const noMenu = (e) => e.preventDefault();
 function dropHolds(roarHold, actionClaim) {
   roarHold.drop();
   if (actionClaim.clear()) cancelHeavy();
+  GameMethods.fishing?.release();
   for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
@@ -190,8 +192,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
       // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
       // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
-      // on the title screen's "Start Adventure", killing touch cold-start outright. Caught by touch-probe,
-      // not by review: the change that moved these listeners looked local.
+      // on the title screen's "Start Adventure", killing touch cold-start outright.
       if (touchFocusOpen() && [...e.changedTouches].some((t) => !ownsTouch(t.target))) e.preventDefault();
       // recenter the knob on release (imperative DOM write -> GLI-safe)
       const knob = rootRef.current && rootRef.current.querySelector('[data-touch-knob]');

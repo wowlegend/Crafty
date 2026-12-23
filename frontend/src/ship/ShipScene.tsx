@@ -1,0 +1,60 @@
+// ShipScene.tsx — the ship in the world: her body where ship.ts has sailed it this frame, whoever has her wheel, the solid
+// of her hull for whoever is not aboard, and the water round her (Wake.tsx).
+import { Suspense, lazy, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import * as THREE from 'three';
+import { useGameStore } from '../store/useGameStore';
+import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { ShipBody } from './ShipBody.jsx';
+import { MAST } from './shipShape.js';
+import { look, shipHull, turn } from './ship.ts';
+import { Wake } from './Wake.tsx';
+
+/** Further off than this she is not drawn. */
+const SEEN_M = 900;
+
+export function ShipScene() {
+  const root = useRef<THREE.Group>(null), body = useRef<RapierRigidBody>(null);
+  const camera = useThree((s) => s.camera);
+  const _e = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []), _q = useMemo(() => new THREE.Quaternion(), []);
+  useFrame(() => {
+    const h = shipHull(), g = root.current;
+    if (g) {
+      g.position.set(h.x, h.y, h.z);
+      g.quaternion.copy(turn);
+      g.visible = Math.hypot(camera.position.x - h.x, camera.position.z - h.z) < SEEN_M;
+    }
+    // The solid keeps her heading and her height and not her roll: it is for swimmers and for whoever jumps at her.
+    const b = body.current;
+    if (b) {
+      b.setNextKinematicTranslation({ x: h.x, y: h.y, z: h.z }); // oxlint-disable-line -- her hull, not the player's body
+      b.setNextKinematicRotation(_q.setFromEuler(_e.set(0, h.yaw, 0)));
+    }
+  });
+  return (
+    <>
+      <group ref={root}>
+        <ShipBody look={look} />
+        <Helmsman />
+      </group>
+      <RigidBody ref={body} type="kinematicPosition" colliders={false}>
+        <CuboidCollider args={[2.35, 1.2, 4.6]} position={[0, -0.05, 0]} />
+        <CuboidCollider args={[2.15, 1.85, 2.3]} position={[0, 0.7, 5.75]} />
+        <CuboidCollider args={[1.7, 1.6, 1.6]} position={[0, 0.3, -6]} />
+        <CylinderCollider args={[(MAST.top - 2) / 2, 0.3]} position={[0, 2 + (MAST.top - 2) / 2, MAST.z]} />
+      </RigidBody>
+      <Wake />
+    </>
+  );
+}
+
+const Sailor = lazy(() => import('./Sailor.tsx'));
+
+/** The player, seen from outside while they steer. Drawn first when they first take a wheel, and kept. */
+function Helmsman() {
+  const steering = useGameStore((s: { shipState?: string | null }) => s.shipState === 'wheel') as boolean;
+  const been = useRef(false);
+  if (steering) been.current = true;
+  return been.current ? <PanelBoundary><Suspense fallback={null}><Sailor /></Suspense></PanelBoundary> : null;
+}

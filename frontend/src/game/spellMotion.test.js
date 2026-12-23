@@ -51,7 +51,7 @@ describe('computeSpellMotion — per-element motion grammar', () => {
       const m = computeSpellMotion(tag, 0.5, 0.12);
       expect(m.shapeScale[0]).toBe(m.shapeScale[1]);
       expect(m.shapeScale[1]).toBe(m.shapeScale[2]); // uniform (legacy setScalar)
-      expect(m.shapeSpin).toEqual([0.06, 0.05, 0.04]); // the legacy hardcoded spin
+      expect(m.shapeSpin).toEqual([3.6, 3, 2.4]); // the legacy spin, radians a second
     }
   });
 

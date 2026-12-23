@@ -5,21 +5,21 @@
 //
 // React renders on a join or a leave (`version`) and never for a frame: every moving value is read off the friend's
 // record, which the session (net/) moves in place, inside one useFrame a friend.
-import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MobToonMaterial } from '../../render/MobToonMaterial.jsx';
 import { heldBlade } from '../../render/heldItems.js';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
-import { beastAvatarParts, formLift, FEET_OFFSET, BEAST_GLOW } from '../../render/beastAvatarParts.js';
+import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift } from '../../render/beastForms.ts';
+import { BeastBody } from '../../render/BeastBody.tsx';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
-import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
+import { BASE_CAPSULE } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
@@ -37,22 +37,8 @@ const wrap = (a) => a - 2 * PI * floor((a + PI) / (2 * PI));
 const swingLight = (weapon) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
 const B = BONES;
 
-const beasts = new Map();
-/** An element's beast form as one geometry, from the boxes the player's own form is drawn with. */
-function beastGeometry(element) {
-  if (!beasts.has(element)) {
-    const parts = beastAvatarParts(element);
-    let entry = null;
-    if (parts) {
-      const geometry = mergeGeometries(parts.boxes.map(({ size, rot, pos }) => new THREE.BoxGeometry(...size)
-        .applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(rot ?? [0, 0, 0]))).setPosition(...pos))));
-      geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3);
-      entry = { geometry, parts, lift: formLift(element) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M };
-    }
-    beasts.set(element, entry);
-  }
-  return beasts.get(element);
-}
+/** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
+const beastLift = (el) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The motion.
@@ -74,7 +60,7 @@ export function makeMotion() {
   return {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
-    move: 0, air: 0, away: 0, land: 0, inAir: false,
+    move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
     arc: 0, arcSpin: 0, arcStep: 0, cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
@@ -133,6 +119,7 @@ export function stepMotion(m, f, dt, now) {
   m.phase = (m.phase + m.back * (speed / stride) * dt * 2 * PI) % (2 * PI);
   const grounded = f.grounded !== false;
   m.air += ((grounded ? 0 : 1) - m.air) * soften(grounded ? 16 : 10);
+  m.glide += ((f.gliding === true && alive ? 1 : 0) - m.glide) * soften(9);
   if (m.inAir && grounded) m.land = 1;
   m.inAir = !grounded;
   m.land = max(0, m.land - dt * 5);
@@ -215,6 +202,19 @@ export function stepMotion(m, f, dt, now) {
     add(B.legR, -0.55 * w, 0, 0); add(B.shinR, 1.05 * w, 0, 0);
     add(B.spine, 0.3 * w, 0, 0);
     m.hipY -= 0.13 * w;
+  }
+
+  // --- Under a kite: both hands up on its cords, the body slung forward, the legs trailing.
+  if (m.glide > 0.01) {
+    const w = m.glide, sway = sin(t * 1.9), fast = min(1, speed / 26);
+    mix(B.hips, 0.35 + 0.35 * fast, 0, 0.05 * sway, w);
+    mix(B.spine, 0.1, 0, 0, w);
+    mix(B.head, -0.35 - 0.3 * fast, 0, 0, w);
+    mix(B.armL, -2.95 - 0.3 * fast, 0, 0.3, w); mix(B.foreL, -0.12, 0, 0, w);
+    mix(B.armR, -2.95 - 0.3 * fast, 0, -0.3, w); mix(B.foreR, -0.12, 0, 0, w); mix(B.handR, 0.9, 0, 0, w);
+    mix(B.legL, 0.3 + 0.08 * sway, 0.05, 0.06, w); mix(B.shinL, 0.35, 0, 0, w);
+    mix(B.legR, 0.12 - 0.08 * sway, -0.05, -0.06, w); mix(B.shinR, 0.6, 0, 0, w);
+    mix(B.cape, 0.9 + 0.1 * sin(t * 11), 0, 0, w); mix(B.hem, 0.5 + 0.2 * sin(t * 13 - 1), 0, 0, w); mix(B.cap, 0.6, 0, 0, w);
   }
 
   // The head follows the look, the chest a little behind it.
@@ -519,7 +519,9 @@ function Friend({ f }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const root = useRef(null), body = useRef(null), beast = useRef(null), arc = useRef(null), glow = useRef(null);
+  const [element, setElement] = useState(null);
+  const beast = useMemo(() => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
+  const root = useRef(null), body = useRef(null), arc = useRef(null), glow = useRef(null);
   const tag = useRef(null), plate = useRef(null), bar = useRef(null), bubble = useRef(null), marker = useRef(null);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
   const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '', spell: '' });
@@ -552,23 +554,16 @@ function Friend({ f }) {
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
 
-    const form = alive && Object.hasOwn(BEAST_FORMS, f.beast) ? beastGeometry(f.beast) : null;
+    const el = alive && Object.hasOwn(BEASTS, f.beast) ? f.beast : null;
+    const form = el && BEASTS[el];
+    if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     body.current.visible = built && !!hero && !form && m.sunk < 0.999;
-    beast.current.visible = !!form;
     if (form) {
-      if (s.element !== f.beast) {
-        s.element = f.beast;
-        beast.current.geometry = form.geometry;
-        beast.current.material.color.set(form.parts.bodyColor);
-        const rim = beast.current.material.userData.rim;
-        rim.uRimColor.value.set(form.parts.glowColor);
-        rim.uRimStrength.value = 1.15 * BEAST_GLOW * form.parts.rimBoost;
-      }
-      const lunge = envelope(since(f.swingAt, now), 0.08, 0.22, 0.36);
-      const bound = abs(sin(m.phase)) * m.move;
-      beast.current.position.set(0, form.lift + 0.16 * bound, 0.45 * lunge);
-      beast.current.rotation.set(0.08 * sin(m.phase * 2) * m.move + 0.28 * lunge - num(f.pitch) * 0.2, 0, 0.05 * sin(m.phase) * m.move);
-      beast.current.material.userData.rim.uFlash.value = m.flash;
+      const yaw = num(f.yaw), v = m.speed, d = beast.deed;
+      d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
+      d.ahead = v > 0.1 ? (-m.vx * sin(yaw) - m.vz * cos(yaw)) / v : 1;
+      beast.side = v > 0.1 ? (-m.vx * cos(yaw) + m.vz * sin(yaw)) / v : 0;
+      beast.flash = m.flash;
     } else if (hero && dist < DRAW_BODY_M) {
       hero.far = dist > DETAIL_M;
       hero.flash = m.flash;
@@ -609,11 +604,11 @@ function Friend({ f }) {
         g.material.color.copy(own); g.material.opacity = 0.75 * ghost; g.scale.setScalar(1.5 * pulse);
         s.spell = '';
       } else if (form) {
-        const [cx, cy, cz] = form.parts.core.pos;
-        _p.set(cx, cy, cz + 0.2).applyMatrix4(beast.current.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
+        const [cx, cy, cz] = form.heart;
+        _p.set(cx, cy + beastLift(el), cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
         g.position.set(x + _p.x, feet + _p.y, z + _p.z);
-        if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(form.parts.glowColor).multiplyScalar(1.6); }
-        g.material.opacity = 0.9; g.scale.setScalar(form.parts.core.radius * 5 * pulse * (1 + 1.2 * m.cast));
+        if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(ELEMENT_COLOR[el].glow).multiplyScalar(1.6); }
+        g.material.opacity = 0.22 + 0.5 * m.cast; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.cast));
       } else {
         root.current.updateMatrixWorld();
         g.position.set(0, -0.12, 0.05).applyMatrix4(hero.palm.matrixWorld);
@@ -624,7 +619,7 @@ function Friend({ f }) {
     }
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
-    const tall = form ? max(1.5, form.parts.height) + 0.4 : 2.35;
+    const tall = form ? form.height + 0.6 : 2.35;
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
@@ -691,9 +686,8 @@ function Friend({ f }) {
         <group ref={body} visible={built}>
           {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} charged={charged} />}
         </group>
-        <mesh ref={beast} visible={false} castShadow geometry={beastGeometry('fire').geometry}>
-          <MobToonMaterial color="#ffffff" />
-        </mesh>
+        <FriendKite m={m} over={EYE_OVER_FEET_M} />
+        {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
         <mesh ref={arc} geometry={parts.arc} visible={false} renderOrder={5}>
           <meshBasicMaterial vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
         </mesh>
