@@ -249,6 +249,26 @@ it('dying as a beast, the player rises looking out of their own eyes', () => {
 });
 
 describe('what holds the world holds the body, and it goes on from there', () => {
+  it('a swing stands still in the freeze it gives, and carries the player as far as without one', () => {
+    const cut = { id: 'cut', clip: 'light1', live: [[120, 220]], next: 400, out: 400, end: 500, step: [[0, 0], [400, 1.2]], turn: 0, path: [[0, 0, 1, 0, 0, 0, 1]], edge: [0, 1], blow: { damage: 1, force: 2, poise: 1, kind: 'edge' } };
+    const went = [0, 130].map((ms) => {
+      cleanup();
+      standPlayer();
+      playerFight.kit = { style: 'sword', moves: { light1: cut } };
+      frame(STEP);
+      playerFight.press('light');
+      const from = at();
+      run(0.15);
+      freeze(ms);
+      const was = playerFight.me.ms;
+      run(0.1);
+      if (ms) expect(playerFight.me.ms, 'the blade sailed on').toBe(was);
+      run(0.8);
+      return flat(at(), from);
+    });
+    expect(went[0], 'SETUP: it carries nobody').toBeGreaterThan(1);
+    expect(went[1]).toBeCloseTo(went[0], 1);
+  });
   it('a jump reaches the same height whatever blow lands at its start', () => {
     const tops = [0, 45, 90, 130].map((ms) => {
       cleanup();
