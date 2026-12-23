@@ -47,6 +47,7 @@ export default function Serpent() {
     // The head: along the neck as it swims, on its angler as it stands.
     _ahead.copy(spine[0]).sub(spine[2]).normalize();
     _p.copy(state.camera.position).sub(spine[0]).normalize();
+    _p.y += 0.18; // its chin up a little, its brow over its eyes
     _ahead.lerp(_p, s.rear * 0.85).normalize();
     head.current.position.copy(spine[0]);
     _o.position.copy(spine[0]);
