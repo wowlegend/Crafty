@@ -44,6 +44,7 @@ function makeGame({ clobbers = 0, forcePlayWorks = true } = {}) {
           return undefined;
         }
         if (name === 'readIntents') return { active };
+        if (name === 'titleViewOn') return false;
         throw new Error(`unknown test hook: ${name}`);
       },
     },
