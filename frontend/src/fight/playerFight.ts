@@ -16,6 +16,7 @@ import type { Style } from '../game/weapons.ts';
 import { Bend } from './bend.ts';
 import { begin, inBody, makeFighter, person, stepFighter, wrap, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
+import type { Great } from './dragonFoe.ts';
 import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { onLanded, strike, PARRY_MS, type Landed } from './strike.ts';
@@ -82,6 +83,9 @@ export class PlayerFight {
   private cut: Move | null = null;
   private readonly foes = new Map<number, Foe>();
   private readonly near: Fighter[] = [];
+  /** Those who are fought and are no monsters of the field (dragonFoe.ts). */
+  readonly greats: Great[] = [];
+  private great(f: Fighter | null) { return f && this.greats.find((g) => g.f === f); }
   private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
   /** The guard is held, and since when; and when the last blow was begun: the newer of the two wins. */
   guardHeld = false;
@@ -139,7 +143,7 @@ export class PlayerFight {
     this.near.length = 0; this.foes.clear();
   }
   /** The fighter who stands for `e`, if it is near. */
-  foeOf(e: { id?: unknown }) { return this.foes.get(e.id as number)?.f ?? null; }
+  foeOf(e: { id?: unknown }) { return this.foes.get(e.id as number)?.f ?? this.greats.find((g) => g.f.id === e.id)?.f ?? null; }
   /** The nearest who means harm, for the head to follow. */
   target: Fighter | null = null;
   /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
@@ -195,6 +199,10 @@ export class PlayerFight {
     if (this.me.move?.clip === 'finish') return 0;
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
     for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, this.meet(e), damage, full);
+    for (const g of this.greats) {
+      const turns = g.answersFor(source);
+      if (turns) return this.struck(null, g.f, damage, full, turns === 'yes' ? 'yes' : 'heavy', turns === 'throws', from);
+    }
     const { stranger: f, me } = this, p = 'x' in from ? from : { x: from[0], z: from[2] };
     // What bursts where they stand comes from ahead of them.
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
@@ -202,36 +210,42 @@ export class PlayerFight {
     return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy');
   };
   private readonly stranger = makeFighter('stranger', 1);
-  private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy'): number {
+  private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy', throws = false, from?: Place): number {
     const { me, kit } = this;
     if (!kit) return 1;
-    const share = damage / Math.max(1, full), force = share >= 0.2 ? 4 : share >= 0.09 ? 3 : 2;
+    const share = damage / Math.max(1, full), force = throws ? 5 : share >= 0.2 ? 4 : share >= 0.09 ? 3 : 2;
+    // One as long as a house strikes from where its blow comes from, not from the limb that is nearest.
+    if (from) { const p = 'x' in from ? from : { x: from[0], z: from[2] }; f.x = p.x; f.z = p.z; }
     const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 1;
     // Claws come round from one side and the other.
     const side = (this.blows++ & 1 ? 1 : -1) * 0.7, dir = { x: (dx / d) * 0.7 + (dz / d) * side, y: -0.15, z: (dz / d) * 0.7 - (dx / d) * side };
     const n = Math.hypot(dir.x, dir.y, dir.z); dir.x /= n; dir.y /= n; dir.z /= n;
     const hit: Meeting = { ms: 0, at: { x: me.x - (dx / d) * 0.34, y: me.y + 1.2, z: me.z - (dz / d) * 0.34 }, dir, along: 0, part: 'body' };
-    const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: force > 3 ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
+    const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: throws ? 'knockdown' : force > 3 ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
     let through = 1;
     f.move = move;
     const steady = this.clock < this.steady;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
-    const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : undefined }, kit.moves.parry);
+    const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : this.great(f)?.bend }, kit.moves.parry);
     this.busy = this.fought = this.clock;
     if (me.reaction && me.reaction.kind !== 'flinch' && !steady) this.steady = this.clock + 2.4;
-    if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
+    const g = this.great(f);
+    if (l.answer === 'dodged') { fightHurts.stood = true; if (e || g) this.slipped(e ?? g!.f); return 0; }
     if (l.answer === 'parried') {
       through = 0;
+      fightHurts.stood = true;
       GameMethods.powers?.parried(e, f);
       this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
         e.windupUntil = 0;
         this.spend(e, f);
-        this.open = { until: this.clock + 1.6, move: 'riposte', who: f };
       }
+      g?.parried();
+      if (e || g) this.open = { until: this.clock + 1.6, move: 'riposte', who: f };
     } else if (l.answer === 'guarded') {
       through = 0.15;
+      fightHurts.stood = true;
       if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
       this.shake.kick({ z: -0.05, pitch: 0.01 });
     } else {
@@ -359,7 +373,7 @@ export class PlayerFight {
   private tilt(at: Vec3, pitch: number) {
     const t = this.me.move?.live.length ? this.me.target : null;
     if (!t || t.dead) return Math.max(-0.6, Math.min(0.6, pitch * 0.7));
-    const mid = t.y + t.up + (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55 - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z));
+    const mid = t.y + t.up + (t.aim ?? (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55) - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z));
     return Math.max(-0.7, Math.min(0.5, Math.atan2(mid + 0.12, far)));
   }
 
@@ -371,7 +385,7 @@ export class PlayerFight {
       if (f.dead) continue;
       const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
       // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
-      const harm = this.foes.get(f.id as number)?.harm;
+      const harm = this.foes.get(f.id as number)?.harm ?? !!this.great(f);
       if (d > 4.2 || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - this.look)) > 0.35)) continue;
       const cost = d + off * (this.behind ? 1.5 : 2.6) + (harm ? 0 : 100);
       if (cost < least) { least = cost; best = f; }
@@ -415,6 +429,13 @@ export class PlayerFight {
       const d = Math.hypot(dx, dz);
       if (!f.dead && this.foes.get(e.id as number)!.harm && d < close) { close = d; this.target = f; }
     }
+    for (const g of this.greats) {
+      const { move: m } = this.me;
+      if (!g.stands(at as Vec3, this.look, !!m?.live.length && this.me.target === g.f && this.me.ms < m.out)) continue;
+      near.push(g.f);
+      const d = Math.max(0, Math.hypot(g.f.x - at.x, g.f.z - at.z) - g.f.shape[0].r);
+      if (d < close) { close = d; this.target = g.f; }
+    }
     if (this.target && close < 6 && (this.target.move || close < 4)) this.busy = Math.max(this.busy, clock - 2.5);
     for (const [id, k] of foes) {
       if (k.seen !== clock) { foes.delete(id); continue; }
@@ -441,7 +462,14 @@ export class PlayerFight {
 
   /** Our edge met `foe`. */
   private readonly landed = (by: Fighter, foe: Fighter, hit: Meeting) => {
-    const k = this.foes.get(foe.id as number), { books } = this;
+    const k = this.foes.get(foe.id as number), { books } = this, g = this.great(foe);
+    if (g && by.move) {
+      const { move } = by, l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => g.hurt?.(blow.damage, blow, move) ?? null }, { to: g.bend });
+      g.heldUntil = performance.now() + l.hold;
+      this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? 5 : l.blow.force);
+      this.busy = this.clock;
+      return;
+    }
     if (!k || !by.move || !books) return;
     const { e } = k, bend = bendOf(e), move = by.move;
     if (!this.reaches(e)) return; // a wall stands between

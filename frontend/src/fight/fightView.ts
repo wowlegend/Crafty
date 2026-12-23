@@ -147,7 +147,9 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // Off to the side of the head, then back along the look: as far as there is room.
     const from = { x: p.x, y: p.y + now.up + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
-    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
+    const way = { x: s * cp, y: -sp, z: c * cp }, wall = room.sweep(at, way, now.back);
+    let free = Math.min(now.back, wall ?? now.back);
+    for (const g of playerFight.greats) free = g.clear(at, way, free);
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
