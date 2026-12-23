@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
-import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { mobGridsAt, gridOrigin } from '../../src/game/localPath.js';
 import { hasLineOfSight } from '../../src/game/mobLineOfSight.js';
 import { buildMobPayload } from '../../src/game/mobStateSync.js';
@@ -56,7 +56,9 @@ function scene(spec) {
     const hit = world.castRay(ray, 300, true);
     return hit ? 255 - hit.timeOfImpact : null;
   };
-  return { floorAt: makeMobFloorProbe(RAPIER, world), topAt };
+  const index = createGroundIndex();
+  index.setChunk(0, 0, m);
+  return { floorAt: index.floorAt, topAt };
 }
 
 // The worker module assigns self.onmessage at import and posts through self.postMessage. A stand-in `self` is installed

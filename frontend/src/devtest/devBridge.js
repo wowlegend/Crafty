@@ -267,8 +267,8 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('setQualityTier', (tier) => useGameStore.getState().setQualityTier(tier));
   registerTestHook('setDangerLevel', (n) => useGameStore.getState().setDangerLevel(n));
   // Character-render fixture: a deterministic close-up of ONE zombie, framed
-  // against the sky horizon. Capture pauses physics -> getMobGroundLevel (raycast)
-  // is null, so we place the subject at a FIXED elevated Y and frame the camera so
+  // against the sky horizon. The subject stands at a FIXED elevated Y, not on the ground
+  // (which may not have streamed in), and the camera is framed so
   // the terrain sits below the frame (clean sky backdrop showcases toon/rim/outline).
   registerTestHook('spawnCharacterCloseup', () => {
     const store = useGameStore.getState();
@@ -339,12 +339,12 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     if (store.worldBlocks && store.worldBlocks.size > 0) {
       for (let y = 150; y > 0; y--) if (store.worldBlocks.has(`0_${y}_0`)) { blockGroundY = y; break; }
     }
-    // DO NOT consult the physics probe here. `getMobGroundLevel` is a rapier `castRay` that needs
-    // streamed ORIGIN COLLIDERS, so whether it answers is a TIMING race — measured across runs it
+    // DO NOT consult the ground probe here. `getMobGroundLevel` reads the chunks' meshes and needs the
+    // ORIGIN'S CHUNKS streamed in, so whether it answers is a TIMING race — measured across runs it
     // resolved sometimes and not others, and the settle landed at 53.2 / 61.2 / 50.2 on identical code.
     // Different ground source -> different Y -> different BACKDROP -> the frames cannot be baselined.
     // Capture wants DETERMINISM over gameplay-accuracy, so take the pure path every time: it is always
-    // available, needs zero physics steps, and cannot vary with machine load. The probe stays the right
+    // available, needs no chunk, and cannot vary with machine load. The probe stays the right
     // answer for real gameplay; it is simply the wrong tool for a fixture.
     const probeAvailable = !!store.getMobGroundLevel;
     // NO physicsY: this hook never reads physics, so the diagnostic below names only causes that can occur (the
@@ -357,13 +357,9 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     // never be exhausted and it returned false forever: THAT is why two runs logged "never resolved a
     // ground" and then silently agreed on the declared y=100. A retry counter that never counts is not
     // a retry counter.
-    // The physics probe cannot work under capture: `getMobGroundLevel` is a rapier `world.castRay` (Terrain.jsx), and
-    // physics is `paused={isCaptureMode}`, so a world that never steps never updates its query pipeline and the ray
-    // hits nothing, returning null for ever.
-    //
-    // So under capture, ask the TERRAIN FORMULA instead of the physics engine: `surfaceBlockAt` uses the same
+    // Under capture, ask the TERRAIN FORMULA: `surfaceBlockAt` uses the same
     // seeded noise as terrain.worker.js (the world's seed, through worldNoise.js) and the same `computeHeight`, so
-    // it is the generator's own answer — pure, deterministic, and available with zero physics steps. Far
+    // it is the generator's own answer — pure, deterministic, and available before any chunk is. Far
     // better than SPAWN_FALLBACK_Y=60, which left the beast hovering ~8 units above real ground (~52).
     if (blockGroundY === null) {
       // The settle always places at the ORIGIN, and the origin is the Hearth. `surfaceBlockAt` is the generator's raw
