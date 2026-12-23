@@ -47,6 +47,8 @@ const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 
+const { playerFight } = await import('../../src/fight/playerFight.ts');
+
 const STEP = 1 / 60;
 const TOP = 30; // the floor's top face
 const STAND = TOP + 0.9 + 0.05; // the centre of a capsule standing on it, held at the controller's offset
@@ -97,6 +99,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  playerFight.kit = null;
   delete GameMethods.castWorldRay;
   delete GameMethods.checkMobsInMeleeCone;
   delete GameMethods.captureMob;
@@ -213,6 +216,20 @@ it('a heavy blade on its way down when the player falls does not land after they
     run(1);
     expect(landed.length).toBe(1);
   } finally { delete GameMethods.powers; }
+});
+
+it('killed by a great blow, the player rises on steady feet', () => {
+  playerFight.kit = { style: 'sword', moves: {} };
+  standPlayer();
+  playerFight.receive(60, 'slam', { x: 0, y: TOP, z: 2 }, 'hazard:1', 100);
+  expect(playerFight.me.reaction?.kind, 'SETUP: the blow did not stagger').toBe('stagger');
+  act(() => { useGameStore.setState({ isAlive: false }); });
+  run(1);
+  act(() => { useGameStore.setState({ isAlive: true }); setActive(true); });
+  frame(STEP);
+  const rose = at();
+  run(1);
+  expect(flat(at(), rose)).toBeLessThan(0.1);
 });
 
 it('dying as a beast, the player rises looking out of their own eyes', () => {
