@@ -30,6 +30,13 @@ describe('the powers page', () => {
     expect(screen.queryByTestId('rune-wild-spell')).toBeNull();
   });
 
+  it('promises no Heart that nothing in the game gives', () => {
+    render(<HeartPage view={{ ...view, places: { ...view.places, heavy: { ...view.places.heavy, open: false } } }} acts={{ wear: vi.fn(), wake: vi.fn() }} onClose={() => {}} />);
+    expect(screen.getByTestId('heart-beast')).toBeTruthy();
+    expect(screen.queryByText(POWER_STRINGS.en['heart.dragon.what'])).toBeNull();
+    expect(screen.queryByText(POWER_STRINGS.en['heart.giant.what'])).toBeNull();
+  });
+
   it('one of three is taken by the press on its card', () => {
     const take = vi.fn();
     render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} owned={view.owned} onTake={take} />);

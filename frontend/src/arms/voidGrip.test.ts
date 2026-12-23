@@ -10,7 +10,7 @@ import { isFrozen } from '../game/frost.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { CATACLYSMS, resetCataclysms, startCataclysm, stepCataclysms } from './cataclysm.ts';
 import { drop, gripping, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
-import { owedVerb } from './verbGifts.ts';
+import { giveVerbs, owedVerb } from './verbGifts.ts';
 
 let id = 0;
 const camera = new THREE.PerspectiveCamera();
@@ -133,4 +133,17 @@ it('the binding comes at its level, and never twice', () => {
   expect(owedVerb(3, {})).toBeNull();
   expect(owedVerb(4, {})).toBe('soulbind_snare');
   expect(owedVerb(9, { soulbind_snare: 1 })).toBeNull();
+});
+
+it('a character past that level who never had it can bind as soon as their save is open', () => {
+  const snare = () => useGameStore.getState().unlockedTalents.soulbind_snare ?? 0;
+  useGameStore.setState({ level: 20, unlockedTalents: {}, talentPoints: 0 });
+  const stop = giveVerbs();
+  expect(snare(), 'the boot had loaded the save already').toBe(1);
+  useGameStore.setState((s) => ({ level: 2, unlockedTalents: {}, worldLoadedAt: s.worldLoadedAt + 1 }));
+  expect(snare()).toBe(0);
+  useGameStore.setState((s) => ({ level: 7, unlockedTalents: {}, worldLoadedAt: s.worldLoadedAt + 1 }));
+  expect(snare(), 'another world was opened').toBe(1);
+  expect(useGameStore.getState().talentPoints).toBe(0);
+  stop();
 });

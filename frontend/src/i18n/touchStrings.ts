@@ -18,7 +18,7 @@ export const TOUCH_STRINGS = {
     'notice.heart.dragon': 'You are the dragon! Hold jump to rise, hold attack to breathe fire',
     'notice.heart.won.dragon': 'The Dragon\'s Heart is yours. Wear it on the powers page, and become the dragon',
     'notice.heart.won.giant': 'The Giant\'s Heart is yours. Wear it on the powers page, and grow as tall as the trees',
-    'notice.powersNew': 'Magic is new! {n} runes are yours to choose: tap the glowing rune',
+    'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Tap the glowing rune',
     'coach.roar': 'Tap the full fire to become a beast',
     'notice.tip.dodge': 'Tap dodge just as a foe lunges: it staggers, and your next hits land harder.',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the glowing one beside it throws your magic!',
