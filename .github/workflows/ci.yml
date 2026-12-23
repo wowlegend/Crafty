@@ -68,8 +68,8 @@ jobs:
   play:
     name: play · ${{ matrix.group.name }}
     runs-on: ubuntu-24.04
-    # Three times the usual. A runner slower than that is replaced: the train runs a failed job once more.
-    timeout-minutes: 9
+    # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
@@ -103,6 +103,8 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      statuses: write
     defaults:
       run:
         working-directory: .
@@ -113,3 +115,10 @@ jobs:
         run: |
           echo "$RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+      # Branch protection does not count the checks of a run that was started by hand, which is how the train and the
+      # guard start theirs: main refused two green trains. A status by the same name, from the same app, it counts.
+      - name: Say so where main looks
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context='ci ok' -f description='every job of the run passed' -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

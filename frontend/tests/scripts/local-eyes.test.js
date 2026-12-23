@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseShots, softwareLaunch } from '../../scripts/visual/local-eyes.mjs';
+import { camPose, parseShots, softwareLaunch } from '../../scripts/visual/local-eyes.mjs';
 
 describe('local-eyes', () => {
   it('reads places and bearings with their time of day', () => {
@@ -12,6 +12,14 @@ describe('local-eyes', () => {
     const [rest, windup] = parseShots('mob:duskhound,mob:zombie/windup@0.5');
     expect(rest).toMatchObject({ name: 'mob-duskhound-0.25', mob: { type: 'duskhound', moment: 'idle' } });
     expect(windup).toMatchObject({ name: 'mob-zombie-windup-0.50', mob: { type: 'zombie', moment: 'windup' } });
+  });
+
+  it('reads a free camera over the ground, and looks where it is told', () => {
+    const [shot] = parseShots('cam:-60/40/3/90/0@0.5');
+    expect(shot.cam).toEqual({ x: -60, z: 40, up: 3, heading: 90, pitch: 0 });
+    const pose = camPose(shot.cam);
+    expect(pose.lookAt[0] - pose.position[0]).toBeCloseTo(20); // 90 is east, +x
+    expect(pose.position[1]).toBeGreaterThan(30);
   });
 
   it('refuses a place, bearing or time nobody defined, naming it', () => {

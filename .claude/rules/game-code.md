@@ -14,7 +14,7 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   recorded in DECISIONS and shown on the Command Record.
   A session with no GPU looks for itself first, in a minute, on the WebGPU renderer in software: `npx vite build --outDir
   /tmp/look` then `node scripts/visual/local-eyes.mjs --build-dir /tmp/look --shots eye:120@0.25,hearth@0.5` (its header is
-  the manual). Shape, colour, light and layout read true there; frame time and the verdict do not.
+  the manual; `apt-get install -y mesa-vulkan-drivers libvulkan-dev` first makes it five times faster). Shape, colour, light and layout read true there; frame time and the verdict do not.
   The real-GPU frames come from CI: a PR that touches what a player sees runs `look.yml`, which
   shoots the eye and hero sets on GitHub's macOS runner (ANGLE on Metal, a real GPU) and `look judge` scores them
   against the storybook board (`docs/superpowers/specs/2026-12-13-storybook-look-reference.md`) and main's last frames.

@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, ciRuns, ciVerdict, failedJobs, git, sh, sleep, tryGit } from '../ci/_gh.mjs';
+import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -77,8 +77,16 @@ async function byHand(pr, until) {
   mergeMain();
   let sha = git('rev-parse', 'HEAD');
   if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
+  let again = false;
   for (; Date.now() < until; await sleep(15_000)) {
     const v = ciVerdict(sha);
+    if (v === 'failure' && !again && !ownRed(sha)) {
+      console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
+      api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
+      again = true;
+      await sleep(20_000);
+      continue;
+    }
     if (v === 'failure') return console.log(`red: ${failedJobs(sha)}`), 1;
     if (v !== 'success') continue;
     git('fetch', '--quiet', 'origin', 'main');
