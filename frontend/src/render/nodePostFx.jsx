@@ -83,9 +83,16 @@ export class WorldAndHandsPassNode extends PassNode {
     const auto = world.matrixWorldAutoUpdate;
     if (auto) world.updateMatrixWorld();
     world.matrixWorldAutoUpdate = false;
+    const onto = frame.renderer.getRenderTarget(), under = frame.renderer.getMRT();
     try {
       super.updateBefore(frame);
       if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+    } catch (e) {
+      // A draw that throws (a texture whose picture is not here yet) leaves three on the world's four targets, and every
+      // later frame's last pass, which writes one colour, would go into them and never to the screen.
+      frame.renderer.setRenderTarget(onto);
+      frame.renderer.setMRT(under);
+      throw e;
     } finally {
       world.matrixWorldAutoUpdate = auto;
     }
