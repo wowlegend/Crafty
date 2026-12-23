@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { failedSpecs, landings, unplayable } from '../../scripts/ci/guard.mjs';
+import { failedSpecs, history, landings, unplayable, verdicts } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -14,6 +14,9 @@ describe('the train', () => {
     expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
     expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
     expect(word(undefined)).toBe(null);
+    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => job(`play ${i}`, 'success'));
+    expect(word({ status: 'in_progress' }, [...all, job('ci ok', null)])).toBe('green');
+    expect(word({ status: 'in_progress' }, [...all.slice(1), job('play 1', null)])).toBe(null);
   });
   it('moves main to the furthest green car, past a red one it holds', () => {
     expect(reach([null, 'green', 'red'])).toBe(1);
@@ -47,6 +50,14 @@ describe('the guard', () => {
       { ok: false, title: 'bad', tests: [{ results: [{ errors: [{ message: 'pageerror: boom' }] }] }] },
     ] }] }] };
     expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n' }]);
+  });
+  it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
+    const ran = (o) => new Map(Object.entries(o));
+    const before = [{ sha: 'c', ran: ran({ a: false }) }, { sha: 'b', ran: ran({ a: true, x: true }) }];
+    expect(history('a', before)).toEqual({ old: true });
+    expect(history('x', before)).toEqual({ since: 'b' });
+    expect(history('new', before)).toEqual({ since: null });
+    expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);
   });
   it('reverts for a game that cannot be played, never for a moved expectation', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);

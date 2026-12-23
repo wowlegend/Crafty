@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * THE GUARD. full.yml calls it (guard.yml) when a spec of the whole suite failed on main: is the game broken, and which landing did it?
+ * THE GUARD. full.yml calls it (guard.yml) when a spec of the whole suite failed on main: is the game broken, and which
+ * landing did it? A break is live until this ends, so it runs as few specs as it can.
  *
- *   1. Each failed spec runs once more on this commit: one that passes now is unsteady. Then on the last commit the guard
- *      passed (refs/full/green), on this same machine: one that fails there too is old. Neither is a break; both are named.
- *   2. A spec that fails here and passes there broke since. Each one bisects the landings in between for itself.
+ *   1. The full suites before this one say when each failed spec last passed. One that failed there too is an old break,
+ *      named and left. One that passed broke in the landings since.
+ *   2. Those run once more on this commit, together: one that passes now is unsteady. The rest are looked for by halves
+ *      in the landings since they passed; with one landing since, that is the one.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
  *      landing is reverted on main through ci.yml. Any other break is an expectation that moved, which the change may
  *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
@@ -13,7 +15,8 @@
  *   node scripts/ci/guard.mjs <folder with the shards' results.json files> <number of shards>
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { REPO, api, dispatch, failedJobs, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
@@ -35,6 +38,24 @@ export function failedSpecs(reports) {
   };
   for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
   return [...out.values()];
+}
+
+/** PURE. Every spec file a set of reports ran, and whether it passed whole: Map(file, ok). */
+export function verdicts(reports) {
+  const out = new Map();
+  const walk = (suite, file) => {
+    for (const s of suite.suites || []) walk(s, s.file || file);
+    for (const spec of suite.specs || []) out.set(spec.file || file, (out.get(spec.file || file) ?? true) && spec.ok);
+  };
+  for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
+  return out;
+}
+
+/** PURE. For a failed spec, the newest earlier run that ran it: { old: true } when it failed there too, else { since: sha }. */
+export function history(file, before) {
+  const run = before.find((r) => r.ran.has(file));
+  if (!run) return { since: null };
+  return run.ran.get(file) ? { since: run.sha } : { old: true };
 }
 
 /** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. */
@@ -80,13 +101,36 @@ function stand(sha) {
   at = sha;
 }
 
-/** Whether one spec passes on a commit. A spec the commit does not have passes: nothing was broken there yet. */
-function passes(sha, file) {
+/** Which of these specs fail on a commit, run together. One the commit does not have passes: nothing was broken there yet. */
+function failing(sha, files) {
   stand(sha);
-  if (tryGit('cat-file', '-e', `${sha}:frontend/tests/e2e/${file}`) === null) return true;
-  const ok = spawnSync('npx', ['playwright', 'test', `tests/e2e/${file}`, '--retries=1', '--reporter=line'], { cwd: join(tree, 'frontend'), stdio: 'inherit' }).status === 0;
-  log(`${file} on ${sha.slice(0, 10)}: ${ok ? 'pass' : 'fail'}`);
-  return ok;
+  const there = files.filter((f) => tryGit('cat-file', '-e', `${sha}:frontend/tests/e2e/${f}`) !== null);
+  if (!there.length) return [];
+  const out = join(mkdtempSync(join(tmpdir(), 'guard-')), 'results.json');
+  spawnSync('npx', ['playwright', 'test', ...there.map((f) => `tests/e2e/${f}`), '--retries=1', '--reporter=line,json'], { cwd: join(tree, 'frontend'), stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: out } });
+  const ran = verdicts([JSON.parse(readFileSync(out, 'utf8'))]);
+  const bad = there.filter((f) => ran.get(f) !== true);
+  log(`on ${sha.slice(0, 10)}: ${there.map((f) => `${f} ${bad.includes(f) ? 'fails' : 'passes'}`).join(', ')}`);
+  return bad;
+}
+
+/** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok) }]. */
+function earlier(head) {
+  const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
+    .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
+  const out = [];
+  for (const run of runs.slice(0, 4)) {
+    const reports = [];
+    for (const a of api(`repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=50`).artifacts) {
+      if (!a.name.startsWith('results-') || a.expired) continue;
+      const dir = mkdtempSync(join(tmpdir(), 'full-'));
+      writeFileSync(join(dir, 'a.zip'), execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
+      execFileSync('unzip', ['-q', join(dir, 'a.zip'), '-d', dir]);
+      for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('results.json')) reports.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+    }
+    out.push({ sha: run.head_sha, ran: verdicts(reports) });
+  }
+  return out;
 }
 
 /** Mark a commit good, unless a later one already is: a newer full suite can finish while the guard works. */
@@ -98,7 +142,7 @@ function setGreen(sha) {
 /** PURE. The PR comment: what broke, with each spec's first error. */
 export function report(text, broken, unit) {
   const lines = broken.map((b) => `- \`${b.file}\` (${b.titles.join('; ')}): ${b.errors.replace(/\u001b\[[0-9;]*m/g, '').trim().split('\n')[0].slice(0, 300)}`);
-  return [`${text}.`, '', 'These specs pass on the commit before this landing and fail on it:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
+  return [`${text}.`, '', 'These specs passed before this landing and fail since:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
 }
 
 /** Undo one landing on main. Null when main is without it, else why it stays. The train waits while the branch exists. */
@@ -140,30 +184,40 @@ async function main(dir, shards) {
   const failed = all.slice(0, 8);
   if (!failed.length) return say('failure', `${reports.length} of ${shards} shards reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
-  if (tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`) === null) return say('failure', `no earlier good run to compare with: ${names(all)}`);
-  const green = git('rev-parse', GREEN);
-  if (tryGit('merge-base', '--is-ancestor', head, green) !== null) return say('success', `main passed since, at ${green.slice(0, 10)}; failed here: ${names(all)}`);
-  // Once more on this commit: one that passes now is unsteady. Then on the good one: one that fails there is old.
-  const again = failed.filter((f) => !passes(head, f.file));
-  if (again.length && !passes(green, 'smoke.spec.js')) return say('failure', `failing, and the last good commit cannot be run to compare: ${names(again)}`);
-  const broken = again.filter((f) => passes(green, f.file));
+  tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
+  const green = tryGit('rev-parse', '-q', '--verify', GREEN);
+  if (green && tryGit('merge-base', '--is-ancestor', head, green) !== null) return say('success', `main passed since, at ${green.slice(0, 10)}; failed here: ${names(all)}`);
+  const before = earlier(head);
+  for (const f of all) Object.assign(f, history(f.file, before));
+  const old = all.filter((f) => f.old);
+  const fresh = failed.filter((f) => !f.old);
+  const still = old.length ? `still failing: ${names(old)}` : '';
+  if (!fresh.length) return say('failure', still);
+  const bad = failing(head, fresh.map((f) => f.file));
+  const broken = fresh.filter((f) => bad.includes(f.file));
   if (!broken.length) {
     if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${shards} shards reported): ${names(all)}`);
+    if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
     setGreen(head);
-    return say('success', `nothing new broke; unsteady or old: ${names(all)}`);
+    return say('success', `nothing broke; unsteady: ${names(fresh)}`);
   }
-  const line = landings(api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`), green, head)?.flatMap(split);
-  if (!line) return say('failure', `broke since ${green.slice(0, 10)}: ${names(broken)}`);
-  // Each spec finds its own landing: two breaks in one range are two landings' as often as one's.
+  // The landings since each one passed. The longest range holds them all.
+  const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
+  const line = [...new Set(broken.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(split);
+  if (!line) return say('failure', `broke, and no landing to look in: ${names(broken)}`);
+  for (const f of broken) {
+    f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
+    f.hi = line.length - 1;
+  }
+  // By halves, every spec whose range holds the commit at once: two breaks are two landings' as often as one's.
+  for (let next; (next = broken.find((f) => f.lo < f.hi)); ) {
+    const mid = (next.lo + next.hi) >> 1;
+    const asked = broken.filter((f) => f.lo <= mid && mid < f.hi);
+    const down = failing(line[mid].after, asked.map((f) => f.file));
+    for (const f of asked) if (down.includes(f.file)) f.hi = mid; else f.lo = mid + 1;
+  }
   const by = new Map();
-  for (const b of broken) {
-    let [lo, hi] = [0, line.length - 1];
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (passes(line[mid].after, b.file)) lo = mid + 1; else hi = mid;
-    }
-    by.set(lo, [...(by.get(lo) || []), b]);
-  }
+  for (const f of broken) by.set(f.lo, [...(by.get(f.lo) || []), f]);
   const said = [];
   let undone = false;
   for (const [i, mine] of [...by].sort((a, b) => b[0] - a[0])) {
@@ -184,7 +238,7 @@ async function main(dir, shards) {
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
     api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit)}`);
   }
-  say('failure', said.join('; '));
+  say('failure', [...said, still].filter(Boolean).join('; '));
   if (undone) for (const wf of ['full.yml', 'look.yml']) dispatch(wf, 'main');
 }
 
