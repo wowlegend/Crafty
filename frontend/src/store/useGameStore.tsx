@@ -39,7 +39,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
-import { STARTING_BAG } from '../game/startingBag.ts';
+import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
@@ -99,7 +99,7 @@ export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
 const effectiveWith = (level: number, equipment: Partial<GameState['equipment']>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
 // A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
-const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
+const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, { weapon: STARTING_BLADE }));
 
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
@@ -326,7 +326,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         head: null,
         chest: null,
         boots: null,
-        weapon: null,
+        weapon: STARTING_BLADE,
         offhand: null,
         relic: null
     },

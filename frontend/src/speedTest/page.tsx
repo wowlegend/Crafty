@@ -1,0 +1,87 @@
+// page.tsx: `?speed` in the address. The game plays by itself in a world that nobody keeps, is timed as it goes, and says how
+// fast this device ran it (docs/PERF-PROTOCOL.md says what each number is). The result stays on the device until its player
+// copies it. This is a chunk of its own: only that address asks for it.
+import { createRoot } from 'react-dom/client';
+import { mergeStrings } from '../night/nightStrings.js';
+import { setActive } from '../input/inputState.ts';
+import { loadSettings } from '../game/settingsPersist.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { borrowStorage } from './borrowed.ts';
+import { watchFrames } from './frames.ts';
+import { asText, type SpeedResult } from './result.ts';
+import { run } from './run.ts';
+import { settled } from './scenes.ts';
+import { SpeedTest, type At } from './SpeedTest.tsx';
+import { SPEED_WORDS } from './words.ts';
+
+const KEPT = 'crafty_speed';
+/** A phone that runs out of memory loads the page again, in the middle or while the result is read: what was measured until
+ *  then is shown, not measured again. */
+const RECENT_MS = 10 * 60_000;
+
+/** Keeps the screen from going dark, for as long as the page is looked at. False where the browser wants a press for it. */
+async function stayAwake() {
+  if (!('wakeLock' in navigator)) return false;
+  try { await navigator.wakeLock.request('screen'); return true; } catch { return false; }
+}
+/** Resolves once `is` says yes. */
+const when = (is: (s: ReturnType<typeof useGameStore.getState>) => boolean, left: AbortSignal) => new Promise<void>((done, stop) => {
+  if (is(useGameStore.getState())) { done(); return; }
+  const off = useGameStore.subscribe((s) => { if (is(s)) { off(); done(); } });
+  left.addEventListener('abort', () => { off(); stop(left.reason); }, { once: true });
+});
+
+export function openSpeedTest(boot: () => void) {
+  const search = new URLSearchParams(location.search), quick = search.get('speed') === 'quick';
+  const own = borrowStorage(), frames = watchFrames();
+  const forget = () => { try { own?.removeItem(KEPT); } catch { /* nothing was kept */ } };
+  const keep = (result: SpeedResult) => { try { own?.setItem(KEPT, JSON.stringify({ when: Date.now(), result })); } catch { /* it is only lost to a crash */ } };
+  const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
+
+  mergeStrings(SPEED_WORDS);
+  const { locale } = loadSettings(localStorage);
+  if (locale) useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it
+  const root = createRoot(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'speed' })));
+  const left = new AbortController();
+  const stop = (why: string) => left.abort(new Error(why));
+  let begun = false, last: SpeedResult | null = null, step = 'the start';
+  const show = (at: At) => {
+    window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result, text: at.result && asText(at.result) } : { done: false, at };
+    root.render(<SpeedTest at={at} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => { forget(); location.assign('/'); }} onAgain={() => { forget(); location.reload(); }} />);
+  };
+
+  async function start() {
+    if (begun) return;
+    begun = true;
+    stayAwake();
+    show({ is: 'ready' });
+    try {
+      await when((s) => s.isSpawnChunkLoaded && !!s.gameCamera && !!s.playerRigidBodyRef?.current, left.signal);
+      // The page has the input, as after a press on Start; it never asks for the mouse.
+      useGameStore.setState({ requestPointerLock: null });
+      setActive(true);
+      useGameStore.getState().markGameStarted();
+      await settled(quick ? 500 : 2500);
+      const result = await run(frames, { quick, left: left.signal, at: (now) => { step = now; show({ is: 'playing', step: now }); }, keep: (r) => { last = r; keep({ ...r, stoppedAt: step }); } });
+      keep(result);
+      show({ is: 'done', result, again: false });
+    } catch (e) {
+      if (!left.signal.aborted) console.error('the speed test stopped', e);
+      show({ is: 'done', result: last && { ...(last as SpeedResult), stoppedAt: `${step}: ${e instanceof Error ? e.message : e}` }, again: true });
+    }
+    setActive(false);
+  }
+
+  const before = kept();
+  if (before) { show({ is: 'done', result: before, again: true }); return; }
+  // A window beside another one, on a laptop, is slowed down when it has not the focus. This one is timed, so it is told that it has.
+  document.hasFocus = () => true;
+  window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
+  document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
+  // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.
+  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop('the browser took the graphics away'); }, 50); });
+  show({ is: 'asked' });
+  boot();
+  // Where the screen stays on without a press, none is needed.
+  stayAwake().then((awake) => { if (awake || quick) start(); });
+}

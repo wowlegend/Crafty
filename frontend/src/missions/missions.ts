@@ -33,6 +33,7 @@ import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
 import { makeRing } from './mend/ring.ts';
 import { makeSecrets } from './secrets/secrets.ts';
+import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
 import { VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
@@ -90,15 +91,20 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
-    struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
+    struckBySpell(p, weight = 1) {
+      // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
+      for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
+      return false;
+    },
     /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
+      secrets.swing(at, turned ?? dir, heavy);
       const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
     flashFx: sunstone.fx,
-    clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
+    clang: (mob, source) => { all.forEach((run) => run.clang?.(mob, source)); secrets.clang(mob, source); },
     ward: wardHere,
     fills: builtAt,
     /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
@@ -126,6 +132,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     stones: again.stones,
     cast: secrets.cast,
     air: secrets.air,
+    tell: secrets.tales.talk,
+    tale: secrets.tales.leads,
     mend, ring, secrets,
     deck: () => missionRuns().giant?.deck ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
@@ -201,6 +209,7 @@ export function installMissions() {
   makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
+  registerSworn();
   mergeStrings(secretWords);
   registerVoices(secretVoices);
   for (const m of MISSIONS) {
@@ -229,6 +238,7 @@ export function installMissions() {
   });
   on(EVENTS.mobKill, (_type, _at, source, entity) => {
     if (entity) for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (entity) door.secrets.killed(entity);
     if (source === 'player' || source === 'ally') growPet(true);
   });
   setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);

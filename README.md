@@ -49,6 +49,16 @@ that stands on its head, and a pirate with three maps. Finish one, and its stone
 
 ### Fire, frost, storm and void
 
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fight.jpg">
+      <source type="image/avif" srcset="docs/media/fight.avif">
+      <img src="docs/media/fight.jpg" width="100%" alt="From behind the Warden, red cloak flying: four Husks and a brute of moss and stone come over the grass below the village. Storm jumps from one to the next, a heavy blow bursts it out of them, and a great fire goes up in their midst.">
+    </picture>
+  </a>
+</p>
+
 What holds an element passes it on by touch, and a heavy blow bursts it out onto everything near. So a fight has a beat: light
 it, spread it, break it. Thirty-five runes change what a blow, a dodge or a guard does. None of them only makes a number bigger.
 
@@ -61,7 +71,7 @@ it, spread it, break it. Thirty-five runes change what a blow, a dodge or a guar
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/family.jpg">
       <source type="image/avif" srcset="docs/media/family.avif">
-      <img src="docs/media/family.jpg" width="100%" alt="Twenty-eight creatures stand in three rows on the snow behind the village for a group picture: newts, rams, storm clouds, a treasure chest with eyes, a stag with crystal antlers.">
+      <img src="docs/media/family.jpg" width="100%" alt="Twenty-eight creatures stand in rows before the village gate, poppies at their feet, for a group picture: newts, rams, storm clouds, a treasure chest with eyes, a stag with crystal antlers.">
     </picture>
   </a>
 </p>
@@ -89,6 +99,16 @@ Monsters come for the village fire every night, and every few nights the moon co
 
 ### A ship, a kite, and no edge to the land
 
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ship.jpg">
+      <source type="image/avif" srcset="docs/media/ship.avif">
+      <img src="docs/media/ship.jpg" width="100%" alt="A wooden ship with red and white striped sails and a golden pup at the bow runs along a green coast under tall white clouds.">
+    </picture>
+  </a>
+</p>
+
 The land is made as you walk, and it does not end. Cross it on foot, under the Ember Kite, on the end of the Ember Hook, or at
 the wheel of your own ship, with nine islands to find. There is a rod for the quiet days, and one fish that is not a fish.
 
@@ -112,8 +132,18 @@ The pirate's X marks a hill on a beach. Dig there, and the hill stands up. You w
 
 ### Bring your friends
 
-Send a link, and up to four of you share one world: the same night, the same giant, everyone's own loot. No account, no
-strangers and no open chat.
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/heroes.jpg">
+      <source type="image/avif" srcset="docs/media/heroes.avif">
+      <img src="docs/media/heroes.jpg" width="100%" alt="Three heroes stand in poppies and tall grass before the village gate: one in a green hood with two knives, one in a grey fur collar and red cloak with a sword, one in violet who calls lightning into an open hand.">
+    </picture>
+  </a>
+</p>
+
+Be the Warden, the Wayfinder or the Spellblade. Send a link, and up to four of you share one world: the same night, the same
+giant, everyone's own loot. No account, no strangers and no open chat.
 
 <details>
 <summary><b>Controls</b></summary>
@@ -183,4 +213,4 @@ Found something broken, or have an idea? [Open an issue](https://github.com/wowl
 
 Crafty's code and its own assets are copyright 2025-2026 wowlegend, all rights reserved. The code is here to be
 read; nothing in this repository grants a licence to copy, change or redistribute it. Fonts, sounds, textures and motion by
-others keep their own licences: [NOTICE](NOTICE) names them all, and [LICENSES](LICENSES) holds the texts.
+others keep their own licences: [NOTICE](docs/licences/NOTICE) names them all, with the texts beside it.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
+import { bossHide, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
@@ -10,6 +10,10 @@ import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { canStartHold } from '../../src/night/shrineHold.js';
+import { blowsOf } from '../../src/night/might.ts';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 /**
  * THE STORE OWNS THE ENCOUNTER AND THE QUEST LOG: A LOAD INTO A MOUNTED GAME REACHES THE HOOKS (deep audit 2026-10-30,
@@ -97,7 +101,7 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     expect(encounter(hook.result.current), 'the lair did not wake it').toEqual({ active: true, health: 210, defeated: false, tier: 0 });
     expect(notices(), 'the load or the resumed wake announced something: a phase or the entrance').toEqual([]);
     resetBossCombat(bossCombat);
-    act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
+    act(() => useGameStore.getState().damageBoss(10 * bossHide(blowsOf(useGameStore.getState(), [{}]))));
     expect(hook.result.current.bossHealth, 'a hit after the load did not land on the loaded fight').toBe(200);
     expect(useGameStore.getState().bossHealth).toBe(200);
   });

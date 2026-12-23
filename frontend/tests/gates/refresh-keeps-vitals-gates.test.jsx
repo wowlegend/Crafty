@@ -149,9 +149,9 @@ describe('a refresh keeps the player\'s health and mana', () => {
     sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true }));
     const p = await pageLoad();
     const s = p.S();
-    const { deriveMaxStats, levelAttributes } = await import('../../src/game/progression.js');
-    expect({ maxHealth: s.maxHealth, maxMana: s.maxMana }, 'a new world\'s caps are not level 1\'s derived ones')
-      .toEqual(deriveMaxStats(1, levelAttributes(1)));
+    const { deriveMaxStats } = await import('../../src/game/progression.js');
+    expect({ maxHealth: s.maxHealth, maxMana: s.maxMana }, 'a new world\'s caps are not those of level 1 with the first sword')
+      .toEqual(deriveMaxStats(1, s.getEffectiveAttributes()));
     expect({ hp: s.playerHealth, mana: s.mana }, 'a new world started below its maximum').toEqual({ hp: s.maxHealth, mana: s.maxMana });
     p.unload();
   }, 30000);
