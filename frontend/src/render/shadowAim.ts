@@ -1,4 +1,6 @@
 import { Matrix4, Object3D, Vector3 } from 'three';
+import type { Point } from '../types/place.ts';
+import type { Dir } from './sunArc.ts';
 
 // shadowAim.js: where the sun's shadow map is drawn from.
 //
@@ -20,7 +22,7 @@ const ORIGIN = new Vector3();
 const _key = new Vector3();
 const _at = new Vector3();
 const _axes = new Matrix4();
-const snap = (v, step) => Math.round(v / step) * step;
+const snap = (v: number, step: number) => Math.round(v / step) * step;
 
 export function makeShadowAim() {
   return {
@@ -31,13 +33,14 @@ export function makeShadowAim() {
     held: false,
   };
 }
+export type ShadowAim = ReturnType<typeof makeShadowAim>;
 
 /**
  * Aim the map for this frame. `pos` is the player's place, `keyDir` the light's direction, `extent` half the map's width
  * in metres and `texels` its width in texels. `exact` turns the map to the light at once and counts the grid from the
  * world's origin, so that a captured frame owes nothing to the frames before it.
  */
-export function aimShadow(aim, pos, keyDir, extent, texels, exact = false) {
+export function aimShadow(aim: ShadowAim, pos: Point | null | undefined, keyDir: Readonly<Dir>, extent: number, texels: number, exact = false) {
   _key.fromArray(keyDir).normalize();
   if (exact) aim.centre.set(0, 0, 0);
   if (exact || !aim.held || aim.dir.dot(_key) <= COS_STEP) {
@@ -48,7 +51,7 @@ export function aimShadow(aim, pos, keyDir, extent, texels, exact = false) {
     aim.up.setFromMatrixColumn(_axes, 1);
     aim.anchor.copy(aim.centre);
   }
-  if (!Number.isFinite(pos?.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return aim; // before the first spawn
+  if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return aim; // before the first spawn
   const texel = (2 * extent) / texels;
   _at.set(pos.x, pos.y, pos.z).sub(aim.anchor);
   const across = snap(_at.dot(aim.right), texel), up = snap(_at.dot(aim.up), texel), along = _at.dot(aim.dir);

@@ -25,25 +25,27 @@
 // breaks the roadmap's acceptance (at most 1 change a minute after warm-up, 0 after 60 s). If the settle count is ever
 // raised, add the doubling with it, and the gate's oscillation case is what will demand it.
 import { TIERS } from './quality.js';
+import type { Pace } from './canvasPace.ts';
+
+export type Tier = keyof typeof TIERS;
 
 export const REINCLINE_BLOCK_MS = 60000;
 export const SETTLE_AFTER_DECLINES = 2;
 
-const up = (t) => (t === 'low' ? 'med' : 'high');
-const down = (t) => (t === 'high' ? 'med' : 'low');
+const up = (t: Tier): Tier => (t === 'low' ? 'med' : 'high');
+const down = (t: Tier): Tier => (t === 'high' ? 'med' : 'low');
 
+export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>> }
 /** A fresh governor: one per game canvas, for the session. */
-export function createGovernor() {
+export function createGovernor(): Governor {
   return { declines: 0, settled: false, blockedUntil: {} };
 }
 
 /**
- * A decline decision. Records it and returns the tier to step to, or null when already at the floor.
- * @param {{declines:number, settled:boolean, blockedUntil:Object}} g  mutated
- * @param {string} cur the tier in force
- * @param {number} now ms (performance.now)
+ * A decline decision. Records it in `g` and returns the tier to step to, or null when already at the floor. `cur` is the
+ * tier in force, `now` ms (performance.now).
  */
-export function governorDecline(g, cur, now) {
+export function governorDecline(g: Governor, cur: Tier, now: number): Tier | null {
   const next = down(cur);
   if (next === cur) return null;
   g.declines += 1;
@@ -53,7 +55,7 @@ export function governorDecline(g, cur, now) {
 }
 
 /** An incline decision. Returns the tier to step to, or null when settled, at the ceiling, or the target is blocked. */
-export function governorIncline(g, cur, now) {
+export function governorIncline(g: Governor, cur: Tier, now: number): Tier | null {
   if (g.settled) return null;
   const next = up(cur);
   if (next === cur) return null;
@@ -69,12 +71,12 @@ export const MONITOR_ITERATIONS = 10;
  * is the monitor's api.index, the samples it has taken since it mounted; drei calls onIncline/onDecline with that api at
  * the end of each window of MONITOR_ITERATIONS samples, so the first window's decision arrives at exactly that count.
  */
-export function governorWarm(samples) {
+export function governorWarm(samples: number) {
   return samples > MONITOR_ITERATIONS;
 }
 
 /** PURE. Whether the governor may sample this canvas: only at its play pace — the setting's cap, or uncapped. */
-export function governorSamples(pace, frameCap) {
+export function governorSamples(pace: Pick<Pace, 'loop' | 'fps'>, frameCap: number) {
   if (pace.loop === 'always') return true;
   return frameCap > 0 && pace.fps === frameCap;
 }
@@ -84,7 +86,7 @@ export function governorSamples(pace, frameCap) {
  * it moves the chunk-load radius (world/Terrain.jsx), the far field and the shadow extent, so a step re-streams the world
  * on exactly the devices least able to afford it. `pinTier` is the boot tier on a coarse pointer, null otherwise.
  */
-export function renderDistanceFor(tier, pinTier) {
-  const t = TIERS[pinTier] || TIERS[tier] || TIERS.low;
+export function renderDistanceFor(tier: Tier, pinTier: Tier | null) {
+  const t = (pinTier && TIERS[pinTier]) || TIERS[tier] || TIERS.low;
   return t.renderDistance;
 }

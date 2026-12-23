@@ -17,6 +17,7 @@ import { MOB_TYPES } from '../game/mobTypes.ts';
 import { loadPanels } from '../ui/panels/lazyPanels.js';
 import { requestGameLock } from '../input/pointerLock.ts';
 import { setLookbookPassesOff } from '../render/lookbookState.js';
+import type { Tier } from '../render/tierGovernor.ts';
 
 /** Register every hook and expose window.__craftyTest. The two setters are App's panel flags, held in React state. */
 export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }: { setShowAchievements(show: boolean): void; setShowSpellUpgrades(show: boolean): void }) {
@@ -189,7 +190,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }: 
     useGameStore.getState().setWeatherMoodBoost(n);
     return useGameStore.getState().weatherMoodBoost;
   });
-  registerTestHook('setQualityTier', (tier: string) => useGameStore.getState().setQualityTier(tier));
+  registerTestHook('setQualityTier', (tier: Tier) => useGameStore.getState().setQualityTier(tier));
   // Open a modal (inventory, the Forge). The panels are a lazy chunk, so this WAITS for it first (page.evaluate awaits the
   // promise): a shot must never be of the empty Suspense frame.
   registerTestHook('openModal', async (which = 'inventory') => {
