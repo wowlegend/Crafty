@@ -19,6 +19,20 @@ const rows = ({ day, camera, THREE }, n, { wide, tall, across }) => {
   return (i) => new THREE.Vector3(((i % across) - (across - 1) / 2) * wide, Math.floor(i / across) * tall, 0);
 };
 
+/** Every model that `ours` picks, a size, on a shelf. */
+const shelf = async (s, ours) => {
+  const names = Object.keys(import.meta.glob('/src/render/models/*.glb')).map((p) => p.split('/').pop().replace('.glb', '')).filter(ours);
+  const at = rows(s, names.length, { across: 8, wide: 1.2, tall: 1.2 });
+  for (const [i, name] of names.entries()) {
+    const m = await s.model(name), box = new s.THREE.Box3().setFromObject(m), size = box.getSize(new s.THREE.Vector3());
+    const hold = new s.THREE.Group();
+    hold.name = `the ${name}`;
+    m.position.sub(box.getCenter(new s.THREE.Vector3()));
+    hold.add(m); hold.scale.setScalar(1 / Math.max(size.x, size.y, size.z)); hold.position.copy(at(i)).y += 0.5; hold.rotation.y = 0.5;
+    s.scene.add(hold);
+  }
+};
+
 /** A mission's place, seen from one of its own points (its frame is missions/sites.ts's) towards another. */
 const mission = (id, eye, look, hour = 11) => async ({ world }) => {
   const [{ installMissions }, { missionRuns }] = await Promise.all([import('/src/missions/missions.ts'), import('/src/missions/live.ts')]);
@@ -31,26 +45,18 @@ const mission = (id, eye, look, hour = 11) => async ({ world }) => {
 
 const SCENES = {
   morning: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 }),
+  wood: ({ world }) => world({ x: 30, z: 60, look: [-200, 60, 60], hour: 16 }),
   night: ({ world }) => world({ x: 24, z: 26, look: [-10, 52, -40], hour: 22 }),
   low: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 12, tier: 'low' }),
   shore: ({ world }) => world({ eye: [-120, 60, 120], look: [-260, 40, 200], hour: 14 }),
   bell: mission('bell', { x: 6, h: 3, z: -14 }, { x: 0, h: 4, z: -21 }),
   mirror: mission('mirror', { x: 5, h: 1.7, z: -0.6 }, { x: -4, h: 1.6, z: -8 }),
-  pup: mission('pup', { x: 4, h: 2, z: 16 }, { x: 0, h: 1, z: 0 }),
+  pup: mission('pup', { x: 6, h: 5, z: 12 }, { x: 0, h: 1, z: 0 }),
   tower: mission('tower', { x: 0, h: 22, z: 44 }, { x: 0, h: 16, z: 0 }),
   rift: mission('rift', { x: 0, h: 4, z: 14 }, { x: 0, h: 2, z: 0 }, 21),
-  models: async (s) => {
-    const names = Object.keys(import.meta.glob('/src/render/models/*.glb')).map((p) => p.split('/').pop().replace('.glb', ''));
-    const at = rows(s, names.length, { across: 12, wide: 1.2, tall: 1.2 });
-    for (const [i, name] of names.entries()) {
-      const m = await s.model(name), box = new s.THREE.Box3().setFromObject(m), size = box.getSize(new s.THREE.Vector3());
-      const hold = new s.THREE.Group();
-      hold.name = `the ${name}`;
-      m.position.sub(box.getCenter(new s.THREE.Vector3()));
-      hold.add(m); hold.scale.setScalar(1 / Math.max(size.x, size.y, size.z)); hold.position.copy(at(i)).y += 0.5; hold.rotation.y = 0.5;
-      s.scene.add(hold);
-    }
-  },
+  things: (s) => shelf(s, (n) => /^(arm|sword|wand|building|crate|hand|landmark)/.test(n)),
+  creatures: (s) => shelf(s, (n) => /^(creature|form|pet)/.test(n)),
+  people: (s) => shelf(s, (n) => !/^(arm|sword|wand|building|crate|hand|landmark|creature|form|pet)/.test(n)),
   cast: async (s) => {
     const [{ MOB_TYPES, mobEntity }, { MobModel }] = await Promise.all([import('/src/game/mobTypes.ts'), import('/src/render/MobModel.jsx')]);
     const types = Object.keys(MOB_TYPES), at = rows(s, types.length, { across: 7, wide: 2.8, tall: 2.9 });

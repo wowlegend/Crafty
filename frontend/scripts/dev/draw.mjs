@@ -88,12 +88,12 @@ async function page({ webgpu, sharp, paper }, width, height) {
     return own;
   };
   window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
-  // The ground's worker (src/world/groundSheets.worker.ts) copies a part of a picture and reads it back.
+  // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.js): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
     getContext() {
       return {
-        drawImage: (from, x, y, w, h) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        drawImage: (from, x, y, w = from.width, h = from.height) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
         getImageData: () => ({ data: this.data }),
       };
     }
@@ -300,7 +300,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
       return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
-    const seen = {};
+    const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
     for (const part of parts) {
       const its = [];
       scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
@@ -311,7 +311,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
         const without = await frame();
         for (const [o, mask] of its) o.layers.mask = mask;
         const by = apart(before, without);
-        seen[part] = { share: its.length ? Math.max(0, by.share - apart(before, await frame()).share) : 0, light: by.light, dark: by.dark };
+        seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
       }
     }
     const shaders = [];
