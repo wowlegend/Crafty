@@ -84,7 +84,7 @@ export const UI = {
       rare:      '#62B2F7',
       epic:      '#C58BFF',
       legendary: '#FFC23D',
-      mythic:    '#FF5D8F',
+      mythic:    '#7FF2FF',
     },
     // spell-state glows (mirror MAGIC; fire-warm dominant)
     spell: {
@@ -133,9 +133,12 @@ export const RARITY_FILL = {
   rare:      { from: '#1F5688', to: '#14314F', ring: '#62B2F7', icon: '#CBE6FF' },
   epic:      { from: '#593088', to: '#301B4D', ring: '#C58BFF', icon: '#EBD7FF' },
   legendary: { from: '#9C6410', to: '#4C2C08', ring: '#FFC23D', icon: '#FFEBB4' },
-  mythic:    { from: '#A21F55', to: '#3E0D2C', ring: '#FF5D8F', icon: '#FFE0EA' },
+  mythic:    { from: '#5FD9F2', to: '#0F4E78', ring: '#DDFBFF', icon: '#FFFFFF' },
   gear:      { from: '#5A3A1A', to: '#2C1D10', ring: '#FFB04A', icon: '#FFE0B0' },
 };
+
+/** What a block's picture has besides its own colour (ui/primitives/BlockIcon.jsx). */
+export const BLOCK_PAINT = { earth: '#8A6244', lock: '#FFD492', glow: '#FFF3C4' };
 
 /** The rarities from the plainest up: a rarity's place here is how many cubes mark it. */
 export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];

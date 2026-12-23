@@ -64,7 +64,7 @@ describe('the dusk warning', () => {
     h.touch = true;
     useGameStore.setState({ unlockedTalents: { [ROAR.talent]: 1 } });
     const s = shown();
-    expect(s.en, 'the touch line does not say a full bar wakes the beast').toContain('A full ember bar wakes the beast.');
+    expect(s.en, 'the touch line does not say a full bar wakes the beast').toContain('A full ember wakes the beast.');
     expect(s.zh, 'the Chinese touch line does not say a full bar wakes the beast').toContain('余烬攒满，即可唤醒野兽。');
     for (const line of [s.en, s.zh]) {
       expect(line, `the touch line names a key: ${line}`).not.toMatch(/[(（]\s*[A-Z0-9]{1,2}\s*[)）]/);
