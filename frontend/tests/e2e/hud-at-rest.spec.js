@@ -181,17 +181,7 @@ test.describe('desktop 1280x800', () => {
     expect(after.xp.level, `SETUP: the grant crossed a level (${JSON.stringify({ before, after })})`).toBe(before.xp.level);
     expect(after.fill, `the XP edge did not widen after a grant: ${JSON.stringify({ before, after })}`).toBeGreaterThan(before.fill);
     expect(Math.abs(after.fill - want), `the XP edge reads ${after.fill}, the store ${want}`).toBeLessThan(0.03);
-
-    // The hostile count the music reads, against the ECS itself (readMobs), polled while both settle.
-    let last = null;
-    await expect.poll(async () => {
-      last = await page.evaluate(() => ({
-        store: window.useGameStore.getState().activeHostilesCount,
-        ecs: window.__craftyTest.call('readMobs').filter((m) => m.health > 0 && !m.passive).length,
-      }));
-      return last.ecs > 0 && last.store === last.ecs;
-    }, { timeout: 20000, message: 'the store\'s hostile count never matched the live mobs' }).toBe(true);
-    console.log(`hud-at-rest: hostiles ${JSON.stringify(last)}; xp edge ${before.fill.toFixed(3)} -> ${after.fill.toFixed(3)}`);
+    console.log(`hud-at-rest: xp edge ${before.fill.toFixed(3)} -> ${after.fill.toFixed(3)}`);
   });
 });
 

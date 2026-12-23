@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { pickVoice, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {
@@ -21,6 +21,14 @@ describe('pickVoice', () => {
     expect(pickVoice(bank, 'nobody:here')).toBeNull();
     expect(pickVoice(undefined, 'hit')).toBeNull();
   });
+});
+
+it('one blow through twelve husks is three blows to the ear, and the next blow is heard', () => {
+  const struck = (name, now) => Array.from({ length: 12 }, () => roomFor(name, now)).filter(Boolean).length;
+  expect(struck('hit:flesh', 1000)).toBe(3);
+  expect(struck('death:zombie', 1010), 'another sound at the same moment has its own room').toBe(3);
+  expect(struck('hit:flesh', 1040)).toBe(0);
+  expect(struck('hit:flesh', 1100)).toBe(3);
 });
 
 describe('the recorded bank answers for what the game asks', () => {

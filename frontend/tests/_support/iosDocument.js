@@ -117,7 +117,7 @@ function makeAudioClass(world, device) {
     constructor(src = '') {
       this.src = src; this.loop = false; this.preload = ''; this.muted = false;
       this._paused = true; this._volume = 1; this.unlocked = false; this.routedBy = null;
-      this.plays = 0; this.refused = 0; this.autoPaused = 0;
+      this.plays = 0; this.refused = 0; this.autoPaused = 0; this.error = null; this.onerror = null;
       world.audios.push(this);
     }
     get paused() { return this._paused; }
@@ -130,6 +130,10 @@ function makeAudioClass(world, device) {
     }
     play() {
       this.plays += 1;
+      if (this.error) {
+        this._paused = false;
+        return Promise.reject(new DOMException('no supported source', 'NotSupportedError'));
+      }
       const atZero = device !== 'iphone' && !this.muted && this._volume === 0;
       if (!world.inGesture && !this.unlocked && !atZero) {
         this.refused += 1;
@@ -140,12 +144,15 @@ function makeAudioClass(world, device) {
       return Promise.resolve();
     }
     pause() { this._paused = true; }
+    /** The download broke off: it says it plays and is silent, until load() (HTML, the media element load algorithm). */
+    breakOff() { this.error = { code: 2 }; this.onerror?.(new Event('error')); }
+    load() { this.error = null; this._paused = true; }
   };
 }
 
 /** The gain an element reaches the speakers at: its route's gains, or its own volume when it is not routed. */
 function audibleLevel(el) {
-  if (el.paused) return 0;
+  if (el.paused || el.error) return 0;
   const src = el.routedBy;
   if (!src) return el.volume;
   const ctx = src.context;
