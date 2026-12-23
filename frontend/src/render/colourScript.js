@@ -72,7 +72,7 @@ const AUTHORED = {
     fog: { color: '#E8C2A8', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#9AA8D0', horizon: '#FFB8A0' },
     glow: { color: '#FFC08A', strength: 0.55 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.32 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   day: {
@@ -83,7 +83,7 @@ const AUTHORED = {
     fog: { color: '#CFE3EC', density: 0.00045 },
     sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.45 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.18 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   sunset: {
@@ -94,7 +94,7 @@ const AUTHORED = {
     fog: { color: '#E8C6A0', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#8FA8D0', horizon: '#FFC27A' },
     glow: { color: '#FFB060', strength: 0.60 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.32 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   dusk: {
