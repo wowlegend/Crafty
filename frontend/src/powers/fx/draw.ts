@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import type { Point } from '../../types/place.ts';
 import { worldNow } from '../../game/worldClock.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
 import { bodyRadius } from '../../game/mobSlide.ts';
 import { LIGHT, type Tint } from '../elements.ts';
 import { heightOf } from '../bodies.ts';
 import { flights, fresh, patches, pictures, type Picture, middle, type Flight } from '../stage.ts';
 import { holes, idols, mantle, orbs, pillars } from '../fields.ts';
-import { hand, playerBody } from '../spells.ts';
+import { floorAt, hand, playerBody } from '../spells.ts';
 import { eye as hands } from '../eye.ts';
 import { seeds } from '../runes/wild.ts';
 import { burning, charged, hanging, sizeOf, wet } from '../states.ts';
@@ -124,8 +125,25 @@ export function makeFx(looks: Looks) {
   const rings = instanced(RINGS, ['aAt', 'aTint', 'aHow']);
   add(rings.g, mats.rings, 11);
   let nRings = 0;
-  const ring = (at: Point, r: number, u: number, c: RGB, kind: number, seed: number, nx = 0, nz = 0) => {
+  // How the ground lies under a ring, kept for each half metre of it: flat, one five metres wide would lie half in a hill.
+  const leans = new Map<number, [number, number]>();
+  let ground: unknown;
+  const leanAt = ({ x, y, z }: Point): [number, number] => {
+    const rev = useGameStore.getState().getGroundRev?.();
+    if (rev !== ground || leans.size > 200) { leans.clear(); ground = rev; }
+    const key = ((Math.round(x * 2) & 0x3ff) << 20) | ((Math.round(z * 2) & 0x3ff) << 10) | (Math.round(y * 2) & 0x3ff), known = leans.get(key);
+    if (known) return known;
+    const here = floorAt(x, z, y + 0.6);
+    // A ring in the air lies level, and so does one at the edge of a drop or a wall.
+    const rise = (dx: number, dz: number) => { const h = here === null || Math.abs(here - y) > 1 ? null : floorAt(x + dx, z + dz, y + 1.2); return h === null || Math.abs(h - here!) > 1 ? null : h - here!; };
+    const along = (dx: number, dz: number) => { const a = rise(dx, dz), b = rise(-dx, -dz); return a === null || b === null ? 0 : (b - a) / 2; };
+    const lean: [number, number] = [along(1, 0), along(0, 1)];
+    leans.set(key, lean);
+    return lean;
+  };
+  const ring = (at: Point, r: number, u: number, c: RGB, kind: number, seed: number) => {
     if (nRings >= RINGS || u >= 1) return;
+    const [nx, nz] = leanAt(at);
     rings.at[0].setXYZW(nRings, at.x, at.y + 0.09, at.z, r);
     rings.at[1].setXYZW(nRings, c[0], c[1], c[2], Math.max(0, u));
     rings.at[2].setXYZW(nRings, seed, nx, nz, kind);
