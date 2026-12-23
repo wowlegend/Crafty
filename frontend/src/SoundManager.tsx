@@ -1,36 +1,41 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
-import { createVoiceMaker } from './audio/voiceMaker.js';
-import { glide } from './audio/glide.js';
-import { steadyNoise } from './audio/noise.js';
-import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus';
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
+import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank.ts';
+import { createVoiceMaker } from './audio/voiceMaker.ts';
+import { glide } from './audio/glide.ts';
+import { steadyNoise } from './audio/noise.ts';
+import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus.ts';
 import { fightLine } from './audio/fightLine.ts';
 import { weaponMoves } from './game/weapons.ts';
-import { setAudioBridge } from './audio/audioBridge';
-import { audioGain } from './game/audioSettings';
-import { useGameStore } from './store/useGameStore';
-import { ambienceAt } from './audio/biomeAmbience.js';
-import { subscribeEventSounds } from './audio/soundEvents.js';
-import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
-import { pickVoice, breakVoice, placeVoice, roomFor } from './audio/voicePick.js';
-import { isCaptureMode } from './devtest/captureMode';
+import { setAudioBridge } from './audio/audioBridge.ts';
+import { audioGain } from './game/audioSettings.ts';
+import { useGameStore } from './store/useGameStore.tsx';
+import { ambienceAt } from './audio/biomeAmbience.ts';
+import { subscribeEventSounds } from './audio/soundEvents.ts';
+import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.ts';
+import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './audio/voicePick.ts';
+import type { PlaySpatial, VoiceName } from './audio/voiceNames.ts';
+import { isCaptureMode } from './devtest/captureMode.ts';
 
-const SoundContext = createContext();
+type Place = Parameters<PlaySpatial>[1];
+type Make = Parameters<typeof holdVoice>[2];
+interface Bus extends NonNullable<ReturnType<typeof createMasterBus>> { ctx: AudioContext }
+
+const SoundContext = createContext<Sounds | null>(null);
 
 // Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
 // the mounted provider, which takes one at once.
-const addedVoices = {};
-let liveBank = null; // { hold } while a provider with a context is mounted
+const addedVoices: Record<string, Make> = {};
+let liveBank: { hold(name: string, make: Make): void } | null = null; // while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
-let synth = null;
-const synthLoad = import('./audio/synthVoices.js').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
+let synth: Readonly<Record<string, Make>> | null = null;
+const synthLoad = import('./audio/synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
 
 /**
  * Add `voices` ({ name: (ctx) => AudioBuffer }) to the sound bank, for playSound and the spatial voices. A name the bank
  * already holds, shipped or added, is refused, so no chunk can replace a voice. Returns the names it added.
  */
-export function registerVoices(voices) {
-  const added = [];
+export function registerVoices(voices: Readonly<Record<string, Make>>) {
+  const added: string[] = [];
   for (const [name, make] of Object.entries(voices)) {
     if (name in addedVoices || (synth && name in synth)) continue;
     addedVoices[name] = make;
@@ -38,6 +43,20 @@ export function registerVoices(voices) {
     added.push(name);
   }
   return added;
+}
+
+/** What a component asks of the sound: its switches, the bank, and the way to play one voice. */
+export interface Sounds {
+  soundEnabled: boolean; setSoundEnabled(on: boolean): void;
+  musicEnabled: boolean; setMusicEnabled(on: boolean): void;
+  volume: number; setVolume(v: number): void;
+  playSound(name: VoiceName, rate?: number): void;
+  playBackgroundMusic(): void;
+  resumeAudio(): void;
+  audioContext: AudioContext | null;
+  getMasterBus(): AudioNode | null;
+  getMusicBus(): AudioNode | null;
+  sounds: Bank;
 }
 
 export const useSounds = () => {
@@ -56,7 +75,7 @@ const GESTURES = ['pointerdown', 'keydown'];
 const WIND_LEVEL = 0.06;
 
 /** `openAfterMs`: how long the sound device waits; 0 opens it as this mounts. */
-export const SoundProvider = ({ children, openAfterMs = 0 }) => {
+export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactNode; openAfterMs?: number }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [volume, setVolume] = useState(0.5);
@@ -68,24 +87,24 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   const [, setAudioReady] = useState(false);
 
   // Audio context for sound effects
-  const audioContext = useRef(null);
-  const sounds = useRef({});
+  const audioContext = useRef<AudioContext | null>(null);
+  const sounds = useRef<Bank>({});
   // SFX overhaul: cache for the single master bus + limiter (audio/masterBus.js). Stores { ctx, input }
   // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
-  const masterBusRef = useRef(null);
-  const recordedFor = useRef(null); // the context the recorded bank was asked for on
+  const masterBusRef = useRef<Bus | null>(null);
+  const recordedFor = useRef<AudioContext | null>(null); // the context the recorded bank was asked for on
   const askVoicesAgain = useRef(0);
-  const fightFor = useRef(null); // the context the fight's own sounds were opened on
+  const fightFor = useRef<AudioContext | null>(null); // the context the fight's own sounds were opened on
 
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
-  const sfxVolume = useGameStore(state => state.sfxVolume ?? 1);
-  const masterMuted = useGameStore(state => state.masterMuted || false);
+  const sfxVolume = useGameStore(state => state.sfxVolume);
+  const masterMuted = useGameStore(state => state.masterMuted);
 
   const volumeRef = useRef(volume);
   volumeRef.current = volume;
 
   // The biome's wind: a looping noise voice whose filter and gain follow the ground the player stands on.
-  const wind = useRef(null);
+  const wind = useRef<{ source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; timer: number } | null>(null);
 
   const stopWind = () => {
     const w = wind.current;
@@ -118,7 +137,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
       const gain = ctx.createGain(); gain.gain.setValueAtTime(0, now);
       source.connect(filter); filter.connect(gain); gain.connect(getMasterBus() || ctx.destination);
       source.start(now);
-      const timer = setInterval(() => {
+      const timer = window.setInterval(() => {
         // The camera, as the footsteps read it: the store's playerPosition is rounded to whole metres
         // (systems/PositionTracker.jsx), which is the next column over once the player is past a block's middle.
         const { gameCamera, playerPosition } = useGameStore.getState();
@@ -160,9 +179,9 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
 
   useEffect(() => {
     if (openAfterMs === 0) return startAudio();
-    let end = null;
+    let end: (() => void) | null = null;
     const begin = () => { waiting(); end = startAudio(); };
-    const id = setTimeout(begin, openAfterMs);
+    const id = window.setTimeout(begin, openAfterMs);
     const waiting = () => { clearTimeout(id); for (const on of GESTURES) window.removeEventListener(on, begin, true); };
     for (const on of GESTURES) window.addEventListener(on, begin, true);
     return () => { waiting(); end?.(); };
@@ -181,10 +200,10 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     let stopMaking = () => {};
     const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
     const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker); };
-    const bank = ctx ? { hold: (name, make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
+    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
     liveBank = bank;
     const holdSynth = () => {
-      for (const [name, make] of Object.entries(synth)) holdVoice(voices, name, make, ctx);
+      if (ctx) for (const [name, make] of Object.entries(synth ?? {})) holdVoice(voices, name, make, ctx);
       makeTheRest();
     };
     if (ctx && synth) holdSynth();
@@ -218,7 +237,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
       // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
       if (masterBusRef.current?.input?.gain) {
         const st = useGameStore.getState();
-        masterBusRef.current.input.gain.value = audioGain(st.sfxVolume ?? 1, st.masterMuted || false);
+        masterBusRef.current.input.gain.value = audioGain(st.sfxVolume, st.masterMuted);
       }
     }
     return masterBusRef.current ? masterBusRef.current.world : null;
@@ -241,21 +260,21 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   // modules; only their commentary stayed, so this file documented an API it no longer contained and a
   // reader looking for those generators found paragraphs promising them.
 
-  /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
-  const playSound = (soundName, playbackRate = 1) => {
-    const voice = soundEnabled && canSound(audioContext.current) && roomFor(audioContext.current, soundName) ? pickVoice(sounds.current, soundName) : null;
-    if (!voice) return;
+  const playSound = (soundName: VoiceName, playbackRate = 1) => {
+    const ctx = audioContext.current;
+    const voice = soundEnabled && canSound(ctx) && roomFor(ctx, soundName) ? pickVoice(sounds.current, soundName) : null;
+    if (!voice || !ctx) return;
 
     try {
-      const source = audioContext.current.createBufferSource();
-      const gainNode = audioContext.current.createGain();
+      const source = ctx.createBufferSource();
+      const gainNode = ctx.createGain();
 
       source.buffer = voice.buffer;
       source.playbackRate.value = playbackRate * voice.rate;
       gainNode.gain.value = volume;
 
       source.connect(gainNode);
-      gainNode.connect(getMasterBus() || audioContext.current.destination);
+      gainNode.connect(getMasterBus() || ctx.destination);
 
       source.start();
     } catch (error) {
@@ -285,12 +304,12 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     const ctx = audioContext.current;
     if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
-    import('./audio/recordedVoices.js')
+    import('./audio/recordedVoices.ts')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => 0)
       .then((takes) => {
         if (takes > 0 || recordedFor.current !== ctx) return;
-        askVoicesAgain.current = setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
+        askVoicesAgain.current = window.setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
       });
   };
 
@@ -298,8 +317,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     const ctx = audioContext.current;
     if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
-    const { input, world, music } = masterBusRef.current ?? {};
-    if (!input) return;
+    if (!masterBusRef.current) return;
+    const { input, world, music } = masterBusRef.current;
     fightFor.current = ctx;
     import('./audio/fightAudio.ts')
       .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
@@ -313,7 +332,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     startWind();
   };
 
-  const value = {
+  const value: Sounds = {
     soundEnabled,
     setSoundEnabled,
     musicEnabled,
@@ -354,11 +373,11 @@ export const useGameSounds = () => {
 
   return {
     // `block` is the block's name or its engine id.
-    playBlockPlace: (pos, block) => {
+    playBlockPlace: (pos: Place | null | undefined, block: string | number) => {
       if (spatialTrigger && pos) spatialTrigger(placeVoice(block), pos);
       else playSound(placeVoice(block));
     },
-    playBlockBreak: (pos, block) => {
+    playBlockBreak: (pos: Place | null | undefined, block: string | number) => {
       if (spatialTrigger && pos) spatialTrigger(breakVoice(block), pos);
       else playSound(breakVoice(block));
     },
@@ -370,7 +389,7 @@ export const useGameSounds = () => {
     playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
-    playSwing: (heavy) => {
+    playSwing: (heavy?: boolean) => {
       const moves = weaponMoves(useGameStore.getState().equipment?.weapon);
       const landsIn = heavy ? moves.heavy.landMs : moves.landMs;
       if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
