@@ -1,0 +1,19 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       8s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 9 s) {"metres":28,"level":7} {"steps":1652,"swings":4,"casts":4,"dodges":3,"metres":178}
+STOP bell (50 s played in 11 s) {} {"steps":1521,"jumps":6,"metres":283}
+       104s walked 185 m to the bell
+::warning title=The robot stopped at "bell" the first time (touch)::Unexpected token 'l', "local_1797745295223" is not valid JSON
+STOP bell (52 s played in 13 s) {} {"steps":1578,"casts":1,"jumps":8,"metres":279}
+       26s walked 185 m to the bell
+::error title=The robot stopped at "bell" (touch)::Unexpected token 'l', "local_1797745295223" is not valid JSON
+ok   mirror (76 s played in 16 s) {"walked":185,"level":8,"falls":0} {"steps":2301,"swings":6,"casts":3,"dodges":1,"jumps":21,"metres":441}
+       51s walked 185 m to the mirror
+ok   pup (201 s played in 41 s) {"metres":372,"rode":456,"rodeFor":26} {"steps":6082,"swings":112,"casts":18,"dodges":19,"heavies":5,"roars":2,"jumps":28,"metres":1529}
+ok   tower (112 s played in 21 s) {"walked":400,"level":10,"falls":0} {"steps":3395,"swings":10,"casts":6,"dodges":1,"roars":1,"jumps":6,"metres":666}
+       342s walked 400 m to the tower
+ok   dragon (127 s played in 24 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3844,"swings":39,"casts":10,"dodges":3,"heavies":1,"jumps":6,"metres":1148}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch): 8 of 9 legs, 11 min of play in 2.4 min; stopped at "bell"
