@@ -1,14 +1,15 @@
 // farIsles.ts — the pirate sea's islands as they look from a ship: past the loaded chunks the far field's rings step over
 // ground in strides of four metres and more, and drew each island as a tent. Here every island has a mesh of its own, two
-// metres to a stride, with its trees where they really stand (world/terrain.worker.js grows them by the same toss). The
+// metres to a stride, with its trees where they really stand (world/treePlanting.ts, as the terrain worker plants them). The
 // rings leave the islands out (world/climate.js farSurfaceAt). Pure; FarIsles.jsx draws it.
 import { ISLANDS } from './seaLand.ts';
-import { seaTreeless } from './seaColumn.ts';
 import { toWorld } from '../missions/sites.ts';
 import { farGround } from '../world/farField.js';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { vegRandom, type LandAt, type Noise } from '../world/worldNoise.ts';
+import { chunkOf } from '../world/chunkLayout.ts';
+import { plantChunk } from '../world/treePlanting.ts';
+import { vegRandom, type Noise } from '../world/worldNoise.ts';
 import type { SeaPlace } from './seaColumn.ts';
 import type { SurfaceHere } from '../world/climate.ts';
 import type { Rgb } from '../world/biomeTable.ts';
@@ -21,8 +22,6 @@ const SUNK = SEA_LEVEL - 2.4;
 const SINK = 2.5;
 /** Rows of an island's columns read at a step. */
 const ROWS = 12;
-/** The share of columns that grow a tree (world/terrain.worker.js's foliage pass). */
-const TREE_CHANCE = 0.02;
 /** A far tree: how high its trunk stands, metres, how wide its crown is, and of how many tufts and sides it is made. */
 const CROWN = { up: 7.4, r: 3.4, tufts: 4, sides: 5 } as const;
 
@@ -35,12 +34,11 @@ export interface FarIsle {
   /** The block textures' mean colours, by block. */
   means: readonly Rgb[];
   noise2D: Noise;
-  landAt: LandAt;
   seed: number;
 }
 /** An island's mesh round its own middle, built a few rows at a time (it yields between them) so no frame pays for a whole
  *  island. */
-export function* isleSteps({ sea, index, sample, means, noise2D, landAt, seed }: FarIsle) {
+export function* isleSteps({ sea, index, sample, means, noise2D, seed }: FarIsle) {
   const isle = ISLANDS[index];
   const { x: mx, z: mz } = toWorld(sea, isle.x, isle.z);
   const reach = Math.ceil((isle.reach - 34) / STRIDE), n = reach * 2 + 1;
@@ -78,10 +76,16 @@ export function* isleSteps({ sea, index, sample, means, noise2D, landAt, seed }:
   }
   const wide = reach * STRIDE;
   yield n;
-  for (let z = mz - wide; z <= mz + wide; z++) for (let x = mx - wide; x <= mx + wide; x++) {
-    if (vegRandom(seed, x, z, 1) >= TREE_CHANCE || seaTreeless(noise2D, x, z, landAt)) continue;
-    const s = sample(x, z);
-    if (s.surfaceBlock === BLOCK_ID.grass) trees.push([x - mx + 0.5, s.groundY + 0.5, z - mz + 0.5, vegRandom(seed, x, z, 2)]);
+  const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt);
+  const surfaceAt = (x: number, z: number) => { const s = sample(x, z); return { y: s.surfaceY, block: s.surfaceBlock }; };
+  for (let cz = chunkOf(mz - wide); cz <= chunkOf(mz + wide); cz++) {
+    for (let cx = chunkOf(mx - wide); cx <= chunkOf(mx + wide); cx++) {
+      for (const { kind, x, z } of plantChunk({ noise2D, hash, cx, cz, surfaceAt })) {
+        // The great trees are the near forest's to draw at every distance (render/TreeField.jsx).
+        if (kind !== 'great') trees.push([x - mx + 0.5, sample(x, z).groundY + 0.5, z - mz + 0.5, vegRandom(seed, x, z, 2)]);
+      }
+    }
+    yield n;
   }
   const bark = means[BLOCK_ID.wood], leaves = means[BLOCK_ID.leaves].map((v) => v * 1.35), shade = leaves.map((v) => v * 0.5);
   for (const [x, y, z, luck] of trees) {
