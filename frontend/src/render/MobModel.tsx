@@ -4,7 +4,6 @@ import { Html } from '@react-three/drei';
 import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
-import type { CreatureId } from '../game/creatureIds.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
