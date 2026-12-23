@@ -9,6 +9,7 @@ import { materialOf, sizeOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
@@ -17,7 +18,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
@@ -35,8 +36,7 @@ import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
-const COLOUR = '#A63A3E'; // the red of the cloak on the player's own shoulders (ship/Sailor.tsx)
-const SKY = 0.42;
+const COLOUR = '#C8413F'; // the red of the cloak on the player's own shoulders (ship/Sailor.tsx)
 const HELD_SIZE = 1.15;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
@@ -86,6 +86,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
   }), [fx]);
+
+  useEffect(() => registerTestHook('readFight', () => {
+    const { me } = playerFight, { move } = me;
+    return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
+  }), []);
 
   useFrame((state, frameDelta) => {
     const g = group.current, rb = body.current, rec = moving.current, st = useGameStore.getState();
@@ -160,7 +165,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
     stepLoose(hero, own_dt);
-    for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
+    for (const r of [whole, arms]) lightHero(r.current!.material);
 
     // A blow on its way glints on the hand that will land it.
     for (const e of mobsQuery.entities as readonly Mob[]) {
