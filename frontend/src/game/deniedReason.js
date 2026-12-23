@@ -37,6 +37,11 @@ export function deniedReason(kind, ctx = '') {
     // A beast form with no room where the player stands (game/formFit.js).
     case 'no-room':
       return t('deny.noRoom');
+    // A mission's own stone, and the crust only the bell's toll breaks (world/mineAtHit.js, missions/ward.js).
+    case 'old-stone':
+      return t('deny.oldStone');
+    case 'crusted-stone':
+      return t('deny.crustedStone');
     // The talk verb (input/talk.js) with no villager and no chest in reach.
     case 'no-talk':
       return 'Nobody near enough to talk to';

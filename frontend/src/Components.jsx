@@ -28,6 +28,7 @@ import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
+import { isSwimming, swimVelocity, SWIM_SPEED } from './game/swim.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
@@ -147,6 +148,7 @@ export const Player = ({ isWorldBuilt }) => {
   const { rapier, world } = useRapier();
 
   const velocityY = useRef(0);
+  const wetRef = useRef(false); // the body was swimming last frame: the splash plays on the way in
   const planarVelRef = useRef({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
   const lastGroundedAtRef = useRef(0);     // W4 coyote-time: performance.now()/1000 of the last grounded frame
   const lastJumpPressRef = useRef(null);   // W4 jump-buffer: performance.now()/1000 of the last jump-intent rising edge
@@ -307,7 +309,8 @@ export const Player = ({ isWorldBuilt }) => {
       // fall the lit light nearest it is read from.
       const body = rigidBodyRef.current;
       const fell = body?.translation();
-      const anchor = fell ? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+      // A fall inside a mission rises at its door, whatever light is near (missions/missions.js riseAt).
+      const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
       returnToSpawn(world, body, camera, EYE_HEIGHT_M, spawnRefs, anchor);
       // The siege about that light routs (night/siegeRun.js rout), so the rise is not among the mobs that made the fall.
       if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
@@ -439,6 +442,9 @@ export const Player = ({ isWorldBuilt }) => {
           }
         }
       }
+
+      // A mission's bells, and the Toll a heavy becomes once its power is won (missions/missions.js).
+      if (GameMethods.mission?.swing(playerPos, camera.getWorldDirection(new THREE.Vector3()), heavy)) hitSomething = true;
 
       if (hitSomething && isCrit && store.triggerCameraShake) {
         store.triggerCameraShake(1.6); // Visceral Crit camera shake
@@ -1368,6 +1374,15 @@ export const Player = ({ isWorldBuilt }) => {
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     const nowSec = performance.now() / 1000;
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
+    // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or none. The body's own lower
+    // end is what the water holds, whatever shape it wears.
+    const waterFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
+    const swimCapsule = rigidBodyRef.current.collider(0);
+    const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
+    const swimming = waterFace !== null && isSwimming(feetY, waterFace, isGrounded);
+    if (swimming && !wetRef.current) useGameStore.getState().playSpatialSound?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
+    wetRef.current = swimming;
+
     // jump-buffer: stamp the RISING edge of the jump intent so a slightly-early press still fires on land.
     if (input.jump && !prevJumpIntentRef.current) lastJumpPressRef.current = nowSec;
     prevJumpIntentRef.current = !!input.jump;
@@ -1439,8 +1454,12 @@ export const Player = ({ isWorldBuilt }) => {
     const gracePress = velocityY.current <= 0.001
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
-    const jumps = isLocked && !dodge.isActive && (groundedPress || gracePress);
-    if (jumps) {
+    const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
+    if (swimming) {
+      const hop = isLocked && !dodge.isActive && !!input.jump;
+      velocityY.current = swimVelocity(velocityY.current, feetY, waterFace, hop, delta);
+      if (hop) { setIntent('jump', false); lastJumpPressRef.current = null; }
+    } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
       useGameStore.getState().playSpatialSound?.('jump', [camera.position.x, camera.position.y, camera.position.z], 1, 6); // locomotion-audio: jump cue
       // Consume the live intent (OS key-repeat re-raises it -> bunny-hop) + the buffer/coyote stamps so one
@@ -1459,7 +1478,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
     const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
+      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
@@ -1501,7 +1520,7 @@ export const Player = ({ isWorldBuilt }) => {
       // above (the i-frame burst must be immediate); only walking carries momentum.
       const cameraDir = new THREE.Vector3();
       camera.getWorldDirection(cameraDir);
-      const mv = moveVector(cameraDir.x, cameraDir.z, input, speed);
+      const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
       const ramped = stanceWalk(mv, stance, loco, walkMult, planarVelRef.current, delta);
