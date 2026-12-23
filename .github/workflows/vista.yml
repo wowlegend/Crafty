@@ -71,3 +71,22 @@ jobs:
           (cd ../vista-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "game pictures for $GITHUB_SHA")
           git push origin "$commit:refs/vista/game-$GITHUB_SHA"
+
+  # The thick grass in Apple's own browser: does its card code build there, and what does it look like. The script that plays Safari is the performance thread's.
+  safari:
+    if: contains(github.event.head_commit.message, '[safari]')
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: git fetch --depth 1 origin claude/project-thread-agtodd && git checkout FETCH_HEAD -- scripts/visual vite.config.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+        env: { CRAFTY_SAYS: '1' }
+      - run: sudo safaridriver --enable || true
+      - run: node scripts/visual/safari.mjs --minutes 6 --query grass=thick --out safari-out
