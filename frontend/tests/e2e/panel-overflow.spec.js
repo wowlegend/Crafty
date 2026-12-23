@@ -1,5 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { PANEL_GROUPS, panelWrites } from '../../src/ui/panelGroups.js';
+import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
 
 // EVERY PANEL FITS THE SCREEN IT OPENS ON, read in a real browser. The app's root clips, so what falls outside the screen
 // is out of reach: a panel once hid its own close above the top edge, with nothing to scroll.
@@ -23,7 +24,7 @@ async function bootAndPlay(page) {
 // is clear of the strip and wholly on screen with its close, and the page's end can be scrolled up to. The phone is
 // full-screen on an iPhone 15 Pro Max: 59 px of island on top, 34 px of home bar below.
 test.describe('Character and Journal stand under their tabs, and the tabs under the notch', () => {
-  test('every page, on a phone with an island, a phone on its side and a laptop', async ({ page }) => {
+  test('every page, on a phone with an island, a phone on its side and a laptop; and the merchant with much to buy', async ({ page }) => {
     test.setTimeout(240000);
     await bootAndPlay(page);
     const cdp = await page.context().newCDPSession(page);
@@ -34,7 +35,7 @@ test.describe('Character and Journal stand under their tabs, and the tabs under 
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom } });
       for (const [group, tabs] of Object.entries(PANEL_GROUPS)) for (const { id: tab, flag } of tabs) {
         await page.evaluate((writes) => window.useGameStore.setState(writes), panelWrites(flag));
-        // Settled: the page is up, alone, and has held still (its card springs in).
+        // Settled: the page is up, alone, and has held still over a few drawn frames (its card springs in).
         const m = await page.waitForFunction(([strip, name]) => {
           const tabsEl = document.querySelector(`[data-testid="${strip}"]`);
           const dialogs = document.querySelectorAll('[role="dialog"]');
@@ -49,8 +50,8 @@ test.describe('Character and Journal stand under their tabs, and the tabs under 
           const key = `${name}:${now}`;
           const held = window.__pageRect === key ? window.__pageHeld + 1 : 0;
           window.__pageRect = key; window.__pageHeld = held;
-          return held < 3 ? false : { tabsTop: now[0], tabsBottom: now[1], headerTop: now[2], headerBottom: now[3], closeLeft: now[4], closeRight: now[5], cardBottom: now[6] };
-        }, [`panel-tabs-${group}`, tab], { timeout: 45000, polling: 120 }).then((h) => h.jsonValue());
+          return held < 5 ? false : { tabsTop: now[0], tabsBottom: now[1], headerTop: now[2], headerBottom: now[3], closeLeft: now[4], closeRight: now[5], cardBottom: now[6] };
+        }, [`panel-tabs-${group}`, tab], { timeout: 45000, polling: 'raf' }).then((h) => h.jsonValue());
         read += 1;
         const ok = m.tabsTop >= top && m.headerTop >= m.tabsBottom && m.headerBottom <= height && m.closeLeft >= 0 && m.closeRight <= width && m.cardBottom <= height - bottom;
         if (!ok) bad.push(`${tab} at ${width}x${height}: ${JSON.stringify(m)}`);
@@ -58,6 +59,21 @@ test.describe('Character and Journal stand under their tabs, and the tabs under 
     }
     expect(read, 'the denominator: six pages at four sizes').toBe(24);
     expect(bad, 'a page stands under its tabs, its notch or an edge of the screen').toEqual([]);
+
+    // The merchant's list grows with what the bag holds: his close stays, and the list scrolls.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.evaluate(([writes, wares]) => window.useGameStore.setState((s) => ({ ...writes, coins: 50,
+      inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, ...wares } } })),
+    [panelWrites('showTradingInterface'), Object.fromEntries(Object.keys(LOOT_BUY_PRICE).map((k) => [k, 3]))]);
+    await page.getByTestId('merchant-sell').waitFor({ state: 'attached', timeout: 45000 });
+    await page.waitForTimeout(800); // his card springs in
+    const shop = await page.evaluate(() => {
+      const dialog = document.querySelector('[data-testid="merchant-sell"]').closest('[role="dialog"]');
+      const card = dialog.firstElementChild.getBoundingClientRect();
+      const close = [...dialog.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Close').getBoundingClientRect();
+      return { top: Math.round(card.top), bottom: Math.round(card.bottom), left: Math.round(card.left), right: Math.round(card.right), closeTop: Math.round(close.top) };
+    });
+    expect(shop.top >= 0 && shop.left >= 0 && shop.right <= 390 && shop.bottom <= 664 && shop.closeTop >= 0, `the merchant does not fit a phone: ${JSON.stringify(shop)}`).toBe(true);
   });
 });
 
@@ -142,6 +158,8 @@ test.describe('the chest panel on a landscape phone', () => {
 
       await open();
       await page.getByTestId('chest-backdrop').waitFor({ state: 'attached', timeout: 45000 });
+      // This run never pressed Play, so the title came back when the chest closed, and it fades out over the panel.
+      await expect(page.locator('.title')).toHaveCount(0, { timeout: 15000 });
       await page.waitForTimeout(500); // past the fade-in, so the tap meets the backdrop and not a surface still arriving
       // A point the browser hit-tests to the backdrop itself (the wrapper's padding, outside the card), not a guess.
       const spot = await page.evaluate(() => {

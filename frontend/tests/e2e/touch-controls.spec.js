@@ -34,10 +34,14 @@ async function enterTouchPlay(page, sel) {
     { timeout: 90000 }
   );
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
+  // Up and still up a moment later: the reset can come just after the first look.
+  const there = () => page.evaluate((s) => !!document.querySelector(s), sel);
   for (let i = 0; i < 25; i++) {
     await page.evaluate(() => window.__craftyTest.call('forcePlay'));
     await page.waitForTimeout(600);
-    if (await page.evaluate((s) => !!document.querySelector(s), sel)) break;
+    if (!(await there())) continue;
+    await page.waitForTimeout(400);
+    if (await there()) break;
   }
 }
 const rectOf = (page, sel) =>
@@ -68,14 +72,16 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
       const k = document.querySelector('[data-touch-knob]');
       if (!k) return null;
       const cs = getComputedStyle(k);
-      return { bg: cs.backgroundColor, borderWidth: cs.borderTopWidth, borderColor: cs.borderTopColor };
+      const accent = document.body.appendChild(document.createElement('i'));
+      accent.style.color = 'rgb(var(--ui-accent))';
+      return { bg: cs.backgroundColor, accent: getComputedStyle(accent).color, borderWidth: cs.borderTopWidth, borderColor: cs.borderTopColor };
     });
     console.log('knob computed style:', JSON.stringify(style));
 
     expect(style, 'the touch joystick knob must render').not.toBeNull();
     // (1) FILL: bare `var(--ui-accent)` = "201 168 106" is an invalid color -> transparent on HEAD.
     expect(style.bg, 'the knob fill is transparent (invalid bare-channel color)').not.toBe('rgba(0, 0, 0, 0)');
-    expect(style.bg, 'the knob fill should be the gold accent').toBe('rgb(201, 168, 106)');
+    expect(style.bg, 'the knob is not filled with the theme\'s accent').toBe(style.accent);
     // (2) BORDER: `border: 4px solid <invalid-channels>` drops the whole shorthand -> width 0 on HEAD.
     expect(style.borderWidth, 'the knob ink border was dropped (invalid bare-channel color)').toBe('4px');
   });
@@ -164,6 +170,51 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
     console.log(`touch gear tap: ${JSON.stringify(last)}`);
     await expect(page.getByText('Show Stats'), 'Settings opened in the store but its panel did not draw').toBeVisible({ timeout: 15000 });
   });
+});
+
+// TWO THUMBS. A browser sends a second finger's tap no click, so with one thumb on the stick Pause and the hotbar did
+// nothing until both had lifted; they act on the lift now (input/touchTap.ts). Real touches, the first held throughout.
+// And the World Manager, which stood under the touch controls: its card is on top wherever they are drawn.
+test('with a thumb on the stick a hotbar slot and Pause answer the other, and the World Manager stands over the controls', async ({ page }) => {
+  test.setTimeout(240000);
+  await enterTouchPlay(page, '[data-testid="touch-pause"]');
+  await page.evaluate(() => window.useGameStore.setState({ gameStarted: true })); // as a pressed Play leaves it: no title
+  const cdp = await page.context().newCDPSession(page);
+  const centre = async (sel) => { const r = await rectOf(page, sel); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const stick = { ...(await centre('[data-touch-knob]')), id: 0 };
+  const tapBeside = async (sel) => {
+    const finger = { ...(await centre(sel)), id: 1 };
+    await touch('touchStart', stick, finger);
+    await page.waitForTimeout(80);
+    await touch('touchEnd', finger); // the finger that lifts; the stick's stays down
+  };
+
+  const other = await page.evaluate(() => [...document.querySelectorAll('[data-hotbar-block]')].map((el) => el.dataset.hotbarBlock).find((b) => b !== window.useGameStore.getState().selectedBlock));
+  await touch('touchStart', stick);
+  try {
+    await tapBeside(`[data-hotbar-block="${other}"]`);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().selectedBlock), { message: 'the hotbar did not answer the second thumb', timeout: 5000 }).toBe(other);
+    await tapBeside('[data-testid="touch-pause"]');
+    await expect.poll(() => page.evaluate(() => window.__craftyTest.call('readIntents').active), { message: 'Pause did not answer the second thumb', timeout: 5000 }).toBe(false);
+  } finally {
+    await touch('touchCancel');
+  }
+
+  await page.evaluate(() => window.__craftyTest.call('forcePlay'));
+  await page.evaluate(() => window.useGameStore.setState({ showSettings: false, showWorldManager: true }));
+  const card = page.locator('[data-testid="world-manager"] > *').first();
+  await card.waitFor({ state: 'visible', timeout: 45000 });
+  const covered = await card.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const out = [];
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const hit = document.elementFromPoint(b.left + (b.width * i) / 10, b.top + (b.height * j) / 10);
+      if (!el.contains(hit)) out.push(hit?.dataset.testid || hit?.outerHTML.slice(0, 160));
+    }
+    return [...new Set(out)];
+  });
+  expect(covered, 'a control lies over the World Manager').toEqual([]);
 });
 
 // THE BAG UNDER A FINGER, on a phone held upright and on an iPad. The three columns shared a phone's width: the bag's

@@ -355,7 +355,7 @@ export const Inventory = ({ onClose }) => {
                     </div>
 
                     {/* ── The card and the combat numbers; where the room is tight, the card in their place ── */}
-                    <div className={narrow ? 'order-last flex-none h-[208px] flex flex-col gap-2' : 'flex flex-col gap-3 overflow-hidden'} data-testid="inventory-card" onClick={(e) => e.stopPropagation()}>
+                    <div className={narrow ? 'order-last flex-none h-[232px] flex flex-col gap-2' : 'flex flex-col gap-3 overflow-hidden'} data-testid="inventory-card" onClick={(e) => e.stopPropagation()}>
                         {(shown || !tight) && (
                             <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
                                 <div className="my-auto flex flex-col gap-2">
