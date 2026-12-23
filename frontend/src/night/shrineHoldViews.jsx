@@ -8,7 +8,7 @@ import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
 import { useT } from '../i18n/i18n.js';
-import { GroundRing } from '../render/GroundRing.jsx';
+import { GroundRing } from '../render/GroundRing.tsx';
 import { HOLD, holdProgress } from './shrineHold.js';
 
 const EMBER = '#FFB347';

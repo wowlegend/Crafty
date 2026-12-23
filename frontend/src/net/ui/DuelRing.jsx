@@ -1,7 +1,7 @@
 // DuelRing.jsx — the ring of light a friendly battle is fought in.
 import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { GroundRing } from '../../render/GroundRing.jsx';
+import { GroundRing } from '../../render/GroundRing.tsx';
 import { RING_M } from '../duel.js';
 
 export function DuelRing() {
