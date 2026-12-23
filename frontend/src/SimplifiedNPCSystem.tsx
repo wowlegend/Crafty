@@ -1,10 +1,10 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { mobsQuery, alliesQuery, companionsQuery, cratesQuery } from './ecs/world.ts';
 import { useGameStore } from './store/useGameStore.jsx';
 import { HitNumbers } from './fight/NumbersView.tsx';
 import { getItemRarity } from './data/items.ts';
 import { MobModel } from './render/MobModel.jsx';
-import { PanelBoundary, lazySlot } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 import { SpawnerSystem } from './systems/SpawnerSystem.tsx';
 import { isRenderableMob } from './systems/corpseSweep.ts';
 import { AIWorkerSystem } from './systems/AIWorkerSystem.tsx';
@@ -14,7 +14,7 @@ import { LootSystem } from './systems/LootSystem.tsx';
 import { CombatSystem } from './systems/CombatSystem.tsx';
 import { BurnSystem } from './systems/BurnSystem.tsx';
 
-const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
+const MobStrikes = lazySlot(() => import('./systems/MobStrikes.tsx'));
 const DropsView = lazySlot(() => import('./drops/DropsView.tsx'));
 
 
@@ -47,7 +47,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <CombatSystem />
       <BurnSystem />
       <HitNumbers />
-      <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
+      <MobStrikes />
       <XPOrbSystem />
       <LootSystem />
 

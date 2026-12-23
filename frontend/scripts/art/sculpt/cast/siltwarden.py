@@ -65,6 +65,22 @@ def solid(c, N, s, worn):
     return out
 
 
+def broken(stone, k, seed):
+    """What weather does to it: spalled faces k deep, and a crack or two."""
+    near = lambda p, d: (k * (0.55 * noise(p, 0.16, seed % 60) + 0.28 * noise(p, 0.050, seed % 60 + 1) - 0.25)  # noqa: E731
+                         + 1.1 * k * np.exp(-(noise(p * [1, 1.5, 1], 0.36, seed % 60 + 2) / 0.05) ** 2))
+
+    def f(p):
+        d = stone(p)
+        at = np.abs(d) < 0.09
+        if at.any():
+            d[at] += near(p[at], d[at])
+        return d
+    out = Prim(f, stone.centre, stone.radius)
+    out.planes, out.up = stone.planes, stone.up
+    return out
+
+
 def hewn(c, half, seed=0, R=None, top=1.0, bottom=1.0, sides=4, chips=3, bite=0.05, worn=0.012):
     """A dressed stone: a block, or a drum of more sides, wider or narrower at its top or bottom, corners knocked off."""
     c, (hx, hy, hz), R = V(c), half, np.eye(3) if R is None else R
@@ -83,6 +99,8 @@ def hewn(c, half, seed=0, R=None, top=1.0, bottom=1.0, sides=4, chips=3, bite=0.
         N, s = np.vstack([N, n]), np.append(s, corner[i] @ n - bite * rng.uniform(0.7, 1.7))
     out = solid(c, N @ R.T, s, worn)
     out.radius = np.linalg.norm(corner, axis=1).max() * 1.05
+    if chips:
+        out = broken(out, 0.007 + 0.03 * min(half), seed)
     out.corners = c + corner * 0.94 @ R.T
     return out
 
@@ -97,11 +115,12 @@ def rubble(c, r, seed, R=None, n=13, chip=0.76, worn=0.010):
     N /= np.linalg.norm(N, axis=1, keepdims=True)
     out = solid(c, N @ R.T, np.linalg.norm(N * r, axis=1) * rng.uniform(chip, 1.0, n), worn)
     out.radius = r.max() * 1.35
+    out = broken(out, 0.024, seed)
     out.corners = c + np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * r * 0.62 @ R.T
     return out
 
 
-def tone(sh, rk, seed, strength=0.7):
+def tone(sh, rk, seed, strength=0.45):
     """Paint a stone's faces: the ones that look up lighter, some of the others darker, edge to edge."""
     rng = np.random.default_rng(seed)
     lit = rk.up + rng.normal(0, 0.25, len(rk.up)) > 0.55
@@ -627,3 +646,4 @@ def moves(r, corners=None, more=None):
         return p.move('eyes', z=-0.18 * dark).move('heart', z=-0.33 * dark)
 
     return [*clips, bake(r, 'death', 1.8, death)]
+FAR_TRIS = 2000     # what glows in it is kept whole

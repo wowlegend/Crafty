@@ -68,12 +68,12 @@ def make():
     sh.append(hoof)
 
     # The mane: two staggered rows of stiff bristles, tallest over the shoulders.
-    n = Shell('mane', 0.010, 940, soft=0.04, edge=0.010, light=1.2)
+    n = Shell('mane', 0.010, 620, soft=0.04, edge=0.010, light=1.2)
     ramp = [srgb(c) for c in (DEEP, HIDE, LIT, '#DDB47E', CREAM)]
     top = lambda z: float(np.interp(z, (-0.52, -0.33, -0.05, 0.15, 0.32, 0.44, 0.56), (0.68, 0.775, 0.80, 0.865, 0.845, 0.82, 0.76)))  # noqa: E731
     for i, z in enumerate(np.linspace(0.57, -0.46, 18)):
         u = i / 17
-        H = float(np.interp(z, (-0.46, -0.1, 0.15, 0.35, 0.57), (0.085, 0.15, 0.20, 0.17, 0.09))) * (1.0, 0.84, 1.08)[i % 3]
+        H = float(np.interp(z, (-0.46, -0.1, 0.15, 0.35, 0.57), (0.085, 0.15, 0.20, 0.17, 0.09))) * (0.50, 0.44, 0.54)[i % 3]
         c = ramp[int(u * 4)] * (1 - u * 4 % 1) + ramp[min(4, int(u * 4) + 1)] * (u * 4 % 1)
         x = (0.022, -0.020)[i % 2]
         bone = 'head' if z > 0.46 else along((-0.36, 'hips'), (-0.10, 'spine'), (0.13, 'chest'), (0.26, 'chest'), (0.36, 'neck'), (0.46, 'head'))((0, 0, z))
@@ -87,7 +87,7 @@ def make():
     d.add(cone((0.05, 0.770, 0.60), (0.145, 0.765, 0.555), 0.028, 0.032), HIDE, 'head', 0.02, sym=True)
     d.add(cone((0, 0.496, 0.885), (0, 0.486, 0.930), 0.090, 0.100, flat=((0, -0.2, 1), 0.55)), PINK, 'head', 0.012)
     d.cut(ell((0.037, 0.488, 0.985), (0.017, 0.024, 0.030), rot(0, 0, -12)), 0.006, NOSTRIL, sym=True)
-    d.cut(ball(EYE_AT, 0.053), 0.010, DEEP, sym=True)
+    d.cut(ball(EYE_AT, 0.036), 0.012, DEEP, sym=True)
     d.paint(ell((0, 0.565, 0.79), (0.085, 0.10, 0.10), rot(25)), LIT, 0.07, 0.8)
     d.paint(ell((0.15, 0.565, 0.56), (0.06, 0.05, 0.08)), CREAM, 0.05, 0.55, sym=True)
     d.paint(ell((0.13, 0.755, 0.60), (0.05, 0.022, 0.05)), CREAM, 0.02, 0.9, sym=True)
@@ -123,8 +123,9 @@ def make():
         o = V(np.sin(np.radians(a)), 0, np.cos(np.radians(a))) * 0.024
         lock(q, V(0, 0.91, -0.655) + o * 0.3, V(0, 0.985, -0.68) + o * 1.5, V(0, 1.06 + a * 0.0001, -0.745) + o, 0.034, CREAM, {'tuft0': 0.6, 'tuft1': 0.4}, None, 0.010)
     sh.append(q)
-    eyes(sh, r, EYE_AT, (0.70, 0.16, 0.70), 0.049, HIDE, '#6B3A22')
-    sh += fur.over(sh, {'hide': (1500, .055), 'mane': (500, .075), 'head': (420, .028)}, grain, width=.36, lift=18, droop=16)
+    eyes(sh, r, EYE_AT, (0.70, 0.16, 0.70), 0.031, HIDE, '#6B3A22')
+    sh += fur.over(sh, {'hide': (1500, .055), 'head': (420, .028)}, grain, width=.36, lift=18, droop=16)
+    sh.append(fur.Fur('bristles', n, 620, lambda p, w: 0.10 + 0.07 * np.exp(-((p[:, 2] - 0.18) / 0.22) ** 2), lambda p, w: np.tile([0, 0.9, -0.75], (len(p), 1)), width=.34, lift=30, droop=14, seed=7))
     return Character('mob-boar', r, sh, motion(b), lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=0.9)
 
 
@@ -265,3 +266,5 @@ def motion(b):
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', CREAM: 'fur', SOCK: 'fur', PINK: 'leather', NOSTRIL: 'leather', TUSK: 'bone', HOOF: 'bone', '*': 'smooth'}
+STRANDS = {'hairs': 46, 'wide': (0.011, 0.024), 'spread': 0.86, 'blunt': 0.35}
+COAT_ROUGH, DEPTH = 0.86, 0.6

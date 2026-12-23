@@ -14,7 +14,7 @@ import { setSkyLife } from './skyLifeSlot.ts';
 import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
 import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
-import { MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
+import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
 import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
 import { setMoteMaterialFactory } from './moteMaterial.ts';
@@ -74,7 +74,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
   setSkyLife(SkyLife, createSunNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
-  setMobRealMaterialClass(MobRealNodeMaterial);
+  setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
   setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);

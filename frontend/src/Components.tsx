@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore, lazy, Suspense } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { GameMethods } from './GameMethods.ts';
 import * as THREE from 'three';
@@ -15,12 +15,12 @@ import { canAfford, ROAR_COST } from './game/ember.ts';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.ts';
 import { markFollowView } from './render/followView.ts';
-import { PanelBoundary } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
 // The snare's flight: a power a player earns, so it comes behind the first frame.
-const FightHero = lazy(() => import('./fight/FightHero.tsx'));
-const BeastAvatar = lazy(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
+const FightHero = lazySlot(() => import('./fight/FightHero.tsx'));
+const BeastAvatar = lazySlot(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender.tsx';
 import { ViewmodelLayer } from './render/ViewmodelLayer.tsx';
 import { footstepTypeAt } from './world/climate.ts';
@@ -44,7 +44,7 @@ import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
 import { playerFight } from './fight/playerFight.ts';
 import { Follow } from './fight/follow.ts';
-import { padPlay } from './input/gamepad.ts';
+import { padPlay, rumble } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
@@ -107,7 +107,7 @@ import { SquadAISystem } from './world/SquadAISystem.tsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.tsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.ts';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.ts';
-import { groundUnder, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.ts';
+import { groundUnder, Wedge, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.ts';
 import { routeMouseVerb, routeUse } from './input/verbRouter.ts';
 import { aimContext, aimedMobs } from './input/aimContext.ts';
 import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
@@ -174,6 +174,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const loftRef = useRef<number | null>(null); // a speed up or down that a power asked for, taken by the next frame's fall
   const wetRef = useRef({ at: -9, stroke: 0, face: NaN, on: false, dives: false }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming; the face over it then, and whether it went under by choice
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
+  const wedge = useRef(new Wedge());
   const haulsRef = useRef(false);       // whether the controller is set to climb one
   const underRef = useRef(false);       // whether the player's eye was last left under open water (store.submerged)
   const planarVelRef = useRef<Flat>({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
@@ -616,6 +617,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
     padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
+    padPlay.fight = playerFight;
+    playerFight.shake.felt = rumble;
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
@@ -670,7 +673,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
       document.removeEventListener('pointerlockerror', handlePointerLockError);
       removeBlurReset();
-      padPlay.heavy = null;
+      padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
       primary.remove(); // clears performVerb / pressPrimary / releasePrimary: symmetry with the playerRigidBodyRef teardown — don't retain a stale closure across remount
     }
   }, [camera, triggerMeleeAttack]);
@@ -1242,8 +1245,11 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // Out of the water the player hauls up a bank a walker could not climb, and keeps that grip till the ground is level enough.
     const hauling = !aboard && nowSec < haulRef.current;
     const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
-    const isGrounded = walkable || ground !== null;
-    if (isGrounded && !walkable) haulRef.current = nowSec + HAUL_OUT_S;
+    // Hanging from the hook, on a ladder, flying or in the water is no jam: only who is about nothing of the kind should be falling.
+    const falls = !aboard && !walkable && ground === null && !dodge.isActive && velocityY.current < 0 && (playerFight.doing === '' || playerFight.doing === 'ride');
+    const wedged = wedge.current.held(currentTrans, worldDelta(frameDelta), falls);
+    const isGrounded = walkable || ground !== null || wedged;
+    if (isGrounded && !walkable && !wedged) haulRef.current = nowSec + HAUL_OUT_S;
     if (hauling !== haulsRef.current) {
       haulsRef.current = hauling;
       controllerRef.current?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
@@ -1817,12 +1823,12 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         <group ref={playerVisualAnchorRef} />
         {/* S2-B1-M7b: the visible beast (self-gates on beastFormActive -> nothing as human). At the
             player (RigidBody child); revealed by the M7a transform-cam. */}
-        <PanelBoundary><Suspense fallback={null}><BeastAvatar /></Suspense></PanelBoundary>
+        <BeastAvatar />
         {/* SquadAISystem and ElementZoneSystem render null — pure logic, so their parent is irrelevant. */}
         <SquadAISystem />
         <ElementZoneSystem />
       </RigidBody>
-      {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
+      {!inCapture && <FightHero body={rigidBodyRef} wallAt={wallAt} />}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

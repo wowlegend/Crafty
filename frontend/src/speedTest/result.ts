@@ -24,6 +24,8 @@ export interface Scene {
   range: { fps: Range; script: Range; card: Range | null };
   seconds: number;
 }
+/** The first seconds after Start: how often the picture stood for over a twentieth of a second, and the longest it did, ms. */
+export interface Opening { seconds: number; fps: number; stutters: number; longest: number }
 export type Priced = { part: Part | 'finish'; ms: number };
 /** Work a millisecond of a fixed task, as the test began and as it ended: a chip that has got hot does less. */
 export interface Chips { card: number | null; script: number }
@@ -35,7 +37,10 @@ export interface SpeedResult {
   beat: number | null; cap: number;
   /** The step this browser's clock counts in, ms. */
   clock: number;
+  opening: Opening | null;
   scenes: Scene[]; parts: Priced[];
+  /** Why the graphics chip could not be asked after all, where it was meant to be. */
+  noCard: string | null;
   /** What the whole picture came out at, each time a part was tried without. */
   whole: Range | null;
   /** The same view at each picture setting; null where the device gave up on it. */
@@ -49,13 +54,16 @@ export interface SpeedResult {
   stoppedAt?: string;
 }
 
+/** Why a test ended whose graphics did not come back. */
+export const GONE = 'the browser took the graphics away';
+
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const at = (sorted: readonly number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 const mean = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
 const rate = (frames: readonly Frame[]) => r1((frames.length * 1000) / frames.reduce((a, f) => a + f.gap, 0));
 /** A scene is read in this many parts, to see how much they differ. */
-const SLICES = 4;
+const SLICES = 4, STUTTER_MS = 50;
 
 /** PURE. A scene's pictures as the numbers they are read by. The means are of all: in a browser whose clock counts whole
  *  milliseconds one frame's time is a guess, and seven hundred of them are not. */
@@ -67,11 +75,17 @@ export function sceneOf(id: SceneId, frames: readonly Frame[], whole: Whole | nu
   for (const f of frames) { slices[Math.min(slices.length - 1, Math.floor((gone / total) * slices.length))].push(f); gone += f.gap; }
   const over = (of: (part: Frame[]) => number): Range => { const all = slices.filter((p) => p.length).map(of); return [r1(Math.min(...all)), r1(Math.max(...all))]; };
   return {
-    id, fps: rate(frames), slow: r1(at(gaps, 0.99)), stutters: gaps.filter((g) => g > 50).length,
+    id, fps: rate(frames), slow: r1(at(gaps, 0.99)), stutters: gaps.filter((g) => g > STUTTER_MS).length,
     script: r1(mean(frames.map((f) => f.script))), page: r1(mean(frames.map((f) => f.page))),
     card: whole && r1(whole.card), code: whole && r1(whole.code), seconds: r1(total / 1000),
     range: { fps: over(rate), script: over((p) => mean(p.map((f) => f.script))), card: whole && [r1(whole.range[0]), r1(whole.range[1])] },
   };
+}
+
+export function openingOf(frames: readonly Frame[]): Opening | null {
+  if (!frames.length) return null;
+  const gaps = frames.map((f) => f.gap);
+  return { seconds: Math.round(gaps.reduce((a, b) => a + b, 0) / 1000), fps: rate(frames), stutters: gaps.filter((g) => g > STUTTER_MS).length, longest: Math.round(Math.max(...gaps)) };
 }
 
 /** PURE. The part of a sixtieth of a second that is left when the busier of the two, script or graphics chip, is done, 0 to 1.
@@ -114,7 +128,7 @@ const SEEN = 0.2;
 export function asText(r: SpeedResult): string {
   const s = slowed(r), minus = (v: number | null) => (v === null ? '?' : `${v > 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`);
   const missing = [
-    ...(r.scenes.some((x) => x.card === null) ? ['graphics time (no WebGPU)'] : []),
+    ...(r.scenes.some((x) => x.card === null) ? [r.noCard ? `graphics time (${r.noCard})` : 'graphics time (no WebGPU)'] : []),
     ...(/^(iPhone|iPad)$/.test(r.device.name) ? ['model and system version (hidden by the browser)'] : []),
     'heat and battery (no browser tells them)',
   ];
@@ -125,6 +139,7 @@ export function asText(r: SpeedResult): string {
     'scene: fps | slowest 1% ms | stutters | code ms + page ms | code alone ms | graphics ms | spare at 60 | held back by',
     ...r.scenes.map((x) => `${x.id}: ${span(x.fps, x.range.fps)} | ${x.slow} | ${x.stutters} | ${span(x.script, x.range.script)} + ${ms(x.page)} | ${ms(x.code)} | ${span(x.card, x.range.card)} | ${pct(spare(x))} | ${limitOf(x, r) ?? 'nothing'}`),
     '(in brackets: lowest-highest, over parts of the scene, and over the times the graphics chip was asked)',
+    ...(r.opening ? [`first ${r.opening.seconds} s after Start, not in the scenes: ${r.opening.fps} fps, ${r.opening.stutters} stutters, longest ${r.opening.longest} ms`] : []),
     ...(r.parts.length ? [`graphics ms by part, walk: ${r.parts.map((p) => `${p.part} ${p.ms < SEEN ? `<${SEEN}` : r1(p.ms)}`).join(', ')}${r.whole ? `; the whole came out at ${r1(r.whole[0])}-${r1(r.whole[1])}` : ''}`] : []),
     ...(r.tiers.length ? [`graphics ms by picture setting, walk: ${r.tiers.map((t) => `${t.tier} ${t.card === null ? 'lost the graphics' : r1(t.card)}`).join(', ')}`] : []),
     `end against start, ${r1(r.minutes)} min: walk ${minus(s.walk)}, graphics chip ${minus(s.card)}, script ${minus(s.script)}${r.chips[0]?.card ? `, chip score ${r1(r.chips[0].card)}` : ''}${r.sends ? `, ${r.sends} batches a frame` : ''}`,
