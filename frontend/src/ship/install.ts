@@ -15,7 +15,7 @@ export function installShip() {
   mergeStrings(WORDS);
   registerVoices(VOICES);
   (GameMethods as Record<string, unknown>).ship = shipDoor;
-  useGameStore.setState({ shipViews: { Scene: ShipScene, Hud: ShipHud } } as object);
+  useGameStore.setState({ shipViews: { Scene: ShipScene, Hud: ShipHud } });
   registerTestHook('ship', () => shipDoor);
   preloadShip().catch(() => {});
 }

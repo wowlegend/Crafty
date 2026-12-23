@@ -7,7 +7,8 @@ import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
-import { sea, CALM_WAVES } from '../world/seaFace.ts';
+import { sea, CALM_WAVES, SHOAL_WAVES, SHOAL_TO } from '../world/seaFace.ts';
+import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 
 // THE WAVES RUN ON THE GPU. Until 2026-09-22 this component displaced every vertex of the plane on the CPU
 // every frame (~9,400 of them, ~14% of the frame budget by this file's own earlier measurement) and
@@ -62,7 +63,7 @@ const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 // survives — so the sea takes the sun, the mood grade and the time of day like everything else does.
 function makeOceanMaterial({ time }) {
   const mat = new THREE.MeshStandardMaterial({
-    ...OCEAN_SURFACE, flatShading: false, transparent: true, opacity: 0.93,
+    ...OCEAN_SURFACE, flatShading: false, transparent: true,
   });
   // The wave clock and the plane's world centre, read by the vertex shader, and the hour's light for the foam, the
   // sky Fresnel and the glint (render/oceanLook.js). The shader samples the waves at the UNDISPLACED grid point
@@ -73,13 +74,14 @@ function makeOceanMaterial({ time }) {
     // The waves, on the GPU. The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample
     // at the world point, then map the displacement and the normal back into plane-local axes. The normal
     // is computed first because three includes beginnormal_vertex before begin_vertex.
-    shader.vertexShader = `uniform float uTime;\nuniform vec2 uCenter;\nuniform vec4 uCalm;\nattribute float aCell;\nvarying float vFoam;\n${GERSTNER_GLSL}\n${shader.vertexShader}`
+    shader.vertexShader = `uniform float uTime;\nuniform vec2 uCenter;\nuniform vec4 uCalm;\nuniform sampler2D uDepth;\nattribute float aCell;\nvarying float vFoam;\nvarying vec3 vSea;\n${GERSTNER_GLSL}\n${shader.vertexShader}`
       .replace(
         '#include <beginnormal_vertex>',
         `vec2 gWp = uCenter + vec2(position.x, -position.y);
   vec3 gDisp; vec3 gNrm;
   gerstnerWave(gWp, uTime, aCell, gDisp, gNrm);
-  float gSwell = mix(${CALM_WAVES.toFixed(4)}, 1.0, smoothstep(uCalm.z, uCalm.w, distance(gWp, uCalm.xy)));
+  float gDepth = texture2D(uDepth, gWp * ${(1 / SPAN_M).toFixed(9)}).r * ${RANGE_M.toFixed(1)} - ${SHOAL_M.toFixed(1)};
+  float gSwell = mix(${CALM_WAVES.toFixed(4)}, 1.0, smoothstep(uCalm.z, uCalm.w, distance(gWp, uCalm.xy))) * mix(${SHOAL_WAVES.toFixed(4)}, 1.0, smoothstep(0.0, ${SHOAL_TO.toFixed(1)}, gDepth));
   gDisp *= gSwell;
   gNrm = normalize(vec3(gNrm.x * gSwell, gNrm.y, gNrm.z * gSwell));
   vec3 objectNormal = vec3(gNrm.x, -gNrm.z, gNrm.y);
@@ -94,7 +96,8 @@ function makeOceanMaterial({ time }) {
   // the swell; with Gerstner sharpening the crests, the steep leading face is where water actually breaks.
   float gCrest = smoothstep(0.85, 1.75, gDisp.y);
   float gSlope = smoothstep(0.05, 0.22, 1.0 - gNrm.y);
-  vFoam = min(1.0, gCrest * 0.85 + gSlope * 0.5);`
+  vFoam = min(1.0, gCrest * 0.85 + gSlope * 0.5);
+  vSea = vec3(gWp.x + gDisp.x, gWp.y + gDisp.z, gDisp.y);`
       );
     shader.fragmentShader = patchOceanFragment(shader.fragmentShader);
   };
@@ -138,6 +141,7 @@ export function Ocean() {
     oceanUniforms.uCenter.value.set(cx, cz);
     // What floats on the water reads the same clock and the same calm (world/seaFace.ts).
     sea.time = oceanUniforms.uTime.value;
+    readDepths(cx, cz, isCaptureMode() ? 256 : 2);
     if (sea.calm.far > 0) oceanUniforms.uCalm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);
   });
 

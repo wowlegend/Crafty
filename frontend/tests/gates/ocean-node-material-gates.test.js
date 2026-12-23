@@ -87,7 +87,8 @@ const boundUniformNodes = (b) => b.builder.getBindings().flatMap((g) => g.bindin
 describe('the ocean node material', () => {
   it('is the classic sea\'s lit, translucent surface, its uniforms under the classic patch\'s names', () => {
     expect(material.isMeshStandardNodeMaterial).toBe(true);
-    expect([material.roughness, material.metalness, material.transparent, material.opacity]).toEqual([OCEAN_SURFACE.roughness, OCEAN_SURFACE.metalness, true, 0.93]);
+    expect([material.roughness, material.metalness, material.transparent, material.opacity]).toEqual([OCEAN_SURFACE.roughness, OCEAN_SURFACE.metalness, true, 1]);
+    expect(material.opacityNode, 'how much shows through is the depth\'s to say').toBeTruthy();
     const u = material.userData.shader?.uniforms;
     expect(Object.keys(u ?? {}).sort()).toEqual(['uCalm', 'uCenter', 'uTime', ...Object.keys(oceanLookUniforms())].sort());
     expect(u.uTime.value).toBe(4);
