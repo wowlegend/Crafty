@@ -1,0 +1,12 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (29 s played in 9 s) {"weapon":"Tidepiercer"} {"steps":864,"swings":21,"casts":6,"dodges":3,"roars":1,"metres":175}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":63,"at":"9","left":16} {"steps":84,"metres":15}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":323,"metres":53}
+  ... works, 45 s: 3014 steps, {"at":[22.3,54.5,-7.8],"health":"265/265","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (21 s played in 59 s) {"tree":"oak","chops":1,"wood":1,"dug":14,"built":4,"broken":4} {"steps":637,"metres":30}
+ok   powers (1393 s played in 44 s) {"casts":33,"lit":15,"blows":1,"grown":5,"greats":11,"burst":1} {"steps":5853,"casts":33,"metres":88}
+       1515s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (37 s played in 9 s) {"metres":29,"steps":61,"health":305} {"steps":1122,"jumps":14,"metres":128}
+
+robot (touch): 7 of 7 legs, 26 min of play in 2.1 min
