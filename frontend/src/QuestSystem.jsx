@@ -21,7 +21,7 @@ import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
-import { toNotification, admits, TOAST_MS } from './ui/notifications.js';
+import { toNotification, admits, joined, joins, lifeOf } from './ui/notifications.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -214,6 +214,8 @@ export const useQuestSystem = () => {
     // still stale for calls 2..N. The ref is what makes call 2 see call 1's unlock.
     const unlockedRef = useRef(unlockedAchievements);
     const [notifications, setNotifications] = useState([]);
+    const shown = useRef([]); // the same list, read by the next notice before React has drawn this one
+    const leaving = useRef(new Map()); // id -> the timer that takes it down
     const notifId = useRef(0);
     // R1: synchronous in-tick mirrors of the claim-relevant state (assigned in the render body below).
     const questsRef = useRef(quests);
@@ -265,11 +267,16 @@ export const useQuestSystem = () => {
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
-        const id = notifId.current++;
-        setNotifications(prev => [...prev, { id, ...n, timestamp: now }]);
-        setTimeout(() => {
-            setNotifications(prev => prev.filter(x => x.id !== id));
-        }, TOAST_MS);
+        const twin = joins(shown.current, n);
+        const id = twin ? twin.id : notifId.current++;
+        const next = twin ? shown.current.map((x) => (x === twin ? joined(x, n) : x)) : [...shown.current, { id, ...n, timestamp: now }];
+        const show = (list) => { shown.current = list; setNotifications(list); };
+        show(next);
+        clearTimeout(leaving.current.get(id));
+        leaving.current.set(id, setTimeout(() => {
+            leaving.current.delete(id);
+            show(shown.current.filter((x) => x.id !== id));
+        }, lifeOf(n)));
     }, []);
 
     // Check and unlock achievements.

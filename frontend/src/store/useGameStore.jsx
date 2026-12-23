@@ -908,6 +908,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     controlsCardDone: readControlsCardDone(),
     markControlsCardDone: () => { writeControlsCardDone(); set({ controlsCardDone: true }); },
     controlsCardMs: 0,
+    // The keys of that card this session has used: each leaves it.
+    controlsUsed: [],
+    markControlUsed: (key) => set((st) => (key && !st.controlsUsed.includes(key) ? { controlsUsed: [...st.controlsUsed, key] } : st)),
     addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),
 
     selectedBlock: 'grass',
