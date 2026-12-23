@@ -78,9 +78,13 @@ export function meadowRow(tier, pinTier) {
   return { layers: row.layers, near: Math.min(row.near, end / 2), end };
 }
 
-/** Layers a chunk draws when its nearest point is `d` metres away. */
-export function layersAt(d, row) {
-  return Math.min(row.layers, Math.ceil(meadowDensity(d, row) * row.layers));
+/**
+ * Layers a chunk draws when its nearest point is `d` metres away. `held` is how many it has: a chunk built for a lower tier
+ * has fewer than the tier draws until the worker sends the rest (terrain.worker.js meadow_layers), and drawing past its
+ * buffers draws nothing at all under WebGPU.
+ */
+export function layersAt(d, row, held = row.layers) {
+  return Math.min(held, row.layers, Math.ceil(meadowDensity(d, row) * row.layers));
 }
 
 /** The distance in the ground plane from (x, z) to the nearest point of the square [x0, x0 + size] x [z0, z0 + size]. */

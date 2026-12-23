@@ -58,7 +58,7 @@ async function probe(engine, url) {
     });
     page.on('pageerror', (e) => report.pageErrors.push(e.message.slice(0, 300)));
     // iOS Safari has NO Pointer Lock. Delete it, as iOS has none, so nothing can pass through a desktop-only path or a
-    // stub iOS does not have (touch-probe.mjs; eslint.config.js bans the stub).
+    // stub iOS does not have (touch-probe.mjs; oxlint.config.ts bans the stub).
     await page.addInitScript(() => {
       delete Element.prototype.requestPointerLock;
       delete HTMLElement.prototype.requestPointerLock;

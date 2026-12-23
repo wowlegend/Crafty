@@ -63,7 +63,7 @@ export const KNOCKBACK_SHOVE_S = 4 / 60;
  * that has no floor it fits in (Infinity). The floor is probed once per COLUMN crossed, not per sub-step: an AoE on a
  * slow frame cast hundreds of rays (review #6, R7.5, R7.6).
  */
-function shoveAgainstWalls(pos, tx, tz, floorAt) {
+export function shoveAgainstWalls(pos, tx, tz, floorAt) {
   const feet = pos.y - 0.5;
   // The floor it STANDS on is tracked from the feet, never re-probed at the point it is leaving: that point can sit
   // on a column seam (x + 0.1 whole) and read the neighbour's floor — a canopy read there made the canopy look level.
@@ -121,7 +121,7 @@ function shoveAgainstWalls(pos, tx, tz, floorAt) {
 export function drainKnockback(entities, capture, floorAt = null) {
   let drained = 0;
   for (const e of entities || []) {
-    if (!e || e.health <= 0 || e.isStatic || !e.knockback) continue;
+    if (!e || e.health <= 0 || e.isStatic || e.remote || !e.knockback) continue; // a remote mob's shove is its own browser's
     if (!capture) {
       const tx = e.position.x + e.knockback[0] * KNOCKBACK_SHOVE_S;
       const tz = e.position.z + e.knockback[2] * KNOCKBACK_SHOVE_S;

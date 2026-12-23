@@ -1,68 +1,39 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { Panel } from '../../src/ui/primitives/Panel.jsx';
 
 afterEach(cleanup);
 
 describe('Panel', () => {
-  it('renders children and the bold-flat chrome classes', () => {
-    render(<Panel data-testid="p">hello</Panel>);
+  it('is a cut slab with its children, its variant and a passed className', () => {
+    render(<Panel variant="inset" className="w-40" data-testid="p">hello</Panel>);
     const el = screen.getByTestId('p');
     expect(el).toHaveTextContent('hello');
-    expect(el.className).toMatch(/border-chrome/);
-    expect(el.className).toMatch(/border-ink/);
-    expect(el.className).toMatch(/shadow-elev/);
-    expect(el.className).toMatch(/bg-panel/);
+    expect(el).toHaveClass('cut', 'cut-inset', 'w-40');
   });
-
-  it('applies the raised variant + merges a passed className', () => {
-    render(<Panel variant="raise" className="w-40" data-testid="p">x</Panel>);
-    const el = screen.getByTestId('p');
-    expect(el.className).toMatch(/bg-panel-raise/);
-    expect(el.className).toMatch(/\bw-40\b/);
-  });
-
   // cn joins without resolving conflicts, so a replaced default must be ABSENT, not merely outvoted.
-  const tokens = (el, prefix) => el.className.split(/\s+/).filter((c) => c.startsWith(prefix));
-  it('a named override replaces the variant default instead of joining beside it', () => {
-    render(<Panel variant="inset" bg="bg-slot" text="text-text-inverse" radius="rounded-full" shadow="shadow-elev-xl" data-testid="p">x</Panel>);
-    const el = screen.getByTestId('p');
-    expect(tokens(el, 'bg-')).toEqual(['bg-slot']);
-    expect(tokens(el, 'text-')).toEqual(['text-text-inverse']);
-    expect(tokens(el, 'rounded-')).toEqual(['rounded-full']);
-    expect(tokens(el, 'shadow-')).toEqual(['shadow-elev-xl']);
-  });
-  it('without overrides each variant carries exactly one fill, radius and shadow', () => {
-    for (const [variant, bg, radius, shadow] of [
-      ['base', 'bg-panel', 'rounded-md', 'shadow-elev-md'],
-      ['raise', 'bg-panel-raise', 'rounded-md', 'shadow-elev-lg'],
-      ['inset', 'bg-panel-inset', 'rounded-sm', 'shadow-none'],
-    ]) {
-      render(<Panel variant={variant} data-testid={variant}>x</Panel>);
-      const el = screen.getByTestId(variant);
-      expect([tokens(el, 'bg-'), tokens(el, 'rounded-'), tokens(el, 'shadow-')]).toEqual([[bg], [radius], [shadow]]);
-    }
+  it('a named override replaces the default instead of joining beside it', () => {
+    render(<Panel variant="raise" text="text-text-inverse" shadow="shadow-none" data-testid="p">x</Panel>);
+    const cls = screen.getByTestId('p').className.split(/\s+/);
+    expect(cls.filter((c) => c.startsWith('text-'))).toEqual(['text-text-inverse']);
+    expect(cls.filter((c) => c.startsWith('shadow-'))).toEqual(['shadow-none']);
   });
 });
 
 import { Button } from '../../src/ui/primitives/Button.jsx';
 
 describe('Button', () => {
-  it('renders a real <button> with the primary gold CTA chrome by default', () => {
+  it('renders a real <button>, primary by default', () => {
     render(<Button>Go</Button>);
-    const el = screen.getByRole('button', { name: 'Go' });
-    expect(el.className).toMatch(/bg-accent/);
-    expect(el.className).toMatch(/border-chrome/);
-    expect(el.className).toMatch(/border-ink/);
-    expect(el.className).toMatch(/shadow-elev/);
+    expect(screen.getByRole('button', { name: 'Go' })).toHaveClass('btn', 'btn-primary');
   });
   it('supports variant + size + forwards onClick/disabled', () => {
     let clicked = 0;
     render(<Button variant="danger" size="sm" onClick={() => clicked++}>X</Button>);
     const el = screen.getByRole('button', { name: 'X' });
-    expect(el.className).toMatch(/bg-danger/);
+    expect(el).toHaveClass('btn-danger');
     el.click();
     expect(clicked).toBe(1);
   });
@@ -77,29 +48,19 @@ describe('Button', () => {
 });
 
 import { Slot } from '../../src/ui/primitives/Slot.jsx';
+import { RARITY_FILL } from '../../src/theme/tokens.js';
 
 describe('Slot', () => {
-  it('empty slot uses the slot fill + 4px ink', () => {
-    render(<Slot data-testid="s" />);
-    const el = screen.getByTestId('s');
-    expect(el.className).toMatch(/bg-slot/);
-    expect(el.className).toMatch(/border-chrome/);
+  it('a rarity gives the tile its fill, its edge and its icon colour; gear has its own', () => {
+    render(<><Slot rarity="mythic" data-testid="s" /><Slot gear data-testid="g" /><Slot data-testid="e" /></>);
+    expect(screen.getByTestId('s').style.getPropertyValue('--edge')).toBe(RARITY_FILL.mythic.ring);
+    expect(screen.getByTestId('s').style.getPropertyValue('--fill')).toMatch(/linear-gradient/);
+    expect(screen.getByTestId('g').style.getPropertyValue('--edge')).toBe(RARITY_FILL.gear.ring);
+    expect(screen.getByTestId('e').getAttribute('style')).toBeNull();
   });
-  it('rarity fills with a gradient + inner ring + 2-tone icon color (inline)', () => {
-    render(<Slot rarity="legendary" data-testid="s"><span>x</span></Slot>);
-    const el = screen.getByTestId('s');
-    expect(el.getAttribute('style')).toMatch(/linear-gradient/);
-    expect(el.getAttribute('style')).toMatch(/inset/);
-  });
-  it('selected adds the gold ring + accent border', () => {
+  it('the selected slot is lit', () => {
     render(<Slot rarity="rare" selected data-testid="s">x</Slot>);
-    const el = screen.getByTestId('s');
-    expect(el.className).toMatch(/border-accent-raise/);
-    expect(el.getAttribute('style')).toMatch(/var\(--ui-accent\)/);
-  });
-  it('gear slot uses the gold gear fill', () => {
-    render(<Slot gear data-testid="s">x</Slot>);
-    expect(screen.getByTestId('s').getAttribute('style')).toMatch(/linear-gradient/);
+    expect(screen.getByTestId('s')).toHaveClass('slot-lit');
   });
   it('`display` replaces the grid default instead of joining beside it', () => {
     render(<Slot display="flex" data-testid="s">x</Slot>);
@@ -150,19 +111,21 @@ describe('SpellRing', () => {
 });
 
 import { Icon } from '../../src/ui/primitives/Icon.jsx';
+import { GLYPHS, ALIAS } from '../../src/ui/primitives/glyphs.js';
 
 describe('Icon', () => {
-  it('renders a sized 2-tone game-icon svg for a known game name (currentColor)', async () => {
-    render(<Icon name="sword" size={24} data-testid="i" />);
-    const svg = screen.getByTestId('i');
-    expect(svg.tagName.toLowerCase()).toBe('svg');
-    expect(svg.getAttribute('width')).toBe('24');
-    // The baked set loads lazily, so the path data may arrive after the first render.
-    await waitFor(() => expect(svg.querySelector('path[d]')).not.toBeNull());
+  it('draws a glyph at its size, and an alias draws the glyph it names', () => {
+    render(<><Icon name="sword" size={24} data-testid="i" /><Icon name="weapon" data-testid="w" /></>);
+    expect(screen.getByTestId('i')).toHaveAttribute('width', '24');
+    expect(screen.getByTestId('i').querySelectorAll('path[d]').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('w').innerHTML).toBe(screen.getByTestId('i').innerHTML);
   });
-  it('renders a lucide chrome icon for a chrome name', () => {
-    render(<Icon name="settings" size={18} data-testid="i" />);
-    expect(screen.getByTestId('i').tagName.toLowerCase()).toBe('svg');
+  it('every glyph has something drawn, in a tone the light has, and every alias names a glyph', () => {
+    for (const [name, paths] of Object.entries(GLYPHS)) {
+      expect(paths.length, name).toBeGreaterThan(0);
+      for (const [d, tone] of paths) { expect(d, name).toMatch(/^m/i); expect([1, 2, 3], name).toContain(tone); }
+    }
+    for (const [alias, name] of Object.entries(ALIAS)) expect(GLYPHS, alias).toHaveProperty(name);
   });
   it('renders nothing (no crash) for an unknown name', () => {
     const { container } = render(<Icon name="totally-unknown" />);
@@ -173,12 +136,11 @@ describe('Icon', () => {
 import { Toast } from '../../src/ui/primitives/Toast.jsx';
 
 describe('Toast', () => {
-  it('renders status-tinted bold-flat chrome with a message', () => {
+  it('says its message in the colour of its status', () => {
     render(<Toast status="success" data-testid="t">Quest complete!</Toast>);
     const el = screen.getByTestId('t');
     expect(el).toHaveTextContent('Quest complete!');
-    expect(el.className).toMatch(/border-chrome/);
-    expect(el.className).toMatch(/bg-success|border-success|border-l-success/);
+    expect(el).toHaveClass('notice', 'text-success');
   });
   it('uses role=alert for danger, role=status otherwise', () => {
     const { rerender } = render(<Toast status="danger" data-testid="t">x</Toast>);

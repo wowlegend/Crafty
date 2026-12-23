@@ -1,6 +1,7 @@
 import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
+import { hasPower } from '../travel/powers.js';
 import { useT } from '../i18n/i18n.js';
 
 // The controls panel H opens, generated from KEY_MAP (the binding single source of truth): grouped Move / Combat /
@@ -18,7 +19,7 @@ export const ControlsList = React.memo(({ size = 'sm' }) => {
         <div key={group} data-controls-group={group}>
           <div className={`${big ? 'text-xs' : 'text-[8px]'} font-bold uppercase tracking-widest text-text-muted mb-0.5`}>{t(KEY_GROUP_LABEL_KEYS[group])}</div>
           <div className={`${big ? 'grid grid-cols-2 gap-x-4 gap-y-1' : 'flex flex-col gap-0.5'}`}>
-            {KEY_MAP.filter((r) => r.group === group && !r.panelHide).map((r) => (
+            {KEY_MAP.filter((r) => r.group === group && !r.panelHide && (!r.power || hasPower(r.power))).map((r) => (
               <div key={r.key} data-controls-key={r.key} className={`flex items-center gap-2 ${big ? 'text-sm' : 'text-[10px]'} leading-tight`}>
                 <span className={`font-display flex-none px-1.5 py-0.5 rounded border-chrome border-ink bg-slot text-text ${big ? 'text-xs min-w-[3rem]' : 'text-[9px] min-w-[2.4rem]'} text-center`}>{r.key}</span>
                 <span className="text-text-muted">{t(r.labelKey)}</span>

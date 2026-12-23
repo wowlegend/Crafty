@@ -44,6 +44,8 @@ import {
 import { WINDUP_MS } from '../game/attackTelegraph.js';
 import { forgeOffers, canAfford } from '../game/forge.js';
 import { Vector3 } from 'three';
+import { skyWeather } from './skyWeather.js';
+import { holdWeather } from './weatherFront.js';
 import { simSeed } from '../game/simRandom.js';
 
 let _passTimer = null; // the page-wide handle from render/passTimer.js, once the probe asked for timings
@@ -268,6 +270,9 @@ export function installLookbookSeam(win, {
       store.getState().setTimeOfDay(timeOfDayForCycle(cycle));
       return cycleOf(store.getState().gameTime);
     },
+    /** Hold one kind of weather (game/weather.js WEATHER: 'fair', 'breezy', 'overcast', 'rain', 'storm', 'fog', 'clearing',
+     *  'clear') from the next frame, or hand it back to the world's own plan (null). Returns the kind held. */
+    weather: (kind) => { holdWeather(kind); return skyWeather.held; },
     /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
      *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws.
      *  The pin swaps the store's setter for one that does nothing, so the boot pick, the governor and the test hook,
@@ -317,6 +322,11 @@ export function installLookbookSeam(win, {
         throw new Error(`lookbook: the store refused the form ${JSON.stringify(element)} (in another form, dead, or unknown)`);
       }
       return store.getState().activeBeastForm ?? null;
+    },
+    /** Put a weapon in the player's hand by the bag's name for it (render/heldItems.js), or the wand (null). */
+    hold: (weapon) => {
+      store.setState({ equipment: { ...store.getState().equipment, weapon } });
+      return store.getState().equipment.weapon;
     },
     /** Hold the first-person hands in a pose (checkHandPose), or let the clock drive them again (null). */
     handPose: (p) => {

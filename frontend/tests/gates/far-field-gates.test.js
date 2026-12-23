@@ -4,13 +4,13 @@ import {
   FAR_WATER_SINK, FAR_OUTER, FAR_RECENTRE, FAR_CANOPY, FAR_CANOPY_HEIGHT, FAR_WATER_LINEAR,
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
   farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT, FAR_RINGS, FAR_SECTORS,
-  HORIZON_RINGS, HORIZON_SECTORS,
+  HORIZON_RINGS, HORIZON_SECTORS, seamRadius,
 } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
-import { farFieldMaterialFactory, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
+import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -116,6 +116,23 @@ describe('where the ring sits', () => {
       lifted++;
     }
     expect(lifted).toBe(12 * 48);
+  });
+
+  it('near the loaded land the ring stands over no edge of it, and past the seam the forest stands as tall as ever', () => {
+    // From the air the sky showed under a ring that stood on its canopy: a white band round the whole square.
+    const forest = (x) => ({ ...plain(x), biome: 'forest' });
+    for (const renderDistance of [2, 4]) {
+      const seam = seamRadius(renderDistance), args = { r0: farInnerRadius(renderDistance), rings: 40 };
+      const now = build(forest, { ...args, seam }).positions, before = build(forest, args).positions;
+      let near = 0, far = 0;
+      for (let i = 0; i < now.length; i += 3) {
+        const r = Math.hypot(now[i], now[i + 2]);
+        if (r <= seam) { near++; expect(now[i + 1]).toBeLessThan(before[i + 1] - FAR_CANOPY.forest * FAR_CANOPY_HEIGHT); }
+        if (r > seam + 46) { far++; expect(now[i + 1]).toBe(before[i + 1]); }
+      }
+      expect(Math.min(near, far), 'SETUP: no vertex on one side of the seam').toBeGreaterThan(48);
+    }
+    expect(seamRadius(2)).toBeLessThan(95);
   });
 
   it('far water sits just below the deepest wave trough and takes the ocean\'s colour, not the seabed\'s', () => {
@@ -396,7 +413,7 @@ describe('smooth far hills', () => {
     expect(job.shown, 'SETUP: the ring did not publish').toEqual({ cx: args.cx, cz: args.cz, r0: INNER });
     const want = farFieldVertices(args).normals;
     expect(Array.from(geo.getAttribute('normal').array)).toEqual(Array.from(want));
-    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far material shades in facets, ignoring the normals').toBe(false);
+    expect(makeFarMaterial(null, null).flatShading, 'the far material shades in facets, ignoring the normals').toBe(false);
     geo.dispose();
   });
 });

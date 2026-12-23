@@ -11,6 +11,7 @@
 // which a failed load leaves set (world/climate.js seedClimate).
 import { savePosition } from './saveSchema.js';
 import { seedClimate } from '../world/climate.js';
+import { net } from '../net/role.js';
 
 /** The sessionStorage key of the note a world switch leaves for the reload. sessionStorage survives a reload of the tab
  *  and dies with it, which is exactly "the world this tab switches to" and nothing more. */
@@ -29,6 +30,17 @@ export function writeBootNote(storage, note) {
     return true;
   } catch {
     return false; // storage refused (private mode): the reload is a plain visit
+  }
+}
+
+/** Whether the tab is on its way to a world of its own: a note that names one waits, and it is a switch's, not the one
+ *  every page leaves as it goes (leaveTabNote), which must not shut out an invite opened in a tab that played before. */
+export function bootNoteWaits(storage) {
+  try {
+    const note = JSON.parse(storage?.getItem(BOOT_NOTE_KEY) || 'null');
+    return !!note && !note.left && (!!note.world || note.fresh === true);
+  } catch {
+    return false;
   }
 }
 
@@ -55,8 +67,8 @@ export function takeBootNote(storage) {
 }
 
 /**
- * The sessionStorage key of the boot's attempt at a world, `{ world: id }`: left when the boot loads a world, before the
- * first render, and taken back once that world has run a frame (systems/BootSettle.jsx). A plain visit that finds it
+ * The sessionStorage key of the boot's attempt at a world, `{ world: id }`: left as the scene is about to mount (attemptBoot),
+ * and taken back once that world has run a frame (systems/BootSettle.jsx). A plain visit that finds it
  * naming the world it would load knows the last page to load that world never ran it: a save that loads and then breaks
  * the world as it mounts, which the crash screen's Reload (a plain visit) would load again, and again.
  */
@@ -69,6 +81,20 @@ function attemptedWorld(session) {
   } catch {
     return null;
   }
+}
+
+/**
+ * The world this page loaded (`id`, the store's `_bootAttempt`) is about to mount: leave its attempt. Not at the load, since
+ * the title stands while the scene downloads (ui/lazyScene.js), and a refresh then is a player who would not wait, not a
+ * world that broke.
+ * @param {Storage|null} session
+ * @param {string|null} id
+ */
+export function attemptBoot(session, id) {
+  if (!session || !id) return;
+  try {
+    session.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: id }));
+  } catch { /* storage refused: no hold on the next visit */ }
 }
 
 /**
@@ -167,14 +193,7 @@ export function bootWorld({ store, session, saves }) {
     store.setState({ bootHeld: { id: entry.id, name, reason: 'unreadable' } });
     return { kind: 'none' };
   }
-  let attempt = null;
-  if (session) {
-    try {
-      session.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: entry.id }));
-      attempt = entry.id;
-    } catch { /* storage refused: no hold on the next visit */ }
-  }
-  store.setState({ _bootNotices: notices, _bootAttempt: attempt });
+  store.setState({ _bootNotices: notices, _bootAttempt: entry.id });
   store.setState({
     continueWorld: {
       id: entry.id,
@@ -200,8 +219,10 @@ export function saveWorldInPlay(getState) {
   return true;
 }
 
-/** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. */
+/** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
+ *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. */
 export function tabNote(state) {
+  if (net.save) return {};
   return state._sessionWorldId ? { world: state._sessionWorldId } : { fresh: true };
 }
 
@@ -219,8 +240,8 @@ export function tabNote(state) {
 export function leaveTabNote(state, session) {
   const id = state._sessionWorldId;
   try {
-    if (session && !state._slotDeleted && (id || state.gameStarted) && session.getItem(BOOT_NOTE_KEY) === null
-      && !(id && attemptedWorld(session) === id)) writeBootNote(session, tabNote(state));
+    if (session && !net.save && !state._slotDeleted && (id || state.gameStarted) && session.getItem(BOOT_NOTE_KEY) === null
+      && !(id && attemptedWorld(session) === id)) writeBootNote(session, { ...tabNote(state), left: true });
   } catch { /* storage refused: no note, and the next load is a plain visit */ }
 }
 

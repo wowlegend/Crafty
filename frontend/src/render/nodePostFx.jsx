@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalView, packNormalToRGB,
+  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -159,7 +159,7 @@ export function transparentTargets() {
   const targets = mrt({
     output: colourOutput,
     diffuseColor: vec4(diffuseColor.rgb, geo),
-    normal: vec4(packNormalToRGB(normalView), geo),
+    normal: vec4(packNormalToRGB(normalViewGeometry), geo),
     velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
   });
   for (const name of ['diffuseColor', 'normal']) targets.setBlendMode(name, new BlendMode(THREE.NormalBlending));
@@ -356,7 +356,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   let ambient = null;
   if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
-    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalView), velocity: velocityTarget() }));
+    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
     // Eight bits a channel are enough for an albedo and a packed normal, and halve what the pass reads.
     world.getTexture('diffuseColor').type = THREE.UnsignedByteType;
     world.getTexture('normal').type = THREE.UnsignedByteType;
@@ -364,7 +364,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     const on = uniform(0).setName('ambientOn');
     const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
     // three's SSGI example's composite: the frame darkened by the occlusion, plus the bounce tinted by the surface.
-    const lit = beauty.rgb.mul(pass.getAONode().r).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
+    const lit = beauty.rgb.mul(mix(float(1), pass.getAONode().r, beauty.a)).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
     ambient = { pass, on, frame: beauty };
   }

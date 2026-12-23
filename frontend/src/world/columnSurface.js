@@ -3,8 +3,9 @@
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
 import { pickBiome } from './biomeTable.js';
-import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, oceanGroundY } from './oceanProfile.js';
-import { computeHeight } from './heightAt.js';
+import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { inMissionBowl, missionIsle } from '../missions/sites.js';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
 // as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above
@@ -32,11 +33,8 @@ export function aboveTreeLine(surfaceY, n) {
   return surfaceY >= wanderedLine(TREE_LINE, n);
 }
 
-/** One column's groundY alone, as columnSurface gives it: for a reader that needs the ground's shape and not its blocks. */
-export function columnGround(noise2D, worldX, worldZ) {
-  const { continent, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
-  return { groundY: continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight };
-}
+/** The sea's bed at a column, or the mission's island that rises there. */
+const seaGround = (noise2D, x, z, baseHeight, n, continent) => missionIsle(noise2D, oceanGroundY(baseHeight, n, continent), x, z, landBeforeMissions(noise2D));
 
 /**
  * One column's surface: { surfaceY, groundY (the unfloored height), surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
@@ -44,15 +42,15 @@ export function columnGround(noise2D, worldX, worldZ) {
  */
 export function columnSurface(noise2D, worldX, worldZ) {
   const { continent, moisture, temperature, n, baseHeight, river } = computeHeight(noise2D, worldX, worldZ);
-  const surfaceY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanSurfaceY(baseHeight, n, continent) : Math.floor(baseHeight);
   // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
-  const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight;
+  const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? seaGround(noise2D, worldX, worldZ, baseHeight, n, continent) : baseHeight;
+  const surfaceY = Math.floor(groundY);
   const snowCap = surfaceY >= BEACH_BAND_TOP && surfaceY >= wanderedLine(SNOW_LINE, n);
   // Above the snow line the air is cold whatever the lowland's climate: the column IS the snow biome (its tint, its
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
   const biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
   let { surfaceBlock, secondaryBlock } = biome;
-  if (surfaceY < BEACH_BAND_TOP) {
+  if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
   } else if (snowCap) {

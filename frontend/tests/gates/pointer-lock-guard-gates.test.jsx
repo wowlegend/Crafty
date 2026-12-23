@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'three'; // loaded whole first: the page's lazy chunks reach it both as a module and, through R3F, by require()
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect } from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
@@ -29,8 +30,6 @@ import { isAnyPanelOpen } from '../../src/ui/panelState.js';
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 // The title's 3D diorama is a lazy R3F canvas, which throws in jsdom (no ResizeObserver) when its chunk lands: a crash page
-// that is not the subject, at a moment that races the death.
-vi.mock('../../src/render/TitleDiorama', () => ({ TitleDiorama: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const initial = useGameStore.getState();

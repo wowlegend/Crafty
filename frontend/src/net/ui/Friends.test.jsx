@@ -1,0 +1,249 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React from 'react';
+import * as THREE from 'three';
+
+// tests/gates/_r3f.jsx says why the ESM build. drei's Outlines would bring in the other one.
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
+vi.mock('../../render/Outlines.jsx', () => ({ Outlines: () => null }));
+
+const { modelsFromDisk } = await import('../../../tests/render/_modelsFromDisk.js');
+modelsFromDisk();
+const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
+const { act } = await import('@react-three/fiber');
+const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
+const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
+
+const friend = (over = {}) => ({
+  id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
+  beast: null, held: false, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
+  castAt: 0, spell: null, hurtAt: 0, emote: null, ...over,
+});
+
+let now, mounted;
+beforeEach(() => {
+  now = 50000;
+  mounted = null;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+afterEach(async () => {
+  await mounted?.unmount();
+  vi.restoreAllMocks();
+});
+
+async function world(list) {
+  const root = await mountR3F(<Friends friends={() => list} version={0} />);
+  mounted = root;
+  const { scene, camera } = root.three();
+  camera.position.set(0, 1.62, 5);
+  return {
+    root, scene, camera,
+    bodies: () => { const out = []; scene.traverse((o) => { if (o.name === 'friend') out.push(o); }); return out; },
+    find: (name) => { let hit = null; scene.traverse((o) => { if (o.name === name) hit ??= o; }); return hit; },
+    async step(n = 1, each = null, dt = 1 / 60) {
+      for (let i = 0; i < n; i++) { now += dt * 1000; each?.(dt); await root.step(1, dt); }
+      scene.updateMatrixWorld(true);
+    },
+    at: (o, x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld),
+  };
+}
+
+describe('who is here', () => {
+  it('a join mounts one body and a leave takes it away, and nothing else renders', async () => {
+    const list = [friend()];
+    let version = 1;
+    let read = 0;
+    let render;
+    const App = () => {
+      const [, set] = React.useState(0);
+      render = () => set((n) => n + 1);
+      return <Friends friends={() => { read++; return list; }} version={version} />;
+    };
+    const root = mounted = await mountR3F(<App />);
+    const ids = () => { const out = []; root.three().scene.traverse((o) => { if (o.name === 'friend') out.push(o.userData.friend); }); return out; };
+    expect(ids()).toEqual([1]);
+    const before = read;
+    await act(async () => render());
+    expect(read, 'the same version must not render the friends again').toBe(before);
+    list.push(friend({ id: 2, x: 3 })); version++;
+    await act(async () => render());
+    expect(ids()).toEqual([1, 2]);
+    await root.step(3);
+    list.shift(); version++;
+    await act(async () => render());
+    expect(ids()).toEqual([2]);
+    await root.step(3);
+  });
+
+  it('stands with its soles where the player\'s own stand, looking where they look', async () => {
+    const f = friend({ x: 4, y: 12 + EYE_OVER_FEET_M, z: -3, yaw: 0.8 });
+    const w = await world([f]);
+    await w.step(30);
+    for (const side of ['shinL', 'shinR']) expect(w.at(w.find(side), 0, -0.44 * 0.86, 0).y).toBeCloseTo(12, 1);
+    const head = w.find('head');
+    const ahead = w.at(head, 0, 0, 1).sub(w.at(head)).setY(0).normalize();
+    expect(ahead.dot(new THREE.Vector3(-Math.sin(0.8), 0, -Math.cos(0.8)))).toBeGreaterThan(0.97);
+  });
+});
+
+describe('the feet keep pace with the ground', () => {
+  // A leg swings back while its sole is planted. As a sole passes back under the hip it must be on the ground and hardly
+  // moving over it; a stride out of step with the speed, or run the wrong way, slides it or passes it in the air.
+  it.each([[1.5, 0], [5, 0], [14, 0], [5, Math.PI], [6, Math.PI / 2]])('at %s m/s, %s rad off where they look', async (speed, off) => {
+    const f = friend();
+    const w = await world([f]);
+    const way = [-Math.sin(off), -Math.cos(off)];
+    const walk = (dt) => { f.x += way[0] * speed * dt; f.z += way[1] * speed * dt; };
+    await w.step(60, walk);
+    const legs = [w.find('shinL'), w.find('shinR')], hips = w.find('hips');
+    const along = (v) => v.x * way[0] + v.z * way[1];
+    const read = () => { const hip = along(w.at(hips)); return legs.map((s) => { const v = w.at(s, 0, -0.44 * 0.86, 0); return { over: along(v), ahead: along(v) - hip, up: v.y }; }); };
+    let last = read(), planted = 0;
+    const dt = 1 / 240;
+    for (let i = 0; i < 400; i++) {
+      await w.step(1, walk, dt);
+      const next = read();
+      next.forEach((sole, k) => {
+        if (!(last[k].ahead > 0 && sole.ahead <= 0)) return;
+        planted++;
+        expect(Math.abs(sole.over - last[k].over) / dt / speed, 'the planted sole slides').toBeLessThan(0.2);
+        expect(sole.up, 'the planted sole is in the air').toBeLessThan(0.06);
+      });
+      last = next;
+    }
+    expect(planted).toBeGreaterThan(1);
+  });
+
+  it('takes quicker, longer strides the faster it goes, and none standing still', async () => {
+    const beats = async (speed) => {
+      const f = friend();
+      const w = await world([f]);
+      const leg = w.find('legL');
+      let crossings = 0, was = 0;
+      await w.step(60, (dt) => { f.z -= speed * dt; });
+      for (let i = 0; i < 180; i++) {
+        await w.step(1, (dt) => { f.z -= speed * dt; });
+        const sign = Math.sign(leg.rotation.x + 0.05);
+        if (was && sign !== was) crossings++;
+        was = sign;
+      }
+      await w.root.unmount(); mounted = null;
+      return crossings / 6; // strides a second
+    };
+    const [still, walk, run] = [await beats(0), await beats(1.5), await beats(14)];
+    expect(still).toBe(0);
+    expect(walk).toBeGreaterThan(0.5);
+    expect(run).toBeGreaterThan(walk * 2);
+    expect(run, 'no legs blur past four strides a second').toBeLessThan(4);
+  });
+});
+
+describe('what they are doing shows', () => {
+  const blade = (w) => w.at(w.find('handR'), 0, 0, 1);
+
+  it('a swing sweeps the blade across, and the next one back', async () => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(20);
+    const sweep = async (swingStep) => {
+      Object.assign(f, { swingAt: now, swingStep });
+      await w.step(4); const from = blade(w).x;
+      await w.step(9); const to = blade(w).x;
+      await w.step(40);
+      return to - from;
+    };
+    const first = await sweep(1), second = await sweep(2);
+    expect(Math.abs(first)).toBeGreaterThan(0.8);
+    expect(Math.sign(second)).toBe(-Math.sign(first));
+  });
+
+  it('shows the weapon they hold, a knife in each fist for a pair, and the wand with empty hands', async () => {
+    const f = friend({ weapon: 'Diamond Sword' });
+    const w = await world([f]);
+    const inHand = async (mesh) => {
+      let fists = [];
+      await vi.waitFor(async () => {
+        await w.step();
+        fists = [];
+        w.scene.traverse((o) => { if (o.name === 'held-outside') fists.push(o); });
+        if (!fists.length || !fists.every((g) => g.getObjectByName(mesh))) throw new Error(`${mesh} is not in hand`);
+      }, { timeout: 5000 });
+      return fists;
+    };
+    const [sword] = await inHand('sword-diamond');
+    expect(sword.parent.name).toBe('handR');
+    const front = w.at(sword, 0, 0.6, 0).sub(w.at(sword)); // where the blade points: forward of the body, which looks down -Z
+    expect(front.z).toBeLessThan(-0.3);
+    f.weapon = 'Twin Knives';
+    expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['foreL', 'handR']);
+    for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
+  });
+
+  it('a downed friend lies down, then sinks to a marker, and stands again', async () => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(10);
+    const tall = () => w.at(w.find('head')).y;
+    expect(tall()).toBeGreaterThan(1.2);
+    f.alive = false;
+    await w.step(60);
+    expect(tall()).toBeLessThan(0.7);
+    expect(w.find('friend-marker').visible).toBe(false);
+    await w.step(130);
+    expect(w.find('friend-marker').visible).toBe(true);
+    f.alive = true;
+    await w.step(60);
+    expect(tall()).toBeGreaterThan(1.2);
+    expect(w.find('friend-marker').visible).toBe(false);
+  });
+
+  it('trades the name for a marker of one size on the screen, far off', async () => {
+    const f = friend({ z: -10 });
+    const w = await world([f]);
+    await w.step(2);
+    expect(w.find('friend-tag').visible).toBe(true);
+    expect(w.find('friend-marker').visible).toBe(false);
+    const size = async (z) => {
+      f.z = z;
+      await w.step(2);
+      const m = w.find('friend-marker');
+      expect(m.visible).toBe(true);
+      expect(w.find('friend-tag').visible).toBe(false);
+      return m.scale.y / m.position.distanceTo(w.camera.position);
+    };
+    expect(await size(-60)).toBeCloseTo(await size(-900), 5);
+  });
+});
+
+describe('the emotes', () => {
+  it.each(EMOTE_KINDS)('%s moves the body, shows its picture, and ends', async (kind) => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(20);
+    const pose = () => { const out = []; for (const b of ['armL', 'foreL', 'armR', 'spine', 'head']) out.push(...w.find(b).rotation.toArray().slice(0, 3)); return out; };
+    const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    const rest = pose();
+    f.emote = { kind, at: now };
+    await w.step(50);
+    expect(apart(pose(), rest)).toBeGreaterThan(0.3);
+    await w.step(Math.ceil(EMOTE_MS / 1000 * 60));
+    expect(apart(pose(), rest)).toBeLessThan(0.15);
+    expect(EMOTES[kind].labelKey).toBe(`coop.emote.${kind}`);
+  });
+});
+
+describe('a record with holes in it', () => {
+  it.each([
+    ['only an id', { id: 5 }],
+    ['nonsense in every field', { id: 6, name: 'x', colour: 'length', x: NaN, y: null, z: 'a', yaw: undefined, pitch: Infinity, beast: 'toString', weapon: 7, health: NaN, level: 'x', swingAt: 'now', swingStep: 9, castAt: {}, spell: 'constructor', hurtAt: -4, emote: { kind: 'valueOf', at: 49999 } }],
+    ['an emote with no time', friend({ emote: { kind: 'wave' } })],
+    ['every beast form', friend({ beast: 'ice', swingAt: 49990, castAt: 49990, spell: 'fireball' })],
+  ])('%s draws and never writes NaN', async (_, f) => {
+    const w = await world([f]);
+    await w.step(5);
+    f.dodging = true; f.alive = undefined;
+    await w.step(5);
+    w.scene.traverse((o) => expect(o.matrixWorld.elements.every(Number.isFinite), o.name || o.type).toBe(true));
+  });
+});

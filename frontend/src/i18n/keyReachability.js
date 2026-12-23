@@ -39,7 +39,10 @@ export const literalCallRe = (key) => new RegExp(`(?<![A-Za-z0-9_$])t\\(\\s*['"\
  * unreachable and the classifier would have blessed any deletion list handed to it. A rule beats
  * excluding strings.js by path, which would silently stop working the day the dictionary moves.
  */
-export const bareKeyRe = (key) => new RegExp(`['"\`]${escapeKey(key)}['"\`](?!\\s*:)`);
+export const bareKeyRe = (key) => {
+  const quoted = `['"\`]${escapeKey(key)}['"\`]`;
+  return new RegExp(`\\?\\s*${quoted}|${quoted}(?!\\s*:)`); // `held ? 'a.key' : 'b.key'` uses both
+};
 
 /**
  * Comments are not code. `// 'ui.level' is the interpolation fixture` is a mention, and a mention kept

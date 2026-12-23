@@ -1,5 +1,5 @@
 // The Hearth's outpost buildings as authored models (scripts/art/build-building.py), painted by vertex colour and drawn
-// in the mobs' toon material, so they share the trees' and creatures' light. Until a building's model loads, or if it
+// in the mobs' toon material, so they share the creatures' light. Until a building's model loads, or if it
 // fails, that building keeps the block stand-in HubRender passes as `fallback`. This module and three's GLTFLoader are
 // one lazy chunk.
 import { useEffect, useState } from 'react';
@@ -29,7 +29,11 @@ export async function loadBuildingGeometries(load = (url) => new GLTFLoader().lo
   return out;
 }
 
-export default function HubModels({ buildings, fallback, load = loadBuildingGeometries }) {
+let shared = null;
+/** The buildings' geometries, loaded once: the drawn building and its collider (world/StructureColliders.jsx) are one shape. */
+export const hubGeometries = () => (shared ||= loadBuildingGeometries());
+
+export default function HubModels({ buildings, fallback, load = hubGeometries }) {
   const [geometries, setGeometries] = useState(null);
   useEffect(() => {
     let live = true;

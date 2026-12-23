@@ -7,20 +7,20 @@ redistribution. The third-party material listed below keeps its own licence.
 
 FONTS (frontend/public/fonts)
 
-Lilita One, lilita-one-v15-latin-regular.woff2
-  Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Name Lilita.
-  SIL Open Font License 1.1, LICENSES/OFL-LilitaOne.txt
+Grenze, grenze-600.woff2, a subset; the wordmark in frontend/public/brand is drawn from it
+  Copyright 2019 The Grenze Project Authors (https://github.com/Omnibus-Type/Grenze)
+  SIL Open Font License 1.1, LICENSES/OFL-Grenze.txt
 
-Space Grotesk, space-grotesk-v16-latin-regular.woff2
-  Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
-  SIL Open Font License 1.1, LICENSES/OFL-SpaceGrotesk.txt
+Alegreya Sans, alegreya-sans-500.woff2 and alegreya-sans-700.woff2, subsets
+  Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+  SIL Open Font License 1.1, LICENSES/OFL-AlegreyaSans.txt
 
-Smiley Sans (得意黑), smiley-sans-v1.woff2
-  Copyright (c) 2022--2024, atelierAnchor <https://atelier-anchor.com>,
-  with Reserved Font Name <Smiley> and <得意黑>.
-  SIL Open Font License 1.1, LICENSES/OFL-SmileySans.txt
+ZCOOL XiaoWei (站酷小薇体), xiaowei-core.woff2 and xiaowei-rest.woff2, subsets
+  Copyright 2018 The ZCOOL XiaoWei Project Authors (https://www.github.com/googlefonts/xiaowei)
+  SIL Open Font License 1.1, LICENSES/OFL-ZCOOLXiaoWei.txt
 
-Alibaba PuHuiTi 3.0 (阿里巴巴普惠体), puhuiti-regular.woff2, a subset of the 55 Regular weight
+Alibaba PuHuiTi 3.0 (阿里巴巴普惠体), puhuiti-core.woff2 and puhuiti-rest.woff2, subsets of the
+55 Regular weight
   Copyright 2020-2023 Alibaba (China) Co., Ltd. All rights reserved.
   Offered by Alibaba free of charge for commercial and non-commercial use under its Alibaba PuHuiTi 3.0
   legal statement, published with the font at https://fonts.alibabagroup.com
@@ -29,14 +29,16 @@ Mob nametags are drawn with a font that the troika-three-text library chooses an
 cdn.jsdelivr.net (lojjic/unicode-font-resolver) while the game runs. That font is not stored here.
 
 
+MODELS
+
+The Duskhound (frontend/src/render/models/mob-duskhound.glb) is made from the wolf of Quaternius's Animated Animal Pack
+(https://quaternius.com, https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS), CC0 1.0. Crafty reshaped it, painted it
+and keyed its walk and run again. CC0 asks for no credit; it is given anyway.
+
+
 ICONS
 
-The filled game icons in frontend/src/ui/primitives/gameIcons.js come from game-icons.net
-(https://game-icons.net), drawn by its contributors and published under the Creative Commons Attribution
-3.0 licence (https://creativecommons.org/licenses/by/3.0/). Crafty recolours them. The game credits them
-under Settings, Credits.
-
-The interface icons come from lucide-react (ISC licence), installed from npm.
+The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.
 
 
 SOUND EFFECTS
@@ -45,6 +47,8 @@ The recorded sound effects, frontend/public/sfx/bank.bin, are mixed from the sou
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.
+  Some monster voices are synthesised with soundgen 1.7.1 (PyPI, Apache-2.0), parts of which derive from Klang by
+  Chris Nash (Klang Open License 1.0). Powered by Klang.
 
 
 MUSIC

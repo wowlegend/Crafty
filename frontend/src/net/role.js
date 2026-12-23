@@ -8,12 +8,12 @@
 // on a shared thing (ring the bell, light the shrine) calls act(), which runs the handler on the leader wherever the
 // press was made. Alone, both cost a comparison and behave as if this file were not here.
 
+import { me } from './players.js';
+
 let role = 'solo';
 let toLeader = null;
 const handlers = new Map();
 
-/** 'solo' | 'host' | 'guest'. */
-export const netRole = () => role;
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => role !== 'guest';
 /** Whether friends share this world now. */
@@ -21,7 +21,7 @@ export const inSession = () => role !== 'solo';
 
 /**
  * Handle the action `name` on the leader. `fn(args, by)`: `args` came from a friend's browser, so check it before using
- * it; `by` is the player who acted, { id, x, y, z } (net/players.js). Returns the removal.
+ * it; `by` is the player who acted, { id, x, y, z } (net/players.js), whoever that is. Returns the removal.
  * @param {string} name `system.action`, one owner each
  * @param {(args: any, by: object) => void} fn
  */
@@ -43,7 +43,7 @@ export function act(name, args = null, by = null) {
   if (role === 'guest') return !!toLeader?.(name, args);
   const fn = handlers.get(name);
   if (!fn) return false;
-  fn(args, by);
+  fn(args, by ?? me());
   return true;
 }
 
@@ -52,3 +52,24 @@ export function setNetRole(next, send = null) {
   role = next;
   toLeader = next === 'guest' ? send : null;
 }
+
+/**
+ * What the session does for the game's own systems, each null while the player is alone (net/mobSync.js fills them in).
+ * A mob another browser runs carries `remote: true`: it is drawn and struck here, and moved, fed and killed there.
+ *   hit(entity, damage, type, source): a blow landed here on a remote mob
+ *   strike(prey, attack): a mob run here struck the friend `prey`
+ *   arrow(from, to): an archer run here let fly
+ *   killed(entity, source) -> source: a mob run here died; answers whose kill it is for this browser's player
+ *   taken(entity): a mob was bound into this player's squad
+ *   spawnsHere() -> boolean: whether this browser fills the land round its player with mobs
+ *   retire(entity): take a remote mob out of the world with no kill (game/retireMob.js)
+ *   tell(key, kind): show the leader's notice on every friend's screen too
+ *   groundFor(x, z) -> boolean: a friend stands near (x, z), so a mob placed there has someone to walk it though the
+ *     ground is not loaded here
+ *   dragonMove(windup): the dragon the leader flies began a move (render/BossEntity.jsx)
+ *   cast(spell, from, dir): a spell left this player's hand
+ *   swing(at, dir, range, angle, kind) -> boolean, boltHits(at, r) -> boolean: a blow of this player's met a friend they
+ *     are battling (net/duelRun.js)
+ *   save(position): the guest's own save, in place of the world's; set for as long as the page shows another's world
+ */
+export const net = { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null, dragonMove: null, cast: null, swing: null, boltHits: null, save: null };

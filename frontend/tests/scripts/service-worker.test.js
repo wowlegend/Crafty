@@ -225,12 +225,12 @@ describe('service worker — what a build precaches', () => {
   const BUILT = ['index.html', 'assets/index-a.js', 'assets/three-b.js', 'assets/BossEntity-c.js', 'assets/terrain.worker-d.js', 'assets/index-e.css'];
 
   // The oracle is the fonts folder, not fonts.css: every font there is loaded at boot except the CJK faces, which load
-  // only once a player picks that language.
+  // at the first Chinese character drawn.
   it('precaches the fonts loaded at boot, so an offline start has its UI fonts, and not the CJK ones', () => {
     const { precache } = emit(BUILT);
-    const cjk = readFileSync(new URL('../../src/i18n/cjkFonts.js', import.meta.url), 'utf8');
+    const cjk = readFileSync(new URL('../../src/theme/cjkFonts.css', import.meta.url), 'utf8');
     const all = readdirSync(new URL('../../public/fonts', import.meta.url)).filter((f) => /\.(woff2?|ttf|otf)$/.test(f)).map((f) => `/fonts/${f}`);
-    const lazy = all.filter((f) => cjk.includes(`'${f}'`));
+    const lazy = all.filter((f) => cjk.includes(`url('${f}')`));
     expect(lazy.length, 'control: the CJK faces are found in the folder').toBeGreaterThan(0);
     expect(precache.filter((f) => f.startsWith('/fonts/')).sort()).toEqual(all.filter((f) => !lazy.includes(f)).sort());
   });

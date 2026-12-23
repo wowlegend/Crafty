@@ -12,6 +12,8 @@
 // world's seed through worldNoise.js.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
+import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.js';
+import { missionGrade } from '../missions/sites.js';
 
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
 // traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,
@@ -39,11 +41,31 @@ export function computeHeight(noise2D, worldX, worldZ) {
   n += noise2D(worldX * 0.05, worldZ * 0.05) * 0.1;
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const land = hearthGrade(40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent), worldX, worldZ);
+  const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landBeforeMissions(noise2D));
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
 
   return { continent, moisture, temperature, n, baseHeight, river };
+}
+
+// A column's ground height with no mission's land laid in, for missions/sites.js to choose its places by: the seabed where
+// the column is sea, so a site keeps off the water. One closure a noise, so the hot path above makes none.
+const naturals = new WeakMap();
+export function landBeforeMissions(noise2D) {
+  let f = naturals.get(noise2D);
+  if (!f) {
+    f = (x, z) => {
+      const continent = noise2D(x * 0.0011, z * 0.0011);
+      const n = noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
+      const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
+      const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
+      // The last land before the shore reads as beach, so nothing is built at the water's edge.
+      return continent < -0.3 ? Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent)) : wild;
+    };
+    naturals.set(noise2D, f);
+  }
+  return f;
 }
 
 // THE WILD LANDS (World W1, DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like
@@ -181,10 +203,11 @@ const RIVER_REACH = 0.4;
 /**
  * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
  * it), strength (0..1; 1 where the bed lies fully under the water), reach (metres from the line at which the river
- * stops being read, on the same estimate as dist) }. Strength 0, dist and reach Infinity where none is near.
+ * stops being read, on the same estimate as dist), flowX / flowZ (the unit direction its water runs; the drawn water reads
+ * it) }. Strength 0, dist and reach Infinity where none is near.
  */
 export function riverAt(noise2D, worldX, worldZ, continent) {
-  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity };
+  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
   const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
@@ -203,7 +226,8 @@ export function riverAt(noise2D, worldX, worldZ, continent) {
   const dist = Math.abs(v) / g;
   const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
   const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
-  return { dist, halfWidth, strength, reach: RIVER_REACH / g };
+  // Along the line with the noise's high ground on one hand, so the whole length runs one way and never turns on itself.
+  return { dist, halfWidth, strength, reach: RIVER_REACH / g, flowX: -gz / g, flowZ: gx / g };
 }
 
 /** Share of the reach a valley may span: its banks reach the land's own height before the early out drops the river. */

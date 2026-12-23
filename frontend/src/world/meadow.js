@@ -62,10 +62,11 @@ export function meadowClumps({ grass, size, originX, originZ, groundAt, biomeIds
       // A clump whose ground is unknown (beside an edit: a hollow or a hump the blend does not know) keeps its slot, so
       // every layer stays one clump a grass column, and never grows: its layer is past any tier's.
       const ok = Number.isFinite(y);
-      origins.set([wx + u, ok ? y : 0, wz + v, ok ? k : HIDDEN_LAYER], at * ORIGIN_STRIDE);
+      const o = at * ORIGIN_STRIDE, t = at * TINT_STRIDE;
+      origins[o] = wx + u; origins[o + 1] = ok ? y : 0; origins[o + 2] = wz + v; origins[o + 3] = ok ? k : HIDDEN_LAYER;
       const value = (hash01(wx, wz, 50 + 2 * k) * 2 - 1) * TINT_VALUE;
       const hue = (hash01(wx, wz, 51 + 2 * k) * 2 - 1) * TINT_HUE;
-      tints.set([mr * (1 + value + hue), mg * (1 + value), mb * (1 + value - hue)], at * TINT_STRIDE);
+      tints[t] = mr * (1 + value + hue); tints[t + 1] = mg * (1 + value); tints[t + 2] = mb * (1 + value - hue);
     }
   }
   return { origins, tints, count: n * layers, columns: n, layers };

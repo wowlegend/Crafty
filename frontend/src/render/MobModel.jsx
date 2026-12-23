@@ -10,6 +10,8 @@ import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
+import { isFrozen } from '../game/frost.js';
+import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -42,6 +44,7 @@ const MobModel = React.memo(({ entity }) => {
   const legRefs = useRef([]);
   const prevPos = useRef(null);
   const syncedOnce = useRef(false);
+  const tossed = useRef(false);
   const coverAuraRef = useRef();
   const modelRef = useRef();
   const hopRef = useRef();
@@ -92,6 +95,8 @@ const MobModel = React.memo(({ entity }) => {
   // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
   const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
   const markBodyReady = useCallback(() => setBodyReady(true), []);
+  const authored = useRef(false); // read in the frame loop: which body is drawn
+  authored.current = bodyReady;
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -143,7 +148,8 @@ const MobModel = React.memo(({ entity }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.isAlly && entity.lastAllyAttack) {
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
         const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
           const p = 1 + 0.18 * Math.sin(Math.PI * (since / 0.2));
@@ -161,6 +167,13 @@ const MobModel = React.memo(({ entity }) => {
       groupRef.current.rotation.y = cur + dr * t;
     }
 
+    // A blow that lifts it (game/mobSlide.js): drawn off the ground, while the mob's own feet stay on it.
+    const lift = tossHeight(entity, wnow);
+    if (lift > 0 || tossed.current) {
+      groupRef.current.position.y = entity.position.y + lift;
+      tossed.current = lift > 0;
+    }
+
     // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
     if (coverAuraRef.current) coverAuraRef.current.visible = !!entity.isCoverSeeking;
 
@@ -175,18 +188,20 @@ const MobModel = React.memo(({ entity }) => {
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
       if (entity.dyingUntil) {
-        // M2 #7 death dissolve: the corpse shrinks + spins out over DEATH_DISSOLVE_MS so a kill has
-        // WEIGHT (was an instant vanish). Wins over flinch/windup -- a dying mob only dissolves.
-        const dt = windupRamp(performance.now(), entity.dyingUntil, DEATH_DISSOLVE_MS);
-        const dp = dissolvePose(dt);
+        if (entity.inPieces) { modelRef.current.scale.setScalar(0.001); return; }
+        // The corpse falls, lies a moment and fades into the ground (game/deathFx.js). An authored body falls in its own
+        // clip; a box topples whole. Wins over flinch and windup.
+        const dp = dissolvePose(windupRamp(performance.now(), entity.dyingUntil, DEATH_DISSOLVE_MS));
         modelRef.current.scale.setScalar(Math.max(0.001, dp.scale));
-        modelRef.current.rotation.set(0, dp.spin, dp.spin * 0.4);
+        modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }
+      if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
       if (hitElapsed < 250) {
         const t = hitElapsed / 250;
-        const wave = Math.sin(t * Math.PI); // sine curve 0 -> 1 -> 0, the tilt's 250 ms
+        // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
+        const wave = Math.sin(t * Math.PI) * (authored.current ? 0.45 : 1);
         // The contact squash: Y to 0.85 and X/Z to 1.10 at its peak, over about 50 ms after the flash.
         modelRef.current.scale.set(1 + look.squash * 0.1, 1 - look.squash * 0.15, 1 + look.squash * 0.1);
 
@@ -211,7 +226,7 @@ const MobModel = React.memo(({ entity }) => {
         // M2 #4 ANTICIPATION: coil back + crouch, accelerating toward the strike, so the player can
         // read (and dodge) the incoming attack. Flinch above wins if a hit landed mid-windup.
         const wt = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
-        const ease = wt * wt; // accelerate the coil near the strike
+        const ease = authored.current ? 0 : wt * wt; // accelerate the coil near the strike; an authored body coils in its clip
         modelRef.current.scale.set(1 + ease * 0.06, 1 - ease * 0.12, 1 + ease * 0.06);
         modelRef.current.rotation.x = -0.18 * ease; // lean/coil back
         modelRef.current.rotation.z = 0;
@@ -299,7 +314,7 @@ const MobModel = React.memo(({ entity }) => {
           </group>
         ) : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} entity={entity}
+          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
           {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
           {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
