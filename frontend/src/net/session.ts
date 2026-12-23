@@ -6,8 +6,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import type { Point, Triple } from '../types/place.ts';
-import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswer, iceServers, inviteLink, normalizeCode, SignalError } from './signal.ts';
-import type { Knock, Room } from './signal.ts';
+import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
+import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -29,6 +29,7 @@ const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
 const LINK_MS = 20000;
+const AGAIN_MS = 60_000; // how long a friend let in may take to come back by the relay
 const WAIT_MS = 5 * 60_000;
 const CARD_KEY = 'crafty.friendCard';
 
@@ -44,8 +45,8 @@ function readCard(): Card {
   return { name: randomName(), colour: Math.floor(Math.random() * COLOURS.length) };
 }
 
-/** Why the last thing failed or ended; 'link': the two networks would not connect. */
-export type Problem = 'offline' | 'busy' | 'gone' | 'refused' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
+/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent. */
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
 type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'self';
 
 /** What the screens show. */
@@ -143,7 +144,12 @@ async function answerDoor(r: Room) {
         const knocks = await pollRoom(r);
         if (room !== r) return;
         if (knocks.length) quietSince = Date.now();
-        for (const k of knocks) doors.set(k.id, k);
+        for (const k of knocks) {
+          if (doors.has(k.id)) continue;
+          doors.set(k.id, k);
+          // Let in once, and the two could not connect: they come back by the relay, and the host is not asked again.
+          if (k.again && !cameBack.has(k.again) && letInAt.get(k.again)! > Date.now() - AGAIN_MS - LINK_MS) { cameBack.add(k.again); letIn(k.id); }
+        }
         for (const [id, d] of [...doors]) if (!d.taken && !knocks.some((k) => k.id === id)) doors.delete(id);
         showDoor();
         if (get().problem === 'offline') set({ problem: null });
@@ -182,19 +188,26 @@ function footing() {
   return stood;
 }
 
+/** Knocks let in, and when; those of them who came back to try by the relay. */
+const letInAt = new Map<string, number>();
+const cameBack = new Set<string>();
+
 export async function letIn(id: string) {
   const k = doors.get(id);
   const p = play;
   if (!k || !room || !p || p.friends.length >= MAX_PLAYERS - 1) return;
   k.taken = true;
+  letInAt.set(id, Date.now());
   showDoor();
   const name = cleanName([k.name.first, k.name.second]);
   let link: Link | null = null;
   try {
-    const made = await answerLink(await iceServers(room.code), k.offer);
+    const relay = k.again ? (await lendRelay(room.code, k.again)).servers : null;
+    const made = await answerLink(relay ?? STRAIGHT, k.offer);
     const to = link = made.link;
     await answerKnock(room, k, made.answer);
     await within(to.open, LINK_MS, 'link');
+    letInAt.delete(id); // they are linked: this knock brings nobody back
     const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { to.close(); return; }
     if (hello.v !== SPEAKS) { to.send({ t: 'no', why: 'version' }); setTimeout(to.close, 500); return; }
@@ -205,7 +218,8 @@ export async function letIn(id: string) {
     });
   } catch (err) {
     link?.close();
-    if (play === p) say('missed', { name, colour: k.name.colour });
+    // Not news while they may still come back by the relay.
+    setTimeout(() => { if (play === p && !cameBack.has(id)) say('missed', { name, colour: k.name.colour }); }, k.again ? 0 : 25_000);
     console.warn('coop: a friend could not be let in', err);
   } finally { doors.delete(id); }
 }
@@ -265,26 +279,38 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   const { name, colour } = get().card;
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
   try {
-    const ice = await iceServers(code);
-    let answer: string | null = null;
-    // A knock can be lost to another friend's at the same moment, so one that is gone is made once more.
-    for (let tries = 0; tries < 2 && !answer; tries++) {
-      made?.link.close();
-      made = await offerLink(ice);
-      const ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer });
-      for (const until = Date.now() + WAIT_MS; Date.now() < until;) {
-        await sleep(2000);
-        if (!still()) { made.link.close(); return null; }
-        const said = await waitAnswer(ticket);
-        if (said.state === 'refused') { made.link.close(); return fail('refused'); }
-        if (said.state === 'answer') { answer = said.sdp; break; }
-        if (said.state === 'gone') break;
+    let ice = STRAIGHT;
+    let again: string | null = null;
+    for (;;) {
+      let answer: string | null = null;
+      let ticket: Ticket | null = null;
+      // A knock can be lost to another friend's at the same moment, so one that is gone is made once more.
+      for (let tries = 0; tries < 2 && !answer; tries++) {
+        made?.link.close();
+        made = await offerLink(ice);
+        ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, again });
+        for (const until = Date.now() + WAIT_MS; Date.now() < until;) {
+          await sleep(2000);
+          if (!still()) { made.link.close(); return null; }
+          const said = await waitAnswer(ticket);
+          if (said.state === 'refused') { made.link.close(); return fail('refused'); }
+          if (said.state === 'answer') { answer = said.sdp; break; }
+          if (said.state === 'gone') break;
+        }
       }
+      if (!answer || !made || !ticket) { made?.link.close(); return fail('gone'); }
+      set({ status: 'linking' });
+      await made.accept(answer);
+      if (await within(made.link.open.then(() => true), LINK_MS, 'link').catch(() => false)) break;
+      // The two networks let no straight link through: once more by the relay, if it is to be had.
+      made.link.close();
+      if (!still()) return null;
+      if (again) return fail('link');
+      const { servers, spent } = await lendRelay(code, ticket.id);
+      if (!servers) return fail(spent ? 'relay' : 'link');
+      ice = servers;
+      again = ticket.id;
     }
-    if (!answer || !made) { made?.link.close(); return fail('gone'); }
-    set({ status: 'linking' });
-    await made.accept(answer);
-    await within(made.link.open, LINK_MS, 'link');
     const { link } = made;
     const reply = within(new Promise<{ t: string } & Heard<'welcome'> & Heard<'no'>>((done, lost) => {
       link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link

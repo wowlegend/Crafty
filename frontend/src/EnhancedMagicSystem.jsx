@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
@@ -43,7 +44,12 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 // (imbueChain) and how wide it paints (zoneRadiusMult).
 function requestImbuedZone(projectile) {
   const mods = useGameStore.getState().getVerbMods();
-  requestZone({ kind: projectile.imbueKind, pos: projectile.position, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  // On the ground under where it met something, which may be a monster's chest.
+  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
+  const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
+  requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  GameMethods.cataclysm?.(projectile.imbueKind, pos);
 }
 
 // The spell quests count spells, not hits: a bolt that pierces three enemies, or arcs through them, is one spell landed.
@@ -298,61 +304,6 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
     }});
-
-    // S1-D-M2: deterministic cast injector for the `spell-cast` visual-regression state.
-    // DEV/capture-only path (driven by the spawnSpellCast test hook). It bypasses the
-    // camera/mana/cooldown gates of the gameplay castSpell so the cast can be placed at
-    // FIXED world coordinates and held: it (1) telegraphs a rune-circle at a fixed muzzle,
-    // (2) injects a projectile frozen at a fixed mid-flight point (the capture clock-freeze
-    // in useFrame keeps it there), and (3) fires a seeded GPU spark burst at the impact
-    // point so the frame shows the real spray (the GPUSparkSystem capture-phase fix makes
-    // it visible at uTime=0). Fully deterministic: fixed inputs + seeded RNG + frozen clock.
-    // v7-S3.5a: isolate each deterministic cast so the capture's per-element frames don't accumulate
-    // (capture casts fireball, then ice/lightning/arcane in sequence; without this clear each later
-    // frame would also show every prior cast). Capture-only path; harmless in the single-cast case.
-    const endCast = () => {
-      projectilesRef.current = [];
-      setProjectiles([]);
-      setTelegraphs([]);
-      setSpellImpacts([]);
-      setChainArcs([]);
-    };
-    // The lookbook's unstage() (render/lookbookSeam.js) ends a staged cast before the world is let go: a projectile left
-    // flying would strike the next mobs staged in front of the eye.
-    useGameStore.setState({ endDeterministicCast: endCast, spawnDeterministicCast: (opts = {}) => {
-      const spellType = opts.spellType || 'fireball';
-      const spell = SPELL_TYPES[spellType];
-      if (!spell) return;
-      endCast();
-      const muzzle = new THREE.Vector3(...(opts.muzzle || [0, 141.4, -4.2]));
-      const projPos = new THREE.Vector3(...(opts.projectile || [0, 141.0, -8.5]));
-      const impactPos = new THREE.Vector3(...(opts.impact || [0, 140.6, -12.5]));
-      const dir = new THREE.Vector3(...(opts.direction || [0, -0.12, -1])).normalize();
-
-      // (1) cast-start telegraph rune-circle at the muzzle
-      spawnTelegraph(muzzle, dir, spellType);
-
-      // (2) projectile frozen at a fixed mid-flight point (velocity drives the trail
-      //     stretch-billboard orientation; the clock-freeze keeps the head in place)
-      projectilesRef.current.push({
-        id: projectileId.current++,
-        type: spellType,
-        position: projPos.clone(),
-        velocity: dir.clone().multiplyScalar(spell.speed),
-        ...spell,
-        damage: spell.damage,
-        age: 0,
-        maxAge: 3000
-      });
-      projectilesDirty.current = true;
-      setProjectiles([...projectilesRef.current]);
-
-      // (3) impact spray at the strike point — seeded GPU sparks + shockwave ring + light
-      //     pop (camera-shake + bloom-spike are inert in capture by design).
-      createSpellImpact(impactPos, spellType, true);
-      // The capture clock is frozen, so the impact's marks and debris are shown part way into their life.
-      spellVfx?.advanceImpactPools(spellVfx.STAGED_IMPACT_AGE_MS);
-    }});
   }, [spawnTelegraph, createSpellImpact]);
 
   useFrame((state, frameDelta) => {
@@ -405,13 +356,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
         }
       } else if (projectile.age > projectile.maxAge) {
         createSpellImpact(projectile.position, projectile.type);
+        if (projectile.imbueKind) requestImbuedZone(projectile);
         keep = false;
         spentBy = 'age';
       } else {
         if (landed) {
           createSpellImpact(projectile.position, projectile.type);
-          // S2-B4-M5: the imbued impact paints the element zone (the age-out above is a
-          // FIZZLE by design — no zone, no refund; recorded in the M5 plan).
           if (projectile.imbueKind) {
             requestImbuedZone(projectile);
             projectile.imbueKind = null;
@@ -513,6 +463,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
+            if (projectile.imbueKind) requestImbuedZone(projectile);
             createSpellImpact(projectile.position, projectile.type);
             store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;

@@ -19,10 +19,9 @@
  * every file it serves but the run's own outputs),
  * the renderer read from the game's own WebGL context, the tier, the size, the bytes and their sha256; entries for shots
  * this run did not shoot are kept, entries for shots the table no longer declares are dropped.
- * tests/scripts/media.test.js checks the committed files against it on every run.
  *
  * --build-dir <dir> serves a bundle built elsewhere instead, for trying a recipe: its files are stamped with no sha
- * and an unknown tree, so the committed-media check refuses them.
+ * and an unknown tree.
  *
  * Needs ImageMagick's `magick` on PATH.
  * Usage:  node scripts/visual/media.mjs [--only hero,og] [--build-dir <dir>] [--work <dir>]
