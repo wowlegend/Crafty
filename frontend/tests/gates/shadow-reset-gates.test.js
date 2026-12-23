@@ -17,7 +17,7 @@ import { resetShadowForConfig } from '../../src/render/shadowReset.js';
  *   S3 the projection not refreshed -> the frustum case
  *
  * BLIND SPOT: nothing here renders. That the live renderer re-allocates at the new size is
- * tests/e2e/shadow-tier.spec's job (it reads the real target's width after a tier step).
+ * tests/e2e/quality-tiers.spec's job (it reads the real target's width after a tier step).
  */
 describe('resetShadowForConfig', () => {
   it('drops the target, disposing it, so three builds a new one at the current mapSize', () => {

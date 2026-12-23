@@ -23,7 +23,6 @@ vi.mock('../../src/render/spellVfx', () => ({
   MagicWand: () => null,
   ImpactPools: () => null,
   spawnImpact() {},
-  impactPoolsLive: () => null,
   advanceImpactPools() {},
 }));
 vi.mock('../../src/SoundManager', () => ({
