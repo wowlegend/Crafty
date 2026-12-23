@@ -101,9 +101,9 @@ export function makeMirror(deps) {
     else if (now() - litSince > KEEP.tearMs) { litSince = now(); request('missions.mirror.light'); }
   };
 
-  onAct('missions.mirror.light', () => {
-    const e = keeper();
-    if (!e) return;
+  onAct('missions.mirror.light', () => { const e = keeper(); if (e) tear(e); });
+  /** Light on the keeper: its dark comes off, for a while. */
+  function tear(e) {
     if (e.crusted) {
       e.crusted = false;
       e.staggerUntil = Math.max(e.staggerUntil || 0, now() + 1600);
@@ -111,7 +111,7 @@ export function makeMirror(deps) {
       getState().playSpatialSound?.('shadeTear', [e.position.x, e.position.y, e.position.z], 1, 40);
     }
     e.bareUntil = now() + KEEP.bareMs;
-  });
+  }
 
   /** The mirror a hand or a blow at `p` (local, eye height) reaches, by key, or null. `dir` limits it to what is ahead. */
   const mirrorBy = (p, reach, dir = null) => {
@@ -175,6 +175,8 @@ export function makeMirror(deps) {
       return { kind: 'mission', x: w.x, z: w.z, y: w.y };
     },
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
+    /** A flash of the sunstone (missions/sunstone.ts) is light too. */
+    flashed(e) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
     killed(e) { if (e?.mission === id && e.keeper) ask('keeper'); },
 
     tick() {

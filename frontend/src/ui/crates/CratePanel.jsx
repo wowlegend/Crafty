@@ -9,11 +9,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button, Icon, Modal, Slot } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
-import { getItemIcon } from '../../data/items.js';
+import { ItemIcon } from '../panels/itemUi';
+import { itemPicture } from '../panels/itemPictures.ts';
 import { RARITY_FILL } from '../../theme/tokens.js';
 import { getAudioBridge } from '../../audio/audioBridge.js';
 import { CRATE, CRATE_PRICE, ODDS, cratesUntil, reelStrip } from '../../game/crates.js';
 import { CRATE_RARITIES, giantOf, weaponByName } from '../../game/weapons.js';
+import { CrateFilm, LID_MS } from './CrateFilm.tsx';
 import { RarityMark, WeaponLines } from './weaponText.jsx';
 
 const TILE = 112; // px, the tile and its gap
@@ -21,6 +23,8 @@ const STOP = 37;
 const SLOW_MS = 4600;
 const QUICK_MS = 1250;
 const SLOW_CRATES = 3; // the first this many take their time
+const WARM = '#FFC46B'; // the crate's own light, until it has something to show
+const CRATE_SIZE = 'w-[clamp(104px,34vh,164px)] flex-none'; // a phone on its side has little height to give
 
 /** A short wooden tick as a tile passes the pointer. */
 function tick(rate = 1) {
@@ -46,9 +50,29 @@ const slowing = (u) => 1 - (1 - u) ** 4.2;
 
 const Tile = ({ weapon }) => (
   <Slot rarity={weapon.rarity} className="w-[100px] h-[100px] flex-none">
-    <Icon name={getItemIcon(weapon.name)} size={54} />
+    <ItemIcon itemName={weapon.name} size={66} />
   </Slot>
 );
+
+/** The crate rattles and throws its lid up before the reel turns. */
+function LidUp({ quick, onDone }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const rattle = quick ? 90 : 420;
+    const up = setTimeout(() => { setOpen(true); sound('crate', 0.9); }, rattle);
+    const done = setTimeout(onDone, rattle + LID_MS + (quick ? 40 : 320));
+    return () => { clearTimeout(up); clearTimeout(done); };
+  }, [quick, onDone]);
+  return (
+    <button type="button" onClick={onDone} aria-label={t('crate.skip')} data-testid="crate-lid" className="grid w-full place-items-center min-h-[164px] cursor-pointer">
+      <m.div className={`relative ${CRATE_SIZE}`} animate={open ? { rotate: 0, y: [0, -7, 0], scale: [1, 1.07, 1.03] } : { rotate: [0, -2.4, 2.4, -2, 2, 0], y: [0, -3, 0, -2, 0] }} transition={{ duration: open ? 0.4 : quick ? 0.09 : 0.4 }}>
+        <m.i className="absolute left-1/2 top-[42%] -ml-[130px] -mt-[130px] w-[260px] h-[260px] pointer-events-none" initial={{ opacity: 0, scale: 0.3 }} animate={open ? { opacity: 0.85, scale: 1.15 } : {}} transition={{ duration: 0.35 }} style={{ background: `radial-gradient(circle, ${WARM}, transparent 64%)` }} />
+        <CrateFilm open={open} light={WARM} />
+      </m.div>
+    </button>
+  );
+}
 
 function Reel({ winner, quick, onDone }) {
   const strip = useMemo(() => reelStrip(winner, Math.random, 42, STOP), [winner]);
@@ -102,11 +126,17 @@ function Reveal({ won }) {
     <m.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}
       className="relative flex items-center gap-5 min-h-[164px] px-2" data-testid="crate-won" data-weapon={weapon.name} data-rarity={weapon.rarity}>
       {/* The light behind it: wider and brighter with every step of rarity. */}
-      <i className="absolute left-[74px] top-1/2 pointer-events-none" style={{
-        width: 190 + tier * 90, height: 190 + tier * 90, transform: 'translate(-50%, -50%)', opacity: 0.3 + tier * 0.15,
-        background: `radial-gradient(circle, ${fill.ring}, transparent 66%)`,
-      }} />
-      <Slot rarity={weapon.rarity} className="relative w-[132px] h-[132px] flex-none"><Icon name={getItemIcon(weapon.name)} size={86} /></Slot>
+      <div className={`relative ${CRATE_SIZE}`}>
+        <i className="absolute left-1/2 top-[40%] pointer-events-none" style={{
+          width: 200 + tier * 90, height: 200 + tier * 90, transform: 'translate(-50%, -50%)', opacity: 0.35 + tier * 0.15,
+          background: `radial-gradient(circle, ${fill.ring}, transparent 66%)`,
+        }} />
+        <CrateFilm open light={fill.ring} className="scale-[0.86] origin-bottom" />
+        <m.div className="absolute inset-0 grid place-items-center" initial={{ y: 46, scale: 0.35, rotate: -14 }} animate={{ y: -8, scale: 1.04, rotate: 0 }} transition={{ type: 'spring', stiffness: 170, damping: 13, delay: 0.05 }}
+          style={{ filter: `drop-shadow(0 0 10px ${fill.ring}) drop-shadow(0 5px 5px rgb(0 0 0 / 0.55))` }}>
+          <img src={itemPicture(weapon.name)} alt="" draggable={false} className="w-full h-full" />
+        </m.div>
+      </div>
       <div className="relative min-w-0">
         <RarityMark rarity={weapon.rarity} />
         <h3 className="font-display text-xxl leading-tight" style={{ color: fill.icon }}>{weapon.name}</h3>
@@ -145,6 +175,7 @@ export const CratePanel = React.memo(({ onClose }) => {
   })));
   const [won, setWon] = useState(null); // what the last crate held
   const [turning, setTurning] = useState(false);
+  const [lid, setLid] = useState(false); // the crate is opening, the reel not turning yet
   const [quick, setQuick] = useState(false);
 
   const open = () => {
@@ -153,10 +184,11 @@ export const CratePanel = React.memo(({ onClose }) => {
     setQuick(s.crates.opened >= SLOW_CRATES);
     const r = s.openCrate();
     if (!r) return;
-    sound('crate', 0.9);
     setWon(r);
+    setLid(true);
     setTurning(true);
   };
+  const lidUp = useCallback(() => setLid(false), []);
   const landed = useCallback(() => {
     setTurning(false);
     const tier = won ? CRATE_RARITIES.indexOf(won.weapon.rarity) : 0;
@@ -178,11 +210,12 @@ export const CratePanel = React.memo(({ onClose }) => {
             </div>
           </div>
           <div className="px-5 pb-5 space-y-4">
-            {turning ? <Reel key={s.crates.opened} winner={won.weapon} quick={quick} onDone={landed} />
+            {lid ? <LidUp key={s.crates.opened} quick={quick} onDone={lidUp} />
+              : turning ? <Reel key={s.crates.opened} winner={won.weapon} quick={quick} onDone={landed} />
               : won ? <Reveal won={won} />
               : (
                 <div className="flex items-center gap-5 min-h-[164px] px-2">
-                  <Slot rarity="legendary" className="w-[132px] h-[132px] flex-none"><Icon name="chest-closed" size={86} /></Slot>
+                  <CrateFilm open={false} light={WARM} className={CRATE_SIZE} />
                   <p className="text-base text-text">{t('crate.bramMore')}</p>
                 </div>
               )}

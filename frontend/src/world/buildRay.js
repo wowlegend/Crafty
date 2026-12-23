@@ -12,6 +12,7 @@
 //
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
+import { LAND_ONLY } from './structureColliders.js';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { chestHasItems } from '../game/chestState.js';
@@ -24,9 +25,10 @@ const BUILD_REACH = 8.0;
  * whichever is nearer. Returns { timeOfImpact, normal } or null.
  *   flags, excludeBody, filter  the world query's filterFlags, filterExcludeRigidBody and filterPredicate
  *   unindexed                   the colliders made since the last world step (world/placedCellColliders.js), or undefined
+ *   groups                      the query's collision groups: LAND_ONLY reaches past buildings and towers
  */
-export function castRayNearest(world, ray, maxToi, flags, excludeBody, filter, unindexed) {
-  let best = world.castRayAndGetNormal(ray, maxToi, true, flags, undefined, undefined, excludeBody, filter);
+export function castRayNearest(world, ray, maxToi, flags, excludeBody, filter, unindexed, groups) {
+  let best = world.castRayAndGetNormal(ray, maxToi, true, flags, groups, undefined, excludeBody, filter);
   if (!unindexed) return best;
   for (const c of unindexed) {
     // A collider removed since it was listed (a chunk re-meshed twice between steps) has no shape left to cast against.
@@ -66,7 +68,7 @@ export function castBuildRay(world, rapier, camera, unindexed) {
   );
 
   // EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris (world/BlockParticleSystem.jsx).
-  const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed);
+  const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
   if (!hit) return null;
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
