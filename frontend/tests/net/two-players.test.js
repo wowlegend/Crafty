@@ -59,7 +59,7 @@ describe('two computers', () => {
     host.page.window.localStorage.setItem('here', '1');
     expect(friend.page.window.localStorage.getItem('here')).toBe(null);
     // The game's own import(), made long after both pages stood.
-    const [mine, theirs] = await Promise.all(w.both.map((p) => p.page.load('/src/i18n/strings.js')));
+    const [mine, theirs] = await Promise.all(w.both.map((p) => p.page.load('/src/i18n/strings.ts')));
     await mine.loadZhStrings();
     expect(Object.keys(mine.STRINGS['zh-CN']).length).toBeGreaterThan(200);
     expect(theirs.zhStringsLoaded()).toBe(false);

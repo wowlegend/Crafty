@@ -19,6 +19,8 @@ import { riding } from '../../pets/ride.ts';
 /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
 export const PARTS = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
 export type Part = typeof PARTS[number];
+/** The five with a stone before the ring; the giant's place needs none. */
+type Stone = Exclude<Part, 'giant'>;
 /** Which joint each piece stands on (arcs.ts arc). */
 export const JOINT: Readonly<Record<Part, number>> = Object.freeze({ bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 });
 
@@ -67,11 +69,11 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
   };
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */
-  const way = (): Part | 'home' | null => {
+  const way = (): Stone | 'home' | null => {
     if (getState().missionShot || getState().journey || riding()) return null; // Talk gets a rider down
     if (home()) {
       const q = p(), i = PARTS.findIndex((_, k) => { if (k > 4) return false; const w = wayAt(k); return Math.hypot(q.x - w.x, q.z - w.z) < NEAR_M && q.y < 4; });
-      return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] : null;
+      return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] as Stone : null;
     }
     const m = me();
     return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) ? 'home' : null;
