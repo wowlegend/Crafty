@@ -7,7 +7,9 @@ three jobs for it. Write the order in `order.json` on your branch, push, start i
     git ls-remote origin 'refs/lab/*'                                   # a few minutes later
     git fetch origin <ref> && mkdir -p /tmp/lab && git archive FETCH_HEAD | tar x -C /tmp/lab
 
-Only the jobs whose list is not empty run. Empty the lists before the branch lands.
+Only the jobs whose list is not empty run. Empty the lists before the branch lands. GitHub starts a workflow by hand only once it is on
+`main`; a session whose token may not start one adds `push: { branches: [<its branch>], paths: [frontend/scripts/lab/order.json] }` to
+`lab.yml` while it works, and takes it out before landing.
 
 - **`fetch`** `[{ "url", "to", "sha256"? }]` downloads files a site gives away. The result's `files.json` has each hash: write it
   into the order (or your recipe) before the file is used. A site that refuses is reported and left alone.

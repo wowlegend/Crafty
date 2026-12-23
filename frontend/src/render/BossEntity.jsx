@@ -20,6 +20,7 @@ import { dragonCollapse } from '../game/slowMo.js';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
+import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { dragonModel, loadDragonModel } from './dragonModel.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
@@ -288,7 +289,10 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             }
             bossCombat.active = false;
             bossCombat.move = null;
-            if (dyingAtRef.current === null) dyingAtRef.current = worldNow();
+            if (dyingAtRef.current === null) {
+                dyingAtRef.current = worldNow();
+                useGameStore.getState().playSpatialSound?.('death:dragon', bossPositionRef.current, 1, DRAGON_HEARD_M);
+            }
             bossCombat.dyingAt = dyingAtRef.current;
             const k = dragonCollapse(worldNow() - dyingAtRef.current);
             const [bx, by, bz] = bossPositionRef.current;
@@ -471,6 +475,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const events = stepDragon(rec, dragonCtx(cin, ctxRef.current), now);
         for (let i = 0; i < events.length; i++) {
             const ev = events[i];
+            const voice = dragonVoice(ev);
+            if (voice) s.playSpatialSound?.(voice[0], [nextX, nextY, nextZ], voice[1], DRAGON_HEARD_M);
             if (ev.type === 'windup') {
                 showDecal(decalFor(ev, rec.position), ev.until, DRAGON_MOVES[ev.move].windupMs);
             } else if (ev.type === 'strike') {
@@ -533,6 +539,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
 
             if (outcome !== 'flying') {
                 f.life = -1;
+                s.playSpatialSound?.('magicExplosion', [f.position.x, f.position.y, f.position.z], 0.9, 25);
                 if (outcome === 'hit') {
                     s.damagePlayer?.(tierDamage(FIREBALL_DAMAGE, bossTier), 'Dragon Fireball impact', fireballSource(f.flight));
                     // Camera shake via the trauma model; damagePlayer already owns the red damage vignette.

@@ -155,7 +155,7 @@ function bootGame(device) {
   useGameStore.setState(PANELS_CLOSED);
   render(createElement(SoundProvider, null, createElement(Probe), createElement(MusicPlayer), titleMenu()));
   const tracks = ios.audios;
-  expect(tracks.length, 'SETUP: the MusicPlayer made no tracks').toBe(3);
+  expect(tracks.length, 'SETUP: the MusicPlayer made no tracks').toBeGreaterThan(3);
   return tracks;
 }
 const name = (el) => el.src.split('/').pop();
@@ -167,7 +167,7 @@ describe.each(['iphone', 'ipad'])('the soundtrack on an %s', (device) => {
   it('a track is playing after the Start tap, though the platform stopped it at boot', async () => {
     const tracks = bootGame(device);
     await advance(1000);
-    const day = track(tracks, 'day.mp3');
+    const day = track(tracks, 'day.ogg');
     // An iPhone refuses the boot play(); an iPad lets a silent element start and pauses it at its first audible volume.
     expect(day.refused + day.autoPaused, `SETUP: the platform let the day track play before a gesture — ${state(tracks)}`)
       .toBeGreaterThan(0);
@@ -175,7 +175,7 @@ describe.each(['iphone', 'ipad'])('the soundtrack on an %s', (device) => {
     act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
     expect(useGameStore.getState().gameStarted, 'SETUP: the Start tap did not start the run').toBe(true);
     await advance(1000);
-    expect(playing(tracks), `no track is playing after Start: ${state(tracks)}`).toEqual(['day.mp3']);
+    expect(playing(tracks), `no track is playing after Start: ${state(tracks)}`).toEqual(['day.ogg']);
     expect(ios.audible(day), `the day track plays but reaches the speakers at 0: ${state(tracks)}`).toBeGreaterThan(0);
   });
 });
@@ -186,8 +186,8 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     useGameStore.setState({ musicVolume: volume });
     act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
     await advance(2000);
-    const day = track(tracks, 'day.mp3');
-    expect(playing(tracks), `SETUP: no track playing after Start: ${state(tracks)}`).toEqual(['day.mp3']);
+    const day = track(tracks, 'day.ogg');
+    expect(playing(tracks), `SETUP: no track playing after Start: ${state(tracks)}`).toEqual(['day.ogg']);
     return { tracks, day };
   }
 
@@ -199,8 +199,8 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     act(() => ios.gesture(() => useGameStore.getState().setMusicVolume(1)));
     act(() => ios.gesture(() => useGameStore.getState().setMusicVolume(0.9)));
     await advance(2000);
-    const day = track(tracks, 'day.mp3');
-    expect(playing(tracks), `SETUP: ${state(tracks)}`).toEqual(['day.mp3']);
+    const day = track(tracks, 'day.ogg');
+    expect(playing(tracks), `SETUP: ${state(tracks)}`).toEqual(['day.ogg']);
     return { tracks, day };
   }
 
@@ -229,10 +229,10 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     expect(day.paused, 'Mute All paused the day track before its fade had run').toBe(false);
     await advance(900);
     expect(playing(tracks), `1 s after Mute All: ${state(tracks)}`).toEqual([]);
-    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual([0, 0, 0]);
+    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual(tracks.map(() => 0));
     act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(false)));
     await advance(2000);
-    expect(playing(tracks), `after unmute: ${state(tracks)}`).toEqual(['day.mp3']);
+    expect(playing(tracks), `after unmute: ${state(tracks)}`).toEqual(['day.ogg']);
     expect(ios.audible(day), `after unmute: ${state(tracks)}`).toBeGreaterThan(0);
   });
 
@@ -279,8 +279,8 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     const { tracks } = await startedAt(1);
     act(() => useGameStore.setState({ isDay: false }));
     await advance(2000);
-    const night = track(tracks, 'night.mp3');
-    expect(playing(tracks), `2 s after dusk: ${state(tracks)}`).toEqual(['night.mp3']);
+    const night = track(tracks, 'night.ogg');
+    expect(playing(tracks), `2 s after dusk: ${state(tracks)}`).toEqual(['night.ogg']);
     expect(ios.audible(night), `2 s after dusk: ${state(tracks)}`).toBeGreaterThan(0);
   });
 
@@ -290,7 +290,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(true)));
     await advance(1000);
     expect(playing(tracks), `1 s after Mute All: ${state(tracks)}`).toEqual([]);
-    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual([0, 0, 0]);
+    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual(tracks.map(() => 0));
   });
 
   it('with the music slider at 0, a tap plays no track again, and raising the slider brings the day track back', async () => {
@@ -305,7 +305,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     expect(tracks.map((el) => el.plays), `a tap with the slider at 0 asked a track to play: ${state(tracks)}`).toEqual(plays);
     act(() => ios.gesture(() => useGameStore.getState().setMusicVolume(0.5)));
     await advance(2000);
-    expect(playing(tracks), `the slider raised to 0.5: ${state(tracks)}`).toEqual(['day.mp3']);
+    expect(playing(tracks), `the slider raised to 0.5: ${state(tracks)}`).toEqual(['day.ogg']);
     expect(ios.audible(day), `the slider raised to 0.5: ${state(tracks)}`).toBeGreaterThan(0);
   });
 
@@ -321,7 +321,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     act(() => api.setMusicEnabled(true));
     act(() => ios.tap(document.body));
     await advance(2000);
-    expect(playing(tracks), `music on again, then a tap: ${state(tracks)}`).toEqual(['day.mp3']);
+    expect(playing(tracks), `music on again, then a tap: ${state(tracks)}`).toEqual(['day.ogg']);
   });
 });
 
@@ -339,7 +339,7 @@ describe('capture mode holds the soundtrack silent on the gesture path too', () 
     act(() => { exitCaptureMode(); });
     act(() => ios.tap(document.body));
     await advance(1000);
-    expect(playing(tracks), `out of capture mode, a tap: ${state(tracks)}`).toEqual(['day.mp3']);
+    expect(playing(tracks), `out of capture mode, a tap: ${state(tracks)}`).toEqual(['day.ogg']);
     act(() => { enterCaptureMode(); });
     act(() => ios.tap(document.body));
     await advance(1000);

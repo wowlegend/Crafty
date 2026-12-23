@@ -74,7 +74,7 @@ function musicState() {
 
 const dayPlaying = () => {
   const p = window.__musicProbe;
-  const day = p.audios.find((a) => a.src.endsWith('/music/day.mp3'));
+  const day = p.audios.find((a) => a.src.endsWith('/music/day.ogg'));
   return !!day && !day.paused && day.currentTime > 0.25 && p.routeCtx?.state === 'running';
 };
 
@@ -87,14 +87,14 @@ test.describe('the soundtrack in Chromium', () => {
     await page.waitForFunction(() => window.__musicProbe.routes === 3, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the three tracks were never routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
     expect((await state('the tracks')).tracks.map((t) => t.src).sort(), 'SETUP: the tracks the MusicPlayer made')
-      .toEqual(['boss.mp3', 'day.mp3', 'night.mp3']);
+      .toEqual(['boss.ogg', 'day.ogg', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
 
     await startPlayActive(page);
     // Before the key press the day track must be paused, or the reads below could not tell a track the gesture started
     // from one the browser let play on its own. The context is already running here on CI (dispatched run 41218278485),
     // so this spec does not see the gesture's context recovery; the jsdom gate holds that.
     const before = await state('before the key press');
-    const dayBefore = before.tracks.find((t) => t.src === 'day.mp3');
+    const dayBefore = before.tracks.find((t) => t.src === 'day.ogg');
     expect(dayBefore?.paused, `SETUP: the day track plays before any gesture: ${JSON.stringify(before)}`).toBe(true);
     await page.keyboard.press('F2');
     await page.waitForFunction(dayPlaying, null, { timeout: 30000, polling: 250 })
@@ -121,7 +121,7 @@ test.describe('the soundtrack in Chromium', () => {
       const last = Math.max(...pauses.map((t) => t.ms));
       return { pauses, frames: p.frames.map(since).filter((ms) => ms >= 3000 && ms < last) };
     });
-    expect(muted.pauses.filter((t) => t.src === 'day.mp3' && t.ms > 0).length, `SETUP: Mute All paused no playing day track: ${JSON.stringify(muted)}`)
+    expect(muted.pauses.filter((t) => t.src === 'day.ogg' && t.ms > 0).length, `SETUP: Mute All paused no playing day track: ${JSON.stringify(muted)}`)
       .toBe(1);
     expect(muted.frames.length, `a track was still playing a whole frame past 3 s after Mute All (ms after it): ${JSON.stringify(muted)}`)
       .toBeLessThanOrEqual(1);

@@ -7,9 +7,6 @@ name: asset lab
 # are deleted after a week. Everything published here is public, so what may not be is sealed first (scripts/lab/seal.mjs).
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/project-thread-vg1zx1']
-    paths: ['frontend/scripts/lab/order.json']
 
 permissions:
   contents: write # refs/lab/*, outside refs/heads
