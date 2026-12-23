@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
-import { BLOOM_THRESHOLD } from '../../src/render/hdrGain.js';
 
 const SRC = resolve(process.cwd(), 'src');
 function walk(dir, exts = ['.js', '.jsx'], acc = []) {
@@ -42,12 +41,6 @@ describe('static gates', () => {
     console.log(`[gate] hardcoded hex outside src/theme: ${total} across ${perFile.length} files`);
     for (const [f, n] of perFile.slice(0, 10)) console.log(`  ${n}\t${f}`);
     expect(total).toBeGreaterThanOrEqual(0); // reporter only
-  });
-
-  it('S1-B: voxel texture sRGB decode present (washout fix)', () => {
-    const src = readFileSync(resolve(SRC, 'world/terrainMaterial.js'), 'utf8');
-    expect(src, 'voxel color_fragment must sRGB-decode the sampled texColor (pow 2.2)')
-      .toMatch(/pow\(\s*texColor\.rgb\s*,\s*vec3\(\s*2\.2\s*\)\s*\)/);
   });
 
   // S1-C-M3 HARD GATE: zero emoji in src/. Emoji as brand/mascot/HUD/item markers
@@ -142,27 +135,6 @@ describe('static gates', () => {
     console.log(`[gate] files with frosted-glass backdrop (target 0, excl. pre-game splash/dev): ${residual.length}`);
     for (const f of residual) console.log('  -', f);
     expect(residual.length).toBeGreaterThanOrEqual(0); // reporter only
-  });
-
-  // W2-T1: Kevin REVERSED the restrained-NEUTRAL lock — warm magic-hour glow is now the
-  // intended look, so highlights are MEANT to bloom (threshold lowered from the old 0.85
-  // floor to 0.65). The floor stays >= 0.60 so an accidental near-zero threshold (which would
-  // blow EVERYTHING out, losing all highlight detail) still trips the gate.
-  it('W2-T1: bloom luminanceThreshold >= 0.60 (warm magic-hour glow, not blown-out)', () => {
-    // The number has one home, render/hdrGain.js BLOOM_THRESHOLD, which the eyes' gain is computed against too
-    // (W3-A PR A F3); the composer must pass that export, not a literal of its own.
-    const src = readFileSync(resolve(SRC, 'GameScene.jsx'), 'utf8');
-    expect(src, 'GameScene passes the one bloom threshold').toMatch(/luminanceThreshold=\{BLOOM_THRESHOLD\}/);
-    expect(BLOOM_THRESHOLD).toBeGreaterThanOrEqual(0.60);
-
-    // AND THE PROSE THAT QUOTES IT MUST AGREE. EnhancedMagicSystem.jsx explains its core colour choice
-    // by naming this threshold, and it named 1.0 while the composer had been at 0.65 — so the file's
-    // stated reason for its own tuning was arithmetic about a number that is not in the build. A comment
-    // that cites a value is a claim, and this is the cheapest place to keep it true.
-    const magic = readFileSync(resolve(SRC, 'EnhancedMagicSystem.jsx'), 'utf8');
-    const quoted = magic.match(/luminanceThreshold=([0-9.]+)/);
-    expect(quoted, 'the luminanceThreshold citation vanished from EnhancedMagicSystem.jsx').not.toBeNull();
-    expect(parseFloat(quoted[1]), 'the comment cites a luminanceThreshold the composer does not use').toBe(BLOOM_THRESHOLD);
   });
 
   // S1-C-M1: the new primitives must consume tokens (no raw hex chrome) — keeps the

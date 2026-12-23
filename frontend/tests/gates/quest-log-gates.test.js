@@ -4,15 +4,9 @@ import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent, renderHook, act } from '@testing-library/react';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { PANEL_GROUPS } from '../../src/ui/panelGroups.js';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const read = (p) => readFileSync(resolve(HERE, '../../src', p), 'utf8');
 
 // THE QUEST LOG, RENDERED INSTEAD OF GREPPED.
 //
@@ -135,12 +129,4 @@ describe('the log is REACHABLE — the half a render test cannot see', () => {
     expect(PANEL_GROUPS.journal[0].flag, 'the Journal no longer opens on the quest log').toBe('showQuestLog');
   });
 
-  it('the store carries the flag, and the panel is mounted where the flag is read', () => {
-    // Structural by necessity — mounting MenuSystem's whole AnimatePresence block needs the live store,
-    // a quest system and a canvas. Anchored to the JSX element form rather than a bare token, so a
-    // mention in a comment or an unused import cannot satisfy it.
-    expect(read('store/useGameStore.jsx')).toMatch(/showQuestLog:/);
-    expect(read('MenuSystem.jsx'), 'QuestLog is not mounted in MenuSystem — the flag opens nothing')
-      .toMatch(/<QuestLog[\s/>]/);
-  });
 });

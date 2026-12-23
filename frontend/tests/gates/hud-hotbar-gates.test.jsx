@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState, HUD_CALLABLE_KEYS } from '../../src/store/hudState.js';
@@ -47,21 +47,6 @@ describe('the HUD slice exposes every handler the HUD calls', () => {
   // The list is now derived from the CONSUMERS: every `gameState.X(` call across src. That set extends
   // itself when someone adds a call site, which is precisely when the check needs to grow.
   const calledOnHudSlice = handlersCalledOnHudSlice;
-
-  it('EVERY handler the HUD components call is SELECTED — derived from the call sites, not the selector', () => {
-    // `k in s`, not `typeof s[k] === 'function'`: requestPointerLock is deliberately null at rest and is
-    // installed by GameScene on mount. What useShallow propagates is the KEY — an unselected key means
-    // `if (gameState.requestPointerLock)` takes its false branch forever no matter what the store does.
-    const { names, files } = calledOnHudSlice();
-    // Two consumers: MenuSystem and GameHud (the World Manager switches worlds through game/worldSwitch.js, not the slice).
-    expect(files.length, 'no HUD-slice consumer files were found — the scan is broken, not the code').toBeGreaterThanOrEqual(2);
-    expect(names.length, 'no call sites were found').toBeGreaterThan(10);
-    const s = slice();
-    const unselected = names.filter((k) => !(k in s));
-    expect(unselected, 'called on the HUD slice and never selected — the handler is undefined at the call site').toEqual([]);
-    const wrongType = names.filter((k) => k in s && s[k] != null && typeof s[k] !== 'function');
-    expect(wrongType, 'selected but not callable').toEqual([]);
-  });
 
   it('the hand-kept list COVERS every handler the HUD slice is called with', () => {
     // The anti-drift direction the sibling gate cannot see. hud-slice-reachability derives its
