@@ -66,6 +66,7 @@ export default function FightHero({ body, wallAt }: Props) {
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
+const thrown = () => axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
 function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
@@ -112,7 +113,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
     const earth = earthAt(at.x, at.z);
     fx.thud(at, weight, wall, earth);
-    if (rolls) fx.shock(at, rolls, (x, z) => groundAt(x, z, at.y + 0.8) ?? at.y, hot, earth);
+    if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8) ?? at.y; return Math.abs(f - at.y) < 2 ? f : at.y; }, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
     if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
     if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);
@@ -149,7 +150,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
-    fx.group.visible = shows && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
+    fx.group.visible = (shows || st.beastFormActive) && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
     g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
@@ -245,7 +246,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
         <Skin of={hero} geometry={hero.geometry} at={whole} shadow />
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
-        <HeldOutside weapon={weaponNow} away={axeAway} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
+        <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
       </group>
       <primitive object={fx.group} />
     </>
