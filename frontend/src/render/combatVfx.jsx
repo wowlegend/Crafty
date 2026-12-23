@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 import { UI } from '../theme/tokens.js';
+import { PaintedTexture } from './paintedTexture.ts';
 
 /** What a blow is written in, top and foot of the figure. */
 const INK = {
@@ -18,11 +19,9 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
   const startTime = useRef(null);
 
   const texture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    
+    const tex = new PaintedTexture(256, 128), { ctx } = tex;
+    tex.colorSpace = THREE.NoColorSpace; // the inks were picked as the scene shows them so
+    if (!ctx) return tex;
     const isCrit = !isXP && !isAnvil && !!big;
     const px = isAnvil || isPerfect || isCounter ? 46 : isCrit ? 78 : 58;
     ctx.font = `700 ${px}px ${UI.type.family.display}`;
@@ -41,13 +40,12 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     ctx.fillStyle = fill;
     ctx.fillText(text, 128, 64, 240);
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
+    tex.take();
     return tex;
   }, [damage, isXP, isAnvil, isPerfect, isCounter, big, type]);
 
   // the in-frame dispose only fires if the number lives >1s; a scene/HMR/StrictMode teardown
-  // before then (or a texture swap on prop change) would otherwise leak the 256x128 CanvasTexture
+  // before then (or a texture swap on prop change) would otherwise leak the 256x128 texture
   useEffect(() => () => texture.dispose(), [texture]);
 
   // Premium physically simulated arc bounce trajectory

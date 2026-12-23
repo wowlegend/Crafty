@@ -139,9 +139,9 @@ const isNodeAddon = (id) => {
   if (!NODE_ADDONS.has(id)) NODE_ADDONS.set(id, /from\s*['"]three\/(webgpu|tsl)['"]/.test(readFileSync(id.split('?')[0], 'utf8')));
   return NODE_ADDONS.get(id);
 };
-// three's GLTFLoader and the decoder for packed models, fetched with the first authored model (render/CharacterBody.jsx,
-// render/placeModels.js, lazy): out of the `three` group, which loads at boot, so their 70 KB load with the model and not
-// before the title screen.
+// three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
+// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen. The models' unpacker starts WebAssembly as its
+// module runs, so it stays out too (render/modelDecoder.ts).
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
