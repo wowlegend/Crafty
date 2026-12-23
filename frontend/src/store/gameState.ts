@@ -9,6 +9,7 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Duel } from '../net/duel.ts';
+import type { Pup } from '../pets/pup.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -120,6 +121,8 @@ interface Filled {
   aspectHint: any;
   abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
   squad: Ally[];
+  /** The storm pup, or null before its mission gave it. */
+  pup: Pup | null;
   chests: Map<string, Chest>;
   activeChestCoords: any;
   selectedVillager: any;
