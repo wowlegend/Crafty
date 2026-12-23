@@ -91,7 +91,7 @@ function Grass({ map }) {
       geometry.instanceCount = n;
       meshes[l].visible = n > 0;
       if (n === 0) continue;
-      const a = geometry.attributes.aPatch;
+      const a = /** @type {THREE.InstancedBufferAttribute} */ (geometry.attributes.aPatch);
       a.clearUpdateRanges();
       a.addUpdateRange(0, n * 2);
       a.needsUpdate = true;
