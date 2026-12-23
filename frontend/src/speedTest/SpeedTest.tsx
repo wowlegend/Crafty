@@ -10,7 +10,7 @@ import { STEPS, type Step } from './run.ts';
 import './speed.css';
 
 /** Where the test stands: waiting for its one press, getting the world ready, playing, or done. */
-export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; /** It may be asked for again here: it was not finished, or was measured before this page was opened. */ again: boolean };
+export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; /** What ended it early, for whoever is sent a picture of the screen. */ why?: string; /** It may be asked for again here: it was not finished, or was measured before this page was opened. */ again: boolean };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const stepName = (t: Say, step: Step) => (step === 'parts' ? t('speed.step.parts') : step === 'tiers' ? t('speed.step.tiers') : t(`speed.scene.${step}`));
@@ -27,7 +27,7 @@ export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; o
       </div>
     );
   }
-  if (at.is === 'done') return <Result result={at.result} again={at.again} onLeave={onLeave} onAgain={onAgain} />;
+  if (at.is === 'done') return <Result result={at.result} why={at.why} again={at.again} onLeave={onLeave} onAgain={onAgain} />;
   return (
     <div className="speed-cover" role="dialog" aria-label={t('speed.title')} data-testid="speed-cover">
       <TitleBackdrop />
@@ -77,7 +77,7 @@ function SceneRow({ s, t }: { s: Scene; t: Say }) {
   );
 }
 
-function Result({ result: r, again, onLeave, onAgain }: { result: SpeedResult | null; again: boolean; onLeave: () => void; onAgain: () => void }) {
+function Result({ result: r, why, again, onLeave, onAgain }: { result: SpeedResult | null; why?: string; again: boolean; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
   const [copied, setCopied] = useState<'no' | 'yes' | 'byHand'>('no');
   const text = useRef<HTMLTextAreaElement>(null);
@@ -87,7 +87,7 @@ function Result({ result: r, again, onLeave, onAgain }: { result: SpeedResult | 
   if (!r?.scenes.length) {
     return (
       <div className="speed-page speed-none" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
-        <p>{t('speed.nothing')}</p>
+        <p>{t('speed.nothing')}{why && <small lang="en">{why}</small>}</p>
         <div className="speed-press"><Button size="lg" onClick={onAgain}>{t('speed.again')}</Button><Button size="lg" variant="secondary" onClick={onLeave}>{t('speed.leave')}</Button></div>
       </div>
     );
