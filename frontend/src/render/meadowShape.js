@@ -59,7 +59,7 @@ export function clumpGeometry() {
 /**
  * The share of the meadow's layers drawn at `d` metres from the camera: all of them inside `near`, none past `end`,
  * thinning on a square between so the falloff is quick where blades are a few pixels tall. The shaders run the same curve
- * (`meadowDensityGLSL`, render/meadowNodeMaterial.js), so a clump shrinks away as its layer leaves the drawn share.
+ * (`meadowDensityGLSL`), so a clump shrinks away as its layer leaves the drawn share.
  */
 export function meadowDensity(d, { near, end }) {
   if (d <= near) return 1;

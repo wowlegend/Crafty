@@ -83,7 +83,7 @@ class CoverLighting extends PhongLightingModel {
   indirect(builder) {
     super.indirect(builder);
     const { reflectedLight } = builder.context;
-    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.56, 0.84, 0.74), coverVaryings.fx.x));
+    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.46, 0.66, 0.5), coverVaryings.fx.x));
   }
 
   direct({ lightDirection, lightColor, reflectedLight }) {
