@@ -13,6 +13,7 @@
 //
 // The drift reads a time uniform the caller feeds from the scene's clock.
 import * as THREE from 'three';
+import type { SkyFrame } from './mood.ts';
 
 /** Height of the cloud plane (world units, absolute y). Terrain surface sits around y 40-60. */
 export const CLOUD_HEIGHT = 220;
@@ -23,16 +24,16 @@ export const CLOUD_THRESHOLD = 0.56;
 /** Half-width of the soft edge around the threshold. */
 export const CLOUD_SOFTNESS = 0.08;
 /** Drift, world units per second (x, z). */
-export const CLOUD_WIND = [3.0, 1.2];
+export const CLOUD_WIND: readonly [x: number, z: number] = [3.0, 1.2];
 /** How much of the SUN's light a full cloud removes from the ground under it (0..1). Ambient is untouched. */
 export const CLOUD_SHADOW_STRENGTH = 0.35;
 
 /** The defaults, as one object — cloudGlsl takes it so a test can drive a value the constants do not hold. */
-export const CLOUD_PARAMS = Object.freeze({
+export const CLOUD_PARAMS = {
   height: CLOUD_HEIGHT, scale: CLOUD_SCALE, threshold: CLOUD_THRESHOLD, softness: CLOUD_SOFTNESS, wind: CLOUD_WIND,
-});
+} as const;
 
-const f = (n) => Number(n).toFixed(6);
+const f = (n: number) => Number(n).toFixed(6);
 
 const WHITE = new THREE.Color(1, 1, 1);
 // A night cloud is its sky's colour lifted this many times: enough to read as a shape (at least twice the sky).
@@ -65,7 +66,7 @@ const _day = new THREE.Color();
  * storm's clouds sunlit white. The body is dimmed by STORM_CLOUD_DIM x the frame's `storm`. The night body is not: a
  * night cloud is the sky's own glow, which a storm does not change.
  */
-export function cloudTint(m, out) {
+export function cloudTint(m: Pick<SkyFrame, 'daylight' | 'storm' | 'skyMid'>, out: THREE.Color) {
   const day = THREE.MathUtils.clamp(m.daylight, 0, 1);
   const storm = THREE.MathUtils.clamp(Number(m.storm) || 0, 0, 1);
   _night.copy(m.skyMid).multiplyScalar(NIGHT_CLOUD_LIFT);

@@ -40,8 +40,8 @@ import {
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import { ELITE_RANKS } from '../game/eliteRank.ts';
-import { skyWeather } from './skyWeather.js';
-import { holdWeather } from './weatherFront.js';
+import { skyWeather } from './skyWeather.ts';
+import { holdWeather } from './weatherFront.ts';
 import { simSeed } from '../game/simRandom.ts';
 
 /** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */

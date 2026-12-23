@@ -15,24 +15,25 @@
 // than its frame step (frames over game/frameStep.js's 0.25 s cap, CI's software renderer) leaves the sky further
 // behind, and it pans the lag back at twice the rate. Judging the lag cut a dawn rush on such a page by 140 units in one
 // frame (DECISIONS, the First Night's sky).
-import { GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
+import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 
 /** A move of the game clock larger than this in one frame (game units) is a jump, never followed: two ticks' worth (at
  *  the clock's own rate; a dawn rush's snap is two of its ticks). @internal the sky-clock gate reads it; followSkyClock
  *  scales it by the rate. */
 export const SKY_CLOCK_SNAP = 2 * GAME_UNITS_PER_SECOND;
 
+export interface SkyClock { t: number | null; carry: number; seen: number | null }
 /**
  * A fresh sky clock. `t` is the game time the sky last rendered at; null = not yet following (snap next frame). `carry`
  * is a faster rate the sky keeps until it has caught the game clock (0 = none): the tick that ends a dawn rush lands up
  * to one rush step ahead of the sky, and the sky pans the rest at the rush's rate rather than cut to it.
  */
-export function makeSkyClock() {
+export function makeSkyClock(): SkyClock {
   return { t: null, carry: 0, seen: null };
 }
 
 /** Forget the followed time, so the next frame snaps to the game clock (capture renders a declared fraction instead). */
-export function resetSkyClock(clock) {
+export function resetSkyClock(clock: SkyClock) {
   clock.t = null;
   clock.carry = 0;
   clock.seen = null;
@@ -46,7 +47,7 @@ export function resetSkyClock(clock) {
  * a rush's 60-unit ticks are followed, not cut to. A non-finite or non-number `gameTime` is returned as it is
  * (render/mood.js liveCycle maps it to noon) and resets the clock.
  */
-export function followSkyClock(clock, gameTime, dt, rate = GAME_UNITS_PER_SECOND) {
+export function followSkyClock(clock: SkyClock, gameTime: number, dt: number, rate = GAME_UNITS_PER_SECOND): number {
   if (typeof gameTime !== 'number' || !Number.isFinite(gameTime)) {
     resetSkyClock(clock);
     return gameTime;
@@ -55,7 +56,7 @@ export function followSkyClock(clock, gameTime, dt, rate = GAME_UNITS_PER_SECOND
   // `seen` is the game time the last frame read: how far the CLOCK moved since then tells a jump from ticks.
   const moved = clock.seen === null || clock.t === null ? Infinity : gameTime - clock.seen;
   clock.seen = gameTime;
-  if (moved > 2 * r || moved < 0) {
+  if (clock.t === null || moved > 2 * r || moved < 0) {
     clock.t = gameTime; // the first frame, or the game clock jumped: a cut
   } else {
     const gap = gameTime - clock.t;

@@ -3,26 +3,29 @@
 // warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
 // pass fogs. Pure: one sky frame (render/mood.js) in, numbers out.
 import * as THREE from 'three';
+import type { SkyFrame } from './mood.ts';
 
+/** One number for each of HOURS. */
+type ByHour = readonly [night: number, horizon: number, golden: number, day: number];
 /** Metres over which clear air hides all but a third of what lies behind it, by the sun's height: night, the sun on the
  *  horizon, golden hour, full day. */
-export const CLEAR = Object.freeze([1400, 1400, 1600, 2000]);
+export const CLEAR: ByHour = [1400, 1400, 1600, 2000];
 /** How much of the mist's full thickness (MIST_FULL) lies there at the same hours, sunrise and sunset. */
-export const MIST_DAWN = Object.freeze([0.42, 1, 0.55, 0.015]);
-export const MIST_DUSK = Object.freeze([0.42, 0.7, 0.22, 0.015]);
+export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
+export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
 /** The sine of the sun's height at those hours, as a share of its noon height. */
-const HOURS = [-0.3, 0.02, 0.2, 0.5];
+const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
 /** The mist's extinction a metre at its floor, the floor's height, and the metres over which it thins by two thirds. */
 export const MIST_FULL = 0.0075;
 export const MIST_FLOOR = 29;
 export const MIST_RISE = 10;
 /** The channels' share of the clear air's extinction: blue scatters first. */
-export const AIR_BETA = Object.freeze([0.78, 1, 1.3]);
+export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.3];
 /** Metres of visibility a storm and a boss's sky leave of the clear air. */
 const STORM_CLEAR = 420;
 const BOSS_CLEAR = 48;
 
-const pick = (values, s) => {
+const pick = (values: ByHour, s: number) => {
   let i = 0;
   while (i < HOURS.length - 2 && s > HOURS[i + 1]) i += 1;
   const t = Math.min(1, Math.max(0, (s - HOURS[i]) / (HOURS[i + 1] - HOURS[i])));
@@ -31,10 +34,12 @@ const pick = (values, s) => {
 
 export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, sunDir: new THREE.Vector3(0, 1, 0) });
 
-const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+export type Air = ReturnType<typeof makeAir>;
+
+const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky), into `out`. */
-export function airOf(f, mood, out) {
+export function airOf(f: Pick<SkyFrame, 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
@@ -54,4 +59,4 @@ export function airOf(f, mood, out) {
   return out;
 }
 /** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
-const RISE = [-52, 55];
+const RISE: readonly [x: number, z: number] = [-52, 55];

@@ -1,19 +1,19 @@
 // How the weather over the player moves on: the world's plan, or a kind held in its place, into render/skyWeather.js.
-import { WEATHER, WEATHER_FIELDS, weatherAt } from '../game/weather.ts';
-import { skyWeather } from './skyWeather.js';
+import { WEATHER, WEATHER_FIELDS, weatherAt, type Weather, type WeatherKind } from '../game/weather.ts';
+import { skyWeather } from './skyWeather.ts';
 
 /** Hold one kind of weather (game/weather.js WEATHER) until told otherwise; null hands it back to the plan. */
-export function holdWeather(kind) {
+export function holdWeather(kind: WeatherKind | null) {
   if (kind !== null && !WEATHER[kind]) throw new TypeError(`weather: one of ${Object.keys(WEATHER).join(', ')} or null, got ${JSON.stringify(kind)}`);
   skyWeather.held = kind;
 }
 
-const _plan = {};
-let _held = null;
-const toward = (a, b, k) => a + (b - a) * k;
+const _plan = {} as Weather;
+let _held: WeatherKind | null = null;
+const toward = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** One frame. `country` is { cold, dry } where the player stands, each 0 or 1; `snap` lands on it all at once. */
-export function advanceWeather({ gameTime, seed, delta, country, snap = false }) {
+export function advanceWeather({ gameTime, seed, delta, country, snap = false }: { gameTime: number; seed: number; delta: number; country: { cold: number; dry: number }; snap?: boolean }) {
   const w = skyWeather;
   snap ||= w.held !== _held; // a kind asked for by name is there at once
   _held = w.held;

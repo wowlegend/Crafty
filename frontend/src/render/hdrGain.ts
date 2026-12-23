@@ -13,7 +13,7 @@ export const BLOOM_THRESHOLD = 0.65;
 const W = THREE.ColorManagement.getLuminanceCoefficients(new THREE.Vector3());
 
 /** A linear colour's luminance, by the bloom pass's own weights. */
-export const linearLuminance = (c) => W.x * c.r + W.y * c.g + W.z * c.b;
+export const linearLuminance = (c: THREE.Color) => W.x * c.r + W.y * c.g + W.z * c.b;
 
 /** The gain that lifts `hex` to `threshold * margin` luminance. */
-export const hdrGain = (hex, threshold, margin) => (threshold * margin) / linearLuminance(new THREE.Color(hex));
+export const hdrGain = (hex: string, threshold: number, margin: number) => (threshold * margin) / linearLuminance(new THREE.Color(hex));
