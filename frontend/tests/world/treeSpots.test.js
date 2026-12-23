@@ -23,6 +23,15 @@ describe('which trees still stand', () => {
     expect(treeStands(blocks, rec), 'a trunk cell mined').toBe(false);
   });
 
+  it('a great trunk stands through a notch and falls when a third of it is gone', () => {
+    const cells = Array.from({ length: 135 }, (_, i) => i), blocks = new Uint8Array(135).fill(WOOD);
+    const rec = treeRecord(8, 0, 8, TREE_KIND.great, 0.5, cells, cells.map(() => WOOD));
+    blocks.fill(0, 0, 30);
+    expect(treeStands(blocks, rec)).toBe(true);
+    blocks.fill(0, 0, 45);
+    expect(treeStands(blocks, rec)).toBe(false);
+  });
+
   it('a tree of leaves alone is not a tree', () => {
     const blocks = new Uint8Array(4).fill(LEAF);
     expect(treeStands(blocks, treeRecord(0, 0, 0, 0, 0, [1, 2], [LEAF, LEAF]))).toBe(false);

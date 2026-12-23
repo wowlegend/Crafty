@@ -6,7 +6,7 @@ import {
 import { sampleScript, makeScriptFrame } from '../../src/render/colourScript.js';
 import { resolveKeyLight, makeKeyLight, moonArcDirection, MOON_NOON } from '../../src/render/keyLight.js';
 import { sunArcDirection } from '../../src/render/sunArc.js';
-import { STORM_MOOD_BOOST } from '../../src/game/weatherGate.js';
+import { WEATHER } from '../../src/game/weather.js';
 import { aoFloorColor } from '../../src/world/biomeTable.js';
 import { PALETTE } from '../../src/theme/tokens.js';
 import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
@@ -147,7 +147,7 @@ describe('the sky frame: the script under the danger overlays', () => {
   });
 
   // THE STORM OVERLAY'S TWO OTHER TERMS, against design anchors rather than the constants (a check that reads the
-  // constant passes whatever it is set to): at the live storm boost (game/weatherGate.js) a storm takes between a quarter and a half
+  // constant passes whatever it is set to): at the live storm boost (game/weather.js) a storm takes between a quarter and a half
   // off the key light, and washes the sky toward grey (OKLab chroma down by 20-50%) without darkening it (the grey is
   // the colour's own luminance, Rec. 709, so the luminance holds within 1%). Noon and midnight, so both keys are seen.
   it('a storm dims the key and greys the sky toward its own luminance, at noon and at midnight', () => {
@@ -156,7 +156,7 @@ describe('the sky frame: the script under the danger overlays', () => {
     for (const f of [0.25, 0.75]) {
       const calm = sampleMood(0, f);
       const key0 = calm.keyIntensity, sky0 = calm.skyMid.clone(), top0 = calm.skyTop.clone();
-      const storm = sampleMood(STORM_MOOD_BOOST, f);
+      const storm = sampleMood(WEATHER.storm.storm, f);
       const keyRatio = storm.keyIntensity / key0;
       expect(keyRatio, `f ${f}: the storm left the key at ${(keyRatio * 100).toFixed(0)}%`).toBeLessThanOrEqual(0.75);
       expect(keyRatio, `f ${f}: the storm took the key to ${(keyRatio * 100).toFixed(0)}%`).toBeGreaterThanOrEqual(0.5);
