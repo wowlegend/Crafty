@@ -34,7 +34,7 @@ import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
-export const PLACE_PER_TICK = 3;
+export const PLACE_PER_TICK = 4;
 /** Nothing is placed nearer a player than this, metres. */
 export const CLEAR_OF_PLAYER_M = 12;
 /** A player this far from the Hearth has the hunters come round them, not round the Hearth; past `away` the whole wave
@@ -151,7 +151,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 
   /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
-  const stand = ({ sectors, tough }: NightPlan, { wave, member, group }: Queued) => {
+  const stand = ({ sectors, tough, fierce }: NightPlan, { wave, member, group }: Queued) => {
     const list = players();
     const prey = list[group.turn % list.length];
     const roaming = far(prey, HOME) > ROAM.away;
@@ -169,7 +169,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     mob.health = mob.maxHealth = Math.round(stats.health * tough);
-    mob.damage = stats.damage;
+    mob.damage = Math.round(stats.damage * fierce);
     tracks.set(mob.id, null);
     return mob;
   };

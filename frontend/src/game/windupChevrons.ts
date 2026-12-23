@@ -90,7 +90,7 @@ export function offscreenWindups(mobs: Iterable<Mob>, player: Point, yaw: number
     slot.id = m.id;
     slot.until = until;
     slot.angle = hitDirection(player, p, yaw);
-    slot.ramp = windupRamp(worldNowMs, until, WINDUP_MS);
+    slot.ramp = windupRamp(worldNowMs, until, m.windupMs || WINDUP_MS);
   }
   return count;
 }

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/captureRest.js';
-import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
 
 /**
  * MOBS RESPECT WALLS (QUEUE P1; plan 2026-09-23-crafty-mob-wall-collision).
@@ -431,13 +430,12 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
 describe('after the snap refuses a move into a wall (R7.8)', () => {
   const wall = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
   const top = (x, z) => wall(x, z);
-  it('a CHARGE that meets the wall ends there, and the brute is winded — the punish window', () => {
-    const b = { type: 'moss_brute', isAggro: true, position: { x: 4.4, y: GROUND + 0.5, z: 0 }, chargeAt: 900, chargeX: 12, chargeZ: 0, chargeReadyAt: 0 };
+  it('a CHARGE that meets the wall ends there, and the brute is open', () => {
+    const b = { type: 'moss_brute', isAggro: true, position: { x: 4.4, y: GROUND + 0.5, z: 0 }, act: 'charge', actPhase: 'go', actAt: 900, rushing: true };
     snapMob(b, (x, z) => wall(x, z), top, 1000);
     b.position.x = 5.4; // the charge drives it into the wall
     expect(snapMob(b, (x, z) => wall(x, z), top, 1100)).toBe(true);
-    expect([b.chargeAt, b.chargeX, b.chargeZ], 'the charge kept driving into the wall').toEqual([0, 0, 0]);
-    expect(b.chargeReadyAt, 'not winded: no recovery was set').toBe(1100 + SHOULDER_RECOVER_MS);
+    expect([b.actPhase, b.actAt, b.rushing], 'the charge kept driving into the wall').toEqual(['rest', 1100, false]);
   });
   it('a WANDERER heads back out, away from the wall, instead of re-rolling into it', () => {
     const w = { type: 'zombie', isAggro: false, isMoving: true, moveTimer: 2, position: { x: 4.4, y: GROUND + 0.5, z: 0 } };

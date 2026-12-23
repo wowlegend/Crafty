@@ -134,7 +134,7 @@ function useTortoise(run: TowerRun) {
     s.yaw += Math.atan2(Math.sin(e.rotation - s.yaw), Math.cos(e.rotation - s.yaw)) * Math.min(1, dt * 6);
     s.asleep = toward(s.asleep, e.missionAsleep ? 1 : 0, dt * 0.9);
     const until = e.windupUntil ?? 0;
-    if (until > t) { s.windup = Math.min(1, 1 - (until - t) / WINDUP_MS); s.strike = 0; } else if (s.windup > 0) {
+    if (until > t) { s.windup = Math.min(1, 1 - (until - t) / (e.windupMs || WINDUP_MS)); s.strike = 0; } else if (s.windup > 0) {
       s.strike = Math.min(1, s.strike + dt * 6);
       if (s.strike >= 1) { s.windup = 0; }
     } else s.strike = toward(s.strike, 0, dt * 5);

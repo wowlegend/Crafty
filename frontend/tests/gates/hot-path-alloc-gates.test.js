@@ -10,6 +10,8 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
 import { createBossCombat } from '../../src/game/bossCombat.js';
+import { castHazard, clearHazards, stepHazards } from '../../src/game/mobHazards.ts';
+import { makeArrow, stepEnemyProjectiles } from '../../src/game/enemyProjectiles.ts';
 
 /**
  * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).
@@ -112,5 +114,21 @@ describe('the dragon, every frame of its fight', () => {
     const flight = youngBytesPerCall(() => stepFireball(f, 1 / 60, player));
     expect(f.left, 'SETUP: the fireball arrived while it was measured').toBeGreaterThan(0);
     expect(flight, `a fireball's step allocates ${flight.toFixed(1)} bytes a call`).toBeLessThan(NO_ALLOCATION_BYTES);
+  });
+});
+
+describe('the monsters\' hazards and arrows, every frame one is about', () => {
+  it('a slam filling, a fire burning, a lob and an arrow flying allocate nothing', () => {
+    clearHazards();
+    const world_ = { feet: { x: 9, y: 0, z: 0 }, now: 0, wall: 0, mob: () => null, floorAt: () => 0, blocked: () => false };
+    const sink = { hurt() {}, struck() {}, landed() {}, ended() {} };
+    castHazard({ kind: 'slam', x: 0, y: 0, z: 0, warnMs: 20000 });
+    castHazard({ kind: 'lob', x: 0, y: 0, z: 0, from: [9, 2, 0], warnMs: 20000 });
+    castHazard({ kind: 'fire', x: 0, y: 0, z: 0, ttlMs: 60000 });
+    expect(youngBytesPerCall(() => stepHazards(1e-6, world_, sink))).toBeLessThan(NO_ALLOCATION_BYTES);
+    clearHazards();
+    const list = [makeArrow(0, { origin: { x: 0, y: 0, z: 0 }, dir: { x: 1, y: 0, z: 0 } }, THREE.Vector3)];
+    const eye = { x: 0, y: 500, z: 0 };
+    expect(youngBytesPerCall(() => { list[0].age = 0; stepEnemyProjectiles(list, 0.016, eye); })).toBeLessThan(NO_ALLOCATION_BYTES);
   });
 });

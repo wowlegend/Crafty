@@ -85,7 +85,7 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
   // A dying mob threatens nothing: one killed mid-windup keeps its windupUntil, and its edge would stay hot through the
   // dissolve.
   const live = !flash && !entity.dyingUntil && !isStaggered(entity, wnow) && entity.windupUntil > wnow;
-  const r = live ? windupRamp(wnow, entity.windupUntil, entity.windupMs ?? WINDUP_MS) : 0;
+  const r = live ? windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS) : 0;
   out.telegraph = r * r;
   out.flash = flash ? juice : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
