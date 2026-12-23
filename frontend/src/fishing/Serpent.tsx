@@ -1,5 +1,5 @@
-// Serpent.jsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
-// at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.js).
+// Serpent.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
+// at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts).
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -7,17 +7,20 @@ import { worldDelta, worldNow } from '../game/worldClock.js';
 import { getToonGradient } from '../render/characterStyle.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.js';
-import { fishPose } from './fishPose.js';
+import { fishPose } from './fishPose.ts';
 
-const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const SPRAY = 90;
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _o = new THREE.Object3D(), _ahead = new THREE.Vector3();
 
-const burst = (s, big) => { s.burst = 0; s.big = big; s.bx = s.x + (fishPose.from?.dx ?? 0) * 3; s.bz = s.z + (fishPose.from?.dz ?? 0) * 3; };
+/** How it stands, and the spray of its last leap or slam: seconds since, how big, and where. */
+interface Mood { rear: number; sunk: number; burst: number; big: number; bx: number; bz: number; was: boolean; x: number; z: number; set: boolean }
+
+const burst = (s: Mood, big: number) => { s.burst = 0; s.big = big; s.bx = s.x + (fishPose.from?.dx ?? 0) * 3; s.bz = s.z + (fishPose.from?.dz ?? 0) * 3; };
 
 export default function Serpent() {
-  const head = useRef(null), jaw = useRef(null), spray = useRef(null), wave = useRef(null);
-  const st = useRef({ rear: 0, sunk: 9, burst: 9, bx: 0, bz: 0, was: false, x: 0, z: 0, set: false });
+  const head = useRef<THREE.Group>(null), jaw = useRef<THREE.Group>(null), spray = useRef<THREE.InstancedMesh>(null), wave = useRef<THREE.Mesh>(null);
+  const st = useRef<Mood>({ rear: 0, sunk: 9, burst: 9, big: 0, bx: 0, bz: 0, was: false, x: 0, z: 0, set: false });
   const spine = useMemo(() => Array.from({ length: BONES }, () => new THREE.Vector3()), []);
   const kit = useMemo(() => ({
     skin: skinGeometry(), ...headGeometry(),
@@ -32,7 +35,7 @@ export default function Serpent() {
 
   useFrame((state, delta) => {
     const c = fishPose.cast, from = fishPose.from, dt = worldDelta(delta), time = worldNow() / 1000, s = st.current;
-    if (!c || !from || !head.current) return;
+    if (!c || !from || !head.current || !jaw.current || !spray.current || !wave.current) return;
     const up = c.rear > 0 || c.phase === 'land';
     // It comes up fast and is down faster; beaten, it stands a moment and sinks.
     const want = c.phase === 'land' ? 1 - smooth((c.t - 2.1) / 0.8) : c.rear > 0.22 ? 1 : 0;

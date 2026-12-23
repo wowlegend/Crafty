@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../net/ui/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { DECK, HELM } from './shipShape.js';
+import { DECK, HELM } from './shipShape.ts';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 

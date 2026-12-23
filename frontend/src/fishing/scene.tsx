@@ -1,4 +1,4 @@
-// scene.jsx: fishing as a player sees it. FishingAir is in the world: the line, the float on the waves, the shadow that
+// scene.tsx: fishing as a player sees it. FishingAir is in the world: the line, the float on the waves, the shadow that
 // comes to it, the splashes, and the fish on its way to the hand. FishingView is the rod, in the hands' own scene.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -10,12 +10,13 @@ import { getToonGradient } from '../render/characterStyle.js';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { seaFaceAt } from '../world/seaFace.ts';
-import { FISH_BY_ID } from './fish.js';
+import { FISH_BY_ID } from './fish.ts';
 import { fishGeometry, wriggle } from './fishModel.js';
-import { fishPose } from './fishPose.js';
-import Serpent from './Serpent.jsx';
+import { fishPose } from './fishPose.ts';
+import type { Phase } from './line.ts';
+import Serpent from './Serpent.tsx';
 
-const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const LINKS = 26, DROPS = 26, ROD = 9, ROD_M = 1.5;
 const TAUT = new THREE.Color('#FF4A1C');
 const SHOWN_S = 3.6; // a caught fish turns in front of the player this long
@@ -25,7 +26,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.
 const _z = new THREE.Vector3(0, 0, 1), _y = new THREE.Vector3(0, 1, 0);
 
 /** The rod's tip in the world: it is drawn by the hands' own lens, so its place is carried across to the world's. */
-function tipInWorld(camera, out) {
+function tipInWorld(camera: THREE.PerspectiveCamera, out: THREE.Vector3) {
   const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(VIEWMODEL.fov) / 2);
   return out.set(fishPose.tip.x * k, fishPose.tip.y * k, fishPose.tip.z).applyMatrix4(camera.matrixWorld);
 }
@@ -38,12 +39,11 @@ function floatGeometry() {
   return g;
 }
 
-function flotsamGeometry(id) {
-  /** @type {[THREE.BufferGeometry, [number, number, number], string][]} */
-  const parts = id === 'soggyboot'
+function flotsamGeometry(id: string) {
+  const parts: [THREE.BufferGeometry, [number, number, number], string][] = id === 'soggyboot'
     ? [[new THREE.CapsuleGeometry(0.13, 0.26, 4, 10), [0, 0.12, 0.12], '#6B4A2E'], [new THREE.CapsuleGeometry(0.11, 0.3, 4, 10).rotateX(Math.PI / 2), [0, -0.12, -0.06], '#5A3C24'], [new THREE.CylinderGeometry(0.155, 0.155, 0.06, 12), [0, 0.34, 0.12], '#8A6A44']]
     : [[new THREE.CapsuleGeometry(0.13, 0.24, 4, 12), [0, -0.06, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.045, 0.06, 0.2, 10), [0, 0.26, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.05, 0.045, 0.09, 8), [0, 0.38, 0], '#C99A5E']];
-  const pos = [], nor = [], col = [];
+  const pos: number[] = [], nor: number[] = [], col: number[] = [];
   for (const [g0, at, hex] of parts) {
     const g = g0.translate(...at).toNonIndexed(), c = new THREE.Color(hex);
     pos.push(...g.getAttribute('position').array); nor.push(...g.getAttribute('normal').array);
@@ -56,9 +56,27 @@ function flotsamGeometry(id) {
   return g;
 }
 
+/** What is on screen between frames. */
+interface Seen {
+  phase: Phase | null;
+  /** The last splash: seconds since, how big, and where. */
+  splash: number;
+  big: number;
+  sx: number;
+  sy: number;
+  sz: number;
+  /** The catch's model, whose it is, seconds it has been shown, and where it is. */
+  model: THREE.BufferGeometry | null;
+  id: string | null;
+  shown: number;
+  fishAt?: THREE.Vector3;
+  /** Seconds to a running fish's next splash. */
+  next: number;
+}
+
 export function FishingAir() {
   const monster = useGameStore((s) => s.fishMonster);
-  const line = useRef(null), float = useRef(null), shade = useRef(null), ring = useRef(null), drops = useRef(null), fish = useRef(null);
+  const line = useRef<THREE.InstancedMesh>(null), float = useRef<THREE.Mesh>(null), shade = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null), drops = useRef<THREE.InstancedMesh>(null), fish = useRef<THREE.Mesh>(null);
   const kit = useMemo(() => ({
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
@@ -70,16 +88,16 @@ export function FishingAir() {
     ringMat: new THREE.MeshBasicMaterial({ color: '#F2FBFF', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
     dropMat: new THREE.MeshBasicMaterial({ color: '#DDF4FF' }),
   }), []);
-  const st = useRef({ phase: null, splash: 9, big: 1, sx: 0, sy: 0, sz: 0, model: null, shown: 0, id: null, next: 0 });
+  const st = useRef<Seen>({ phase: null, splash: 9, big: 1, sx: 0, sy: 0, sz: 0, model: null, shown: 0, id: null, next: 0 });
   const fly = useMemo(() => Array.from({ length: DROPS }, (_, i) => ({ a: i * 2.399, out: 0.5 + ((i * 7) % 10) / 9, up: 0.6 + ((i * 13) % 10) / 12 })), []);
   useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
 
   useFrame((state, delta) => {
     const dt = worldDelta(delta), s = st.current;
     GameMethods.fishing?.step(dt);
-    const c = fishPose.cast, cam = state.camera, time = worldNow() / 1000;
-    if (!line.current) return;
-    const splash = (big) => { s.splash = 0; s.big = big; s.sx = fishPose.fx; s.sy = fishPose.fy; s.sz = fishPose.fz; };
+    const c = fishPose.cast, cam = state.camera as THREE.PerspectiveCamera, time = worldNow() / 1000;
+    if (!line.current || !float.current || !shade.current || !ring.current || !drops.current || !fish.current) return;
+    const splash = (big: number) => { s.splash = 0; s.big = big; s.sx = fishPose.fx; s.sy = fishPose.fy; s.sz = fishPose.fz; };
 
     const on = !!c && c.phase !== 'done';
     float.current.visible = line.current.visible = on;
@@ -141,7 +159,7 @@ export function FishingAir() {
         _p.copy(_n);
       }
       line.current.instanceMatrix.needsUpdate = true;
-      line.current.instanceColor.needsUpdate = true;
+      if (line.current.instanceColor) line.current.instanceColor.needsUpdate = true;
     } else s.phase = null;
 
     // The shadow under the float: it circles in as the bite comes near.
@@ -192,7 +210,7 @@ export function FishingAir() {
     _b.set(0.02, -0.13, -1.25).applyMatrix4(cam.matrixWorld);
     const cm = prey?.cm ?? card?.cm ?? 0;
     const size = cm ? 0.6 + 0.6 * Math.min(1, cm / 130) : 0.7;
-    if (prey) {
+    if (prey && c) {
       s.shown = 0;
       const u = smooth(c.t / 0.85);
       _p.set(fishPose.fx, fishPose.fy, fishPose.fz).lerp(_b, u);
@@ -226,9 +244,9 @@ export function FishingAir() {
 }
 
 export function FishingView() {
-  const rod = useRef(null), reel = useRef(null), root = useRef(null);
+  const rod = useRef<THREE.InstancedMesh>(null), reel = useRef<THREE.Group>(null), root = useRef<THREE.Group>(null);
   const mats = useMemo(() => {
-    const toon = (color) => installValueFloor(new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient() }), 0.6);
+    const toon = (color: string) => installValueFloor(new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient() }), 0.6);
     return { cane: installValueFloor(new THREE.MeshToonMaterial({ gradientMap: getToonGradient() }), 0.6), reel: toon('#D9A441') };
   }, []);
   const anchors = useMemo(() => ({ right: new THREE.Vector3(), left: new THREE.Vector3() }), []);
@@ -236,7 +254,7 @@ export function FishingView() {
   useEffect(() => () => { mats.cane.dispose(); mats.reel.dispose(); fishPose.rod = 0; }, [mats]);
 
   useFrame((state, delta) => {
-    if (!root.current) return;
+    if (!root.current || !rod.current || !reel.current) return;
     const dt = worldDelta(delta), c = fishPose.cast;
     fishPose.rod = c ? Math.min(1, fishPose.rod + dt / 0.16) : Math.max(0, fishPose.rod - dt / 0.22);
     root.current.visible = fishPose.rod > 0;
@@ -256,7 +274,7 @@ export function FishingView() {
     const side = c?.phase === 'fight' ? Math.sin(c.sway) * 0.16 : 0;
     const rise = Math.sin(fishPose.swing), ahead = Math.cos(fishPose.swing);
     _a.set(anchors.right.x - 0.02, anchors.right.y + 0.03 - 0.3 * (1 - fishPose.rod), anchors.right.z + 0.02);
-    const at = (u, out) => out.set(
+    const at = (u: number, out: THREE.Vector3) => out.set(
       _a.x + (-0.2 + side) * u * ROD_M * 0.6,
       _a.y + rise * u * ROD_M * 0.72 - fishPose.bend * u * u * ROD_M * 0.75,
       _a.z - ahead * u * ROD_M - Math.max(0, fishPose.bend) * u * u * 0.25,
@@ -273,7 +291,7 @@ export function FishingView() {
       _p.copy(_n);
     }
     rod.current.instanceMatrix.needsUpdate = true;
-    rod.current.instanceColor.needsUpdate = true;
+    if (rod.current.instanceColor) rod.current.instanceColor.needsUpdate = true;
     fishPose.tip.x = _n.x; fishPose.tip.y = _n.y; fishPose.tip.z = _n.z;
   });
 

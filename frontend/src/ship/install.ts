@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { preloadShip } from './ShipBody.jsx';
+import { preloadShip } from './ShipBody.tsx';
 import { shipDoor } from './ship.ts';
 import { ShipScene } from './ShipScene.tsx';
 import { ShipHud } from './ShipHud.tsx';

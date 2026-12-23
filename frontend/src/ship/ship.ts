@@ -22,7 +22,7 @@ import { travelPose } from '../travel/travel.ts';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { DECK, GUN, HELM } from './shipShape.js';
+import { DECK, GUN, HELM } from './shipShape.ts';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
 interface Vec { x: number; y: number; z: number }

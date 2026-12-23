@@ -124,7 +124,7 @@ import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ri
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.ts';
 import { travelPlayer } from './travel/playerTravel.ts';
 import { TravelSlot } from './travel/TravelSlot.tsx';
-import { FishingSlot } from './fishing/FishingSlot.jsx';
+import { FishingSlot } from './fishing/FishingSlot.tsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 

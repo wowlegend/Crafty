@@ -213,7 +213,7 @@ def emblem(img, cx, cy, s, ink, paper, blades=True):
         d.line(at([(x, y + 0.075), (x * 0.96, y - 0.1)]), fill=paper, width=int(s * 0.045))
 
 
-# ---- the sails: one picture, a box for each (x0, y0, x1, y1 of 1024), the same as BOX in src/ship/sailCloth.js ---------
+# ---- the sails: one picture, a box for each (x0, y0, x1, y1 of 1024), the same as BOX in src/ship/sailCloth.ts ---------
 BOX = {'main': (0, 0, 1024, 608), 'jib': (0, 616, 340, 1024), 'top': (348, 616, 748, 1024), 'flag': (756, 616, 1024, 760)}
 
 

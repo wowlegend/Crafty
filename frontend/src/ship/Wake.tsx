@@ -8,7 +8,7 @@ import { worldDelta, worldNow } from '../game/worldClock.js';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { halfBeam, STERN_Z } from './shipShape.js';
+import { halfBeam, STERN_Z } from './shipShape.ts';
 import { headway } from './sail.ts';
 import { onShip, shipHull, splashes } from './ship.ts';
 import { gun } from './gun.ts';

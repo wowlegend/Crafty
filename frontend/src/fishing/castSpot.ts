@@ -1,11 +1,16 @@
-// castSpot.js: where a cast would land. Pure.
+// castSpot.ts: where a cast would land. Pure.
+import type { Flat, Point } from '../types/place.ts';
+import type { Water } from './fish.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 
 const NEAR_M = 4.5, FAR_M = 17, IDLE_M = 11;
 const HIGHEST_M = 14; // eye over the water
 
-/** Where a cast along the gaze would land, { x, z, dist, depth, fresh }, or null. `water(x, z)` and `clear(eye, to)` read the world. */
-export function castSpot(eye, dir, water, clear = () => true) {
+/** Where a cast lands, metres off, and the water there. */
+export interface Spot extends Flat, Water { dist: number }
+
+/** Where a cast along the gaze would land, or null. `water` (null for land) and `clear` read the world. */
+export function castSpot(eye: Point, dir: Point, water: (x: number, z: number) => Water | null, clear: (eye: Point, to: Point) => boolean = () => true): Spot | null {
   const over = eye.y - (SEA_LEVEL + 0.2);
   const flat = Math.hypot(dir.x, dir.z);
   if (over < 0.2 || over > HIGHEST_M || flat < 0.05) return null;

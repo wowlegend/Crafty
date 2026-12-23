@@ -20,6 +20,9 @@ import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
+import type { Book } from '../fishing/book.ts';
+import type { CatchId } from '../fishing/fish.ts';
+import type { Rarity } from '../game/weapons.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
@@ -189,6 +192,12 @@ interface Filled {
   /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
   travelGear: Gear;
   travelHint: LookoutWord | null;
+
+  // Fishing (fishing/fishing.js): the player's catches, and what its chunk shows
+  fishBook: Book;
+  /** What came up, while its card shows: `coins` what it paid, `cm` 0 for what has no length. */
+  fishCard: { id: CatchId; rarity: Rarity; cm: number; coins: number; first: boolean; record: boolean; flotsam: boolean } | null;
+  fishViews: Record<'Air' | 'View' | 'Card' | 'Prompt' | 'Gauge', ComponentType> | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
