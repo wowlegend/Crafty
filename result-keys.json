@@ -1,0 +1,37 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.411399999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 10 s for the Hearth to light when the husk falls | {\"at\":[0.7,49.9,24.6],\"health\":\"1/150\",\"alive\":true,\"level\":1,\"coins\":5,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1 m\",\"zombie 1 m\",\"zombie 1.1 m\",\"emberhusk 1.2 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 19.437,
+   "real": 6.595,
+   "did": {
+    "steps": 589,
+    "swings": 1,
+    "casts": 3,
+    "metres": 28
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  }
+ ]
+}
