@@ -33,6 +33,13 @@ const SYSTEMS = {
 };
 const nothing = () => {};
 
+// The game is read and compiled while this file is imported, as every other test's is: that takes seconds, many on a busy
+// machine, and a hook that made the first two players would be given up on after ten.
+const first = await openPage(makeSpace());
+await native(R3F);
+for (const file of Object.values({ ...FILES, ...SYSTEMS })) await first.load(file);
+first.crash();
+
 async function mountSystems(page, camera) {
   const { createRoot, advance, act, extend, useFrame } = await native(R3F);
   extend(THREE);
@@ -60,7 +67,12 @@ const made = new Map();
  * height, a mission's rooms and what players built. The mesh over those cells is not here, so a slope is a stair.
  */
 function groundOf({ store, stamp, climate, height, floors }) {
-  let columns = new Map(), blocks = null, noise = null;
+  let columns = new Map(), blocks = null, noise = null, rev = 0;
+  /** The columns kept are the ground's as it is now. */
+  const upToDate = () => {
+    const now = store.useGameStore.getState().worldBlocks;
+    if (blocks !== now || noise !== climate.climateNoise()) { columns = new Map(); blocks = now; noise = climate.climateNoise(); rev += 1; }
+  };
   const natural = (x, z) => {
     const key = `${climate.getClimateSeed()} ${x} ${z}`;
     let cells = made.get(key);
@@ -72,8 +84,8 @@ function groundOf({ store, stamp, climate, height, floors }) {
   };
   /** A column: whether each cell is solid, bottom first, and its faces from the sky down (game/mobFloor.js floorInColumn). */
   const column = (px, pz) => {
-    const x = Math.floor(px), z = Math.floor(pz), now = store.useGameStore.getState().worldBlocks;
-    if (blocks !== now || noise !== climate.climateNoise()) { columns = new Map(); blocks = now; noise = climate.climateNoise(); }
+    const x = Math.floor(px), z = Math.floor(pz);
+    upToDate();
     const key = (x + 1e6) * 4e6 + z;
     let c = columns.get(key);
     if (!c) {
@@ -87,7 +99,7 @@ function groundOf({ store, stamp, climate, height, floors }) {
     }
     return c;
   };
-  return { solid: (x, y, z) => column(x, z).cells[y] === 1, floor: (x, z, feet, clearance, reach) => floors.floorInColumn(column(x, z).faces, feet, clearance, reach), top: (x, z) => column(x, z).faces[0] ?? null };
+  return { solid: (x, y, z) => column(x, z).cells[y] === 1, floor: (x, z, feet, clearance, reach) => floors.floorInColumn(column(x, z).faces, feet, clearance, reach), top: (x, z) => column(x, z).faces[0] ?? null, rev: () => { upToDate(); return rev; } };
 }
 
 /** From the title to standing in the world, as App and its scene do it. */
@@ -102,7 +114,7 @@ async function start(page, { land, night }) {
   const feet = () => ({ x: camera.position.x, y: camera.position.y - EYE + 0.9, z: camera.position.z });
   page.body = { translation: feet, nextTranslation: feet, setTranslation: (p) => { camera.position.set(p.x, p.y - 0.9 + EYE, p.z); }, applyImpulse: nothing, numColliders: () => 0 };
   store.setState({
-    gameCamera: camera, playerRigidBodyRef: { current: page.body }, getMobFloor: ground.floor, getMobGroundLevel: ground.top,
+    gameCamera: camera, playerRigidBodyRef: { current: page.body }, getMobFloor: ground.floor, getMobGroundLevel: ground.top, getGroundRev: ground.rev,
     playSpatialSound: (name, where) => page.sounds.push([name, where]), addNotification: (key, kind) => page.notices.push([key, kind]), triggerCameraShake: nothing,
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
