@@ -62,6 +62,20 @@ export function footingChunks(x, z, reach = 1) {
 }
 
 /**
+ * A chunk's mesh made whole. A re-mesh leaves out what the edit did not touch and names it in `kept` (terrain.worker.js
+ * postChunkMesh): `held`, the chunk's last mesh, has it, and its very arrays are taken, so nothing built from them is
+ * built again. Null where no mesh is held: such a re-mesh answers an edit made before the chunk was asked for afresh,
+ * and the whole answer to that is behind it.
+ */
+export function keepUnchanged(payload, held) {
+  if (!payload.kept?.length) return payload;
+  if (!held) return null;
+  const whole = { ...payload, kept: [] };
+  for (const k of payload.kept) whole[k] = held[k];
+  return whole;
+}
+
+/**
  * @param {object} io
  * @param {(cx: number, cz: number) => void} io.request  ask the worker for a chunk
  * @param {(cx: number, cz: number) => void} io.unload   tell the worker one is gone
@@ -120,8 +134,10 @@ export function createChunkStreamer({ request, unload, publish }) {
       ask();
     },
     /** A mesh from the worker. `hold`: a new chunk waits for its frame (landFrame) rather than landing now. */
-    arrived(payload, { hold = false } = {}) {
-      const key = chunkKey(payload.cx, payload.cz);
+    arrived(message, { hold = false } = {}) {
+      const key = chunkKey(message.cx, message.cz);
+      const payload = keepUnchanged(message, landing.get(key) ?? standing[key]?.meshData);
+      if (!payload) return;
       if (standing[key]) { land([payload]); return; } // an edit's re-mesh, or a neighbour's
       if (asked.has(key) && !landing.has(key)) waiting = Math.max(0, waiting - 1);
       if (at && !within(payload, KEEP_RINGS)) { // asked for, then left behind before it was built

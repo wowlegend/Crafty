@@ -136,6 +136,36 @@ describe('landing', () => {
   });
 });
 
+describe('a re-mesh that leaves out what an edit did not touch', () => {
+  const meadow = { count: 3 }, trees = new Float32Array(5), treeShape = { positions: new Float32Array(3) };
+
+  it('takes it from the mesh that stands, or that waits to land, as the very same arrays', () => {
+    const { s, log, answer } = rig();
+    s.follow({ x: 0, z: 0, radius: 2 });
+    const { cx, cz } = answer();
+    const at = () => log.standing[`${cx}_${cz}`].meshData;
+    s.arrived({ cx, cz, positions: [1], meadow, trees, treeShape, kept: [] });
+    s.arrived({ cx, cz, positions: [2], meadow: { count: 2 }, kept: ['trees', 'treeShape'] });
+    expect([at().positions, at().meadow.count]).toEqual([[2], 2]);
+    expect(at().trees).toBe(trees);
+    expect(at().treeShape).toBe(treeShape);
+    const next = answer({ hold: true });
+    s.arrived({ cx: next.cx, cz: next.cz, positions: [1], meadow, trees, treeShape, kept: [] }, { hold: true });
+    s.arrived({ cx: next.cx, cz: next.cz, positions: [3], kept: ['meadow', 'trees', 'treeShape'] }, { hold: true });
+    s.landAll();
+    const landed = log.standing[`${next.cx}_${next.cz}`].meshData;
+    expect(landed.positions).toEqual([3]);
+    expect(landed.meadow).toBe(meadow);
+  });
+
+  it('is not drawn where no mesh of the chunk is held: the whole one is on its way', () => {
+    const { s, log } = rig();
+    s.follow({ x: 0, z: 0, radius: 2 });
+    s.arrived({ cx: 0, cz: 0, positions: [1], kept: ['meadow'] });
+    expect(log.standing['0_0']).toBeUndefined();
+  });
+});
+
 describe('a request the worker throws on', () => {
   it('gives its place to the next chunk, so the world still fills round the hole', () => {
     const { s, log, queue, fill } = rig();
