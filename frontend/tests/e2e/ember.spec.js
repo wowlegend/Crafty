@@ -14,7 +14,7 @@ test.use({ lean: 'blind' });
 
 // EMBER, IN THE BOOTED GAME (W2-F step 3; DECISIONS 2026-10-28 W1-H item 5; plan
 // docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar in the HUD's stat stack, filled by a day kill made with
-// a real left click, spent by a roar held on the real R key and by a grab on the real V key, and not filled by a night
+// a real left click, spent by a roar held on the real R key and by a grab on the real V key, and half as fast by a night
 // kill made the same way. "Not enough ember" is the frame loop's, from each Aspect reducer's 'short' (a press only the
 // price refused) or 'unpaid' (a started verb whose price was spent before it landed), so every press here is a key held
 // across frames, and each verb's notice is read: R one kill short, R whose full bar is drained while it charges, V one
@@ -50,6 +50,7 @@ test.use({ lean: 'blind' });
 const ZOMBIE = bankForKill('zombie');
 const SEED = ROAR_COST - ZOMBIE; // one day kill short of the roar
 const NIGHT_SEED = 50;
+const NIGHT_FED = NIGHT_SEED + Math.ceil(ZOMBIE / 2);
 
 /** In the page: a zombie 2.5 m ahead at 1 HP, the camera turned to it. */
 async function stageZombie() {
@@ -239,7 +240,7 @@ async function expectNoNotice(page, mark, message, text = EMBER_NOTICE) {
 test.describe('ember', () => {
   test.setTimeout(240000);
 
-  test('one bar: a day kill fills it, the roar and a grab spend it, a short press says so, a night kill adds nothing', async ({ page }) => {
+  test('one bar: a day kill fills it, the roar and a grab spend it, a short press says so, a night kill pays half', async ({ page }) => {
     await page.addInitScript(installWorldHold);
     await page.addInitScript(installNoticeLog);
     // Each step's time from the test's start, printed as it is reached, so a run that outlives its budget names its
@@ -365,7 +366,7 @@ test.describe('ember', () => {
     expect(await page.evaluate(backAtHead, { eyeM: EYE_HEIGHT_M, bobM: EYE_BOB_M }), 'SETUP: the camera never came back to the head after the form').toBe(true);
 
     phase('5');
-    // 5. A NIGHT KILL ADDS NOTHING, by the same click on the same kind of zombie, onto a bar that could show a gain.
+    // 5. A NIGHT KILL PAYS HALF, by the same click on the same kind of zombie, onto a bar that could show a gain.
     expect(await page.evaluate(setTime, 0.0), 'SETUP: midnight did not read as night').toBe(false);
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), NIGHT_SEED);
     await expect(bar).toContainText(`${NIGHT_SEED}/${EMBER_MAX}`);
@@ -378,16 +379,16 @@ test.describe('ember', () => {
     expect(nightAim, 'SETUP: the night click\'s mousedown never reached the window').not.toBeNull();
     await expect.poll(() => dead(night.id), { message: `the click did not kill the night zombie (gates ${JSON.stringify(await S())}; aim at the press ${JSON.stringify(nightAim)})`, timeout: 20000 }).toBe(true);
     await page.waitForTimeout(500);
-    expect((await S()).ember, 'a night kill filled the bar').toBe(NIGHT_SEED);
-    await expect(bar).toContainText(`${NIGHT_SEED}/${EMBER_MAX}`);
+    expect((await S()).ember, 'a night kill did not pay half its bank').toBe(NIGHT_FED);
+    await expect(bar).toContainText(`${NIGHT_FED}/${EMBER_MAX}`);
 
     phase('6');
     // 6. A GRAB SPENDS ITS PRICE, on V held until the phantom block is held.
     await page.keyboard.down('v');
     await expect.poll(async () => (await S()).held, { message: 'V held with the bar paid for never grabbed', timeout: 30000 }).toBe(true);
     await release(page, 'v');
-    expect((await S()).ember, 'the grab did not spend its price').toBe(NIGHT_SEED - GRAB_COST);
-    await expect(bar).toContainText(`${NIGHT_SEED - GRAB_COST}/${EMBER_MAX}`);
+    expect((await S()).ember, 'the grab did not spend its price').toBe(NIGHT_FED - GRAB_COST);
+    await expect(bar).toContainText(`${NIGHT_FED - GRAB_COST}/${EMBER_MAX}`);
 
     phase('7');
     // 7. A GRAB THE BAR CANNOT PAY FOR SAYS SO. The block leaves the hands first (a V press drops it, or MAX_HOLD_SEC, which
