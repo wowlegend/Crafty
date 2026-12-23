@@ -44,3 +44,19 @@ it('a friend whose page is busy is kept while their browser still answers, and o
   vi.advanceTimersByTime(BUSY_MS + 2000);
   expect(gone).toBe(2);
 });
+
+it('an offer waits at the door for as long as the host takes to open it', () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  let gone = 0;
+  const safe = { ...pipe(), readyState: 'connecting' }, fast = { ...pipe(), readyState: 'connecting' };
+  link = makeLink({ safe, fast, now: Date.now });
+  link.onClose = () => { gone += 1; };
+  vi.advanceTimersByTime(BUSY_MS * 3);
+  expect(gone, 'nobody had answered yet').toBe(0);
+  safe.readyState = fast.readyState = 'open';
+  safe.onopen(); fast.onopen();
+  vi.advanceTimersByTime(SILENT_MS - 2000);
+  expect(gone).toBe(0);
+  vi.advanceTimersByTime(4000);
+  expect(gone).toBe(1);
+});

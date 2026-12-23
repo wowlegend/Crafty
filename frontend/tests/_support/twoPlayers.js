@@ -21,15 +21,15 @@ afterAll(closeServer);
 
 /** What a page of the game is made of, by the name the tests use. */
 const FILES = {
-  store: '/src/store/useGameStore.jsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.tsx',
-  worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.ts',
+  store: '/src/store/useGameStore.tsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.tsx',
+  worldBoot: '/src/game/worldBoot.ts', saves: '/src/game/worldSaves.ts', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.ts',
   ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.ts', live: '/src/missions/live.ts', stamp: '/src/missions/stamp.ts', ward: '/src/missions/ward.ts', mirror: '/src/missions/mirror/run.ts',
   climate: '/src/world/climate.ts', height: '/src/world/heightAt.ts', chunks: '/src/world/chunkLayout.ts', edits: '/src/world/cellEdits.ts', mine: '/src/world/mineAtHit.ts', place: '/src/world/placeAtHit.ts',
   bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.ts',
 };
 const SYSTEMS = {
   WorldClockTicker: '/src/systems/WorldClockTicker.tsx', SpawnerSystem: '/src/systems/SpawnerSystem.tsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.tsx',
-  CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.jsx', LootSystem: '/src/systems/LootSystem.jsx',
+  CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.tsx', LootSystem: '/src/systems/LootSystem.tsx',
 };
 const nothing = () => {};
 
@@ -108,7 +108,7 @@ async function start(page, { land, night }) {
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
   if (land) {
-    const w = new page.window.Worker('/src/world/terrain.worker.js');
+    const w = new page.window.Worker('/src/world/terrain.worker.ts');
     await w.ready;
     page.heard = [];
     const edits = game.edits.createCellEdits((m) => w.postMessage(m), { onBroken: (b) => game.mine.creditBrokenBlock(b) });
@@ -120,7 +120,7 @@ async function start(page, { land, night }) {
   page.step = await mountSystems(page, camera);
   await Promise.all(page.workers.map((w) => w.ready));
   game.missions.installMissions();
-  if (night) (await page.load('/src/night/night.js')).installNight();
+  if (night) (await page.load('/src/night/night.ts')).installNight();
   S().markGameStarted();
   game.input.setActive(true);
   game.session.arrive();

@@ -13,10 +13,15 @@ export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onS
   const t = useT();
   const open = openTab(null, flags);
   const strip = useRef<HTMLDivElement>(null);
-  // On a phone the strip is wider than the screen: the lit tab comes to its middle.
+  // On a phone the strip is wider than the screen: the lit tab comes to its middle, and stays there when the phone is turned.
   useEffect(() => {
-    const box = strip.current, el = box?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (box && el && box.scrollWidth > box.clientWidth) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    const middle = () => {
+      const box = strip.current, el = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (box && el && box.scrollWidth > box.clientWidth) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    };
+    middle();
+    window.addEventListener('resize', middle);
+    return () => window.removeEventListener('resize', middle);
   }, [open]);
   if (!open) return null;
   const tabs = flags.gameStarted === false ? MENU_TABS.filter((tab) => tab.id === open) : MENU_TABS;

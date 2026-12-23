@@ -8,15 +8,8 @@ import { BEATS, currentBeat } from '../night/questSpine.ts';
 import { STORY } from '../missions/story.ts';
 import { missionRuns } from '../missions/live.ts';
 import { Icon, Panel } from './primitives/index.ts';
-import type { IconName } from './primitives/Icon.tsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
-
-/** A quest as the Journal has it (QuestSystem.jsx): its own words are the ones it was authored with, for a key with no line. */
-export interface Quest {
-  readonly id: string; readonly type?: string; readonly mobType?: string; readonly icon?: IconName;
-  readonly title?: string; readonly description?: string; readonly giver?: string; readonly lore?: string;
-  readonly target?: number; readonly progress?: number; readonly xpReward?: number; readonly claimed?: boolean;
-}
+import type { Quest } from '../QuestSystem.tsx';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
 const said = (t: Say, key: string, authored: string | null = null) => { const s = t(key as Line); return s === key ? authored : s; };

@@ -6,7 +6,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
 import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
-import { getItemRarity, CURRENCY_KEYS } from '../../data/items.js';
+import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
 import { RARITY_ORDER } from '../../theme/tokens.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
 import { castNumbers } from '../../utils/spellCast.js';
@@ -38,7 +38,7 @@ const wasted = (item: string) => {
 };
 
 /** Drink, eat or cash in one of `item`. */
-function consume(item: string) {
+function consume(item: BagKey) {
   const fx = consumeEffect(item);
   if (!fx || wasted(item)) return;
   const s = useGameStore.getState();
@@ -79,30 +79,30 @@ function Fighter({ equipment }: { equipment: GameState['equipment'] }) {
 export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
-  const [look, setLook] = React.useState<string | null>(null);
+  const [look, setLook] = React.useState<BagKey | null>(null);
   const touch = isTouchDevice();
 
   const worn = (name: string) => { const slot = getItemSlot(name); return !!slot && equipment[slot] === name; };
   const takeOff = (slot: WornSlot) => useGameStore.getState().unequipItem?.(slot);
-  const build = (name: string) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
+  const build = (name: BlockKey) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
   // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
-  const actOn = (name: string): Act | null => {
+  const actOn = (name: BagKey): Act | null => {
     if (name === CRATE) return { label: t('crate.open'), run: openCrates };
     const slot = getItemSlot(name);
-    if (slot) return { label: t('gear.wear'), run: () => useGameStore.getState().equipItem?.(slot, name) };
+    if (slot) return { label: t('gear.wear'), run: () => useGameStore.getState().equipItem?.(slot, name as ItemName) };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
     if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
-    if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name) };
+    if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
     return null;
   };
 
-  const have = Object.entries(blocks).filter(([name, n]) => n > 0 && !CURRENCY_KEYS.includes(name));
+  const have = held(blocks).filter(([name]) => !CURRENCY_KEYS.includes(name));
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
     .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
-  const shown = look && (worn(look) || blocks[look] > 0) ? look : null;
-  const act = shown && (worn(shown) && !(blocks[shown] > 0 && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
+  const shown = look && (worn(look) || blocks[look]) ? look : null;
+  const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well.
-  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] > 0 ? { label: t('gear.use'), run: () => consume(shown) } : null;
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => consume(shown) } : null;
 
   return (
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>

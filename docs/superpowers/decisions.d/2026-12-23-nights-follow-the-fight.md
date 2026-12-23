@@ -6,6 +6,7 @@ half, or after a longest wait, and most of it hunts the players from two sides a
 captain comes with the last wave and ends the night, so fighting well is what brings the dawn. Nights are a table of ideas
 (`NIGHTS` in `night/siegeDirector.ts`): husks, hounds, walls, the blood moon, then four that come round and grow by who joins.
 
-A night's monsters have 2 times their type's health and 1.5 times its blow on night 1, and more each night
-(`TOUGH`, `FIERCE`): a player's blow grows with level and monsters' health does not, so they died before doing anything. The day's ambient refill now waits for dawn, since the night's
+A night's monsters have 2 times their type's health and 1.35 times its blow on night 1, and more each night
+(`TOUGH`, `FIERCE`), and past that they meet the players' own strength (`night/might.ts`): most players are level four by the first dusk,
+and at that level a night made for level one took 10 % of their health. Growing stronger still pays, only less than all of it. The day's ambient refill now waits for dawn, since the night's
 pressure is the director's. Given up: that a test or a tool can jump the clock to a wave (the DEV hook `hurryWave` calls one).
