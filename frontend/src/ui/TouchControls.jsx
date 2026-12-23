@@ -17,6 +17,7 @@ import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
+import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
 import { powersOn } from '../powers/on.ts';
@@ -320,6 +321,12 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
       {active && (
         <button data-touch-btn {...onTap(() => { useGameStore.getState().setShowInventory(true); setActive(false); })} aria-label={t('a11y.bag')} data-testid="touch-bag"
           style={{ ...hit, ...TOP_CLUSTER.bag }} />
+      )}
+
+      {/* The fight's view: behind the hero, or their own eyes. */}
+      {active && (
+        <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
+          style={{ ...hit, ...TOP_CLUSTER.view }} />
       )}
 
       {/* X1 ASPECT RING — the four Aspect verbs (roar / grab / snare / imbue) had NO touch affordance at

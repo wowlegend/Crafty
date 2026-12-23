@@ -4,6 +4,8 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button, Icon, Slider, Toggle } from '../primitives/index.js';
 import { replayOnboardingTips } from '../../game/onboardingTips.js';
+import { ViewRow } from '../viewChoice.tsx';
+import { setView, useView } from '../../fight/viewPick.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 
 const Row = ({ name, what, children }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
@@ -16,6 +18,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
     sfx: g.sfxVolume ?? 1, setSfx: g.setSfxVolume, music: g.musicVolume ?? 1, setMusic: g.setMusicVolume, muted: g.masterMuted, setMuted: g.setMasterMuted,
     still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted,
   })));
+  const view = useView();
   const pct = (v) => `${Math.round(v * 100)}%`;
   const dial = (value, set, label, { min = 0, max = 1, step = 0.05, say = pct } = {}) => <>
     <Slider min={min} max={max} step={step} value={value} onChange={(e) => set(parseFloat(e.target.value))} aria-label={label} /><output>{say(value)}</output>
@@ -46,6 +49,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 {[['en', 'English'], ['zh-CN', '\u4E2D\u6587']].map(([id, name]) => <Button key={id} variant="secondary" size="sm" className="min-h-[40px]" aria-pressed={s.locale === id} data-testid={`locale-${id}`} onClick={() => s.setLocale(id)}>{name}</Button>)}
               </div>
             </Row>
+            <ViewRow view={view} onPick={setView} />
             <Row name={t('panel.lookSensitivity')}>{dial(s.look, s.setLook, t('a11y.lookSensitivity'), { min: 0.3, max: 2.5, step: 0.1, say: (v) => v.toFixed(1) })}</Row>
             <Row name={t('panel.feedbackIntensity')} what={t('set.feedback.what')}>{dial(s.juice, s.setJuice, t('a11y.feedbackIntensity'))}</Row>
             <Row name={t('panel.reducedMotion')} what={t('set.motion.what')}><Toggle on={s.still} onChange={s.setStill} label={t('panel.reducedMotion')} /></Row>
