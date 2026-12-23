@@ -5,7 +5,7 @@ import { archetypeFor } from '../../src/game/mobArchetypes.js';
 // A PAUSED GAME HOLDS THE WORLD: a mob that is chasing you stops where it is, and a mob that is close enough to hit
 // you does not hit you, however long you stay paused; the moment you resume, it chases and strikes again. The pause is a
 // desktop ESC: the browser eats the keystroke while the pointer is locked, and what reaches the page is the unlock, a
-// `pointerlockchange` event, which Components' listener turns into setActive(false). Headless Chromium holds no lock, so
+// `pointerlockchange` event, which the player's listener turns into setActive(false). Headless Chromium holds no lock, so
 // the spec delivers that event itself (or exits a lock it does hold): the listener and everything after it are the game's
 // own. The touch Pause button clears the same gate (touch-pause-gates.test.jsx) and nothing after the gate knows which one
 // did. The resume goes through the gate's own writer (the test bridge's forcePlay), where a granted lock also lands.

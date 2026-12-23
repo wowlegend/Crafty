@@ -48,3 +48,43 @@ export function hotFunctions(profile, top = 40) {
   });
   return [...self].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, ms]) => { const [name, where] = k.split('|'); return { name, at: where, ms, share: busy ? (100 * ms) / busy : 0 }; });
 }
+
+/**
+ * What ran in each of a page's long tasks, from a CDP CPU profile of the time around them: { at, ms, tree }, `at` in ms from
+ * the profile's start. `tasks` are [start, length] on a clock that read `zero` as the profile started. A call that
+ * is nearly all of the one above it takes its place in the tree, and small ones are left out.
+ */
+export function stopsIn(profile, tasks, zero) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id])));
+  const stops = tasks.map(([from, ms]) => ({ at: from - zero, ms, of: new Map() }));
+  let at = 0, k = 0;
+  profile.samples.forEach((id, i) => {
+    at += (profile.timeDeltas[i] ?? 0) / 1000;
+    while (k < stops.length && at > stops[k].at + stops[k].ms) k += 1;
+    if (k < stops.length && at >= stops[k].at) stops[k].of.set(id, (stops[k].of.get(id) ?? 0) + (profile.timeDeltas[i + 1] ?? 0) / 1000);
+  });
+  return stops.map(({ at: when, ms, of }) => {
+    const top = { ms: 0, kids: new Map() };
+    for (const [id, t] of of) {
+      const path = [];
+      for (let k = id; k !== undefined; k = parent.get(k)) path.unshift(byId.get(k).callFrame);
+      let here = top;
+      top.ms += t;
+      for (const f of path.slice(1)) {
+        const name = `${f.functionName || '(anonymous)'} ${f.url ? `${f.url.split('/').pop()}:${f.lineNumber + 1}` : ''}`;
+        if (!here.kids.has(name)) here.kids.set(name, { name, ms: 0, kids: new Map() });
+        here = here.kids.get(name);
+        here.ms += t;
+      }
+    }
+    const tree = [], least = Math.max(8, ms * 0.08);
+    const say = (n, depth, by = []) => {
+      const kids = [...n.kids.values()].filter((k) => k.ms >= least).sort((a, b) => b.ms - a.ms);
+      if (kids[0]?.ms > n.ms * 0.85) { say(kids[0], depth, n === top ? by : [...by, n.name.split(' ')[0]]); return; }
+      if (n !== top) tree.push(`${'  '.repeat(depth)}${Math.round(n.ms)} ${n.name}${by.length ? `  by ${by.slice(-5).reverse().join(' < ')}` : ''}`);
+      for (const k of kids) say(k, depth + 1);
+    };
+    say(top, 0);
+    return { at: when, ms, tree };
+  });
+}

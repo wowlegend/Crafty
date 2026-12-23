@@ -165,7 +165,7 @@ describe('the real App on a touch device with no Pointer Lock API', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     const App = (await import('../../src/App.jsx')).default;
     render(<ErrorBoundary><App /></ErrorBoundary>);
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
     fireEvent.click(await screen.findByTestId('title-start'));
     expect(getInput().active, 'SETUP: the touch entry did not open the input gate').toBe(true);
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });

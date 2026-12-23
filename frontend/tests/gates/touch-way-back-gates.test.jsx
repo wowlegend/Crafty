@@ -45,7 +45,7 @@ beforeAll(async () => {
 beforeEach(() => {
   resetInput();
   useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((k) => [k, false])), gameStarted: true, isAlive: true,
-    isSpawnChunkLoaded: true, requestPointerLock: null, selectedVillager: { id: 'gate-v', npcName: 'Gate' } });
+    isSpawnChunkLoaded: true, worldDrawn: true, requestPointerLock: null, selectedVillager: { id: 'gate-v', npcName: 'Gate' } });
 });
 afterEach(() => { cleanup(); resetInput(); });
 
@@ -62,7 +62,7 @@ describe('on touch, one tap goes back to where the player was', () => {
   it('Respawn returns to play', () => {
     act(() => { setActive(true); });
     render(<Game />);
-    act(() => { useGameStore.setState({ isAlive: false }); resetInput(); }); // Components.jsx drops the input at a death
+    act(() => { useGameStore.setState({ isAlive: false }); resetInput(); }); // player/Player.tsx drops the input at a death
     act(() => { fireEvent.click(screen.getByTestId('death-respawn')); });
     expect(useGameStore.getState().isAlive, 'SETUP: Respawn did not bring the player back').toBe(true);
     expect(where()).toEqual({ active: true, paused: false, title: false });

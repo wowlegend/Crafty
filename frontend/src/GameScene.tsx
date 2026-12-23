@@ -16,7 +16,7 @@ import { Ocean } from './render/Ocean.jsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
-import { Player } from './Components';
+import { Player } from './player/Player.tsx';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
@@ -121,6 +121,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
+  const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
   const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
@@ -373,7 +374,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
           // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
-          governorSamples(pace, frameCap) && (
+          drawn && governorSamples(pace, frameCap) && (
             <PerformanceMonitor
               // Keyed on the tier: a step mounts a fresh monitor, and its first window — the step's own cost — is warm-up
               // (governorStep ignores it; render/tierGovernor.js rule 4).
@@ -423,7 +424,7 @@ export const GameScene = React.memo(function GameSceneRender({
             (element-match-fragile + drei/three version-drift prone) AND was untestable in the headless
             harness, so a dead camera slipped with no gate. Ours is lenient (rotates while ANY lock is held)
             + reuses the tested applyLook math + has a unit test. Lock requests target the canvas
-            (requestPointerLock above); lock-state tracking (active/menu) stays in Components' pointerlock
+            (requestPointerLock above); lock-state tracking (active/menu) stays in player/keys.ts's pointerlock
             listeners; the prior drei auto-lock-on-click problem (KEVIN-FIX C4) is gone with drei removed. */}
         <PointerLook />
 

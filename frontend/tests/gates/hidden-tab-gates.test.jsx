@@ -65,7 +65,7 @@ async function playWorld() {
   const S = () => useGameStore.getState();
   expect(S()._sessionWorldId, 'SETUP: the visit did not load the world').toBe(WORLD);
   fireEvent.click(screen.getByTestId('title-continue'));
-  act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); }); // the world is built: the day clock may run
+  act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // the world is built: the day clock may run
   advance(200);
   expect({ started: S().gameStarted, active: getInput().active }, 'SETUP: Continue did not start play on the touch path').toEqual({ started: true, active: true });
   return { S, setActive: (on) => act(() => { setActive(on); }) };

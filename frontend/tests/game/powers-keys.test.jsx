@@ -27,7 +27,7 @@ vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ group: {}, step
 vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
 vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { held } = await import('../../src/powers/spells.ts');
 const { useInputManager } = await import('../../src/InputManager.tsx');

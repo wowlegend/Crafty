@@ -10,7 +10,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 // THE PRIMARY'S SEAM — the wiring the input-time hold rides on (touch-hold lane, review round 3).
 //
 // heavy-melee-gates proves heavyAttack reads a hold on the stamp it is GIVEN; touch-hold-gates proves the overlay HANDS
-// the store the event's stamp. Between them sat Components.jsx's press / release / store publication, gated by nothing:
+// the store the event's stamp. Between them sat player/keys.ts's press / release / store publication, gated by nothing:
 // a store wrapper that dropped the lift's time (`releasePrimary: (source) => releaseHeavySwing(source)`, K12) and a call
 // with its arguments swapped (K13) stayed green across the whole suite, and that wiring carries the whole fix. It lives in
 // input/primaryInput.js now (as round 2 moved the mouse pair into compatMouse.installPrimaryMouse), and this drives the
@@ -31,10 +31,10 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 //   charges as 'mouse'   P3 pressKey's beast-form check dropped
 //   P0 identity (a comment edit) SURVIVED.
 //
-// BLIND SPOT: that Components.jsx CALLS installPrimaryInput with the real performVerb, store, liveness and heavy throw
+// BLIND SPOT: that player/keys.ts CALLS installPrimaryInput with the real performVerb, store, liveness and heavy throw
 // (rather than publishing its own seams beside it) is tests/e2e/melee-string.spec.js, whose held
 // button throws a heavy in the running game. That its T handlers pass e.timeStamp to pressKey and to releasePrimary('key') is gated
-// by NOTHING: two one-line call sites in Components' key handlers. jsdom has no frame loop, so nothing here proves the
+// by NOTHING: two one-line call sites in the player's key handlers. jsdom has no frame loop, so nothing here proves the
 // heavy LANDS on a mob.
 
 const T0 = 10000;
@@ -196,7 +196,7 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
   });
 });
 
-// T, the melee key: Components swings at the keydown and calls pressKey; the keyup is releasePrimary('key', at).
+// T, the melee key: the player swings at the keydown and calls pressKey; the keyup is releasePrimary('key', at).
 describe('T charges from the keydown\'s own time, by the primary\'s rules', () => {
   it('a T held for a full charge whose keydown was HANDLED late throws the heavy; unstamped, the same handling does not', () => {
     // PRESENCE: the handler times alone are a 320 ms hold.
