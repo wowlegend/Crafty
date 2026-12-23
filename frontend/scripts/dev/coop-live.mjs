@@ -75,7 +75,7 @@ try {
     await page.keyboard.press('KeyO'); // the mouse is the game's while it plays
   } else {
     let code = null;
-    for (let i = 0; i < 120 && !code; i++) {
+    for (let i = 0; i < 300 && !code; i++) {
       try { git('fetch', '-q', 'origin', REF); code = git('cat-file', '-p', 'FETCH_HEAD'); } catch { await sleep(5000); }
     }
     if (!code) throw new Error('no world was opened');

@@ -1,9 +1,9 @@
 # 2026-12-23: friends in one world
 
 The whole path stands: open a world, send the code, a friend knocks, the host lets them in, both walk, dig, build, open
-chests, fight the same monsters and keep the same night. The menus offer it with `?coop` until two machines
-on two networks have met on the live site (`offered` in net/invited.js). Its code is fetched when it is first pressed, or
-by an invite's link.
+chests, fight the same monsters and keep the same night. It was kept behind `?coop` until two machines on two
+networks had met on the live site. "Play with friends" is on the title and in the pause panel; its code is fetched when it
+is first pressed, or by an invite's link.
 
 **A monster is run by one browser,** the host's near the host, else the nearest friend's (`net/mobSync.js`), and the others
 draw it. The siege too: the host plans it and orders each marcher, and whoever is beside a marcher walks it.
