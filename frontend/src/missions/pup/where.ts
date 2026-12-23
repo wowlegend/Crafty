@@ -4,12 +4,29 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
-import { missionSites } from '../sites.ts';
+import { SEAL_CLEAR_M, missionSites } from '../sites.ts';
 import { findTrail, type Noise2D, type Spot, type Trail } from './trail.ts';
 
 export interface PupSite extends Trail {
+  /** Where its great stone stands (missions/mend): beside the hound's rest, the way it faces home. */
+  seal: Spot;
   /** The land's height. */
   ground(x: number, z: number): number;
+}
+
+/** The levellest dry ground by the hound's rest, off the way to it: under the stone's steps, and before it, where it is seen from. */
+function besideRest(trail: Trail, ground: (x: number, z: number) => { exact: number; wet: boolean }): Spot {
+  let best: Spot = trail, least = Infinity;
+  for (const far of [11, 14, 18]) for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, x = trail.x + Math.cos(a) * far, z = trail.z + Math.sin(a) * far, home = Math.hypot(x, z) || 1, mid = ground(x, z);
+    if (mid.wet || trail.points.some((p) => Math.hypot(p.x - x, p.z - z) < 7)) continue;
+    let off = far * 0.03;
+    for (let k = 0; k < 6 && off < least; k++) { const g = ground(x + Math.cos(k * 1.047) * 4, z + Math.sin(k * 1.047) * 4); off += g.wet ? 9 : Math.abs(g.exact - mid.exact); }
+    // The stone faces the Hearth.
+    if (off < least) off += Math.max(0, ground(x - (x / home) * 8, z - (z / home) * 8).exact - mid.exact - 0.5) * 2;
+    if (off < least) { least = off; best = { x, z }; }
+  }
+  return best;
 }
 
 const byNoise = new WeakMap<Noise2D, PupSite | null>();
@@ -19,10 +36,10 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
   if (!byNoise.has(noise2D)) {
     const ground = (x: number, z: number) => {
       const c = columnSurface(noise2D, Math.round(x), Math.round(z));
-      return { y: c.surfaceY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
+      return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
     };
     const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
-    byNoise.set(noise2D, trail && Object.freeze({ ...trail, ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
+    byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
   }
   return byNoise.get(noise2D) as PupSite | null;
 }
@@ -36,7 +53,7 @@ export function onPupTrail(noise2D: Noise2D, x: number, z: number): boolean {
   const site = pupSite(noise2D);
   if (!site) return false;
   const pts = site.points, end = pts[pts.length - 1];
-  if (Math.hypot(x - site.x, z - site.z) < REST_CLEAR_M || Math.hypot(x - end.x, z - end.z) < REST_CLEAR_M) return true;
+  if (Math.hypot(x - site.seal.x, z - site.seal.z) < SEAL_CLEAR_M || Math.hypot(x - site.x, z - site.z) < REST_CLEAR_M || Math.hypot(x - end.x, z - end.z) < REST_CLEAR_M) return true;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z;
     const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));

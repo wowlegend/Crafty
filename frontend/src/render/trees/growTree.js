@@ -309,6 +309,7 @@ const LEAF = {
   palm: { deep: hex('#2F6E3A'), body: hex('#6BA83C'), tip: hex('#B8D458') },
   sapling: { deep: hex('#458A34'), body: hex('#72A83A'), tip: hex('#B9D250') },
   great: { deep: hex('#2C6A34'), body: hex('#5C9E38'), tip: hex('#B0D050') },
+  coral: { deep: hex('#EE7078'), body: hex('#FFA58E'), tip: hex('#FFE0C0') },
   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
 };
 
@@ -324,6 +325,18 @@ function carry(t, line, { r = 0.16, from = [0.45, 0.95], sides = 6, rise = 0.35 
     const rr = r * (0.62 + 0.14 * b.r[0]);
     t.limb(at, b.hub, rr, rr * 0.3, { sides, rings: 7, rise, phase: b.phase });
   }
+}
+
+function maple(level, v, seed, H, leaf) {
+  const t = new Tree(level, seed, BARK.maple), { r } = t;
+  t.H = H;
+  const lean = [(r() - 0.5) * 1.6, (r() - 0.5) * 1.6], off = r() * TAU;
+  const shelves = [[0.42, 3.1, 4], [0.6, 2.7, 4], [0.78, 1.8, 3], [0.94, 0.4, 1]];
+  shelves.forEach(([y, w, n], s) => ringed(r, n, off + s * 1.1, (a) => t.mass([lean[0] * y + Math.cos(a) * w * (0.75 + 0.35 * r()), H * y + (r() - 0.5) * 0.5, lean[1] * y + Math.sin(a) * w * (0.75 + 0.35 * r())], [1.55 + r() * 0.45, 0.52 + r() * 0.14, 1.55 + r() * 0.45], 1.1)));
+  const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
+  carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
+  if (leaf) t.crown({ layers: [LAYER.maple, LAYER.maple2], ...leaf, per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
+  return t;
 }
 
 const GROW = {
@@ -370,18 +383,10 @@ const GROW = {
     return t;
   },
   // The maple: forked low, its leaves in wide level shelves with sky between.
-  maple(level, v) {
-    const t = new Tree(level, 307 + v * 29, BARK.maple), { r } = t;
-    const H = [7.8, 8.8, 7.0, 8.2][v];
-    t.H = H;
-    const lean = [(r() - 0.5) * 1.6, (r() - 0.5) * 1.6], off = r() * TAU;
-    const shelves = [[0.42, 3.1, 4], [0.6, 2.7, 4], [0.78, 1.8, 3], [0.94, 0.4, 1]];
-    shelves.forEach(([y, w, n], s) => ringed(r, n, off + s * 1.1, (a) => t.mass([lean[0] * y + Math.cos(a) * w * (0.75 + 0.35 * r()), H * y + (r() - 0.5) * 0.5, lean[1] * y + Math.sin(a) * w * (0.75 + 0.35 * r())], [1.55 + r() * 0.45, 0.52 + r() * 0.14, 1.55 + r() * 0.45], 1.1)));
-    const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
-    carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
-    t.crown({ layers: [LAYER.maple, LAYER.maple2], ...[LEAF.mapleGold, LEAF.mapleGreen, LEAF.mapleRed, LEAF.mapleGold][v], per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
-    return t;
-  },
+  maple: (level, v) => maple(level, v, 307 + v * 29, [7.8, 8.8, 7.0, 8.2][v], [LEAF.mapleGold, LEAF.mapleGreen, LEAF.mapleRed, LEAF.mapleGold][v]),
+  // The tree by a mended place, and the same one bare while the place is broken: limb for limb, so its leaves come onto it.
+  coral: (level, v) => maple(level, v, 1301 + v * 29, [8.2, 7.6][v], LEAF.coral),
+  coralbare: (level, v) => maple(level, v, 1301 + v * 29, [8.2, 7.6][v], null),
   // Spruce, and every other one a Scots pine.
   pine: (level, v) => (v % 2 ? scots(level, v) : conifer(level, v, false)),
   snowpine: (level, v) => conifer(level, v, true),
@@ -597,10 +602,11 @@ function scots(level, v) {
 }
 
 /** Every kind that can be grown, and how many trees of each there are. */
-export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, great: 3 });
+export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, great: 3, coral: 2, coralbare: 2 });
 
 /** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. */
 export function growTree(kind, variant, level) {
+  if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
   const t = GROW[kind](level, variant), a = t.m.arrays();
   let height = 0, reach = 0;
   for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
