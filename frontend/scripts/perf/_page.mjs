@@ -161,7 +161,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);
-  if (before) await page.addInitScript(before);
+  for (const script of [before ?? []].flat()) await page.addInitScript(script);
   if (undrawn) await page.addInitScript(() => { if (window.GPUQueue) GPUQueue.prototype.submit = function submit() {}; });
   return { context, page, cdp, net, system: clocks ? await browser.newBrowserCDPSession() : null };
 }

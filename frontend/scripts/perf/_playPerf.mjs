@@ -50,24 +50,19 @@ export function hotFunctions(profile, top = 40) {
 }
 
 /**
- * The stretches of a CDP CPU profile longer than `over` ms with nothing idle in them: { at, ms, tree }, `at` in ms from its
- * start. `tree` is what ran, as lines: a call that is nearly all of the one above it takes its place, small ones are left out.
- * `idle` names what counts as waiting: with a software card the browser's own '(program)' is the wait for its drawing.
+ * What ran in each of a page's long tasks, from a CDP CPU profile of the time around them: { at, ms, tree }, `at` in ms from
+ * the profile's start. `tasks` are [start, length] on a clock that read `zero` as the profile started. A call that
+ * is nearly all of the one above it takes its place in the tree, and small ones are left out.
  */
-export function stopsIn(profile, over = 50, idle = ['(idle)']) {
+export function stopsIn(profile, tasks, zero) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id])));
-  const stops = [];
-  let at = 0, run = null;
-  const end = () => { if (run && run.ms >= over) stops.push(run); run = null; };
+  const stops = tasks.map(([from, ms]) => ({ at: from - zero, ms, of: new Map() }));
+  let at = 0, k = 0;
   profile.samples.forEach((id, i) => {
-    const ms = (profile.timeDeltas[i + 1] ?? 0) / 1000;
     at += (profile.timeDeltas[i] ?? 0) / 1000;
-    if (idle.includes(byId.get(id).callFrame.functionName)) { end(); return; }
-    run ??= { at, ms: 0, of: new Map() };
-    run.ms += ms;
-    run.of.set(id, (run.of.get(id) ?? 0) + ms);
+    while (k < stops.length && at > stops[k].at + stops[k].ms) k += 1;
+    if (k < stops.length && at >= stops[k].at) stops[k].of.set(id, (stops[k].of.get(id) ?? 0) + (profile.timeDeltas[i + 1] ?? 0) / 1000);
   });
-  end();
   return stops.map(({ at: when, ms, of }) => {
     const top = { ms: 0, kids: new Map() };
     for (const [id, t] of of) {
@@ -83,10 +78,10 @@ export function stopsIn(profile, over = 50, idle = ['(idle)']) {
       }
     }
     const tree = [], least = Math.max(8, ms * 0.08);
-    const say = (n, depth) => {
+    const say = (n, depth, by = []) => {
       const kids = [...n.kids.values()].filter((k) => k.ms >= least).sort((a, b) => b.ms - a.ms);
-      if (kids[0]?.ms > n.ms * 0.85) { say(kids[0], depth); return; }
-      if (n !== top) tree.push(`${'  '.repeat(depth)}${Math.round(n.ms)} ${n.name}`);
+      if (kids[0]?.ms > n.ms * 0.85) { say(kids[0], depth, n === top ? by : [...by, n.name.split(' ')[0]]); return; }
+      if (n !== top) tree.push(`${'  '.repeat(depth)}${Math.round(n.ms)} ${n.name}${by.length ? `  by ${by.slice(-5).reverse().join(' < ')}` : ''}`);
       for (const k of kids) say(k, depth + 1);
     };
     say(top, 0);
