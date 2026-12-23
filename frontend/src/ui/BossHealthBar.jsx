@@ -1,14 +1,41 @@
 // BossHealthBar.jsx — the boss HUD health bar (extracted from AdvancedGameFeatures S3-M4 p4).
-import React, { useLayoutEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Panel, StatBar, Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { bossNameKey } from '../game/bossTier.js';
+import { bossCombat, strainNow } from '../game/bossCombat.js';
+import { worldNow } from '../game/worldClock.js';
 import { notificationText } from './notifications.js';
 
 const PHASE_KEY = ['boss.phase1', 'boss.phase2', 'boss.phase3'];
 // The ward's line: one shrine, then many.
 const WARD_KEY = ['boss.weakened1', 'boss.weakenedN'];
 const CALL_TONE = { danger: 'text-danger', warn: 'text-warn', warning: 'text-warn' };
+
+/** Its balance (game/bossCombat.js strainBoss): fills as blows land, and full, it falls. Read from the fight's record ten
+ *  times a second; while it is down the bar burns out as the time to strike does. */
+function Balance() {
+    const ref = useRef(null);
+    useEffect(() => {
+        let from = 0, until = 0;
+        const id = setInterval(() => {
+            const el = ref.current;
+            if (!el) return;
+            const now = worldNow();
+            const down = Math.max(bossCombat.staggerUntil, bossCombat.knockdownUntil);
+            if (down > now && down !== until) { until = down; from = now; }
+            const share = down > now ? (until - now) / Math.max(1, until - from) : strainNow(bossCombat, now);
+            el.style.transform = `scaleX(${Math.min(1, share).toFixed(3)})`;
+            el.style.background = down > now ? 'var(--ui-warn)' : 'var(--ui-text)';
+        }, 100);
+        return () => clearInterval(id);
+    }, []);
+    return (
+        <div data-testid="boss-balance" className="mt-1 h-1 w-full overflow-hidden rounded-full bg-black/40">
+            <div ref={ref} className="h-full w-full origin-left" style={{ transform: 'scaleX(0)', transition: 'transform 100ms linear' }} />
+        </div>
+    );
+}
 
 /** Clamp a line of type to `lines` lines, an ellipsis ending the last. */
 const clampLines = (lines) => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
@@ -57,15 +84,15 @@ export const BossHealthBar = React.memo(function BossHealthBarRender({ bossActiv
                 </div>
                 {/* Bold-flat boss bar: inset danger StatBar replaces the emissive gradient. */}
                 <StatBar kind="health" value={bossHealth} max={bossMaxHealth} className="w-full" />
+                <Balance />
                 {shrinesLit > 0 && (
                     <div data-testid="boss-ward" className="mt-1 text-[10px] font-bold text-warn">
                         {t(WARD_KEY[shrinesLit === 1 ? 0 : 1], { n: shrinesLit })}
                     </div>
                 )}
                 {!compact && (
-                    <div className="mt-1.5 flex justify-between text-[10px] text-text-muted font-semibold tabular-nums">
-                        <span>{t('boss.hp', { hp: bossHealth, max: bossMaxHealth })}</span>
-                        <span>{t('boss.remaining', { pct: Math.round(hpPercent) })}</span>
+                    <div className="mt-1.5 flex justify-end text-[10px] text-text-muted font-semibold tabular-nums">
+                        <span>{t('boss.remaining', { pct: Math.ceil(hpPercent) })}</span>
                     </div>
                 )}
             </Panel>
