@@ -100,6 +100,10 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     registerTestHook('readImpactPools', () => spellVfx?.impactPoolsLive() ?? null);
   }, []);
 
+  useEffect(() => {
+    GameMethods.burnMob = (id, secs, dps) => applyBurnEffect(id, secs, dps);
+    return () => { delete GameMethods.burnMob; };
+  });
   const applyBurnEffect = useCallback((mobId, duration, dps) => {
     // damageMob is read per-tick (via the getter) so the burn stops the instant it disappears.
     burnManagerRef.current.start(mobId, duration, dps, () => GameMethods.damageMob);
