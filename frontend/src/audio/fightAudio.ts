@@ -10,8 +10,8 @@ import { fightLine } from './fightLine.ts';
 import { trimLead } from './recordedVoices.js';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
-  contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
-  type BlowKind, type Force, type Grain, type Material, type Result, type Voice, type Weapon, type Weight,
+  burstSound, contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, slashSound, staggerSound, swingSound, tellSound, wallSound,
+  type BlowKind, type Burst, type Force, type Grain, type Material, type Result, type Voice, type Weapon, type Weight,
 } from './fightSound.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -49,6 +49,12 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
       const blow = own ? { kind: KIND[own.weapon], force: forceOf(own.weapon, own.weight) } : { kind: 'blunt' as const, force: 2 as const };
       contact(blow, materialOf(type), killed ? 'killed' : 'hit', at, sizeOf(type));
     },
+    /** What a body held bursts out of it (powers/). */
+    burst: (el: Burst, size: number, at: At) => { mixer.play(burstSound(el, size), at, { blow: true }); },
+    /** A blade of light leaves the sword. */
+    slash: (size: number, at: At = null) => { mixer.play(slashSound(size), at); },
+    /** A power meets a mob of this kind, as hard as `force`. */
+    bites: (type: string, kind: BlowKind, force: Force, at: At, killed = false) => { mixer.play(contactSound({ kind, force }, materialOf(type), killed ? 'killed' : 'hit', sizeOf(type)), at, { blow: true }); },
     hurt: (force: Force, guarded = false) => { mixer.play(hurtSound(force, guarded)); },
     stagger: (at: At) => { mixer.play(staggerSound(), at); },
     finish: (part: 'drive' | 'pull', material: Material, at: At = null) => { mixer.play(finishSound(part, material), at); },

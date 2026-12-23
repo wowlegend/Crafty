@@ -150,7 +150,7 @@ export async function midGame({ load, renderHook, act, three, stand, dragon }) {
     story('pup', ['seen'], ['found'], ['pack'], ['calm'], ['calm'], ['calm']);
     await wait(300); // the missions look round four times a second
   }
-  const lookout = await load('travel/lookout.js');
+  const lookout = await load('travel/lookout.ts');
   act(() => lookout?.takeKite());
 
   // The dragon, at its lair.

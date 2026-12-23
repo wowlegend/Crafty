@@ -49,6 +49,8 @@ def pack(path, body, made, joints=None):
             c['next'], c['out'] = d.cut.next or c['live'][-1][1], d.cut.out or c['live'][-1][1]
         if not d.cut.loop and np.abs(d.root[:, 2]).max() > 0.03:
             c['step'] = d.steps()
+        if d.cut.turned:
+            c['yaw'] = d.steps(d.yaw)
         if d.cut.loop:
             c['loop'] = 1
             if d.mps > 0.02:
