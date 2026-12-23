@@ -1,4 +1,5 @@
 import { PERSISTED_KEYS } from './saveSchema.js';
+import { inSession } from '../net/role.js';
 
 /**
  * The autosave scheduler (pure; the save is injected). schedule() arms one save `delayMs` after the first change since
@@ -39,7 +40,8 @@ export function installAutosave(store, { save, onLeave, delayMs = 5000, doc = do
   const unsub = store.subscribe((s, prev) => {
     for (let i = 0; i < TRIGGER_KEYS.length; i++) {
       if (s[TRIGGER_KEYS[i]] !== prev[TRIGGER_KEYS[i]]) {
-        if (doc.visibilityState === 'hidden') held = true;
+        // With friends in it the world goes on while its host's tab is hidden, so what they do is saved as it happens.
+        if (doc.visibilityState === 'hidden' && !inSession()) held = true;
         else autosave.schedule();
         return;
       }

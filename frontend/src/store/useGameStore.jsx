@@ -36,6 +36,7 @@ import { worldNow } from '../game/worldClock.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
+import { net } from '../net/role.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -149,6 +150,8 @@ export const useGameStore = create((set, get) => ({
     // Set when saveActiveWorld refused to write over a newer save of the slot from another tab: { id }, or null. Once set,
     // the tab saves nothing more and the conflict panel offers the reload (ui/SlotConflictPanel.jsx). Transient.
     slotConflict: null,
+    // The friend whose world this page shows has closed it, or the link was lost (net/session.js): the way home is up.
+    visitOver: false,
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
@@ -890,6 +893,8 @@ export const useGameStore = create((set, get) => ({
     showWorldManager: false,
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
+    showFriends: false,
+    setShowFriends: (show) => set({ showFriends: !!show }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
@@ -1464,6 +1469,7 @@ export const useGameStore = create((set, get) => ({
     // index's newer refuses, and `slotConflict` tells the player (ui/SlotConflictPanel.jsx). Returns whether it wrote.
     saveActiveWorld: (position) => {
         if (get().isCaptureMode || get()._slotDeleted) return false;
+        if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
         // A dead player is saved as Respawn would leave them (game/saveSchema.js asRespawned): a refresh on the death
         // screen is not a way back to life where they fell.
         const built = buildSaveData(get(), { position });

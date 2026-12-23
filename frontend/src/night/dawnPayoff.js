@@ -8,6 +8,7 @@ import { Vector3 } from 'three';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { EVENTS, on } from '../game/eventBus.js';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
+import { leadsWorld } from '../net/role.js';
 
 /** The swell, ms (longer than the kindle's: the whole night lets go). */
 export const DAWN_SWELL_MS = 900;
@@ -69,7 +70,7 @@ export const dawnPayoffBeat = Object.freeze([
   ['notice', ({ store }) => { const s = store.getState(); s.addNotification?.(dawnLine(s), 'success'); }],
   ['swell', ({ store }) => store.getState().triggerBloomSpike?.(DAWN_SWELL_MS)],
   ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'physical')],
-  ['rout', ({ mobs, later }) => { rout(mobs(), later); }],
+  ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
   ['lantern', ({ store, later }) => later(() => store.getState().addNotification?.('notice.lanternHint', 'quest'), LANTERN_LINE_MS)],
 ].map((step) => Object.freeze(step)));
 

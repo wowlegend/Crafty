@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 
@@ -15,6 +16,7 @@ import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachabili
 const NIGHT_MERGED = mergeStrings(NIGHT_STRINGS);
 // The creature roster's chunk merges its lines the same way (creatures/creatureChunk.js installCreatures).
 const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
+mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.
 //

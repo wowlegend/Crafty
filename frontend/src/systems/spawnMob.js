@@ -22,6 +22,7 @@ import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights.js';
 import { surfaceBlockAt } from '../world/climate.js';
+import { net } from '../net/role.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
 import { litLights, isWarded } from '../game/lights.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -53,8 +54,9 @@ export const ROOM_HEADROOM = 8;
  * @param {() => {x: number, z: number}} deps.player where the player's body is
  * @param {() => number} [deps.now] milliseconds
  * @param {() => number} [deps.rng]
+ * @param {() => number} [deps.idBase] added to every id: friends' browsers each take a range (net/)
  */
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random }) {
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt = null;
@@ -127,6 +129,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       if (!store.getMobGroundLevel) return null;
       // Ground only: never on or under a canopy, a roof or a bridge (R7.9b; game/mobFloor.js).
       y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+      // Beside a friend, past the ground loaded here: at the land's own height, and theirs to walk within the second.
+      if ((y === null || Number.isNaN(y)) && net.groundFor?.(x, z)) { const s = surfaceBlockAt(x, z); y = s.isWater ? null : s.surfaceY + 1; }
       if (y === null || Number.isNaN(y)) return null;
     }
     const type = forceType || creature || pickType(store, x, z);
@@ -135,7 +139,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     if (source && !config.passive && wardedFromNature(store, x, z, source)) return null;
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
     // its front; game spawns face anywhere.
-    const mob = mobEntity(type, nextId++, new THREE.Vector3(x, y + 0.5, z),
+    const mob = mobEntity(type, idBase() + nextId++, new THREE.Vector3(x, y + 0.5, z),
       explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);
     if (opts?.tag) Object.assign(mob, opts.tag);
     // The Hearth's calm turns only the day's own hostiles away (night/hearthCalm.js), never the night's.
@@ -170,7 +174,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     spawnMob,
     hostileAt,
     /** An id from the same series, for an entity placed another way (the hub NPCs). */
-    takeId: () => nextId++,
+    takeId: () => idBase() + nextId++,
     /** The last 64 game spawns, oldest first. */
     recent: () => log.slice(),
   };

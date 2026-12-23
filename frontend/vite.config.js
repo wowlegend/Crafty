@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { coopApi } from './scripts/dev/coopApi.mjs';
 
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
@@ -126,6 +127,7 @@ export default defineConfig(({ command }) => ({
         react(),
         preloadScene(),
         serviceWorker(),
+        coopApi(),
     ],
     server: {
         port: 3000,
