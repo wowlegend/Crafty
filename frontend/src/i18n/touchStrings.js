@@ -1,7 +1,7 @@
 // touchStrings.js — the lines a touch device reads in place of ones that name a keyboard key or a mouse button
 // (i18n.js t). Loaded only on a touch device (App.jsx), so the boot chunk carries none of them. A line that was only
 // keys is empty: its footer hides (empty:hidden) and the panel's own close button stays. The night chunk's lines
-// (night/nightStrings.js) and the panels' (ui/panels/) are here too: t() reads this table first whichever chunk merged the
+// (night/nightStrings.js), the panels' (ui/panels/) and the missions' (missions/) are here too: t() reads this table first whichever chunk merged the
 // base line.
 
 import { GRAB_COST, FUSE_COST, IMBUE_COST } from '../game/ember.js';
@@ -14,6 +14,9 @@ export const TOUCH_STRINGS = {
     'notice.aspect.snare': 'SOULBIND unlocked — tap it on the Aspect ring to snare & fuse',
     'notice.aspect.imbue': 'ELEMANCER unlocked — tap it on the Aspect ring to imbue cast',
     'chest.pressG': 'Tap Talk to open',
+    'mission.open': 'open the chest: tap Talk',
+    'mission.tower.go.out': 'look up at the front door and throw your hook at its edge (the hook button)',
+    'mission.tower.card.done.text': 'Throw it with the hook button and it pulls you to walls, ledges and anything it can bite. The front door is open, high over the valley.',
     'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and tap Talk to unlock!',
     'panel.gearHint': 'Tap an item to see what it is and what it does',
     'panel.footer.spells': 'The Cast button casts the selected spell',
@@ -48,6 +51,9 @@ export const TOUCH_STRINGS = {
     'notice.aspect.snare': 'SOULBIND 已解锁：在化身之力轮盘上点它来束缚与融合',
     'notice.aspect.imbue': 'ELEMANCER 已解锁：在化身之力轮盘上点它来为法术灌注',
     'chest.pressG': '点“交谈”打开',
+    'mission.open': '打开宝箱：点“交谈”',
+    'mission.tower.go.out': '抬头看大门，把钩爪甩向门边（点钩爪按钮）',
+    'mission.tower.card.done.text': '点钩爪按钮甩出去，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
     'villager.greet.chests': '未开启的宝箱里藏着丰厚的战利品。靠近后点“交谈”打开！',
     'panel.gearHint': '点一下物品，看看它是什么、有什么用',
     'panel.footer.spells': '“施法”按钮施放所选法术',

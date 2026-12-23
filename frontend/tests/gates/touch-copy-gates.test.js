@@ -3,6 +3,11 @@ import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { MISSION_STRINGS } from '../../src/missions/strings.js';
+import { WORDS as BELL } from '../../src/missions/bell/words.ts';
+import { WORDS as MIRROR } from '../../src/missions/mirror/words.ts';
+import { WORDS as PUP } from '../../src/missions/pup/words.ts';
+import { WORDS as TOWER } from '../../src/missions/tower/words.ts';
 import '../../src/ui/panels/panelStrings.js';
 import '../../src/ui/panels/talentStrings.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -26,11 +31,12 @@ const KEYS = [
   'talent.voidhand_grasp.desc', 'talent.wildheart_roar.desc', 'talent.soulbind_snare.desc', 'talent.elemancer_imbue.desc',
   'guide.wildheart.1', 'guide.voidhand.1', 'guide.voidhand.2', 'guide.soulbind.2', 'guide.soulbind.3', 'guide.elemancer.1', 'guide.elemancer.2',
   'notice.hearthLends', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
-  'kite.word.fly', 'kite.word.again',
+  'kite.word.fly', 'kite.word.again', 'mission.open', 'mission.tower.go.out', 'mission.tower.card.done.text',
 ];
-mergeStrings(NIGHT_STRINGS);
+const MISSION_WORDS = [MISSION_STRINGS, BELL, MIRROR, PUP, TOWER];
+for (const words of [NIGHT_STRINGS, ...MISSION_WORDS]) mergeStrings(words);
 /** A keyboard key, a mouse button or a hover, in either language. */
-const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|R|V|X|Z|B|J|U|Tab|Esc|F3|1-4)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
+const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|Q|R|V|X|Z|B|J|U|Tab|Esc|F3|1-4)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
 
 afterEach(() => { useGameStore.setState({ locale: 'en' }); setTouchStrings(TOUCH_STRINGS); });
 
@@ -46,6 +52,15 @@ describe('touch copy names no key', () => {
       expect(plain, 'SETUP: a desktop line no longer names a key, so the pattern proves nothing for it').toEqual([]);
     });
   }
+  it('no line of a mission names a key to a finger', () => {
+    setTouchStrings(TOUCH_STRINGS);
+    for (const locale of ['en', 'zh-CN']) {
+      useGameStore.setState({ locale });
+      const said = MISSION_WORDS.flatMap((w) => Object.keys(w[locale])).map((k) => t(k));
+      expect(said.length).toBeGreaterThan(80);
+      expect(said.filter((line) => KEYBOARD.test(line))).toEqual([]);
+    }
+  });
   it('each touch line replaces a line both tables have, and the two touch tables pair', () => {
     for (const loc of Object.keys(TOUCH_STRINGS)) {
       expect(Object.keys(TOUCH_STRINGS[loc]).filter((k) => !(k in STRINGS[loc])), `${loc}: a touch line with no base`).toEqual([]);
