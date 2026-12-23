@@ -19,7 +19,6 @@ export function createRibbonNodeMaterial(color?: THREE.Color) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
   material.colorNode = vec4(mix(vec3(1), uColor, float(1).sub(across)), uv().x.mul(0.45).mul(across));
-  material.uniforms = { uColor };
   material.name = 'sword ribbon (node)';
-  return material;
+  return Object.assign(material, { uniforms: { uColor } });
 }
