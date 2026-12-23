@@ -1,4 +1,4 @@
-// TravelRig.jsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
+// TravelRig.tsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
 //   TravelView  in the hands' own scene (render/ViewmodelLayer.jsx): the kite over the player's head and its two cords.
 //               The wing keeps the flight's own heading, so a look round finds it where a real one would hang.
 //   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and what shows where the air rises:
@@ -8,6 +8,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { ShrineKey } from '../store/gameState.ts';
+import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
@@ -22,19 +24,19 @@ import { CORD_AT } from './wingShape.ts';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
 import { TRAVEL_VOICES } from './voices.ts';
 import { makeWindBed } from './windBed.ts';
-import { HookLine } from './HookLine.jsx';
+import { HookLine } from './HookLine.tsx';
 
 registerVoices(TRAVEL_VOICES);
 
-const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** Past 1 and back: the cloth snapping taut. */
-const spring = (t) => (t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
+const spring = (t: number) => (t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
 
 const _cam = new THREE.Quaternion(), _fly = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
 
 export function TravelView() {
-  const wing = useRef(null), root = useRef(null), cords = useRef([]);
+  const wing = useRef<THREE.Mesh>(null), root = useRef<THREE.Group>(null), cords = useRef<(THREE.Mesh | null)[]>([]);
   const geometry = useMemo(wingGeometry, []);
   const mats = useMemo(() => {
     const cloth = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: getToonGradient() });
@@ -45,7 +47,7 @@ export function TravelView() {
   useEffect(() => () => { geometry.dispose(); mats.cloth.dispose(); mats.cord.dispose(); }, [geometry, mats]);
 
   useFrame((state, delta) => {
-    if (!root.current) return;
+    if (!root.current || !wing.current) return;
     const dt = worldDelta(delta);
     const flying = travelPose.mode === 'glide';
     out.current = flying ? Math.min(1, out.current + dt / 0.32) : Math.max(0, out.current - dt / 0.18);
@@ -91,13 +93,14 @@ const MOTES = 44, MOTE_BOX = 34;
 const EMBERS = 56, EMBER_SEE_M = 110;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
-const wrap = (d, box) => d - box * Math.round(d / box);
-const hash = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const wrap = (d: number, box: number) => d - box * Math.round(d / box);
+const hash = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** A column of rising air to draw: its middle and foot, height, inner and outer radius, metres its top leans west, and its colour. */
-const HILL = { x: HILL_WIND.x, y: WATCHTOWER.y + 1, z: HILL_WIND.z, h: 32, r0: 1, r1: HILL_WIND.radius - 2, lean: 14, tint: new THREE.Color('#CFE8FF').multiplyScalar(0.5) };
+interface Column extends Point { h: number; r0: number; r1: number; lean: number; tint: THREE.Color }
+const HILL: Column = { x: HILL_WIND.x, y: WATCHTOWER.y + 1, z: HILL_WIND.z, h: 32, r0: 1, r1: HILL_WIND.radius - 2, lean: 14, tint: new THREE.Color('#CFE8FF').multiplyScalar(0.5) };
 const EMBER_TINT = new THREE.Color(LIT_EMBER).multiplyScalar(1.6);
-function shrineColumn(key) {
+function shrineColumn(key: ShrineKey): Column | null {
   const c = key.indexOf('_', 1);
   const s = landmarkAt(Number(key.slice(0, c)), Number(key.slice(c + 1)));
   return s && { x: s.worldX, y: s.surfaceY + 1, z: s.worldZ, h: landmarkTop(s.surfaceY) + UPDRAFT.over - s.surfaceY, r0: 5.5, r1: UPDRAFT.radius - 1, lean: 0, tint: EMBER_TINT };
@@ -106,10 +109,10 @@ function shrineColumn(key) {
 const additive = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending });
 
 export function TravelAir() {
-  const motes = useRef(null), embers = useRef(null), wind = useRef(null);
+  const motes = useRef<THREE.InstancedMesh>(null), embers = useRef<THREE.InstancedMesh>(null), wind = useRef<ReturnType<typeof makeWindBed>>(null);
   const materials = useMemo(() => ({ mote: additive(), ember: additive() }), []);
   const at = useMemo(() => Float32Array.from({ length: MOTES * 3 }, (_, i) => hash(i, 1) * MOTE_BOX), []);
-  const site = useRef({ key: null, list: [] });
+  const site = useRef<{ key: string | null; list: Column[] }>({ key: null, list: [] });
   useEffect(() => () => { materials.mote.dispose(); materials.ember.dispose(); wind.current?.stop(); }, [materials]);
 
   useFrame((state, delta) => {
@@ -136,7 +139,7 @@ export function TravelAir() {
           mesh.setColorAt(i, _c.setScalar(0.34 * show * smooth((d - 3) / 4) * smooth((MOTE_BOX / 2 - d) / 5)));
         }
         mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
     }
 
@@ -145,8 +148,8 @@ export function TravelAir() {
     if (heat) {
       const lit = useGameStore.getState().litShrines || [];
       const key = lit.join('|');
-      if (key !== site.current.key) site.current = { key, list: [HILL, ...lit.map(shrineColumn).filter(Boolean)] };
-      let near = null, best = EMBER_SEE_M;
+      if (key !== site.current.key) site.current = { key, list: [HILL, ...lit.map(shrineColumn).filter((c) => c !== null)] };
+      let near: Column | null = null, best = EMBER_SEE_M;
       for (const c of site.current.list) { const d = Math.hypot(c.x - cam.x, c.z - cam.z); if (d < best) { best = d; near = c; } }
       heat.visible = !!near;
       if (near) {
@@ -162,7 +165,7 @@ export function TravelAir() {
           heat.setColorAt(i, _c.copy(near.tint).multiplyScalar(fade * smooth(k / 0.08) * smooth((1 - k) / 0.3)));
         }
         heat.instanceMatrix.needsUpdate = true;
-        heat.instanceColor.needsUpdate = true;
+        if (heat.instanceColor) heat.instanceColor.needsUpdate = true;
       }
     }
   });

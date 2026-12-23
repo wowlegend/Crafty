@@ -123,7 +123,7 @@ import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.ts';
 import { travelPlayer } from './travel/playerTravel.ts';
-import { TravelSlot } from './travel/TravelSlot.jsx';
+import { TravelSlot } from './travel/TravelSlot.tsx';
 import { FishingSlot } from './fishing/FishingSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).

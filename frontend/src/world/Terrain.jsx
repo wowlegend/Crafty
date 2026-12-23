@@ -25,7 +25,7 @@ import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
-import { LookoutSlot } from '../travel/LookoutSlot.jsx';
+import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.js';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
