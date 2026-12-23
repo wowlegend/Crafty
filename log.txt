@@ -1,0 +1,9 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (31 s played in 8 s) {"weapon":"Mason's Maul"} {"steps":949,"swings":24,"casts":6,"dodges":5,"roars":1,"jumps":2,"metres":145}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"9","left":17} {"steps":39,"metres":9}
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":324,"metres":54}
+  ... works, 45 s: 2978 steps, {"at":[28.5,54.7,-3],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (21 s played in 78 s) {} {"steps":636,"metres":28}
+::warning title=A known fault (touch)::97s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+::warning title=The robot stopped at "works" the first time (touch)::4 blocks set and 1 of them broken again | {"at":[22.6,54.6,-7.4],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 471 steps, {"at":[28.7,54.2,-3.4],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
