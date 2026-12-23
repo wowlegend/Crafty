@@ -528,7 +528,6 @@ function Friend({ f }: { f: Known }) {
   const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null });
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => f.weapon, [f]);
-  const charged = useCallback(() => f.held === true, [f]);
   const built = useShadersBuilt(body, hero, null, gltf);
 
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
@@ -685,7 +684,7 @@ function Friend({ f }: { f: Known }) {
     <group name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} charged={charged} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

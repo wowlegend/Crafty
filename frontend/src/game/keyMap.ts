@@ -13,7 +13,7 @@
 //   • a row with `power` is taught once the player owns that way to travel (src/travel/powers.js).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
-export type AspectVerb = 'grab' | 'snare' | 'roar';
+export type AspectVerb = 'snare' | 'roar';
 export interface KeyRow {
   readonly key: string;
   readonly code?: string;

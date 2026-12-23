@@ -14,8 +14,6 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { WARM_FRAMES } = await import('../../src/render/warmUp.js');
 const { GPUSparkSystem } = await import('../../src/world/GPUSparkSystem.jsx');
 const { ElementZoneRenderSystem } = await import('../../src/world/ElementZoneRenderSystem.jsx');
-const { HurlSystem } = await import('../../src/world/HurlSystem.jsx');
-const { requestHurl } = await import('../../src/game/hurlChannel.js');
 const { getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
 
 const initial = useGameStore.getInitialState();
@@ -78,19 +76,5 @@ describe('the element zones', () => {
     getLiveZones().zones.length = 0;
     await h.step(2);
     expect(shown(meshes)).toEqual([1, 'hidden', 'hidden']);
-  });
-});
-
-describe('the hurled blocks', () => {
-  it('are out of the frame until one is thrown, and again once it has landed', async () => {
-    h = await mountR3F(<HurlSystem />);
-    const [group] = h.three().scene.children;
-    await h.step(1);
-    expect(group.visible).toBe(false);
-    requestHurl({ x: 0, y: 2, z: 0 }, { x: 0, y: 0, z: -1 }, '#aaaaaa');
-    await h.step(1);
-    expect(group.visible && group.children.filter((m) => m.visible).length, 'the thrown block is not drawn').toBe(1);
-    for (let i = 0; i < 1200 && group.visible; i++) await h.step(1);
-    expect(group.visible, 'the group outlives its last block').toBe(false);
   });
 });

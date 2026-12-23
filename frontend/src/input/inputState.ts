@@ -9,13 +9,13 @@
 
 /**
  * Every intent. What is not plain from its name:
- *  - `roar`, `grab`, `snare`: the Aspect verbs, read each frame by their own machines in the player's loop.
+ *  - `roar`, `snare`: turning into the beast and binding a monster, read each frame by their own machines in the player's loop.
  *  - `forcePlace`: held while C is down; the click's router reads it (input/verbRouter.js).
  *  - `kite`: the jump key as the finger has it. `jump` is spent by a jump and raised again by the key's repeat; this is down at
  *    a real press alone, and the kite opens and folds on it (travel/).
  *  - `hook`: the grappling hook's key or button, down while it is held.
  */
-export const INTENT_KEYS = Object.freeze(['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'roar', 'grab', 'snare', 'forcePlace', 'kite', 'hook'] as const);
+export const INTENT_KEYS = Object.freeze(['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'roar', 'snare', 'forcePlace', 'kite', 'hook'] as const);
 export type Intent = typeof INTENT_KEYS[number];
 export type Input = { active: boolean } & Record<Intent, boolean>;
 
@@ -41,7 +41,7 @@ export function setIntent(key: Intent, val: unknown) {
 export const takePress = (key: Intent) => _pressed.delete(key);
 
 /** The verbs a tap is enough for. The kite and the hook take their own presses (travel/playerTravel). */
-const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'grab', 'snare'];
+const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'snare'];
 const _frame = { ..._state };
 
 /**

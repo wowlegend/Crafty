@@ -202,7 +202,7 @@ async function click(button) {
   await act(async () => {
     hit = GameMethods.castBuildRay();
     verb = routeMouseVerb(button, {
-      held: false, meleeHit: false, aimedMobDist: Infinity,
+      meleeHit: false, aimedMobDist: Infinity,
       terrainDist: hit ? hit.toi : Infinity, chestTargeted: !!hit?.chestTargeted, chestHasItems: !!hit?.chestHasItems,
     });
     if (verb === 'mine') GameMethods.terrainVerbs.mine(hit);

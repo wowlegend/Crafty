@@ -214,7 +214,7 @@ const _targets: Target[] = [];
 export const ON_THE_GROUND = { groundOnly: true } as const;
 
 /**
- * The systems that hit mobs (hurl and its slam, the element zones, the squad) read the dragon beside them: `mobs` with
+ * The systems that hit mobs (the burning ground, the squad) read the dragon beside them: `mobs` with
  * the record appended while it fights. One module array, refilled per call, so a 15 Hz tick allocates nothing; a caller
  * uses it before the next call. `groundOnly`: zones paint the ground and allies fight on foot, so they reach the dragon
  * only when it is not airborne.

@@ -5,27 +5,20 @@
  * getVerbMods). Pure: no React, store or THREE.
  */
 import { FORM_DURATION_SEC } from './beastTransform.ts';
-import { MAX_HOLD_SEC } from './voidhand.ts';
-import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.ts';
 import { talentNode } from './talentTree.js';
 import { relicByName, RELIC_MAX_TIER } from './relics.ts';
 
 /** Each verb's numbers with no talent and no relic: the values the verbs played with before talents changed them. */
-export type VerbMods = Record<'roarSec' | 'beastMeleeMult' | 'grabThrows' | 'holdSec' | 'slamRadius' | 'snareArc' | 'snareHpFrac' | 'squadCap' | 'imbueChain' | 'zoneRadiusMult', number>;
+export type VerbMods = Record<'roarSec' | 'beastMeleeMult' | 'snareArc' | 'snareHpFrac' | 'squadCap', number>;
 /** What a talent or a relic adds, once per rank or tier. */
 export interface VerbMod { readonly key: keyof VerbMods; readonly add: number }
 export const VERB_BASE: Readonly<VerbMods> = {
   roarSec: FORM_DURATION_SEC, // how long the roar's beast form lasts
   beastMeleeMult: 1, // the beast form's swing, on top of its element's own multiplier
-  grabThrows: 1, // hurls or slams one grab holds
-  holdSec: MAX_HOLD_SEC, // how long a grabbed block stays in hand
-  slamRadius: SLAM_RADIUS, // the slam's reach around the held block
   snareArc: SNARE_ARC, // the snare's aim cone, full arc
   snareHpFrac: SNARE_HP_FRAC, // a hostile binds at or below this share of its health
   squadCap: BASE_SQUAD_CAP, // bound creatures held at once
-  imbueChain: 0, // further hostiles an imbued zone leaps to
-  zoneRadiusMult: 1, // an imbued zone's radius, as a multiple of its kind's
 };
 
 const apply = (out: VerbMods, mod: VerbMod | undefined, times: number) => {

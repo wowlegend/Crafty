@@ -1,24 +1,20 @@
 import { describe, it, expect, vi } from 'vitest';
-import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
 import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../../src/game/bossCombat.js';
 import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
 import { squadOrders, ATTACK_RANGE } from '../../src/game/squadAI.ts';
 import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.js';
 
 /**
- * THE SLAM, THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind). HurlSystem's slam step is
- * game/hurl.js applySlam: every mob in reach and the dragon while it fights take the slam's damage, and only a mob entity
- * is knocked back. A slam that read the mobs alone left the whole unit suite green, since nothing reached the slam.
+ * THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind).
  *
  * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
  * while the dragon is down on it. The squad's orders are game/squadAI.js squadOrders: allies fight on foot, so likewise,
  * and so are the creatures' skills (game/creatureSkills.js creatureSkillCasts).
  *
- * Mutation-Proof: see the commit trailers (SL1: the slam reads `mobs`, not bossTargets; SL2: the damage multiplier
- * dropped; SL3: the dragon's record knocked back as if it were an entity; ZN1: the zones read `mobs` alone; ZN2: the
+ * Mutation-Proof: see the commit trailers (ZN1: the zones read `mobs` alone; ZN2: the
  * zones drop groundOnly and burn the dragon in the air; SQ1: the squad reads `mobs` alone; SQ2: the squad drops
  * groundOnly; CS1: the skills read `mobs` alone; CS2: the skills drop groundOnly).
- * BLIND SPOT: the frames that run these steps (world/HurlSystem.jsx, ElementZoneSystem.jsx, SquadAISystem.jsx,
+ * BLIND SPOT: the frames that run these steps (world/ElementZoneSystem.jsx, SquadAISystem.jsx,
  * creatures/creatureSkillRunner.js) are
  * R3F's, not here; the dragon is a record, not the lazy BossEntity that writes it in play.
  */
@@ -29,31 +25,6 @@ const dragonAt = (x, y, z, patch = {}) => {
   return rec;
 };
 const zombie = (id, x, y, z) => ({ id, position: { x, y, z } });
-const SLAM_HIT = Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT);
-
-describe('a slam beside the dragon', () => {
-  it('hits the fighting dragon and the mob beside it, and knocks back only the mob', () => {
-    const rec = dragonAt(2, 0, 0);
-    const z = zombie(7, -1, 0, 0);
-    const damageMob = vi.fn();
-    applySlam({ center: { x: 0, y: 0, z: 0 } }, [z], { radius: SLAM_RADIUS, element: 'fire', damageMob, rec });
-    expect(damageMob.mock.calls).toEqual([[7, SLAM_HIT, 'fire'], [BOSS_TARGET_ID, SLAM_HIT, 'fire']]);
-    expect(z.knockback).toEqual([-HURL_KNOCK, 2, 0]);
-    expect(rec.knockback, 'the dragon record was knocked back like a mob').toBeUndefined();
-  });
-
-  it('reaches the dragon by its body, not its centre, and misses it a hand past that', () => {
-    const hits = (x) => applySlam({ center: { x: 0, y: 0, z: 0 } }, [], { radius: SLAM_RADIUS, damageMob: vi.fn(), rec: dragonAt(x, 0, 0) }).map((e) => e.id);
-    expect(hits(SLAM_RADIUS + BOSS_BODY_RADIUS - 0.1)).toEqual([BOSS_TARGET_ID]);
-    expect(hits(SLAM_RADIUS + BOSS_BODY_RADIUS + 0.1)).toEqual([]);
-  });
-
-  it('a dragon not fighting, or slain, is not hit', () => {
-    const slam = (patch) => applySlam({ center: { x: 0, y: 0, z: 0 } }, [], { radius: SLAM_RADIUS, damageMob: vi.fn(), rec: dragonAt(1, 0, 0, patch) });
-    expect(slam({ active: false })).toEqual([]);
-    expect(slam({ health: 0 })).toEqual([]);
-  });
-});
 
 describe('a zone under the dragon', () => {
   const burning = [{ pos: { x: 0, y: 0, z: 0 }, radius: 2 }];

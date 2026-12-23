@@ -9,7 +9,7 @@ import type { Point, Triple } from '../types/place.ts';
 
 /** What a number is written in, its top and its foot. */
 const INK = {
-  plain: ['#FFF8E9', '#E3D3B4'], crit: ['#FFE7A6', '#FF7A2E'], perfect: ['#FFFFFF', '#7FE3D2'], wall: ['#FFF0BF', '#F2A93B'], xp: ['#FFE9B5', '#F5A742'], coin: ['#FFF6CF', '#FFC23D'],
+  plain: ['#FFF8E9', '#E3D3B4'], crit: ['#FFE7A6', '#FF7A2E'], perfect: ['#FFFFFF', '#7FE3D2'], xp: ['#FFE9B5', '#F5A742'], coin: ['#FFF6CF', '#FFC23D'],
   fireball: ['#FFD98A', '#F2542C'], iceball: ['#FFFFFF', '#6CC8F2'], lightning: ['#FFFBDC', '#F5CE3E'], arcane: ['#F3D6FF', '#A95BE8'],
 } as const;
 type Ink = keyof typeof INK;
@@ -74,7 +74,7 @@ function cellOf(word: string): Cell {
 /** The figures one by one and the words whole. */
 const split = (text: string) => text.match(/[0-9+!]|[^0-9+!]+/g) ?? [];
 
-type Said = 'number' | 'xp' | 'coin' | 'wall' | 'perfect' | 'counter';
+type Said = 'number' | 'xp' | 'coin' | 'perfect' | 'counter';
 interface Mark {
   said: Said | 'ring'; ink: Ink; type: string; amount: number; big: boolean; at: Triple; of: unknown;
   /** What keeps hurting it, a burn or a storm's crackle: one small number that climbs beside the body. */
@@ -89,7 +89,7 @@ const SAME_S = 0.09;
 const SLOW_S = 0.95;
 export const marks: Mark[] = [];
 
-const words = (m: Mark) => (m.said === 'perfect' ? t('combat.perfectDodge') : m.said === 'counter' ? t('combat.counter') : m.said === 'wall' ? t('combat.wallHit') : m.said === 'xp' ? t('notice.xp', { n: m.amount })
+const words = (m: Mark) => (m.said === 'perfect' ? t('combat.perfectDodge') : m.said === 'counter' ? t('combat.counter') : m.said === 'xp' ? t('notice.xp', { n: m.amount })
   : m.said === 'coin' ? `+${m.amount}` : m.big ? `${m.amount}!` : `${m.amount}`);
 const inkOf = (said: Said, type: string, big: boolean): Ink => (said === 'number' ? (type in INK ? type as Ink : big ? 'crit' : 'plain') : said === 'counter' ? 'crit' : said);
 function write(m: Mark) {

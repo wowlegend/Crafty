@@ -43,8 +43,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -84,7 +82,7 @@ const savedMethods = { checkMobsInMeleeCone: GameMethods.checkMobsInMeleeCone, d
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 let hits;
 let nowSpy;

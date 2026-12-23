@@ -3,9 +3,9 @@ import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, SNARE_COOLDOWN_SE
 
 // The key of the pair a fuse braids (hybrids.js fuseKey over the two allies' ids).
 const PAIR = '3+4';
-const base = { snareEdge: false, active: true, alive: true, now: 10, canSnare: true, canPay: true, targetId: null };
+const base = { snareEdge: false, active: true, alive: true, now: 10, canSnare: true, targetId: null };
 
-describe('S2-B3-M2: the snare-channel SM (voidhand twin, CHANNEL-shaped)', () => {
+describe('S2-B3-M2: the snare-channel SM (CHANNEL-shaped)', () => {
   it('idle + snareEdge + a valid target + canSnare -> startChannel (locks targetId)', () => {
     const { sm, action } = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 });
     expect(action).toBe('startChannel');
@@ -17,6 +17,10 @@ describe('S2-B3-M2: the snare-channel SM (voidhand twin, CHANNEL-shaped)', () =>
   });
   it('idle + snareEdge but !canSnare -> none (the bank gates)', () => {
     expect(decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7, canSnare: false }).action).toBe('none');
+  });
+  it('no press, input released or a dead player starts nothing', () => {
+    const press = { ...base, snareEdge: true, targetId: 7 };
+    for (const off of [{ snareEdge: false }, { active: false }, { alive: false }]) expect(decideSoulbind(makeSoulbindState(), { ...press, ...off }).action, JSON.stringify(off)).toBe('none');
   });
   it('channeling: target validity loss (null or DIFFERENT id) -> channelBreak, no cooldown penalty', () => {
     let s = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 }).sm;
@@ -54,92 +58,8 @@ describe('S2-B3-M4: the bind action preserves targetId for the apply-site', () =
   });
 });
 
-// One bar pays every verb, so a price vetted when a channel started may be gone when it ends (a grab or an imbue spent
-// it meanwhile). The refused verb did nothing, so it charges no cooldown: a press as soon as the bar is refilled works.
-describe('a bind or a fuse the bar no longer pays for when its channel ends', () => {
-  it('the bind is refused as unpaid: the channel ends with no cooldown, and a fresh press at once starts again', () => {
-    const s = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 }).sm;
-    const end = 10 + SNARE_CHANNEL_SEC;
-    const done = decideSoulbind(s, { ...base, now: end, targetId: 7, canPay: false });
-    expect(done.action, 'an unpaid bind landed, or ended silently').toBe('unpaid');
-    expect(done.sm.channeling).toBe(false);
-    expect(done.sm.cooldownUntil, 'a refused bind charged its cooldown').toBe(0);
-    expect(decideSoulbind(done.sm, { ...base, now: end + 0.1, snareEdge: true, targetId: 7 }).action).toBe('startChannel');
-  });
-
-  it('the fuse is refused the same way', () => {
-    const f = { fuseEdge: true, active: true, alive: true, now: 10, canStart: true, canPay: true, pairKey: PAIR };
-    const s = decideFuse(makeFuseState(), f).sm;
-    const end = 10 + FUSE_CHANNEL_SEC;
-    const done = decideFuse(s, { ...f, fuseEdge: false, now: end, canPay: false });
-    expect(done.action, 'an unpaid fuse landed, or ended silently').toBe('unpaid');
-    expect(done.sm.channeling).toBe(false);
-    expect(done.sm.cooldownUntil, 'a refused fuse charged its cooldown').toBe(0);
-    expect(decideFuse(done.sm, { ...f, now: end + 0.1 }).action).toBe('startFuse');
-  });
-
-  it('a paid bind and a paid fuse still charge it', () => {
-    const s = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 }).sm;
-    expect(decideSoulbind(s, { ...base, now: 10 + SNARE_CHANNEL_SEC, targetId: 7 }).sm.cooldownUntil).toBeGreaterThan(10 + SNARE_CHANNEL_SEC);
-    const f = { fuseEdge: true, active: true, alive: true, now: 10, canStart: true, canPay: true, pairKey: PAIR };
-    const fs = decideFuse(makeFuseState(), f).sm;
-    expect(decideFuse(fs, { ...f, fuseEdge: false, now: 10 + FUSE_CHANNEL_SEC }).sm.cooldownUntil).toBeGreaterThan(10 + FUSE_CHANNEL_SEC);
-  });
-});
-
-describe('a snare the bar cannot pay for', () => {
-  it('a press with a target in the aim and room in the squad but the price short -> short: no channel, no cooldown', () => {
-    const { sm, action } = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7, canPay: false });
-    expect(action, 'a bind the bar cannot pay for was refused in silence, or started').toBe('short');
-    expect(sm.channeling).toBe(false);
-    expect(sm.cooldownUntil).toBe(0);
-  });
-  it('a press that would not start the channel at any price is not short', () => {
-    const press = { ...base, snareEdge: true, targetId: 7, canPay: false };
-    for (const [why, ctx] of [
-      ['nothing to snare in the aim', { ...press, targetId: null }],
-      ['a full squad or no talent', { ...press, canSnare: false }],
-      ['no press', { ...press, snareEdge: false }],
-      ['input released', { ...press, active: false }],
-      ['dead', { ...press, alive: false }],
-    ]) {
-      expect(decideSoulbind(makeSoulbindState(), ctx).action, `${why} blamed the bar`).toBe('none');
-    }
-    expect(decideSoulbind({ ...makeSoulbindState(), cooldownUntil: 20 }, { ...press, now: 19 }).action, 'a press in the cooldown blamed the bar').toBe('none');
-  });
-});
-
-describe('a fuse the bar cannot pay for', () => {
-  // canStart: a pair near the player whose fusion has a recipe; canPay: the bar holds FUSE_COST.
-  const press = { fuseEdge: true, active: true, alive: true, now: 10, canStart: true, canPay: false, pairKey: PAIR };
-
-  it('a press that would start the channel but for the price is short: nothing starts and no cooldown is charged', () => {
-    const { sm, action } = decideFuse(makeFuseState(), press);
-    expect(action, 'a fuse the bar cannot pay for was refused in silence, or started').toBe('short');
-    expect(sm.channeling).toBe(false);
-    expect(sm.cooldownUntil).toBe(0);
-  });
-
-  it('the same press with the price in the bar starts the channel', () => {
-    expect(decideFuse(makeFuseState(), { ...press, canPay: true }).action).toBe('startFuse');
-  });
-
-  it('a press that would not start the channel whatever the bar holds is not short', () => {
-    for (const [why, ctx] of [
-      ['a pair with no recipe', { ...press, canStart: false }],
-      ['no pair near', { ...press, pairKey: null }],
-      ['no press', { ...press, fuseEdge: false }],
-      ['input released', { ...press, active: false }],
-      ['dead', { ...press, alive: false }],
-    ]) {
-      expect(decideFuse(makeFuseState(), ctx).action, `${why} blamed the bar`).toBe('none');
-    }
-    expect(decideFuse({ ...makeFuseState(), cooldownUntil: 20 }, { ...press, now: 19 }).action, 'a press in the cooldown blamed the bar').toBe('none');
-  });
-});
-
 describe('S2-B3-M6: the FUSE channel (the snare reducer twin)', () => {
-  const fbase = { fuseEdge: false, active: true, alive: true, now: 10, canStart: false, canPay: true, pairKey: null };
+  const fbase = { fuseEdge: false, active: true, alive: true, now: 10, canStart: false, pairKey: null };
   it('arms ONLY when canStart and a pair is near (a recipe for the pair, both within FUSE_RADIUS)', () => {
     expect(decideFuse(makeFuseState(), { ...fbase, fuseEdge: true }).action).toBe('none');
     expect(decideFuse(makeFuseState(), { ...fbase, fuseEdge: true, canStart: true, pairKey: PAIR }).action).toBe('startFuse');
@@ -166,6 +86,11 @@ describe('S2-B3-M6: the FUSE channel (the snare reducer twin)', () => {
       expect(other.sm.cooldownUntil, 'a broken fuse charged its cooldown').toBe(0);
     }
     expect(decideFuse(s, { ...fbase, now: 10 + FUSE_CHANNEL_SEC, pairKey: PAIR }).action, 'the same pair held to the end did not fuse').toBe('fuse');
+  });
+  it('no press, input released, a dead player or a running cooldown starts nothing', () => {
+    const press = { ...fbase, fuseEdge: true, canStart: true, pairKey: PAIR };
+    for (const off of [{ fuseEdge: false }, { active: false }, { alive: false }]) expect(decideFuse(makeFuseState(), { ...press, ...off }).action, JSON.stringify(off)).toBe('none');
+    expect(decideFuse({ ...makeFuseState(), cooldownUntil: 20 }, { ...press, now: 19 }).action).toBe('none');
   });
   it('death/menu cancels', () => {
     const s = decideFuse(makeFuseState(), { ...fbase, fuseEdge: true, canStart: true, pairKey: PAIR }).sm;

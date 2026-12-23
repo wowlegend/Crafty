@@ -1,6 +1,5 @@
 /**
- * soulbind.ts — S2-B3-M2: the SOULBIND snare-channel SM (pure reducer). Twin of voidhand.js, but
- * CHANNEL-shaped: instead of charge-then-hold, snare is a 1.1s aim-gated channel — ctx.targetId is
+ * soulbind.ts — S2-B3-M2: the SOULBIND snare-channel SM (pure reducer). Snare is a 1.1s aim-gated channel — ctx.targetId is
  * the per-frame VALIDITY verdict computed at the apply-site (nearest snareable in cone+range+alive;
  * the mob keeps moving, so holding aim IS the skill — design §2). Validity loss breaks the channel
  * FREE (no cooldown — cooldown only arms on bind/completion); menu/death cancels. The squad/roster
@@ -25,22 +24,20 @@ export const SNARE_HP_FRAC = 0.3;
 
 /** The channels' clocks are in seconds. */
 export interface SoulbindState { channeling: boolean; channelStart: number; targetId: EntityId | null; cooldownUntil: number }
-/** What every channel's tick reads: the input live, the player alive, and the bar holding the price now. */
-interface ChannelTick { active: boolean; alive: boolean; now: number; canPay: boolean }
+/** What every channel's tick reads: the input live and the player alive. */
+interface ChannelTick { active: boolean; alive: boolean; now: number }
 export interface SnareTick extends ChannelTick { snareEdge: boolean; canSnare: boolean; targetId: EntityId | null }
 /** How long the snare still rests, for the button's sweep. */
 export const snareRest = ({ cooldownUntil }: SoulbindState, now: number) => ({ ready: cooldownUntil <= now, remaining: Math.max(0, cooldownUntil - now), duration: SNARE_COOLDOWN_SEC });
 
-export type SnareAction = 'none' | 'startChannel' | 'short' | 'channelBreak' | 'bind' | 'unpaid' | 'cancel';
+export type SnareAction = 'none' | 'startChannel' | 'channelBreak' | 'bind' | 'cancel';
 
 export function makeSoulbindState(): SoulbindState {
   return { channeling: false, channelStart: 0, targetId: null, cooldownUntil: 0 };
 }
 
 /** targetId = the CURRENT valid snareable target id or null (apply-site computes it; a different id than locked =
- *  validity loss). canSnare: every gate but the price (the soulbind_snare talent, room in the squad). canPay: the bar holds SNARE_COST now. A press that would start
- *  the channel but for the price is 'short'. One bar pays every verb, so a channel vetted at its start can end with the
- *  bar spent by another; that bind is 'unpaid'. Neither does anything, so neither arms a cooldown. */
+ *  validity loss). canSnare: the binding is had, and there is room in the squad. */
 export function decideSoulbind(sm: SoulbindState, ctx: SnareTick): { sm: SoulbindState; action: SnareAction } {
   const out = { ...sm };
 
@@ -54,15 +51,13 @@ export function decideSoulbind(sm: SoulbindState, ctx: SnareTick): { sm: Soulbin
     // in floats, and a frame landing exactly on the boundary must bind, not slip to the next frame.
     if (ctx.now - sm.channelStart >= SNARE_CHANNEL_SEC - 1e-9) {
       out.channeling = false;
-      if (!ctx.canPay) { out.targetId = null; return { sm: out, action: 'unpaid' }; }
       out.cooldownUntil = ctx.now + SNARE_COOLDOWN_SEC;
-      return { sm: out, action: 'bind' }; // apply-site spends SNARE_COST + converts the entity (M3/M4)
+      return { sm: out, action: 'bind' }; // apply-site converts the entity
     }
     return { sm: out, action: 'none' };
   }
 
   if (ctx.snareEdge && ctx.now >= sm.cooldownUntil && ctx.alive && ctx.active && ctx.canSnare && ctx.targetId != null) {
-    if (!ctx.canPay) return { sm: out, action: 'short' };
     out.channeling = true;
     out.channelStart = ctx.now;
     out.targetId = ctx.targetId;
@@ -77,7 +72,7 @@ export const FUSE_CHANNEL_SEC = 1.4; // heavier than snare — two souls braid (
 
 export interface FuseState { channeling: boolean; channelStart: number; pairKey: string | null; cooldownUntil: number }
 export interface FuseTick extends ChannelTick { fuseEdge: boolean; canStart: boolean; pairKey: string | null }
-export type FuseAction = 'none' | 'startFuse' | 'short' | 'fuseBreak' | 'fuse' | 'unpaid' | 'cancel';
+export type FuseAction = 'none' | 'startFuse' | 'fuseBreak' | 'fuse' | 'cancel';
 
 export function makeFuseState(): FuseState {
   return { channeling: false, channelStart: 0, pairKey: null, cooldownUntil: 0 };
@@ -101,7 +96,6 @@ export function decideFuse(sm: FuseState, ctx: FuseTick): { sm: FuseState; actio
     }
     if (ctx.now - sm.channelStart >= FUSE_CHANNEL_SEC - 1e-9) { // boundary-inclusive (the snare epsilon)
       out.channeling = false; out.pairKey = null;
-      if (!ctx.canPay) return { sm: out, action: 'unpaid' };
       out.cooldownUntil = ctx.now + SNARE_COOLDOWN_SEC;
       return { sm: out, action: 'fuse' };
     }
@@ -109,7 +103,6 @@ export function decideFuse(sm: FuseState, ctx: FuseTick): { sm: FuseState; actio
   }
 
   if (ctx.fuseEdge && ctx.now >= sm.cooldownUntil && ctx.alive && ctx.active && ctx.canStart && ctx.pairKey != null) {
-    if (!ctx.canPay) return { sm: out, action: 'short' };
     out.channeling = true;
     out.channelStart = ctx.now;
     out.pairKey = ctx.pairKey;

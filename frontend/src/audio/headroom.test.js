@@ -72,10 +72,10 @@ describe('limitPeak: a buffer past the limit is scaled to it, and one within it 
 
 describe('the voices that can sum past full scale all end in the limiter', () => {
   // Each voice that carries the guard, and the limit it passes. The slam, the horn, the chime, the fanfare, the victory sting
-  // and the thunder hold 0.98; the four Aspect motifs hold 0.95.
+  // and the thunder hold 0.98; the three motifs hold 0.95.
   const LIMITED = {
     slam: 0.98, siegeHorn: 0.98, dawnChime: 0.98, fanfare: 0.98, victory: 0.98, thunder: 0.98,
-    motifWildheart: 0.95, motifVoidhand: 0.95, motifSoulbind: 0.95, motifElemancer: 0.95,
+    motifWildheart: 0.95, motifSoulbind: 0.95, motifElemancer: 0.95,
   };
 
   it('calls the limiter once, on its own buffer, with its limit', () => {
@@ -88,7 +88,7 @@ describe('the voices that can sum past full scale all end in the limiter', () =>
       expect(seen.calls[0].frames, `${name} limited a buffer that is not the one it returned`).toBe(buffer.length);
       checked++;
     }
-    expect(checked, 'SETUP: the table checked no voice').toBe(10);
+    expect(checked, 'SETUP: the table checked no voice').toBe(9);
   });
 
   it('keeps the slam, whose random parts rarely sum past 1, within 0.98 on every seed', () => {

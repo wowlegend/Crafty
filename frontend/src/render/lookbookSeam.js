@@ -24,7 +24,7 @@
 // records where it actually was). But the pose is applied by the Player's useFrame (Components.jsx) right after the
 // capture branch, with the same EARLY RETURN, so everything below that return in the Player's controller does not run
 // while a pose is set: movement and the kinematic character controller, the death branch, the void-fall guard and the
-// beast, voidhand and imbue state machines. And the camera is the game's position source: PositionTracker mirrors
+// beast's state machine. And the camera is the game's position source: PositionTracker mirrors
 // camera.position into store.playerPosition, so while posed the store's player position is the HERO-SHOT CAMERA, not
 // the body, and ally squads, chunk streaming, the spawner, the boss and a manual save all see the camera; the mobs'
 // senses, their arrows and the combat stance read the body (game/mobSenses.js mobSensePoint). The first-person hands

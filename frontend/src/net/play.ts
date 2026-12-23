@@ -60,7 +60,6 @@ export interface Friend extends Player {
   dodging: boolean;
   /** On a glider (FriendKite.jsx). */
   gliding: boolean;
-  held: boolean;
   away: boolean;
   beast: string | null;
   weapon: string | null;
@@ -114,7 +113,7 @@ const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Ma
 function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?: unknown }): Friend {
   return {
     id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
-    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
+    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, seen: false,
     track: [], ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
@@ -161,7 +160,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   function flags() {
     const s = useGameStore.getState();
     return (s.isAlive !== false ? P.alive : 0) | (deeds.grounded ? P.grounded : 0) | (deeds.dodging ? P.dodging : 0)
-      | (s.voidhandHeld ? P.held : 0) | (self.away ? P.away : 0) | (deeds.heavy ? P.heavy : 0) | (travelPose.mode === 'glide' ? P.gliding : 0) | P.playing;
+      | (self.away ? P.away : 0) | (deeds.heavy ? P.heavy : 0) | (travelPose.mode === 'glide' ? P.gliding : 0) | P.playing;
   }
   function selfPacket(): PlayerState {
     const s = useGameStore.getState();
@@ -219,7 +218,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       state(f, [mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
         id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0,
-        flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.held ? P.held : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
+        flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
       }))]);
     }
   }
@@ -247,7 +246,6 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
     f.gliding = !!(p.flags & P.gliding);
-    f.held = !!(p.flags & P.held);
     f.away = !!(p.flags & P.away);
     f.health = p.health;
     f.spell = SPELLS[p.spell] ?? null;

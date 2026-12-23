@@ -10,8 +10,7 @@
 // Now those sites mount a <PooledLight>: an anchor in the scene graph plus a REQUEST (colour, intensity, reach, decay).
 // <PointLightPool> mounts a fixed number of real lights per tier and, each frame, gives them to the requests whose light
 // reaches nearest the camera (distance minus reach, so a boss light 20 m away outranks a chest beacon 10 m away); the rest
-// go dark. The light count changes only on a tier step. Always-mounted lights (Atmosphere's fill, the Hearth brazier, the
-// phantom block's intensity-gated light) never changed the count and stay as they are. The first-person hands request
+// go dark. The light count changes only on a tier step. Always-mounted lights (Atmosphere's fill, the Hearth brazier) never changed the count and stay as they are. The first-person hands request
 // none: they draw in the viewmodel scene (render/viewmodel.js), whose ember cores the bloom carries.
 //
 // COST, stated: pool lights at intensity 0 still cost every lit fragment (the shader loops NUM_POINT_LIGHTS). At high the
@@ -47,7 +46,7 @@ export function worldPointLights() {
   return worldLights;
 }
 
-/** A <pointLight> that is always mounted (the Hearth's brazier, the phantom block's), registered so the
+/** A <pointLight> that is always mounted (the Hearth's brazier), registered so the
  *  hands take it. Its props are named, not spread, so no caller can switch on a point light's six-pass shadow;
  *  `ref` is the light. */
 export const WorldPointLight = forwardRef<THREE.PointLight, LightProps>(function WorldPointLight({ position, color = '#ffffff', intensity = 1, distance = 0, decay = 2 }, ref) {

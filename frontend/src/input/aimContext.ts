@@ -39,7 +39,7 @@ interface Aim {
   camera: THREE.Camera;
   body: { translation(): Point };
   /** The game store's state. */
-  store: Pick<GameState, 'voidhandHeld' | 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
+  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
   methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
   /** performance.now(), the string's clock. */
   now: number;
@@ -57,7 +57,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   // meleeHit — the EXACT live-damage test (mobs + boss). The reach and the arc are the ones this press would swing: the
   // weapon's own, and the string's finisher sweeps wider (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
   // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
-  const lightSwing = !store.voidhandHeld && !store.beastFormActive;
+  const lightSwing = !store.beastFormActive;
   const moves = lightSwing ? weaponMoves(store.equipment?.weapon) : SWORD_MOVES;
   const { arcRad: meleeArc } = swingShape(lightSwing ? peekStep(now) : 0, moves);
   const reach = moves.reach;
@@ -99,7 +99,6 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   return {
     hit,
     ctx: {
-      held: store.voidhandHeld,
       meleeHit,
       aimedMobDist,
       terrainDist: hit && !past ? hit.toi : Infinity,

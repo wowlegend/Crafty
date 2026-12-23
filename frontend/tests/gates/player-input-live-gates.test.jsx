@@ -51,8 +51,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -97,7 +95,7 @@ const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const allies = [];
 beforeEach(() => {
@@ -139,14 +137,12 @@ function standPlayer() {
 
 // Each verb: what it needs beyond the raised gate, and what it did. A movement verb returns metres moved; an Aspect verb
 // returns whether it started.
-const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1 };
+const TALENTS = { soulbind_snare: 1 };
 const VERBS = {
   walk: { min: 0.5, run: () => { const a = at(); setIntent('moveF', true); frames(20); setIntent('moveF', false); return planar(a, at()); } },
   jump: { min: 0.2, run: () => { const y0 = at().y; let top = y0; setIntent('jump', true); for (let i = 0; i < 12; i++) { frame(); top = Math.max(top, at().y); } return top - y0; } },
   dodge: { min: 0.5, run: () => { const a = at(); setIntent('dodge', true); frames(12); return planar(a, at()); } },
   roar: { run: () => { setIntent('roar', true); frames(3); return useGameStore.getState().beastCharging; } },
-  // The grab commits after its charge (game/voidhand.js GRAB_CHARGE_SEC, 0.35 s): 25 frames.
-  grab: { run: () => { setIntent('grab', true); frames(25); return useGameStore.getState().voidhandHeld; } },
   snare: {
     run: () => {
       // A weakened hostile in the aim: under the snare's health share, so it is a target (Components' snare arbiter).

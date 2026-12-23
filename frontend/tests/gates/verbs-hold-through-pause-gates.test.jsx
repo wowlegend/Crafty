@@ -6,9 +6,8 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A PAUSE HOLDS THE ASPECT VERBS' TIMERS (ACTIVE_PLAN:owed:w3-d-row/a). The beast form's length, the roar's cooldown
- * and the grab's hold run on the world clock (game/worldClock.js worldNow), which a pause does not advance, so a
- * player who pauses mid-form comes back to the form they left, and a pause spends no cooldown. The snare and fuse
+ * A PAUSE HOLDS THE ASPECT VERBS' TIMERS (ACTIVE_PLAN:owed:w3-d-row/a). The beast form's length and the roar's cooldown
+ * run on the world clock (game/worldClock.js worldNow), which a pause does not advance, so a player who pauses mid-form comes back to the form they left, and a pause spends no cooldown. The snare and fuse
  * channels break on a pause instead (game/soulbind.js), so they are not cases here.
  *
  * This mounts the real Player with the real Rapier, as tests/gates/player-input-live-gates.test.jsx does (R3F stubbed so
@@ -38,8 +37,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -55,7 +52,6 @@ const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.js');
-const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.js');
 
 beforeAll(async () => {
   await RAPIER.init();
@@ -79,7 +75,7 @@ const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1 };
 beforeEach(() => {
@@ -131,17 +127,8 @@ function tapRoar() {
   frame();
   return charging;
 }
-/** A tap of the grab, held through its charge: a block is held. */
-function grabBlock() {
-  fillBar();
-  setIntent('grab', true);
-  seconds(0.5);
-  setIntent('grab', false);
-  frame();
-  expect(S().voidhandHeld, 'SETUP: the grab did not hold a block').toBe(true);
-}
 
-describe('INVARIANT: a pause holds the beast form, the roar cooldown and the grab hold', () => {
+describe('INVARIANT: a pause holds the beast form and the roar cooldown', () => {
   it('the beast form keeps its seconds through a pause longer than the form', () => {
     enterForm();
     seconds(FORM_DURATION_SEC + 0.5);
@@ -170,25 +157,10 @@ describe('INVARIANT: a pause holds the beast form, the roar cooldown and the gra
     pauseFor(COOLDOWN_SEC * 4);
     expect(tapRoar(), 'the pause ran the roar cooldown down: a roar charged straight after it').toBe(false);
   });
-
-  it('a held block keeps its hold time through a pause longer than the hold', () => {
-    grabBlock();
-    seconds(MAX_HOLD_SEC + 0.5);
-    expect(S().voidhandHeld, 'PRESENCE: the held block did not drop on its timer in play').toBe(false);
-    seconds(1);
-    grabBlock();
-    seconds(1);
-    pauseFor(MAX_HOLD_SEC + 4);
-    expect(S().voidhandHeld, 'the pause spent the hold: the block was gone when play resumed').toBe(true);
-    seconds(MAX_HOLD_SEC - 1 - 1);
-    expect(S().voidhandHeld, 'the block dropped early after the pause').toBe(true);
-    seconds(1.5);
-    expect(S().voidhandHeld, 'the block outlived its hold after the pause').toBe(false);
-  });
 });
 
 // A HITSTOP IS NOT A PAUSE. It holds the world the player acts on, not the player's hands: a roar held through a perfect
-// dodge's freeze, the dragon's tell or a long scripted freeze still commits, and a grab held through one still lifts.
+// dodge's freeze, the dragon's tell or a long scripted freeze still commits.
 // Read on the world clock, the charge waited out the whole freeze and the form never came (ember, heavy-melee and
 // talents e2e on #138, 2026-12-18).
 describe('INVARIANT: a hitstop holds the world, not the Aspect verbs the hands are pressing', () => {
@@ -200,11 +172,5 @@ describe('INVARIANT: a hitstop holds the world, not the Aspect verbs the hands a
     frame();
     expect(S().hitstopUntil > wall * 1000, 'SETUP: the world is not frozen').toBe(true);
     enterForm();
-  });
-
-  it('a grab held through a long hitstop lifts a block', () => {
-    freeze(30);
-    frame();
-    grabBlock();
   });
 });
