@@ -47,6 +47,9 @@ export function toNotification(message, type = 'info', opts = {}) {
 const COACHED = new Set(['notice.hearthLends', 'notice.aspect.roar', 'notice.emberSleeps']);
 /** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
 export const hushed = (n, coach) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
+/** PURE. Whether it is told after that fight instead, one every WAIT_MS: an errand done, a new power, a place to go. */
+export const waits = (n, coach) => !!coach && (n.type === 'quest' || n.type === 'reward' || /^(notice\.aspect|mission)\./.test(n.key ?? ''));
+export const WAIT_MS = 3000;
 
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One
  *  with no dedupe key always shows. */

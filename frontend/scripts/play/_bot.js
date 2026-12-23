@@ -7,6 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
 import { worldNow } from '../../src/game/worldClock.js';
 import { isHostile } from '../../src/combat/targeting.js';
+import { hazards } from '../../src/game/mobHazards.ts';
 import { bossCombat } from '../../src/game/bossCombat.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
@@ -33,8 +34,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   const k = { ...SKILLS[skill], ...tune };
   const rng = rngFrom(seed);
   // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
-  // told of it does; otherwise it keeps it for two or more.
-  const mind = { sight: 40, eager: false };
+  // told of it does; otherwise it keeps it for two or more. `stay`: with nothing to fight it does not go back to its post.
+  const mind = { sight: 40, eager: false, stay: false };
   let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
   const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, throws: 0, imbues: 0 };
   let nextVerb = 0, verbUntil = 0, throwAt = 0;
@@ -125,6 +126,21 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       setIntent(dodgeSide, true); setIntent('dodge', true); m.dodges += 1;
       return 'dodge';
     }
+    // A ring under its feet, or fire: once it has seen it, it goes the short way out, by a dodge when it is quick.
+    for (const h of hazards) {
+      if (h.kind === 'line') continue;
+      const out = h.r + 0.5 - Math.hypot(p.x - h.x, p.z - h.z);
+      if (out <= 0) continue;
+      const key = `h${h.id}`;
+      if (!seen.has(key)) seen.set(key, nowMs + k.reactMs * (1.2 + rng() * 0.6) + (rng() < k.dodge + 0.35 || h.kind === 'fire' ? 0 : 1e6));
+      if (nowMs < seen.get(key)) continue;
+      const yaw = s.gameCamera.rotation.y, x = p.x - h.x || 0.01, z = p.z - h.z;
+      const ahead = -x * Math.sin(yaw) - z * Math.cos(yaw), right = x * Math.cos(yaw) - z * Math.sin(yaw);
+      const way = Math.abs(ahead) > Math.abs(right) ? (ahead > 0 ? 'moveF' : 'moveB') : right > 0 ? 'moveR' : 'moveL';
+      setIntent(way, true);
+      if (h.kind !== 'fire' && out > 0.8) { setIntent('dodge', true); m.dodges += 1; }
+      return 'dodge';
+    }
     const near = list.filter((t) => t.d < 9).length;
     if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil + 4000) {
       roarUntil = nowMs + 1100; m.roars += 1;
@@ -141,7 +157,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     if (s.voidhandHeld && nowMs > throwAt) { throwAt = nowMs + 800; s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); return 'throw'; }
     if (s.imbueArmed && nowMs > nextCast && list[0]?.d < 16) { nextCast = nowMs + 700; s.performVerb?.(2); m.casts += 1; }
     if (!list.length) {
-      if (home) {
+      if (home && !mind.stay) {
         const d = Math.hypot(home.x - p.x, home.z - p.z);
         if (d > 3.5) { const gap = lookAt(home.x, home.z, p.y + 0.6, dt); if (gap < 0.5) setIntent('moveF', true); return 'home'; }
       }

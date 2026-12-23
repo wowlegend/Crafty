@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { HUSH_MS, useHush } from './useHush.ts';
-import { stance } from '../game/stanceState.js';
+import { stance } from '../game/stanceState.ts';
 import { useGameStore } from '../store/useGameStore';
 
 const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });

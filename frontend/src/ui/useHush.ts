@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.js';
-import { stance } from '../game/stanceState.js';
+import { stance } from '../game/stanceState.ts';
 
 /** How long a player stands and only looks before the screen clears for the view. */
 export const HUSH_MS = 7000;
