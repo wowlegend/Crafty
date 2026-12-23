@@ -44,7 +44,7 @@ export interface Books {
   /** And once it has gone through all it will. */
   over(): void;
   /** What runs on past the blade of this move, now that it is as far out or as low as it goes, from `at` along `way`: it shows and sounds from here. */
-  runs?(move: Move, at: Vec3, way: { x: number; z: number }): Runs | null;
+  runs?(move: Move, at: Vec3, way: { x: number; z: number }, soles: number): Runs | null;
 }
 /** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
 export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number }
@@ -53,7 +53,7 @@ const RUNS_ON = { line: 34, ring: 17 } as const;
 
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
-const REACH_M = 7.5;
+const REACH_M = 7.5, RUNS_M = 14;
 /** An axe goes for whoever is this near and looked at. */
 const THROW_M = 12;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
@@ -154,6 +154,7 @@ export class PlayerFight {
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
     this.want = null; this.target = me.target = this.looked = null; this.open = null; this.front = null; this.runsAt = Infinity;
+    if (this.cut) { this.cut = null; this.books?.over(); }
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
@@ -513,7 +514,7 @@ export class PlayerFight {
 
   /** A weapon that is thrown has someone to throw it at, out where the eye looks. */
   throws(): boolean {
-    if (this.kit?.style !== 'axe') return false;
+    if (this.kit?.style !== 'axe' || this.pitch < -0.45) return false; // at one's own feet one digs
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - me.x, dz = e.position.z - me.z, d = Math.hypot(dx, dz);
@@ -525,12 +526,14 @@ export class PlayerFight {
   /** The monsters near enough to matter, as fighters. */
   private gather(at: Vec3) {
     const { foes, near, clock } = this;
+    // What runs on past the blade goes further than anyone is fought.
+    const reach = this.front || this.runsAt < Infinity ? RUNS_M : REACH_M;
     near.length = 0;
     let close = Infinity;
     this.target = null;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - at.x, dz = e.position.z - at.z;
-      if (Math.abs(dx) > REACH_M || Math.abs(dz) > REACH_M || Math.abs(e.position.y - at.y) > 5) continue;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(e.position.y - at.y) > 5) continue;
       const k = this.known(e), { f } = k, d = Math.hypot(dx, dz);
       if (!f.dead) near.push(f);
       if (!f.dead && k.harm && d < close && this.within(k)) { close = d; this.target = f; }
@@ -570,7 +573,7 @@ export class PlayerFight {
   private runOn(m: Move) {
     const { me } = this, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) }, [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
     this.runsAt = Infinity;
-    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way);
+    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way, me.y);
     if (!runs) return;
     if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); this.shake.quake(1.5); }
     this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
@@ -584,6 +587,7 @@ export class PlayerFight {
       const dx = f.x - r.x, dz = f.z - r.z, on = r.ring ? Math.hypot(dx, dz) : dx * r.way.x + dz * r.way.z, off = r.ring ? 0 : Math.abs(dx * r.way.z - dz * r.way.x), wide = f.shape[0].r;
       if (on - wide > Math.min(r.gone, r.far) || on < -0.6 || off - wide > r.wide / 2) continue;
       r.met.add(f.id);
+      if (me.move === r.m) me.met.add(f.id); // the blade that is still coming round does not strike them again
       const d = Math.hypot(dx, dz) || 1, w = r.ring ? { x: dx / d, z: dz / d } : r.way, up = r.ring ? 0.45 : 0.12, h = f.y + f.shape[0].b[1];
       this.landed(me, f, { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, along: 1, part: 'body' }, { ...r.m, blow: { ...r.m.blow, damage: r.m.blow.damage * r.share, force: 4, kind: r.ring ? 'blunt' : r.m.blow.kind } }, r.toss);
     }

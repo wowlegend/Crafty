@@ -105,8 +105,8 @@ export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
   flights.push({ gone: 0, back: false, hit: new Set(), spin: 0, ...f });
 }
 
-/** The player's axe is out of the hand, or a friend's. */
-export const axeAway = (whose?: number) => flights.some((f) => f.kind === 'axe' && f.theirs === whose);
+/** The axe that `weapon` is, is out of the hand: the player's own, or friend `whose`'s. */
+export const axeAway = (weapon: unknown, whose?: number) => flights.some((f) => f.kind === 'axe' && f.weapon === weapon && f.theirs === whose);
 /** The hand wants its axe: it comes home at once, and fast. */
 export function callAxe() {
   for (const f of flights) if (f.kind === 'axe' && f.theirs === undefined) { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }

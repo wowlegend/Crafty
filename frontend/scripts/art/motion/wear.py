@@ -35,11 +35,12 @@ class Wearer:
     """second: (how far up the shaft from the right grip a second hand holds, negative toward the pommel; how near the recording's hands
     must be for it to), or None. pole: the shaft lies through both hands, as a spear's does, however the recording's right hand is turned:
     the recordings of a long gun have the hands and the lunge of a spear. upright: degrees a stoop is taken out of the back by; the hands go on as far
-    ahead of the shoulders, and as level, as they did."""
+    ahead of the shoulders, and as level, as they did. staff: where the right fist holds a pole that stands upright, (across, up, ahead) of the
+    hips on the ground. free: the right hand is empty, and does with its fingers what the recording's did."""
 
-    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False, upright=0.0):
+    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False, upright=0.0, staff=None, free=False):
         self.b, self.s = body, src
-        self.upright = upright
+        self.upright, self.staff, self.free = upright, staff, free
         self.back = [(ours, theirs) for ours, theirs in SPINE if body.has(ours)]      # a thing of stone has no neck, and few have two joints in the small of the back
         self.pole = pole
         self.second, self.reach, self.soft = second, reach, soft
@@ -128,6 +129,11 @@ class Wearer:
             hold = 1 - np.clip((gap - self.second[1]) / 0.10, 0, 1) if len(self.second) > 1 else 1.0
             self.holds.append(float(hold))
             self.both(p, hold)
+        if self.staff:
+            RR = p.world('hand_R')[0]
+            RR = turn(RR @ self.shaft['R'], np.array([0, 1.0, 0])) @ RR
+            hips = p.world('hips')[1]
+            self._arm(p, '_R', np.array([hips[0], 0, hips[2]]) + self.staff - RR @ self.grip['R'], self._elbow(p, '_R'), RR)
         self.fingers(f, p)
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
             foot = f.R(S + 'Foot')
@@ -150,15 +156,15 @@ class Wearer:
         """The left hand does with its fingers what the recording's did, and is shut while it is on the shaft; the right one always holds something."""
         for s, (axis, over) in self.curls.items():
             one = two = FIST
-            if s == 'L':
-                H, M, tip = (f'LeftHand{n}' for n in ('', 'Middle1', 'Middle2'))
+            if s == 'L' or self.free:
+                H, M, tip = (f"{'Left' if s == 'L' else 'Right'}Hand{n}" for n in ('', 'Middle1', 'Middle2'))
                 one = two = 0.45
                 if tip in f.src.ix:
                     along = self.r[tip] - self.r[M]
                     along /= np.linalg.norm(along)
                     bent = lambda a, b: np.arctan2(-(v := f.R(a).T @ f.R(b) @ along)[1], v @ along)
                     one, two = bent(H, M) - 0.2, bent(M, tip) + 0.05
-                shut = self.holds[-1] if self.second is not None and self.holds else 0
+                shut = self.holds[-1] if s == 'L' and self.second is not None and self.holds else 0
                 one, two = (np.clip(x, -0.25, 1.5) * (1 - shut) + FIST * shut for x in (one, two))
             for joint, about, turned in (('fing0_', axis, one), ('fing1_', axis, two), ('thumb_', over, 0.1 + 0.35 * max(0, one))):
                 if self.b.has(joint + s):

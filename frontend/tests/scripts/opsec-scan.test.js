@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { PRIVATE_NAMES, scanText } from '../../scripts/ci/opsec-scan.mjs';
+import { hashWord, scanText, wordRule } from '../../scripts/ci/opsec-scan.mjs';
 import { fixtureGit, isolatedGitEnv } from './_isolatedGit.js';
 
 // The repo is public and a push cannot be taken back, so this scan is the last thing between a machine's paths or a key
@@ -18,8 +18,17 @@ describe('opsec-scan', () => {
     expect(ids('/home/alice/secrets/x')).toEqual(['home-path']);
     const tail = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
     for (const key of [`ghp_${tail}Zz09`, 'AKIAIOSFODNN7EXAMPLE', '-----BEGIN RSA PRIVATE KEY-----', `sk-ant-api03-${tail}`, `sk-proj-${tail}`, `sk_${'0a1b'.repeat(12)}`, `hf_${tail}`, `gho_${tail}`, `ghs_${tail}`]) expect(ids(`KEY=${key}`), key).toEqual(['secret']);
-    for (const name of [PRIVATE_NAMES[0], PRIVATE_NAMES[0].toLowerCase(), PRIVATE_NAMES[0].toUpperCase()]) expect(ids(`made for ${name}`), 'a case of the private name').toEqual(['child-name']);
     expect(ids('feat: thing\n\nCo-Authored-By: Claude <x>')).toEqual(['agent-attribution']);
+  });
+
+  it('refuses a word it knows only as a hash, in any case and inside a longer name, and does not print it', () => {
+    const rules = [wordRule([hashWord('Quillobert')])];
+    for (const text of ['made for Quillobert', 'QUILLOBERT, twice', 'the quillobert-floor', 'quillobert_floor']) {
+      const found = scanText(text, 'a', rules);
+      expect(found.map((f) => f.rule), text).toEqual(['blocked-word']);
+      expect(JSON.stringify(found).toLowerCase()).not.toContain('quillobert');
+    }
+    expect(scanText('a quill, and robert', 'a', rules)).toEqual([]);
   });
 
   it('lets through what only looks like one', () => {
