@@ -146,6 +146,25 @@ export function growPet(won = false) {
   s.addNotification?.(GREW[next.stage], 'reward', { vars: { name: s.pup.name || { key: 'pup.unnamed' } } });
 }
 
+/** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
+function petAtHand(s: PetGame) {
+  if (!s.pup || !pet.placed) return false;
+  const p = playerFeet();
+  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
+  const c = s.gameCamera;
+  if (!c) return true;
+  const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
+  return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
+}
+const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive;
+
+/** The line for what touchPet would do from here, or null. */
+export function petOffer() {
+  if (riding()) return 'act.dismount';
+  const s: PetGame = useGameStore.getState();
+  return petAtHand(s) ? (petCarries(s) ? 'act.climb' : 'act.pat') : null;
+}
+
 /** The talk verb by the pup: a pat, or up into the saddle once it is big enough. True when the press was its. */
 export function touchPet() {
   const s: PetGame = useGameStore.getState();
@@ -155,17 +174,10 @@ export function touchPet() {
     if (was === 'pup') pet.placed = false;
     return true;
   }
-  if (!s.pup || !pet.placed) return false;
-  const p = playerFeet();
-  if (Math.hypot(pet.x - p.x, pet.z - p.z) > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
-  // Only what the player looks at: it is always near, and must not come between them and a villager.
-  const c = s.gameCamera;
-  if (c) {
-    const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
-    if ((-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) < 0.75) return false;
-  }
+  if (!s.pup || !petAtHand(s)) return false;
   s.playSpatialSound?.('pupYip', [pet.x, pet.y + 0.5, pet.z], 1.15 - s.pup.stage * 0.15, 20);
-  if (s.pup.stage >= 3 && s.pup.name && !s.beastFormActive) {
+  if (petCarries(s)) {
+    const c = s.gameCamera;
     mount('pup', c ? Math.atan2(c.matrixWorld.elements[8], c.matrixWorld.elements[10]) : 0);
     s.addNotification?.('pup.ride.down', 'info');
     return true;

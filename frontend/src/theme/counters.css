@@ -135,6 +135,8 @@ button.crate-window { cursor: pointer; }
   .standstill-fire { width: 36px; height: 54px; } .standstill { gap: 8px; } .standstill h2 { font-size: 32px; }
   .crate { gap: 8px; } .crate-window { --tile: 92px; padding: 9px 0; } .crate-foot { gap: 6px; } .crate-odds li { padding: 0 4px; gap: 3px; } .crate-until i { display: none; } .crate-do { min-height: 44px; } .crate-do .btn { padding-block: 7px; } .crate-reveal { --prize: 116px; gap: 26px; } .crate-told { gap: 3px; } .crate-told h3 { font-size: 27px; } .crate-lines, .crate-note { font-size: 15px; line-height: 1.25; }
 }
+/* what was won has a small screen to itself; the odds come back with the next crate */
+@media (max-width: 760px), (max-height: 480px) { .crate:has(.crate-reveal) .crate-foot { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light { animation: none; } .crate-burst { display: none; }
 }
