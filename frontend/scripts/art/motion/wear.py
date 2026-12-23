@@ -62,7 +62,7 @@ class Wearer:
                 self.shaft[s] = a / np.linalg.norm(a)
         self.edge = {s: body.fists[s][1] if s in body.fists else None for s in 'LR'}
         self.grip = {s: body.at('grip_' + s) - body.at('hand_' + s) if body.has('grip_' + s) else np.zeros(3) for s in 'LR'}
-        self.together = np.linalg.norm
+        self.holds = []     # how much of the second fist was on the shaft, pose by pose
 
     def pose(self, f, away=(0, 0, 0), lean=None):
         """f: a source Frame. away: what to take off the hips' place on the ground (the root's own travel), in the recording's metres."""
@@ -92,13 +92,13 @@ class Wearer:
             want = p.world('arm' + s)[1] + CR @ (srcC.T @ (f.P(S + 'Hand') - sh)) * self.arms * self.reach
             hand_w[s] = f.R(S + 'Hand') @ self.align['hand' + s]
             el, wr, top = f.P(S + 'ForeArm'), f.P(S + 'Hand'), f.P(S + 'Arm')
-            pole = CR @ srcC.T @ (el - (wr + top) / 2)
-            if np.linalg.norm(pole) < 0.02:
-                pole = CR @ srcC.T @ (f.R(S + 'Arm') @ np.array([0, 0, -1.0]))
+            out = el - (wr + top) / 2       # a straight arm shows no elbow: then the upper arm's own turn says where it is
+            pole = CR @ srcC.T @ (out / max(np.linalg.norm(out), 0.04) + f.R(S + 'Arm') @ np.array([0, 0, -0.35]))
             self._arm(p, s, want, pole, hand_w[s])
         if self.second is not None:
             gap = np.linalg.norm(f.P('LeftHand') - f.P('RightHand')) * self.arms
             hold = 1 - np.clip((gap - self.second[1]) / 0.10, 0, 1) if len(self.second) > 1 else 1.0
+            self.holds.append(float(hold))
             self.both(p, hold)
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
             foot = f.R(S + 'Foot')
@@ -108,7 +108,7 @@ class Wearer:
             knee = f.P(S + 'Leg') - (f.P(S + 'UpLeg') + f.P(S + 'Foot')) / 2
             ahead = f.R(S + 'UpLeg') @ np.array([0, 0, 1.0])
             pole = knee / max(np.linalg.norm(knee), 0.04) + ahead * 0.35
-            p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995)
+            p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995, bends=1)
         for k in sorted((k for k in lean or {} if k not in W), key=b.names.index):
             if k.startswith(('arm', 'fore', 'hand')):   # laid on the arm once the recording's hand has been reached
                 up = p.world(b.names[b.parent[b.i(k)]])[0]
@@ -135,8 +135,25 @@ class Wearer:
         LL, lp = p.world('hand_L')
         # The left fist closes on the same shaft: its own shaft line turned onto the weapon's, its palm where it was.
         L = turn(LL @ self.shaft['L'], shaft) @ LL
-        want = at + shaft * self.second[0] - L @ self.grip['L']
+        # As far along as it was meant to hold, or as far as this arm reaches: the fist slides, it never hovers beside the shaft.
+        top, long = p.world('arm_L')[1], self.b.length('arm_L', 'fore_L', 'hand_L') * 0.955
+        spot = lambda d: at + shaft * d - L @ self.grip['L']
+        near, far = np.sign(self.second[0]) * 0.1, self.second[0]
+        if np.linalg.norm(spot(far) - top) > long and np.linalg.norm(spot(near) - top) < np.linalg.norm(spot(far) - top):
+            for _ in range(20):
+                mid = (near + far) / 2
+                near, far = (near, mid) if np.linalg.norm(spot(mid) - top) > long else (mid, far)
+            far = near
+        want = spot(far)
         self._arm(p, '_L', lp * (1 - hold) + want * hold, self._elbow(p, '_L'), blend(LL, L, hold))
+
+    def off(self, p):
+        """How far the left fist is from the line of the shaft the right one holds, metres."""
+        RR, rp = p.world('hand_R')
+        LL, lp = p.world('hand_L')
+        v = lp + LL @ self.grip['L'] - rp - RR @ self.grip['R']
+        shaft = RR @ self.shaft['R']
+        return float(np.linalg.norm(v - shaft * (v @ shaft)) + max(0.0, abs(v @ shaft) - 0.7))
 
     def held(self, p):
         """How much of the left fist is on the shaft now, 0 to 1."""
@@ -149,10 +166,8 @@ class Wearer:
 
     @staticmethod
     def _elbow(p, s):
-        """Which way the elbow points now."""
-        top, el, wr = (p.world(j + s)[1] for j in ('arm', 'fore', 'hand'))
-        out = el - (top + wr) / 2
-        return out if np.linalg.norm(out) > 0.02 else p.world('chest')[0] @ np.array([0, -0.5, -1.0])
+        """Which way the elbow points now: the way it does at rest, turned with the arm."""
+        return p.world('arm' + s)[0] @ np.array([0, 0, -1.0])
 
     def _sole(self, s, R):
         """How much higher an ankle must stand so a tipped sole does not go under the floor."""
@@ -162,7 +177,7 @@ class Wearer:
         return max(0.0, -low - ankle)
 
     def _arm(self, p, s, want, pole, hand):
-        p.reach('arm' + s, 'fore' + s, 'hand' + s, want, pole, hand, soft=self.soft)
+        p.reach('arm' + s, 'fore' + s, 'hand' + s, want, pole, hand, soft=self.soft, bends=-1)
 
 
 def grip_path(body, pose, side='R', blade=(0.12, 0.79), scale=1.15):

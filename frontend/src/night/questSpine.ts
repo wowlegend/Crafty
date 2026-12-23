@@ -7,7 +7,10 @@
 // whether the player has taken it on, and whether its ask is met. It rides in the save's questState.spine.
 import type { GameState, QuestSpine } from '../store/gameState.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
+import type { Line } from '../i18n/i18n.ts';
 
+/** A beat with its lines (night/nightStrings.ts): one without words does not compile. */
+export type BeatId<L = Line> = L extends `spine.${infer Id}.ask` ? Id : never;
 /** The villager who gives a beat. */
 export type Giver = 'guide' | 'smith' | 'healer' | 'merchant';
 /** What meets a taken beat. */
@@ -15,7 +18,7 @@ export type BeatEvent = 'kill' | 'buy' | 'dawn' | 'shrine' | 'captain' | 'dragon
 /** What a beat may read of the world as it stands. */
 export type SpineWorld = Partial<Pick<GameState, 'questState' | 'litShrines' | 'bossDefeated' | 'hearthLit' | 'hearthFlame'>>;
 export interface Beat {
-  readonly id: string;
+  readonly id: BeatId;
   readonly giver: Giver;
   readonly on: BeatEvent;
   readonly holds?: (world: SpineWorld) => boolean;

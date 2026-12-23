@@ -23,6 +23,6 @@ export function clearPlayerPoint() {
 }
 
 /** The player's point, or `fallback` (the camera's position) while none is set. Read it, never keep it: it moves. */
-export function playerPoint(fallback: Readonly<Point>): Readonly<Point> {
+export function playerPoint<Else extends Readonly<Point> | null | undefined>(fallback: Else): Readonly<Point> | Else {
   return set ? point : fallback;
 }

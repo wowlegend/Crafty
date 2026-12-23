@@ -31,7 +31,7 @@ const SKY = 255;
 /** A floor is first looked for this far under the feet, metres: a mover, a leg or a drop is nearly always this near it. */
 const FIRST_LOOK = 3;
 /** Asked for (x, z), a column is read here, off the seam between cells: a caller may hand a whole number. */
-const OFF_SEAM = 0.1;
+export const OFF_SEAM = 0.1;
 /** A point this far outside an edge, in metres times the edge's length, is on it: the two chunks of a seam hold its vertices rounded apart. */
 const ON_EDGE = 1e-5;
 
@@ -90,6 +90,9 @@ function binTriangles({ positions: p, indices: ix }: Triangles) {
   }
   return { positions: p, indices: ix, at, tri, hi };
 }
+
+/** How far over a building's wall the question where a walker could stand may still come from, metres. */
+const ASKED_FROM_ABOVE_M = 2.5;
 
 export function createGroundIndex() {
   const chunks = new Map<number, { meshes: Triangles[]; bins: ReturnType<typeof binTriangles>[] | null; centres: (number[] | null)[] }>();
@@ -189,6 +192,7 @@ export function createGroundIndex() {
     /** The columns [[x, z]] that buildings stand in, walls to feet between the heights `foot` and `top`; replaces the last. */
     setWalls(columns: readonly (readonly [x: number, z: number])[], foot: number, top: number) {
       walls = new Set(columns.map(([x, z]) => keyOf(x, z)));
+      changes++;
       wallFoot = foot;
       wallTop = top;
     },
@@ -229,7 +233,10 @@ export function createGroundIndex() {
      */
     floorAt(x: number, z: number, feet: number, clearance?: number, reach?: number) {
       const px = x + OFF_SEAM, pz = z + OFF_SEAM;
-      if (clearance !== 0 && feet > wallFoot && feet < wallTop && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
+      // A blow (no headroom, no reach: combat/blowPath.ts) meets the wall as high as it stands. Whoever walks is asked from
+      // over their head too (game/chaseField.ts LOOK_FROM), and a house is no way through from there either.
+      const blow = clearance === 0 && reach === 0;
+      if ((clearance !== 0 || blow) && feet > wallFoot && feet < (blow ? wallTop : wallTop + ASKED_FROM_ABOVE_M) && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
       return floorInColumn(facesAt(px, pz, feet), feet, clearance, reach);
     },
     /** A number that goes up whenever any of this ground changes: what was worked out from it at the same number still holds. */

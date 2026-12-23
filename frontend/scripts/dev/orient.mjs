@@ -66,13 +66,6 @@ export async function report() {
       const behind = await git('merge-base', '--is-ancestor', sha, 'HEAD').then(() => false, () => true);
       return `${short(sha)}, checks ${await ciOk(sha)}${behind ? '; this branch does not have it: git fetch, then merge origin/main' : ''}`;
     }),
-    line('live', async () => {
-      for (const d of await api('deployments?environment=Production&per_page=5')) {
-        const [s] = await api(`deployments/${d.id}/statuses?per_page=1`);
-        if (s?.state === 'success') return `${short(d.sha)} since ${d.created_at}${d.sha === await main ? ', which is main' : '; main is not deployed yet'}`;
-      }
-      return 'no successful deployment in the last five';
-    }),
     line('landing', async () => (await out(process.execPath, [join(HERE, 'land.mjs'), 'status'])).split('\n').map((l) => l.replace(/^landing\s+/, '').trim())),
     line('open PRs', async () => Promise.all((await api('pulls?state=open&per_page=50')).map(async (p) => {
       const labels = p.labels.map((l) => l.name).filter((n) => LABELS.test(n));

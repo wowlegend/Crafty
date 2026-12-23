@@ -12,6 +12,7 @@ import { BASE_CAPSULE } from './beasts.js';
 import { CRATE } from './crates.js';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
+import type { BagKey } from '../data/items.ts';
 
 type Items = Record<string, number>;
 /** What a save may hold and nobody has looked at yet. */
@@ -39,7 +40,7 @@ export interface Tombstone {
   migrated?: string[];
 }
 interface Quest { id: string; completed?: boolean; claimed?: boolean; [more: string]: unknown }
-interface QuestDef { readonly id: string; readonly title: string; readonly xpReward: number; readonly itemReward?: { readonly item: string; readonly count: number } }
+interface QuestDef { readonly id: string; readonly title: string; readonly xpReward: number; readonly itemReward?: { readonly item: BagKey; readonly count: number } }
 
 export const SAVE_VERSION = 2; // 1 = pre-A3 (no progression); 2 = A3 progression slice
 
@@ -184,7 +185,7 @@ const readMigrated = (saveData: unknown): string[] => (isPlainObject(saveData) &
 export function migrateRetired(saveData: Stored | null | undefined, migrations: readonly Migration[] = RETIRED_MIGRATIONS) {
   const migrated = [...new Set(readMigrated(saveData))];
   const owed: {
-    xp: number; coins: number; items: { item: string; count: number }[]; claimedQuestIds: string[]; paidTitles: string[];
+    xp: number; coins: number; items: { item: BagKey; count: number }[]; claimedQuestIds: string[]; paidTitles: string[];
     talentPoints: number; respec: boolean; bossState: Bag | null; migrated: string[];
   } = { xp: 0, coins: 0, items: [], claimedQuestIds: [], paidTitles: [], talentPoints: 0, respec: false, bossState: null, migrated };
   for (const m of migrations) {
@@ -234,7 +235,8 @@ export const RETIRED_INVENTORY_KEYS: readonly string[] = Object.freeze([
  * so no hand gets weaker); the same object when the hand holds anything else. Pure.
  */
 export function liveEquipment(equipment: GameState['equipment']): GameState['equipment'] {
-  return isPlainObject(equipment) && equipment.weapon === 'pickaxe' ? { ...equipment, weapon: 'sword' } : equipment;
+  // A save's hand may name what is gone.
+  return isPlainObject(equipment) && (equipment.weapon as string | null) === 'pickaxe' ? { ...equipment, weapon: 'sword' } : equipment;
 }
 
 const holdsRetired = (items: unknown): items is Items => isPlainObject(items) && RETIRED_INVENTORY_KEYS.some((k) => Object.prototype.hasOwnProperty.call(items, k));
