@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import * as THREE from 'three';
+import type { Query } from 'miniplex';
+import type { Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
-import { simStream } from '../game/simRandom.js';
+import { simStream } from '../game/simRandom.ts';
 
 // Shared ECS pickup state for the NPC systems (XPOrb/Loot render + spawn) + the miniplex React hook.
 // Hoisted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.5) so XPOrbSystem / LootSystem /
@@ -16,7 +18,7 @@ let _spawnId = 0;
 const DROP_POP = simStream('drop-pop');
 export const nextSpawnId = () => _spawnId++;
 
-export const spawnLootDrop = (item, xp, pos) => {
+export const spawnLootDrop = (item: string, xp: number, pos: Triple | null) => {
   // Capture-determinism: in capture mode the LootSystem physics loop is frozen, so the
   // drop never moves -> a zero velocity keeps the drop pinned exactly at its spawn pos
   // (no reliance on Math.random in the capture path). Gameplay keeps the random pop arc.
@@ -52,10 +54,10 @@ GameMethods.spawnLootDrop = spawnLootDrop;
 // miniplex 2.0.0 emits onEntityRemoved BEFORE it takes the entity out of query.entities (@miniplex/bucket remove), so
 // the entity the event names is filtered out: a snapshot taken at the event kept it, and its model stayed drawn until
 // the next spawn or removal. The first read in the effect catches an entity added between the render and the subscribe.
-export const useEntities = (query) => {
+export const useEntities = <E extends object>(query: Query<E>): E[] => {
   const [entities, setEntities] = useState(() => [...query.entities]);
   useEffect(() => {
-    const update = (gone) => setEntities(query.entities.filter((e) => e !== gone));
+    const update = (gone?: E) => setEntities(query.entities.filter((e) => e !== gone));
     update();
     const unsubAdded = query.onEntityAdded.subscribe(() => update());
     const unsubRemoved = query.onEntityRemoved.subscribe(update);
