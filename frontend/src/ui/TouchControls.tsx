@@ -4,12 +4,12 @@ import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
-import { setIntent, setActive, getInput } from '../input/inputState.ts';
+import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
 import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { makeTouchRouter } from '../input/touchMath.ts';
 import { ownsTouch } from '../input/touchOwnership.ts';
-import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers.ts';
+import { handleTouchMove, handleTouchEnd } from '../input/touchHandlers.ts';
 import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface.tsx';
 import { coveringSurfaceUp } from './panelState.ts';
@@ -162,7 +162,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     };
     const onMove = (e: TouchEvent) => {
       if (!touchFocusOpen()) return; // focus gate: let panel scroll / native touch through
-      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setIntent, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
+      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
       e.preventDefault();
       // The move INTENTS are written every event inside handleTouchMove; this only nudges the drawn knob, and only when
       // the move thumb is in this batch (n is null on a look-only event -> the held stick is not recentred).
@@ -177,7 +177,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     const onEnd = (e: TouchEvent) => {
       // Cleanup runs UNCONDITIONALLY and before any gate: a touch that ends after the gate closed (a panel
       // opened mid-drag) must still clear its intents, or the player keeps walking with no finger down.
-      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setIntent });
+      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setStick });
       // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
       // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
       // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
@@ -207,7 +207,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
       cancelAnimationFrame(nubRafRef.current);
-      for (const k of MOVE_KEYS) setIntent(k, false); // clear on unmount
+      setStick(0, 0); // clear on unmount
       setActive(false); // relinquish the active gate so it never stays stuck with no touch surface
     };
   }, []);

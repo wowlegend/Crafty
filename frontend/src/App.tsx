@@ -38,6 +38,7 @@ import { sessionStore } from './game/worldSwitch.ts';
 import { useDayNightClock } from './game/useDayNightClock.ts';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
 import { requestGameLock } from './input/pointerLock.ts';
+import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
@@ -49,6 +50,7 @@ const DebugOverlay = import.meta.env.DEV
 const CoopLayer = lazy(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
+startPads();
 
 function App() {
   // Load the panel chunk once the page has settled (ui/panels/lazyPanels.js), so the first panel a player opens is
