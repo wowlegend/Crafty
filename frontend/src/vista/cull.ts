@@ -8,7 +8,7 @@ export const PARTS = [1, 0.75, 0.5, 0.375, 0.25, 0.1875, 0.125, 0.0625, 0.03125,
 
 const CODE = /* wgsl */ `
 struct Look { planes: array<vec4f, 4>, eye: vec4f, least: vec4f };     // eye and points a metre | flat, least points, least points across a blade, how far
-struct Lists { topo: array<vec4u, 32>, shape: array<vec4u, 64>, n: vec4u };   // elements tris | its points, its points when small | pairs, topologies, first blade topology
+struct Lists { topo: array<vec4u, 32>, shape: array<vec4u, 64>, n: vec4u };   // elements tris | its points, when small, when tiny | pairs, topologies, first blade topology
 struct Instance { r0: vec4f, r1: vec4f, r2: vec4f, info: vec4f };
 struct Cluster { a: vec4f, b: vec4f, c: vec4f };
 @group(0) @binding(0) var<uniform> L: Look;
@@ -29,8 +29,8 @@ fn outside(p: vec3f, r: f32) -> bool { for (var i = 0; i < 4; i++) { if (dot(L.p
   let c = clusters[pair >> 16u]; let s = k.y * scale * L.eye.w / d0 / L.least.y; var level = 0.; if (s * s < 1. / 64. && k.w > 0.) { level = 2.; } else if (s * s < 1. / 8. && k.z > 0.) { level = 1.; } if (c.c.z != level) { return; }
   let q = vec4f(c.a.w, c.b.xy, 1.); let p = vec3f(dot(I.r0, q), dot(I.r1, q), dot(I.r2, q)); let r = c.b.z * scale * 1.05; if (outside(p, r)) { return; }
   let d = select(max(length(p - L.eye.xyz) - r * .5, .25), 1., flat_); let px = c.b.w * scale * L.eye.w / d; let count = c.a.z; var keep: f32; var topo: u32; var small = 0u;
-  if (c.a.x == 1.) { keep = min(1., .0045 * scale * L.eye.w / d / L.least.z); topo = Q.n.z + select(select(select(3u, 2u, px > 6.), 1u, px > 16.), 0u, px > 90.); }
-  else { let w = px / (2. * L.least.y); keep = min(1., w * w); let h = Q.shape[u32(c.c.y)]; small = select(0u, 1u, px < 13. && h.x != h.y); topo = select(h.x, h.y, small == 1u); }
+  if (c.a.x == 1.) { keep = min(1., .0045 * scale * L.eye.w / d / L.least.z); topo = Q.n.z + select(select(select(select(4u, 3u, px > 7.), 2u, px > 20.), 1u, px > 44.), 0u, px > 90.); }
+  else { let w = px / (2. * L.least.y); keep = min(1., w * w); let h = Q.shape[u32(c.c.y)]; small = select(select(0u, 1u, px < 13. && h.x != h.y), 2u, px < 5. && h.x != h.z); topo = h[small]; }
   let m = max(min(count, 3.), count * keep); var part = 0u; while (part < PARTS - 1u && m <= floor(f32(Q.topo[topo].x) * PART[part + 1u])) { part++; }
   let bin = topo * PARTS + part; picked[g.x] = vec2u((bin + 1u) | (small << 16u), bitcast<u32>(m)); atomicAdd(&bins[bin], 1u);
 }
@@ -41,7 +41,7 @@ fn outside(p: vec3f, r: f32) -> bool { for (var i = 0; i < 4; i++) { if (dot(L.p
 }
 @group(1) @binding(2) var<storage, read_write> seen: array<vec2u>;
 @compute @workgroup_size(64) fn file(@builtin(global_invocation_id) g: vec3u) {
-  if (g.x >= Q.n.x) { return; } let k = picked[g.x]; if (k.x == 0u) { return; } let bin = (k.x & 0xffffu) - 1u; let at = offsets[bin] + atomicAdd(&bins[bin], 1u); seen[at] = vec2u(pairs[g.x] | ((k.x >> 16u) << 31u), k.y);
+  if (g.x >= Q.n.x) { return; } let k = picked[g.x]; if (k.x == 0u) { return; } let bin = (k.x & 0xffffu) - 1u; let at = offsets[bin] + atomicAdd(&bins[bin], 1u); seen[at] = vec2u(pairs[g.x] | ((k.x >> 16u) << 30u), k.y);
 }
 @compute @workgroup_size(64) fn wipe(@builtin(global_invocation_id) g: vec3u) { if (g.x < arrayLength(&bins)) { atomicStore(&bins[g.x], 0u); } }
 `;
@@ -51,7 +51,7 @@ export type Seen = { look: GPUBuffer; seen: GPUBuffer; offsets: GPUBuffer; args:
 
 export class Cull {
   private device: GPUDevice; private pipes: Record<string, GPUComputePipeline> = {}; private lists: GPUBuffer; private picked: GPUBuffer; private bins: GPUBuffer; private shared: Record<string, GPUBuffer>; private n: number; private groups = new Map<Seen, Record<string, GPUBindGroup>>(); count: number;
-  constructor(device: GPUDevice, shared: { instances: GPUBuffer; clusters: GPUBuffer; kinds: GPUBuffer }, pairs: Uint32Array<ArrayBuffer>, topologies: Topology[], shapes: [number, number][], firstBlade: number) {
+  constructor(device: GPUDevice, shared: { instances: GPUBuffer; clusters: GPUBuffer; kinds: GPUBuffer }, pairs: Uint32Array<ArrayBuffer>, topologies: Topology[], shapes: [number, number, number][], firstBlade: number) {
     this.device = device; this.n = pairs.length; this.count = topologies.length * PARTS.length; const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, make = (size: number, usage = S) => device.createBuffer({ size, usage });
     const p = make(pairs.byteLength); device.queue.writeBuffer(p, 0, pairs); this.shared = { ...shared, pairs: p }; this.picked = make(this.n * 8); this.bins = make(this.count * 4);
     const l = new Uint32Array(32 * 4 + 64 * 4 + 4); topologies.forEach((t, i) => l.set([t.elements, t.tris], i * 4)); shapes.forEach((s, i) => l.set(s, 128 + i * 4)); l.set([this.n, topologies.length, firstBlade], 384); this.lists = make(l.byteLength, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST); device.queue.writeBuffer(this.lists, 0, l);

@@ -27,7 +27,7 @@ async function start() {
   const wrong: string[] = []; device.addEventListener('uncapturederror', (e) => { if (wrong.push(e.error.message) < 5) console.error(e.error.message); });
   const pack = await loadPack(get, picture); words.textContent = 'Planting it'; await new Promise((f) => setTimeout(f, 30));
   const format = navigator.gpu.getPreferredCanvasFormat(), surface = canvas.getContext('webgpu')!; surface.configure({ device, format, alphaMode: 'opaque' });
-  const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor);
+  const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor); stage.scale = Number(ask.get('fine') ?? 0.6);
   if (ask.has('bench')) { words.textContent = 'Timing it'; await bench({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
 
   const buttons = PLACES.map((p, i) => { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => { walker.go(i); show(false); }; foot.append(b); return b; });

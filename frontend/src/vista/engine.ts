@@ -14,7 +14,7 @@ export type Plants = {
   arrays: Record<string, ArrayInfo>; shapes: { v: number[][]; tone: number[]; tri: V3[] }[]; assets: Record<string, AssetInfo>; assetNames: string[];
   objects: { mesh: string; m: number[] }[]; sun: { dir: V3; energy: number; colour: V3; angle: number }; env: Record<string, number | number[]>;
 };
-/** A solid thing's points: place (3 x 16 bits in its box, and two to spare), way it faces, colour and roughness, four more numbers: 20 bytes. */
+/** A solid thing's points: place (3 x 16 bits in its box, and two to spare), way it faces and how open it is, colour and roughness, four more numbers: 20 bytes. */
 export type Part = { mesh: string; kind: (typeof MESH_KINDS)[number]; nv: number; ni: number; lo: V3; hi: V3; ext: number; points: Uint8Array; index: Uint32Array; lods: { first: number; n: number; error: number }[] };
 export type Picture = { format: GPUTextureFormat; w: number; h: number; layers: number; data: Uint8Array };
 /** The height of the ground in nested maps round `centre`, n by n cells of `cell` metres. */
@@ -84,11 +84,11 @@ export class Vista {
     for (let i = 0; i < ni; i++) { inst.set(m.subarray(i * 12, i * 12 + 12), i * 16); inst.set(f.subarray(i * 4, i * 4 + 4), i * 16 + 12); }
     upload('instances', inst);
     const as = new Float32Array(plants.assetNames.length * 4); plants.assetNames.forEach((n, i) => as.set([...plants.assets[n].lo, plants.assets[n].ext], i * 4)); upload('assets', as);
-    // each outline as it is, and 32 places on as a plain diamond of the same area, for when it is a few points long
-    const sh = new Float32Array(64 * 20 * 4), across = (v: number[][], t: V3) => Math.abs((v[t[1]][0] - v[t[0]][0]) * (v[t[2]][1] - v[t[0]][1]) - (v[t[1]][1] - v[t[0]][1]) * (v[t[2]][0] - v[t[0]][0])) / 2;
+    // each outline as it is, 32 places on as a diamond of the same area, for when it is a few points long, and 64 on as a triangle, for less than that
+    const sh = new Float32Array(96 * 20 * 4), across = (v: number[][], t: V3) => Math.abs((v[t[1]][0] - v[t[0]][0]) * (v[t[2]][1] - v[t[0]][1]) - (v[t[1]][1] - v[t[0]][1]) * (v[t[2]][0] - v[t[0]][0])) / 2;
     plants.shapes.forEach((s, i) => {
-      const area = s.tri.reduce((q, t) => q + across(s.v, t), 0), tone = s.tone.reduce((q, t) => q + t, 0) / s.tone.length, plain = [[0, 0], [area, 0.45], [0, 1], [-area, 0.45]];
-      for (let v = 0; v < 20; v++) { const j = Math.min(v, s.v.length - 1), k = Math.min(v, 3); sh.set([s.v[j][0], s.v[j][1], s.tone[j], 0], (i * 20 + v) * 4); sh.set([plain[k][0], plain[k][1], tone, 0], ((i + 32) * 20 + v) * 4); }
+      const area = s.tri.reduce((q, t) => q + across(s.v, t), 0), tone = s.tone.reduce((q, t) => q + t, 0) / s.tone.length, plain = [[0, 0], [area, 0.45], [0, 1], [-area, 0.45]], least = [[-area, 0.05], [area, 0.05], [0, 1]];
+      for (let v = 0; v < 20; v++) { const j = Math.min(v, s.v.length - 1), k = Math.min(v, 3); sh.set([s.v[j][0], s.v[j][1], s.tone[j], 0], (i * 20 + v) * 4); sh.set([plain[k][0], plain[k][1], tone, 0], ((i + 32) * 20 + v) * 4); const m = Math.min(v, 2); sh.set([least[m][0], least[m][1], tone, 0], ((i + 64) * 20 + v) * 4); }
     }); upload('shapes', sh);
     // for the choice of what to draw: how far each plant reaches, how big its leaves are, which coarser versions it has; and every cluster of every plant that stands here
     const kinds = new Float32Array(plants.assetNames.length * 4), of = plants.assetNames.map((n, i) => { const c = plants.assets[n].clusters; let r = 0; const lv = [0, 0, 0]; for (const k of c) { const o = k * 11; r = Math.max(r, Math.hypot(cs[o + 3], cs[o + 4], cs[o + 5]) + cs[o + 6]); lv[cs[o + 10]]++; } const first = c.find((k) => cs[k * 11 + 10] === 0) ?? c[0]; kinds.set([r, cs[first * 11 + 7], lv[1], lv[2]], i * 4); return c; }); upload('kinds', kinds);
@@ -126,9 +126,9 @@ export class Vista {
       const index = device.createBuffer({ size: ix.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(index, 0, ix); const module = device.createShaderModule({ code });
       this.topo.push({ points, tris: tri.length, index, blade, elements, pipes: { kept: this.pipe(module, ['frame', 'plants'], true), depth: this.pipe(module, ['frame', 'plants', 'view'], false) } }); return this.topo.length - 1;
     };
-    const known = new Map<string, number>(), topology = (tri: V3[], points: number) => { const key = JSON.stringify([points, tri]); if (!known.has(key)) known.set(key, add(points, tri, 128, false, cardShader(points))); return known.get(key)!; }, plain = topology([[0, 1, 2], [0, 2, 3]], 4);
-    const shapes = plants.shapes.map((s): [number, number] => { const t = topology(s.tri, s.v.length); return [t, s.v.length > 4 ? plain : t]; }), firstBlade = this.topo.length;
-    for (const [rows, across, wide] of [[5, 3, 1], [4, 2, 1.04], [2, 2, 1.22], [1, 2, 1.18]]) {
+    const known = new Map<string, number>(), topology = (tri: V3[], points: number) => { const key = JSON.stringify([points, tri]); if (!known.has(key)) known.set(key, add(points, tri, 128, false, cardShader(points))); return known.get(key)!; }, plain = topology([[0, 1, 2], [0, 2, 3]], 4), least = topology([[0, 1, 2]], 3);
+    const shapes = plants.shapes.map((s): [number, number, number] => [topology(s.tri, s.v.length), s.v.length > 4 ? plain : topology(s.tri, s.v.length), least]), firstBlade = this.topo.length;
+    for (const [rows, across, wide] of [[5, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]]) {
       const t: number[][] = [], tip = rows * across; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, b = a + across; t.push([a, a + 1, b + 1], [a, b + 1, b]); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; t.push([a, a + 1, tip]); } add(tip + 1, t, 800, true, bladeShader(rows, across, wide));
     }
     this.cull = new Cull(device, { instances: this.bufs.instances, clusters: this.bufs.clusters, kinds: this.bufs.kinds }, pairs, this.topo, shapes, firstBlade); this.main = this.cull.make();
@@ -138,7 +138,7 @@ export class Vista {
   }
 
   private buildMeshes() {
-    const { device, pack } = this, V = GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, module = device.createShaderModule({ code: meshShader }), at = (shaderLocation: number, offset: number, format: GPUVertexFormat) => ({ shaderLocation, offset, format }), buffers: GPUVertexBufferLayout[] = [{ arrayStride: 20, attributes: [at(0, 0, 'unorm16x4'), at(1, 8, 'snorm8x2'), at(2, 12, 'unorm8x4'), at(3, 16, 'unorm8x4')] }];
+    const { device, pack } = this, V = GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, module = device.createShaderModule({ code: meshShader }), at = (shaderLocation: number, offset: number, format: GPUVertexFormat) => ({ shaderLocation, offset, format }), buffers: GPUVertexBufferLayout[] = [{ arrayStride: 20, attributes: [at(0, 0, 'unorm16x4'), at(1, 8, 'snorm8x4'), at(2, 12, 'unorm8x4'), at(3, 16, 'unorm8x4')] }];
     const places = new Map<string, number[][]>(); for (const o of pack.plants.objects) { if (!places.has(o.mesh)) places.set(o.mesh, []); places.get(o.mesh)!.push(o.m); }
     const all: number[] = [];
     for (const part of pack.parts) {
@@ -187,6 +187,12 @@ export class Vista {
   /** Far off, a share of the hairs stands for all of them, each as much wider. */
   private hairs(look: Look, s: Vista['strands'][number]): number { const d = look.ortho ? 1 : Math.max(Math.hypot(...sub(s.centre, look.eye as V3)) - 0.8, 0.3); return Math.max(0.04, Math.min(1, 2 * s.r * look.pxPerMetre / d / (look.ortho ? 2 : 1.1))); }
   private drawStrands(pass: GPURenderPassEncoder, look: Look, which: 'pipe' | 'depth') { let tris = 0; for (const s of this.strands) { const n = Math.round(s.n * this.hairs(look, s)); pass.setPipeline(s[which]); pass.setBindGroup(1, s.group); pass.setIndexBuffer(s.index, 'uint32'); pass.drawIndexed(n * (s.k - 1) * 6); tris += n * (s.k - 1) * 2; } if (which === 'pipe') this.stats.hairTris = tris; }
+
+  /** How many triangles of leaf and grass the last frame drew, by their number of points: slow, for the workshop. */
+  async leaves(): Promise<Record<string, number>> {
+    const { args } = this.main, b = this.device.createBuffer({ size: args.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = this.device.createCommandEncoder(); e.copyBufferToBuffer(args, 0, b, 0, args.size); this.device.queue.submit([e.finish()]); await b.mapAsync(GPUMapMode.READ);
+    const a = new Uint32Array(b.getMappedRange()), out: Record<string, number> = {}; this.topo.forEach((t, i) => { let n = 0; for (let p = 0; p < PARTS.length; p++) { const o = (i * PARTS.length + p) * 5; n += a[o] * a[o + 1] / 3; } out[`${t.blade ? 'blade' : 'leaf'}${t.points}`] = Math.round(n); }); b.destroy(); return out;
+  }
 
   /** Draws one view's light into colour, and how far it is into depth. */
   render(enc: GPUCommandEncoder, view: View, colour: GPUTextureView, depth: GPUTextureView, width: number, height: number, stamp: Stamp = () => undefined) {

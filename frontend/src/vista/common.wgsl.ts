@@ -36,7 +36,7 @@ export const TABLES = /* wgsl */ `
 struct Instance { r0: vec4f, r1: vec4f, r2: vec4f, info: vec4f };   // rows of the placement; asset, own number, two patches of noise
 struct Cluster { a: vec4f, b: vec4f, c: vec4f };                    // kind start count x | y z r size | material shape level _
 struct Asset { lo: vec3f, ext: f32 };
-@group(1) @binding(0) var<storage, read> seen: array<vec2u>;        // instance | cluster << 16 | small << 31, how many of it
+@group(1) @binding(0) var<storage, read> seen: array<vec2u>;        // instance | cluster << 16 | small << 30, how many of it
 @group(1) @binding(1) var<storage, read> instances: array<Instance>;
 @group(1) @binding(2) var<storage, read> clusters: array<Cluster>;
 @group(1) @binding(3) var<storage, read> assets: array<Asset>;
@@ -62,7 +62,7 @@ fn octEncode(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)
 /** class: 0 leaf, 1 solid, 2 hair, 3 gives light of its own */
 fn keep(s: Surf, class_: u32) -> Kept { let last = select(sqrt(s.through), sqrt(s.glow / 8.), class_ == 3u); return Kept(vec4f(sqrt(s.base), (f32(class_ * 64u) + round(clamp(s.spec, 0., 1.) * 63.)) / 255.), vec4f(octEncode(s.n), s.rough, s.ao), vec4f(last, s.trans)); }
 fn kept(a: vec4f, b: vec4f, c: vec4f) -> Surf {
-  let id = u32(a.a * 255. + .5); let class_ = id >> 6u; var s: Surf; s.base = a.rgb * a.rgb; s.spec = f32(id & 63u) / 63.; s.n = octDecode(b.xy); s.rough = b.z; s.ao = b.w; s.trans = c.a; s.off = select(0., .6, class_ == 1u || class_ == 3u); let q = c.rgb * c.rgb; s.through = select(q, vec3f(0.), class_ == 3u); s.glow = select(vec3f(0.), q * 8., class_ == 3u); return s;
+  let id = u32(a.a * 255. + .5); let class_ = id >> 6u; var s: Surf; s.base = a.rgb * a.rgb; s.spec = f32(id & 63u) / 63.; s.n = octDecode(b.xy); s.rough = b.z; s.ao = b.w; s.trans = c.a; s.off = select(0., 1.1, class_ == 1u || class_ == 3u); let q = c.rgb * c.rgb; s.through = select(q, vec3f(0.), class_ == 3u); s.glow = select(vec3f(0.), q * 8., class_ == 3u); return s;
 }
 `;
 
@@ -70,8 +70,8 @@ fn kept(a: vec4f, b: vec4f, c: vec4f) -> Surf {
 export const LIGHT = /* wgsl */ `
 ${SKY}${AIR_READ}fn bright(c: vec3f) -> f32 { return dot(c, vec3f(.2126, .7152, .0722)); }
 fn shadowTap(c: i32, uv: vec2f, z: f32) -> f32 { return textureSampleCompareLevel(shadowMap, smpCmp, uv, c, z); }
-/** How much of the sun's face is seen: the blockers' mean distance sets how soft the edge is. */
-fn sunSeen(P: vec3f, n: vec3f, px: vec2f) -> f32 {
+/** How much of the sun's face is seen: the blockers' mean distance sets how soft the edge is, least metres at the least. */
+fn sunSeen(P: vec3f, n: vec3f, px: vec2f, least: f32, thin: f32) -> f32 {
   var c = -1; var q = vec3f(0.);
   for (var i = 0; i < 4; i++) { let h = F.cascade[i] * vec4f(P + n * F.cascadeSize[i] / 2048. * 1.2, 1.); let m = max(abs(h.x), abs(h.y)); if (m < .97 && h.z > 0. && h.z < 1.) { c = i; q = h.xyz; break; } }
   if (c < 0) { return 1.; }
@@ -80,10 +80,10 @@ fn sunSeen(P: vec3f, n: vec3f, px: vec2f) -> f32 {
   var hits = 0.; var sum = 0.;
   for (var i = 0; i < 10; i++) { let r = sqrt((f32(i) + .5) / 10.) * search; let a = a0 + f32(i) * 2.39996; let d = textureLoad(shadowMap, vec2i((uv + vec2f(cos(a), sin(a)) * r) * vec2f(textureDimensions(shadowMap))), c, 0); if (d < q.z - bias) { hits += 1.; sum += d; } }
   if (hits < .5) { return 1.; }
-  let gap = (q.z - sum / hits) * depth; let soft = max(gap * F.sunDir.w / size, .7 / 2048.);
+  let gap = (q.z - sum / hits) * depth; let soft = max(max(gap * F.sunDir.w, least) / size, .7 / 2048.);
   var s = 0.;
   for (var i = 0; i < 16; i++) { let r = sqrt((f32(i) + .5) / 16.) * soft; let a = a0 + f32(i) * 2.39996; s += shadowTap(c, uv + vec2f(cos(a), sin(a)) * r, q.z - bias); }
-  return s / 16.;
+  return max(s / 16., .4 * exp(-gap / max(thin, 1e-4)));   // through a little hair or moss some light comes
 }
 fn ggx(n: vec3f, v: vec3f, l: vec3f, rough: f32, f0: f32) -> f32 {
   let h = normalize(v + l); let a = max(rough * rough, .002); let nh = max(dot(n, h), 0.); let nl = max(dot(n, l), 1e-4); let nv = max(dot(n, v), 1e-3); let vh = max(dot(v, h), 0.);
@@ -98,9 +98,11 @@ fn shade(s: Surf, P: vec3f, sun: f32, air: Lit) -> vec3f {
   let v = normalize(F.eye.xyz - P); let l = F.sunDir.xyz; let nl = dot(s.n, l);
   let f0 = .08 * s.spec; let fresnel = f0 + (max(1. - s.rough, f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   var c = F.sunCol.rgb * sun * ((1. - s.trans) * (s.base * (1. - f0) / PI * max(nl, 0.) + ggx(s.n, v, l, s.rough, f0) * max(nl, 0.)) + s.trans * s.through / PI * max(-nl, 0.));
-  c += s.ao * ((1. - s.trans) * s.base * airOn(air, s.n) + s.trans * s.through * airOn(air, -s.n));
+  // what a crack loses it gets back in part from its own other side
+  let many = max(vec3f(s.ao), ((s.ao * (2.0404 * s.base - .3324) + (-4.7951 * s.base + .6417)) * s.ao + (2.7552 * s.base + .6903)) * s.ao);
+  c += many * ((1. - s.trans) * s.base * airOn(air, s.n) + s.trans * s.through * airOn(air, -s.n));
   // the sky in the shine is the sky's own picture, as far as the air here sees that way
-  let r = reflect(-v, s.n); let from_ = airFrom(air, r); let open = clamp(bright(from_) / max(bright(skyAt(r, 7.)), 1e-4), 0., 1.); c += s.ao * (1. - s.trans) * fresnel * mix(from_, skyAt(r, 2. + s.rough * 6.) * open, smoothstep(-.1, .2, r.y));
+  let r = reflect(-v, s.n); let from_ = airFrom(air, r); let open = clamp(bright(from_) / max(bright(skyAt(r, 7.)), 1e-4), 0., 1.); c += s.ao * (1. - s.trans) * fresnel * mix(from_, skyAt(r, 2. + s.rough * 6.) * open, smoothstep(select(-.1, .3, s.trans > 0.), select(.2, .9, s.trans > 0.), r.y));
   return c + s.glow;
 }
 `;

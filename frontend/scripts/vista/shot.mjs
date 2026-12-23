@@ -19,7 +19,7 @@ const device = await adapter.requestDevice(need(adapter)); let bad = 0; device.a
 const P = opt('pack', process.env.VISTA_PACK ?? join(APP, 'public/vista')), C = opt('cams', process.env.VISTA_REF ?? 'ref'), OUT = opt('out', process.env.VISTA_OUT ?? '.'), W = Number(opt('size', 1280)), N = Number(opt('n', 4));
 let t = performance.now(); const lap = (s) => { console.log(s, Math.round(performance.now() - t), 'ms'); t = performance.now(); };
 const pack = await loadPack(async (f) => { const b = readFileSync(join(P, f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }, async (b) => { const { data, info } = await sharp(Buffer.from(b)).ensureAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, rgba: new Uint8Array(data) }; });
-const stage = new Stage(device, pack, 'rgba8unorm'); if (opt('set')) Object.assign(stage.vista.set, JSON.parse(opt('set'))); for (const s of (opt('skip') ?? '').split(',')) if (s) stage.vista.skip.add(s); lap('ready');
+const stage = new Stage(device, pack, 'rgba8unorm'); if (opt('set')) Object.assign(stage.vista.set, JSON.parse(opt('set'))); for (const s of (opt('skip') ?? '').split(',')) if (s) stage.vista.skip.add(s); stage.scale = Number(opt('scale', 1)); lap('ready');
 const warm = Number(opt('air', 24)); stage.vista.set.airSteps = 0;
 const HALF = Float32Array.from({ length: 65536 }, (_, h) => { const e = (h >> 10) & 31, f = h & 1023; return (h & 0x8000 ? -1 : 1) * (e === 0 ? f * 2 ** -24 : e === 31 ? NaN : (1 + f / 1024) * 2 ** (e - 15)); });
 const read = async (texture, w, h, px) => {
@@ -34,6 +34,6 @@ for (const name of opt('only', 'hero').split(',')) {
   const raw = new Uint16Array((await read(light, W, H, 8)).buffer), f = new Float32Array(W * H * 3); for (let i = 0; i < W * H; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = HALF[raw[i * 4 + k]];
   const head = `{'descr': '<f4', 'fortran_order': False, 'shape': (${H}, ${W}, 3), }`, pad = ' '.repeat(63 - (10 + head.length) % 64);
   writeFileSync(join(OUT, `${name}.npy`), Buffer.concat([Buffer.from([0x93, 78, 85, 77, 80, 89, 1, 0]), Buffer.from(new Uint16Array([head.length + pad.length + 1]).buffer), Buffer.from(`${head}${pad}\n`), Buffer.from(f.buffer)]));
-  await sharp(Buffer.from(await read(out, W, H, 4)), { raw: { width: W, height: H, channels: 4 } }).removeAlpha().png({ compressionLevel: 3 }).toFile(join(OUT, `${name}.png`)); out.destroy(); lap(`${name} ${W}x${H} x${N} ${JSON.stringify(stage.vista.stats)} ${bad ? `${bad} GPU errors` : ''}`);
+  await sharp(Buffer.from(await read(out, W, H, 4)), { raw: { width: W, height: H, channels: 4 } }).removeAlpha().png({ compressionLevel: 3 }).toFile(join(OUT, `${name}.png`)); out.destroy(); lap(`${name} ${W}x${H} x${N} ${JSON.stringify({ ...stage.vista.stats, ...await stage.vista.leaves() })} ${bad ? `${bad} GPU errors` : ''}`);
 }
 process.exit(bad ? 1 : 0);

@@ -18,10 +18,10 @@ export async function bench({ device, adapter, stage, clock, surface, canvas, wr
     if (clock) await new Promise((f) => setTimeout(f, 60)); const names = [...new Set(clock?.frames.flatMap(Object.keys) ?? [])]; const row = { what, place: PLACES[i].name, w, h, js: middle(cpu.slice(4)), wall: middle(wall.slice(4)), ...Object.fromEntries(names.map((m) => [m, middle(clock!.frames.slice(4).map((f) => f[m] ?? 0))])), ...stage.vista.stats }; rows.push(row); console.log('ROW', JSON.stringify(row));
   };
   const { vista } = stage, { skip } = vista; await run('while the light spreads', 0, 1920, 1080, 14); vista.set.airSteps = 12; while (vista.air.done < 64) { const e = device.createCommandEncoder(); for (let k = 0; k < 6; k++) vista.air.step(e); device.queue.submit([e.finish()]); await device.queue.onSubmittedWorkDone(); }
-  for (const [w, h] of [[1280, 720], [1920, 1080], [2560, 1440]]) await run('all', 0, w, h, 20);
+  for (const [w, h, scale] of [[1280, 720, 1], [1920, 1080, 1], [1920, 1080, 0.6], [2560, 1440, 1], [2560, 1440, 0.75], [2560, 1440, 0.6], [2560, 1440, 0.5]]) { stage.scale = scale; await run(`all, frames ${scale} of the picture`, 0, w, h, 18); } stage.scale = 0.6;
   // with no clock on the card, each part's cost is what a frame saves without it
-  for (const part of ['light', 'plants', 'things', 'strands'] as const) { skip.add(part); await run(`without ${part}`, 0, 1920, 1080, 14); skip.delete(part); } for (const p of ['light', 'plants', 'things', 'strands'] as const) skip.add(p); await run('finish alone', 0, 1920, 1080, 14); skip.clear();
-  for (let i = 0; i < 4; i++) { vista.redraw = [i]; await run(`with slice ${i} of the shadow drawn anew`, 0, 1920, 1080, 12); } vista.redraw = [];
-  for (let i = 1; i < PLACES.length; i++) await run('all', i, 1920, 1080, 12);
+  const parts = ['light', 'plants', 'things', 'strands'] as const, W = 2560, H = 1440; for (const part of parts) { skip.add(part); await run(`without ${part}`, 0, W, H, 14); skip.delete(part); } for (const p of parts) skip.add(p); await run('finish alone', 0, W, H, 14); skip.clear();
+  for (let i = 0; i < 4; i++) { vista.redraw = [i]; await run(`with slice ${i} of the shadow drawn anew`, 0, W, H, 12); } vista.redraw = [];
+  for (let i = 1; i < PLACES.length; i++) await run('all', i, W, H, 12);
   out.wrong = wrong; out.done = true; console.log('BENCH', JSON.stringify(out));
 }

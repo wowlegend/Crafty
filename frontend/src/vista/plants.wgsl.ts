@@ -29,10 +29,10 @@ struct Card { w: array<u32, 5> };
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
 struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f };
 fn cardPoint(vi: u32, ii: u32, points: u32) -> Pt {
-  let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x7fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let k = vi / points; let v = vi % points;
+  let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x3fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let k = vi / points; let v = vi % points;
   let e = cards[u32(cl.a.y) + min(k, u32(count) - 1u)]; let as_ = assets[u32(inst.info.x)];
   let xy = unpack2x16unorm(e.w[0]); let zs = e.w[1]; let p = as_.lo + as_.ext * vec3f(xy, f32(zs & 0xffffu) / 65535.); let size = unpack2x16float(zs).y;
-  let q = normalize(unpack4x8snorm(e.w[2])); let f = unpack4x8unorm(e.w[3]); let wide = f.x * 2.; let fold = f.y * 2.; let bend = f.z * 3.5 - .5; let sh = shapes[((e.w[4] >> 24u) + (s.x >> 31u) * 32u) * 20u + v];
+  let q = normalize(unpack4x8snorm(e.w[2])); let f = unpack4x8unorm(e.w[3]); let wide = f.x * 2.; let fold = f.y * 2.; let bend = f.z * 3.5 - .5; let sh = shapes[((e.w[4] >> 24u) + (s.x >> 30u) * 32u) * 20u + v];
   let left = clamp(n - f32(k), 0., 1.); let big = size * sqrt(count / max(n, 1.)) * select(0., sqrt(left), f32(k) < count);
   let c = vec3f(sh.x * wide, sh.y, abs(sh.x) * fold * .55 - bend * .16 * sh.y * sh.y);
   // the fold tilts each half its own way, the bend tips the leaf over
@@ -48,11 +48,11 @@ fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
 struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f };
 /** One bent blade: rows of points up to a tip. A near one has a fold down its middle; a far one is flat, and as wide as keeps its area. */
 fn bladePoint(vi: u32, ii: u32, rows: u32, across: u32, wide: f32) -> Pt {
-  let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x7fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let per = rows * across + 1u; let k = vi / per; let v = vi % per; let tip = v == per - 1u;
+  let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x3fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let per = rows * across + 1u; let k = vi / per; let v = vi % per; let tip = v == per - 1u;
   let e = bladeSet[u32(cl.a.y) + min(k, u32(count) - 1u)]; let rt = unpack2x16snorm(e.w[0]); let hw = unpack2x16float(e.w[1]); let f = unpack4x8unorm(e.w[2]); let g = unpack4x8unorm(e.w[3]);
   let h = hw.x; let az = f.x * 6.2831853 * 255. / 256.; let tw = f.y * 6.2831853 * 255. / 256.; let lean = f.z * 2.; let droop = f.w; let fold = select(0., g.x, across == 3u); let taper = g.y * 4.;
   let row = v / across; let t = select(f32(row) / f32(rows), 1., tip); let H = vec3f(cos(az), 0., -sin(az)); let S = vec3f(-sin(az + tw), 0., -cos(az + tw));
-  let x = lean * h * pow(t, 1.7); let y = h * (t - droop * pow(t, 3.2)); let dx = lean * h * 1.7 * pow(max(t, .001), .7); let dy = h * (1. - droop * 3.2 * pow(max(t, .001), 2.2));
+  let at = select(row, rows, tip); let q = ROW[at]; let x = lean * h * q.x; let y = h * (t - droop * q.y); let dx = lean * h * q.z; let dy = h * (1. - droop * q.w);
   let T = normalize(H * dx + vec3f(0., dy, 0.)); let N = normalize(cross(S, T)); let left = clamp(n - f32(k), 0., 1.) * step(f32(k), count - .5);
   let w = hw.y * wide * select(min(1., .55 + 2.2 * t) * (1. - pow(t, taper)), select(1., 0., tip), rows == 1u) * min(count / max(n, 1.), 8.) * left; let side = select(f32(v % across) / f32(across - 1u) * 2. - 1., 0., tip);
   let c = vec3f(rt.x, g.w * .1 - .05, rt.y) + H * x * step(.001, left) + vec3f(0., y * step(.001, left), 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
@@ -78,7 +78,10 @@ const entry = (point: string) => /* wgsl */ `
 
 export const cardShader = (points: number) => FRAME + MATHS + TABLES + KEEP + KINDS + VARY + CARD + entry(`cardPoint(vi, ii, ${points}u)`) + FRAG;
 /** `across` is 3 with a fold and 2 without; `wide` makes up for what fewer rows leave out. */
-export const bladeShader = (rows: number, across: number, wide: number) => FRAME + MATHS + TABLES + KEEP + KINDS + VARY + BLADE + entry(`bladePoint(vi, ii, ${rows}u, ${across}u, ${wide})`) + FRAG;
+export const bladeShader = (rows: number, across: number, wide: number) => FRAME + MATHS + TABLES + KEEP + KINDS + VARY + `
+/** How far over, how far down, and how fast each, at every row: the same for every blade. */
+const ROW = array<vec4f, ${rows + 1}>(${Array.from({ length: rows + 1 }, (_, i) => i / rows).map((t) => `vec4f(${[t ** 1.7, t ** 3.2, 1.7 * Math.max(t, 0.001) ** 0.7, 3.2 * Math.max(t, 0.001) ** 2.2].map((v) => v.toFixed(5)).join(', ')})`).join(', ')});
+` + BLADE + entry(`bladePoint(vi, ii, ${rows}u, ${across}u, ${wide})`) + FRAG;
 
 /** Hair and moss: ribbons that face the camera, their light worked out as for a round thread. */
 export const strandShader = (points: number) => FRAME + MATHS + KEEP + /* wgsl */ `
@@ -87,7 +90,7 @@ struct Strands { r0: vec4f, r1: vec4f, r2: vec4f, lo: vec3f, ext: f32, widen: f3
 @group(1) @binding(1) var<uniform> S: Strands;
 struct Depth { viewProj: mat4x4f };
 @group(2) @binding(0) var<uniform> depthView: Depth;
-struct V { @builtin(position) pos: vec4f, @location(0) P: vec3f, @location(1) T: vec3f, @location(2) col: vec3f, @location(3) at: vec2f, @location(4) @interpolate(flat) m: u32 };
+struct V { @builtin(position) pos: vec4f, @location(0) P: vec3f, @location(1) T: vec3f, @location(2) col: vec3f, @location(3) at: vec2f, @location(4) @interpolate(flat) m: u32, @location(5) @interpolate(flat) ao: f32 };
 struct D { @builtin(position) pos: vec4f };
 const K = ${points}u; const STRIDE = ${points * 2 + 2}u;
 fn pt(s: u32, k: u32) -> vec4f { let o = s * STRIDE + k * 2u; let b = data[o + 1u]; let p = S.lo + S.ext * vec3f(unpack2x16unorm(data[o]), f32(b & 0xffffu) / 65535.); let q = vec4f(p, 1.); return vec4f(dot(S.r0, q), dot(S.r1, q), dot(S.r2, q), unpack2x16float(b).y); }
@@ -95,18 +98,18 @@ fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
 fn ribbon(vi: u32, toward: vec3f, facing: bool) -> V {
   let s = vi / (K * 2u); let v = vi % (K * 2u); let k = v / 2u; let side = f32(v & 1u) * 2. - 1.; let p = pt(s, k); let a = pt(s, max(k, 1u) - 1u).xyz; let b = pt(s, min(k + 1u, K - 1u)).xyz; let T = normalize(b - a);
   let view = select(toward, normalize(F.eye.xyz - p.xyz), facing); let X = normalize(cross(T, view)); let px = length(F.eye.xyz - p.xyz) * F.options.y; let r = max(p.w * S.widen, select(0., .35 * px, facing));
-  let P = p.xyz + X * side * r; let t = f32(k) / f32(K - 1u); let c0 = data[s * STRIDE + K * 2u]; let kind_ = c0 >> 24u; var c = colour(c0); let tip = colour(data[s * STRIDE + K * 2u + 1u]);
+  let P = p.xyz + X * side * r; let t = f32(k) / f32(K - 1u); let c0 = data[s * STRIDE + K * 2u]; let kind_ = c0 >> 24u; var c = colour(c0); let c1 = data[s * STRIDE + K * 2u + 1u]; let tip = colour(c1);
   if (S.kind < .5) { c = mix(c, tip, clamp((t - .35) / .6, 0., 1.)); let band = mix(mix(.78, .96, clamp(t / .35, 0., 1.)), mix(1.06, 1., clamp((t - .62) / .23, 0., 1.)), clamp((t - .35) / .27, 0., 1.)); c = hsvShift(c, 0., 1.06, band); }
   else if (kind_ == 2u) { c = vec3f(.120, .083, .052); } else { c *= mix(mix(.42, .95, clamp(t / .55, 0., 1.)), 1.18, clamp((t - .55) / .45, 0., 1.)); }
-  return V(F.viewProj * vec4f(P, 1.), P, T, c, vec2f(side, t), u32(S.kind));
+  return V(F.viewProj * vec4f(P, 1.), P, T, c, vec2f(side, t), u32(S.kind), f32(c1 >> 24u) / 255.);
 }
 @vertex fn vs(@builtin(vertex_index) vi: u32) -> V { return ribbon(vi, vec3f(0.), true); }
 @vertex fn depth(@builtin(vertex_index) vi: u32) -> D { let r = ribbon(vi, F.sunDir.xyz, false); return D(depthView.viewProj * vec4f(r.P, 1.)); }
 @fragment fn fs(i: V) -> Kept {
   let T = normalize(i.T); var s: Surf; s.base = i.col; s.glow = vec3f(0.); s.off = 0.;
   // a hair keeps the way it runs, and how far across it this point is; the light does the rest
-  if (S.kind < .5) { s.n = T; s.rough = i.at.x * .5 + .5; s.ao = i.at.y; s.spec = 0.; s.trans = 0.; s.through = vec3f(0.); return keep(s, 2u); }
+  if (S.kind < .5) { s.n = T; s.rough = i.at.x * .5 + .5; s.ao = i.ao * mix(.62, 1.12, i.at.y); s.spec = 0.; s.trans = 0.; s.through = vec3f(0.); return keep(s, 2u); }
   let v = normalize(F.eye.xyz - i.P); let X = normalize(cross(T, v)); let fz = normalize(cross(X, T)); s.n = normalize(X * i.at.x * .9 + fz * sqrt(max(1. - .81 * i.at.x * i.at.x, 0.)));
-  s.rough = .62; s.spec = .25; s.trans = .522; s.through = i.col * 1.45; s.ao = mix(.4, 1., i.at.y); return keep(s, 0u);
+  s.rough = .62; s.spec = .1; s.trans = .522; s.base *= 1.25; s.through = i.col * 1.8; s.ao = i.ao * mix(.5, 1.1, i.at.y); return keep(s, 1u);
 }
 `;
