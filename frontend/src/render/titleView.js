@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { lookbookPose } from './lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
+import { applyLook } from '../input/touchMath.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { nearestLandmark } from '../world/shrines.js';
 
@@ -26,6 +27,7 @@ const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(),
 const shot = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: ARC.fov };
 const aim = new THREE.Vector3();
 const eye = new THREE.PerspectiveCamera();
+const drawn = new THREE.Euler(), turned = new THREE.Euler(), look = new THREE.Euler();
 let borrowed = false;
 let weight = 0;
 let clock = 0;
@@ -53,10 +55,18 @@ export function arcPose(t, at, bearing, ground, aspect, out = { position: new TH
 const arc = { position: new THREE.Vector3(), target: aim };
 const ground = (x, z) => surfaceBlockAt(Math.round(x), Math.round(z)).surfaceY + 1;
 
-/** Before the player loop: hand it back the camera it left. */
+/** Before the player loop: hand it back the camera it left, turned by what the mouse or thumb has turned since. They turn
+ *  the camera they find, which between frames is the title's: on the way down their look was thrown away. */
 export function titleViewBegin(camera) {
   if (!borrowed) return;
   borrowed = false;
+  turned.setFromQuaternion(camera.quaternion, 'YXZ');
+  const yaw = turned.y - drawn.y, pitch = turned.x - drawn.x;
+  if (yaw || pitch) {
+    look.setFromQuaternion(own.quaternion, 'YXZ');
+    const to = applyLook(look.y + yaw, look.x + pitch, 0, 0);
+    own.quaternion.setFromEuler(look.set(to.pitch, to.yaw, look.z, 'YXZ'));
+  }
   camera.position.copy(own.position);
   camera.quaternion.copy(own.quaternion);
   if (camera.fov !== own.fov) { camera.fov = own.fov; camera.updateProjectionMatrix(); }
@@ -65,15 +75,16 @@ export function titleViewBegin(camera) {
 /** After it: film the title, or the way down from it. `body` is the player's translation. */
 export function titleViewEnd(camera, body, delta) {
   const s = useGameStore.getState();
+  const calm = s.reducedMotion; // the player's switch, or their system's (App.jsx)
   const films = titleFilms({ atTitle: s.atTitle, active: getInput().active, capture: isCaptureMode(), posed: !!lookbookPose() });
   if (films) weight = 1;
   else if (weight > 0) {
     // Only a game that began comes down; a harness that opens the gate itself gets the player's camera at once.
-    weight = s.gameStarted && delta < TOO_SLOW_S && !s.reducedMotion && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
+    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
   }
   if (weight === 0) { place = null; return; }
   if (!body || !(body.y > -50)) return;
-  clock += Math.min(delta, 0.1);
+  if (!calm) clock += Math.min(delta, 0.1); // asked for less motion, the shot stands where it is
   if (!place || Math.hypot(place.x - body.x, place.z - body.z) > 3) {
     const mark = nearestLandmark(body.x, body.z);
     place = { x: body.x, z: body.z, bearing: mark ? Math.atan2(mark.worldX - body.x, mark.worldZ - body.z) : 0 };
@@ -90,11 +101,12 @@ export function titleViewEnd(camera, body, delta) {
   shot.quaternion.slerpQuaternions(own.quaternion, eye.quaternion, k);
   camera.position.copy(shot.position);
   camera.quaternion.copy(shot.quaternion);
+  drawn.setFromQuaternion(camera.quaternion, 'YXZ');
   camera.fov = own.fov + (ARC.fov * (camera.aspect < 1 ? 1.35 : 1) - own.fov) * k;
   camera.updateProjectionMatrix();
 }
 
-/** Whether the title's camera, or its way down, is over the player's: the hands stay out of it. */
+/** Whether the title's camera, or its way down, is over the player's: the hands stay out of it, and a click has no aim. */
 export const titleViewOn = () => weight > 0.02;
 // A spec that reads or turns the view waits for the way down to end.
 if (import.meta.env.DEV) registerTestHook('titleViewOn', titleViewOn);

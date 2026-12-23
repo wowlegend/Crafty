@@ -15,6 +15,7 @@ import { peekStep, swingShape } from '../game/meleeString.ts';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.ts';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
+import { reachesDragon } from '../arms/armsWorld.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC, type ClickAim } from './verbRouter.ts';
 
 const BAND_M = 2.2; // the melee cone (combat/cone.ts) leaves out whatever stands further over or under the swing than this
@@ -38,7 +39,7 @@ interface Aim {
   camera: THREE.Camera;
   body: { translation(): Point };
   /** The game store's state. */
-  store: Pick<GameState, 'voidhandHeld' | 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks'>;
+  store: Pick<GameState, 'voidhandHeld' | 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
   methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
   /** performance.now(), the string's clock. */
   now: number;
@@ -66,7 +67,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   }
   if (!meleeHit && store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
-    if (bp) {
+    if (bp && reachesDragon(store.getMobFloor, playerPos)) {
       meleeHit = bossCombat.active
         ? bossHitByCone(bossCombat, playerPos, lookDir, reach, meleeArc)
         : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, reach, meleeArc);

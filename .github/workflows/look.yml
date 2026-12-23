@@ -36,8 +36,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # One Mac of the account's five takes pictures, whoever asks, in turn; `mac-other` (coop.yml, perf.yml) has another, and
-    # the full suite after a landing keeps three. Before this it stood up to a quarter of an hour in line behind these.
+    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml) has
+    # another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard always find two or
+    # three. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
     concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60

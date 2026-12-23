@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
 import { loadRecordedVoices, trimLead } from './recordedVoices.js';
 
-const BANK = new URL('../../public/sfx/bank.bin', import.meta.url);
+const BANK = new URL('./bank.bin', import.meta.url);
 const buffer = (samples, sampleRate = 48000) => ({ sampleRate, length: samples.length, getChannelData: () => samples });
 const ctx = (decode) => ({ decodeAudioData: decode, createBuffer: (_, n, rate) => buffer(new Float32Array(n), rate) });
 const served = (bytes) => async () => ({ ok: true, arrayBuffer: async () => bytes });
