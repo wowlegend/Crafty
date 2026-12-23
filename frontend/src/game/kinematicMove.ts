@@ -1,4 +1,4 @@
-// kinematicMove.ts — the player controller's one write to its kinematic body per frame (Components.jsx).
+// kinematicMove.ts — the player controller's one write to its kinematic body per frame (player/stride.ts).
 //
 // THE MOVE NOT YET STEPPED IS SWEPT AGAIN. @react-three/rapier 2.2.0's <Physics> steps the world on a fixed 1/60 s
 // accumulator, so a frame shorter than the accumulator's remainder takes no world step at all, and
@@ -21,7 +21,7 @@ import type { Collider, KinematicCharacterController, QueryFilterFlags, RigidBod
 import type { Point } from '../types/place.ts';
 import { carryOf, rideDue, type Ride } from './movingGround.ts';
 
-/** The gap the player's controller keeps between its capsule and every collider (Components.jsx creates it with this). */
+/** The gap the player's controller keeps between its capsule and every collider (player/Player.tsx creates it with this). */
 export const CONTROLLER_OFFSET = 0.05;
 
 const _d = { x: 0, y: 0, z: 0 };

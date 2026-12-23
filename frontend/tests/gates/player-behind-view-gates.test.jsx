@@ -5,7 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/** THE VIEW BEHIND THE HERO in the Player's own loop (src/Components.jsx, fight/fightView.ts), over real Rapier on a floor. */
+/** THE VIEW BEHIND THE HERO in the Player's own loop (src/player/Player.tsx, fight/fightView.ts), over real Rapier on a floor. */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', async (real) => ({
@@ -30,11 +30,10 @@ vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/fight/FightHero.tsx', () => ({ default: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');

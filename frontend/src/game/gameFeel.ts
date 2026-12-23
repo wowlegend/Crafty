@@ -1,5 +1,5 @@
 // gameFeel.ts — PURE movement game-feel math (W4). No THREE / no store / no refs — the Player loop
-// (Components.jsx) keeps the velocity + timer REFS and the imperative writes; these own the numbers so
+// (player/footing.ts) keeps the velocity + timer REFS and the imperative writes; these own the numbers so
 // they are unit-locked and reusable. Style twin of game/dodge.js + game/locomotion.js.
 
 import type { Flat } from '../types/place.ts';

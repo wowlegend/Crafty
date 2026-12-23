@@ -185,7 +185,7 @@ describe('a tab left on its title while the other tab plays', () => {
     const { useGameStore } = await import('../../src/store/useGameStore');
     const { startGame } = await import('../../src/startGame.jsx');
     await act(async () => { startGame({ render: (el) => render(el) }); });
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, slotConflict: { id: WORLD } }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, slotConflict: { id: WORLD } }); });
     await act(async () => { fireEvent.click(screen.getByTestId('title-continue')); });
     expect(useGameStore.getState().gameStarted, 'SETUP: Continue did not start the game').toBe(true);
     expect(screen.queryByTestId('slot-conflict-reload'), 'no Reload').not.toBeNull();

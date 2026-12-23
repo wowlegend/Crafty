@@ -55,14 +55,14 @@ describe('skipWhileHidden', () => {
 });
 
 describe('makeWarmUp', () => {
-  const before = { isSpawnChunkLoaded: useGameStore.getState().isSpawnChunkLoaded, qualityTier: useGameStore.getState().qualityTier };
+  const before = { isSpawnChunkLoaded: useGameStore.getState().isSpawnChunkLoaded, worldDrawn: useGameStore.getState().worldDrawn, qualityTier: useGameStore.getState().qualityTier };
   afterEach(() => useGameStore.setState(before));
 
   it('holds a pool in the frame until the world has been drawn for its frames, and again after a tier step', () => {
     useGameStore.setState({ isSpawnChunkLoaded: false, qualityTier: 'high' });
     const warming = makeWarmUp(3);
     for (let i = 0; i < 10; i++) expect(warming(), 'it cooled before the world was up').toBe(true);
-    useGameStore.setState({ isSpawnChunkLoaded: true });
+    useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     expect([warming(), warming(), warming(), warming(), warming()]).toEqual([true, true, true, false, false]);
     useGameStore.setState({ qualityTier: 'low' });
     expect([warming(), warming(), warming(), warming()]).toEqual([true, true, true, false]);

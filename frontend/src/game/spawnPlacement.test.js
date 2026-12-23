@@ -13,7 +13,7 @@ import { DEEP_FLOOR } from '../world/oceanProfile.js';
 // bounded retry/fallback). Characterization-pinned to the old inline behavior; safety-critical (a wrong
 // branch = fall-through-floor or stuck-in-sky).
 
-// A body stands its controller's offset over a floor (Components.jsx createCharacterController(0.05)), its centre its
+// A body stands its controller's offset over a floor (player/Player.tsx createCharacterController(0.05)), its centre its
 // reach (half-height plus radius) above that. The world's cells run from y 0 up, so the lowest floor is the top of the
 // cells at y 0, at 1; under the world there is none, and a body standing on the bottom face of those cells, at 0, is out
 // of it too (a body clipped into rock that runs down to y 0 falls through the hollow trimesh to there; over a cave its
@@ -45,7 +45,7 @@ describe('isVoidFall: the void line lies under every floor of the world, for eve
   });
 });
 
-// The void guard's reset and the respawn after a death both call it (Components.jsx); the Player's own frame against real
+// The void guard's reset and the respawn after a death both call it (player/place.ts); the Player's own frame against real
 // Rapier is tests/gates/player-placement-gates.test.jsx.
 describe('returnToSpawn: one way back to the origin spawn\'s wait', () => {
   const rig = () => {
@@ -231,7 +231,7 @@ describe('spawnSpot: the wait run out, the nearest ground that answers, and ever
 // A loaded save's column counts as in only once every chunk the load fit reads (game/formFit.js LOAD_FIT_SPAN, 1.82 m
 // round the saved centre) has answered, read chunk by chunk (world/placedCellColliders.js answered).
 // After the blind drop the corner is read again each frame; a body whose lowest point is under its ground once it answers
-// is stood on it (the Player's loop, Components.jsx; tests/gates/stuck-in-rock-gates.test.jsx drives it there).
+// is stood on it (the Player's loop, player/place.ts; tests/gates/stuck-in-rock-gates.test.jsx drives it there).
 describe('followBlindDrop', () => {
   const REACH = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
   it('waits, counting down, while the corner has not answered, and ends when the time is spent', () => {

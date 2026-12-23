@@ -37,7 +37,7 @@ export interface Events {
   kindle: [];
   /** The dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
   dragonSlain: [tier: number];
-  /** The player rose after a death at the light at (x, z) (Components.jsx's respawn, game/spawnPlacement.js respawnAnchor); a
+  /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];
   /** A Forge purchase went through (store buyForgeOffer). */

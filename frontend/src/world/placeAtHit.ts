@@ -144,9 +144,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
         // store pays it only by day and only up to the day's building allowance (game/ember.ts).
         s.accrueBuildEmber();
         playPlace?.(placePos, type);
-        // A low spark count keeps the iPad fill-rate envelope.
-        const puffColor = LOOKS[type]?.color || '#cccccc';
-        s.triggerGPUSparks?.(placePos, puffColor, 6, 'physical');
+        for (const c of filled.slice(0, 6)) GameMethods.scatter?.settle({ x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 }, numericType, LOOKS[type]?.color || '#cccccc');
 
         const kept = recordable.map((i) => paid[i]);
         if (kept.length) {

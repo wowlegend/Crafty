@@ -1,0 +1,163 @@
+// place.ts: where the player stands when they did not walk there: a new world, a loaded one, a fall and the rise from it, a fall out of
+// the world, a body the rock closed on. What is decided is game/spawnPlacement.ts's, game/formFit.ts's and game/stuckInRock.ts's.
+import * as THREE from 'three';
+import { GameMethods } from '../GameMethods.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { resetStance } from '../game/combatStance.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { fitLoadedSpot } from '../game/formFit.ts';
+import { cancelHeavy } from '../game/heavyAttack.ts';
+import { placeBody } from '../game/kinematicMove.ts';
+import { litLights } from '../game/lights.ts';
+import { endString } from '../game/meleeString.ts';
+import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { stuckInRock } from '../game/stuckInRock.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { resetTravel } from '../travel/travel.ts';
+import type { Point } from '../types/place.ts';
+import { endDodge } from './dodge.ts';
+import { unindexed } from './probe.ts';
+import { STOPPED, type Frame, type Self } from './self.ts';
+
+const STILL = { x: 0, y: 0, z: 0 };
+const eyeOver = (p: Self, at: Point) => { p.camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z); };
+
+/** A death or a fall out of the world: no run, fall, shove, roll or flight goes on where the player rises. */
+function dropMotion(p: Self) {
+  p.velocityY = 0;
+  p.knockback.set(0, 0, 0);
+  p.planar = STOPPED;
+  if (p.dodge.isActive) endDodge(p);
+  resetTravel(p.travel);
+}
+
+/** The dead lie where they fell, and nothing of the fight goes on over their rise. Every dead frame: the blow that killed shoves after it has. */
+export function lieDead(p: Self, { body }: Frame) {
+  cancelHeavy();
+  endString();
+  p.blows.length = 0; // and a heavy blade still on its way down
+  resetStance();
+  playerFight.afoot(false); // nor the blow that killed, half felt
+  playerFight.doing = 'fallen';
+  dropMotion(p);
+  p.formCam.active = false;
+  body.setLinvel(STILL, true);
+  const at = body.translation(), eye = p.camera.position;
+  eye.x = THREE.MathUtils.lerp(eye.x, at.x, 0.85);
+  eye.y = THREE.MathUtils.lerp(eye.y, at.y + EYE_HEIGHT_M, 0.85);
+  eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
+}
+
+/** The fallen rise at the lit light nearest where they fell, or at the door of the mission they fell in. The chunks that load follow the
+ *  camera, so it goes there with the body. */
+export function rise(p: Self) {
+  const body = p.body.current, fell = body?.translation();
+  const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
+  // The siege about that light routs (night/siegeRun.ts), so the rise is not among the mobs that made the fall.
+  if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
+}
+
+/** Stand the body at `at`, its collider with it: the next frame's sweep starts from there and not from where it was held. */
+function standAt(p: Self, { body }: Frame, at: Point) {
+  placeBody(p.world, body, { x: at.x, y: at.y, z: at.z });
+  body.setLinvel(STILL, true);
+  eyeOver(p, at);
+}
+const hold = ({ body }: Frame, at: Point) => { body.setTranslation(at, true); body.setLinvel(STILL, true); };
+
+/** Whether this frame is spent on standing the player somewhere, or on waiting for ground to stand them on. */
+export function place(p: Self, f: Frame): boolean {
+  if (p.spawn.placed.current && isVoidFall(f.at.y)) {
+    console.warn('Player fell into void; teleporting to safety.');
+    returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn);
+    dropMotion(p);
+    return true;
+  }
+  if (!p.worldBuilt) {
+    resetTravel(p.travel);
+    p.under = false;
+    hold(f, { x: 0, y: SPAWN_FREEZE_Y, z: 0 });
+    return true;
+  }
+  if (!p.spawn.placed.current || useGameStore.getState().resumeSpawn) {
+    resetTravel(p.travel); // a load in flight lands on its feet
+    p.under = false; // and one under water, or a rise from a death there, waits in the air
+    if (!resume(p, f)) spawn(p, f);
+    return true;
+  }
+  return freeFromRock(p, f);
+}
+
+/**
+ * A loaded save stands the player where they were saved, once that column's colliders exist; a load in play comes here too, and the body
+ * is held until the new world's column is in. The camera waits there with it, for the chunks that load follow it. Until the old world's
+ * wipe has committed (store worldReloading) the ground is not asked. False where there is no such spot to go to.
+ */
+function resume(p: Self, f: Frame): boolean {
+  const store = useGameStore.getState(), r = store.resumeSpawn;
+  if (!r) return false;
+  const probe = store.worldReloading ? null : store.getMobGroundLevel;
+  // Which chunks have answered is the placed-cell registry's to say: Terrain.tsx tells it of each chunk mesh that lands.
+  const answered = GameMethods.placedCells?.answered;
+  const probeY = probe ? resumeColumnProbe(probe, answered, r) : null;
+  // A saved column with nothing in it, once its chunks have answered: the spot beside it.
+  const beside = probe && !Number.isFinite(probeY) ? resumeBesideEmptyColumn(probe, answered, r) : null;
+  const found = resolveResumeSpawn(r, probeY, p.resumeWait, f.dt, beside);
+  if (found.hold) {
+    p.resumeWait += f.dt;
+    hold(f, { x: r.x, y: r.y, z: r.z });
+    eyeOver(p, r);
+    return true;
+  }
+  useGameStore.setState({ resumeSpawn: null }); // once: placed, or given up for home below
+  p.resumeWait = 0;
+  if (found.place) {
+    // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.
+    standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed() }));
+    p.spawn.placed.current = true;
+  } else returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn); // its ground never came: home, its whole wait again
+  return true;
+}
+
+/**
+ * Home, or beside the light a rise is at. The ground is what a ray meets in the four columns the body stands across, built or grown alike
+ * (the placed blocks' own record counts a mined cell as ground, and stood the player inside it), waited for a while. A wait that ran out
+ * stands on the nearest ground that answers, before any blind drop, clear of every column the body reaches in the shape it has now: a
+ * beast form outlives the fall out of the world.
+ */
+function spawn(p: Self, f: Frame) {
+  const probe = useGameStore.getState().getMobGroundLevel, anchor = p.spawn.anchor.current;
+  const ground = probe ? anchorGround(probe, anchor) : null;
+  const found = resolveSpawnGround(null, ground ? ground.y : null, p.spawn.probeWait.current, !!probe, f.dt);
+  if (found.incFails) p.spawn.probeWait.current += f.dt;
+  if (found.retry) { hold(f, spawnHold(anchor)); return; }
+  const capsule = f.body.collider(0);
+  const at = spawnSpot(found, probe, { halfHeight: capsule.halfHeight(), radius: capsule.radius() }, anchor ? (ground || anchor) : undefined);
+  standAt(p, f, at);
+  p.spawn.placed.current = true;
+  p.spawn.anchor.current = null; // spent: the next spawn without a light is home
+  if (at.blind) Object.assign(p.blindFollow, { left: SPAWN_PROBE_MAX_SEC, anchor }); // dropped over ground that never answered: followed as long again
+}
+
+/** A body left in the rock is stood clear where it is, never sent home: after a blind drop, on that column's ground once it answers;
+ *  anywhere else, once its middle has read solid for a fifth of a second. */
+function freeFromRock(p: Self, f: Frame): boolean {
+  const { getMobGroundLevel } = useGameStore.getState(), follow = p.blindFollow;
+  let at: (Point & { by?: string }) | null = null;
+  if (follow.left > 0) {
+    const c = f.body.collider(0);
+    const ground = getMobGroundLevel ? anchorGround(getMobGroundLevel, follow.anchor) : null;
+    const y = followBlindDrop(follow, ground ? ground.y : null, f.at, c.halfHeight() + c.radius(), f.dt, spawnHold(follow.anchor));
+    if (ground && y !== null) at = { x: ground.x, y, z: ground.z };
+  }
+  // The cells it reads are the land's: on a deck that moves (game/movingGround.ts) they are nothing to go by.
+  if (!at && !p.travel.ride.on && getMobGroundLevel) at = stuckInRock(p.stuckWatch, p.world, p.rapier, f.body, f.dt, getMobGroundLevel, unindexed());
+  if (!at) return false;
+  // The fit's last resort stands the body on its column's top through whatever rock is over it: said apart.
+  console.warn(at.by === 'column' ? 'Player was in the rock; stood on its column\'s top, through the rock over it.' : 'Player was in the rock; stood clear where they were.');
+  standAt(p, f, at);
+  p.velocityY = 0;
+  return true;
+}

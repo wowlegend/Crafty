@@ -8,7 +8,7 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
 // SMOOTH LAND IS WALKED WITHOUT A STOP. The controller steps 1.05 m up and climbs a face up to 45 degrees, so a wall, or a
 // hole in the surface, that the mesher leaves in a slope stops a player or drops them through the world. 5x5 chunks the
-// terrain worker builds, each a Rapier trimesh, and the player's capsule and controller made as Components.jsx makes them,
+// terrain worker builds, each a Rapier trimesh, and the player's capsule and controller made as player/Player.tsx makes them,
 // driven on the 1/60 s step as the Player drives it (moveKinematic, gravity, the glue, supportedGround), from 25 starts in
 // 8 directions for 2 s at 6 m/s. A walk stalls when it makes less than half its 12 m or falls through the ground.
 //

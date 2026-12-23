@@ -8,7 +8,7 @@ import { generateMesh } from '../world/mesher.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } from '../world/chunkLayout.js';
 
 // supportedGround against real Rapier (rapier3d-compat 0.19.2) and the real mesher's trimesh, with the controller made as
-// Components.jsx makes it, driven the way the Player drives it (moveKinematic on the 1/60 s step accumulator):
+// player/Player.tsx makes it, driven the way the Player drives it (moveKinematic on the 1/60 s step accumulator):
 //  - on flat ground a walk loses no ground the controller found: the frames whose sweep met no floor (the snap) are
 //    borne by the cast under the capsule;
 //  - a fall down a one-column shaft 0.03 m off its middle is never ground, while the controller's own flag reads ground on

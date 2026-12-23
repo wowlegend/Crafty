@@ -1,5 +1,5 @@
 // playerFight.ts: the player in a fight. It turns presses into moves, steps the player's own fighter among the monsters near it, books what
-// its edge meets through the game's one damage path, and answers the blows that come. The controller (Components.jsx) steps it once a
+// its edge meets through the game's one damage path, and answers the blows that come. The controller (player/stride.ts) steps it once a
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
@@ -8,6 +8,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { materialOf, sizeOf } from '../audio/bodies.ts';
+import { form } from '../powers/form.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
@@ -280,7 +281,8 @@ export class PlayerFight {
     f.move = move;
     // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
     this.raise();
-    const steady = this.clock < this.steady;
+    // No blow throws one who stands as tall as a house, or flies as a dragon.
+    const steady = this.clock < this.steady || form.tall > 1.5 || form.dragon > 0.5;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
     const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : this.great(f)?.bend }, kit.moves.parry);
     this.busy = this.fought = this.clock;
@@ -552,6 +554,15 @@ export class PlayerFight {
       const { toss } = k.e;
       if (toss && toss !== k.fell && worldNow() - toss.at >= toss.ms) { k.fell = toss; if (toss.h > 0.12) thud({ at: { x: k.f.x, y: k.f.y, z: k.f.z }, weight: Math.min(2.5, 0.5 + toss.h + k.f.shape[1].b[1] * 0.3), loud: true }); }
     }
+  }
+  /** Everyone a friend's blade could meet within `far` metres of `at` (friendFight.ts). */
+  *bodiesNear(at: Vec3, far: number) {
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      if (Math.abs(e.position.x - at.x) > far || Math.abs(e.position.z - at.z) > far || Math.abs(e.position.y - at.y) > 5) continue;
+      const { f } = this.known(e);
+      if (!f.dead && f.side === 1) yield f;
+    }
+    for (const { f } of this.greats) if (!f.dead && this.near.includes(f)) yield f; // as it stands before this player
   }
   private known(e: Mob): Foe {
     let k = this.foes.get(e.id as number);

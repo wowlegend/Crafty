@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * HELD C MAKES A RIGHT CLICK A PLACEMENT, THROUGH THE REAL PLAYER (src/Components.jsx: the keydown and keyup, and the
+ * HELD C MAKES A RIGHT CLICK A PLACEMENT, THROUGH THE REAL PLAYER (src/player/keys.ts: the keydown and keyup, and the
  * click's performVerb; input/verbRouter.js; registry QUEUE:Q26/b).
  *
  * The router's ladder is verbRouter.test.js's. This is the seam it cannot see: the window's real keydown and keyup on C
@@ -41,11 +41,10 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { getInput, setActive, resetInput } = await import('../../src/input/inputState');
