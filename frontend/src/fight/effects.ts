@@ -321,7 +321,13 @@ export class Effects {
 const HERE = { x: 0, y: 0, z: 0, yaw: 0 };
 const N = 30;
 const _w = [0, 0, 0, 0, 0, 0], _e = [0, 0, 0, 0, 0, 0];
-/** The air the edge has just gone through, for a few hundredths of a second: brightest at the point and where the blade is now. */
+/** Across the trail, from the guard (0) to the point (1): where each line of it runs, how bright it is and how fast it dies behind the blade.
+ *  Bright lines with dark ones between, as a wet brush leaves them, and the last one nothing, so that its rim is soft. */
+const LINES: readonly [at: number, bright: number, dies: number][] = [
+  [0, 0, 6], [0.22, 0.05, 6], [0.38, 0.22, 4], [0.46, 0.04, 5], [0.58, 0.36, 3], [0.66, 0.08, 4], [0.76, 0.52, 2.2], [0.83, 0.16, 3], [0.91, 0.72, 1.7], [0.965, 1, 1.25], [1, 0, 1.2],
+];
+const L = LINES.length;
+/** The air the edge has just gone through, for a few hundredths of a second: a crescent, whole at the blade and only its outer rim at the end. */
 class Trail {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private colour: THREE.Color;
@@ -330,9 +336,9 @@ class Trail {
   constructor(colour: THREE.ColorRepresentation) {
     this.colour = new THREE.Color(colour);
     const g = new THREE.BufferGeometry(), index: number[] = [];
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 12), 4));
-    for (let i = 0; i < N - 1; i++) for (const k of [0, 1]) { const p = i * 3 + k; index.push(p, p + 3, p + 1, p + 1, p + 3, p + 4); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * L * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * L * 4), 4));
+    for (let i = 0; i < N - 1; i++) for (let k = 0; k < L - 1; k++) { const p = i * L + k; index.push(p, p + L, p + 1, p + 1, p + L, p + L + 1); }
     g.setIndex(index);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     this.mesh.frustumCulled = false;
@@ -352,17 +358,17 @@ class Trail {
     this.mesh.visible = true;
     const pos = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
     // It thins out once the edge has gone by.
-    const past = Math.max(0, f.ms - live[1]) / 90, span = 78 * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);
+    const past = Math.max(0, f.ms - live[1]) / 90, span = 96 * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);
     const s = Math.sin(at.yaw), c = Math.cos(at.yaw);
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1), ms = Math.max(start, Math.min(f.ms, live[1] + 30) - span * u), back = readOne(m.step, ms) - here;
       edgeAt(m.path, m.edge, ms, at, _w);
-      const x = s * back, z = c * back, w = (1 - u) ** 2.2 * (1 - past) * Math.exp(-this.stopped * 16) * Math.min(1, (f.ms - start) / 30);
-      for (let k = 0; k < 3; k++) {
-        const v = k / 2, p = i * 9 + k * 3, q = i * 12 + k * 4, a = v * v;
+      const x = s * back, z = c * back, w = (1 - past) * Math.exp(-this.stopped * 16) * Math.min(1, (f.ms - start) / 30), inner = 0.74 * u ** 1.5;
+      for (let k = 0; k < L; k++) {
+        const [at_, bright, dies] = LINES[k], v = inner + (1 - inner) * at_, p = (i * L + k) * 3, q = (i * L + k) * 4, a = w * bright * (1 - u) ** dies;
         pos.array[p] = _w[0] + (_w[3] - _w[0]) * v + x; pos.array[p + 1] = _w[1] + (_w[4] - _w[1]) * v; pos.array[p + 2] = _w[2] + (_w[5] - _w[2]) * v + z;
-        const hot = 1 + 1.1 * w * a;
-        col.array[q] = this.colour.r * hot; col.array[q + 1] = this.colour.g * hot; col.array[q + 2] = this.colour.b * hot; col.array[q + 3] = w * (0.04 + 0.56 * a);
+        const hot = 1 + 1.5 * a * a;
+        col.array[q] = this.colour.r * hot; col.array[q + 1] = this.colour.g * hot; col.array[q + 2] = this.colour.b * hot; col.array[q + 3] = Math.min(1, a);
       }
     }
     pos.needsUpdate = col.needsUpdate = true;

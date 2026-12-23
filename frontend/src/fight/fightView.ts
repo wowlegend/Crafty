@@ -7,6 +7,7 @@ import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { standsOff } from '../render/playerEye.ts';
+import { lookPast, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
@@ -115,6 +116,7 @@ export function skipFight(camera: PerspectiveCamera) {
   if (fightLook.out) camera.updateProjectionMatrix();
   fightLook.out = fightLook.round = roundV = 0; tight = false;
   playerFight.behind = false;
+  sightline.value.w = 0;
   moveSight(0, 0);
 }
 
@@ -129,7 +131,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
   playerFight.behind = fightLook.out > 0.5;
-  if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
+  if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; sightline.value.w = 0; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
   const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
   let right = o.x - h.x * near, up = o.y + h.y * near + lift, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 
@@ -144,7 +146,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     now.side += (stand.side * over - now.side) * ease;
     now.up += (stand.up + big * 0.3 - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
-    now.nod += (stand.nod - big * 0.05 - now.nod) * ease;
+    now.nod += (stand.nod - big * 0.012 - now.nod) * ease;
     // The eye goes round until hero and foe stand side by side, over whichever shoulder is the shorter way; one far off the look is left there.
     // While the player turns the view themselves it holds still.
     still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
@@ -184,9 +186,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
     const far = (up_: number) => {
       const a = Math.max(-1.4, rotation.x - up_), way = { x: s * Math.cos(a), y: -Math.sin(a), z: c * Math.cos(a) };
-      let d = Math.min(nowBack, room.sweep(at, way, nowBack) ?? nowBack);
-      for (const g of playerFight.greats) d = g.clear(at, way, d);
-      return d;
+      return Math.min(nowBack, room.sweep(at, way, nowBack) ?? nowBack);
     };
     // With its back to something the eye goes up over it and looks down at the hero, before it gives up and goes into their head.
     const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
@@ -209,6 +209,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }
 
+  const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
   laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll;
   laid.fov = o.fov + now.fov * k;
@@ -216,9 +217,10 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   camera.updateProjectionMatrix();
   if (k > 0.02) {
     camera.updateMatrixWorld();
+    lookPast(camera, hx, hy, hz, k);
     _p.copy(_at).project(camera);
     moveSight(_p.z < 1 ? _p.x * k : 0, _p.z < 1 ? _p.y * k : 0);
-  } else moveSight(0, 0);
+  } else { sightline.value.w = 0; moveSight(0, 0); }
 }
 
 /** How far off what the hero aims at is: rock, or a body on the line. */

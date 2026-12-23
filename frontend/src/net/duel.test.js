@@ -35,6 +35,17 @@ describe('a friendly battle', () => {
     expect(strike(begin({ in: [0, 1] }, two), two[0], two[1], 'light', 1000).hearts[1]).toBe(HEARTS); // the count is not the fight
   });
 
+  it('a guard raised toward them keeps out most of a light blow, a fresh one all of any, and neither from behind', () => {
+    const d = start(), toward = Math.PI / 2, away = -Math.PI / 2; // the one struck stands at x 4 and looks along -x, as a camera does
+    const left = (kind, guard, yaw = toward) => { const n = strike(d, two[0], { ...two[1], guard, yaw }, kind, 1000); return [HEARTS - n.hearts[1], n.hit.a]; };
+    expect(left('light', 1)).toEqual([BLOWS.light / 4, 'guard']);
+    expect(left('heavy', 1)).toEqual([BLOWS.heavy, undefined]);
+    expect(left('spell', 1)).toEqual([BLOWS.spell, undefined]);
+    expect(['light', 'finisher', 'heavy', 'spell'].map((k) => left(k, 2))).toEqual(Array(4).fill([0, 'parry']));
+    expect(left('light', 2, away)).toEqual([BLOWS.light, undefined]);
+    expect(isDuel(strike(d, two[0], { ...two[1], guard: 2, yaw: toward }, 'light', 1000))).toBe(true);
+  });
+
   it('is won by the first to win two rounds, each from full hearts', () => {
     let d = hits(start(), 12, two[0], two[1]);
     expect(d).toMatchObject({ phase: 'count', n: 2, won: 0, wins: { 0: 1, 1: 0 }, hearts: { 0: HEARTS, 1: HEARTS } });
