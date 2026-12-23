@@ -32,8 +32,8 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 //   P0 identity (a comment edit) SURVIVED.
 //
 // BLIND SPOT: that Components.jsx CALLS installPrimaryInput with the real performVerb, store, liveness and heavy throw
-// (rather than publishing its own seams beside it) is tests/e2e/touch-hold.spec.js — the action button's late lift and
-// late press in the running game. That its T handlers pass e.timeStamp to pressKey and to releasePrimary('key') is gated
+// (rather than publishing its own seams beside it) is tests/e2e/melee-string.spec.js, whose held
+// button throws a heavy in the running game. That its T handlers pass e.timeStamp to pressKey and to releasePrimary('key') is gated
 // by NOTHING: two one-line call sites in Components' key handlers. jsdom has no frame loop, so nothing here proves the
 // heavy LANDS on a mob.
 

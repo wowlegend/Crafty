@@ -39,6 +39,7 @@ export function moteNearFadeGlsl(d = 'd') {
 
 /** Whether a program three built from the motes' node material fades a mote over MOTE_NEAR. three's node builders write
  *  the two edges as float literals in a smoothstep, in GLSL and in WGSL alike, at whatever precision they print. */
+/** @internal Read by mote-node-material-gates. */
 export function nodeProgramFadesNear(source) {
   const num = (n) => String(n).replace('.', '\\.');
   return new RegExp(`smoothstep\\s*\\(\\s*${num(MOTE_NEAR[0])}\\d*\\s*,\\s*${num(MOTE_NEAR[1])}\\d*`).test(String(source ?? ''));
