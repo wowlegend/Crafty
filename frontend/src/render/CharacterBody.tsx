@@ -16,6 +16,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { isFrozen } from '../game/frost.ts';
 import { heldByIce } from '../game/freeze.ts';
+import { groundAt } from '../motion/ground.ts';
 import { bendIf } from '../fight/playerFight.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { eyeOf } from './playerEye.ts';
@@ -23,7 +24,6 @@ import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
-import { useGameStore } from '../store/useGameStore.jsx';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
@@ -193,7 +193,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       if (far < NEAR_M) swing(inst, dt, 0.25);
       return;
     }
-    if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? useGameStore.getState().getMobFloor : null);
+    if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);

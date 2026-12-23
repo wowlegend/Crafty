@@ -31,6 +31,7 @@ import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
+import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
 const COLOUR = '#2F93A8'; // the teal of the player's own sleeves (ship/Sailor.tsx)
@@ -120,7 +121,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
-    say.floor = outside ? floorAt : undefined;
+    say.floor = outside ? groundAt : undefined;
 
     // The pose, on its own clock: a hold stops this body and no other.
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
@@ -184,8 +185,6 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     </>
   );
 }
-/** The ground under a foot. */
-const floorAt = (x: number, z: number, y: number) => useGameStore.getState().getMobFloor?.(x, z, y) ?? y;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 

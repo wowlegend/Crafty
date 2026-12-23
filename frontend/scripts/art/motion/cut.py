@@ -150,7 +150,18 @@ class Made:
                     j = body.i('spine')
                     p.R[j] = p.world('hips')[0].T @ between(a.world('hips')[0], b.world('hips')[0], u % 1) @ p.R[j]
         self.poses = poses
-        self.two = bool(cut.loop and cut.second and not beast and w.holds[0] > 0.5)
+        # When both fists are on the shaft, ms: the game keeps them there through a blend, which would part them.
+        self.both = []
+        if cut.second and not beast:
+            for i, p in enumerate(poses):
+                if w.off(p) > 0.045:
+                    continue
+                if self.both and self.ms[i] - self.both[-1][1] < max(60, 1500 / cut.fps):
+                    self.both[-1][1] = int(round(self.ms[i]))
+                else:
+                    self.both.append([int(round(self.ms[i]))] * 2)
+            self.both = [b for b in self.both if b[1] - b[0] > 40]
+        self.two = bool(cut.loop and self.both and self.both[0][0] == 0)
         self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
         if cut.ahead:
             m, a, b = cut.ahead
