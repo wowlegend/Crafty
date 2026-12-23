@@ -52,7 +52,7 @@ describe('greedy mesher — geometry contract', () => {
 
   it('EVERY triangle winds counter-clockwise as seen from outside its own face', () => {
     // The land material (world/terrainMaterial.js) renders FrontSide, so a clockwise face is culled: invisible
-    // terrain (.claude/rules/voxel-mesher.md section 1). This catches a regression in any of the six coordinate
+    // terrain. This catches a regression in any of the six coordinate
     // permutations, which reading the source does not reliably do.
     const m = generateMesh(0, 0, slab(4));
     const P = m.positions, N = m.normals, I = m.indices;

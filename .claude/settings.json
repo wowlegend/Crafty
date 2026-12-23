@@ -11,19 +11,5 @@
       "Bash(*close-preview-tabs.sh --close*)",
       "Bash(sh frontend/scripts/dev/close-preview-tabs.sh --close*)"
     ]
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start-compact.sh\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
   }
 }

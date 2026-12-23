@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * travel-eyes.mjs: fly the kite on a machine with no GPU and photograph it (local-eyes.mjs's browser). The body is put
+ * in the air over a place, Space opens the kite, and each step looks somewhere for some drawn frames and takes a shot.
+ *
+ * Needs a build: `npx vite build --outDir <dir>`.
+ * Usage: node scripts/visual/travel-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 960x540]
+ *          [--at x,up,z] [--heading 90] [--cycle 0.25] [--seed N] [--steps "0:6,-25:8,20:6,0/40:6"] [--query "&x=1"]
+ *   a step is pitch[/turn]:frames, in degrees; `up` is metres over the ground at (x, z).
+ */
+import { chromium } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { serveVite, probePort } from './_serve.mjs';
+import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
+import * as eyes from './local-eyes.mjs';
+
+const PORT = probePort(import.meta.url);
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const frames = (page, n) => page.evaluate((k) => new Promise((done) => {
+  const tick = () => { if (k-- <= 0) done(); else requestAnimationFrame(tick); };
+  tick();
+}), n);
+
+async function main() {
+  const renderer = arg('--renderer', 'webgpu');
+  const out = resolve(arg('--out', '/tmp/crafty-travel'));
+  const [width, height] = arg('--size', '960x540').split('x').map(Number);
+  const [x, up, z] = arg('--at', '30,45,30').split(',').map(Number);
+  let heading = Number(arg('--heading', '90'));
+  mkdirSync(out, { recursive: true });
+  const t0 = Date.now();
+  const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
+  const server = serveVite(PORT, { preview: true, outDir: resolve(arg('--build-dir', 'build')) });
+  let browser = null;
+  try {
+    await server.waitReady();
+    const bin = eyes.localChromium();
+    const lvp = eyes.llvmpipeChromium?.(bin); // PR #171's faster driver, where it is there
+    browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : undefined));
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = new Map();
+    page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });
+    page.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); } });
+    // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
+    const grab = lvp && renderer === 'webgpu' ? await import('./_grab.mjs').catch(() => null) : null;
+    if (grab) await page.addInitScript(grab.grabInit);
+    await page.addInitScript(initScript, initArgs());
+    await page.goto(`${server.url}/?lookbook=1&travel=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
+    await page.evaluate((t) => window.__craftyLookbook.pinTier(t), arg('--tier', 'med'));
+    await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 90000, polling: 500 });
+    if (!(await holdActive(page)).held) throw new Error('the input gate never held live');
+    await restingBody(page);
+    say('standing in the world');
+    await setCycle(page, Number(arg('--cycle', '0.25')));
+    const y = await page.evaluate(([gx, gz]) => window.__craftyLookbook.groundAt({ x: gx, z: gz }), [x, z]);
+    const ground = typeof y === 'number' ? y : y?.y ?? 50;
+    await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [[x, ground + up, z], heading]);
+    await frames(page, 2); // the frame that still stands on the old ground would spend the press on a jump
+    await page.keyboard.down('Space');
+    await frames(page, 2);
+    await page.keyboard.up('Space');
+    let n = 0;
+    for (const step of arg('--steps', '0:6,-25:8,20:6,0/40:5').split(',')) {
+      const [look, count] = step.split(':');
+      const [pitch, turn = '0'] = look.split('/');
+      heading += Number(turn);
+      await page.evaluate(([h, p]) => window.__craftyLookbook.look({ heading: h, pitch: p }), [heading, Number(pitch)]);
+      await frames(page, Number(count));
+      await clearHostiles(page);
+      const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
+      if (grab) writeFileSync(join(out, name), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
+      else await page.screenshot({ path: join(out, name), timeout: 60000 });
+      const i = await info(page);
+      say(`${name} body ${JSON.stringify(i.body ?? i.position ?? i.player ?? null)}`);
+    }
+    for (const [text, k] of errors) say(`page error x${k}: ${text}`);
+  } finally {
+    await server.shutdown(browser);
+  }
+}
+main().then(() => process.exit(0), (e) => { console.error(`travel-eyes: ${e.message}`); process.exit(3); });

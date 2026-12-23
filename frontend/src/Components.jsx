@@ -115,6 +115,9 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
+import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
+import { travelPlayer } from './travel/playerTravel.js';
+import { TravelSlot } from './travel/TravelSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 
@@ -153,6 +156,8 @@ export const Player = ({ isWorldBuilt }) => {
   const kickRef = useRef(makeKick());   // game-feel: per-verb camera-kick impulse (decays in the follow-cam)
   const seenHitRef = useRef(0);         // E-ter: last consumed `lastHitDir.t`, so one hit = one hurt-kick
   const controllerRef = useRef(null);
+  const travelRef = useRef(null);       // the kite (src/travel/travel.js): what replaces the walk while it is on
+  travelRef.current ||= makeTravel();
   const knockbackVelocity = useRef(new THREE.Vector3(0, 0, 0));
   // S2-B1-M1: beast-form collider hot-swap. pendingFormSwapRef = a one-shot target capsule enqueued
   // on activeBeastForm transitions, consumed inside useFrame (atomic with the Rapier sweep), where game/formFit.js
@@ -239,6 +244,7 @@ export const Player = ({ isWorldBuilt }) => {
     useGameStore.setState({ playerRigidBodyRef: rigidBodyRef, playerVisualAnchorRef });
     return () => {
       clearPlayerPoint();
+      resetTravel(travelRef.current);
       useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
     };
   }, []);
@@ -504,6 +510,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyD') setIntent('moveR', true);
 
       if (e.code === 'Space') {
+        if (!e.repeat) setIntent('kite', true);
         setIntent('jump', true);
       }
 
@@ -572,6 +579,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyD') setIntent('moveR', false);
 
       if (e.code === 'Space') {
+        setIntent('kite', false);
         setIntent('jump', false);
       }
 
@@ -1057,6 +1065,7 @@ export const Player = ({ isWorldBuilt }) => {
       cancelHeavy(); // a heavy's charge dies with the player (this branch returns before the input checks below)
       endString(); // and so does the light string, with any buffered press
       resetStance(); // and so does the stance: no fight carries across a respawn
+      resetTravel(travelRef.current);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       const translation = rigidBodyRef.current.translation();
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, translation.x, 0.85);
@@ -1086,15 +1095,18 @@ export const Player = ({ isWorldBuilt }) => {
     if (spawnPosSet.current && isVoidFall(currentTrans.y)) {
       console.warn('Player fell into void; teleporting to safety.');
       returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // the respawn's way: the camera goes too
+      resetTravel(travelRef.current);
       return;
     }
 
     // Freeze player in sky until world is built to prevent falling through floor
     if (!isWorldBuiltRef.current) {
+      resetTravel(travelRef.current);
       rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     } else if (!spawnPosSet.current || useGameStore.getState().resumeSpawn) {
+      resetTravel(travelRef.current); // a load in flight lands on its feet
       const store = useGameStore.getState();
       // 0. a LOADED save (the World Manager's Load, or the context-loss reload) stands the player where they were saved,
       //    once that column's colliders exist (game/spawnPlacement.js resolveResumeSpawn); a load in play enters here too,
@@ -1401,6 +1413,7 @@ export const Player = ({ isWorldBuilt }) => {
           // traversal-reliability / kid-floor choice (every form mantles a ledge identically). Per-
           // form mobility lives in the primary jump (x jumpMult); revisit if Kevin wants form-vault feel.
           velocityY.current = VAULT_VELOCITY;
+          foldTravel(travelRef.current); // a kite flown at a ledge folds there and its player climbs up
           
           // Apply a gentle forward push to land on top
           knockbackVelocity.current.x = lookDir.x * 3.5;
@@ -1426,7 +1439,8 @@ export const Player = ({ isWorldBuilt }) => {
     const gracePress = velocityY.current <= 0.001
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
-    if (isLocked && !dodge.isActive && (groundedPress || gracePress)) {
+    const jumps = isLocked && !dodge.isActive && (groundedPress || gracePress);
+    if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
       useGameStore.getState().playSpatialSound?.('jump', [camera.position.x, camera.position.y, camera.position.z], 1, 6); // locomotion-audio: jump cue
       // Consume the live intent (OS key-repeat re-raises it -> bunny-hop) + the buffer/coyote stamps so one
@@ -1441,6 +1455,14 @@ export const Player = ({ isWorldBuilt }) => {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
       velocityY.current = applyGravity(velocityY.current, loco.gravityMult, delta);
     }
+
+    // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
+    // walk's and gravity's below.
+    const trip = travelPlayer(travelRef.current, {
+      dt: delta, grounded: isGrounded, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
+      vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
+    });
+    if (trip) velocityY.current = trip.vel.y;
 
     // Decay knockback velocity using exponential spring dampening
     knockbackVelocity.current.x *= Math.exp(-delta * 8.0);
@@ -1486,6 +1508,13 @@ export const Player = ({ isWorldBuilt }) => {
       planarVelRef.current = ramped;
       desiredVelX = ramped.x;
       desiredVelZ = ramped.z;
+    }
+    if (trip?.on) {
+      // A dodge in the air slips the kite sideways, with the roll's own i-frames.
+      const slip = dodge.isActive ? 0.5 : 0;
+      desiredVelX = trip.vel.x + desiredVelX * slip;
+      desiredVelZ = trip.vel.z + desiredVelZ * slip;
+      planarVelRef.current = dodgeBurst(trip.vel.x, trip.vel.z); // folded, the flight's speed runs down as a dodge's does
     }
 
     // Combine keyboard input velocity and knockback
@@ -1547,15 +1576,20 @@ export const Player = ({ isWorldBuilt }) => {
     // it is ground the capsule stands and stalls on for its 2 s.
     const collider = rigidBodyRef.current.collider(0);
     if (collider && controllerRef.current) {
-      moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
+      // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
+      const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
+      const asked = Math.hypot(displacement.x + due.x - was.x, displacement.z + due.z - was.z);
+      const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+      if (trip?.on && asked > 1e-4) movedTravel(travelRef.current, Math.min(1, Math.hypot(moved.x, moved.z) / asked), delta);
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing
     const horizontalSpeed = Math.sqrt(nextVelX * nextVelX + nextVelZ * nextVelZ);
     
     let targetFov = 75;
-    if (velocityY.current < -15) targetFov = 85; // falling fast
+    if (trip?.on) targetFov = viewFov();
+    else if (velocityY.current < -15) targetFov = 85; // falling fast
     else if (horizontalSpeed > 5) targetFov = 75 + (horizontalSpeed - 5) * 1.5; // moving fast
 
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.1);
@@ -1708,6 +1742,12 @@ export const Player = ({ isWorldBuilt }) => {
     camera.rotation.order = 'YXZ';
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
+    // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
+    const roll = viewRoll(store.juiceIntensity ?? 1);
+    if (roll !== 0 || camera.rotation.z !== 0) {
+      camera.rotation.z += (roll - camera.rotation.z) * (1 - Math.exp(-7 * delta));
+      if (roll === 0 && Math.abs(camera.rotation.z) < 1e-3) camera.rotation.z = 0;
+    }
 
     // Force horizontal camera on first frame
     if (!cameraInitialized.current && translation.y > 0) {
@@ -1727,7 +1767,7 @@ export const Player = ({ isWorldBuilt }) => {
   useFrame((state, frameDelta) => {
     titleViewBegin(state.camera);
     stepPlayer(state, frameDelta);
-    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), frameDelta);
+    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
     if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
   });
 
@@ -1776,6 +1816,7 @@ export const Player = ({ isWorldBuilt }) => {
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
       <HurlSystem />
       <SnareTetherSystem />
+      <TravelSlot part="air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
@@ -1787,6 +1828,7 @@ export const Player = ({ isWorldBuilt }) => {
             <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
           </group>
         )}
+        <TravelSlot part="view" />
       </ViewmodelLayer>
     </group>
   );

@@ -61,7 +61,7 @@ describe('the feats tab and the controls panel, lazy', () => {
     expect([feats ? null : 'the feats panel', controls ? null : 'the controls panel'].filter(Boolean),
       'a lazy panel never resolved to the real panel through the panel chunk').toEqual([]);
     expect(feats.textContent, 'presence: the real feats panel counts the unlocked feats and names them').toMatch(/1 \/ 2 unlocked[\s\S]*First Steps[\s\S]*Builder/);
-    const taught = KEY_MAP.filter((r) => !r.panelHide).length;
+    const taught = KEY_MAP.filter((r) => !r.panelHide && !r.power).length;
     expect(controls.querySelectorAll('[data-controls-key]').length, 'presence: the real controls panel lists every taught key').toBe(taught);
   });
 });
