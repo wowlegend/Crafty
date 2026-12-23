@@ -33,6 +33,8 @@ import { STRINGS } from '../../src/i18n/strings.js';
  *   C0 identity (a comment edit)                                                -> must SURVIVE
  */
 
+// jsdom has touch events, so it reads as a touch device; two tabs side by side are a desktop's.
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
@@ -177,6 +179,21 @@ describe('the stale tab is told, and its way back is a reload into the newer sav
   }, 30000);
 });
 
+describe('a tab left on its title while the other tab plays', () => {
+  it('Continue meets the conflict and its Reload, with no PAUSED over them', async () => {
+    await seed();
+    vi.resetModules();
+    const { useGameStore } = await import('../../src/store/useGameStore');
+    const { startGame } = await import('../../src/startGame.jsx');
+    await act(async () => { startGame({ render: (el) => render(el) }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, slotConflict: { id: WORLD } }); });
+    await act(async () => { fireEvent.click(screen.getByTestId('title-continue')); });
+    expect(useGameStore.getState().gameStarted, 'SETUP: Continue did not start the game').toBe(true);
+    expect(screen.queryByTestId('slot-conflict-reload'), 'no Reload').not.toBeNull();
+    expect(screen.queryByTestId('resume-overlay'), 'a Resume that is refused lies over Reload').toBeNull();
+  }, 30000);
+});
+
 describe('the World Manager\'s Save is the same save', () => {
   it('it keeps the world\'s name, creation date and visibility, and a stale tab\'s is refused and says so', async () => {
     await seed();
@@ -185,7 +202,7 @@ describe('the World Manager\'s Save is the same save', () => {
     tick(); act(() => { A.S().addCoins(7); });
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
-    fireEvent.click(screen.getByText('Save Current World'));
+    fireEvent.click(screen.getByTestId('world-save'));
     const entry = () => JSON.parse(localStorage.getItem('crafty_world_saves')).find((w) => w.id === WORLD);
     expect(diskCoins(), 'the manual Save did not land').toBe(107);
     expect({ name: entry().name, created_at: entry().created_at, is_public: entry().is_public },
@@ -198,7 +215,7 @@ describe('the World Manager\'s Save is the same save', () => {
     other.progression.coins = 5000;
     saves.writeWorld(WORLD, { ...entry(), saved_at: new Date(clock).toISOString() }, other);
     tick(); act(() => { A.S().addCoins(1); });
-    fireEvent.click(screen.getByText('Save Current World'));
+    fireEvent.click(screen.getByTestId('world-save'));
     expect(diskCoins(), 'the stale tab\'s manual Save wrote over the other tab\'s').toBe(5000);
     expect(screen.queryByText(STRINGS.en['save.otherTab']), 'the World Manager does not say why it did not save').not.toBeNull();
   }, 30000);

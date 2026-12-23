@@ -12,8 +12,9 @@ import * as THREE from 'three';
 export const TOON = { shadow: 0.5, lit: 1.0, from: -0.08, to: 0.3 };
 export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every tier (render/feedbackGrammar.js)
 // The realistic body's edge light (render/MobRealMaterial.jsx): barely there at rest, because the sky already lights the
-// edge. It has no ink outline to heat before a blow, so `told` is how strongly the edge burns at the end of a windup.
-export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6 };
+// edge. It has no ink outline to heat before a blow, so `told` is how strongly the edge burns at the end of a windup; a
+// blood monster's own red edge stands at `blood`.
+export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6, blood: 0.35 };
 
 // --- The contact flash (feedback-grammar plan M2): uFlash whitens the band facing the key light, the one directional
 // light (render/keyLight.js: the sun by day, the moon by night), and leaves the shadow band, so a hit reads as contact

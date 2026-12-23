@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
 import { bankForKill } from '../../src/game/mobBank.js';
-import { EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.js';
+import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.js';
 import { ANTICIPATION_SEC } from '../../src/game/beastTransform.js';
 import { FUSE_CHANNEL_SEC } from '../../src/game/soulbind.js';
 import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
@@ -282,7 +282,7 @@ test.describe('ember', () => {
     // 1. ONE BAR. The stack the four meters sat in holds the ember bar, at the seeded value, and none of their labels.
     await expect(page.getByTestId('stat-stack'), 'SETUP: the HUD stat stack never rendered').toBeVisible();
     await expect(bar, 'the stat stack does not hold exactly one ember bar').toHaveCount(1);
-    await expect(bar).toContainText(`${SEED}/${EMBER_MAX}`);
+    await expect(bar).toHaveAttribute('aria-valuenow', String(SEED));
     expect(await page.getByTestId('stat-stack').textContent(), 'a retired meter is still on the HUD').not.toMatch(/ROAR!|GRAB!|SNARE!|IMBUE!/);
 
     phase('2');
@@ -348,7 +348,7 @@ test.describe('ember', () => {
     }, id);
     await expect.poll(() => dead(day.id), { message: `the click did not kill the staged zombie (gates ${JSON.stringify(refused)}; aim at the press ${JSON.stringify(aimed)})`, timeout: 20000 }).toBe(true);
     await expect.poll(async () => (await S()).ember, { message: 'a day kill by the player did not fill the bar by the Husk\'s bank' }).toBe(SEED + ZOMBIE);
-    await expect(bar, 'the bar on the HUD did not rise with the kill').toContainText(`${ROAR_COST}/${EMBER_MAX}`);
+    await expect(bar, 'the bar on the HUD did not rise with the kill').toHaveAttribute('aria-valuenow', String(ROAR_COST));
 
     phase('4');
     // 4. THE ROAR SPENDS IT. R held until the form commits (the charge must see the key down across frames).
@@ -369,7 +369,7 @@ test.describe('ember', () => {
     // 5. A NIGHT KILL PAYS HALF, by the same click on the same kind of zombie, onto a bar that could show a gain.
     expect(await page.evaluate(setTime, 0.0), 'SETUP: midnight did not read as night').toBe(false);
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), NIGHT_SEED);
-    await expect(bar).toContainText(`${NIGHT_SEED}/${EMBER_MAX}`);
+    await expect(bar).toHaveAttribute('aria-valuenow', String(NIGHT_SEED));
     const night = await page.evaluate(stageZombie);
     expect(night.why, night.why).toBeUndefined();
     expect(night.isDay, 'SETUP: the night kill is not at night').toBe(false);
@@ -380,7 +380,7 @@ test.describe('ember', () => {
     await expect.poll(() => dead(night.id), { message: `the click did not kill the night zombie (gates ${JSON.stringify(await S())}; aim at the press ${JSON.stringify(nightAim)})`, timeout: 20000 }).toBe(true);
     await page.waitForTimeout(500);
     expect((await S()).ember, 'a night kill did not pay half its bank').toBe(NIGHT_FED);
-    await expect(bar).toContainText(`${NIGHT_FED}/${EMBER_MAX}`);
+    await expect(bar).toHaveAttribute('aria-valuenow', String(NIGHT_FED));
 
     phase('6');
     // 6. A GRAB SPENDS ITS PRICE, on V held until the phantom block is held.
@@ -388,7 +388,7 @@ test.describe('ember', () => {
     await expect.poll(async () => (await S()).held, { message: 'V held with the bar paid for never grabbed', timeout: 30000 }).toBe(true);
     await release(page, 'v');
     expect((await S()).ember, 'the grab did not spend its price').toBe(NIGHT_FED - GRAB_COST);
-    await expect(bar).toContainText(`${NIGHT_FED - GRAB_COST}/${EMBER_MAX}`);
+    await expect(bar).toHaveAttribute('aria-valuenow', String(NIGHT_FED - GRAB_COST));
 
     phase('7');
     // 7. A GRAB THE BAR CANNOT PAY FOR SAYS SO. The block leaves the hands first (a V press drops it, or MAX_HOLD_SEC, which

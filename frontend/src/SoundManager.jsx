@@ -3,7 +3,7 @@ import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
 import { createVoiceMaker } from './audio/voiceMaker.js';
 import { glide } from './audio/glide.js';
 import { steadyNoise } from './audio/noise.js';
-import { createMasterBus } from './audio/masterBus';
+import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
@@ -140,6 +140,13 @@ export const SoundProvider = ({ children }) => {
     if (bus && bus.gain) bus.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
+  // Under water the whole mix, music too, comes through the water (audio/masterBus.js).
+  const submerged = useGameStore((s) => s.submerged);
+  useEffect(() => {
+    const bus = masterBusRef.current;
+    if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
+  }, [submerged]);
+
   useEffect(() => stopWind, []);
 
   useEffect(() => {
@@ -189,7 +196,7 @@ export const SoundProvider = ({ children }) => {
     if (!audioContext.current) return null;
     if (!masterBusRef.current || masterBusRef.current.ctx !== audioContext.current) {
       const bus = createMasterBus(audioContext.current);
-      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input } : null;
+      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input, air: bus.air } : null;
       // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
       if (masterBusRef.current?.input?.gain) {
         const st = useGameStore.getState();
@@ -287,9 +294,20 @@ export const SoundProvider = ({ children }) => {
   );
 };
 
+// A purse of coins lands over half a second: the run climbs, and two in one frame are one clink.
+const coinRun = { at: -Infinity, n: 0 };
+const COIN_GAP_MS = 35, COIN_RUN_MS = 450;
+
 // Sound effect hooks for different actions
 export const useGameSounds = () => {
   const { playSound } = useSounds();
+  const playCoin = () => {
+    const now = performance.now(), since = now - coinRun.at;
+    if (since < COIN_GAP_MS) return;
+    coinRun.n = since < COIN_RUN_MS ? Math.min(coinRun.n + 1, 9) : 0;
+    coinRun.at = now;
+    playSound('coin', 2 ** (coinRun.n / 12));
+  };
   const spatialTrigger = useGameStore(state => state.playSpatialSound);
 
   return {
@@ -306,6 +324,8 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
+    playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
     playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),

@@ -42,6 +42,11 @@ export const MAGIC = {
   arcane: '#B36BFF', nature: '#7FE0A0', default: '#46E0FF',
 };
 
+// Gold means mended (2026-12-23, the look Kevin picked: bright natural daylight, and gold only where there is magic). It runs
+// in the giant's seams and in a broken place once it is whole; in the interface it says the same and nothing else: a place
+// on the map, a mission done. What a press brings to life is ember, the fire's own orange, and stays clear of it.
+export const GOLD = { bright: '#FFE7AD', glow: '#FFCB6F', low: '#FFAD4B' };
+
 // ── The interface's own tokens: FIRELIGHT (2026-12-23). ──
 // It is night in the frontier and everything that matters is lit by the Hearth. Surfaces are night-blue stone, text is
 // moonlight, and one hot colour, ember, marks what is live: the thing you are on, the thing you can press, the thing
@@ -66,10 +71,11 @@ export const UI = {
     line:       '#3A5664',
     lineRaise:  '#6C8C9A',
     magic:      '#7FE9D3',   // the shrines, objectives, anything the old powers made
+    mended:     GOLD.glow,
     // ember
-    accent:     '#FFB04A',
-    accentRaise:'#FFD492',   // the ember at its brightest
-    accentDeep: '#C75B1B',   // the ember where it cools
+    accent:     '#FF9A3C',
+    accentRaise:'#FFC58C',   // the ember at its brightest
+    accentDeep: '#BF4F17',   // the ember where it cools
     // status
     danger:  '#FF6A5C',
     success: '#93DB7A',
@@ -84,7 +90,7 @@ export const UI = {
       rare:      '#62B2F7',
       epic:      '#C58BFF',
       legendary: '#FFC23D',
-      mythic:    '#FF5D8F',
+      mythic:    '#7FF2FF',
     },
     // spell-state glows (mirror MAGIC; fire-warm dominant)
     spell: {
@@ -133,9 +139,12 @@ export const RARITY_FILL = {
   rare:      { from: '#1F5688', to: '#14314F', ring: '#62B2F7', icon: '#CBE6FF' },
   epic:      { from: '#593088', to: '#301B4D', ring: '#C58BFF', icon: '#EBD7FF' },
   legendary: { from: '#9C6410', to: '#4C2C08', ring: '#FFC23D', icon: '#FFEBB4' },
-  mythic:    { from: '#A21F55', to: '#3E0D2C', ring: '#FF5D8F', icon: '#FFE0EA' },
-  gear:      { from: '#5A3A1A', to: '#2C1D10', ring: '#FFB04A', icon: '#FFE0B0' },
+  mythic:    { from: '#5FD9F2', to: '#0F4E78', ring: '#DDFBFF', icon: '#FFFFFF' },
+  gear:      { from: '#5A3A1A', to: '#2C1D10', ring: '#FF9A3C', icon: '#FFDDBB' },
 };
+
+/** What a block's picture has besides its own colour (ui/primitives/BlockIcon.jsx). */
+export const BLOCK_PAINT = { earth: '#8A6244', lock: '#FFC58C', glow: '#FFF3C4' };
 
 /** The rarities from the plainest up: a rarity's place here is how many cubes mark it. */
 export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];

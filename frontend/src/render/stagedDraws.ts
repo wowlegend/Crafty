@@ -21,11 +21,16 @@ export interface StagedRenderer {
 interface RenderObject { drawRange?: object; group?: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
+/** The renderers that stage already: the post chain is built again for a new sun, on the same renderer. */
+const staging = new WeakMap<StagedRenderer, () => void>();
+
 /**
  * Holds back new objects of `scenes` from now on. Call the result once before each frame of play; a frame it was not called
  * for (a warm-up behind the title, a first frame) builds everything it meets.
  */
 export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () => performance.now()): () => void {
+  const already = staging.get(renderer);
+  if (already) return already;
   const direct = renderer._renderObjectDirect;
   const staged = new WeakSet(scenes);
   const drawn = new WeakMap<object, WeakSet<object>>(); // by where it draws: the world's target, each shadow map
@@ -55,5 +60,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     }
     direct.apply(this, draw);
   };
-  return () => { left = BUILD_MS; };
+  const next = () => { left = BUILD_MS; };
+  staging.set(renderer, next);
+  return next;
 }

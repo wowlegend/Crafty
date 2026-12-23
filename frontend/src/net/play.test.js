@@ -9,7 +9,7 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock, isPlayPaused }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
     import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'),
@@ -19,6 +19,7 @@ async function browser() {
   const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed, bus };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
+  b.paused = () => isPlayPaused(useGameStore.getState(), false, false); // the player's hands are off: a panel, Esc, another tab
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
   return b;
 }
@@ -34,7 +35,7 @@ function wire({ late = 60, lose = 0.2 } = {}) {
     me.sendFast = (buf) => { n += 1; if (n % Math.round(1 / lose) === 0) return; queue.push({ at: clock + late + (n % 3) * 15, run: () => you.onFast?.(buf.slice(0)) }); };
     me.close = () => { for (const e of [a, b]) if (!e.closed) { e.closed = true; e.onClose?.(); } };
   }
-  return { a, b, deliver: () => { for (let i = 0; i < queue.length;) { if (queue[i].at <= clock) queue.splice(i, 1)[0].run(); else i += 1; } } };
+  return { a, b, slow: (ms) => { late = ms; }, deliver: () => { for (let i = 0; i < queue.length;) { if (queue[i].at <= clock) queue.splice(i, 1)[0].run(); else i += 1; } } };
 }
 
 describe('two browsers in one world', () => {
@@ -83,6 +84,16 @@ describe('two browsers in one world', () => {
     expect(worst).toBeLessThan(0.2);
   });
 
+  it('walks smoothly again within seconds of the link becoming ten times slower', () => {
+    const seen = guest.play.friends[0];
+    const still = (ms) => { let n = 0; for (let t = 0; t < ms; t += 16) { const was = seen.x; host.camera.position.x += 0.16; run(16); if (seen.x === was) n += 1; } return n; };
+    net.slow(40);
+    still(2000);
+    net.slow(400);
+    expect(still(3000), 'the change itself is felt').toBeGreaterThan(5);
+    expect(still(2000)).toBe(0);
+  });
+
   it('a swing made while packets are lost is still seen', () => {
     host.deeds.swings += 1;
     host.deeds.step = 2;
@@ -126,6 +137,108 @@ describe('two browsers in one world', () => {
     host.store.getState().transferItem(KEY, 'stone', 1, 'to_player');
     run(400);
     for (const b of [host, guest]) expect(b.store.getState().chests.get(KEY).inventory.stone).toBe(2);
+  });
+
+  const chest = (b) => b.store.getState().chests.get(KEY)?.inventory;
+  const bag = (b, item) => b.store.getState().inventory.blocks[item] || 0;
+  const put = (b, item, n = 1) => b.store.getState().transferItem(KEY, item, n, 'to_chest');
+  const take = (b, item, n = 1) => b.store.getState().transferItem(KEY, item, n, 'to_player');
+  const stands = (inventory) => { host.store.setState({ chests: new Map([[KEY, { inventory, name: 'Wooden Chest' }]]) }); host.store.getState().setWorldBlocks(new Map([[KEY, 6]])); run(300); };
+
+  it('everything a bag can hold goes into a friend\'s chest and out of it, and is one thing all the while', async () => {
+    const [{ ITEMS }, { LOOT_TABLES, CHEST_LOOT }, { BLOCK_NAME }] = await Promise.all([import('../data/items.js'), import('../data/lootTables.js'), import('../world/blockIds.js')]);
+    const names = [...new Set([...Object.values(ITEMS).map((d) => d.name), ...[...Object.values(LOOT_TABLES), CHEST_LOOT].flat().map((r) => r.item), ...Object.values(BLOCK_NAME), 'chest', 'birch_wood', ...Object.keys(guest.store.getInitialState().inventory.blocks)])];
+    expect(names).toEqual(expect.arrayContaining(['Health Potion', 'Crown of the Dragon King', 'stone']));
+    stands({});
+    guest.store.setState((s) => ({ inventory: { ...s.inventory, blocks: Object.fromEntries(names.map((n) => [n, 2])) } }));
+    for (const n of names) put(guest, n);
+    run(400);
+    expect(names.filter((n) => chest(host)[n] !== 1 || chest(guest)[n] !== 1 || bag(guest, n) !== 1)).toEqual([]);
+    for (const n of names) take(guest, n);
+    run(400);
+    expect(names.filter((n) => chest(host)[n] || chest(guest)[n] || bag(guest, n) !== 2)).toEqual([]);
+  });
+
+  it('the last thing in a chest is had by one of two who reach for it at once', () => {
+    stands({ Diamond: 1 });
+    take(guest, 'Diamond');
+    take(host, 'Diamond');
+    run(400);
+    expect([bag(host, 'Diamond'), bag(guest, 'Diamond')]).toEqual([1, 0]);
+    expect(chest(host).Diamond || 0).toBe(0);
+  });
+
+  it('what is put into a chest as its owner breaks it comes back to the bag', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    put(guest, 'Iron Sword');
+    host.store.setState({ chests: new Map() });
+    run(400);
+    expect([bag(guest, 'Iron Sword'), chest(host), chest(guest)]).toEqual([1, undefined, undefined]);
+  });
+
+  it('what was on its way to a chest when the host was lost is in the bag still, and what was taken is not', () => {
+    stands({ Diamond: 3 });
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    put(guest, 'Iron Sword');
+    run(400);
+    guest.store.getState().addToInventory('Health Potion', 2);
+    const before = bag(guest, 'Health Potion');
+    put(guest, 'Health Potion', 2);
+    take(guest, 'Diamond');
+    guest.play.stop('lost');
+    expect([bag(guest, 'Iron Sword'), bag(guest, 'Health Potion'), bag(guest, 'Diamond')]).toEqual([0, before, 0]);
+  });
+
+  it('one who leaves a moment after leaves it in the chest; one who gives up on a dead line keeps it', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 2);
+    net.b.send = () => {}; // nothing they send arrives
+    put(guest, 'Iron Sword');
+    run(3000);
+    put(guest, 'Iron Sword');
+    guest.play.stop('left');
+    expect(bag(guest, 'Iron Sword')).toBe(1);
+  });
+
+  it('nothing goes into a chest that is no longer there', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    host.store.setState({ chests: new Map() });
+    run(400);
+    put(guest, 'Iron Sword');
+    run(400);
+    expect([bag(guest, 'Iron Sword'), chest(host), chest(guest)]).toEqual([1, undefined, undefined]);
+  });
+
+  it('an empty chest goes with its cell: nothing is put into it before the word that it is gone', () => {
+    stands({});
+    host.store.getState().addToInventory('Iron Sword', 1);
+    host.play.world.on(1, { t: 'dig', c: [[KEY, 0]] });
+    put(host, 'Iron Sword');
+    expect([bag(host, 'Iron Sword'), chest(host)]).toEqual([1, undefined]);
+  });
+
+  it('a friend cannot break a chest that holds something, and can take an empty one away', () => {
+    const smash = () => { guest.store.getState().setWorldBlocks(new Map(guest.store.getState().worldBlocks).set(KEY, 0)); guest.store.setState({ chests: new Map() }); run(400); };
+    stands({ 'Health Potion': 5 });
+    smash();
+    for (const b of [host, guest]) expect([b.store.getState().worldBlocks.get(KEY), chest(b)]).toEqual([6, { 'Health Potion': 5 }]);
+    take(guest, 'Health Potion', 5);
+    run(400);
+    smash();
+    for (const b of [host, guest]) expect([b.store.getState().worldBlocks.get(KEY), chest(b)]).toEqual([0, undefined]);
+  });
+
+  it('nobody\'s own words cross in a chest, whoever sends them', async () => {
+    const { readWorldPart } = await import('./guestSave.js');
+    stands({});
+    guest.store.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, any_words_at_all: 1 } } }));
+    put(guest, 'any_words_at_all');
+    run(400);
+    expect([chest(host), bag(guest, 'any_words_at_all')]).toEqual([{}, 1]);
+    const world = { game_state: {}, chests: [[KEY, { inventory: { any_words_at_all: 1, 'Iron Sword': 2 }, name: 'words' }], ['1_1_1', 'words']] };
+    expect(readWorldPart(world).chests).toEqual([[KEY, { inventory: { 'Iron Sword': 2 }, name: 'Wooden Chest' }]]);
   });
 
   it('the clock, the night and the siege are the host\'s', () => {
@@ -208,17 +321,16 @@ describe('two browsers in one world', () => {
   it('a night\'s marcher near the friend is theirs to walk, by the host\'s orders', () => {
     guest.camera.position.x = 90;
     host.camera.position.x = 20;
-    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', marchX: 5, marchZ: 5 });
+    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', hunts: true, marchX: 5, marchZ: 5 });
     run(1500);
-    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', marchX: 5 });
+    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', hunts: true, marchX: 5 });
     expect(guest.find(11).remote).toBeUndefined();
     e.marchX = 9;
     run(1500);
     expect(guest.find(11).marchX).toBe(9);
-    for (const k of ['siegeRole', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
+    for (const k of ['siegeRole', 'hunts', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
     run(1500);
-    expect(guest.find(11)).not.toHaveProperty('siegeRole');
-    expect(guest.find(11)).not.toHaveProperty('marchX');
+    for (const k of ['siegeRole', 'hunts', 'marchX']) expect(guest.find(11)).not.toHaveProperty(k);
   });
 
   it('a mob the host retires is gone from the friend who ran it', () => {
@@ -387,13 +499,24 @@ describe('two browsers in one world', () => {
     expect(host.mobsQuery.entities.length).toBeLessThan(130);
   });
 
-  it('no friend is given a number another had', () => {
+  it('no friend is given a number another had, in this opening of the world or the next', () => {
+    const given = () => { let id = null; host.play.let(wire().a, { name: [3, 3], colour: 2 }, (w) => { id = w.id; }); return id; };
     net.a.close();
     run(100);
-    const again = wire();
-    let hello = null;
-    host.play.let(again.a, { name: [3, 3], colour: 2 }, (w) => { hello = w; });
-    expect(hello.id).toBe(2);
+    expect(given()).toBe(2);
+    host.play.stop();
+    host.start(true, { name: [1, 1], colour: 0 });
+    expect(given()).toBe(3);
+    for (let i = 4; i < 256; i++) given();
+    expect(given(), 'a packet holds a number in one byte').toBe(1);
+  });
+
+  it('a host whose world is open can still pause it, until a friend is on their way in', () => {
+    expect([host.paused(), guest.paused()], 'with a friend here').toEqual([false, false]);
+    net.a.close();
+    expect(host.paused(), 'they went home').toBe(true);
+    host.play.let(wire().a, { name: [3, 3], colour: 2 }, () => {});
+    expect(host.paused(), 'the next is loading the world').toBe(false);
   });
 
   it('a friend is seen with the weapon they hold, whatever its name', () => {

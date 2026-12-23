@@ -47,6 +47,10 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 }
 
 import ReactDOM from 'react-dom/client';
+import './theme/hud.css';
+import './theme/menu.css';
+import './theme/pages.css';
+import './theme/counters.css';
 import './theme/firelight.css'; // before index.css, so a Tailwind utility on an element wins over these
 import './index.css';
 import './theme/fonts.css';
@@ -58,10 +62,11 @@ import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
-import { loadMissionsSurely } from './missions/missionLoader.js';
+import { loadMissionsSurely } from './missions/missionLoader.ts';
 import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
+import { robotEyes } from './robotEyes.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -81,6 +86,7 @@ function boot(installSeam) {
     // four advertised entry surfaces. `import.meta.env.DEV` is statically false in prod, so this is
     // tree-shaken out of the shipped bundle.
     if (import.meta.env.DEV) window.GameMethods = GameMethods;
+    window.__craftyEyes = robotEyes;
     installSeam?.();
   }
 

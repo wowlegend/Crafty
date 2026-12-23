@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { arcPose, titleFilms, titleViewBegin, titleViewEnd, titleViewOn, ARC, DESCENT_S } from './titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { applyMouseLook } from '../input/pointerLook.js';
+import { LOOK_BASE_SENSITIVITY } from '../input/touchMath.js';
 import { setActive } from '../input/inputState.js';
 
 const at = { x: 100, y: 60, z: -40 };
@@ -66,6 +68,23 @@ describe('the title borrows the player\'s camera and gives it back', () => {
     expect(titleViewOn()).toBe(false);
     setActive(false);
     useGameStore.setState({ reducedMotion: false });
+  });
+
+  it('the look keeps what the mouse turned on the way down, and does not drift when it turned nothing', () => {
+    const yaw = () => new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y;
+    camera.quaternion.identity();
+    camera.rotation.order = 'YXZ';
+    useGameStore.setState({ atTitle: true });
+    step();
+    useGameStore.setState({ atTitle: false, gameStarted: true });
+    setActive(true);
+    for (let i = 0; i < 20; i++) { step(); applyMouseLook(camera, -10, 0); }
+    expect(titleViewOn(), 'SETUP: the way down was over before the last look').toBe(true);
+    for (let t = 0; t < DESCENT_S; t += 1 / 30) step();
+    expect(titleViewOn()).toBe(false);
+    titleViewBegin(camera);
+    expect(yaw()).toBeCloseTo(20 * 10 * LOOK_BASE_SENSITIVITY, 5);
+    setActive(false);
   });
 
   it('a game that begins comes down to the eyes within the descent; a harness that opens the gate gets them at once', () => {
