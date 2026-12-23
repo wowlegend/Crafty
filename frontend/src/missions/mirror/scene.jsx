@@ -12,8 +12,8 @@ import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModel
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
 import { Burst } from '../Burst.tsx';
-import { BLAZE } from './run.js';
-import { siteYaw } from '../sites.js';
+import { BLAZE } from './run.ts';
+import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
 import { sanitize } from './rules.js';

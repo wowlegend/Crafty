@@ -1,6 +1,8 @@
-// missions.js — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.js), and gives the game its
+// missions.ts — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.ts), and gives the game its
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import type { GameState } from '../store/gameState.ts';
+import type { Mob } from '../ecs/entity.ts';
 import { makeShapesAhead } from './pieces.tsx';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
@@ -14,18 +16,19 @@ import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { players } from '../net/players.js';
-import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
-import { MISSION_STRINGS } from './strings.js';
-import { MISSION_VOICES } from './voices.js';
+import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.ts';
+import { MISSION_STRINGS } from './strings.ts';
+import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
+import type { MissionDeps, MissionDoor, MissionRun } from './types.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
-import { missionRuns, rematches, setMissionRuns } from './live.js';
+import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
-import { hasPower } from './powers.js';
-import { MissionCard, MissionObjective } from './hud.jsx';
+import { hasPower } from './powers.ts';
+import { MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
-import { MissionScene } from './scene.jsx';
+import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
@@ -36,12 +39,11 @@ const REST_M = 105;
 const TICK_MS = 250;
 
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
-export function makeMissions(deps) {
+export function makeMissions(deps: MissionDeps<GameState>) {
   setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
-  /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
-  let heldFrom = null; // since when the day has waited
+  let heldFrom: number | null = null; // since when the day has waited
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
@@ -61,10 +63,13 @@ export function makeMissions(deps) {
   };
 
   /** Whether the player has been told of a mission or walked into it. */
-  const known = (run) => { const r = run.record?.(); return !!r && (r.heard || r.seen); };
+  const known = (run: MissionRun) => { const r = run.record?.(); return !!r && !!(r.heard || r.seen); };
+  /** The mission the player is at. */
+  const hereRun = () => { const id = getState().missionHere; return id ? missionRuns()[id] ?? null : null; };
+  /** The missions, that one before the rest. */
+  const hereFirst = () => { const run = hereRun(); return run ? [run, ...all] : all; };
 
-  /** @type {import('./types.ts').MissionDoor} */
-  const door = {
+  const door: MissionDoor = {
     waterFace: (x, y, z) => {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
@@ -92,7 +97,7 @@ export function makeMissions(deps) {
     },
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.
-      if (hit && blocks?.get(hit.targetCoords) > 0) return false;
+      if (hit && (blocks?.get(hit.targetCoords) ?? 0) > 0) return false;
       return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
@@ -106,16 +111,18 @@ export function makeMissions(deps) {
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
      *  Nothing else calls while they are in the middle of one. */
     mark() {
-      const here = missionRuns()[getState().missionHere], r = here?.record?.();
-      if (r?.seen && !r.done) return here.mark?.() ?? null;
-      for (const run of [here, ...all]) { const m = run && known(run) ? run.mark?.() : null; if (m) return m; }
+      const here = hereRun(), r = here?.record?.();
+      if (r?.seen && !r.done) return here?.mark?.() ?? null;
+      for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },
+    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.jsx). */
+    mended: () => all.filter((run) => run.record?.().done).map((run) => run.middle()).filter((at) => at !== null),
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
-      for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) {
-        if (run.id !== 'rift' && known(run) && !run.record().done) return { id: run.id, at: run.mark?.() ?? null };
+      for (const run of hereFirst()) {
+        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id, at: run.mark?.() ?? null };
       }
       return null;
     },
@@ -128,7 +135,7 @@ export function makeMissions(deps) {
    */
   const clearGround = () => {
     const s = getState();
-    const cell = (key) => key.split('_').map(Number);
+    const cell = (key: string) => key.split('_').map(Number) as [x: number, y: number, z: number];
     if (s.chests?.size) {
       const kept = new Map(s.chests);
       for (const [key, chest] of s.chests) {
@@ -147,7 +154,7 @@ export function makeMissions(deps) {
   const tick = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
     again.tick();
     overdue();
@@ -171,13 +178,13 @@ export function installMissions() {
     methods: GameMethods,
     deny: notifyDenied,
     sites: sitesHere,
-    mobs: () => mobsQuery.entities,
+    mobs: () => mobsQuery.entities as Mob[],
     remove: retireMob,
     now: worldNow,
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
@@ -185,7 +192,7 @@ export function installMissions() {
     if (s.missions !== prev.missions) { changed(); growPet(); }
   });
   on(EVENTS.mobKill, (_type, _at, source, entity) => {
-    for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (entity) for (const run of Object.values(missionRuns())) run.killed?.(entity);
     if (source === 'player' || source === 'ally') growPet(true);
   });
   setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);

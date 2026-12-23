@@ -102,6 +102,9 @@ export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
 
+/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (Components.jsx). */
+export type PlayerBody = RapierRigidBody & { applyImpulse(shove: Point): void };
+
 interface Filled {
   // The world's slot, and what the page that loaded it says of it
   _sessionWorldId: string | null;
@@ -130,7 +133,7 @@ interface Filled {
   debugChunks: Record<string, unknown> | null;
 
   // The player
-  playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
+  playerRigidBodyRef: RefObject<PlayerBody | null> | null;
   playerVisualAnchorRef: RefObject<Object3D | null> | null;
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;

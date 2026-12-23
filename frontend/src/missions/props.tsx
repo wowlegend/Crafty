@@ -1,17 +1,18 @@
-// props.jsx — what more than one mission stands in its rooms.
-import React, { useRef } from 'react';
+// props.tsx — what more than one mission stands in its rooms.
+import React, { useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
-import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock } from './pieces.tsx';
+import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock, type Look } from './pieces.tsx';
+import type { Local } from './types.ts';
 
 export const SEA_GLOW = '#6FF2DC';
-const STALK = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
-const BULBS = [[0, 0.62, 0, 0.34], [0.22, 0.42, 0.1, 0.2], [-0.19, 0.36, -0.13, 0.17], [0.02, 0.3, 0.22, 0.13]];
+const STALK: Look = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
+const BULBS = [[0, 0.62, 0, 0.34], [0.22, 0.42, 0.1, 0.2], [-0.19, 0.36, -0.13, 0.17], [0.02, 0.3, 0.22, 0.13]] as const;
 
 /** A light that grew in the old halls: a knot of glowing bulbs on stalks. Only some carry a lamp of the pool. */
-export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
+export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }: { at: [number, number, number]; lamp?: number; color?: string }) {
   return (
     <group position={at}>
       <Rock seed={2} look={STALK} scale={[0.26, 0.12, 0.26]} castShadow={false} />
@@ -27,23 +28,24 @@ export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
 }
 
 // A blade of light, bright at the prize and gone at its end, seen from both sides.
-const GOLDEN = { ...GILT, glow: '#FFC24A', glowing: 1.1 };
+const GOLDEN: Look = { ...GILT, glow: '#FFC24A', glowing: 1.1 };
 const SHAFT = new THREE.BufferGeometry();
 SHAFT.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.17, 1.5, 0, 0.17, 1.5, 0], 3));
 SHAFT.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 0, 0, 0], 3));
-const shafts = new Map();
-const shaft = (color) => {
-  if (!shafts.has(color)) shafts.set(color, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
-  return shafts.get(color);
+const shafts = new Map<string, THREE.Material>();
+const shaft = (color: string) => {
+  let m = shafts.get(color);
+  if (!m) shafts.set(color, m = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  return m;
 };
 const PRIZE_MS = 5200;
 const RAYS = [0, 1, 2, 3, 4, 5, 6];
 /** What was in the chest, held up in its own light for everyone to see: it climbs out turning, hangs, and is taken. */
-function Prize({ glow, children }) {
-  const all = useRef(null), item = useRef(null), rays = useRef(null), from = useRef(worldNow());
+function Prize({ glow, children }: { glow: string; children: ReactNode }) {
+  const all = useRef<THREE.Group>(null), item = useRef<THREE.Group>(null), rays = useRef<THREE.Group>(null), from = useRef(worldNow());
   useFrame(() => {
     const k = (worldNow() - from.current) / PRIZE_MS;
-    if (!all.current) return;
+    if (!all.current || !item.current || !rays.current) return;
     all.current.visible = k < 1;
     if (k >= 1) return;
     const up = 1 - (1 - Math.min(1, k / 0.3)) ** 3, out = Math.max(0, (k - 0.86) / 0.14);
@@ -66,7 +68,7 @@ function Prize({ glow, children }) {
 }
 
 /** A mission's chest: oak in bronze straps, shut and glowing until it is opened. `prize` is what stands up out of it then. */
-export function Chest({ at, yaw = 0, open, glow, prize = null }) {
+export function Chest({ at, yaw = 0, open, glow, prize = null }: { at: Readonly<Local>; yaw?: number; open: boolean; glow: string; prize?: ReactNode }) {
   const was = useRef(open); // one found open already has nothing left to show
   return (
     <group position={[at.x, at.h + 0.4, at.z]} rotation={[0, yaw, 0]}>
