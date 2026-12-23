@@ -4,7 +4,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { displayed, stoneFaceUnder, oklch } from '../gates/_lightModel.js';
 import { judgeDawnRead } from '../gates/_dawnRead.js';
 import { KEY_S } from '../../src/render/colourScript.js';
-import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
+import { holdFairWeather } from './_weatherHold.js';
 
 // THE LIGHT SCRIPT, LIVED.
 //
@@ -41,7 +41,7 @@ import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
 //             Read on the LOW tier (pinned for the read, then restored): med and high add GodRays, a pass the model
 //             does not hold; with N8AO, then also on at med and high, the two moved this card up to L 0.10 either way.
 //
-// THE WEATHER IS PINNED before every read: the live weather flips clear and storm every 90 s
+// THE WEATHER IS PINNED before every read: the live weather keeps its own plan
 // (render/WeatherSystem.jsx) and a storm's boost (about 0.85) scales the stars by (1 - t1). Each read sets the boost to
 // 0, polls until the smoothed mood is under 0.02, and reads at once; every message carries mood, weatherBoost, tier,
 // isAlive and active (gates-and-probes 4e).
@@ -199,11 +199,10 @@ test('the light script in the running game: a sun key at noon, a moon key at mid
   test.setTimeout(420000);
   // THE WEATHER CYCLE HELD (_weatherHold.js): its 90 s wall-time tick writes the same boost the reads below pin, and on
   // CI's software GPU the case outlives several ticks; the storm read found the pinned 0.85 back at 0 (2026-12-06).
-  await page.addInitScript(holdWeatherCycle);
   const bootAt = Date.now();
   await bootDev(page);
   await startPlayActive(page);
-  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held').toBeGreaterThan(0);
+  await holdFairWeather(page);
   console.log(`[light-script] in play ${Math.round((Date.now() - bootAt) / 1000)} s after the boot began`);
 
   // PRESENCE, at noon: the key is the sun, aimed down the sun's own direction, and lit.
