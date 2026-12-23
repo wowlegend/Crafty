@@ -51,6 +51,8 @@ function placed(h: Hold): Placed {
   } else for (const k of ['a', 'up', 'n', 'side'] as const) Object.assign(W[k], h[k]);
   return W;
 }
+/** The heading (0 looks north, as the camera's yaw) of one who holds on to it: into its face. */
+export function facing(h: Hold): number { const { n } = placed(h); return Math.atan2(n.x, n.z); }
 const dot = (a: V3, b: V3) => a.x * b.x + a.y * b.y + a.z * b.z;
 const _v = zero(), _at = { s: 0, u: 0, d: 0 };
 /** Where `p` is on the hold: `s` metres up it, `u` across it, `d` out from its face. Shared too. */

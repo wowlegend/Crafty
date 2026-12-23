@@ -32,6 +32,9 @@ import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
+import { onThud, thud } from './thuds.ts';
+import { bodySizeOf, slams } from '../game/mobSlide.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { drawnBody } from './seen.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
@@ -90,6 +93,25 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
   }), [fx]);
 
+  // What comes down heavily throws up the ground, and who stands near feels it.
+  useEffect(() => onThud(({ at, weight, wall, loud }) => {
+    fx.thud(at, weight, wall);
+    const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
+    if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
+    if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);
+  }), [fx]);
+  // A wall is as hard as a blow: whoever is thrown against one is hurt by it, and stands there dazed.
+  useEffect(() => {
+    slams.hear = (e, left, way) => {
+      const h = bodySizeOf(e)[1], at = { x: e.position.x + way.x * 0.4, y: e.position.y - 0.55 + h * 0.6, z: e.position.z + way.z * 0.4 };
+      thud({ at, weight: Math.min(2.6, 0.7 + left * 0.7), wall: { x: -way.x, y: 0, z: -way.z }, loud: true });
+      if (!(e.health > 0) || e.remote) return;
+      e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1100);
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(e.maxHealth * Math.min(0.14, 0.05 + left * 0.05))), 'physical', 'player-blade', false);
+    };
+    return () => { slams.hear = null; };
+  }, []);
+
   useEffect(() => registerTestHook('readFight', () => {
     const { me } = playerFight, { move } = me;
     return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
@@ -119,10 +141,10 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     if (Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.x = p.x; w.z = p.z;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.target, foe = t && !t.dead ? t : null, wnow = worldNow();
-    // From behind, the body runs the way it goes, faces whom it fights or what its hands are at, and stands as it stopped.
+    // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
-    w.turn = !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
+    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
