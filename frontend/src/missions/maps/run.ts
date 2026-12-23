@@ -209,10 +209,11 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
+  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them. */
+  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !!ship()?.bears(p));
   onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
-    // Never out from under anybody else who is sailing her, or standing on her.
-    if (!door || !s || (helm() !== NOBODY && helm() !== by.id) || (door.aboard() && by.id !== me().id)) return;
+    if (!door || !s || held(by.id)) return;
     const isle = s.islands.find((i) => i.id === where);
     if (isle) door.moor({ x: isle.land.x, z: isle.land.z, yaw: isle.land.yaw });
     else if (where === 'cove') door.moor(s.cove.berth);
@@ -343,7 +344,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
         sound('captainHm', w.captain, 0.95 + 0.1 * Math.random(), 20);
         if (!r.seen) { ask('seen'); return true; }
         const q = ship()?.hull(), own = suits(r);
-        if (q && !by(q, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
+        if (q && !by(q, site()!.cove.berth, 60) && afoot() && !held(me().id)) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
         if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
         kit.card(captainSays());
         return true;
@@ -358,6 +359,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       }
       if (h.what === 'hoard') return ask('hoard', h.i);
       sound('whistle', p, 1, 60);
+      if (held(me().id)) { kit.say('mission.maps.said.taken'); return true; }
       request('missions.mapsShip', h.isle.id);
       kit.say('mission.maps.said.whistle');
       return true;

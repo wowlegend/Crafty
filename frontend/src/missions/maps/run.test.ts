@@ -17,14 +17,14 @@ const w = placesOf(site);
 let clock = 1000, mobs: object[] = [];
 /** What the mission reads of the game and asks of it. */
 const s = {
-  missions: {} as Record<string, unknown>, missionHere: null as string | null, isAlive: true, xp: 0, coins: 0, showSeaMap: false,
-  grantXP: (n: number) => { s.xp += n; }, addCoins: (n: number) => { s.coins += n; }, setShowSeaMap: (v: boolean) => { s.showSeaMap = v; },
+  missions: {} as Record<string, unknown>, missionHere: null as string | null, isAlive: true, xp: 0, coins: 0, showSeaMap: false, said: [] as string[],
+  grantXP: (n: number) => { s.xp += n; }, addCoins: (n: number) => { s.coins += n; }, addNotification: (key: string) => { s.said.push(key); }, setShowSeaMap: (v: boolean) => { s.showSeaMap = v; },
 };
 const run = makeMaps({
   getState: () => s, setState: (patch: object) => { Object.assign(s, patch); }, sites: () => ({ maps: site }), mobs: () => mobs, remove: () => {}, now: () => clock, methods: { ship: shipDoor },
 } as unknown as MissionDeps<never>);
 const load = (record: Partial<MapsStory>, here: boolean) => {
-  Object.assign(s, { missions: { maps: { ...FRESH, heard: true, seen: true, ...record } }, missionHere: here ? 'maps' : null, xp: 0, coins: 0, showSeaMap: false });
+  Object.assign(s, { missions: { maps: { ...FRESH, heard: true, seen: true, ...record } }, missionHere: here ? 'maps' : null, xp: 0, coins: 0, showSeaMap: false, said: [] });
   run.reset();
 };
 const stand = (p: Flat & { y?: number }) => setPlayerPoint({ x: p.x, y: (p.y ?? 28) + 0.9, z: p.z });
@@ -101,4 +101,17 @@ it('a fall on the world\'s own land by the coast is the nearest light\'s; one at
   expect(fall(reef)).toMatchObject({ x: reef.land.shore.x, z: reef.land.shore.z });
   shipDoor.moor({ ...coast[0], yaw: 0 });
   expect(fall(coast[0])).not.toBeNull();
+});
+
+it('a whistle never takes her from under a friend on her deck, and says so', () => {
+  const { land } = w.isle('wreck'), hull = shipDoor.hull(), friend = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true };
+  load({ m1: true }, true);
+  stand(land.shore);
+  const away = w.isle('reef').land;
+  shipDoor.moor(away);
+  const whistle = () => { s.said.length = 0; expect(run.use()).toBe(true); return [s.said[0], Math.hypot(hull.x - land.x, hull.z - land.z) < 1]; };
+  setFriends([Object.assign(friend, { x: hull.x, y: hull.y + 3, z: hull.z })]);
+  expect(whistle()).toEqual(['mission.maps.said.taken', false]);
+  Object.assign(friend, { x: away.shore.x, y: away.shore.y + 1.6, z: away.shore.z });
+  expect(whistle()).toEqual(['mission.maps.said.whistle', true]);
 });
