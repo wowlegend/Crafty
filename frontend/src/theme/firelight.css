@@ -31,6 +31,10 @@
 .cut-slab { --n: 8px; --fill: linear-gradient(180deg, rgb(var(--ui-panel-raise)), rgb(var(--ui-panel)) 40%, rgb(var(--ui-panel-inset))); }
 .cut-inset { --edge: rgb(var(--ui-line) / 0.45); --fill: rgb(var(--ui-panel-inset) / 0.85); }
 
+/* A card's bar, its header or its footer, fills the card up to the ring and leaves the corners cut. */
+.bar-top { clip-path: polygon(var(--w) var(--i), var(--i) var(--i), var(--i) var(--w), calc(100% - var(--i)) var(--w), calc(100% - var(--i)) var(--i), calc(100% - var(--w)) var(--i), calc(100% - var(--w)) 100%, var(--w) 100%); }
+.bar-bottom { clip-path: polygon(var(--w) 0, calc(100% - var(--w)) 0, calc(100% - var(--w)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--w)), var(--i) calc(100% - var(--w)), var(--i) calc(100% - var(--i)), var(--w) calc(100% - var(--i))); }
+
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;

@@ -39,7 +39,7 @@ export const ControlsPanel = ({ onClose }) => {
     <Modal testId="controls-panel" label={t('panel.controls')} onClose={onClose}
       className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in">
       <Panel variant="raise" shadow="shadow-elev-xl" className="w-[560px] max-w-[95vw] max-h-[85vh] overflow-hidden p-0 flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
+        <div className="flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink flex-none">
           <span className="font-display text-xxl tracking-wide">{t('panel.controls')}</span>
           <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
             <Icon name="close" size={18} />

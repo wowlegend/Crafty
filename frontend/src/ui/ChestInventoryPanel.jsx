@@ -75,7 +75,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                     {/* Double Columns grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Player inventory panel */}
-                        <Panel variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-3">
+                        <Panel variant="inset" className="p-4 flex flex-col gap-3">
                             <h3 className="flex items-center gap-2 font-display text-sm text-text uppercase tracking-widest border-b-chrome border-ink pb-2"><Icon name="backpack" size={16} className="flex-none" /> {t('chest.backpackTitle')}</h3>
                             {availableItems.length === 0 ? (
                                 <div className="py-8 text-center text-xs text-text-muted">{t('chest.backpackEmpty')}</div>
@@ -102,7 +102,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                         </Panel>
 
                         {/* Chest inventory panel */}
-                        <Panel variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-3">
+                        <Panel variant="inset" className="p-4 flex flex-col gap-3">
                             <h3 className="flex items-center gap-2 font-display text-sm text-accent uppercase tracking-widest border-b-chrome border-ink pb-2"><Icon name="chest-open" size={16} className="flex-none" /> {t('chest.vaultTitle')}</h3>
                             {chestItems.length === 0 ? (
                                 <div className="py-8 text-center text-xs text-text-muted">{t('chest.vaultEmpty')}</div>

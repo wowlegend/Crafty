@@ -78,7 +78,7 @@ function StarterChoice({ t, onChosen }) {
     onChosen();
   };
   return (
-    <Panel variant="inset" bg="bg-slot" className="p-3 flex flex-col gap-3" data-testid="starter-choice">
+    <Panel variant="inset" className="p-3 flex flex-col gap-3" data-testid="starter-choice">
       <div>
         <div className="font-display text-lg text-text">{t('starter.title')}</div>
         <div className="text-xs text-text-muted">{t('starter.hint')}</div>
@@ -104,7 +104,7 @@ function StarterChoice({ t, onChosen }) {
 /** The storm pup the player keeps (pets/pup.ts): its name, how far it has grown, and a way to name it again. */
 function PupRow({ pup, t, onRename }) {
   return (
-    <Panel variant="inset" bg="bg-slot" className="p-3 flex items-center justify-between gap-3" data-testid="field-guide-pup">
+    <Panel variant="inset" className="p-3 flex items-center justify-between gap-3" data-testid="field-guide-pup">
       <div className="min-w-0">
         <div className="font-display text-lg text-text truncate">{pup.name || t('pup.unnamed')}</div>
         <div className="text-xs text-text-muted">{t(`pup.stage.${pup.stage}`)}</div>
@@ -141,7 +141,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         className="w-[600px] max-w-[95vw] max-h-full overflow-hidden p-0 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
+        <div className="flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink flex-none">
           <div className="flex items-center gap-3 min-w-0">
             <Icon name="eye" size={26} className="text-accent flex-none" />
             {ready && <span className="font-display text-xxl tracking-wide">{t('panel.fieldGuide')}</span>}
@@ -171,7 +171,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         <div className="overflow-y-auto px-5 py-4 flex flex-col gap-4">
           {pup && <PupRow pup={pup} t={t} onRename={rename} />}
           {starterOffered(guide, squad) && <StarterChoice t={t} onChosen={onClose} />}
-          <Panel variant="inset" bg="bg-slot" className="p-3" data-testid="field-guide-detail">
+          <Panel variant="inset" className="p-3" data-testid="field-guide-detail">
             <Detail def={current} state={guideState(guide, current.id)} t={t} />
           </Panel>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
@@ -192,7 +192,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
           </div>
         </div>
 
-        <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none">
+        <div className="text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none">
           {t('panel.footer.fieldGuide')}
         </div>
         </>)}

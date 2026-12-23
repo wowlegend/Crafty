@@ -26,7 +26,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
+                <div className="flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink flex-none">
                     <div className="flex items-center gap-3">
                         <Icon name="scroll" size={26} className="text-accent" />
                         <span className="font-display text-xxl tracking-wide">{t('panel.questLog')}</span>
@@ -42,7 +42,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                         const target = q.target || 1;
                         const pct = Math.min(100, Math.round(((q.progress || 0) / target) * 100));
                         return (
-                            <Panel key={q.id} variant="inset" bg="bg-slot" className="p-3">
+                            <Panel key={q.id} variant="inset" className="p-3">
                                 <div className="flex items-center gap-2 text-text font-bold text-sm">
                                     {q.icon && <Icon name={q.icon} size={16} className="text-accent flex-none" />}
                                     <span className="flex-1 min-w-0">{questTitle(t, locale, q)}</span>
@@ -67,7 +67,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none empty:hidden">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none empty:hidden">
                     {t('panel.footer.journal')}
                 </div>
             </Panel>

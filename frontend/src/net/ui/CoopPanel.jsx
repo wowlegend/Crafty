@@ -60,7 +60,7 @@ export function CoopPanel({ onClose }) {
   return (
     <Modal testId="coop-panel" label={t('coop.title')} onClose={onClose} className="fixed inset-0 grid place-items-center bg-ink/75 z-50">
       <Panel variant="raise" shadow="shadow-elev-xl" className="flex max-h-[90vh] w-[520px] max-w-[95vw] flex-col overflow-hidden p-0" onClick={(e) => e.stopPropagation()}>
-        <div className="flex flex-none items-center justify-between border-b-chrome border-ink bg-panel-raise px-5 py-4">
+        <div className="flex flex-none items-center justify-between bar-top border-b-chrome border-ink bg-panel-raise px-5 py-4">
           <span className="font-display text-xxl tracking-wide">{t('coop.title')}</span>
           <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="h-9 w-9"><Icon name="close" size={18} /></Button>
         </div>

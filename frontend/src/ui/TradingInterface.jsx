@@ -76,7 +76,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
       >
         <Panel variant="raise" className="relative min-h-0 flex flex-col overflow-hidden p-0">
           {/* Header */}
-          <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+          <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
             <div className="flex items-center gap-3">
               <Icon name="coins" size={22} className="text-accent" />
               <h2 className="font-display text-xl tracking-wide text-accent uppercase">
