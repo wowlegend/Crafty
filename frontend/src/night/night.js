@@ -24,7 +24,7 @@ import { SpineCard, SpineObjective } from './questSpineViews.jsx';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { seaWholeHere } from '../sea/seaHere.js';
+import { seaWholeHere } from '../sea/seaClear.js';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.js';
 

@@ -3,7 +3,8 @@
 // metres to a stride, with its trees where they really stand (world/terrain.worker.js grows them by the same toss). The
 // rings leave the islands out (world/climate.js farSurfaceAt). Pure; FarIsles.jsx draws it.
 import { ISLANDS } from './seaLand.js';
-import { seaToWorld, seaTreeless } from './pirateSea.js';
+import { seaTreeless } from './seaColumn.js';
+import { toWorld } from '../missions/sites.js';
 import { farGround } from '../world/farField.js';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -28,7 +29,7 @@ const CROWN = Object.freeze({ up: 7.4, r: 3.4, tufts: 4, sides: 5 });
  */
 export function* isleSteps({ sea, index, sample, means, noise2D, landAt, seed }) {
   const isle = ISLANDS[index];
-  const { x: mx, z: mz } = seaToWorld(sea, isle.x, isle.z);
+  const { x: mx, z: mz } = toWorld(sea, isle.x, isle.z);
   const reach = Math.ceil((isle.reach - 34) / STRIDE), n = reach * 2 + 1;
   const heights = new Float32Array(n * n), tones = new Array(n * n), trees = [];
   for (let j = 0; j < n; j++) {

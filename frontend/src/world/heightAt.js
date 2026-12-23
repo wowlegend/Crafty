@@ -14,7 +14,7 @@
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
 import { missionGrade } from '../missions/sites.js';
 import { climateFields, smooth01, wildness } from './wilds.js';
-import { seaAt, seaColumn, coastColumn, coastContinent } from '../sea/pirateSea.js';
+import { seaAt, seaColumn, coastColumn, coastContinent } from '../sea/seaColumn.js';
 
 export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.js';
 
