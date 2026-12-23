@@ -22,6 +22,8 @@ import { t } from '../i18n/i18n.ts';
 import { CRACK_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { useRapier } from '@react-three/rapier';
+import { inCompany, players } from '../net/players.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { flights, pictures, stepArms, resetArms } from './armsWorld.ts';
 import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
@@ -204,7 +206,7 @@ function build() {
   const ice = instanced(iceGeometry(), iceMaterial, ICE);
   const shards = instanced(crystals([[0, 0, 2, 0.8, 0]]).translate(0, -1, 0), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1C6FA0', emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.1, envMap: skyLight() }), SHARDS);
   const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 0.95, flatShading: true }), ROCKS);
-  const axes = Array.from({ length: 2 }, () => {
+  const axes = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     const trail = new THREE.Mesh(whirl, light('#EAF4FF', 1.2));
@@ -325,7 +327,8 @@ export function ArmsVfx() {
     stepCataclysms(dt);
     const held = useGameStore.getState();
     const body = held.playerRigidBodyRef?.current?.translation?.();
-    const froze = stepIce(physics, body ? { x: body.x, y: body.y - BASE_CAPSULE.halfHeight - BASE_CAPSULE.radius, z: body.z } : null, held.isAlive && !GameMethods.ship?.aboard() && weaponByName(held.equipment?.weapon)?.art === 'freeze');
+    const froze = stepIce(physics, body ? { x: body.x, y: body.y - BASE_CAPSULE.halfHeight - BASE_CAPSULE.radius, z: body.z } : null, held.isAlive && !GameMethods.ship?.aboard() && weaponByName(held.equipment?.weapon)?.art === 'freeze',
+      inCompany() ? players().filter((p) => !p.self && p.alive && weaponByName(p.weapon)?.art === 'freeze').map((p) => ({ x: p.x, y: p.y - EYE_HEIGHT_M - BASE_CAPSULE.halfHeight - BASE_CAPSULE.radius, z: p.z })) : undefined);
     if (froze && body && now > clock.iceSaid) { clock.iceSaid = now + 900; held.playSpatialSound?.('freeze', [body.x, body.y, body.z], 1.7, 12); }
 
     const { kinds, floe, ice, shards, rocks, axes, ghosts, meteor, cloud, hole } = kit;

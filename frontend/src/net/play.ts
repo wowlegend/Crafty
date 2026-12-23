@@ -18,7 +18,7 @@ import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
 import { dispatch, isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Handlers, Heard, Message, Messages, PlayerId } from './messages.ts';
-import { me, setFriends } from './players.ts';
+import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
@@ -86,6 +86,8 @@ export interface Friend extends Player {
   spell: string | null;
   swingAt: number;
   swingStep: number;
+  /** As it is told, 0 to 2 (net/codec.ts). */
+  guard: number;
   heavy: boolean;
   castAt: number;
   hurtAt: number;
@@ -135,7 +137,7 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
   return {
     id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
-    beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
+    beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, deck: null, seen: false,
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
@@ -192,7 +194,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const r = s.gameCamera && eyeOf(s.gameCamera).rotation; // the picture's own turn round the hero is no turn of theirs
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
-      swings: deeds.swings, step: deeds.step, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
+      swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
       deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
     };
   }
@@ -240,7 +242,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     for (const f of friends) {
       if (!f.seen) continue;
       state(f, [mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
-        id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, casts: o.casts ?? 0,
+        id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, guard: o.guard, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck,
         flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
       }))]);
@@ -272,6 +274,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     f.gliding = !!(p.flags & P.gliding);
     f.away = !!(p.flags & P.away);
     f.health = p.health;
+    f.guard = p.guard;
     f.spell = SPELLS[p.spell] ?? null;
     if (f.swings !== null && p.swings !== f.swings) { f.swingAt = now; f.swingStep = p.step; f.heavy = !!(p.flags & P.heavy); }
     if (f.casts !== null && p.casts !== f.casts) f.castAt = now;
@@ -368,7 +371,9 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const f = friend(from);
       if (!f || f.here) return;
       f.here = true;
+      // Everyone says again what stands and is worn; whoever has it already makes nothing new of it.
       party.again();
+      for (const o of friends) if (o !== f && o.here) send(o.id, { t: 'again' });
       lastLook = '';
       for (const o of friends) if (o !== f && o.look) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
@@ -394,6 +399,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
     left(from, { i }) { drop(i); },
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
+    again() { party.again(); },
     emote(from, { i, k }) { emoted(i, k); },
     ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
@@ -491,7 +497,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */
     away(v: boolean) {
       if (self.away === v) return;
-      self.away = v;
+      setAway(self.away = v);
       if (v && this.shown) { mobs.settle(); broadcast(performance.now()); }
     },
     emote(k: string) {
@@ -518,6 +524,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       dragonFeed.reset();
       friends.length = 0;
       setFriends([], 0);
+      setAway(false);
       if (host) setNetRole('solo');
       changed(friends);
     },

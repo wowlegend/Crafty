@@ -12,10 +12,8 @@ import { withoutPictures } from './_modelsFromDisk.js';
 const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'fidget', 'hub-guide': 'fidget', 'hub-healer': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
-describe.each(Object.keys(FOLK))('%s', (name) => {
-  const motion = movesOf(name), foot = name.startsWith('hub') ? -0.5 : -0.6;
-  const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, body: new BodyMotion(root, motion), mind: makeFolkMind() }; };
-
+// Everyone on a person's skeleton whose moves are all recorded, the dead ones too.
+describe.each([...Object.keys(FOLK), 'mob-bonepicker', 'mob-emberhusk'])('%s', (name) => {
   it('is one body in baked maps, inside its budget', () => {
     expect(statSync(at(name)).size).toBeLessThan(1_400_000);
     const { json } = withoutPictures(readFileSync(at(name)));
@@ -24,8 +22,13 @@ describe.each(Object.keys(FOLK))('%s', (name) => {
     expect(cost(name)).toBeLessThan(26_000);
     expect(cost(`${name}-far`), 'what a shadow and a far body cost').toBeLessThan(4500);
     expect(json.materials[0].normalTexture).toBeTruthy();
-    expect(json.skins[0].joints.length).toBeLessThan(42);
+    expect(json.skins[0].joints.length).toBeLessThan(44);
   });
+});
+
+describe.each(Object.keys(FOLK))('%s', (name) => {
+  const motion = movesOf(name), foot = name.startsWith('hub') ? -0.5 : -0.6;
+  const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, body: new BodyMotion(root, motion), mind: makeFolkMind() }; };
 
   it('is a person\'s height and keeps both feet on the ground, whatever it does', () => {
     const { root, body } = stand(), v = new THREE.Vector3(), y = (bone) => root.getObjectByName(bone).getWorldPosition(v).y - foot;
