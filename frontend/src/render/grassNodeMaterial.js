@@ -1,6 +1,6 @@
 import {
   Fn, uniform, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, clamp, max, min, pow, sqrt,
-  smoothstep, positionGeometry, cross, If, Loop, int, varyingProperty,
+  smoothstep, positionGeometry, cross, normalLocal, If, Loop, int, varyingProperty,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.js';
@@ -134,6 +134,7 @@ export function createGrassNodeMaterial(textures) {
     const face = normalize(cross(vec3(wide.x, 0, wide.y), along.add(up.mul(rise))));
     const toEye = select(dot(face.xz, away).greaterThan(0), face.negate(), face);
     const round = normalize(toEye.add(vec3(wide.x, 0, wide.y).mul(side.mul(0.7))));
+    normalLocal.assign(up); // the hill's own plane, which the sun's shadow is measured against
     normal.assign(normalize(mix(up, round, float(1).sub(smoothstep(6, 34, d)).mul(0.24).mul(t.mul(0.7).add(0.3)))));
     vBlade.assign(vec3(side, t, select(stem, float(1), float(0))));
     world.assign(p);
@@ -147,7 +148,7 @@ export function createGrassNodeMaterial(textures) {
     const near = float(1).sub(smoothstep(3, 14, length(coverVaryings.world.sub(eye))));
     const across = vBlade.x.abs();
     const rib = mix(float(1.2), float(1), smoothstep(0.05, 0.22, across)).mul(sin(vBlade.x.mul(19)).mul(0.06).add(1)).mul(across.mul(0.16).oneMinus().add(0.05));
-    const grain = sin(vBlade.y.mul(230).add(vBlade.x.abs().mul(5))).mul(0.26).add(1);
+    const grain = sin(vBlade.y.mul(120).add(vBlade.x.abs().mul(4))).mul(0.24).mul(float(1).sub(smoothstep(0.8, 2.4, length(coverVaryings.world.sub(eye))))).add(1);
     return c.mul(mix(float(1), select(vBlade.z.greaterThan(0.5), mix(float(1), grain, smoothstep(0.6, 0.7, vBlade.y)), rib), near));
   };
   const material = new CoverNodeMaterial('grass', place, paint);
