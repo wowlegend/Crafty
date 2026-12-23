@@ -37,7 +37,7 @@ describe('B2g — the boss fight survives a reload', () => {
     // at 5% HP handed the player back a full-health 700 HP dragon.
     const after = roundTrip({ bossHealth: 35, bossActive: true, bossDefeated: false });
     expect(after.bossHealth).toBe(35);
-    expect(after.bossActive).toBe(true);
+    expect(after.bossActive, 'a loaded world has the dragon at its lair, not in the air').toBe(false);
     expect(after.bossDefeated).toBe(false);
   });
 

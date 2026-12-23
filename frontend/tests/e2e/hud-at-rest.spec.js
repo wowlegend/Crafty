@@ -403,7 +403,7 @@ for (const vp of [
         if (typeof s.forceBossSpawn !== 'function' || typeof s.addNotification !== 'function') return false;
         const p = window.__threeCamera.position;
         s.addNotification('notice.bossAwakens', 'danger', { vars: { boss: { key: 'boss.dragon' } }, boss: true });
-        s.forceBossSpawn([p.x + 120, p.y + 60, p.z + 120]);
+        s.forceBossSpawn([p.x + 60, p.y + 60, p.z + 60]); // inside the ground it fights on (game/bossCombat.js FIGHT_M)
         return true;
       });
       expect(woke, 'SETUP: no forceBossSpawn or addNotification on the dev store').toBe(true);
