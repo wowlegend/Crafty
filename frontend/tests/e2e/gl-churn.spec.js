@@ -52,6 +52,7 @@ async function castsAndChests(page) {
   const castAndRead = async () => {
     const before = await page.evaluate(() => {
       const s = window.useGameStore.getState();
+      window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth });
       s.setMana(s.maxMana);
       return Math.max(-1, ...[...window.__craftyTest.call('readProjectiles'), ...window.__craftyTest.call('readSpentProjectiles')].map((p) => p.id));
     });

@@ -150,6 +150,7 @@ test('behind the title the canvas is paced by its pacer and the governor is off;
     const t0 = Date.now();
     let b = a;
     while (b.frames - a.frames < want && Date.now() - t0 < ms) {
+      await page.mouse.move(2, 2 + (b.frames % 2)); // a title nobody touches for a minute draws slower still
       await page.waitForTimeout(1000);
       b = await pace();
     }
@@ -176,6 +177,7 @@ test('behind the title the canvas is paced by its pacer and the governor is off;
   expect(covered.frames, `SETUP: the covered canvas drew only ${covered.frames} frames — too few for the governor to have judged it: ${where}`).toBeGreaterThanOrEqual(GOVERNOR_FRAMES);
   expect(covered.tier, `the tier governor stepped the tier down behind the title, reading its pace as a slow machine: ${where}`).toBe('med');
 
+  await page.mouse.move(4, 4);
   await page.evaluate(() => window.useGameStore.getState().setFrameCap(0)); // Unlimited: the title still paces it
   await page.waitForTimeout(300);
   const titleFree = await pace();
