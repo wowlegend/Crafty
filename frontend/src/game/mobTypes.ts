@@ -31,7 +31,7 @@ export interface MobType {
   readonly float?: boolean;
 }
 
-export const MOB_TYPES: Record<string, MobType> = {
+const FIRST = {
   pig: { bank: 8, color: '#ffc0cb', health: 50, speed: 1.5, damage: 0, xp: 10, passive: true, bodySize: [1.0, 0.8, 1.4], headSize: [0.7, 0.7, 0.7], displayName: 'Boar' },
   cow: { bank: 8, color: '#8B4513', health: 80, speed: 1.2, damage: 0, xp: 15, passive: true, bodySize: [1.2, 1.0, 1.6], headSize: [0.8, 0.8, 0.6], displayName: 'Ox' },
   zombie: { bank: 16, color: '#228B22', health: 100, speed: 2.0, damage: 10, xp: 25, passive: false, bodySize: [0.8, 1.6, 0.5], headSize: [0.7, 0.7, 0.7], displayName: 'Husk' },
@@ -50,7 +50,10 @@ export const MOB_TYPES: Record<string, MobType> = {
   emberhusk: { bank: 16, color: '#9A3B2A', health: 95, speed: 2.3, damage: 13, xp: 32, passive: false, bodySize: [0.85, 1.55, 0.55], headSize: [0.7, 0.65, 0.7], weight: 0.8, displayName: 'Ember Husk' },
   // The creature roster's entries join this table when the creature chunk installs (game/creatures.js
   // registerCreatureTypes): calm until struck, placed by biome rather than by these weights.
-};
+} satisfies Record<string, MobType>;
+/** A mob the game starts with: each has its two nouns in every language (i18n/strings.ts). */
+export type MobName = keyof typeof FIRST;
+export const MOB_TYPES: Record<string, MobType> = FIRST;
 
 /**
  * The ECS entity of a mob of `type` at `position` (a THREE.Vector3, the spawn contract MobModel reads): the one the

@@ -2,7 +2,7 @@
 // what its edge meets on the way. Nothing here knows whether it is the hero, a friend or a husk.
 import { sweep, type Capsule, type Meeting, type Stand } from './contact.ts';
 import { readOne } from './track.ts';
-import type { FighterId, Force, Material, Move, Reaction, Vec3 } from './types.ts';
+import type { FighterId, Material, Move, Reaction, Vec3 } from './types.ts';
 
 export interface Fighter extends Stand {
   id: FighterId;
@@ -29,7 +29,9 @@ export interface Fighter extends Stand {
   rush: number;
   /** Still to be driven back, metres; it goes fast at first and slower at the end. */
   slide: { x: number; z: number };
-  reaction: { kind: Reaction; ms: number; for: number } | null;
+  reaction: { kind: Reaction; ms: number; for: number; then?: Move } | null;
+  /** How it answers a blow, where its body has a move for it: flinchF, staggerL, knockB... and what comes after: rise, daze. */
+  answers: Readonly<Partial<Record<string, Move>>> | null;
   /** The ground speed it walks at, body space. */
   vx: number; vz: number;
   /** Off the ground: how high, and how fast it rises. */
@@ -51,12 +53,12 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
 /** How long a blow of each force holds the two who meet, ms. */
-export const HOLD_MS: Record<Force, number> = { 1: 45, 2: 70, 3: 105, 4: 140, 5: 170 };
+export { HOLD_MS } from './holds.ts';
 /** Someone held creeps on at this share of their speed: a blade in what it cut, not a stopped film. */
 const CREEP = 0.05;
 /** A blade stops this far in, as a share of the body's own thickness: stopped at the skin it looks as if it had hit a wall. */
@@ -90,10 +92,15 @@ export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
   f.move = m; f.ms = 0; f.met.clear(); f.brushed = null; f.target = target;
 }
 
-/** How near a move likes to have its target when it lands: the middle of its edge on the skin. */
-function reachOf(m: Move) {
-  const mid = m.path.find((k) => k[0] >= (m.live[0]?.[0] ?? 0) + 30);
-  return mid ? Math.hypot(mid[1], mid[3]) + (m.edge[0] + m.edge[1]) * 0.5 : 1;
+/** How much longer than it was performed a step may be, and how far the body is carried on top of that before it strikes, m. */
+const STRETCH = 2.6, LUNGE_M = 1.5;
+
+/** How near a move likes to have its target when it lands: where its edge is furthest ahead, well into the near side of them. */
+function reachOf(m: Move, t: Fighter) {
+  let ahead = 0;
+  const from = m.live[0][0], to = m.live[m.live.length - 1][1], on = m.edge[0] + (m.edge[1] - m.edge[0]) * 0.65;
+  for (const k of m.path) if (k[0] >= from && k[0] <= to) ahead = Math.max(ahead, k[3] + k[6] * on);
+  return Math.max(0.55, ahead) + (t.shape[0]?.r ?? 0.3) * 0.45;
 }
 
 const _was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -122,11 +129,13 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
     const want = Math.atan2(t.x - f.x, t.z - f.z), d = wrap(want - f.yaw), most = m.turn * own;
     f.yaw = wrap(f.yaw + Math.max(-most, Math.min(most, d)));
   }
-  // The step: as far as the move goes, but never through the target, and a little further to one just out of reach.
+  // The step: as far as the move goes, but never through the target, and further to one just out of reach.
   let go = readOne(m.step, to) - readOne(m.step, from);
-  if (t && go > 0) {
-    const gap = Math.hypot(t.x - f.x, t.z - f.z), left = readOne(m.step, m.end) - readOne(m.step, from), want = gap - reachOf(m);
-    if (left > 1e-3) go *= Math.max(want < 0 ? 0 : 0.15, Math.min(from < (m.live[0]?.[1] ?? 0) ? 2.6 : 1, want / left));
+  if (t && m.live.length) {
+    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t);
+    if (go > 0) go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? STRETCH : 1, want / left)) : want < 0 ? 0 : 1;
+    const short = want - Math.max(0, left) * STRETCH;
+    if (short > 0 && from < live0) go += Math.min(short, LUNGE_M) * Math.min(1, (to - from) / (live0 - from));
   }
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
   f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
@@ -148,12 +157,15 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
       onMeet(f, first.who, first.hit);
     }
   }
-  if (f.ms >= m.end && f.move === m) f.move = null;
+  if (f.ms >= m.end && f.move === m) {
+    const then = f.reaction?.then;
+    if (then) { begin(f, then, null); f.reaction!.then = undefined; } else f.move = null;
+  }
   return own;
 }
 
 /** Two who face each other keep this much between their middles, metres: a blade needs its room, and so does the eye. */
-const ROOM = 0.92;
+const ROOM = 1.02;
 /** Nobody stands in anybody: whoever weighs less gives more way, and one who is held gives none. */
 export function keepApart(all: readonly Fighter[], dt: number) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {

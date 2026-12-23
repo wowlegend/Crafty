@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import type { WebGPURenderer } from 'three/webgpu';
+import { cloudMap, type CloudState } from './cloudMapNode.ts';
+import { advanceClouds, cloudLive } from './cloudShape.ts';
+import { sampleSkyPalette, type SkyPalette } from './skyPalette.ts';
+import type { skyUniforms } from './skyDomeNodeMaterial.ts';
+import type { SkyFrame } from './mood.ts';
+import type { Tier } from './tierGovernor.ts';
+import { solarPhase } from './colourScript.ts';
+import { skyWeather, strikeNow } from './skyWeather.ts';
+import { LAIR_SITE } from '../world/heightAt.ts';
+
+// What the sky does each frame, under the WebGPU renderer: it moves the clouds, gives the dome its colours for the hour
+// and the weather, turns the stars, looses a shooting star now and then, and has the cloud map draw its next columns.
+// No React: the game's component (render/SkyLife.jsx) and the workbench page both run this one class.
+
+type SkyUniforms = typeof skyUniforms;
+interface Frame {
+  renderer: WebGPURenderer; eye: THREE.Vector3; sky: SkyFrame; mood: number; cycle: number; day?: number; uniforms: SkyUniforms;
+  tier: Tier; delta: number; moving?: boolean;
+}
+
+const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+const LAIR = new THREE.Vector2(LAIR_SITE.x, LAIR_SITE.z);
+/** The clouds are lit by the sun until it is well under the horizon (its light still climbs the sky), then by the moon. */
+const MOON_TAKES = -0.13;
+
+export class SkyDriver {
+  palette: SkyPalette | undefined = undefined;
+  state: CloudState = {
+    eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: LAIR, cover: 0, deck: 0, anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
+  };
+  lastCycle: number | null = null;
+  lastEye = new THREE.Vector3(Infinity, 0, 0);
+  lastLeap = -1;
+  lastBoss: number | undefined = undefined;
+  meteor = { at: 14, life: 0, span: 1, gain: 0 };
+
+  /**
+   * `sky` the resolved sky frame (render/mood.js skyFrameRef.current), `mood` its danger (0..2), `cycle` the clock's
+   * fraction, `day` the count of days, `uniforms` the dome's. `moving` false holds everything that drifts (capture).
+   */
+  update({ renderer, eye, sky, mood, cycle, day = 0, uniforms: u, tier, delta, moving = true }: Frame) {
+    const w = skyWeather;
+    const boss = Math.min(1, Math.max(0, mood - 1));
+    const { s } = solarPhase(cycle);
+    if (moving) advanceClouds(delta);
+    const st = this.state;
+    st.eye.copy(eye);
+    st.cover = w.cover; st.deck = Math.max(w.deck, w.snow * 0.9, w.dust * 0.6); st.anvil = w.anvil; st.rain = Math.max(w.rain, w.snow * 0.5);
+    st.cirrus = w.cirrus; st.boss = boss;
+    if (moving) st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
+    cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = 1 - boss;
+    const moonlit = s < MOON_TAKES;
+    st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
+
+    const turned = this.lastCycle === null ? 1 : Math.abs(cycle - this.lastCycle);
+    const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastLeap !== w.leaps
+      || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
+    this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
+    cloudMap.setTier(tier);
+    const off = (window as { __craftyPasses?: Set<string> }).__craftyPasses; // scripts/perf/play-perf.mjs, to price them
+    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !moving);
+
+    // The colours.
+    const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
+    const p = (this.palette = sampleSkyPalette(cycle, { exposure: sky.exposure, grey, boss, blood: sky.blood * (1 - boss) }, this.palette));
+    for (const k in p) u[k as keyof SkyPalette].value.copy(p[k as keyof SkyPalette]);
+    const dark = Math.max(w.storm - 0.1, 0) * (1 - boss);
+    u.sunlit.value.multiplyScalar(1 - dark * 0.55);
+    u.shade.value.multiplyScalar(1 - dark * 0.52);
+    if (w.dust > 0.01) for (const k of ['near0', 'near1', 'near2', 'far1', 'far2', 'sunlit', 'shade'] as const) u[k].value.lerp(sky.skyHorizon, w.dust * 0.85);
+    if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
+    u.halo.value.multiplyScalar(1 - 0.8 * grey);
+    u.lightDir.value.copy(st.sun);
+    u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));
+
+    // The night.
+    u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
+    u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
+    u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
+    u.rainbow.value = w.rainbow * smooth(0.03, 0.2, s) * (1 - boss) * 0.5;
+    // Lightning lights the cloud it came from.
+    const k = strikeNow;
+    const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
+    _v.set((k.x - eye.x) / reach, 0.4, (k.z - eye.z) / reach).normalize();
+    u.strike.value.set(_v.x, _v.y, _v.z, k.flash);
+    _v.set(k.sheet.x, k.sheet.y, k.sheet.z).normalize();
+    u.sheet.value.set(_v.x, _v.y, _v.z, k.sheet.flash);
+    this.shoot(u, delta, moving && s < -0.2);
+  }
+
+  shoot(u: SkyUniforms, delta: number, on: boolean) {
+    const m = this.meteor;
+    if (!on) { u.meteor.value.set(0, 0); m.life = 0; return; }
+    if (m.life <= 0) {
+      m.at -= delta;
+      u.meteor.value.set(0, 0);
+      if (m.at > 0) return;
+      const a = Math.random() * Math.PI * 2;
+      const from = u.meteorFrom.value.set(Math.cos(a), 0.55 + Math.random() * 0.6, Math.sin(a)).normalize();
+      const turn = a + (Math.random() - 0.5) * 1.4;
+      u.meteorTo.value.set(from.x + Math.cos(turn) * 0.4, from.y - 0.22, from.z + Math.sin(turn) * 0.4).normalize();
+      m.span = 0.55 + Math.random() * 0.6;
+      m.life = m.span;
+      m.gain = 2 + Math.random() * 5;
+      m.at = 9 + Math.random() * 32;
+    }
+    m.life -= delta;
+    const t = 1 - Math.max(0, m.life) / m.span;
+    u.meteor.value.set(t * 1.3, m.gain * Math.sin(Math.PI * Math.min(1, t)));
+  }
+}
+
+const _v = new THREE.Vector3();
+const WHITE = new THREE.Color(1, 1, 1);
+/** The moon's age by the day, as the angle its light comes round from: the first nights near full, then a crescent. */
+const MOON_AGE = [0.35, 0.1, -0.35, -0.8, -1.35, -1.9, 1.95, 1.4, 0.85] as const;

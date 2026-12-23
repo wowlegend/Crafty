@@ -1,5 +1,5 @@
 // The powers page alone, over a painted day, with a player to look at: no world, no renderer, up in a second.
-//   npx vite --port 4242, then http://localhost:4242/scripts/visual/powers.html?at=early|late|choice|pad|pad-pick|pad-full&zh
+//   npx vite --port 4242, then http://localhost:4242/scripts/visual/powers.html?at=early|late|choice|pad|pad-pick|pad-full|view&zh
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/theme/hud.css';
@@ -16,7 +16,10 @@ import { mergeStrings } from '../../src/night/nightStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { HeartPage, RuneChoice } from '../../src/ui/powers/HeartPage.tsx';
 import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
-import { FightPad } from '../../src/ui/touch/FightPad.tsx';
+import { FightPad } from '../../src/ui/touch/FightPadView.tsx';
+import { ViewRow, viewIcon, type View } from '../../src/ui/viewChoice.tsx';
+import { Icon } from '../../src/ui/primitives/index.js';
+import { TOP_CLUSTER } from '../../src/ui/thumbCluster.js';
 import type { PowersView } from '../../src/ui/powers/roster.ts';
 
 applyThemeVars();
@@ -37,7 +40,7 @@ function Look() {
   return (
     <>
       <div className="menu-frame" />
-      <PanelTabs flags={{ showSpellUpgrades: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
+      <PanelTabs flags={{ showPowers: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
       <HeartPage view={view} onClose={() => {}} acts={{
         wear: (p, rune) => setView((v) => ({ ...v, places: { ...v.places, [p]: { ...v.places[p], rune } } })), wake: (heart) => setView((v) => ({ ...v, heart })) }} />
       {at === 'choice' && <RuneChoice offer={['pull-heavy', 'steel-heavy', 'wild-heavy']} owned={{ 'steel-heavy': 1 }} onTake={() => {}} />}
@@ -51,4 +54,13 @@ const Pad = () => (
         : <FightPad fight element="fire" open={['fire', 'frost', 'storm', 'void']} awaken finish held="guard" hook />}
   </div>
 );
-createRoot(document.getElementById('root')!).render(at.startsWith('pad') ? <Pad /> : <Look />);
+const Views = () => {
+  const [view, pick] = useState<View>('behind');
+  return (
+    <div data-testid="powers-page" className="menu-scroll settings-dials" style={{ position: 'fixed', inset: 0, padding: '80px 24px', background: '#123' }}>
+      <ViewRow view={view} onPick={pick} />
+      <div className="fp" style={{ ...TOP_CLUSTER.view, position: 'fixed' }}><Icon name={viewIcon(view)} size={26} /></div>
+    </div>
+  );
+};
+createRoot(document.getElementById('root')!).render(at === 'view' ? <Views /> : at.startsWith('pad') ? <Pad /> : <Look />);

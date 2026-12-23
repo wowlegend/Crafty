@@ -19,22 +19,16 @@ const SITE = firstSite();
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 describe('guardiansDue — when a room is guarded', () => {
-  const cleared = new Set();
   it('is due within 20 m of the centre and below y 26', () => {
-    expect(guardiansDue({ x: SITE.x + 15, y: 20, z: SITE.z + 10 }, SITE, cleared)).toBe(true);
-    expect(guardiansDue({ x: SITE.x, y: GUARD_BELOW_Y - 0.1, z: SITE.z }, SITE, cleared)).toBe(true);
+    expect(guardiansDue({ x: SITE.x + 15, y: 20, z: SITE.z + 10 }, SITE)).toBe(true);
+    expect(guardiansDue({ x: SITE.x, y: GUARD_BELOW_Y - 0.1, z: SITE.z }, SITE)).toBe(true);
   });
   it('is not due on the surface above the room, however near', () => {
-    expect(guardiansDue({ x: SITE.x, y: GUARD_BELOW_Y, z: SITE.z }, SITE, cleared)).toBe(false);
-    expect(guardiansDue({ x: SITE.x, y: 60, z: SITE.z }, SITE, cleared)).toBe(false);
+    expect(guardiansDue({ x: SITE.x, y: GUARD_BELOW_Y, z: SITE.z }, SITE)).toBe(false);
+    expect(guardiansDue({ x: SITE.x, y: 60, z: SITE.z }, SITE)).toBe(false);
   });
   it('is not due past 20 m, however deep', () => {
-    expect(guardiansDue({ x: SITE.x + GUARD_RADIUS_M + 0.1, y: 14, z: SITE.z }, SITE, cleared)).toBe(false);
-  });
-  it('is due once per room', () => {
-    const once = new Set([`${SITE.cx},${SITE.cz}`]);
-    expect(guardiansDue({ x: SITE.x, y: 14, z: SITE.z }, SITE, once)).toBe(false);
-    expect(guardiansDue({ x: SITE.x, y: 14, z: SITE.z }, null, cleared)).toBe(false);
+    expect(guardiansDue({ x: SITE.x + GUARD_RADIUS_M + 0.1, y: 14, z: SITE.z }, SITE)).toBe(false);
   });
 });
 
@@ -52,9 +46,10 @@ describe('guardianSpots — where they stand', () => {
 });
 
 // The door the watch spawns through, with the shared budget's behaviour: `free` admissions, then refusals. Each
-// admission is recorded with what it was asked.
+// admission is recorded with what it was asked, and stands in `alive` until the test takes it out.
 function fakeDoor(free) {
   const placed = [];
+  const alive = [];
   let left = free;
   const spawn = (x, z, type, y, opts) => {
     if (left <= 0) return null;
@@ -62,9 +57,10 @@ function fakeDoor(free) {
     const m = { id: placed.length + 1, type, health: 1, elite: opts.tag?.elite };
     placed.push({ x, z, type, y, source: opts.source, group: opts.group });
     opts.onAdd?.(m);
+    alive.push(m);
     return m.id;
   };
-  return { spawn, placed, grant: (n) => { left = n; } };
+  return { spawn, placed, alive, grant: (n) => { left = n; } };
 }
 
 describe('makeDungeonGuardians — the watch', () => {
@@ -84,41 +80,77 @@ describe('makeDungeonGuardians — the watch', () => {
     }
   });
 
-  it('guards a room once: leaving and coming back stands no more', () => {
+  /** A watch over `door`, with a player who goes in and out of the room. */
+  const watched = (door, seed) => {
+    const w = { at: inside, now: 0 };
+    const watch = makeDungeonGuardians({ player: () => w.at, spawn: door.spawn, mobs: () => door.alive, rng: seeded(seed), now: () => w.now });
+    /** A second in the room, and a walk out of it. */
+    w.in = () => { w.at = inside; w.now += 1000; return watch.tick(); };
+    w.out = () => { w.at = { x: SITE.x + 200, y: 60, z: SITE.z }; w.now += 20000; return watch.tick(); };
+    /** One falls to a blade. */
+    w.slay = (m) => { door.alive.splice(door.alive.indexOf(m), 1); m.health = 0; watch.kill(m); };
+    return w;
+  };
+
+  it('guards a room once: with its guardians standing, leaving and coming back stands no more', () => {
     const door = fakeDoor(10);
-    let at = inside;
-    const watch = makeDungeonGuardians({ player: () => at, spawn: door.spawn, mobs: () => [], rng: seeded(3) });
-    watch.tick();
-    const n = door.placed.length;
-    at = { x: SITE.x + 200, y: 60, z: SITE.z };
-    watch.tick();
-    at = inside;
-    watch.tick();
-    watch.tick();
-    expect(door.placed.length).toBe(n);
+    const w = watched(door, 3);
+    const n = w.in();
+    expect(n).toBeGreaterThan(1);
+    w.out();
+    expect(w.in() + w.in()).toBe(0);
   });
 
-  it('guardians the door refuses are queued, not dropped and not forced', () => {
+  it('those the world dropped behind a player who walked off are back when they return, and the slain are not', () => {
+    const door = fakeDoor(20);
+    const w = watched(door, 3);
+    const n = w.in();
+    w.slay(door.alive[0]);
+    expect(w.in(), 'the slain one stood up again').toBe(0);
+    expect(w.out(), 'placed with nobody there').toBe(0);
+    door.alive.length = 0; // SpawnerSystem's cull: 100 m from every player
+    expect(w.in()).toBe(n - 1);
+    for (const m of [...door.alive]) w.slay(m);
+    w.out();
+    expect(w.in() + w.in(), 'a room won was guarded again').toBe(0);
+  });
+
+  it('and those the door refuses on that return are asked for again too', () => {
+    const door = fakeDoor(20);
+    const w = watched(door, 3);
+    const n = w.in();
+    w.out();
+    door.alive.length = 0;
+    door.grant(0);
+    expect(w.in() + w.in(), 'SETUP: the door is full').toBe(0);
+    door.grant(20);
+    expect(w.in()).toBe(n);
+  });
+
+  it('one bound into a squad, or run by a friend\'s browser, is not stood up again beside them', () => {
+    const door = fakeDoor(20);
+    const w = watched(door, 3);
+    const n = w.in();
+    door.alive.pop();
+    expect(w.in() + w.in(), 'another came for the one that left').toBe(0);
+    w.out();
+    door.alive.length = 0;
+    expect(w.in()).toBe(n - 1);
+  });
+
+  it('guardians the door refuses are asked for again in order, not dropped and not forced', () => {
     // One free slot under the budget and the cap; the dungeon groups are three strong.
     const door = fakeDoor(1);
-    let at = inside;
-    const watch = makeDungeonGuardians({ player: () => at, spawn: door.spawn, mobs: () => [], rng: seeded(11) });
-    expect(watch.tick()).toBe(1);
-    expect(door.placed.length).toBe(1);
-    const waiting = watch.waiting;
-    expect(waiting).toBeGreaterThan(0);
-    // A refused second places nothing and loses nothing.
-    expect(watch.tick()).toBe(0);
-    expect(watch.waiting).toBe(waiting);
-    // Later seconds place the rest, leader first then in order, even after the player has walked off.
-    at = { x: SITE.x + 200, y: 60, z: SITE.z };
+    const w = watched(door, 11);
+    expect(w.in()).toBe(1);
+    expect(w.in(), 'forced past the door').toBe(0);
     door.grant(1);
-    expect(watch.tick()).toBe(1);
+    expect(w.in()).toBe(1);
     door.grant(10);
-    watch.tick();
-    expect(watch.waiting).toBe(0);
-    expect(door.placed.length).toBe(1 + waiting);
+    expect(w.in()).toBeGreaterThan(0);
+    expect(w.in()).toBe(0);
     expect(new Set(door.placed.map((p) => p.group)).size).toBe(1);
+    expect(new Set(door.placed.map((p) => `${p.x},${p.z}`)).size, 'two at one post').toBe(door.placed.length);
   });
 
   it('nothing is drawn while the player is on the surface above the room', () => {

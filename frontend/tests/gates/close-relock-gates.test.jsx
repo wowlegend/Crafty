@@ -12,6 +12,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import { endingChoice } from '../_support/ending.js';
 
 // EVERY WAY BACK THE PLAYER CLICKS OR PRESSES ASKS FOR THE POINTER ONCE THE SURFACE IS GONE (lane L5).
 //
@@ -36,7 +37,7 @@ function Menu() {
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
-        showSpellUpgrades={im.showSpellUpgrades} setShowSpellUpgrades={im.setShowSpellUpgrades} isPointerLocked={isPointerLocked}
+        showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
         setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
     </SoundProvider>
   );
@@ -55,7 +56,8 @@ function Hud({ isAlive }) {
 const closed = Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]));
 let asks;
 beforeAll(async () => {
-  await import('../../src/ui/panels/panelBundle.js');
+  // The panels' chunks first: a busy machine takes longer over them than the search for a close control waits.
+  await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
   // jsdom implements no media playback (play() returns undefined); the HUD's MusicPlayer calls play().catch().
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.HTMLMediaElement.prototype.pause = () => {};
@@ -64,7 +66,7 @@ beforeEach(() => {
   document.exitPointerLock = vi.fn();
   setActive(false);
   asks = vi.fn();
-  useGameStore.setState({ ...closed, gameStarted: true, isAlive: true, victoryPending: false, isWebGLContextLost: false,
+  useGameStore.setState({ ...closed, gameStarted: true, isAlive: true, endingPending: false, isWebGLContextLost: false,
     requestPointerLock: asks, selectedVillager: { id: 'gate-v', npcName: 'Gate' }, activeChestCoords: '1_2_3' });
 });
 afterEach(() => { cleanup(); setActive(false); delete document.exitPointerLock; });
@@ -106,14 +108,14 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
 });
 
 describe('the HUD\'s ways back ask for the pointer once their screen is gone', () => {
-  it('Keep exploring on VICTORY', () => {
-    act(() => { useGameStore.setState({ victoryPending: true }); });
+  it('Keep exploring on the ending', async () => {
+    act(() => { useGameStore.setState({ endingPending: true }); });
     render(<Hud isAlive />);
-    const button = screen.getByTestId('victory-keep-exploring');
+    const button = await endingChoice('stay');
     asks.mockClear();
     act(() => { fireEvent.click(button); });
-    expect({ victoryPending: useGameStore.getState().victoryPending, asks: asks.mock.calls.length },
-      'after Keep exploring: VICTORY gone (the presence) and the pointer asked for once').toEqual({ victoryPending: false, asks: 1 });
+    expect({ endingPending: useGameStore.getState().endingPending, asks: asks.mock.calls.length },
+      'after Keep exploring: the ending gone (the presence) and the pointer asked for once').toEqual({ endingPending: false, asks: 1 });
   });
 
   it('Respawn on the death screen', () => {

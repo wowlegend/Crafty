@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, toughness,
+  NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, fierceness, toughness,
   planNight, themeFor, hornPace, nextWave, chooseBearings, landScoreFrom, hornClearance, hornSweep, marchStep,
 } from './siegeDirector.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
@@ -41,12 +41,12 @@ describe('what a night brings', () => {
     expect(types.filter((t) => !MOB_TYPES[t] || MOB_TYPES[t].passive)).toEqual([]);
   });
 
-  it('is easy to read on night 1: husks, waves of 3 or 4, two in three of them after the player, no elite but the captain', () => {
+  it('is easy to read on night 1: husks, a first wave of four and never more than seven, two in three of them after the player, no elite but the captain', () => {
     const p = plan(1);
     const waves = p.waves.map((w) => w.members.filter((m) => m.role !== 'captain'));
-    expect(waves.map((w) => w.length)).toEqual([3, 4, 4, 4]);
+    expect(waves.map((w) => w.length)).toEqual([4, 6, 6, 7]);
     expect([...new Set(membersOf(p).map((m) => m.type))].sort()).toEqual(['emberhusk', 'zombie']);
-    expect(waves.flat().filter((m) => m.hunts)).toHaveLength(10);
+    expect(waves.flat().filter((m) => m.hunts)).toHaveLength(16);
     expect(waves.flat().filter((m) => m.elite)).toEqual([]);
   });
 
@@ -93,6 +93,19 @@ describe('what a night brings', () => {
     }
     expect(toughness(9)).toBeGreaterThan(toughness(1));
     expect(toughness(400)).toBe(toughness(100));
+    expect(fierceness(5)).toBeGreaterThan(fierceness(1));
+    expect(fierceness(400)).toBeLessThan(3);
+  });
+
+  it('meets the players it finds: a stronger one has more to cut through, and is still the stronger for it', () => {
+    expect(toughness(1, 1)).toBe(2);
+    for (const night of [1, 3, 8]) {
+      const [one, two] = [toughness(night, 4), toughness(night, 8)];
+      expect(two).toBeGreaterThan(one);
+      expect(two / 8, 'fewer blows for twice the blade').toBeLessThan(one / 4);
+      expect(fierceness(night, 4) / 4, 'and a smaller part of a bigger bar').toBeLessThan(fierceness(night, 2) / 2);
+    }
+    expect(toughness(8, 1), 'late nights ask something of whoever stayed weak').toBeGreaterThan(2 * toughness(1, 1));
   });
 });
 
@@ -108,7 +121,7 @@ describe('the blood moon', () => {
       expect([lords.length, lords.length + rest.length]).toEqual([3, all.length]);
       expect(lords.map((m) => m.role)).toEqual(['lord', 'lord', 'captain']);
       expect(rest.length).toBeGreaterThanOrEqual(10);
-      expect(rest.length).toBeLessThanOrEqual(14);
+      expect(rest.length).toBeLessThanOrEqual(15);
       expect(p.total).toBeLessThan(plan(3, seed).total);
     }
   });

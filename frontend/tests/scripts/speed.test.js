@@ -1,7 +1,7 @@
 // The speed run's judgement (scripts/perf/_speed.mjs): what counts as slower on a machine whose own speed wanders, and whose it is.
 import { describe, expect, it } from 'vitest';
 import { drawnFrames } from '../../scripts/perf/_playPerf.mjs';
-import { compare, drift, fails, narrow, sortFindings, tell, turns, verdict } from '../../scripts/perf/_speed.mjs';
+import { compare, drift, fails, marginOf, narrow, sortFindings, tell, turns, verdict } from '../../scripts/perf/_speed.mjs';
 
 /** Turns taken in order on a machine that is `at(i)` times as slow at the i-th, the new build costing `by` times the old. */
 const timed = (by, at = () => 1, first = 'was', base = 12) => turns(4, first).map((side, i) => ({ side, main: base * at(i) * (side === 'now' ? by : 1), frame: (base + 2) * at(i) * (side === 'now' ? by : 1) }));
@@ -11,28 +11,32 @@ describe('what counts as slower', () => {
     const drifting = (i) => 1 + i * 0.07;
     expect(turns(2)).toEqual(['was', 'now', 'now', 'was']);
     expect(turns(1, 'now')).toEqual(['now', 'was']);
-    expect(fails(timed(1, drifting))).toBe(null);
+    expect(fails([timed(1, drifting)])).toBe(null);
     expect(compare(timed(1, drifting), 'main').crept).toBe(false);
-    expect(fails(timed(1.25, drifting))?.ratio).toBeGreaterThan(1.15);
+    expect(fails([timed(1.25, drifting)])?.ratio).toBeGreaterThan(1.15);
   });
   it('takes no notice of one turn that a neighbour spoiled, whichever build had it', () => {
-    expect(fails(timed(1, (i) => (i === 1 ? 2.5 : 1)))).toBe(null);
-    expect(fails(timed(1.3, (i) => (i === 3 ? 2.5 : 1)))?.ratio).toBeCloseTo(1.3, 1);
+    expect(fails([timed(1, (i) => (i === 1 ? 2.5 : 1))])).toBe(null);
+    expect(fails([timed(1.3, (i) => (i === 3 ? 2.5 : 1))])?.ratio).toBeCloseTo(1.3, 1);
   });
   it('believes a scene only when every timing agrees, and then says the mildest', () => {
-    expect(fails(timed(1.4), timed(1.3), timed(1.02))).toBe(null);
-    expect(fails(timed(1.4), [])).toBe(null);
-    expect(fails(timed(1.4), timed(1.2))).toMatchObject({ ratio: 1.2 });
+    expect(fails([timed(1.4), timed(1.3), timed(1.02)])).toBe(null);
+    expect(fails([timed(1.4), []])).toBe(null);
+    expect(fails([timed(1.4), timed(1.2)])).toMatchObject({ ratio: 1.2 });
+  });
+  it('holds the village and a crowded night to a tenth', () => {
+    expect(fails([timed(1.12)], marginOf('walk'))).toBe(null);
+    for (const scene of ['village', 'night']) expect(fails([timed(1.12), timed(1.13)], marginOf(scene)), scene).toMatchObject({ metric: 'main' });
   });
   it('counts a tick on which nothing was drawn as part of the next frame, not as a quick one', () => {
     expect(drawnFrames([[16, 9], [0.01, 0], [0.01, 0.1], [40, 12], [16, 0]])).toEqual([[16, 9], [40.02, 12.1]]);
   });
   it('leaves alone a share of a frame too short for anyone to notice', () => {
-    expect(fails(timed(1.2, undefined, 'was', 0.4))).toBe(null);
+    expect(fails([timed(1.2, undefined, 'was', 0.4)])).toBe(null);
   });
   it('sees a card that is slower behind a page that is not', () => {
     const s = timed(1).map((t) => (t.side === 'now' ? { ...t, frame: t.frame * 1.3 } : t));
-    expect(fails(s)).toMatchObject({ metric: 'frame', was: 14, now: 18.2 });
+    expect(fails([s])).toMatchObject({ metric: 'frame', was: 14, now: 18.2 });
   });
 });
 

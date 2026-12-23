@@ -79,6 +79,27 @@ export function stepSail(h: Hull, keys: HelmKeys | null, w: Waters, dt: number):
   return NEWS;
 }
 
+/** Her way through the water as whoever sails her has it: all of a Hull but what the sea under her does. */
+export type Way = Pick<Hull, 'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'spin' | 'rudder' | 'gust' | 'set'>;
+
+/**
+ * `dt` seconds of a ship another browser sails: put where `way` says, and afloat on this one's own sea. Every screen draws
+ * its own waves on its own clock, so her height, her pitch and her leap are worked out again where they are seen; told, they
+ * would be another sea's, and she would stand in the water or over it.
+ */
+export function stepTold(h: Hull, way: Way, leap: boolean, w: Waters, dt: number): News {
+  NEWS.splash = NEWS.bump = 0;
+  NEWS.leap = leap;
+  NEWS.gust = way.gust > h.gust + 0.5;
+  const { x, z, yaw, vx, vz, spin, rudder, gust, set } = way;
+  Object.assign(h, { x, z, yaw, vx, vz, spin, rudder, gust, set });
+  if (leap) leapUp(h);
+  const run = headway(h);
+  for (let left = Math.min(dt, 0.25); left > 1e-6; left -= STEP_S) float(h, w, Math.min(left, STEP_S), run);
+  return NEWS;
+}
+const leapUp = (h: Hull) => { h.vy = Math.max(h.vy, 0) + SAIL.leap; h.air = 0.12; };
+
 function step(h: Hull, helm: HelmKeys | null, w: Waters, dt: number, pressed: boolean) {
   const k = helm ?? NO_KEYS;
   const afloat = h.air < 0.12;
@@ -89,7 +110,7 @@ function step(h: Hull, helm: HelmKeys | null, w: Waters, dt: number, pressed: bo
   h.gust = Math.max(0, h.gust - dt);
   if (h.gust === 0) h.rest = Math.max(0, h.rest - dt);
   if (pressed && k.gust && h.rest === 0 && h.gust === 0 && helm) { h.gust = SAIL.gustS; h.rest = SAIL.gustRestS; NEWS.gust = true; }
-  if (pressed && k.leap && afloat && helm) { h.vy = Math.max(h.vy, 0) + SAIL.leap; h.air = 0.12; NEWS.leap = true; }
+  if (pressed && k.leap && afloat && helm) { leapUp(h); NEWS.leap = true; }
 
   // The wheel, and her head after it.
   const over = (k.left ? 1 : 0) - (k.right ? 1 : 0);

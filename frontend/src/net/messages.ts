@@ -8,6 +8,7 @@
 import type { DamageKind } from '../GameMethods.ts';
 import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
+import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
 
 /** A player: 0 leads the world, a friend is 1 to 255. */
@@ -23,8 +24,8 @@ export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {
   // Coming in and going out
-  /** The friend's: what it speaks. */
-  hello: { v: number };
+  /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
+  hello: { v: number; g: string };
   welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
@@ -48,7 +49,9 @@ export interface Messages {
   cells: { c: CellEntry[]; b: PlayerId };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
   stow: { k: string; r?: Chest | null; d?: Record<string, number> };
-  chest: { k: string; r: Chest | null; b: PlayerId };
+  /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
+   *  take, or, below 0, took that the chest did not hold. */
+  chest: { k: string; r: Chest | null; b: PlayerId; x?: Record<string, number> };
   clock: { v: number };
   world: { v: Partial<SharedState> };
   notice: { k: string; y: string };
@@ -64,14 +67,20 @@ export interface Messages {
   /** The leader's word on what it is here for. */
   lead: { id: number; f: Record<string, unknown> };
   retire: { id: number };
-  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
-  hit: { id: number; d: number; y: DamageKind; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
+   *  `a` when it was made to turn on someone. */
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, and which way it was thrown, if it was. */
+  holds: { id: number; h: number[]; z: number; f: [x: number, z: number, size: number] | null };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
   strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
-  /** Archer `i` looses from `p` at `q`, for `d`. */
-  arrow: { p: Triple; q: Triple; i: number; d: number };
+  /** An archer let fly from `p` at `q`: damage, the archer, metres a second. */
+  arrow: { p: Triple; q: Triple; d?: number; o?: number; v?: number };
+  /** A mob put a mark on the ground or threw fire (game/mobHazards.ts), `k` at `p`: reach, ms to its strike, damage, the mob;
+   *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
+  hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   bound: { id: number };
 }
 

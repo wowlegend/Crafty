@@ -18,6 +18,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { net } from '../net/role.ts';
 import { zoneTier } from '../world/zoneTier.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export const HOLD_NOTICE = Object.freeze({
   dragon: 'notice.holdDragon', begun: 'notice.holdBegun', wave: 'notice.holdWave', lit: 'notice.shrineLit', left: 'notice.holdLeft', fell: 'notice.holdFell',
@@ -48,7 +49,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
   let queue: (Flat & { type: string; wave: number; tries: number })[] = []; // wave by wave, leader first
   const placedIn = new Set<number>(); // the waves at least one member of which stands
 
-  const notify = (key: string, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
+  const notify = (key: Line, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
 
   const end = () => {
     ev = null;
@@ -96,7 +97,8 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
   function begin(site: ShrineSite & { y?: number | null }) {
     const s = getState();
     const p = near(site);
-    const verdict = canStartHold(s, site, p.x, p.z);
+    // Its holder's life is what counts: the leader may lie dead while a friend stands here.
+    const verdict = canStartHold({ ...s, isAlive: p.alive }, site, p.x, p.z);
     // Only the dragon's refusal is said: the rest are a press at the wrong moment.
     if (!verdict.ok) {
       if (verdict.reason === 'dragon') notify(HOLD_NOTICE.dragon, 'warning');

@@ -12,7 +12,6 @@ export const selectHudState = (state: GameState) => ({
   inventory: state.inventory,
   setShowInventory: state.setShowInventory,
   setShowForge: state.setShowForge,
-  setShowMagic: state.setShowMagic,
   setShowBuildingTools: state.setShowBuildingTools,
   setShowSettings: state.setShowSettings,
   setShowTradingInterface: state.setShowTradingInterface,
@@ -20,7 +19,6 @@ export const selectHudState = (state: GameState) => ({
   setShowControls: state.setShowControls,
   showInventory: state.showInventory,
   showForge: state.showForge,
-  showMagic: state.showMagic,
   showBuildingTools: state.showBuildingTools,
   showSettings: state.showSettings,
   showTradingInterface: state.showTradingInterface,
@@ -30,6 +28,8 @@ export const selectHudState = (state: GameState) => ({
   setShowFieldGuide: state.setShowFieldGuide,
   showPupName: state.showPupName,
   setShowPupName: state.setShowPupName,
+  showSeaMap: state.showSeaMap,
+  setShowSeaMap: state.setShowSeaMap,
   showWorldManager: state.showWorldManager,
   showFriends: state.showFriends,
   setShowFriends: state.setShowFriends,
@@ -48,10 +48,6 @@ export const selectHudState = (state: GameState) => ({
   requestPointerLock: state.requestPointerLock,
   selectedBlock: state.selectedBlock,
   setSelectedBlock: state.setSelectedBlock,
-  // The two covering surfaces that are not panels (ui/panelState.js coveringSurfaceUp): without them the resume overlay would
-  // draw PAUSED over VICTORY, on top of Keep exploring.
-  victoryPending: state.victoryPending,
-  isWebGLContextLost: state.isWebGLContextLost,
 });
 
 export type HudState = ReturnType<typeof selectHudState>;

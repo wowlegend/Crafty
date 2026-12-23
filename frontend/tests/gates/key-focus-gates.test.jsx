@@ -35,14 +35,14 @@ function Harness() {
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
-        showSpellUpgrades={im.showSpellUpgrades} setShowSpellUpgrades={im.setShowSpellUpgrades} isPointerLocked={isPointerLocked}
+        showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
         setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
     </SoundProvider>
   );
 }
 const openPanels = () => {
   const s = useGameStore.getState();
-  const f = { ...s, showAchievements: im?.showAchievements ?? s.showAchievements, showSpellUpgrades: im?.showSpellUpgrades ?? s.showSpellUpgrades };
+  const f = { ...s, showAchievements: im?.showAchievements ?? s.showAchievements, showPowers: im?.showPowers ?? s.showPowers };
   return PANEL_FLAGS.filter((k) => f[k]);
 };
 const tick = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -59,7 +59,7 @@ beforeEach(() => {
   document.exitPointerLock = vi.fn();
   setActive(false);
   useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((k) => [k, false])), gameStarted: true, isAlive: true,
-    victoryPending: false, isWebGLContextLost: false, requestPointerLock: vi.fn() });
+    endingPending: false, isWebGLContextLost: false, requestPointerLock: vi.fn() });
 });
 afterEach(() => { cleanup(); setActive(false); delete document.exitPointerLock; });
 

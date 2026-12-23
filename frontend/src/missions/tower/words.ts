@@ -1,7 +1,7 @@
 // The Upside-Down Tower's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'compass.tower': 'UPSIDE-DOWN TOWER {m}m',
     'mission.tower.title': 'The Upside-Down Tower',
@@ -71,3 +71,4 @@ export const WORDS: Words = {
     'mission.tower.said.norail': '这里没有轨道。把塔翻回去。',
   },
 };
+export type TowerLine = LinesOf<typeof WORDS>;

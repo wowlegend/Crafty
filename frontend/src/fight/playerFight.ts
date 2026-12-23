@@ -1,0 +1,418 @@
+// playerFight.ts: the player in a fight. It turns presses into moves, steps the player's own fighter among the monsters near it, books what
+// its edge meets through the game's one damage path, and answers the blows that come. The controller (Components.jsx) steps it once a
+// frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
+import { GameMethods } from '../GameMethods.ts';
+import { Vector3 } from 'three';
+import type { Mob } from '../ecs/entity.ts';
+import type { Place } from '../types/place.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { materialOf } from '../audio/bodies.ts';
+import { fightLine } from '../audio/fightLine.ts';
+import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
+import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { worldNow } from '../game/worldClock.ts';
+import type { Style } from '../game/weapons.ts';
+import { Bend } from './bend.ts';
+import { begin, inBody, makeFighter, person, stepFighter, wrap, type Fighter } from './fighter.ts';
+import type { Kit } from './heroKit.ts';
+import { fightHurts } from './hurts.ts';
+import { lightsOf } from './moves/shapes.ts';
+import { onLanded, strike, PARRY_MS, type Landed } from './strike.ts';
+import { Shake } from './shake.ts';
+import type { Blow, Move, Vec3 } from './types.ts';
+import { SHOULDER_M, type Meeting } from './contact.ts';
+
+/** `?fight` turns the new fight on, until it is the only one. */
+export const FIGHT_ON = typeof location !== 'undefined' && /[?&]fight\b/.test(location.search ?? '');
+
+/** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
+export interface Books {
+  /** `share` of the weapon's own damage, on this one. Says whether that killed it or broke its footing. */
+  hurt(e: Mob, share: number, blow: Blow, move: Move): 'killed' | 'broke' | null;
+  /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
+  swung(move: Move): boolean;
+}
+
+export type Act = 'light' | 'heavy';
+const REACH_M = 7.5;
+/** A press waits this long for its turn. */
+const KEEP_MS = 320;
+const STRING_MS = 420;
+/** A dodge's own length is the game's (game/dodge.js); its clip is played to match. */
+const DODGE_MS = 400;
+
+/** What is no blow: it seeps in, and no guard keeps it out. */
+const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Thorns', 'rift']);
+/** What a raised guard turns or stops: all else that is no monster's own arm is too great for it. */
+const LIGHT = new Set(['projectile', 'lob']);
+
+export interface Deed { name: string; at: number; until: number; rate?: number }
+interface Foe { f: Fighter; e: Mob; seen: number }
+
+export class PlayerFight {
+  readonly me = makeFighter('me', 0, { shape: person(1.65, 0.5), mass: 0.85 });
+  readonly shake = new Shake();
+  readonly bend = new Bend();
+  kit: Kit | null = null;
+  books: Books | null = null;
+  /** What its upper body wears while its legs do as they will. */
+  wears: string | null = null;
+  /** The last moment it fought, seconds of its own clock: the arms come down some time after. */
+  busy = -1e9;
+  clock = 0;
+  /** The view's pitch, and how far the swing is tilted to meet a low or a high one. */
+  pitch = 0;
+  private look = 0;
+  private step_ = 0;
+  private stringUntil = 0;
+  private want: { act: Act; at: number } | null = null;
+  private charging = false;
+  private swung = false;
+  private readonly foes = new Map<number, Foe>();
+  private readonly near: Fighter[] = [];
+  private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
+  /** The guard is held. */
+  guardHeld = false;
+  private dodging = 0;
+
+  get style(): Style { return this.kit?.style ?? 'sword'; }
+  /** The hero stands on their own feet: no saddle, sail, water or beast's body, where the old ways of striking hold. */
+  private feet = false;
+  /** It has all it needs to fight, on its own feet or not. */
+  get able() { return !!this.kit; }
+  get ready() { return this.feet && this.able; }
+  /** What its hands are at that is no blow of the new fight: a spell, a dig, a throw, a swing from the saddle. */
+  deed: Deed | null = null;
+  /** The body does `name`, a clip of the hero's (motion/packs/hero-life, hero-cast), once, or for `ms` where it is a loop. */
+  act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
+  /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
+  doing = '';
+  /** The height of the water it swims in where that is no open sea: a flooded room's. */
+  pool: number | null = null;
+  grounded = true;
+  /** How fast it rises, m/s. */
+  rises = 0;
+  /** On its own feet, or off them: whatever it was about is let go. */
+  afoot(on: boolean) {
+    if (on === this.feet) return;
+    this.feet = on;
+    if (on) return;
+    const { me } = this;
+    me.move = me.reaction = null; me.guard.up = false; me.held = 0;
+    this.want = null; this.target = null; this.open = null;
+    this.charging = this.guardHeld = false;
+    this.near.length = 0; this.foes.clear();
+  }
+  /** The fighter who stands for `e`, if it is near. */
+  foeOf(e: { id?: unknown }) { return this.foes.get(e.id as number)?.f ?? null; }
+  /** The nearest who means harm, for the head to follow. */
+  target: Fighter | null = null;
+  /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
+  behind = false;
+  /** The way the player walks, body yaw; null while they stand. */
+  private going: number | null = null;
+
+  /** A press: the blow goes now, or as soon as the one before it lets go. */
+  press(act: Act) { this.want = { act, at: this.clock }; this.busy = this.clock; }
+  /** The button is still down long enough to mean it: the weapon goes back for a great one. */
+  charge(on: boolean) { this.charging = on; }
+  guard(on: boolean) {
+    if (on === this.guardHeld) return;
+    this.guardHeld = on;
+    if (on) this.busy = this.clock;
+  }
+  /** The dodge the controller has begun, going (x, z) in the world. */
+  dodge(x: number, z: number) {
+    const { me, kit } = this;
+    if (!kit) return;
+    const c = Math.cos(me.yaw), s = Math.sin(me.yaw), left = x * c - z * s, ahead = x * s + z * c;
+    const name = Math.abs(left) > Math.abs(ahead) * 0.8 ? (left > 0 ? 'dodgeL' : 'dodgeR') : ahead > 0 ? 'dodgeF' : 'dodgeB';
+    const m = kit.moves[name];
+    if (!m) return;
+    begin(me, m, null);
+    this.dodging = DODGE_MS;
+    this.want = null;
+    this.busy = this.clock;
+    fightLine.hear?.dodge();
+  }
+  /** A dodge that a blow went past. */
+  slipped(e: { id?: unknown }) {
+    const f = this.foeOf(e), { me } = this;
+    if (!f) return;
+    const at = { x: me.x, y: me.y + 1.1, z: me.z };
+    tell({ blow: { damage: 0, force: 3, poise: 0, kind: 'claw', by: f.id, to: me.id, at, dir: { x: 0, y: 0, z: 1 }, move: '' }, answer: 'dodged', by: f, to: me, hold: 0, reaction: null });
+    this.shake.kick({ fov: 5, z: 0.02 });
+    // What comes next finds them open.
+    this.open = { until: this.clock + 1.1, move: 'counter', who: f };
+  }
+  /** A parry or a slipped blow has left someone open: the next light blow is the great answer to it. */
+  get opening() { return !!this.open && this.clock < this.open.until && !this.open.who.dead; }
+  private open: { until: number; move: string; who: Fighter } | null = null;
+
+  /** A blow reaches the player at last (store damagePlayer), from whomever. Says how much of it gets through, 0 to 1; null for what is no blow. */
+  readonly receive = (damage: number, source: string, from: Place | null, key: string | number, full: number): number | null => {
+    if (!this.ready || !from || SEEPS.has(source)) return null;
+    const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
+    for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, this.meet(e), damage, full);
+    const { stranger: f, me } = this, p = 'x' in from ? from : { x: from[0], z: from[2] };
+    // What bursts where they stand comes from ahead of them.
+    f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
+    if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
+    return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy');
+  };
+  private readonly stranger = makeFighter('stranger', 1);
+  private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy'): number {
+    const { me, kit } = this;
+    if (!kit) return 1;
+    const share = damage / Math.max(1, full), force = share >= 0.2 ? 4 : share >= 0.09 ? 3 : 2;
+    const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 1;
+    // Claws come round from one side and the other.
+    const side = (this.blows++ & 1 ? 1 : -1) * 0.7, dir = { x: (dx / d) * 0.7 + (dz / d) * side, y: -0.15, z: (dz / d) * 0.7 - (dx / d) * side };
+    const n = Math.hypot(dir.x, dir.y, dir.z); dir.x /= n; dir.y /= n; dir.z /= n;
+    const hit: Meeting = { ms: 0, at: { x: me.x - (dx / d) * 0.34, y: me.y + 1.2, z: me.z - (dz / d) * 0.34 }, dir, along: 0, part: 'body' };
+    const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: force > 3 ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
+    let through = 1;
+    f.move = move;
+    const l = strike(f, me, move, hit, { poise: () => 75, hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : undefined }, kit.moves.parry);
+    this.busy = this.clock;
+    if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
+    if (l.answer === 'parried') {
+      through = 0;
+      GameMethods.powers?.parried(e);
+      this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
+      if (e) {
+        e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
+        e.windupUntil = 0;
+        this.spend(e, f);
+        this.open = { until: this.clock + 1.6, move: 'riposte', who: f };
+      }
+    } else if (l.answer === 'guarded') {
+      through = 0.15;
+      if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
+      this.shake.kick({ z: -0.05, pitch: 0.01 });
+    } else {
+      if (l.answer === 'guardBroke') { through = 0.5; if (kit.moves.guardBreak) begin(me, kit.moves.guardBreak, null); }
+      this.shake.hurt(inView(me.yaw, dir), force);
+      this.want = null;
+      this.charging = false;
+    }
+    return through;
+  }
+  private blows = 0;
+
+  /** One frame. (x, y, z) is where the soles are, `yaw` the way the view looks, (vx, vz) how the player walks; it answers how far the fight takes them. */
+  step(dt: number, at: { x: number; y: number; z: number }, yaw: number, pitch: number, vx: number, vz: number, slow = 1) {
+    const { me, kit, out } = this;
+    this.clock += dt;
+    this.pitch = pitch; this.look = yaw;
+    me.x = at.x; me.y = at.y; me.z = at.z;
+    me.tilt = this.tilt(at, pitch);
+    out.x = out.z = 0; out.walk = 1; out.yaw = 0;
+    if (!kit) return out;
+    this.gather(at);
+    this.decide(kit);
+    // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's.
+    this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
+    const t = this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
+    const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
+    me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
+    const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
+    if (!m) { me.vx = me.vz = 0; }
+    if (dodge) this.dodging -= dt * 1000;
+    // What reaches past the blade goes first, as the edge comes live: a hammer's quake has struck whom the hammer then meets.
+    if (m && !this.swung && m.live.length && me.held < dt * 1000 && me.ms + dt * 1400 * slow >= m.live[0][0]) {
+      this.swung = true;
+      if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
+    }
+    stepFighter(me, dt, this.near, this.landed, slow);
+    // Through the player's own eyes no blow turns the body by more than a shoulder's width.
+    if (!this.behind) me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
+    // The controller moves a dodge itself.
+    if (!dodge) { out.x = me.x - x0; out.z = me.z - z0; }
+    out.walk = me.held > 0 ? 0 : m && !dodge ? (m.clip === 'charge' ? 0.45 : m.live.length && me.ms < m.out ? 0.18 : 0.6) : me.guard.up ? 0.5 : 1;
+    if (me.reaction) out.walk = Math.min(out.walk, 0.4);
+    for (const { f, e } of this.foes.values()) this.spend(e, f);
+    this.wears = me.guard.up && !m ? 'guard' : null;
+    return out;
+  }
+
+  /** What comes next, of what was asked. */
+  private decide(kit: Kit) {
+    const { me, clock } = this, m = me.move;
+    const free = !me.reaction || me.reaction.kind === 'flinch' && me.reaction.ms > 160;
+    // A guard goes up the moment it may, and drops for a blow.
+    const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 || me.ms >= m.out);
+    if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = 0; if (m?.live.length || m?.clip === 'charge') me.move = null; }
+    if (!this.guardHeld) me.guard.up = false;
+    if (this.want && clock - this.want.at > KEEP_MS / 1000) this.want = null;
+    const { want } = this;
+    if (want && free) {
+      const may = !m || !m.live.length && (m.clip === 'charge' || me.ms >= m.next) || m.live.length > 0 && me.ms >= m.next;
+      if (may) { this.want = null; this.swing(kit, want.act); return; }
+    }
+    // Held on past the light one: back it goes, and waits for the hand to let go.
+    if (this.charging && free && !this.guardHeld && kit.moves.charge && (!m || m.live.length > 0 && me.ms >= m.next)) { begin(me, kit.moves.charge, null); this.step_ = 0; }
+    if (!this.charging && m?.clip === 'charge') me.move = null;
+  }
+
+  private swing(kit: Kit, act: Act) {
+    const { me, clock } = this, n = lightsOf(kit.style);
+    let name: string, who = this.best();
+    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (this.open && this.opening) {
+      name = this.open.move; who = this.open.who; this.step_ = 0;
+    } else {
+      this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
+      name = `light${this.step_}`;
+    }
+    this.open = null;
+    const m = kit.moves[name];
+    if (!m) return;
+    me.guard.up = false;
+    this.swung = false;
+    // From behind a blow goes at whom it is for, or the way the player walks.
+    if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.going ?? this.look;
+    begin(me, m, who);
+    this.stringUntil = clock + (m.end + STRING_MS) / 1000;
+    this.busy = clock;
+    const weight = act === 'heavy' ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
+    const lead = Math.max(0, (m.live[0]?.[0] ?? 0) - 70);
+    setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight); }, lead);
+    if (weight !== 'light' || this.step_ === n) fightLine.hear?.effort(weight === 'light' ? 'light' : 'great');
+  }
+
+  /** How far a swing leans up or down: to the middle of whom it is for, else a good part of where the eye looks. */
+  private tilt(at: Vec3, pitch: number) {
+    const t = this.me.move?.live.length ? this.me.target : null;
+    if (!t || t.dead) return Math.max(-0.6, Math.min(0.6, pitch * 0.7));
+    const mid = t.y + t.up + (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55 - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z));
+    return Math.max(-0.7, Math.min(0.5, Math.atan2(mid + 0.12, far)));
+  }
+
+  /** Whom a blow is meant for: near, and nearest the middle of the view. */
+  private best(): Fighter | null {
+    const { me } = this, way = this.behind ? this.going ?? this.look : me.yaw, wide = this.behind ? this.going === null ? 3.2 : 1.7 : 0.95;
+    let best: Fighter | null = null, least = Infinity;
+    for (const f of this.near) {
+      if (f.dead) continue;
+      const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
+      if (d > 4.2 || off > wide) continue;
+      const cost = d + off * (this.behind ? 1.5 : 2.6);
+      if (cost < least) { least = cost; best = f; }
+    }
+    return best;
+  }
+
+  /** Whom the picture is about: the one last fought while they stand near, else the nearest, and no quick changes of mind. */
+  focus(): Fighter | null {
+    const { me, looked: was, target: t } = this, far = (f: Fighter) => Math.hypot(f.x - me.x, f.z - me.z);
+    const last = me.target && !me.target.dead && this.clock - this.busy < 2.5 && far(me.target) < 5 ? me.target : null;
+    if (last) this.looked = last;
+    else if (!was || was.dead || !this.near.includes(was) || far(was) > 5.5 || t && t !== was && far(t) < far(was) - 1.2) this.looked = t;
+    return this.looked;
+  }
+  private looked: Fighter | null = null;
+  /** Everyone near but `who`. */
+  *others(who: Fighter | null) { for (const f of this.near) if (f !== who) yield f; }
+
+  /** Someone to fight is within `far` metres, and not behind the eye's back. */
+  faces(far: number): boolean {
+    const { target: t, me } = this;
+    return !!t && !t.dead && Math.hypot(t.x - me.x, t.z - me.z) - t.shape[0].r < far && (this.behind || Math.abs(wrap(Math.atan2(t.x - me.x, t.z - me.z) - this.look)) < 1);
+  }
+
+  /** The monsters near enough to matter, as fighters. */
+  private gather(at: Vec3) {
+    const { foes, near, clock } = this;
+    near.length = 0;
+    let close = Infinity;
+    this.target = null;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const dx = e.position.x - at.x, dz = e.position.z - at.z;
+      if (Math.abs(dx) > REACH_M || Math.abs(dz) > REACH_M || Math.abs(e.position.y - at.y) > 5) continue;
+      const { f } = this.known(e);
+      if (!f.dead) near.push(f);
+      const d = Math.hypot(dx, dz);
+      if (!f.dead && isHostile(e) && d < close) { close = d; this.target = f; }
+    }
+    if (this.target && close < 6 && (this.target.move || close < 4)) this.busy = Math.max(this.busy, clock - 2.5);
+    for (const [id, k] of foes) if (k.seen !== clock) foes.delete(id);
+  }
+  private known(e: Mob): Foe {
+    let k = this.foes.get(e.id as number);
+    if (!k) {
+      const [w, h, d] = bodySizeOf(e), wide = Math.min(w, d) * 0.5 + Math.max(w, d) * 0.5, tall = h * (h > 1.2 ? 1.2 : 1.5);
+      k = { f: makeFighter(e.id as number, 1, { shape: person(tall, wide), material: materialOf(e.type), mass: 1 }), e, seen: 0 };
+      this.foes.set(e.id as number, k);
+    }
+    const { f } = k;
+    k.e = e; k.seen = this.clock;
+    f.x = e.position.x; f.z = e.position.z; f.y = e.position.y - 0.55; f.yaw = e.rotation || 0;
+    f.dead = !(e.health > 0) || !!e.dyingUntil;
+    f.side = canPlayerDamage(e) ? 1 : 0; // a blade passes a friend by
+    return k;
+  }
+  private meet(e: Mob) { return this.known(e).f; }
+
+  /** Our edge met `foe`. */
+  private readonly landed = (by: Fighter, foe: Fighter, hit: Meeting) => {
+    const k = this.foes.get(foe.id as number), { books } = this;
+    if (!k || !by.move || !books) return;
+    const { e } = k, bend = bendOf(e), move = by.move;
+    bend.tall = foe.shape[1].b[1] * 1.08;
+    const l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => books.hurt(e, blow.damage, blow, move) }, { to: bend });
+    e.heldUntil = performance.now() + l.hold;
+    e.hitDirection = new Vector3(l.blow.dir.x, l.blow.dir.y, l.blow.dir.z);
+    if (l.answer === 'killed') {
+      const dx = foe.x - by.x, dz = foe.z - by.z, d = Math.hypot(dx, dz) || 1;
+      e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
+    }
+    this.spend(e, foe);
+    this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.blow.force);
+    this.busy = this.clock;
+  };
+
+  /** A blow of ours that no blade landed struck `e`, from (x, z): it is felt all the same. */
+  readonly felt = (e: Mob, from: { x: number; z: number }) => {
+    const f = this.known(e).f, dx = f.x - from.x, dz = f.z - from.z, d = Math.hypot(dx, dz) || 1, force = this.me.move?.blow.force ?? 4;
+    const dir = { x: (dx / d) * 0.92, y: 0.38, z: (dz / d) * 0.92 }, at = { x: f.x - (dx / d) * f.shape[0].r, y: f.y + f.shape[0].b[1], z: f.z - (dz / d) * f.shape[0].r };
+    const bend = bendOf(e), dead = !(e.health > 0);
+    bend.tall = f.shape[1].b[1] * 1.08;
+    bend.strike(inBody(f, dir), { x: 0, y: at.y - f.y, z: 0.2 }, force);
+    e.heldUntil = performance.now() + 90;
+    e.hitDirection = new Vector3(dir.x, dir.y, dir.z);
+    if (dead) e.felled = { dir, away: { x: dx / d, y: 0, z: dz / d }, at, force };
+    tell({ blow: { damage: 1, force, poise: 0, kind: 'blunt', by: this.me.id, to: f.id, at, dir, move: '' }, answer: dead ? 'killed' : 'hit', by: this.me, to: f, hold: 90, reaction: null });
+    this.shake.land(inView(this.me.yaw, dir), force);
+  };
+
+  /** Hands what a blow drove a monster back by to the game's own slide, against its walls and floors. */
+  private spend(e: Mob, f: Fighter) {
+    const { x, z } = f.slide, far = Math.hypot(x, z);
+    if (far < 0.02) return;
+    f.slide.x = f.slide.z = 0;
+    slideMob(e, x, z, far, worldNow());
+  }
+}
+
+/** The way `dir` goes as a view that looks along `yaw` has it: x right, y up, z ahead. */
+function inView(yaw: number, dir: Vec3): Vec3 {
+  const b = inBody({ x: 0, y: 0, z: 0, yaw }, dir);
+  return { x: -b.x, y: b.y, z: b.z };
+}
+const BLOW: Move = { id: 'mob.blow', clip: '', live: [[0, 1]], next: 1, out: 1, end: 1, step: [[0, 0]], turn: 0, path: [[0, -0.3, 1.2, 0.5, 0, 0, 1]], edge: [0, 0.1], blow: { damage: 1, force: 2, poise: 20, kind: 'claw' } };
+
+const bends = new WeakMap<Partial<Omit<Mob, 'id'>>, Bend>();
+/** How `e` gives way to blows: its drawn body lays this over whatever it is doing. */
+export function bendOf(e: Mob): Bend { let b = bends.get(e); if (!b) { b = new Bend(); bends.set(e, b); } return b; }
+export const bendIf = (e: Partial<Omit<Mob, 'id'>> | null | undefined) => (e ? bends.get(e) : undefined);
+
+const told = new Set<(l: Landed) => void>();
+/** Tells the lights and the sounds of something no edge did. */
+function tell(l: Landed) { for (const h of told) h(l); }
+/** Everything that lands, whoever struck. */
+export function onBlow(f: (l: Landed) => void) { told.add(f); const off = onLanded(f); return () => { told.delete(f); off(); }; }
+
+export const playerFight = new PlayerFight();
+if (FIGHT_ON) fightHurts.receive = playerFight.receive;
+export { PARRY_MS };

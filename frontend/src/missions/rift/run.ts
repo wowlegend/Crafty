@@ -6,7 +6,7 @@
 // already in their bag: each wave pays as it falls.
 import type { Camera, Vector3 } from 'three';
 import { EVENTS, on } from '../../game/eventBus.ts';
-import { CRATE } from '../../game/crates.ts';
+import { CRATE, GUARANTEE } from '../../game/crates.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.js';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { placeBody } from '../../game/kinematicMove.js';
@@ -25,7 +25,7 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
-import { FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
+import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
 import { held, offerThree, type BoonId, type Boons } from './boons.ts';
 import { makeRiftPowers, powersOf } from './powers.ts';
 
@@ -58,7 +58,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const { getState, setState, now } = deps;
   const id = 'rift';
   const kit: MissionKit<RiftStory, RiftSite> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
-    = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+    = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'begin', 'clear', 'next', 'end'] }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site } = kit;
   const powers = makeRiftPowers();
 
@@ -114,6 +114,12 @@ export function makeRift(deps: MissionDeps<GameState>) {
     p.coins += pay.coins;
     kit.pay({ xp: pay.xp, coins: pay.coins });
     if (pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
+    const prize = first ? PRIZES.find(([w]) => w === wave)?.[1] : null;
+    if (prize) {
+      if (!pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); }
+      setState({ crates: { ...s.crates, [prize]: Math.max(s.crates[prize], GUARANTEE[prize] - 1) } });
+      s.addNotification?.(`mission.rift.said.${prize}`, 'reward');
+    }
     if (pay.relic) { p.relics += 1; GameMethods.takeRelic?.(pickRelic(s, Math.random())); }
     s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
     sound('missionWon', { x: 0, h: 2, z: 0 }, 1.25);
@@ -127,7 +133,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   function tellLoot() {
     tellAt = 0;
     if (!loot.size) return;
-    const items = [...loot].map(([item, n]) => ({ key: 'rift.loot', vars: { n, item } }));
+    const items = [...loot].map(([item, n]) => ({ key: 'rift.loot' as const, vars: { n, item } }));
     loot.clear();
     getState().addNotification?.('notice.looted', 'loot', { vars: { items }, each: true });
   }
@@ -162,7 +168,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     request('missions.rift.ready');
   }
   onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
-  onAct('missions.rift.wake', () => { if (!record().run) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
+  onAct('missions.rift.wake', (_args, by) => { if (!record().run && upThere(by)) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
   function finish(way: Way) {
@@ -172,8 +178,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
     tellLoot();
     offers = []; vents = [];
     setState({ riftPowers: null });
-    const best = record().best;
-    setState({ missionCard: { id: `mission.rift.card.${p.cleared > p.before ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best } } });
+    const best = record().best, next = nextPrize(best);
+    setState({ missionCard: { id: `mission.rift.card.${p.cleared > p.before ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best, next: next?.[0] ?? 0 }, ...(next ? { over: `mission.rift.next.${next[1]}` } : {}) } });
   }
 
   /** Nothing of the last run is left for the next. */
@@ -317,7 +323,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const run = record().run;
       if (!run || !part || part.over || !upThere(me())) return null;
       const all = mine(), boss = all.find((e) => e.missionBoss);
-      return { wave: run.wave, phase: run.phase, left: all.length + queue.length, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
+      return { wave: run.wave, phase: run.phase, left: all.length + queue.length, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), prize: nextPrize(record().best), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
     },
     goal() {
       if (!site()) return null;

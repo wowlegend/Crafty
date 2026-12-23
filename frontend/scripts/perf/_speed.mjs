@@ -11,6 +11,10 @@ export const DRAWN = Object.freeze([...['render', 'world', 'ecs', 'systems', 'mi
  *  the engine made of the code, which monsters came), up to a third on a busy machine, so a scene that fails is timed twice more in
  *  fresh pages, the other build first and then this one. It is slower when all three say so. */
 export const SLOWER = 1.15;
+/** The village and a crowded night are where the game is slowest and where a player is most: a tenth is too much there. The noise
+ *  allows it because three timings must agree. */
+const CLOSER = { village: 1.1, night: 1.1 };
+export const marginOf = (scene) => CLOSER[scene] ?? SLOWER;
 /** Up to this much is no change: the build becomes the last good one. Between the two, in every pair of turns, it passes and
  *  the old one stays, so that several small steps are seen as the one they add up to. */
 export const SAME = 1.07;
@@ -28,7 +32,7 @@ const r1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
 export const turns = (pairs, first = 'was') => Array.from({ length: pairs * 2 }, (_, i) => ((i + 1) & 2 ? first === 'was' : first !== 'was') ? 'now' : 'was');
 
 /** Turns of one scene, [{ side: 'was' | 'now', main, frame }] in the order they were taken, two by two. */
-export function compare(slices, key) {
+export function compare(slices, key, by = SLOWER) {
   const ratios = [];
   for (let i = 0; i + 1 < slices.length; i += 2) {
     const pair = [slices[i], slices[i + 1]], was = pair.find((s) => s.side === 'was'), now = pair.find((s) => s.side === 'now');
@@ -36,15 +40,15 @@ export function compare(slices, key) {
   }
   const of = (side) => middle(slices.filter((s) => s.side === side).map((s) => s[key]));
   const was = of('was'), now = of('now'), ratio = middle(ratios);
-  const slower = (by, share) => ratio !== null && ratio >= by && now - was >= LEAST_MS && ratios.filter((r) => r > 1 + (by - 1) / 3).length >= Math.ceil(ratios.length * share);
-  return { was: r1(was), now: r1(now), ratio: ratio && Math.round(ratio * 1000) / 1000, pairs: ratios.map((r) => Math.round(r * 100) / 100), slower: slower(SLOWER, 0.75), crept: slower(SAME, 1) };
+  const slower = (over, share) => ratio !== null && ratio >= over && now - was >= LEAST_MS && ratios.filter((r) => r > 1 + (over - 1) / 3).length >= Math.ceil(ratios.length * share);
+  return { was: r1(was), now: r1(now), ratio: ratio && Math.round(ratio * 1000) / 1000, pairs: ratios.map((r) => Math.round(r * 100) / 100), slower: slower(by, 0.75), crept: slower(SAME, 1) };
 }
 
 /** What a scene fails by, or null: the page's work before the whole frame, which has that work in it. Every timing given, each
- *  from pages of its own, must agree; the mildest is told. */
-export function fails(...timings) {
+ *  from pages of its own, must agree by the scene's margin; the mildest is told. */
+export function fails(timings, by = SLOWER) {
   for (const metric of Object.keys(JUDGED)) {
-    const all = timings.map((t) => compare(t, metric));
+    const all = timings.map((t) => compare(t, metric, by));
     if (!all.every((c) => c.slower)) continue;
     const { was, now, ratio } = all.reduce((a, b) => (b.ratio < a.ratio ? b : a));
     return { metric, was, now, ratio };

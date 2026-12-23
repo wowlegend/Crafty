@@ -1,0 +1,38 @@
+name: played by hand
+
+# A player who has never seen the game plays this pull request's build from its pictures alone, with the clock held while
+# they look (frontend/scripts/play/by-hand.mjs). It starts on the label `by-hand` (`by-hand-touch` for fingers) and ends on
+# the player's word or after 100 minutes. It holds up nothing.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write # refs/by-hand/<number>, outside refs/heads
+  pull-requests: read
+
+concurrency:
+  group: by-hand-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    if: startsWith(github.event.label.name, 'by-hand') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: npx playwright install chromium
+      - run: node scripts/play/by-hand.mjs host --pr ${{ github.event.pull_request.number }} --hands ${{ github.event.label.name == 'by-hand-touch' && 'touch' || 'keys' }}
+        env:
+          GH_TOKEN: ${{ github.token }}

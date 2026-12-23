@@ -18,7 +18,7 @@ Each line cost a player something once. Change one when you have a better way, a
   other number passes (`far-field-gates`, "which way the ring faces").
 - **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
   moonlight-cream text, one hot colour (ember) that means live (hover, focus, selected), pale green-blue for magic; the
-  signature shape is `.cut`; rarity is a colour AND a count of cubes. Tokens in `src/theme/tokens.js`, classes in
+  signature shape is `.cut`; rarity is a colour AND a count of cubes. Tokens in `src/theme/tokens.ts`, classes in
   `firelight.css` beside it, primitives and our own icons (`glyphs.js`) in `src/ui/primitives/`. Every string a player
   reads goes through `t()`. `node scripts/visual/ui-eyes.mjs` shoots every screen at every size in both languages.
 
@@ -30,6 +30,8 @@ Each line cost a player something once. Change one when you have a better way, a
   in a CI e2e log, not a guess.
 - A rate on a `setInterval` credits the `worldNow()` span since its last tick, capped: timers fire late on slow machines
   (`regenTick` in `game/vitality.js` is the pattern).
+- The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
+  pickup calls `casterMoved(object)` (`render/shadowSchedule.js`) each frame after posing it, or its shadow stands still.
 - Combat never edits voxels: a re-mesh in a fight drops frames, so a grabbed or thrown block is a pooled phantom.
 - Add no `isCaptureMode()` guard to game code. Where one exists, read it inside the callback: capture turns on after mount.
 

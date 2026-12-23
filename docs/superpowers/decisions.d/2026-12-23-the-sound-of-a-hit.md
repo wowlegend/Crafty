@@ -21,3 +21,8 @@ Kevin: "everything must feel very authentic and with the right 打击感, like a
   ends. Heavy ones dip the music by 14 to 18 dB. Light ones barely changed in level, so that heavy has somewhere to go.
 - **The fight has its own ceiling** (`presser` in `fightMixer.ts`), just under the master limiter's threshold: that one takes a quarter of a second to let go and
   pressed the hit flat with everything after it.
+- **"Use the too-far one"** (Kevin, 2026-12-23, of two louder tries): every blow is as big as it can be made, a light one included, and that is the taste for every
+  fight sound from here on. So force is heard in what is round a blow: everything drops away for a charged swing before it lands and for a third to half a second
+  after, the place answers (a short echo from force 3), and a great blow lands twice with a hole between, the second time as the hold ends.
+- **A long fight wears that out**, so blows in quick succession give up some low end and most of their drop, all of it back after a breath; heavy ones give up nothing. A
+  swing through more than four bodies plays four.
