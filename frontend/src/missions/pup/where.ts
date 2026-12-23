@@ -14,8 +14,20 @@ export interface PupSite extends Trail {
   ground(x: number, z: number): number;
 }
 
-/** Eleven metres to the side of the hound's rest, seen from the Hearth. */
-const beside = ({ x, z }: Spot): Spot => { const d = Math.hypot(x, z) || 1; return { x: x - (z / d) * 11, z: z + (x / d) * 11 }; };
+/** The levellest dry ground by the hound's rest, off the way to it: under the stone's steps, and before it, where it is seen from. */
+function besideRest(trail: Trail, ground: (x: number, z: number) => { exact: number; wet: boolean }): Spot {
+  let best: Spot = trail, least = Infinity;
+  for (const far of [11, 14, 18]) for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, x = trail.x + Math.cos(a) * far, z = trail.z + Math.sin(a) * far, home = Math.hypot(x, z) || 1, mid = ground(x, z);
+    if (mid.wet || trail.points.some((p) => Math.hypot(p.x - x, p.z - z) < 7)) continue;
+    let off = far * 0.03;
+    for (let k = 0; k < 6 && off < least; k++) { const g = ground(x + Math.cos(k * 1.047) * 4, z + Math.sin(k * 1.047) * 4); off += g.wet ? 9 : Math.abs(g.exact - mid.exact); }
+    // The stone faces the Hearth.
+    if (off < least) off += Math.max(0, ground(x - (x / home) * 8, z - (z / home) * 8).exact - mid.exact - 0.5) * 2;
+    if (off < least) { least = off; best = { x, z }; }
+  }
+  return best;
+}
 
 const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
@@ -24,10 +36,10 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
   if (!byNoise.has(noise2D)) {
     const ground = (x: number, z: number) => {
       const c = columnSurface(noise2D, Math.round(x), Math.round(z));
-      return { y: c.surfaceY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
+      return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
     };
     const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
-    byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: beside(trail), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
+    byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
   }
   return byNoise.get(noise2D) as PupSite | null;
 }
