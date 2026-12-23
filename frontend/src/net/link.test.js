@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { BUSY_MS, SILENT_MS, makeLink } from './link.js';
+import { BUSY_MS, SILENT_MS, makeLink } from './link.ts';
 
 const pipe = () => ({ readyState: 'open', bufferedAmount: 0, sent: [], send(d) { this.sent.push(d); this.bufferedAmount += d.byteLength ?? d.length; } });
 let link;

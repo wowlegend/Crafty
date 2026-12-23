@@ -33,6 +33,7 @@ import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
 const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
+/** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function MenuSystem({
   gameState,
   showAchievements,
