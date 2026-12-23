@@ -8,7 +8,7 @@ import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';

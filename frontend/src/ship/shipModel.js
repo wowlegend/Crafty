@@ -3,7 +3,7 @@
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from '../render/modelDecoder.ts';
 import { MAST } from './shipShape.js';
 import { RIG } from './shipRig.js';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.js';
