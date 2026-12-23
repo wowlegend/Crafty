@@ -21,8 +21,9 @@ import { GlowLamp } from '../props.jsx';
 import { DIGS, HOARDS, BLOWS, joined, sanitize } from './rules.ts';
 import { FLIGHT_S, SHIP_HIT_M } from './helm.ts';
 import { skullFace } from './skull.ts';
+import { Blast } from './Blast.tsx';
 import type { MapsRun } from './run.ts';
-import type { Flat, Places, Stand, Vec } from './places.ts';
+import type { Flat, Places, Stand } from './places.ts';
 import { Bottle, EyeFire, FogBank, HoardChest, JawGate, MapPiece, OldCaptain, Strongbox, Tavern, TreasureChest, TreasureX, Wreck } from './props/index.tsx';
 
 interface RunProps { run: MapsRun }
@@ -302,24 +303,6 @@ function Treasure({ run, open }: RunProps & { open: boolean }) {
   );
 }
 
-/** Smoke, planks and light, where the powder went up. */
-function Boom({ run, at }: RunProps & { at: Vec }) {
-  const light = useRef<THREE.PointLight>(null), told = useRef(-Infinity), spark = useRef(0);
-  useFrame((_, delta) => {
-    const t = worldNow(), { wrecked, fuse } = run.times(), age = (t - wrecked) / 1000;
-    const s = useGameStore.getState() as { triggerGPUSparks?(at: Vec, kind: string, n: number, element?: string): void };
-    if (light.current) light.current.intensity = age < 1.2 ? 90 * (1 - age / 1.2) ** 2 : fuse > t ? 5 + 5 * Math.random() : 0;
-    spark.current -= worldDelta(delta);
-    if (fuse > t && spark.current < 0) { spark.current = 0.09; s.triggerGPUSparks?.({ x: at.x, y: at.y + 1.1, z: at.z }, '#FFC860', 5); }
-    if (age < 2 && told.current !== wrecked) {
-      told.current = wrecked;
-      for (let i = 0; i < 5; i++) s.triggerGPUSparks?.({ x: at.x + (i - 2) * 0.8, y: at.y + 0.6 + (i % 2), z: at.z }, i % 2 ? '#FF9A3D' : '#FFE08A', 40);
-      for (let i = 0; i < 3; i++) gun.landed.push({ x: at.x + (i - 1) * 1.6, y: at.y + 0.4 + i * 0.5, z: at.z, water: false });
-    }
-  });
-  return <PooledLight ref={light} position={[at.x, at.y + 2.4, at.z]} intensity={0} distance={34} decay={1.2} color="#FFB154" />;
-}
-
 export function MapsScene({ run }: RunProps) {
   const at = run.places()!;
   const raw = useGameStore((s) => s.missions?.maps);
@@ -342,7 +325,7 @@ export function MapsScene({ run }: RunProps) {
       <At at={at.captain} m={120}><Captain run={run} at={at} /></At>
       <At at={at.wreck} m={420}><Wreck open={r.wreck} /></At>
       <At at={at.wreckBox} m={60}><Strongbox open={r.m1} /></At>
-      <Boom run={run} at={at.kegs} />
+      <Blast run={run} at={at.kegs} />
       <group position={[at.skull.x, SEA_LEVEL, at.skull.z]} rotation={[0, at.skull.yaw, 0]}><Face /></group>
       {at.eyes.map((e, i) => <Eye key={i} at={e} lit={(r.eyes & (1 << i)) !== 0} both={both} />)}
       <Cave at={at} open={both} taken={r.m2} />
