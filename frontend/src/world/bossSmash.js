@@ -3,7 +3,7 @@
 // (tests/gates/build-edit-order-gates.test.js).
 import { useGameStore } from '../store/useGameStore';
 import { chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
-import { recordingAtClick } from './cellEdits.js';
+import { recordingAtClick } from './cellEdits.ts';
 import { groundCellUnder } from './smoothHit.ts';
 import { simStream } from '../game/simRandom.js';
 

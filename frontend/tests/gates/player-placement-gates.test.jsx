@@ -71,7 +71,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { generateMesh } = await import('../../src/world/mesher.ts');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.ts');
 const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../integration/chaosPlay/harness.js');
-const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
+const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.ts');
 const { GameMethods } = await import('../../src/GameMethods');
 const { LOAD_FIT_SPAN } = await import('../../src/game/formFit.js');
 

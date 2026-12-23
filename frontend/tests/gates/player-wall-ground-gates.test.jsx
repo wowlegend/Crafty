@@ -59,7 +59,7 @@ const { generateMesh } = await import('../../src/world/mesher.ts');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.ts');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
+const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.ts');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
 const TOP = 30; // the land's top face

@@ -1,19 +1,21 @@
-// StructureColliders.jsx: keeps the landmarks round the player and the Hearth's buildings solid (structureColliders.js).
+// StructureColliders.tsx: keeps the landmarks round the player and the Hearth's buildings solid (structureColliders.js).
 import { useEffect } from 'react';
 import { useRapier } from '@react-three/rapier';
-import { me } from '../net/players.js';
-import { isCaptureMode } from '../devtest/captureMode';
+import type { Collider } from '@dimforge/rapier3d-compat';
+import type { BufferGeometry } from 'three';
+import { me } from '../net/players.ts';
+import { isCaptureMode } from '../devtest/captureMode.js';
 import { getClimateSeed } from './climate.ts';
 import { HUB_BUILDINGS } from './hubLayout.ts';
 import { HEARTH_Y } from './homeAnchor.ts';
-import { createLandmarkColliders, modelCollider } from './structureColliders.js';
+import { createLandmarkColliders, modelCollider } from './structureColliders.ts';
 
 export function StructureColliders() {
   const { rapier, world } = useRapier();
   useEffect(() => {
     if (isCaptureMode()) return undefined;
     const landmarks = createLandmarkColliders(world, rapier);
-    const open = [], walls = []; // buildings loaded and not yet solid; their colliders
+    const open: { b: (typeof HUB_BUILDINGS)[number]; g: BufferGeometry }[] = [], walls: Collider[] = []; // buildings loaded and not yet solid; their colliders
     let seed = getClimateSeed();
     const look = () => {
       if (getClimateSeed() !== seed) { landmarks.clear(); seed = getClimateSeed(); }

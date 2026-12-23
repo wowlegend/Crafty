@@ -3,9 +3,9 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { mineTarget } from '../../src/world/buildTarget.js';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { mineTarget } from '../../src/world/buildTarget.ts';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
 import { generateMesh } from '../../src/world/mesher.ts';
 import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, chunkOf } from '../../src/world/chunkLayout.ts';
 import { moveKinematic } from '../../src/game/kinematicMove.js';

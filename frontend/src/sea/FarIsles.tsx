@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { ISLANDS } from './seaLand.ts';

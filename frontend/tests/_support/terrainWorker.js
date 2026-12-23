@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { surfaceBlockAt } from '../../src/world/climate.ts';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.ts';
-import { createCellEdits } from '../../src/world/cellEdits.js';
+import { createCellEdits } from '../../src/world/cellEdits.ts';
 
 /**
  * The real terrain worker, driven on the main thread through its message handler, and the shore columns the

@@ -30,7 +30,15 @@
 // re-meshes. The cut costs one pairwise cast per unindexed collider, on a frame that has any: every placement and every
 // chunk mount or rebuild makes one. Each cast allocates in Rapier's JS binding (two velocity vectors it frees, and a hit
 // object when it hits); a frame with no unindexed collider allocates nothing here.
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.ts';
+import type { Point } from '../types/place.ts';
+
+/** The ground index (world/groundIndex.js), told of each cuboid as it is made and removed, so a mob's floor and the
+ *  collider under it never part. */
+interface Ground { addCell(x: number, y: number, z: number): void; removeCell(x: number, y: number, z: number): void }
+/** A placed cell's cuboid, until the trimesh of its chunk has `landed`. */
+interface PlacedCell extends Point { collider: RAPIER.Collider; cx: number; cz: number; seq: number; landed: boolean }
 
 /** A placement numbering: each call returns the next seq, from 1. */
 export function createEditSeq() {
@@ -38,20 +46,13 @@ export function createEditSeq() {
   return () => (last += 1);
 }
 
-/**
- * @param {import('@dimforge/rapier3d-compat').World} world the physics world the player's controller sweeps
- * @param {typeof import('@dimforge/rapier3d-compat')} rapier the Rapier module (ColliderDesc)
- * @param {() => number} nextSeq the placement numbering (createEditSeq), as long-lived as the worker that echoes it
- * @param {{addCell: Function, removeCell: Function}} [ground] the ground index (world/groundIndex.js), told of each cuboid
- *   as it is made and removed, so a mob's floor and the collider under it never part
- */
-export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
-  /** @type {{collider: object, x: number, y: number, z: number, cx: number, cz: number, seq: number, landed: boolean}[]} */
-  const cells = [];
-  const unindexed = [];
-  const chunks = new Set(); // `${cx}_${cz}` of every chunk whose mesh has landed
+/** `nextSeq` is the placement numbering (createEditSeq), as long-lived as the worker that echoes it. */
+export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RAPIER, nextSeq: () => number, ground?: Ground) {
+  const cells: PlacedCell[] = [];
+  const unindexed: RAPIER.Collider[] = [];
+  const chunks = new Set<string>(); // `${cx}_${cz}` of every chunk whose mesh has landed
 
-  const drop = (i) => {
+  const drop = (i: number) => {
     const { collider, x, y, z } = cells[i];
     const u = unindexed.indexOf(collider);
     if (u >= 0) unindexed.splice(u, 1);
@@ -62,7 +63,7 @@ export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
 
   return {
     /** Make the cell at world (x, y, z) solid now. Returns the sequence number its update_block carries. */
-    add(x, y, z) {
+    add(x: number, y: number, z: number) {
       const seq = nextSeq();
       // The worker drops an edit outside the chunk's height, so no mesh would ever retire a cuboid there.
       if (y < 0 || y >= CHUNK_HEIGHT) return seq;
@@ -76,7 +77,7 @@ export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
      * The chunk's trimesh holding every edit up to `editSeq` has been created (null when the mesh is empty); the chunk's
      * cuboids up to that edit go after the next step. Until that step the trimesh itself is unindexed too.
      */
-    landed(cx, cz, editSeq, trimesh) {
+    landed(cx: number, cz: number, editSeq: number, trimesh: RAPIER.Collider | null) {
       for (const c of cells) if (c.cx === cx && c.cz === cz && c.seq <= editSeq) c.landed = true;
       chunks.add(`${cx}_${cz}`);
       if (!trimesh) return;
@@ -97,9 +98,9 @@ export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
     /** The colliders made since the last step (cuboids and rebuilt trimeshes): the controller's sweep cannot see them. */
     unindexed: () => unindexed,
     /** Whether chunk (cx, cz) has landed, with no collider made since the last step: its trimesh, if it has one, is indexed. */
-    answered: (cx, cz) => !unindexed.length && chunks.has(`${cx}_${cz}`),
+    answered: (cx: number, cz: number) => !unindexed.length && chunks.has(`${cx}_${cz}`),
     /** The chunk unloaded: its cuboids go with it, and it has not answered until it lands again. */
-    dropChunk(cx, cz) {
+    dropChunk(cx: number, cz: number) {
       chunks.delete(`${cx}_${cz}`);
       for (let i = cells.length - 1; i >= 0; i--) if (cells[i].cx === cx && cells[i].cz === cz) drop(i);
     },

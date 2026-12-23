@@ -1,4 +1,4 @@
-// buildRay.js — the build ray: the one per-click ray the verb router and the executors read (Terrain.jsx hands it to
+// buildRay.ts — the build ray: the one per-click ray the verb router and the executors read (Terrain.jsx hands it to
 // GameMethods.castBuildRay), and the nearest-hit query it and the target outline share.
 //
 // A RAY MUST SEE A CELL PLACED SINCE THE LAST STEP. Rapier answers world.castRay from a broad-phase BVH that only a world
@@ -12,23 +12,28 @@
 //
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
-import { LAND_ONLY } from './structureColliders.js';
+import { LAND_ONLY } from './structureColliders.ts';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Point } from '../types/place.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { chestHasItems } from '../game/chestState.js';
-import { mineTarget, placeTarget } from './buildTarget.js';
+import { mineTarget, placeTarget } from './buildTarget.ts';
 
 const BUILD_REACH = 8.0;
 
 /**
  * The nearest solid hit along `ray` within `maxToi`: the world's query (the BVH), or a collider made since the last step,
- * whichever is nearer. Returns { timeOfImpact, normal } or null.
+ * whichever is nearer.
  *   flags, excludeBody, filter  the world query's filterFlags, filterExcludeRigidBody and filterPredicate
  *   unindexed                   the colliders made since the last world step (world/placedCellColliders.js), or undefined
  *   groups                      the query's collision groups: LAND_ONLY reaches past buildings and towers
  */
-export function castRayNearest(world, ray, maxToi, flags, excludeBody, filter, unindexed, groups) {
-  let best = world.castRayAndGetNormal(ray, maxToi, true, flags, groups, undefined, excludeBody, filter);
+export function castRayNearest(
+  world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, flags?: RAPIER.QueryFilterFlags, excludeBody?: RAPIER.RigidBody | null,
+  filter?: (collider: RAPIER.Collider) => boolean, unindexed?: Iterable<RAPIER.Collider> | null, groups?: number,
+): { timeOfImpact: number; normal: Point } | null {
+  let best: { timeOfImpact: number; normal: Point } | null = world.castRayAndGetNormal(ray, maxToi, true, flags, groups, undefined, excludeBody ?? undefined, filter);
   if (!unindexed) return best;
   for (const c of unindexed) {
     // A collider removed since it was listed (a chunk re-meshed twice between steps) has no shape left to cast against.
@@ -40,22 +45,41 @@ export function castRayNearest(world, ray, maxToi, flags, excludeBody, filter, u
 }
 
 /** The player's own body is never in the way of their ray. */
-function excludingPlayer(playerHandle) {
-  return (collider) => {
+function excludingPlayer(playerHandle: number | undefined) {
+  return (collider: RAPIER.Collider) => {
     if (playerHandle === undefined) return true;
     const parent = collider.parent();
     return !parent || parent.handle !== playerHandle;
   };
 }
 
+/** What the build ray met: what the router asks (toi, chestTargeted) and what the executors do. */
+export interface BuildRayHit {
+  toi: number;
+  normal: Point | null;
+  /** Scaled by `toi`: see castBuildRay. */
+  direction: THREE.Vector3;
+  hitPoint: THREE.Vector3;
+  /** The cell a left click mines, and its `x_y_z`. */
+  targetedX: number;
+  targetedY: number;
+  targetedZ: number;
+  targetCoords: string;
+  /** The cell a right click fills. */
+  placeCell: Point;
+  chestTargeted: boolean;
+  /** Whether that chest still holds anything. The router refuses a left-click MINE on a loaded chest (mine() deletes the
+   *  chest and drops nothing), but lets you remove an empty one you placed: so the guard needs the contents. */
+  chestHasItems: boolean;
+}
+
 /**
- * The single per-click build ray from the camera. null on no hit; else everything the router needs (toi, chestTargeted)
- * and everything the executors need (hitPoint, normal, coords).
+ * The single per-click build ray from the camera, or null on no hit.
  * NOTE (preserved quirk): multiplyScalar MUTATES `direction` to dir * toi, and the delete and place fallback offsets use
  * that scaled vector.
  *   unindexed  the colliders made since the last world step (world/placedCellColliders.js unindexed())
  */
-export function castBuildRay(world, rapier, camera, unindexed) {
+export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera: THREE.Camera, unindexed?: Iterable<RAPIER.Collider> | null): BuildRayHit | null {
   const playerRigidBody = useGameStore.getState().playerRigidBodyRef?.current;
 
   const direction = new THREE.Vector3();
@@ -91,8 +115,6 @@ export function castBuildRay(world, rapier, camera, unindexed) {
     targetCoords,
     placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),
-    // Whether that chest still holds anything. The router refuses a left-click MINE on a loaded chest (mine() deletes the
-    // chest and drops nothing), but lets you remove an empty one you placed: so the guard needs the contents.
     chestHasItems: chestHasItems(store.chests && store.chests.get(targetCoords)),
   };
 }

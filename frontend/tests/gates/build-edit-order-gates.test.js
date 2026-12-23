@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
 import { destroyVoxelsInRadius } from '../../src/world/bossSmash.js';
 import { idForBlock, blockForId } from '../../src/world/blockIds.ts';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';

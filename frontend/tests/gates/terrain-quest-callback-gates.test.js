@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
 import { voxelIndex } from '../../src/world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';

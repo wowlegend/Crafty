@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { installSquadPersistence } from './squadPersistence.js';
 import { loadCreatures } from '../creatures/creatureLoader.js';
 

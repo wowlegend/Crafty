@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergePaintedGeometry } from '../render/paintedModel.js';
-import { modelCollider } from '../world/structureColliders.js';
+import { modelCollider } from '../world/structureColliders.ts';
 import { WATCHTOWER } from '../world/hubLayout.ts';
 import { makeLadder, stepLadder } from './ladder.js';
 import { onLookout, reachesKite, lookoutWord, opensItself } from './lookout.js';

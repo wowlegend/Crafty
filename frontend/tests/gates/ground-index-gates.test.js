@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
 import { generateMesh } from '../../src/world/mesher.ts';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
 import { mobGridsAt } from '../../src/game/localPath.js';
