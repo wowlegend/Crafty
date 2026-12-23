@@ -233,6 +233,7 @@ button.act.cut { position: absolute; }
 .hud:is([data-hud='phone'], [data-hud='short']) .catch { padding: 8px 20px 12px; gap: 5px; } .hud:is([data-hud='phone'], [data-hud='short']) .catch h3 { font-size: 26px; } .hud[data-hud='short'] .catch { top: 15%; }
 .earned { position: absolute; left: 50%; top: 25%; width: min(520px, 88vw); transform: translateX(-50%); padding: 22px 40px 26px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
 .earned h3 { font: 700 34px/1.05 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 26px rgb(var(--ui-ember) / 0.9); text-wrap: balance; }
+.earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
 .earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
 .hud[data-hud='short'] .earned { top: 17%; width: min(420px, calc(100vw - 420px)); }

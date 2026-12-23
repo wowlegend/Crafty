@@ -34,7 +34,7 @@ export const ActPrompt = React.memo(() => {
   // It acts on the click, not the lift: a panel that opened under the finger would take the click that follows the lift.
   return (
     <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" onClick={() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); }}>
-      <Icon name={ICON[near.act]} size={24} />{line}
+      <Icon name={ICON[near.act] ?? 'talk'} size={24} />{line}
     </button>
   );
 });

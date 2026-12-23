@@ -23,8 +23,8 @@ export class CanvasText extends THREE.Mesh {
     const canvas = document.createElement('canvas');
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
-    // troika's default material: white, both sides, blended.
-    super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+    // White, both sides, blended, and the same words in mist, at noon and at night.
+    super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     this.canvas = canvas;
     this.fontSize = 0.1;
     this.anchorX = 'center';
