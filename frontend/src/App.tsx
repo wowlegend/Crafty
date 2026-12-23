@@ -145,7 +145,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
     showStats, setShowStats,
     showAchievements, setShowAchievements,
     showPowers, setShowPowers
-  } = useInputManager(gameState, gameSystems);
+  } = useInputManager(gameSystems);
 
   // Reactive projection of inputState.active (the single pointer-lock/active SoT).
   // active changes only on a rare pointer-lock enter/exit gesture (NOT per-frame),
