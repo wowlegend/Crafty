@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { HOLD_MS } from './shot.ts';
 
 vi.mock('@react-three/fiber', () => ({ useFrame: () => {} }));
-const { Shot } = await import('./Shot.tsx');
+const { Shot } = await import('./ShotView.tsx');
 
 // The game's own listeners stand on the window too, and a film ends inside the press: what the sword or the legs hear of
 // that press they act on. A finger's is let through, since it may have come down on the stick.
