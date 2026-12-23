@@ -268,9 +268,15 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   const blow: Shove = h
     ? { shove: h.shove, staggerMs: h.kind === 'flurry' && !s.last ? 0 : h.staggerMs, big, from, toss: s.moves.art === 'upheaval' ? 2.6 : h.kind === 'quake' ? 1.1 : 0 }
     : { shove: s.shape.shoveMult, staggerMs: s.moves.staggerMs, big, from };
+  // A heavy's ring goes out before its blow falls: the Toll cracks a guardian's crust, and the same swing cuts what is under it.
+  if (h && reachesMore(s, wallAt)) landed = true;
   // A copy: a blow can shatter one and its shards break the next.
   const mobs = [...found.mobs];
-  for (const e of mobs) { hitMob(s, e, damage, blow); landed = true; }
+  for (const e of mobs) {
+    if (e.health <= 0) continue; // the Toll, or a shard, got there first
+    hitMob(s, e, damage, blow);
+    landed = true;
+  }
   if (found.dragon && hitDragon(s, store, damage, !!h && (h.kind !== 'flurry' || s.last))) landed = true;
   if (s.frost) store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (h ? 1.5 : 1)));
 
@@ -288,7 +294,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
       onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false)),
     });
   }
-  if (reachesMore(s, wallAt)) landed = true;
+  if (!h && reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);

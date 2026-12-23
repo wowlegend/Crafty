@@ -295,6 +295,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on

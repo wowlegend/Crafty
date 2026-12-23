@@ -290,6 +290,7 @@ export const STRINGS = {
     'hud.levelReached': 'Level {level}',
     'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
     'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
+    'notice.swim': 'The water holds you up. Look down and swim forward to dive; stop, and you float back to the air.',
     'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
     'kite.word.climb': 'Something glows at the top. Walk into the ladder to climb.',
     'kite.word.leap': 'The Ember Kite is yours! Run off the end of the board.',
