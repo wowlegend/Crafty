@@ -38,13 +38,23 @@ export interface Books {
   reaches?(e: Mob, from: Vec3): boolean;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
   swung(move: Move): boolean;
+  /** The hand goes for a new blow: what it threw had better be back in it. */
+  takes?(): void;
   /** And once it has gone through all it will. */
   over(): void;
+  /** What runs on past the blade of this move, now that it is as far out or as low as it goes, from `at` along `way`: it shows and sounds from here. */
+  runs?(move: Move, at: Vec3, way: { x: number; z: number }): Runs | null;
 }
+/** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
+export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number }
+/** How fast it goes, metres a second: whoever stands further off is struck later. */
+const RUNS_ON = { line: 34, ring: 17 } as const;
 
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5;
+/** An axe goes for whoever is this near and looked at. */
+const THROW_M = 12;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A press waits this long for its turn. */
@@ -305,11 +315,15 @@ export class PlayerFight {
       if (m.clip === 'fall' && this.grounded) this.quake(m, this.from_ - at.y);
       this.books?.over();
       this.cut = m;
+      this.runsAt = Infinity;
       if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
+      else if (m.clip === 'charged') this.runsAt = furthest(m, kit.style === 'hammer');
     }
     // A press grows old in the hand's own time: not while the blade sticks in what it cut, nor faster than the blow it waits for.
     if (this.want) this.want.age += Math.max(0, dt * 1000 - me.held) * (slow || 1);
     stepFighter(me, dt, this.near, this.landed, slow);
+    if (me.move === m && m && me.ms >= this.runsAt) this.runOn(m);
+    if (this.front) this.runFront(this.front, dt);
     // Whoever it was begun on is ended by it, wherever they sank to meanwhile.
     const f = me.move, w = me.target;
     if (f?.clip === 'finish' && w && !w.dead && !me.met.has(w.id) && me.ms >= f.live[f.live.length - 1][1]) {
@@ -317,7 +331,7 @@ export class PlayerFight {
       const far = Math.hypot(w.x - me.x, w.z - me.z) || 1;
       this.landed(me, w, { ms: me.ms, at: { x: w.x, y: w.y + w.shape[0].b[1], z: w.z }, dir: { x: ((w.x - me.x) / far) * 0.8, y: -0.6, z: ((w.z - me.z) / far) * 0.8 }, along: 0.7, part: 'body' });
     }
-    if (this.cut && (me.move !== this.cut || me.ms > this.cut.live[this.cut.live.length - 1][1])) { this.cut = null; this.books?.over(); }
+    if (this.cut && !this.front && (me.move !== this.cut || me.ms > this.cut.live[this.cut.live.length - 1][1])) { this.cut = null; this.books?.over(); }
     // Through the player's own eyes no blow turns the body by more than a shoulder's width.
     if (!this.behind) me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
     // The controller moves a dodge itself.
@@ -377,6 +391,7 @@ export class PlayerFight {
     begin(me, m, who);
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     this.busy = clock;
+    this.books?.takes?.();
     const weight = act === 'heavy' ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
     const lead = Math.max(0, (m.live[0]?.[0] ?? 0) - 70);
     setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight); }, lead);
@@ -416,6 +431,9 @@ export class PlayerFight {
     return this.looked;
   }
   private looked: Fighter | null = null;
+  private front: (Runs & { m: Move; x: number; y: number; z: number; way: { x: number; z: number }; gone: number; met: Set<Fighter['id']> }) | null = null;
+  /** When this move's blow runs on past its blade, ms; nothing where it does not. */
+  private runsAt = Infinity;
   /** Everyone near but `who`. */
   *others(who: Fighter | null) { for (const f of this.near) if (f !== who) yield f; }
 
@@ -427,6 +445,17 @@ export class PlayerFight {
       if (Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - this.look)) < (this.behind ? 1.4 : 1) && this.reaches(e)) return true;
     }
     for (const { f } of this.greats) if (this.near.includes(f) && Math.hypot(f.x - me.x, f.z - me.z) - f.shape[0].r <= far && Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - this.look)) < (this.behind ? 1.4 : 1)) return true;
+    return false;
+  }
+
+  /** A weapon that is thrown has someone to throw it at, out where the eye looks. */
+  throws(): boolean {
+    if (this.kit?.style !== 'axe') return false;
+    const { me } = this;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const dx = e.position.x - me.x, dz = e.position.z - me.z, d = Math.hypot(dx, dz);
+      if (d < THROW_M && Math.abs(e.position.y - me.y) < 4 && isHostile(e) && e.health > 0 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < 0.3 && this.reaches(e)) return true;
+    }
     return false;
   }
 
@@ -475,18 +504,43 @@ export class PlayerFight {
   }
   private meet(e: Mob) { return this.known(e).f; }
 
-  /** Our edge met `foe`. */
-  private readonly landed = (by: Fighter, foe: Fighter, hit: Meeting) => {
+  /** The blade is as far out as it goes, or in the ground: what is left of the blow runs on without it. */
+  private runOn(m: Move) {
+    const { me } = this, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) }, [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
+    this.runsAt = Infinity;
+    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way);
+    if (!runs) return;
+    if (runs.ring) { thud({ at, weight: 3, loud: true }); this.shake.quake(1.5); }
+    this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
+  }
+
+  private runFront(r: NonNullable<PlayerFight['front']>, dt: number) {
+    const { me } = this, { held } = me;
+    r.gone += RUNS_ON[r.ring ? 'ring' : 'line'] * dt;
+    for (const f of this.near) {
+      if (f.dead || f.side === me.side || r.met.has(f.id) || me.met.has(f.id) || Math.abs(f.y - r.y) > 1.7) continue;
+      const dx = f.x - r.x, dz = f.z - r.z, on = r.ring ? Math.hypot(dx, dz) : dx * r.way.x + dz * r.way.z, off = r.ring ? 0 : Math.abs(dx * r.way.z - dz * r.way.x), wide = f.shape[0].r;
+      if (on - wide > Math.min(r.gone, r.far) || on < -0.6 || off - wide > r.wide / 2) continue;
+      r.met.add(f.id);
+      const d = Math.hypot(dx, dz) || 1, w = r.ring ? { x: dx / d, z: dz / d } : r.way, up = r.ring ? 0.45 : 0.12, h = f.y + f.shape[0].b[1];
+      this.landed(me, f, { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, along: 1, part: 'body' }, { ...r.m, blow: { ...r.m.blow, damage: r.m.blow.damage * r.share, force: 4, kind: r.ring ? 'blunt' : r.m.blow.kind } }, r.toss);
+    }
+    me.held = held; // the blade is not in these: the hand goes on
+    if (r.gone >= r.far) this.front = null;
+  }
+
+  /** Our edge met `foe`, or what ran on from it did. */
+  private readonly landed = (by: Fighter, foe: Fighter, hit: Meeting, move: Move | null = by.move, toss = 0) => {
     const k = this.foes.get(foe.id as number), { books } = this, g = this.great(foe);
-    if (g && by.move) {
-      const { move } = by, l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => g.hurt?.(blow.damage, blow, move) ?? null }, { to: g.bend });
+    if (g && move) {
+      const l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => g.hurt?.(blow.damage, blow, move) ?? null }, { to: g.bend });
       g.heldUntil = performance.now() + l.hold;
       this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? 5 : l.blow.force);
       this.busy = this.clock;
       return;
     }
-    if (!k || !by.move || !books) return;
-    const { e } = k, bend = bendOf(e), move = by.move;
+    if (!k || !move || !books) return;
+    const { e } = k, bend = bendOf(e);
     if (!this.reaches(e)) return; // a wall stands between
     bend.tall = foe.shape[1].b[1] * 1.08;
     const l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => books.hurt(e, blow.damage, blow, move) }, { to: bend });
@@ -497,7 +551,7 @@ export class PlayerFight {
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
     // The great ones take whoever they meet off their feet.
-    this.spend(e, foe, l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0, true);
+    this.spend(e, foe, toss || (l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0), true);
     this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.blow.force);
     this.busy = this.clock;
   };
@@ -542,6 +596,16 @@ export class PlayerFight {
     slideMob(e, x, z, far, worldNow(), toss);
     if (e.slide && far > 0.9) e.slide.hard = true;
   }
+}
+
+/** When `m`'s edge is furthest out in front while it cuts, or at its lowest, ms. */
+function furthest(m: Move, low: boolean) {
+  let at = m.live[0][0], best = -Infinity;
+  for (const k of m.path) {
+    const v = low ? -(k[2] + k[5] * m.edge[1]) : k[3] + k[6] * m.edge[1];
+    if (k[0] >= m.live[0][0] && k[0] <= m.live[m.live.length - 1][1] && v > best) { best = v; at = k[0]; }
+  }
+  return at;
 }
 
 /** What a blow does to whoever it meets, besides the hurt: it stops them in their tracks, or takes them off their feet. */

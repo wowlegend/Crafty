@@ -27,16 +27,31 @@ afterEach(() => { for (const e of mobs) ecs.remove(e); });
 
 describe('a full charge', () => {
   it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate, and is over after that and not before', (style) => {
-    const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
+    const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw';
     for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
-      // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
+      // An axe is thrown, and what it meets is the flight's own (arms/armsWorld.ts).
       const metBy: number[] = [];
       let on = false;
       f.books = { ...f.books!, swung: () => { on = true; if (whole) struck.push(e.id as number); return whole; }, over: () => { if (on) metBy.push(struck.length); on = false; } };
       f.press('heavy');
       run(2.5, fps);
       expect([fps, struck.length, metBy]).toEqual([fps, 1, [1]]);
+    }
+  });
+});
+
+describe('what runs on past the blade', () => {
+  it.each([['spear', false], ['hammer', true]] as const)('of the %s meets each of those further off once, the nearer first, and the blow is over after the last', (style, ring) => {
+    const at = [1.1, 3, 4.4].map((z) => husk(z).id as number);
+    for (const fps of [5, 30, 60, 120]) {
+      const { f, struck, run } = fighter(style), shares: number[] = [];
+      let over = 0;
+      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 5, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
+      f.press('heavy');
+      run(2.5, fps);
+      expect([fps, struck, over]).toEqual([fps, at, 3]);
+      expect(shares[1]).toBeLessThan(shares[0]);
     }
   });
 });
