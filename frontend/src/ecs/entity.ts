@@ -4,6 +4,7 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
+import type { ItemName } from '../data/items.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 
@@ -180,7 +181,7 @@ export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; 
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
-  item: string;
+  item: ItemName;
   xp: number;
   position: Vector3;
   velocity: Vector3;

@@ -7,9 +7,11 @@
 // the spawned pickup renders a real icon + rarity and carries no broken downstream identity. The
 // loot-coverage gate enforces that invariant; add new drop items to the ITEMS registry first.
 
+import type { ItemName } from './items.ts';
+
 // Per-mob drop tables. Keyed by MOB_TYPES key. Each row: { item, chance (0..1], xp }.
 // Relics come from any hostile, by arms/relicPowers.ts.
-export interface MobLoot { readonly item: string; readonly chance: number; readonly xp: number }
+export interface MobLoot { readonly item: ItemName; readonly chance: number; readonly xp: number }
 export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
     pig: [
         { item: 'Bone', chance: 0.3, xp: 2 },
@@ -59,7 +61,7 @@ export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
 };
 
 // Treasure-chest loot. Each row: { item, chance (0..1], effect, value }.
-export interface ChestLoot { readonly item: string; readonly chance: number; readonly effect: 'heal' | 'mana' | 'xp'; readonly value: number }
+export interface ChestLoot { readonly item: ItemName; readonly chance: number; readonly effect: 'heal' | 'mana' | 'xp'; readonly value: number }
 export const CHEST_LOOT: readonly ChestLoot[] = [
     { item: 'Health Potion', chance: 0.6, effect: 'heal', value: 30 },
     { item: 'Mana Potion', chance: 0.5, effect: 'mana', value: 40 },

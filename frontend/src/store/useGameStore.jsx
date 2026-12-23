@@ -912,6 +912,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     controlsCardMs: 0,
     addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),
 
+    /** @type {import('../data/items.ts').BlockKey} */
     selectedBlock: 'grass',
     setSelectedBlock: (block) => set({ selectedBlock: block }),
 

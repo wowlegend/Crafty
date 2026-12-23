@@ -16,7 +16,7 @@ import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
-import type { RiftPowers } from '../game/relics.ts';
+import type { RelicName, RiftPowers } from '../game/relics.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
@@ -27,7 +27,8 @@ import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { Book } from '../fishing/book.ts';
 import type { CatchId } from '../fishing/fish.ts';
-import type { Rarity } from '../game/weapons.ts';
+import type { GiantName, Rarity, WeaponName } from '../game/weapons.ts';
+import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
@@ -105,7 +106,9 @@ export interface ShrineHold {
 }
 export interface QuestSpine { index: number; accepted: boolean; done: boolean }
 export interface AbilityCooldown { ready: boolean; remaining: number; duration: number }
-export interface Chest { inventory: Record<string, number>; name?: string }
+/** How many of each a bag or a chest holds. */
+export type Counts = Partial<Record<BagKey, number>>;
+export interface Chest { inventory: Counts; name?: string }
 export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
@@ -154,12 +157,13 @@ interface Filled {
   damageLockouts: Record<string, number>;
 
   // What they carry and have learnt
-  equipment: Record<Slot, string | null>;
-  relicTiers: Record<string, number>;
+  equipment: Record<Slot, ItemName | null>;
+  relicTiers: Partial<Record<RelicName, number>>;
   crates: Crates;
   /** How far each giant weapon is tempered. */
-  weaponTemper: Record<string, number>;
-  inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
+  weaponTemper: Partial<Record<GiantName, number>>;
+  inventory: { blocks: Counts; tools: Counts; magic: Counts };
+  selectedBlock: BlockKey;
   /** Ranks taken, by talent (game/talentTree.js). */
   unlockedTalents: Record<string, number>;
   activeBeastForm: Element | null;
@@ -308,16 +312,16 @@ interface Takes {
   setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
-  sellToMerchant: [item: string];
+  sellToMerchant: [item: ItemName];
   setFrostCharge: [charge: number];
-  forgeGiant: [weapon: string];
+  forgeGiant: [weapon: WeaponName];
   sellSpareWeapon: [weapon: string];
-  equipItem: [slot: Slot, item: string];
+  equipItem: [slot: Slot, item: ItemName];
   unequipItem: [slot: Slot];
-  addToInventory: [item: string, quantity?: number];
-  removeFromInventory: [item: string, quantity?: number];
-  consumeForPlacement: [block: string];
-  transferItem: [chest: string, item: string, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+  addToInventory: [item: BagKey, quantity?: number];
+  removeFromInventory: [item: BagKey, quantity?: number];
+  consumeForPlacement: [block: BlockKey];
+  transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
   spendTalentPoint: [talent: string];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
@@ -358,7 +362,7 @@ interface Takes {
   getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: string];
   setBuildSize: [size: number];
-  setSelectedBlock: [block: string];
+  setSelectedBlock: [block: BlockKey];
 
   setPlayerHealth: Amount;
   setMaxHealth: [health: number];

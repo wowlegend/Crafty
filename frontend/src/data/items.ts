@@ -1,10 +1,15 @@
-import { ALL_WEAPONS } from '../game/weapons.ts';
+import { ALL_WEAPONS, type Rarity as CrateRarity, type Style, type Weapon } from '../game/weapons.ts';
+import type { IconName } from '../ui/primitives/Icon.tsx';
+import type { BLOCK_TYPES } from '../world/Blocks.js';
 
 // The item registry: name, icon and rarity by a stable id. `icon` is an `Icon` primitive's name (ui/primitives/Icon.jsx).
 // One scale of rarity for everything a player owns, the crate's (game/weapons.ts): what drops in every fight is common or
 // uncommon, so a purple or a gold light on the ground means something.
 
-export const ITEMS = {
+export type Rarity = CrateRarity | 'epic';
+interface Item { readonly name: string; readonly icon: IconName; readonly rarity: Rarity }
+
+const PLAIN = {
   bone:               { name: 'Bone',                icon: 'bone',       rarity: 'common' },
   leather:            { name: 'Leather',             icon: 'leather',    rarity: 'common' },
   iron_nugget:        { name: 'Iron Nugget',         icon: 'ore',        rarity: 'uncommon' },
@@ -50,14 +55,23 @@ export const ITEMS = {
   relic_ghost_blades: { name: 'Ghost Blades', icon: 'sword', rarity: 'legendary' },
   dragon_scale:       { name: 'Dragon Scale',             icon: 'shield', rarity: 'epic' },
   weapon_crate:       { name: 'Weapon Crate',        icon: 'chest-closed', rarity: 'legendary' },
-};
+} as const satisfies Record<string, Item>;
+/** What an item is called: its key in the bag, in a hand, in a chest and in a save. */
+export type ItemName = (typeof PLAIN)[keyof typeof PLAIN]['name'] | Weapon['name'];
+/** A block as it is carried and chosen: its key in world/Blocks.js. */
+export type BlockKey = keyof typeof BLOCK_TYPES;
+/** What a bag may hold: an item, a block, or one of the tools a new player starts with. */
+export type BagKey = ItemName | BlockKey | 'shovel' | 'axe';
+
+/** Every item by its id, the crate's weapons among them. */
+export const ITEMS: Record<string, Item> = { ...PLAIN };
 // The crate's weapons and their giants (game/weapons.ts), by the shape each kind has.
-const WEAPON_ICON = { sword: 'sword', knives: 'dagger', spear: 'arrow', axe: 'mace', great: 'sword', hammer: 'hammer' };
+const WEAPON_ICON: Record<Style, IconName> = { sword: 'sword', knives: 'dagger', spear: 'arrow', axe: 'mace', great: 'sword', hammer: 'hammer' };
 for (const w of ALL_WEAPONS) ITEMS[`${w.giant ? 'giant-' : ''}${w.slug}`] = { name: w.name, icon: WEAPON_ICON[w.style], rarity: w.rarity };
 
 // Lookup maps built from ITEMS (clean display name -> id / rarity).
-export const NAME_TO_ID = {};
-export const NAME_TO_RARITY = {};
+export const NAME_TO_ID: Record<string, string> = {};
+export const NAME_TO_RARITY: Record<string, Rarity> = {};
 for (const [id, def] of Object.entries(ITEMS)) {
   NAME_TO_ID[def.name] = id;
   NAME_TO_RARITY[def.name] = def.rarity;
@@ -74,14 +88,14 @@ const LEADING_EMOJI = /^(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF
 
 // Strip ONE leading emoji (+ optional U+FE0F + following space). Returns the
 // input unchanged when there is no leading emoji.
-export function normalizeItemName(name) {
+export function normalizeItemName<T>(name: T): T | string {
   if (typeof name !== 'string') return name;
   return name.replace(LEADING_EMOJI, '');
 }
 
 // Rarity by stable id OR (clean / emoji-prefixed) display name. Falsy -> common.
 // A block, or a name nobody knows, is common.
-export function getItemRarity(idOrName) {
+export function getItemRarity(idOrName: string | null | undefined): Rarity {
   if (!idOrName) return 'common';
   if (ITEMS[idOrName]) return ITEMS[idOrName].rarity;
   const clean = normalizeItemName(idOrName);
@@ -92,7 +106,7 @@ export function getItemRarity(idOrName) {
 
 // Icon primitive name by stable id OR display name. Unknown/blocks -> null
 // (caller renders a BLOCK_TYPES color swatch, never an emoji).
-export function getItemIcon(idOrName) {
+export function getItemIcon(idOrName: string | null | undefined): IconName | null {
   if (!idOrName) return null;
   if (ITEMS[idOrName]) return ITEMS[idOrName].icon;
   const clean = normalizeItemName(idOrName);
@@ -104,7 +118,7 @@ export function getItemIcon(idOrName) {
 
 // Display name by stable id (falls back to the id itself).
 /** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function getItemName(id) {
+export function getItemName(id: string): string {
   return ITEMS[id]?.name ?? id;
 }
 
@@ -122,14 +136,14 @@ export function getItemName(id) {
  *
  *   coins    — the shop currency (ui/TradingInterface.jsx)
  */
-export const CURRENCY_KEYS = Object.freeze(['coins']);
+export const CURRENCY_KEYS: readonly string[] = ['coins'];
 
 /**
  * Can the game actually DELIVER this inventory key -- is there any path on which it means something?
  * A key that answers false here is one the player receives and can never use.
  */
 /** @internal The oracle the Forge output gate checks every deliverable against. */
-export function isDeliverableKey(key) {
+export function isDeliverableKey(key: unknown): boolean {
   if (!key || typeof key !== 'string') return false;
   return !!(ITEMS[key] || NAME_TO_ID[key] || CURRENCY_KEYS.includes(key));
 }

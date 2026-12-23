@@ -1,7 +1,7 @@
 // menuStrings.js: every line only the menu reads, in both languages, merged into the tables when the menu's chunk arrives
 // (ui/panels/panelBundle.js), so the page that boots carries none of it. Items keep their English name as the save's key;
 // what a player reads is `item.<key>` (ui/menu/names.js).
-import { ITEMS } from '../data/items.js';
+import { ITEMS } from '../data/items.ts';
 import { BLOCK_TYPES } from '../world/Blocks.js';
 import { GIANT_PREFIX } from '../game/weapons.ts';
 
