@@ -119,6 +119,7 @@ export function spellForElement(element) {
  * gated in-form) must not desync the spark from the body. Human (null element) -> the identity:
  * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'. `beastMult` (game/verbMods.js
  * beastMeleeMult, Apex Predator) scales a form's swing on top of its element's multiplier and never a human swing.
+ * @returns {{ dealt: number, sparkType: import('../GameMethods.ts').DamageKind }}
  */
 export function resolveFormMelee(rawDamage, element, beastMult = 1) {
   const extra = getBeastForm(element) && Number.isFinite(beastMult) && beastMult > 0 ? beastMult : 1;
