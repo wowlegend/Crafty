@@ -11,7 +11,7 @@ import {
   type Door, type DoorKey, type MirrorKey,
 } from './plan.ts';
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
-import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
+import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
 import { hasPower } from '../powers.ts';
 import { UNVEIL_MS } from '../shot.ts';
@@ -191,6 +191,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   const chestNear = (): 'power' | 'treasure' | null => {
     if (!near(me(), REACH_M)) return null;
     const p = kit.me(), r = record();
+    if (cellAt(mirrorPlan(), p) !== AIR) return null; // through a wall
     const by = (c: Local) => Math.hypot(c.x - p.x, c.h + 0.6 - p.h, c.z - p.z) < 3.2;
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
