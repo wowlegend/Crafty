@@ -43,8 +43,8 @@
 .btn:focus-visible, .toggle:focus-visible, .lit-row:focus-visible, .bf-slider:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: 3px; }
 .btn-primary {
   color: rgb(var(--ui-text-inverse));
-  --edge: linear-gradient(180deg, #FFEBC4, #D9772B);
-  --fill: linear-gradient(180deg, #FFC873, #F39A35 55%, #DE7A22);
+  --edge: linear-gradient(180deg, #FFE2C2, #C9601F);
+  --fill: linear-gradient(180deg, #FFB56B, #F98A33 55%, #DD6620);
 }
 .btn-primary:hover, .btn-primary:focus-visible { filter: brightness(1.08) drop-shadow(0 0 16px rgb(var(--ui-accent) / 0.5)); }
 .btn-secondary, .slot-press { --fill: linear-gradient(180deg, rgb(var(--ui-control)), rgb(var(--ui-slot))); }
@@ -56,6 +56,19 @@
   --edge: rgb(var(--ui-accent));
   --fill: radial-gradient(120% 110% at 50% 118%, rgb(var(--ui-ember) / 0.55), transparent 70%), rgb(var(--ui-panel-raise));
 }
+
+/* A controller's button, where a key would be (ui/primitives/Pad.tsx) */
+.pad { display: inline-grid; place-items: center; min-width: 26px; height: 26px; vertical-align: middle; font: 800 15px/1 theme('fontFamily.body'); font-variant-numeric: lining-nums; color: #fff; background: #1B2329; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28), 0 1.5px 0 rgb(var(--ui-ink) / 0.9); }
+.pad svg { width: 24px; height: 24px; }
+.pad[data-pad-kind='face'], .pad[data-pad-kind='stick'], .pad[data-pad-kind='small'] { width: 26px; border-radius: 50%; }
+.pad[data-pad-kind='stick'] { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28), inset 0 0 0 4px #1B2329, inset 0 0 0 5.5px rgb(255 255 255 / 0.5); font-size: 12px; }
+.pad[data-pad-kind='bumper'] { padding: 0 7px; height: 22px; border-radius: 10px 10px 4px 4px; font-size: 13px; }
+.pad[data-pad-kind='trigger'] { padding: 0 7px; height: 26px; border-radius: 13px 13px 5px 5px; font-size: 13px; }
+.pad[data-pad-kind='cross'] { background: none; box-shadow: none; } .pad[data-pad-kind='cross'] svg { width: 28px; height: 28px; }
+.pad[data-pad-maker='xbox'][data-pad='south'] { color: #8BE05A; } .pad[data-pad-maker='xbox'][data-pad='east'] { color: #FF6F61; }
+.pad[data-pad-maker='xbox'][data-pad='west'] { color: #5DB8FF; } .pad[data-pad-maker='xbox'][data-pad='north'] { color: #FFD24A; }
+.pad[data-pad-maker='playstation'][data-pad='south'] { color: #8FB6FF; } .pad[data-pad-maker='playstation'][data-pad='east'] { color: #FF7F78; }
+.pad[data-pad-maker='playstation'][data-pad='west'] { color: #F2A3D6; } .pad[data-pad-maker='playstation'][data-pad='north'] { color: #63DDB4; }
 
 /* A row that can be pressed: lists of worlds, spells, tools, trades */
 .lit-row { --edge: rgb(var(--ui-line) / 0.55); --fill: rgb(var(--ui-panel-inset) / 0.7); }

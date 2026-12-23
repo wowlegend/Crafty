@@ -69,15 +69,16 @@ async function walk(page, sizes, controls) {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 } });
-      s.addNotification('notice.dusk', 'warn');
-      s.addNotification('notice.dawn', 'success');
+      // each: the next size comes sooner than a repeat of the same news would be let through (ui/notifications.js)
+      s.addNotification('notice.dusk', 'warn', { each: true });
+      s.addNotification('notice.dawn', 'success', { each: true });
     });
     await page.waitForTimeout(600); // a notice slides in
     await check(page, 'with a foe and two notices', [...HUD, ...controls, 'target-frame', 'notification-stack']);
     await page.evaluate(() => {
       window.useGameStore.setState((s) => ({ targetEntity: null, bossActive: true, bossHealth: Math.round(s.bossHealth * 0.7) }));
-      window.useGameStore.getState().addNotification('notice.bossPhase3', 'danger');
-      window.useGameStore.getState().addNotification('notice.bossAwakens', 'danger', { vars: { boss: 'Blight Dragon' } });
+      window.useGameStore.getState().addNotification('notice.bossPhase3', 'danger', { each: true });
+      window.useGameStore.getState().addNotification('notice.bossAwakens', 'danger', { each: true, vars: { boss: 'Blight Dragon' } });
     });
     await page.waitForTimeout(600);
     await check(page, 'in the dragon\'s fight', [...HUD, ...controls, 'boss-health-bar', 'notification-stack']);
