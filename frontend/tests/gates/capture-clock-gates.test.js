@@ -99,7 +99,7 @@ describe('captureClock — time as a function of FRAME INDEX, not wall time', ()
   });
 });
 
-// TWO CANVASES, ONE CLOCK. This app mounts more than one R3F Canvas — TitleDiorama drives the `menu`
+// TWO CANVASES, ONE CLOCK. The app may mount more than one R3F Canvas: a title scene could drive the `menu`
 // frame, GameScene the world frames — and each runs its own render loop with its own useFrame callbacks.
 // If both advance the counter, a frame costs 2 ticks; worse, if one MOUNTS PART-WAY THROUGH (the diorama
 // is React.lazy), the rate changes mid-run and the clock becomes run-dependent again — reintroducing
@@ -119,7 +119,7 @@ describe('captureClock — one tick per ANIMATION FRAME, not per canvas', () => 
     let now = 100;
     const timeline = { get currentTime() { return now; } };
     advanceCaptureFrame(timeline); // GameScene
-    advanceCaptureFrame(timeline); // TitleDiorama, same rAF
+    advanceCaptureFrame(timeline); // a second canvas, same rAF
     expect(captureFrameIndex()).toBe(1);
     now = 116.6; // next animation frame
     advanceCaptureFrame(timeline);

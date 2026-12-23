@@ -7,6 +7,7 @@ import { nametagFor } from '../game/nametagData.js';
 import { nametagY } from '../night/eliteLook.js';
 import { useEntities } from '../systems/_npcShared';
 import { useGameStore } from '../store/useGameStore';
+import { titleViewOn } from './titleView.js';
 import { isCaptureMode } from '../devtest/captureMode';
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
@@ -31,6 +32,7 @@ function Tag({ entity }) {
   useFrame(() => {
     const g = groupRef.current;
     if (!g) return;
+    if (titleViewOn()) { g.visible = false; return; } // the title names no one
     const st = useGameStore.getState();
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }

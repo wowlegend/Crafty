@@ -71,8 +71,7 @@ export const selectHudState = (state) => ({
   // selector agreed with itself.
   setActiveChestCoords: state.setActiveChestCoords,
   // Credits: unreachable twice over — the gate key was missing AND the Settings button's handler called
-  // an undefined setter. This is where the game-icons.net CC BY 3.0 attribution is discharged, per the
-  // Design Language section of CLAUDE.md, so the licence obligation rode on a path that could not run.
+  // an undefined setter.
   showCredits: state.showCredits,
   setShowCredits: state.setShowCredits,
   // NOT in the store literal: GameScene.jsx:98 installs it via setState on mount and nulls it on

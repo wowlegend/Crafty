@@ -17,7 +17,7 @@ describe('tailwind ↔ tokens SoT parity', () => {
     expect(CONFIG).toContain(`'modal': '${TW_SCALES.zIndex.modal}'`);
     expect(CONFIG).toMatch(/borderRadius/);
     expect(CONFIG).toMatch(/boxShadow/);
-    expect(CONFIG).toContain('Lilita One');
+    expect(CONFIG).toContain('Grenze');
   });
 
   it('theme.extend is non-empty (the §1 root-cause disconnect is closed)', () => {

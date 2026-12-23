@@ -9,8 +9,8 @@ describe('cssVars', () => {
   });
 
   it('CSS_VAR_MAP emits --ui-ink as RGB channels and a px scalar for radius', () => {
-    expect(CSS_VAR_MAP['--ui-ink']).toBe('18 14 11'); // #120E0B, the warm ink
-    expect(CSS_VAR_MAP['--ui-radius-md']).toBe('10px');
+    expect(CSS_VAR_MAP['--ui-ink']).toBe(hexToRgbChannels(UI.color.ink));
+    expect(CSS_VAR_MAP['--ui-radius-md']).toBe(`${UI.radius.md}px`);
     expect(CSS_VAR_MAP['--ui-elev-md']).toContain('var(--ui-ink)');
   });
 
@@ -33,10 +33,10 @@ describe('cssVars', () => {
   });
 
   it('TW_SCALES exposes radius/fontSize/boxShadow/zIndex/fontFamily for the config', () => {
-    expect(TW_SCALES.borderRadius.md).toBe('10px');
-    expect(TW_SCALES.fontSize.base[0]).toBe('16px');
+    expect(TW_SCALES.borderRadius.md).toBe(`${UI.radius.md}px`);
+    expect(TW_SCALES.fontSize.base[0]).toBe(`${UI.type.size.base}px`);
     expect(TW_SCALES.boxShadow['elev-md']).toContain('var(--ui-ink)');
     expect(TW_SCALES.zIndex.modal).toBe('300');
-    expect(TW_SCALES.fontFamily.display).toContain('Lilita One');
+    expect(TW_SCALES.fontFamily.display).toContain('Grenze');
   });
 });
