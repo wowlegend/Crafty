@@ -89,4 +89,13 @@ describe('whoever has the picture', () => {
     await step(0.05);
     expect(drawn()).toBe('arms');
   });
+  it('and the ship\'s, as it comes in from astern off the wheel, no arms', async () => {
+    let out = true;
+    GameMethods.ship = { aboard: () => true, hull: () => ({ x: 0, y: 0, z: 0 }), turn: new THREE.Quaternion(), seenFromOutside: () => out };
+    await step(0.05);
+    expect(drawn()).toBe('nothing');
+    out = false;
+    await step(0.05);
+    expect(drawn()).toBe('arms');
+  });
 });
