@@ -1,33 +1,34 @@
 import React, { useState } from 'react';
-import { useGameStore } from './store/useGameStore';
-import { useT } from './i18n/i18n.js';
+import { useGameStore } from './store/useGameStore.jsx';
+import { useT } from './i18n/i18n.ts';
 import { mintWorldSeed } from './world/worldMint.ts';
-import { buildSaveData, savePosition } from './game/saveSchema.js';
-import { listWorlds, readWorld, writeWorld, renameWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
-import { goToWorld } from './game/worldSwitch.js';
-import { reloadPage } from './game/pageReload.js';
-import { lastPlayedText } from './ui/lastPlayed.js';
+import { buildSaveData, savePosition } from './game/saveSchema.ts';
+import { listWorlds, readWorld, writeWorld, renameWorld, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from './game/worldSaves.ts';
+import { goToWorld } from './game/worldSwitch.ts';
+import { reloadPage } from './game/pageReload.ts';
+import { lastPlayedText } from './ui/lastPlayed.ts';
 import { MenuPage, Heading } from './ui/menu/MenuPage.jsx';
-import { Button, Icon } from './ui/primitives/index.js';
+import { Button, Icon } from './ui/primitives/index.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. A name an autosave made (`Save_<time>`) is no name. */
-function readWorlds(playing) {
-  const when = (w) => Date.parse(w.saved_at || w.created_at) || 0;
+type World = ReturnType<typeof readWorlds>[number];
+function readWorlds(playing: string | null) {
+  const when = (w: WorldEntry) => Date.parse(w.saved_at || w.created_at || '') || 0;
   return listWorlds().map((w) => {
     const data = readWorld(w.id);
     return {
       id: w.id, name: typeof w.name === 'string' && !w.name.startsWith('Save_') ? w.name : '', at: w.saved_at || w.created_at, playing: w.id === playing,
       level: data?.progression?.level ?? 1, nights: data?.progression?.nightCount ?? 0, won: !!data?.game_state?.gameWon, meta: w,
     };
-  }).sort((a, b) => b.playing - a.playing || when(b.meta) - when(a.meta));
+  }).sort((a, b) => Number(b.playing) - Number(a.playing) || when(b.meta) - when(a.meta));
 }
 
 /** One line that is typed into: a new world's name, or a world's next one. */
-function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }) {
+function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: { value?: string; placeholder: string; done: string; onDone: (name: string) => void; onCancel: () => void; testId: string }) {
   const t = useT();
   const [name, setName] = useState(value);
-  const field = React.useRef(null);
+  const field = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => { field.current?.focus(); field.current?.select(); }, []);
   return (
     <form className="world-name" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onDone(name.trim()); }}>
@@ -39,15 +40,15 @@ function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }) {
 }
 
 /** Every world of the player's, and the way to another. `onPlay` goes into the one this tab already holds. */
-export const WorldManager = ({ onClose, onBack, onPlay }) => {
+export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void; onBack?: () => void; onPlay?: () => void }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const playingId = useGameStore((s) => s._sessionWorldId);
   const [worlds, setWorlds] = useState(() => readWorlds(playingId));
   // The row being renamed or asked about: { id, doing: 'rename' | 'delete' }, or 'new' for the line at the top.
-  const [open, setOpen] = useState(null);
-  const [said, setSaid] = useState(null);
-  const say = (ok, key) => setSaid({ ok, text: t(key) });
+  const [open, setOpen] = useState<'new' | { id: string; doing: 'rename' | 'delete' } | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const say = (ok: boolean, key: string) => setSaid({ ok, text: t(key) });
   const refresh = () => { setWorlds(readWorlds(playingId)); setOpen(null); };
 
   const saveNow = () => {
@@ -59,7 +60,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
     say(saved, saved ? 'worlds.saved' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
   };
 
-  const create = (name) => {
+  const create = (name: string) => {
     const id = mintWorldId();
     // The new world's slot holds the store's INITIAL state, round-tripped through the save schema. The switch then saves the
     // world in play and reloads into a new world in this slot (game/worldBoot.js): a new world made in place kept the old
@@ -79,16 +80,16 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
     say(false, 'save.switchRefused');
   };
 
-  const enter = (w) => {
+  const enter = (w: World) => {
     if (w.playing) { (onPlay ?? onClose)(); return; }
     if (!readWorld(w.id)) { refresh(); say(false, 'worlds.gone'); return; }
     // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
     if (!goToWorld({ world: w.id })) say(false, 'save.switchRefused');
   };
 
-  const rename = (w, name) => { const ok = renameWorld(w.id, name); refresh(); say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed'); };
+  const rename = (w: World, name: string) => { const ok = renameWorld(w.id, name); refresh(); say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed'); };
 
-  const remove = (w) => {
+  const remove = (w: World) => {
     deleteWorldSave(w.id);
     if (w.playing) {
       // The world this tab plays: its next save (the autosave, the flush as the tab hides or closes) would write it all back.
@@ -101,8 +102,8 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
     say(true, 'worlds.deleted');
   };
 
-  const doing = (w) => (open?.id === w.id ? open.doing : null);
-  const nameOf = (w) => w.name || t('worlds.unnamed');
+  const doing = (w: World) => (open && open !== 'new' && open.id === w.id ? open.doing : null);
+  const nameOf = (w: World) => w.name || t('worlds.unnamed');
   return (
     <MenuPage testId="worlds-panel" label={t('menu.worlds')} onClose={onClose} onBack={onBack}>
       <Heading note={worlds.length || null}>{t('menu.worlds')}</Heading>

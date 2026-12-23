@@ -13,6 +13,7 @@ import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { SpellId } from '../game/spells.ts';
 import type { Ranks, TalentId } from '../game/talentTree.ts';
+import type { Journal } from '../QuestSystem.tsx';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
 import type { BuildMode } from '../game/buildFootprint.ts';
@@ -183,12 +184,12 @@ interface Filled {
   activeChestCoords: string | null;
   selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
   /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
-  treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
   /** The Journal as it is saved (QuestSystem.jsx). */
-  questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
+  questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
@@ -330,6 +331,7 @@ interface Takes {
   consumeForPlacement: [block: BlockKey];
   transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
   spendTalentPoint: [talent: TalentId];
+  setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
   spendEmber: [ember: number];

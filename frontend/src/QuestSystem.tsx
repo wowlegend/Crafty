@@ -1,28 +1,57 @@
-import { useGameStore } from './store/useGameStore';
-import { subscribeMobKill } from './game/mobKillBus.js';
-import { EVENTS, emit, on } from './game/eventBus.js';
-import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.js';
-import { questMatches } from './game/questMatch.js';
-import { killXP } from './game/killReward.js';
-import { GameMethods } from './GameMethods';
+import { useGameStore } from './store/useGameStore.jsx';
+import { subscribeMobKill } from './game/mobKillBus.ts';
+import { EVENTS, emit, on } from './game/eventBus.ts';
+import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.ts';
+import { questMatches } from './game/questMatch.ts';
+import { killXP } from './game/killReward.ts';
+import { GameMethods } from './GameMethods.ts';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { isCaptureMode } from './devtest/captureMode';
-import { isWorldFrozenNow } from './game/worldClock.js';
-import { tIn } from './i18n/i18n.js';
-import { questTitle, questDescription, questTitleVar } from './game/questText.js';
-import { rewardParts } from './game/rewardNotice.js';
-import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
-import { zoneTier } from './world/zoneTier.js';
+import { isCaptureMode } from './devtest/captureMode.ts';
+import { isWorldFrozenNow } from './game/worldClock.ts';
+import { tIn } from './i18n/i18n.ts';
+import { questTitle, questDescription, questTitleVar } from './game/questText.ts';
+import { rewardParts } from './game/rewardNotice.ts';
+import { LOOT_TABLES, CHEST_LOOT, type ChestLoot, type MobLoot } from './data/lootTables.ts';
+import { zoneTier } from './world/zoneTier.ts';
 import { nearestLandmark } from './world/shrines.js';
-import { loreFor, themedDescription } from './game/questLore.js';
-import { getItemRarity } from './data/items.js';
-import { tierLootChance } from './game/lootTier.js';
-import { questRewards } from './game/questRewards.js';
-import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
-import { resolveChestHeights } from './game/captureRest.js';
-import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
+import { loreFor, themedDescription } from './game/questLore.ts';
+import { getItemRarity } from './data/items.ts';
+import { tierLootChance } from './game/lootTier.ts';
+import { questRewards } from './game/questRewards.ts';
+import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.ts';
+import { resolveChestHeights } from './game/captureRest.ts';
+import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.ts';
 import { toNotification, admits, TOAST_MS } from './ui/notifications.js';
-import { simStream } from './game/simRandom.js';
+import { simStream } from './game/simRandom.ts';
+import type { IconName } from './ui/primitives/Icon.tsx';
+import type { ItemName } from './data/items.ts';
+import type { Mark, QuestStats } from './game/feats.ts';
+import type { QuestType } from './game/questMatch.ts';
+import type { AddNotification, GameState, NoticeKind, NoticeOptions } from './store/gameState.ts';
+import type { DamageSource } from './GameMethods.ts';
+import type { Triple } from './types/place.ts';
+import type { Vars } from './i18n/i18n.ts';
+
+/** A quest as it is authored. A hunt names the creature it kills. */
+interface QuestDef {
+    readonly id: string;
+    readonly title: string;
+    readonly icon: IconName;
+    readonly description: string;
+    readonly type: QuestType;
+    readonly mobType?: string;
+    readonly target: number;
+    readonly xpReward: number;
+    readonly tier: 1 | 2 | 3;
+    readonly itemReward?: { readonly item: ItemName; readonly count: number };
+    readonly repeatable?: boolean;
+}
+/** A quest in the feed: its row, who asks for it, and how far the player is. */
+export interface Quest extends QuestDef { readonly giver?: string; readonly lore?: string; readonly progress: number; readonly completed: boolean; readonly claimed: boolean }
+/** The Journal as the store mirrors it and a save keeps it. */
+export interface Journal { quests: Quest[]; completedQuestIds: string[]; stats: QuestStats; unlockedAchievements: string[] }
+type Chest = GameState['treasureChestsList'][number];
+type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
 
 const LOOT = simStream('loot');
 const CHEST_PLACE = simStream('chest-place');
@@ -36,12 +65,12 @@ export { LOOT_TABLES, CHEST_LOOT };
 // display name, so the title a save keeps, which a build from before this one still shows, names the creature as the
 // tracker does. That build rewrites the objective from its own list, so after a rollback the title reads "Husk Slayer"
 // over "Defeat 10 zombies".
-const enT = (key, vars) => tIn('en', key, vars);
-function hunt(q) {
-    return { ...q, type: 'kill_type', title: questTitle(enT, 'en', q), description: questDescription(enT, 'en', q) };
+const enT = (key: string, vars?: Vars) => tIn('en', key, vars);
+function hunt<const Q extends Omit<QuestDef, 'type' | 'title' | 'description'> & { readonly mobType: string }>(q: Q) {
+    return { ...q, type: 'kill_type' as const, title: questTitle(enT, 'en', q), description: questDescription(enT, 'en', q) };
 }
 
-export const QUEST_LIST = [
+const ROWS = [
     // Beginner quests
     // No first-kill quest: the first kill is the story's gate beat (night/questSpine.js), told and paid by Old Pike once.
     { id: 'hunter', title: 'Hunter', icon: 'bow', description: 'Defeat 5 mobs', type: 'kill', target: 5, xpReward: 75, tier: 1, itemReward: { item: 'Iron Sword', count: 1 } },
@@ -68,12 +97,14 @@ export const QUEST_LIST = [
     { id: 'siege_veteran', title: 'Siege Veteran', icon: 'shield', description: 'Survive 7 nights', type: 'survive_nights', target: 7, xpReward: 350, tier: 3 },
     // An elite-hunt goal for the rare 220-HP moss brute (the heavy-tank kill the loot pass rewards richly).
     hunt({ id: 'brute_breaker', icon: 'trophy', mobType: 'moss_brute', target: 5, xpReward: 220, tier: 3 }),
-];
+] as const satisfies readonly QuestDef[];
+export type QuestId = (typeof ROWS)[number]['id'];
+export const QUEST_LIST: readonly QuestDef[] = ROWS;
 
 // Endless end-game BOUNTY: once the authored QUEST_LIST is exhausted, claimQuest falls back to these so the
 // goal feed never dries up. Target + reward scale gently with how many bounties you've already done. Pure +
 // a unique `bounty_<seq>` id so it never collides with a claimed/active quest. type 'kill' = any mob counts.
-export function makeRepeatableQuest(seq) {
+export function makeRepeatableQuest(seq: number): QuestDef {
     // `Number.isFinite` and not just `Math.max(0, ...)`: the old sanitiser already handled undefined,
     // NaN, negatives and numeric strings, but Infinity walked straight through it — Math.floor(Infinity)
     // is Infinity and Math.max(0, Infinity) is Infinity — producing `bounty_Infinity` with target and
@@ -96,8 +127,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
-/** @type {readonly import('./game/feats.ts').Mark[]} */
-const MILESTONES = [
+const MILESTONES: readonly Mark[] = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },
     { id: 'serial_killer', title: 'Serial Slayer', description: 'Defeat 25 mobs', icon: 'skull', stat: 'kills', target: 25 },
@@ -111,32 +141,33 @@ const MILESTONES = [
     { id: 'builder_ach', title: 'Master Builder', description: 'Place 200 blocks', icon: 'home', stat: 'blocks_placed', target: 200 },
 ];
 // The feats first: they teach the verbs, and the milestones only count.
-const ACHIEVEMENTS = [...FEATS, ...MILESTONES];
+const ACHIEVEMENTS: readonly Mark[] = [...FEATS, ...MILESTONES];
 
 // save-data shape guards: persisted questState comes from localStorage and may be corrupt / tampered /
 // version-mismatched; coerce to safe shapes so a bad save can't crash the quest system on load (new Set(5) throws).
-const _arrOr = (v, fb) => (Array.isArray(v) ? v : fb);
-const _objOr = (v, fb) => (v && typeof v === 'object' && !Array.isArray(v) ? v : fb);
+const _arrOr = <T,>(v: T[] | null | undefined, fb: T[]): T[] => (Array.isArray(v) ? v : fb);
+const _objOr = <T extends object, Else>(v: T | null | undefined, fb: Else): T | Else => (v && typeof v === 'object' && !Array.isArray(v) ? v : fb);
 // _objOr shape-checks the CONTAINER; these guards then trusted every field inside it. A save whose stats
 // object is missing a key yields `undefined + 1` = NaN on the next increment, and `NaN >= target` is false
 // for every threshold -- so Warrior, Serial Slayer and Centurion become permanently unreachable with no
 // error at all, while the achievements panel renders the string "NaN". Coerce the FIELDS, not just the box.
-export const _numOr = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
-export const _statsOr = (v) => {
-  const o = _objOr(v, {});
+export const _numOr = (v: unknown, fb = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
+type Saved<T> = { [K in keyof T]?: unknown };
+export const _statsOr = (v: Saved<QuestStats> | null | undefined): QuestStats => {
+  const o: Saved<QuestStats> = _objOr(v, {});
   return {
     ...o,
     kills: _numOr(o.kills), spells: _numOr(o.spells), blocks_placed: _numOr(o.blocks_placed),
     blocks_broken: _numOr(o.blocks_broken), chests: _numOr(o.chests), distance: _numOr(o.distance),
     deaths: _numOr(o.deaths), level: _numOr(o.level, 1),
-    kills_by_type: _objOr(o.kills_by_type, {}),
+    kills_by_type: _objOr(o.kills_by_type as QuestStats['kills_by_type'], {}),
     verbs: verbsOr(o.verbs), sieges: _numOr(o.sieges),
   };
 };
 
 // A save keeps a quest's progress; what the quest asks for, and its English title, come from this file. Otherwise a quest retyped here would
 // sit in an old save waiting for an event nothing sends any more, under text that describes the old ask.
-const withCurrentAsk = (q) => {
+const withCurrentAsk = (q: Quest): Quest => {
   const def = q && QUEST_LIST.find((d) => d.id === q.id);
   return def ? { ...q, type: def.type, title: def.title, description: themedDescription(def) } : q;
 };
@@ -146,7 +177,7 @@ const withCurrentAsk = (q) => {
 // lore and theming belong to this component, so it lives here and not in the pure reducer (game/questClaim.js), which
 // only decides IF there is room for one. No null guard after the `||`: makeRepeatableQuest returns an object literal
 // unconditionally, so the fallback is TOTAL (asserted in repeatable-quest-gates).
-const nextQuest = (claimedIds, active) => {
+const nextQuest = (claimedIds: ReadonlySet<string>, active: readonly Quest[]): Quest => {
     const bountyCount = [...claimedIds].filter(id => String(id).startsWith('bounty_')).length
         + active.filter(a => String(a.id).startsWith('bounty_')).length;
     const next = QUEST_LIST.find(q => !claimedIds.has(q.id) && !active.some(a => a.id === q.id))
@@ -164,7 +195,7 @@ const nextQuest = (claimedIds, active) => {
 // A saved feed can come back short: a save's active entry for a retired quest is held out of it
 // (game/saveSchema.js RETIRED_QUEST_IDS). A claim only ever refills one slot, so a short feed would stay short; it is
 // topped up to MAX_ACTIVE_QUESTS on load, the way a claim refills.
-const fillFeed = (quests, completedQuestIds) => {
+const fillFeed = (quests: readonly Quest[], completedQuestIds: string[] | undefined): Quest[] => {
     const feed = [...quests];
     const claimed = new Set(_arrOr(completedQuestIds, []));
     while (feed.filter((q) => q && !q.claimed).length < MAX_ACTIVE_QUESTS) feed.push(nextQuest(claimed, feed.filter(Boolean)));
@@ -176,7 +207,7 @@ const fillFeed = (quests, completedQuestIds) => {
 // M-NARRATIVE.2: each quest is enriched with the frontier lore/giver and a themed description (story flavor over the
 // generic chore). type/target/xpReward stay untouched (the {...q} spread), so every driver and the claim flow are
 // unchanged; loreFor returns {} for non-chain quests (spreads nothing).
-const freshQuestState = () => ({
+const freshQuestState = (): Journal => ({
     quests: QUEST_LIST.filter(q => q.tier === 1).slice(0, 3).map(q => ({
         ...q,
         description: themedDescription(q),
@@ -204,7 +235,7 @@ export const useQuestSystem = () => {
     });
 
     const [completedQuestIds, setCompletedQuestIds] = useState(() => new Set(_arrOr(useGameStore.getState().questState?.completedQuestIds, [])));
-    const [stats, setStats] = useState(() => _objOr(useGameStore.getState().questState?.stats, freshQuestState().stats));
+    const [stats, setStats] = useState(() => _objOr(useGameStore.getState().questState?.stats as QuestStats | undefined, freshQuestState().stats));
     // The LIVE mirror of `stats`. applyStats reads and writes it, so a batch of kills accumulates
     // correctly without any state updater doing work a re-render would have to repeat.
     const statsRef = useRef(stats);
@@ -214,7 +245,7 @@ export const useQuestSystem = () => {
     // updaters, a BATCH of kills calls applyStats N times before any re-render, so the render closure is
     // still stale for calls 2..N. The ref is what makes call 2 see call 1's unlock.
     const unlockedRef = useRef(unlockedAchievements);
-    const [notifications, setNotifications] = useState([]);
+    const [notifications, setNotifications] = useState<Notice[]>([]);
     const notifId = useRef(0);
     // R1: synchronous in-tick mirrors of the claim-relevant state (assigned in the render body below).
     const questsRef = useRef(quests);
@@ -260,8 +291,8 @@ export const useQuestSystem = () => {
 
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
-    const recentNotifications = useRef(new Map());
-    const addNotification = useCallback((message, type = 'info', opts = {}) => {
+    const recentNotifications = useRef(new Map<string, number>());
+    const addNotification: AddNotification = useCallback((message: string, type: NoticeKind = 'info', opts: NoticeOptions = {}) => {
         const n = toNotification(message, type, opts);
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
@@ -283,10 +314,10 @@ export const useQuestSystem = () => {
     // thresholds. setUnlockedAchievements is functional so the Set itself stayed correct; what doubled was
     // everything the player actually perceives. The ref is written in the same breath as the state, so the
     // second updater in a batch sees the first one's unlock.
-    const checkAchievements = useCallback((currentStats) => {
+    const checkAchievements = useCallback((currentStats: QuestStats) => {
         ACHIEVEMENTS.forEach(ach => {
             if (unlockedRef.current.has(ach.id)) return;
-            if (ach.auto) return; // Already unlocked on init
+            if (ach.auto || ach.target === undefined) return; // Already unlocked on init
 
             if (progressOf(currentStats, ach) >= ach.target) {
                 unlockedRef.current = new Set([...unlockedRef.current, ach.id]); // claim it BEFORE the side effects
@@ -299,7 +330,7 @@ export const useQuestSystem = () => {
     // the state would re-create this callback on every unlock without fixing the batching at all.
 
     // Update quest progress
-    const updateQuestProgress = useCallback((type, amount = 1, extra = {}) => {
+    const updateQuestProgress = useCallback((type: QuestType, amount = 1, extra: { mobType?: string } = {}) => {
         setQuests(prev => prev.map(quest => {
             if (quest.completed || quest.claimed) return quest;
 
@@ -356,7 +387,7 @@ export const useQuestSystem = () => {
     completedRef.current = completedQuestIds;
 
     // Claim quest reward and add the next quest.
-    const claimQuest = useCallback((questId) => {
+    const claimQuest = useCallback((questId: string) => {
         // Reduce PURELY from the live (ref) state — never from a stale closure, never from inside an updater.
         const next = reduceClaim(
             { quests: questsRef.current, completedQuestIds: completedRef.current },
@@ -406,7 +437,7 @@ export const useQuestSystem = () => {
      * against a REF that is written in the same breath. The ref is also what makes the batch case correct:
      * updater 2 of a cleave sees updater 1's unlock.
      */
-    const applyStats = useCallback((mutate) => {
+    const applyStats = useCallback((mutate: (stats: QuestStats) => QuestStats) => {
         const next = mutate(statsRef.current);
         statsRef.current = next;
         setStats(next);
@@ -414,7 +445,7 @@ export const useQuestSystem = () => {
     }, [checkAchievements]);
 
     // Record mob kill and generate loot
-    const onMobKill = useCallback((mobType, position, source) => {
+    const onMobKill = useCallback((mobType: string, position: Triple, source: DamageSource) => {
         // S2-B3-M1: quest/achievement kill credit = YOUR kills only (ally kills bank nothing)
         if (source !== 'player') return;
         // A kill worth no XP (a Settler) is not quarry: it counts toward no kill quest and no kill achievement either.
@@ -430,7 +461,7 @@ export const useQuestSystem = () => {
 
         // Generate loot drops
         const lootTable = LOOT_TABLES[mobType] || [];
-        const drops = [];
+        const drops: MobLoot[] = [];
         // S7 reward: far from spawn = rarer drops. The kill-position zone tier boosts non-common rows
         // (common staples unchanged); tier 0 near spawn is identical to the legacy roll (no regression).
         const killTier = zoneTier(position?.[0] ?? 0, position?.[2] ?? 0); // the bus carries [x, y, z] (game/mobKillBus.js), not {x, z}
@@ -461,8 +492,7 @@ export const useQuestSystem = () => {
     // Record block place
     const onBlockPlace = useCallback(() => {
         applyStats(prev => ({ ...prev, blocks_placed: prev.blocks_placed + 1 }));
-        updateQuestProgress('block_place');
-    }, [updateQuestProgress, applyStats]);
+    }, [applyStats]);
 
     // Record block break
     const onBlockBreak = useCallback(() => {
@@ -492,7 +522,7 @@ export const useQuestSystem = () => {
     }, [updateQuestProgress]);
 
     // Track player level
-    const updateLevel = useCallback((level) => {
+    const updateLevel = useCallback((level: number) => {
         applyStats(prev => ({ ...prev, level }));
     }, [applyStats]);
 
@@ -530,12 +560,12 @@ export const useQuestSystem = () => {
 };
 
 /** The quest the objective line shows (ui/hud/Way.jsx): the first not yet claimed. */
-export const leadQuest = (quests) => (quests || []).find((q) => !q.claimed) || null;
+export const leadQuest = (quests: readonly Quest[] | null | undefined): Quest | null => (quests || []).find((q) => !q.claimed) || null;
 
 export const useTreasureChests = () => {
     const addNotification = useGameStore(state => state.addNotification);
-    const [chests, setChests] = useState([]);
-    const [openedChestIds, setOpenedChestIds] = useState(new Set());
+    const [chests, setChests] = useState<Chest[]>([]);
+    const [openedChestIds, setOpenedChestIds] = useState(new Set<number>());
     const chestId = useRef(0);
     // live mirrors so the mount-once spawner interval reads current counts without resetting its cadence (#41)
     const chestsRef = useRef(chests); chestsRef.current = chests;
@@ -567,15 +597,16 @@ export const useTreasureChests = () => {
             // Get ground height securely
             let y = 15;
             let resolved = false;
-            if (useGameStore.getState().getMobGroundLevel) {
-                const h = useGameStore.getState().getMobGroundLevel(x, z);
+            const getLevel = useGameStore.getState().getMobGroundLevel;
+            if (getLevel) {
+                const h = getLevel(x, z);
                 if (typeof h === 'number' && !isNaN(h)) {
                     y = h + 1;
                     resolved = true;
                 }
             }
 
-            const newChest = {
+            const newChest: Chest = {
                 id: chestId.current++,
                 position: [x, y, z],
                 opened: false,
@@ -602,8 +633,9 @@ export const useTreasureChests = () => {
 
             let y = 15;
             let resolved = false;
-            if (useGameStore.getState().getMobGroundLevel) {
-                const h = useGameStore.getState().getMobGroundLevel(x, z);
+            const getLevel = useGameStore.getState().getMobGroundLevel;
+            if (getLevel) {
+                const h = getLevel(x, z);
                 if (typeof h === 'number' && !isNaN(h)) {
                     y = h + 1;
                     resolved = true;
@@ -634,7 +666,7 @@ export const useTreasureChests = () => {
     // world), and a rewarded shrine spawns none again; the ref is the board's own record that a chest for the shrine is
     // on it, which dies with the board. A chest left shut is owed after a reload, and comes back once.
     // Game-Loop-Isolation: setInterval + transient getState reads, not a useFrame subscription.
-    const shrineChestsSpawned = useRef(new Set());
+    const shrineChestsSpawned = useRef(new Set<string>());
     useEffect(() => {
         const interval = setInterval(() => {
             // INSIDE the callback — same reason as the two sibling pollers above.
@@ -682,14 +714,14 @@ export const useTreasureChests = () => {
     }, [chests, openedChestIds]);
 
     // Open a chest
-    const openChest = useCallback((chestIdToOpen) => {
+    const openChest = useCallback((chestIdToOpen: number) => {
         setOpenedChestIds(prev => new Set([...prev, chestIdToOpen]));
 
         const chest = chests.find(c => c.id === chestIdToOpen);
-        const position = chest ? chest.position : [0, 15, 0];
+        const position: Triple = chest ? chest.position : [0, 15, 0];
 
         // Generate random loot
-        const loot = [];
+        const loot: ChestLoot[] = [];
         CHEST_LOOT.forEach(item => {
             if (LOOT() < item.chance) {
                 loot.push(item);
@@ -724,7 +756,7 @@ export const useTreasureChests = () => {
             const s = useGameStore.getState();
             for (const item of loot) s.addToInventory(item.item, 1);
             s.grantXP(loot.length * PICKUP_XP, 'Looted');
-            s.rewardShrine(chest.shrineKey);
+            s.rewardShrine(paid);
         } else if (GameMethods.spawnLootDrop) {
             for (const item of loot) GameMethods.spawnLootDrop(item.item, PICKUP_XP, position);
         }
@@ -734,7 +766,7 @@ export const useTreasureChests = () => {
         }
 
         // Notify quest system
-        if (useGameStore.getState().onChestOpen) useGameStore.getState().onChestOpen();
+        useGameStore.getState().onChestOpen?.();
 
         // Remove chest after 5 seconds
         setTimeout(() => {

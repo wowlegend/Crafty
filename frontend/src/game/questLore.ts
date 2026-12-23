@@ -7,6 +7,8 @@
 // champion), and a second order here would contradict the real one. The LORE map below is what the game
 // reads (loreFor / themedDescription).
 
+import type { QuestId } from '../QuestSystem.tsx';
+
 /**
  * Quest ids this module writes lore for. EXPORTED so a gate can walk the map's own keys: the first draft
  * of that gate iterated a hardcoded list instead, so renaming a key here just made loreFor return null and
@@ -17,14 +19,14 @@ export function loreQuestIds() {
   return Object.keys(LORE);
 }
 
-const LORE: Readonly<Record<string, { readonly giver: string; readonly lore: string }>> = {
+const LORE: Readonly<Partial<Record<QuestId, { readonly giver: string; readonly lore: string }>>> = {
   hunter: { giver: 'Mara the Smith', lore: 'Five more, and I will forge you something worth carrying past the shrines.' },
   pilgrim: { giver: 'Old Pike the Warden', lore: 'Light the frontier shrine. Each one we reclaim weakens the Blight Heart at the edge of the world.' },
   nightwatch: { giver: 'Sister Wren', lore: 'When the sun falls the siege comes. Survive three nights and the outpost will trust you with the road.' },
   champion: { giver: 'Bram the Trader', lore: 'Clear the frontier of fifty horrors and the path to the Blight Heart lies open.' },
 };
 
-const THEMED: Readonly<Record<string, string>> = {
+const THEMED: Readonly<Partial<Record<QuestId, string>>> = {
   hunter: 'Thin the frontier pack -- defeat 5',
   miner: 'Quarry stone for the forge -- break 30 blocks',
   spellcaster: 'Turn the old wardings on the horde -- land 10 spells',
@@ -33,5 +35,5 @@ const THEMED: Readonly<Record<string, string>> = {
   champion: 'Break the frontier horde -- defeat 50',
 };
 
-export function loreFor(questId: string) { return LORE[questId] || null; }
-export function themedDescription(quest: { readonly id: string; readonly description?: string } | null | undefined): string { return (quest && THEMED[quest.id]) || (quest && quest.description) || ''; }
+export function loreFor(questId: string) { return LORE[questId as QuestId] || null; }
+export function themedDescription(quest: { readonly id: string; readonly description?: string } | null | undefined): string { return (quest && THEMED[quest.id as QuestId]) || (quest && quest.description) || ''; }
