@@ -68,7 +68,7 @@ export function runHeadlessNight({ seed, night = 1 }) {
       door.spawnMob(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },
-    player: () => ({ x: 0, z: 0 }), now: () => t, rng: simStream('siege'), landScore: () => 3, emit: () => {}, lend: () => {},
+    players: () => [{ x: 0, z: 0 }], now: () => t, rng: simStream('siege'), landScore: () => 3, emit: () => {}, lend: () => {},
   });
   const placeAt = simStream('spawn-place');
   const ambient = () => {

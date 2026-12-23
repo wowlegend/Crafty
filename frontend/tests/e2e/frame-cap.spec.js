@@ -27,7 +27,7 @@ async function compassFollows(page) {
   }, { ms, frames });
   await settle(2000, 3);
   const found = await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="compass-track"]');
+    const el = document.querySelector('[data-testid="hud-compass"]');
     window.__compassWrites = 0;
     if (el) {
       new MutationObserver((records) => { window.__compassWrites += records.length; })

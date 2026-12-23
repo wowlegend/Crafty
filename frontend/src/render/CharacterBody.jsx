@@ -13,6 +13,10 @@ import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
+import { RankWear, rankWear } from './RankWear.tsx';
+import { LordMist } from './LordMist.tsx';
+import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
+import { isBloodRank } from '../game/eliteRank.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -83,6 +87,8 @@ function glowGain(mesh, margin = 1.25) {
 
 // The sky's share of a realistic body's light at noon, beside the world's own hemisphere and ambient light.
 const SKY = 0.42;
+// What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
+const BLOOD_LIFT = 1.7;
 
 const ALLY_TINT = '#B9FFE2'; // a bound ally's coat, washed with the bind's jade
 const ALLY_GLOW = new THREE.Color('#3DFFB0');
@@ -105,12 +111,18 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
       if (m.real) m.glow = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
+    i.body = i.meshes.find((m) => m.part === 'body').mesh;
     return i;
   }, [gltf]);
   const rootRef = useRef(null);
   const crustRef = useRef(null);
   const realRef = useRef([]);
-  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
+  const ally = !!(entity?.isAlly || entity?.isCompanion);
+  const blood = !ally && isBloodRank(entity?.elite);
+  const rank = (!ally && entity?.elite) || null;
+  const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
+  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
   const me = useRef({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0 }).current;
 
   useFrame((state, frameDelta) => {
@@ -156,11 +168,12 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
-  const ally = !!(entity?.isAlly || entity?.isCompanion);
   return (
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>
       <primitive object={inst.root} />
+      {worn && <RankWear mesh={inst.body} worn={worn} />}
+      {blood && entity.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, real, outline: inked, sphere, glow, drawn, shaded }, i) => (part === 'glow' ? (
         eyes && (
           <skinnedMesh
@@ -189,7 +202,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : '#ffffff'} emissive={ally ? ALLY_GLOW : '#ffffff'} emissiveIntensity={eyes ? glow : 0} />
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={ally ? ALLY_GLOW : blood ? bloodGlow(entity.type) : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : glow} />
             : <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
