@@ -280,10 +280,11 @@ async function round() {
   if (left >= 0) drop(left, 'a PR got off');
   if (judge(labelled)) return true;
   if (hand) {
-    // The line is empty and it holds main: its whole check, which only this token may start. Its session reads the answer.
-    if (!line.length && !runOf(hand.head.sha, CAR) && !asked.has(hand.head.sha)) {
+    // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session
+    // reads the answer (land.mjs).
+    if (!asked.has(hand.head.sha) && !runOf(hand.head.sha, CAR)) {
       git('fetch', '--quiet', 'origin', hand.head.sha);
-      if (tryGit('merge-base', '--is-ancestor', 'origin/main', hand.head.sha) !== null) {
+      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);
