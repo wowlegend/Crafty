@@ -14,10 +14,10 @@ import { lineHand, travelPose } from '../travel/travel.ts';
 import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SPELL_COLORS } from '../GameSystems.jsx';
-import { fillRibbonIndices } from '../combat/ribbonIndices.ts';
-import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.ts';
-import { BLOCK_TYPES } from '../world/Blocks.js';
+import { SPELL_COLORS } from '../GameSystems';
+import { fillRibbonIndices } from '../combat/ribbonIndices.js';
+import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
+import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles.ts';
 import { makeRibbonMaterial } from './ribbonMaterial.ts';
@@ -25,7 +25,7 @@ import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
 import { handSwing, slashSweep } from '../game/meleeString.ts';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
-import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.ts';
+import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, stepFormTint } from './viewmodel.ts';
 import { WAND, heldBlade, type HeldBlade } from './heldItems.ts';
 import { makeSway, stepSway } from './handSway.ts';
 import handRightUrl from './models/hand-right.glb?url';
@@ -184,19 +184,6 @@ function slashGeometry() {
   _slash.setIndex(index);
   return _slash;
 }
-
-const HeldBlock = ({ block }: { block: string }) => {
-  const color = (BLOCK_TYPES as Readonly<Record<string, { color: string } | undefined>>)[block]?.color || '#567C35';
-  const material = useMemo(() => makeHeldMaterial(color), [color]);
-  useEffect(() => () => material.dispose(), [material]);
-  return (
-    <group position={[0, 0.14, -0.06]} scale={[0.13, 0.13, 0.13]}>
-      <mesh material={material}>
-        <boxGeometry args={[1, 1, 1]} />
-      </mesh>
-    </group>
-  );
-};
 
 // The cast orb is an HDR colour so the composer's bloom gives it its glow.
 const ORB_GAIN = 2.5;
@@ -531,7 +518,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
           </mesh>
         )}
         <group ref={offItemRef}>
-          {holdsBlock && <HeldBlock block={selectedBlock} />}
+          {holdsBlock && <HeldBlock blockId={selectedBlock} />}
           {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
           {blade?.pair && heldModel && (
             <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
