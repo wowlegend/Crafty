@@ -7,16 +7,17 @@ import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
-// The Hearth's fire (WebGPU only; render/webgpuRenderer.js installs it): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
-// far off, and the landmarks' lights on the skyline (render/LandmarkModels.jsx).
+// The Hearth's fire (WebGPU only; render/webgpuRenderer.ts installs it): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
+// far off, and the landmarks' lights on the skyline (render/LandmarkModels.tsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 const sunY = uniform(1).onFrameUpdate(() => sunDirRef.current.y);
 const skyTone = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.skyMid).lerp(f.keyColor, 0.35); });
 
-const h2 = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const n2 = Fn(([p]) => {
+const h2 = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+const n2 = Fn(([p]: [Vec2]) => {
   const i = floor(p);
   const f = fract(p);
   const w = f.mul(f).mul(f.mul(-2).add(3));
@@ -24,10 +25,10 @@ const n2 = Fn(([p]) => {
 });
 
 class Billboard extends MeshBasicNodeMaterial {
-  setupPosition() { return positionLocal; }
+  override setupPosition() { return positionLocal; }
 }
 /** A quad at `centre` (world), `size` metres across, turned by `spin`, facing the camera. */
-const billboard = (centre, size, spin) => {
+const billboard = (centre: Vec3, size: Float, spin: Float) => {
   const q = positionGeometry.xy;
   const c = cos(spin), s = sin(spin);
   const corner = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(size);
@@ -118,7 +119,7 @@ function emberMaterial() {
   const swirl = sin(life.mul(8).add(a.mul(3))).mul(0.3);
   const centre = base.add(vec3(cos(a).mul(life.mul(0.8).add(0.18)).add(swirl).add(w.x.mul(w.z).mul(life).mul(2.4)), life.mul(3.6).add(0.4), sin(a).mul(life.mul(0.8).add(0.18)).sub(swirl).add(w.y.mul(w.z).mul(life).mul(2.4))));
   const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
-  m.vertexNode = billboard(centre, float(0.055).mul(float(1.2).sub(life)), 0.785);
+  m.vertexNode = billboard(centre, float(0.055).mul(float(1.2).sub(life)), float(0.785));
   const vLife = varying(life, 'vEmberLife');
   const glow = clamp(float(1).sub(max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5))).mul(2)), 0, 1);
   m.colorNode = vec4(mix(vec3(6, 2.6, 0.6), vec3(3, 0.5, 0.1), vLife), 1);

@@ -50,18 +50,18 @@ import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
 
 /**
- * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.js). GameScene imports this module dynamically, so
+ * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.ts). GameScene imports this module dynamically, so
  * it and three's WebGPU build are fetched only there (vite.config.js keeps the build out of the boot `three` chunk). R3F
  * 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. The node materials this renderer needs in place of the classic ones' shader
  * patches are installed before it is returned, and so before the Canvas mounts a chunk.
  */
-export async function createWebGPURenderer(defaults, options) {
+export async function createWebGPURenderer(defaults: object, options: object) {
   const renderer = new WebGPURenderer({ ...defaults, ...options });
   const ready = renderer.init();
   terrainTextures(); // built while the browser opens the device, not after
   await ready;
-  const backend = /** @type {any} */ (renderer.backend);
-  if (backend?.isWebGPUBackend) installUniformArena(backend);
+  const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean };
+  if (backend?.isWebGPUBackend) installUniformArena(backend as unknown as Parameters<typeof installUniformArena>[0]);
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
   setWaterSurface(WaterSurface);
@@ -85,7 +85,7 @@ export async function createWebGPURenderer(defaults, options) {
   setPlaceMaterialFactory(createPlaceNodeMaterial);
   setHearthFireFactory(hearthFireNodes);
   // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
-  setShadowSoftener(/** @type {any} */ (renderer.backend).isWebGPUBackend ? softenSunShadow : fitShadowBias);
+  setShadowSoftener(backend.isWebGPUBackend ? softenSunShadow : fitShadowBias);
   setSkyLightInstaller(installSkyLight);
   shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);

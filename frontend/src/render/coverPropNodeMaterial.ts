@@ -4,17 +4,20 @@ import {
 import { leafPaint } from './trees/treeNodeMaterial.ts';
 import { windAt, windTime } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
+import type { CoverMap } from './coverMap.ts';
+import type { FoliageTextures } from './trees/foliage.ts';
+import type { Vec3 } from '../types/nodes.ts';
 
-// The one material of everything that stands on the land besides grass (render/coverModels.js): each thing is turned,
-// leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.js
+// The one material of everything that stands on the land besides grass (render/coverModels.ts): each thing is turned,
+// leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
 // PROP_STRIDE), and shrinks away over the last of its kind's reach.
 
-/** `textures` the ground's (render/coverMap.js), `leaves` the twigs' (render/trees/foliage.ts). */
-export function createCoverPropNodeMaterial(textures, leaves) {
+/** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
+export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
   const read = coverReader(textures);
-  const reach = uniform(60).onObjectUpdate(({ object }) => object.userData.reach);
-  const drape = uniform(0).onObjectUpdate(({ object }) => object.userData.drape);
-  const share = uniform(1).onObjectUpdate(({ object }) => object.userData.share);
+  const reach = uniform(60).onObjectUpdate(({ object }) => object?.userData.reach ?? 60);
+  const drape = uniform(0).onObjectUpdate(({ object }) => object?.userData.drape ?? 0);
+  const share = uniform(1).onObjectUpdate(({ object }) => object?.userData.share ?? 1);
 
   const place = Fn(() => {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
@@ -27,7 +30,7 @@ export function createCoverPropNodeMaterial(textures, leaves) {
     const up = vec3(stand.y, sqrt(max(float(1).sub(dot(stand.yz, stand.yz)), 0.05)), stand.z).toVar();
     const right = normalize(cross(up, vec3(sin(stand.x), 0, cos(stand.x)))).toVar();
     const ahead = cross(right, up).toVar();
-    const turn = (v) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
+    const turn = (v: Vec3) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
     const local = positionGeometry.mul(size).toVar();
     const p = at.xyz.add(turn(local)).toVar();
 
@@ -60,7 +63,7 @@ export function createCoverPropNodeMaterial(textures, leaves) {
   const leaf = varying(attribute('aLeaf', 'vec3'), 'vCoverLeaf');
   const worn = leaf.z.greaterThan(-0.5);
   const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
-  const paint = Fn(([albedo]) => {
+  const paint = Fn(([albedo]: [Vec3]) => {
     const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
     const { world, fx } = coverVaryings;
     If(fx.y.lessThan(-0.01), () => {

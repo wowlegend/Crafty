@@ -1,14 +1,19 @@
 // placeMaterial.ts: the material the built places wear (the landmarks, the Hearth). Under WebGPU it is
-// render/placeNodeMaterial.js, installed by render/webgpuRenderer.js before the scene mounts; under WebGL the painted
+// render/placeNodeMaterial.ts, installed by render/webgpuRenderer.ts before the scene mounts; under WebGL the painted
 // colours alone, on a plain lit material.
 import * as THREE from 'three';
 import { classicColours } from './placeModels.ts';
+import type { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import type { hearthFireNodes } from './hearthFireNode.ts';
 
-let node = null;
-export function setPlaceMaterialFactory(make) { node = make; }
+/** `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it. */
+type Variant = NonNullable<Parameters<typeof createPlaceNodeMaterial>[0]>;
 
-/** The place material for `variant` ({ lamps, loose }; `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it): { material, prepare(geometry) }. */
-export function makePlaceMaterial(variant = {}) {
+let node: typeof createPlaceNodeMaterial | null = null;
+export function setPlaceMaterialFactory(make: typeof createPlaceNodeMaterial) { node = make; }
+
+/** The place material for `variant`, and what a geometry goes through before it wears it. */
+export function makePlaceMaterial(variant: Variant = {}): { material: THREE.Material; prepare(g: THREE.BufferGeometry): THREE.BufferGeometry } {
   if (node) return { material: node(variant), prepare: (g) => g };
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: variant.side ?? THREE.FrontSide });
   // What gives light (fx.y: lanterns, crystals, marks) is seen in the dark there too.
@@ -19,8 +24,8 @@ export function makePlaceMaterial(variant = {}) {
   return { material, prepare: classicColours };
 }
 
-let fire = null;
-/** render/hearthFireNode.js, under WebGPU: { flame(), embers(), smoke() }, each a node material. */
-export function setHearthFireFactory(f) { fire = f; }
+let fire: typeof hearthFireNodes | null = null;
+/** render/hearthFireNode.ts, under WebGPU: { flame(), embers(), smoke() }, each a node material. */
+export function setHearthFireFactory(f: typeof hearthFireNodes) { fire = f; }
 /** The fire's own materials, or null under WebGL, which draws a plain flame and no smoke. */
 export const hearthFireMaterials = () => fire;

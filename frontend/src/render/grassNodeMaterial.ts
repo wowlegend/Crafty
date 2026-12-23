@@ -3,18 +3,21 @@ import {
   smoothstep, positionGeometry, cross, normalLocal, If, Loop, int, varyingProperty,
 } from 'three/tsl';
 import * as THREE from 'three';
+import type { Node } from 'three/webgpu';
+import type { CoverMap } from './coverMap.ts';
+import type { Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.ts';
 import { GRASS_MAX } from '../world/coverTile.ts';
 import { PATCH, WAKE, THIN } from './grassPatch.ts';
 import { windAt, windTime } from './windNode.ts';
 import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.ts';
 
-// The grass (render/grassPatch.js lays its blades out, render/GroundCover.jsx draws them): every blade is placed, grown,
+// The grass (render/grassPatch.ts lays its blades out, render/GroundCover.tsx draws them): every blade is placed, grown,
 // bent and coloured in the vertex stage from the ground's own textures, so the field costs the CPU a list of patches.
 
 /** A blade's half-width at its root, metres. */
 const HALF_WIDTH = 0.0135;
-/** How the blades thin with distance (grassPatch.js bladeShare), and how each widens to cover for the rest. */
+/** How the blades thin with distance (grassPatch.ts bladeShare), and how each widens to cover for the rest. */
 const WIDEN = -0.58;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
@@ -24,10 +27,10 @@ const SEED = vec3(0.62, 0.52, 0.31);
 /** Across the blade (-1 to 1), up it (0 to 1), and whether it is a stem. */
 const vBlade = varyingProperty('vec3', 'vBlade');
 
-const hash2 = (p) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
+const hash2 = (p: Vec2) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
 
 /** `u`: { near, end, slots }: the density's full reach, where the grass ends, and the bodies pressing it. */
-export function createGrassNodeMaterial(textures) {
+export function createGrassNodeMaterial(textures: CoverMap['textures']) {
   const read = coverReader(textures);
   const slots = Array.from({ length: BEND_SLOTS + WAKE }, () => new THREE.Vector4(BEND_IDLE, BEND_IDLE, BEND_IDLE, 1));
   const u = { near: uniform(12), end: uniform(72) };
@@ -83,7 +86,7 @@ export function createGrassNodeMaterial(textures) {
     const pressed = float(0).toVar();
     If(d.lessThan(26), () => {
       Loop({ start: int(0), end: int(BEND_SLOTS + WAKE), type: 'int', condition: '<' }, ({ i }) => {
-        const b = bodies.element(i);
+        const b = bodies.element(i) as Node as Vec4;
         const off = xz.sub(b.xz);
         const near = length(off);
         // A body in the cave below or in the air above leaves the grass alone.
@@ -144,7 +147,7 @@ export function createGrassNodeMaterial(textures) {
   });
 
   // Close by, a blade shows the rib it is folded on and its fine length-wise veins, and a seed head its grains.
-  const paint = (c) => {
+  const paint = (c: Vec3) => {
     const near = float(1).sub(smoothstep(3, 14, length(coverVaryings.world.sub(eye))));
     const across = vBlade.x.abs();
     const rib = mix(float(1.2), float(1), smoothstep(0.05, 0.22, across)).mul(sin(vBlade.x.mul(19)).mul(0.06).add(1)).mul(across.mul(0.16).oneMinus().add(0.05));

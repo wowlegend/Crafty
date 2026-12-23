@@ -4,7 +4,7 @@ import {
   renderGroup, modelWorldMatrix, cameraPosition, cameraViewMatrix, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintMask } from './terrainTint.ts';
@@ -22,11 +22,12 @@ import { SMOOTH_MARK } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
 // The land's material for three's WebGPURenderer: smooth ground and the plain blocks wear photographed earth, rock, sand
 // and snow (world/groundLook.ts); what is made (planks, ore, glass, lanterns) keeps its painted tile from the block
-// texture array. The WebGL fallback draws world/terrainMaterial.js instead, plainer. Only the WebGPU path imports this
-// module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+// texture array. The WebGL fallback draws world/terrainMaterial.ts instead, plainer. Only the WebGPU path imports this
+// module (render/webgpuRenderer.ts), so three's node build stays out of the boot bundle.
 //
 // What changes over metres (what the ground is made of, its colours, the hills' shadow) is read in the vertex stage, whose
 // vertices stand a metre apart, and carried to the pixels.
@@ -50,7 +51,7 @@ export function createTerrainNodeMaterial() {
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
   // into it in place reaches the next frame.
-  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
+  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT) as unknown as number[], 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
   // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
@@ -58,9 +59,9 @@ export function createTerrainNodeMaterial() {
   // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
   const vColor = attribute('color', 'vec3');
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
-  const blockIndex = clamp(int(vColor.x.add(0.5)), int(0), int(BLOCK_LAYER_COUNT - 1));
+  const blockIndex = int(clamp(vColor.x.add(0.5), 0, BLOCK_LAYER_COUNT - 1));
   // Four in one: a stage passes sixteen varyings at most, and the shadows and the temporal filter take theirs. Colour b marks a
-  // smooth vertex (world/smoothSurface.js).
+  // smooth vertex (world/smoothSurface.ts).
   const vKind = varying(vec4(vColor, faceLayer.element(blockIndex.mul(3).add(faceRole))), 'vKind').setInterpolation('flat');
   const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
   // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
@@ -73,7 +74,7 @@ export function createTerrainNodeMaterial() {
   const rd = coverReader(coverMap.textures);
   const ground = () => {
     const at = worldRest.xz, block = vColor.x;
-    const is = (id) => select(abs(block.sub(id)).lessThan(0.5), float(1), float(0));
+    const is = (id: number) => select(abs(block.sub(id)).lessThan(0.5), float(1), float(0));
     const own = vec4(is(5), is(4), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), float(0)), is(2).add(is(1)));
     const shape = rd.shape(at), here = shape.x.add(shape.y).greaterThan(0.01);
     const nx = shape.x.mul(2).sub(1), nz = shape.y.mul(2).sub(1);
@@ -86,7 +87,7 @@ export function createTerrainNodeMaterial() {
     const far = distance(at, cameraPosition.xz);
     const broad = texture(cloths.cloth, at.div(610)).level(0), mid = texture(cloths.cloth, at.div(143).add(broad.r.mul(0.15))).level(0);
     // Short turf between the blades takes some of their light; far off it is the colour of the land past the loaded chunks
-    // (world/farGround.js), drifting in hue as that does, so the one becomes the other with no line between.
+    // (world/farGround.ts), drifting in hue as that does, so the one becomes the other with no line between.
     const tip = select(here, rd.tip(at).rgb, root), close = landUnderGrass(mix(root, tip, 0.22), tip, shape, far).mul(1.12);
     const beyond = farColour(at, far), distant = mix(close, beyond.rgb, beyond.a).mul(turfDrift(root, broad, mid));
     const turf = mix(close, distant, smoothstep(18, 54, far));
@@ -99,7 +100,7 @@ export function createTerrainNodeMaterial() {
   const vNormal = varying(vec4(normalLocal, g.bed), 'vGroundNormal');
   const vLand = varying(vec4(g.open, landShadowNode(worldRest), shoreReach(worldRest.xz)), 'vGroundLand');
 
-  // LEAF SWAY (world/leafFeel.js): leaves only, phase from the world position so a merged canopy moves as a mass.
+  // LEAF SWAY (world/leafFeel.ts): leaves only, phase from the world position so a merged canopy moves as a mass.
   const isLeafV = abs(vColor.x.sub(LEAF)).lessThan(0.5);
   const leafP = worldRest.x.add(worldRest.y).mul(SWAY_K);
   const leafQ = worldRest.z.sub(worldRest.y).mul(SWAY_K);
@@ -135,7 +136,7 @@ export function createTerrainNodeMaterial() {
       // A vein of ore stands in the rock it runs through.
       If(blockType.greaterThan(9.5).and(blockType.lessThan(13.5)), () => {
         const way = abs(n), side = way.x.greaterThan(way.z), top = way.y.greaterThan(0.7);
-        const flat = (v) => select(top, v.xz, select(side, v.zy, v.xy));
+        const flat = (v: Vec3): Vec2 => select(top, v.xz, select(side, v.zy, v.xy));
         const vein = pow(texture(voxelTextures, flat(worldPos)).depth(int(blockType.add(0.5))).grad(flat(dx), flat(dy)).rgb, vec3(2.2));
         found.albedo.assign(mix(found.albedo, vein, 0.75));
       });
@@ -152,11 +153,11 @@ export function createTerrainNodeMaterial() {
         }, found);
       }).Else(() => {
         alpha.assign(tile.a);
-        // The biome tint, on the tiles the mask names (world/terrainTint.js).
+        // The biome tint, on the tiles the mask names (world/terrainTint.ts).
         const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
         found.albedo.mulAssign(mix(vec3(1), tint, tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1)))));
       });
-      // De-tile (world/detile.js tileValueOffset's twin): a bounded per-cell value jitter.
+      // De-tile (world/detile.ts tileValueOffset's twin): a bounded per-cell value jitter.
       const dh = sin(floor(worldPos.x).mul(12.989).add(floor(worldPos.y).mul(78.233)).add(floor(worldPos.z).mul(37.719))).mul(43758.5453);
       const dressed = abs(blockType.sub(3)).lessThan(0.5);
       found.albedo.mulAssign(fract(dh).sub(0.5).mul(select(dressed, float(0.03), float(0.14))).add(1));
@@ -171,12 +172,12 @@ export function createTerrainNodeMaterial() {
 
   const emissive = Fn(() => {
     const e = vec3(materialEmissive).toVar();
-    // ORE GLOW (world/oreGlow.js): nuggets glow at night, light the surface gives, unshadowed.
+    // ORE GLOW (world/oreGlow.ts): nuggets glow at night, light the surface gives, unshadowed.
     const glowTexel = texture(oreGlowTex, uv()).depth(int(clamp(layerIndex.sub(GLOW_LAYERS.first), 0, GLOW_LAYERS.count - 1))).rgb;
-    const k = oreGlowK.element(int(clamp(layerIndex, 0, TEXTURE_LAYER_COUNT - 1)));
+    const k = oreGlowK.element(int(clamp(layerIndex, 0, TEXTURE_LAYER_COUNT - 1))) as Node as Float;
     const night = float(1).sub(smoothstep(SUN_DOWN, SUN_UP, u.uSunDir.y));
     e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0), float(1), float(0))));
-    // LEAF TRANSLUCENCY (world/leafFeel.js): a back-lit leaf glows with its own colour, warmed, by day.
+    // LEAF TRANSLUCENCY (world/leafFeel.ts): a back-lit leaf glows with its own colour, warmed, by day.
     const isLeaf = abs(layerIndex.sub(LEAF)).lessThan(0.5);
     const back = pow(max(dot(normalize(worldPos.sub(cameraPosition)), normalize(u.uSunDir)), 0), BACK_POWER);
     const day = smoothstep(DAY_LO, DAY_HI, u.uSunDir.y);
@@ -194,7 +195,7 @@ export function createTerrainNodeMaterial() {
   material.aoNode = found.ao;
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
-  material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade).mul(vLand.y));
+  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y)) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain (node)';
   return material;

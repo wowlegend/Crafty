@@ -11,23 +11,25 @@ import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
+import type { Node } from 'three/webgpu';
+import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
 
 // The built places' look (the landmarks and the Hearth; scripts/art/placekit.py makes the models). The vertex colour holds
 // the paint and the baked shade, and says which photographed surface (render/placeSurfaces.ts) a part is made of; the
 // photograph brings the grain of the wood, the pores of the plaster, the pits of the stone, and the light they catch.
 // Moss, snow or sand lies on what faces up, by the land it stands in; what gives light glows by night or once relit; and
-// the wind moves cloth and leaves. WebGPU only (render/webgpuRenderer.js installs it).
+// the wind moves cloth and leaves. WebGPU only (render/webgpuRenderer.ts installs it).
 
 // How each surface is laid, by LAYER: metres to a tile, how deep its relief, its mean roughness, how much of the photo shows.
-const LAID = [
+const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
   [1.15, 1.0, 0.72, 0.85], [2.2, 0.9, 0.86, 0.8], [1.5, 0.85, 0.84, 0.9], [5.2, 1.0, 0.86, 0.95],
   [1.1, 1.3, 0.92, 1.0], [0.5, 1.0, 0.95, 0.7], [0.9, 0.7, 0.5, 0.85], [1.2, 1.1, 0.95, 1.0],
-  [1.5, 1.1, 0.9, 1.0], [0.85, 1.1, 0.7, 0.9], ...Array.from({ length: 6 }, () => [4, 0, 0.8, 0]),
+  [1.5, 1.1, 0.9, 1.0], [0.85, 1.1, 0.7, 0.9], ...Array.from({ length: 6 }, (): [number, number, number, number] => [4, 0, 0.8, 0]),
 ];
 const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
-const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
-const noise3 = Fn(([p]) => {
+const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+const noise3 = Fn(([p]: [Vec3]) => {
   const i = floor(p);
   const f = fract(p);
   const w = f.mul(f).mul(f.mul(-2).add(3));
@@ -53,14 +55,14 @@ const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
 /** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
 const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 
-const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object.userData[name] ?? fallback);
-const ownColour = (name: string, fallback) => uniform(new THREE.Color(fallback)).onObjectUpdate(({ object }, n) => { n.value.set(object.userData[name] ?? fallback); });
+const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
+const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fallback)).onObjectUpdate(({ object }, n) => { n.value.set(object?.userData[name] ?? fallback); }) as unknown as Tint;
 
 /**
  * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
-export function createPlaceNodeMaterial({ lamps = false, loose = false, side = THREE.FrontSide } = {}) {
+export function createPlaceNodeMaterial({ lamps = false, loose = false, side = THREE.FrontSide }: { lamps?: boolean; loose?: boolean; side?: THREE.Side } = {}) {
   const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
@@ -111,7 +113,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
     const r1 = cross(vy, n).toVar(), r2 = cross(n, vx).toVar();
     const det = dot(vx, r1).toVar();
     const inv = sign(det).div(max(abs(det), 1e-9)).toVar();
-    const along = (a, b) => r1.mul(a).add(r2.mul(b)).mul(inv);
+    const along = (a: Float, b: Float) => r1.mul(a).add(r2.mul(b)).mul(inv);
     const gx = along(px.x, py.x).toVar(), gy = along(px.y, py.y).toVar(), gz = along(px.z, py.z).toVar();
     // The two axes that see it best share it, sharply.
     const facet = laidAt ? cross(px, py) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
@@ -125,8 +127,8 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
     const wa = mix(w.y, w.x, xFirst).toVar();
     const wb = float(1).sub(wa).toVar();
     const bend = vec3(0).toVar(), tone = vec3(0).toVar(), rough = float(0).toVar();
-    const lay = (id: Node, tile, amount) => {
-      const read = (u, v, gu, gv, dux, duy, dvx, dvy, weight) => {
+    const lay = (id: Node<'int'>, tile: Float, amount: Float) => {
+      const read = (u: Float, v: Float, gu: Vec3, gv: Vec3, dux: Float, duy: Float, dvx: Float, dvy: Float, weight: Float) => {
         const uv = vec2(u, v).div(tile), ddx = vec2(dux, dvx).div(tile), ddy = vec2(duy, dvy).div(tile);
         const r = relief.sample(uv).depth(id).grad(ddx, ddy).toVar();
         tone.addAssign(photo.sample(uv).depth(id).grad(ddx, ddy).rgb.mul(2).mul(weight));
@@ -136,17 +138,17 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
       If(wa.greaterThan(0.004), () => {
         // Seen along x: (z, y); along y: (x, z).
         const k = xFirst.greaterThan(0.5);
-        const pick = (a, b) => select(k, a, b);
+        const pick = <T extends 'float' | 'vec3'>(a: Node<T>, b: Node<T>) => select(k, a, b) as Node<T>;
         read(pick(p.z, p.x), pick(p.y, p.z), pick(gz, gx), pick(gy, gz), pick(px.z, px.x), pick(py.z, py.x), pick(px.y, px.z), pick(py.y, py.z), wa);
       });
       If(wb.greaterThan(0.004), () => {
         // Along z: (x, y), x the grain; along y where x had the first.
         const k = zSecond.greaterThan(0.5);
-        const pick = (a, b) => select(k, a, b);
+        const pick = <T extends 'float' | 'vec3'>(a: Node<T>, b: Node<T>) => select(k, a, b) as Node<T>;
         read(p.x, pick(p.y, p.z), gx, pick(gy, gz), px.x, py.x, pick(px.y, px.z), pick(py.y, py.z), wb);
       });
     };
-    const own = laid.element(int(layer)).toVar();
+    const own = (laid.element(int(layer)) as Node as Vec4).toVar();
     const shows = own.w.greaterThan(0);
     If(shows, () => { lay(int(layer), laidAt ? own.x : select(bark, float(6.5), own.x), own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
     const colour = mix(vec3(1), tone, own.w).toVar();
@@ -241,7 +243,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
   material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir, time, cover);
-  material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
+  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   // Old stone a player has woken is held together by gold (mendedGold.ts: `userData.mended`).
   if (!lamps) wearGold(material, { at, up: height, where: stone.mul(select(layer.equal(IRON), float(0), float(1))).mul(float(1).sub(smoothstep(0.5, 0.8, up).mul(min(mossAmount.add(snow), 1)).mul(0.7))), size: 2.8, much: 0.5 });
   material.name = 'place (node)';

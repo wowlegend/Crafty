@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import type { CoverTile } from '../world/coverTile.ts';
+import type { Cover, loadedCover } from '../world/loadedCover.ts';
 
-// The loaded chunks' cover tiles (world/coverTile.js) side by side in a few textures a metre a texel, wrapped: world
+// The loaded chunks' cover tiles (world/coverTile.ts) side by side in a few textures a metre a texel, wrapped: world
 // column (x, z) is always texel (x mod SIZE, z mod SIZE), so a chunk is written once where it stands and the player
 // walking moves nothing. SIZE is wider than the loaded square of any tier. Every blade and every plant reads the ground
 // it stands on from here, so no draw carries heights or colours of its own.
 export const COVER_SIZE = 256;
-/** The textures' own grid of grass patches (render/grassPatch.js PATCH), each with the span of heights its grass stands at. */
+/** The textures' own grid of grass patches (render/grassPatch.ts PATCH), each with the span of heights its grass stands at. */
 const SQUARE = 4;
 const SQUARES = COVER_SIZE / SQUARE;
 
-const texture = (data, format, type, { filter = THREE.LinearFilter, srgb = false } = {}) => {
+const PAINTED = ['shape', 'tip', 'root', 'mat', 'wild'] as const;
+
+const texture = (data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>, format: THREE.PixelFormat, type: THREE.TextureDataType, { filter = THREE.LinearFilter, srgb = false }: { filter?: THREE.MagnificationTextureFilter; srgb?: boolean } = {}) => {
   const t = new THREE.DataTexture(data, COVER_SIZE, COVER_SIZE, format, type);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = t.magFilter = filter;
@@ -32,22 +36,22 @@ export function createCoverMap() {
     mat: texture(data.mat, THREE.RGBAFormat, THREE.UnsignedByteType),
     wild: texture(data.wild, THREE.RGBAFormat, THREE.UnsignedByteType),
   };
-  const held = new Map();
-  const slots = new Map();
+  const held = new Map<string, { cover: Cover; slot: number }>();
+  const slots = new Map<number, string>();
   const low = new Float32Array(SQUARES * SQUARES).fill(Infinity), high = new Float32Array(SQUARES * SQUARES).fill(-Infinity);
   let seen = -1;
   const wrap = (v: number) => ((v % COVER_SIZE) + COVER_SIZE) % COVER_SIZE;
 
-  function write(cx: number, cz: number, tile) {
+  function write(cx: number, cz: number, tile: CoverTile) {
     const x0 = wrap(cx * CHUNK_SIZE), z0 = wrap(cz * CHUNK_SIZE);
     for (let z = 0; z < CHUNK_SIZE; z++) {
       const at = (z0 + z) * COVER_SIZE + x0, from = z * CHUNK_SIZE;
       data.height.set(tile.height.subarray(from, from + CHUNK_SIZE), at);
-      for (const k of ['shape', 'tip', 'root', 'mat', 'wild']) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
+      for (const k of PAINTED) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
     }
     span(x0, z0, tile);
   }
-  function span(x0: number, z0: number, tile) {
+  function span(x0: number, z0: number, tile: CoverTile | null) {
     for (let qz = 0; qz < CHUNK_SIZE; qz += SQUARE) {
       for (let qx = 0; qx < CHUNK_SIZE; qx += SQUARE) {
         let lo = Infinity, hi = -Infinity;
@@ -83,7 +87,7 @@ export function createCoverMap() {
     low,
     high,
     /** Bring the textures up to the loaded cover; true when anything changed. */
-    sync(loaded) {
+    sync(loaded: Pick<typeof loadedCover, 'chunks' | 'version'>) {
       if (loaded.version === seen) return false;
       seen = loaded.version;
       let changed = false;
@@ -96,7 +100,7 @@ export function createCoverMap() {
         changed = true;
       }
       for (const [key, cover] of loaded.chunks) {
-        if (!cover || held.get(key)?.cover === cover) continue;
+        if (held.get(key)?.cover === cover) continue;
         const [cx, cz] = key.split('_').map(Number);
         const slot = wrap(cx * CHUNK_SIZE) * COVER_SIZE + wrap(cz * CHUNK_SIZE);
         slots.set(slot, key);
@@ -111,5 +115,6 @@ export function createCoverMap() {
   };
 }
 
+export type CoverMap = ReturnType<typeof createCoverMap>;
 /** THE map: the grass, everything that stands on the land, and any shader that wants the land's painted colours. */
 export const coverMap = createCoverMap();

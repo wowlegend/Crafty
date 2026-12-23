@@ -1,34 +1,35 @@
-import { MeshLambertNodeMaterial, PhongLightingModel } from 'three/webgpu';
+import { MeshLambertNodeMaterial, PhongLightingModel, type Node, type NodeBuilder } from 'three/webgpu';
 import {
   Fn, uniform, vec2, vec3, vec4, float, ivec2, int, floor, fract, mix, clamp, dot, pow, max, normalize, smoothstep, texture, textureLoad,
   diffuseColor, normalView, positionViewDirection, positionLocal, positionPrevious, varyingProperty, cameraViewMatrix,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { cloudShadeNode, landGradeNode } from './landNodes.ts';
-import { COVER_SIZE } from './coverMap.ts';
+import { COVER_SIZE, type CoverMap } from './coverMap.ts';
+import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { activeTerrainMaterial } from '../world/terrainMaterial.ts';
 import { moodRef, sunDirRef, cloudCoverRef } from './mood.ts';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
-// WebGPU path only (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+// WebGPU path only (render/webgpuRenderer.ts), so three's node build stays out of the boot bundle.
 
-/** Reads the loaded chunks' cover (render/coverMap.js) at a world (x, z), in the vertex stage. */
-export function coverReader(textures) {
-  const at = (xz) => xz.div(COVER_SIZE);
-  const load = (cell) => textureLoad(textures.height, ivec2(int(cell.x).bitAnd(COVER_SIZE - 1), int(cell.y).bitAnd(COVER_SIZE - 1)), int(0)).r;
+/** Reads the loaded chunks' cover (render/coverMap.ts) at a world (x, z), in the vertex stage. */
+export function coverReader(textures: CoverMap['textures']) {
+  const at = (xz: Vec2) => xz.div(COVER_SIZE);
+  const load = (cell: Vec2) => textureLoad(textures.height, ivec2(int(cell.x).bitAnd(COVER_SIZE - 1), int(cell.y).bitAnd(COVER_SIZE - 1)), int(0)).r;
   return {
     /** The ground's height, blended between column centres as the smooth land is. */
-    height: Fn(([xz]) => {
+    height: Fn(([xz]: [Vec2]) => {
       const p = xz.sub(0.5);
       const cell = floor(p).toVar();
       const f = fract(p).toVar();
       return mix(mix(load(cell), load(cell.add(vec2(1, 0))), f.x), mix(load(cell.add(vec2(0, 1))), load(cell.add(vec2(1, 1))), f.x), f.y);
     }),
     /** (normal x, normal z, grass height over GRASS_MAX, density), the normal still packed. */
-    shape: (xz) => texture(textures.shape, at(xz)).level(0),
-    tip: (xz) => texture(textures.tip, at(xz)).level(0),
+    shape: (xz: Vec2) => texture(textures.shape, at(xz)).level(0),
+    tip: (xz: Vec2) => texture(textures.tip, at(xz)).level(0),
     /** The land's own colour: what a blade's foot and a stone's base melt into. THE one place cover takes the ground's colour from. */
-    root: (xz) => texture(textures.root, at(xz)).level(0),
+    root: (xz: Vec2) => texture(textures.root, at(xz)).level(0),
   };
 }
 /**
@@ -36,19 +37,19 @@ export function coverReader(textures) {
  * over it close by, and from afar the colour a field of them averages to. The blades' feet and the far edge of the grass
  * take it, and so must the ground's own material, or the grass ends in a line.
  */
-export const landUnderGrass = (land, tip, shape, d) => {
+export const landUnderGrass = (land: Vec3, tip: Vec3, shape: Vec4, d: Float) => {
   const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z));
   return mix(land.mul(float(1).sub(thick.mul(0.44))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
 };
 
 /** The ground's normal from a packed shape texel. */
-export const groundNormal = (shape) => {
+export const groundNormal = (shape: Vec4) => {
   const xz = shape.xy.mul(2).sub(1).toVar();
   return vec3(xz.x, max(float(1).sub(dot(xz, xz)), 0.05).sqrt(), xz.y);
 };
 
-const live = (value, read) => uniform(value).onFrameUpdate(read);
-const sun = live(new THREE.Vector3(0, 1, 0), (_, self) => { self.value.copy(sunDirRef.current); });
+const live = (value: number, read: () => number) => uniform(value).onFrameUpdate(read);
+const sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, self) => { self.value.copy(sunDirRef.current); });
 const cover = live(0, () => cloudCoverRef.current);
 // The land's own cloud clock, so a cloud's shadow crosses the grass and the ground under it as one.
 const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTime.value ?? 0);
@@ -57,7 +58,7 @@ const mood = live(0, () => moodRef.current);
 /** The night's share, 0 by day to 1 once the sun is down. */
 export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
 
-/** The player's eye, set each frame by render/GroundCover.jsx. A shadow is drawn from the sun's camera, so nothing that
+/** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that
  *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */
 export const eye = uniform(new THREE.Vector3());
 
@@ -79,13 +80,14 @@ class CoverLighting extends PhongLightingModel {
   constructor() { super(false); }
 
   /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. */
-  indirect(builder: NodeBuilder) {
+  override indirect(builder: NodeBuilder) {
     super.indirect(builder);
-    const { reflectedLight } = builder.context;
+    const { reflectedLight } = builder.context as { reflectedLight: { indirectDiffuse: Vec3 } };
     reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.72, 0.98, 0.86), coverVaryings.fx.x));
   }
 
-  direct({ lightDirection, lightColor, reflectedLight }) {
+  override direct(light: Parameters<PhongLightingModel['direct']>[0]) {
+    const { lightDirection, lightColor, reflectedLight } = light as unknown as { lightDirection: Vec3; lightColor: Vec3; reflectedLight: { directDiffuse: Vec3; directSpecular: Vec3 } };
     const { fx } = coverVaryings;
     const facing = dot(normalView, lightDirection);
     const wrap = fx.x.mul(0.35);
@@ -104,7 +106,7 @@ class CoverLighting extends PhongLightingModel {
 /** A lit material whose vertex stage places everything itself, from `place()`, and writes `coverVaryings`. */
 export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   /** `paint(albedo)`, when given, works the colour over in the fragment stage. */
-  constructor(name: string, place, paint = (c) => c) {
+  constructor(name: string, place: () => Vec3, paint: (c: Vec3) => Vec3 = (c) => c) {
     super({ side: THREE.DoubleSide });
     this.name = name;
     const { albedo, normal, world, fx } = coverVaryings;
@@ -114,21 +116,21 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
     this.aoNode = fx.z;
     this.emissiveNode = albedo.mul(fx.w);
     const shade = cloudShadeNode(world, sun, time, cover);
-    this.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
+    this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   }
 
-  setupLightingModel() { return new CoverLighting(); }
+  override setupLightingModel() { return new CoverLighting(); }
 
-  setupPosition(builder: NodeBuilder) {
+  override setupPosition(builder: NodeBuilder) {
     const p = super.setupPosition(builder);
     // The temporal filter needs to know that the plant stood here a frame ago, not at its model's origin.
-    if (builder.needsPreviousData()) positionPrevious.assign(positionLocal);
+    if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(positionLocal);
     return p;
   }
 
-  setupOutput(builder: NodeBuilder, outputNode: Node) {
-    const out = super.setupOutput(builder, outputNode);
-    // An opaque surface's alpha is read by nothing but the ambient pass's composite (render/nodePostFx.jsx): the share of
+  override setupOutput(builder: NodeBuilder, outputNode: Node<'vec4'>) {
+    const out = super.setupOutput(builder, outputNode) as Vec4;
+    // An opaque surface's alpha is read by nothing but the ambient pass's composite (render/nodePostFx.tsx): the share of
     // the screen's occlusion it takes. A blade a pixel wide is a wall to that pass, and a field of them turns to soot; it
     // carries its own shade from root to tip instead.
     return vec4(out.rgb, float(1).sub(clamp(coverVaryings.fx.x.mul(1.3), 0, 0.85)));

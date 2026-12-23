@@ -13,27 +13,31 @@ import {
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { FAR_WATER_Y } from '../world/farWater.ts';
 import { windAt, windTime } from './windNode.ts';
-import { WAKE_SIZE, WAKE_STEP } from './waterWakes.ts';
+import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
+import type { Tier } from './tierGovernor.ts';
+import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // The water's surface, seen from above. The world is already on screen when it draws, so it reads that picture back:
 // bent by the ripples for the bed under it, and marched for what stands over it. Everything it draws goes through one
 // colour, with fog after. WebGPU path only.
 
-const lin = (hex) => vec3(...new THREE.Color(hex).toArray());
-const lerpKind = (sea, cold, swamp, [lake, open, ice, bog]) => mix(mix(mix(lake, open, sea), ice, cold), bog, swamp);
+const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
+/** One for each kind of water: lake, sea, snow country, swamp. */
+type ByKind = readonly [lake: Vec3, open: Vec3, ice: Vec3, bog: Vec3];
+const lerpKind = (sea: Float, cold: Float, swamp: Float, [lake, open, ice, bog]: ByKind) => mix(mix(mix(lake, open, sea), ice, cold), bog, swamp);
 
 /** Light lost to a metre of water, by colour (red goes first, so sand turns aqua, then blue). Lake, sea, snow country, swamp. */
-const LOSS = [vec3(0.62, 0.2, 0.2), vec3(0.4, 0.065, 0.055), vec3(0.4, 0.11, 0.06), vec3(0.75, 0.42, 0.95)];
+const LOSS: ByKind = [vec3(0.62, 0.2, 0.2), vec3(0.4, 0.065, 0.055), vec3(0.4, 0.11, 0.06), vec3(0.75, 0.42, 0.95)];
 /** The water's own colour where it is thin, and where it is deep. */
-const THIN = [lin('#58C2B4'), lin('#48DEDC'), lin('#98E2EA'), lin('#98A452')];
-const DEEP = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#46592F')];
+const THIN: ByKind = [lin('#58C2B4'), lin('#48DEDC'), lin('#98E2EA'), lin('#98A452')];
+const DEEP: ByKind = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#46592F')];
 const FOAM = lin('#F4FAFA');
 const SAND = lin('#D9C08C');
 
-const depthAt = (uv: Node) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
+const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
 /** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
-const mirrored = (steps) => Fn(([from, dir, reach]) => {
+const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
   const hit = vec4(0).toVar();
   if (steps > 0) {
     const jitter = fract(interleavedGradientNoise(screenCoordinate.xy).add(water.dither));
@@ -73,7 +77,7 @@ const mirrored = (steps) => Fn(([from, dir, reach]) => {
 });
 
 /** What the ambient pass reads of the sheet: a flat face `up` (1) or down (-1), and no albedo, so it adds no bounce to a mirror. */
-export const sheetTargets = (up) => mrt({
+export const sheetTargets = (up: number) => mrt({
   diffuseColor: vec4(0, 0, 0, 1),
   normal: vec4(packNormalToRGB(normalize(cameraViewMatrix.mul(vec4(0, up, 0, 0)).xyz)), 1),
 });
@@ -96,10 +100,9 @@ export function waterVertex() {
 /**
  * The surface's material at a tier: `mirror` steps of the reflection's march (0: the sky alone), and `detail` 2 all, 1 without
  * the second flowing layer's price, 0 the plainest.
- * @param {{ wakes?: ReturnType<typeof import('./waterWakes.ts').createWakes>, tier?: import('./tierGovernor.ts').Tier }} [of]
  */
-export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
-  const steps = { high: 14, med: 7, low: 0 }[tier] ?? 7;
+export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
+  const steps = { high: 14, med: 7, low: 0 }[tier];
   const plain = tier === 'low';
   const { centre, position, xz } = waterVertex();
 
@@ -120,7 +123,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const wp = toWind(p).toVar();
     const wind = windAt(p).z.toVar();
     const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).toVar();
-    const slopeOf = (texel) => texel.rg.sub(0.5).mul(2);
+    const slopeOf = (texel: Vec4) => texel.rg.sub(0.5).mul(2);
     const a = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0)));
     const turned = vec2(wp.x.mul(0.92).add(wp.y.mul(0.39)), wp.y.mul(0.92).sub(wp.x.mul(0.39)));
     const b = texture(water.ripples, turned.div(5.1).sub(vec2(t.mul(0.085), t.mul(0.012))));
@@ -209,7 +212,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     // THE SUN ON IT, OR THE MOON. Sharp flecks whose size on screen holds at any distance, thick along the light's path.
     const octave = log2(max(dist, 3)).toVar();
     const o0 = floor(octave), of = fract(octave);
-    const fleck = (o, shift) => {
+    const fleck = (o: Float, shift: number) => {
       const s = exp2(o).mul(0.075);
       const g0 = texture(water.ripples, wp.div(vec2(s, s.mul(1.7))).sub(vec2(t.mul(0.35), shift)).add(shift)).level(1.5);
       return slopeOf(g0);
