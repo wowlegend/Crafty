@@ -1,16 +1,33 @@
 // recordings.ts: which bodies move by recorded clips (motion/pack.ts), by the address of their model.
+import boarUrl from '../render/models/mob-boar.glb?url';
 import bonepickerUrl from '../render/models/mob-bonepicker.glb?url';
+import duskhoundUrl from '../render/models/mob-duskhound.glb?url';
 import emberhuskUrl from '../render/models/mob-emberhusk.glb?url';
 import huskUrl from '../render/models/mob-husk.glb?url';
 import mossbruteUrl from '../render/models/mob-mossbrute.glb?url';
+import oxUrl from '../render/models/mob-ox.glb?url';
+import stormGrownUrl from '../render/models/pet-storm-grown.glb?url';
+import stormMotherUrl from '../render/models/pet-storm-mother.glb?url';
+import stormPupUrl from '../render/models/pet-storm-pup.glb?url';
+import stormYouthUrl from '../render/models/pet-storm-youth.glb?url';
+import boarMoves from './packs/mob-boar.bin?url';
 import bonepickerMoves from './packs/mob-bonepicker.bin?url';
+import duskhoundMoves from './packs/mob-duskhound.bin?url';
 import emberhuskMoves from './packs/mob-emberhusk.bin?url';
 import huskMoves from './packs/mob-husk.bin?url';
 import mossbruteMoves from './packs/mob-mossbrute.bin?url';
+import oxMoves from './packs/mob-ox.bin?url';
+import stormGrownMoves from './packs/pet-storm-grown.bin?url';
+import stormMotherMoves from './packs/pet-storm-mother.bin?url';
+import stormPupMoves from './packs/pet-storm-pup.bin?url';
+import stormYouthMoves from './packs/pet-storm-youth.bin?url';
 import { loadMotion, type Motion } from './pack.ts';
 
 const RECORDED: Readonly<Record<string, string>> = {
-  [huskUrl]: huskMoves, [bonepickerUrl]: bonepickerMoves, [emberhuskUrl]: emberhuskMoves, [mossbruteUrl]: mossbruteMoves,
+  [boarUrl]: boarMoves, [bonepickerUrl]: bonepickerMoves, [duskhoundUrl]: duskhoundMoves,
+  [emberhuskUrl]: emberhuskMoves, [huskUrl]: huskMoves, [mossbruteUrl]: mossbruteMoves,
+  [oxUrl]: oxMoves, [stormGrownUrl]: stormGrownMoves, [stormMotherUrl]: stormMotherMoves,
+  [stormPupUrl]: stormPupMoves, [stormYouthUrl]: stormYouthMoves,
 };
 
 /** The recorded moves of the model at `url`; null where it has none, or where they did not come: it then plays its own clips. */

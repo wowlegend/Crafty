@@ -245,11 +245,13 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             const floor = steps !== null && steps > (land ?? -Infinity) && Math.abs(steps - feet) < 3 ? steps : steps === Infinity ? steps : land;
             return clearance !== 0 && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });
+        useGameStore.getState().setGetGroundRev(ground.rev);
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
+            useGameStore.getState().setGetGroundRev(null);
         };
     }, [ground]);
 
