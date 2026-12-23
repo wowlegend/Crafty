@@ -5,6 +5,9 @@ import { mapsSite } from './where.ts';
 import type { MissionDeps } from '../types.ts';
 import { helm, setHelm, NOBODY } from '../../ship/crew.ts';
 import { shipDoor } from '../../ship/ship.ts';
+import { seaCalm } from '../../sea/seaCalm.ts';
+import { SEA_LEVEL } from '../../world/oceanProfile.js';
+import { surfaceBlockAt } from '../../world/climate.js';
 import { placesOf, type Flat } from './places.ts';
 import { setFriends } from '../../net/players.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.js';
@@ -80,4 +83,22 @@ it('whistled for from the foggy island the ship stays at its beach; steered in, 
   setHelm(0);
   expect(helm(), 'SETUP: somebody has the wheel').toBe(0);
   expect(fog()).toBeGreaterThan(3);
+});
+
+it('a fall on the world\'s own land by the coast is the nearest light\'s; one at sea, or on her deck by the shore, washes up', () => {
+  load({}, true);
+  shipDoor.moor(site.cove.berth);
+  const coast: Flat[] = [];
+  for (let r = 460; r < 520; r += 10) for (let a = 0; a < 6.28; a += 0.05) {
+    const p = { x: site.x + Math.sin(a) * r, z: site.z + Math.cos(a) * r };
+    if ((surfaceBlockAt(p.x, p.z).groundY as number) > SEA_LEVEL + 3 && !seaCalm(p.x, p.z)) coast.push(p);
+  }
+  expect(coast.length, 'SETUP: no mainland near the sea').toBeGreaterThan(20);
+  const fall = (p: Flat) => run.riseAt({ ...p, y: 34 });
+  expect(coast.filter(fall)).toEqual([]);
+  const reef = w.isle('reef');
+  expect(fall({ x: reef.x + 60, z: reef.z })).toMatchObject({ x: reef.land.shore.x, z: reef.land.shore.z });
+  expect(fall(reef)).toMatchObject({ x: reef.land.shore.x, z: reef.land.shore.z });
+  shipDoor.moor({ ...coast[0], yaw: 0 });
+  expect(fall(coast[0])).not.toBeNull();
 });
