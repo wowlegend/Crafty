@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/**
+ * playtest.mjs: play Crafty many times over, fast. The real game (the dev build, nothing drawn) runs on a stepped clock
+ * (_steppedClock.js) under a bot with a person's limits (_bot.js), so a fight takes a second and a whole night about
+ * twenty, and a change to how fights feel is judged on dozens of runs instead of one.
+ *
+ *   node scripts/play/playtest.mjs duel  --group zombie+zombie+skeleton --skill steady --runs 12
+ *   node scripts/play/playtest.mjs night --n 1 --level 2 --skill new,steady,skilled --runs 4
+ *   node scripts/play/playtest.mjs opening --runs 4
+ *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
+ *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
+ *            --url http://... (a server already up)  --quiet (the medians only)
+ *
+ * It prints one line a run and the medians, and exits 1 when the page threw. A run replays closely from its seed, not to
+ * the frame. The numbers say what a player of that skill met. The bot knows where everything is and never stops to look
+ * or read, so its times are the least a player needs; whether it was fun is still for eyes and hands. Run it from
+ * frontend/, and restart a server you left up after editing _bot.js or _scenes.js (hot reload would load them twice).
+ */
+import { chromium } from '@playwright/test';
+import { existsSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { installSteppedClock } from './_steppedClock.js';
+import { serveVite } from '../visual/_serve.mjs';
+
+const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+
+let pageErrors = 0;
+
+async function openGame(browser, url, { seed = 1, fresh = false } = {}) {
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 200 } })).newPage();
+  page.on('pageerror', (e) => { pageErrors += 1; console.error(`  page error: ${e.message.slice(0, 200)}`); });
+  await page.addInitScript(installSteppedClock);
+  await page.addInitScript((f) => {
+    window.__e2eLean = 'blind';
+    if (!f) localStorage.setItem('crafty_onboarded', '1');
+  }, fresh);
+  await page.goto(`${url}/?renderer=webgl&seed=${seed}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
+  await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'low'));
+  // The play clock starts here: the ground under the spawn, then the player standing on it.
+  await page.waitForFunction(() => {
+    window.__craftyTest.call('forcePlay');
+    const b = window.useGameStore.getState().playerRigidBodyRef?.current?.translation();
+    return b && b.y < 100 && b.y > 20;
+  }, null, { timeout: 60000, polling: 200 });
+  await page.evaluate(() => { window.__clock.take(); });
+  return page;
+}
+
+/** A page that wedged would hold the run for ever: Playwright's evaluate has no time limit of its own. */
+const within = (ms, work) => {
+  let t;
+  return Promise.race([work, new Promise((_r, no) => { t = setTimeout(() => no(new Error(`no answer from the page in ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(t));
+};
+
+const median = (xs) => { const s = xs.filter((x) => typeof x === 'number').sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+
+async function main() {
+  const scene = process.argv[2];
+  if (!['duel', 'night', 'opening'].includes(scene)) { console.error('playtest.mjs duel|night|opening [options]: see the top of the file'); process.exit(2); }
+  const runs = Number(arg('runs', 4));
+  const skills = arg('skill', 'steady').split(',');
+  const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon'), n: Number(arg('n', 1)) };
+  if (arg('group')) opts.group = arg('group').split('+');
+  if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
+  if (arg('seconds')) opts.seconds = Number(arg('seconds'));
+  let url = arg('url');
+  let server = null;
+  if (!url) { server = serveVite(Number(arg('port', 4391))); await server.waitReady(); url = server.url; }
+  const launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+  // Where Playwright has no browser of its own (a cloud session), the one scripts/visual/local-eyes.mjs unpacked.
+  const eyes = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
+  if (!existsSync(chromium.executablePath()) && existsSync(eyes)) Object.assign(launch, { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } });
+  const browsers = [];
+  const out = [];
+  let code = 0;
+  try {
+    // A duel puts the player back as it found them, so each page fights a batch. A night or an opening gets its own page.
+    const batch = scene === 'duel' ? Number(arg('batch', 24)) : 1;
+    const jobs = skills.flatMap((skill) => Array.from({ length: Math.ceil(runs / batch) }, (_, i) => ({
+      skill, seeds: Array.from({ length: Math.min(batch, runs - i * batch) }, (_x, j) => i * batch + j + 1) })));
+    const worker = async () => {
+      const browser = await chromium.launch(launch);
+      browsers.push(browser);
+      while (jobs.length) {
+        const job = jobs.shift();
+        const t0 = Date.now();
+        const page = await openGame(browser, url, { seed: job.seeds[0], fresh: scene === 'opening' });
+        for (const seed of job.seeds) {
+          const r = await within(300000, page.evaluate(async ([url, s, o]) => (await import(url)).SCENES[s](o), ['/scripts/play/_scenes.js', scene, { ...opts, skill: job.skill, seed }]));
+          out.push({ skill: job.skill, seed, ...r });
+          if (!process.argv.includes('--quiet')) console.log(`${job.skill} #${seed} (${((Date.now() - t0) / 1000).toFixed(0)}s) ${JSON.stringify(r)}`);
+        }
+        await page.context().close();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(Number(arg('pages', 3)), jobs.length) }, worker));
+    for (const skill of skills) {
+      const rs = out.filter((r) => r.skill === skill);
+      const keys = Object.keys(rs[0] ?? {}).filter((k) => typeof rs[0][k] === 'number' && k !== 'seed');
+      console.log(`MEDIAN ${skill} (${rs.length}): ${keys.map((k) => `${k} ${median(rs.map((r) => r[k]))}`).join('  ')}`);
+      const names = [...new Set(rs.flatMap((r) => (r.beats ?? []).map((b) => b.name)))];
+      const at = (name) => rs.map((r) => r.beats.find((b) => b.name === name)?.t).filter((t) => t != null);
+      if (names.length) console.log(`  BEATS ${names.map((n) => `${n} ${median(at(n))}s${at(n).length < rs.length ? ` (${at(n).length}/${rs.length})` : ''}`).join('  ')}`);
+    }
+    if (arg('json')) writeFileSync(arg('json'), JSON.stringify(out, null, 1));
+  } catch (e) { console.error(e); code = 1; } finally {
+    await Promise.all(browsers.map((b) => b.close().catch(() => {})));
+    await server?.shutdown();
+  }
+  process.exit(code || (pageErrors ? 1 : 0));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
