@@ -203,24 +203,30 @@ describe('a blade', () => {
   });
 });
 
-describe('seen from behind, a blow goes the way the hero has turned', () => {
+describe('with the game\'s own books', () => {
   const was = useGameStore.getState(), ahead = new PerspectiveCamera();
   ahead.rotation.y = Math.PI; ahead.updateMatrixWorld(); // the view goes along +z
   afterEach(() => { useGameStore.setState(was, true); resetBossCombat(bossCombat); playerFight.behind = false; delete GameMethods.damageMob; delete GameMethods.mission; });
   /** The game's own fighter and books, the hero running along yaw `goes` while the view looks along +z. */
-  const blow = (style: Style, act: 'light' | 'heavy', goes: number | null) => {
-    const f = playerFight, dragon: number[] = [], struck: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
-    GameMethods.damageMob = (id) => { struck.push(id as number); return null; };
-    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon: NAMED[style] }, bossActive: true, damageBoss: (n: number) => { dragon.push(n); }, getBossPosition: () => [0, 1, 0] } as never);
+  const blow = (style: Style, act: 'light' | 'heavy', goes: number | null, weapon = NAMED[style]) => {
+    const f = playerFight, dragon: number[] = [], struck: number[] = [], bolts: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
+    GameMethods.damageMob = (id, _n, kind) => { (kind === 'lightning' ? bolts : struck).push(id as number); return mobs.find((e) => e.id === id); };
+    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon }, bossActive: true, damageBoss: (n: number) => { dragon.push(n); }, getBossPosition: () => [0, 1, 0] } as never);
     f.kit = { style, moves: KITS[style] } as unknown as Kit;
     f.books = damageBy({ current: { translation: () => ({ x: 0, y: 0.95, z: 0 }) } } as never, (_way, reach) => reach);
     f.afoot(false); f.afoot(true); f.behind = true;
     const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) f.step(1 / 60, HERE, 0, 0, v[0], v[1]); };
     run(0.05); f.press(act); run(1.5);
-    return { dragon, struck };
+    return { dragon, struck, bolts };
   };
 
-  it('the spear\'s great thrust and the hammer\'s ring, at whom the hero turned to', () => {
+  it('Stormcaller\'s lightning leaps on once a blow, however many the blade goes through', () => {
+    for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) husk(0).position.set(Math.sin(a) * 1.7, 0.55, Math.cos(a) * 1.7);
+    const { struck, bolts } = blow(weaponMoves('Stormcaller').style, 'heavy', null, 'Stormcaller');
+    expect(new Set(struck).size, 'SETUP: it met one').toBeGreaterThan(1);
+    expect(bolts).toHaveLength(4);
+  });
+  it('seen from behind, the spear\'s great thrust and the hammer\'s ring go at whom the hero turned to', () => {
     for (const style of ['spear', 'hammer'] as const) for (const off of [0, 60, 110, 180]) {
       const a = (off * Math.PI) / 180, e = husk(0);
       e.position.set(Math.sin(a) * 2.4, 0.55, Math.cos(a) * 2.4);
@@ -228,7 +234,7 @@ describe('seen from behind, a blow goes the way the hero has turned', () => {
       ecs.remove(e);
     }
   });
-  it('at the dragon, where the hero runs at it, and not where the view does', () => {
+  it('seen from behind, a cut goes at the dragon where the hero runs at it, and not where the view does', () => {
     const at = (x: number, z: number) => { Object.assign(bossCombat, { active: true, health: 100 }); for (const p of bossCombat.hitPoints) Object.assign(p, { x, y: 1.4, z }); };
     at(3, 0);
     expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
@@ -237,7 +243,7 @@ describe('seen from behind, a blow goes the way the hero has turned', () => {
     // Circled with the view on it, the hero turns to it.
     expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
   });
-  it('at what a mission has there', () => {
+  it('seen from behind, a mission is told which way the hero has turned', () => {
     const tried: number[][] = [];
     GameMethods.mission = { swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
     blow('sword', 'light', Math.PI / 2);

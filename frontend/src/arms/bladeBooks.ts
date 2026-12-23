@@ -34,6 +34,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
   return {
     hurt(e: Mob, share, blow, move) {
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
+      s.first = fresh;
       if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return e.crusted ? 'immune' : null;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
