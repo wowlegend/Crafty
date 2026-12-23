@@ -1,17 +1,17 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGameSounds } from '../SoundManager';
-import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.js';
-import { ecs } from '../ecs/world';
-import { GameMethods } from '../GameMethods';
-import { isCaptureMode } from '../devtest/captureMode';
-import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
-import { getItemRarity } from '../data/items.js';
-import { relicByName } from '../game/relics.js';
-import { rarityBeam } from '../game/lootJuice.js';
+import { useGameSounds } from '../SoundManager.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { playerPoint } from '../game/playerPoint.ts';
+import { ecs } from '../ecs/world.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper.ts';
+import { getItemRarity, type ItemName } from '../data/items.ts';
+import { relicByName } from '../game/relics.ts';
+import { rarityBeam } from '../game/lootJuice.ts';
 import { lootDropsQuery } from '../ecs/world.ts';
-import { worldDelta } from '../game/worldClock.js';
-import { floorUnderPoint } from '../game/mobFloor.js';
+import { worldDelta } from '../game/worldClock.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 
 // LootSystem -- loot-drop magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js
 // stepLootDrop). Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.7); behavior
@@ -42,12 +42,12 @@ export const LootSystem = () => {
     if (lootDropsQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
-    const groundYAt = (x, z, y) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
+    const groundYAt = (x: number, z: number, y: number) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
 
     // The pool's bound: past it the drops out of reach are banked at once and any the player is standing in are collected in
     // hand (see the stepper's cutLootDrops).
     const cut = cutLootDrops(lootDropsQuery.entities, playerPos);
-    let banked = 0, bankedXP = 0, bankedItem = null;
+    let banked = 0, bankedXP = 0, bankedItem: ItemName | null = null;
     for (const entity of [...lootDropsQuery.entities]) {
       // physics extracted to the pure game/xpOrbStepper.js stepLootDrop (S3-M6, byte-equivalent;
       // magnet range 7 / base 40 / floor 3); the component keeps the loot collect side-effects.
@@ -55,7 +55,7 @@ export const LootSystem = () => {
         playerPos,
         groundYAt, // the floor of the air gap the drop is in, not the column top (R7.9)
       });
-      if (step.landed) entity.landed(entity, playerPos);
+      if (step.landed) entity.landed?.(entity, playerPos);
       if (step.collected) {
         // A drop with its own welcome (a lord's crate, night/spoils.ts) puts itself in the bag.
         if (entity.taken) {
