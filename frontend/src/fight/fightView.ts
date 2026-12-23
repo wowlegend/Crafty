@@ -84,7 +84,7 @@ const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, no
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
-let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
+let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
 const FAR = 60;
 const _p = new Vector3(), _at = new Vector3();
 
@@ -146,20 +146,23 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     }
     rise += (Math.max(0, block) - rise) * (1 - Math.exp(-dt * 4));
 
-    // Off to the side of the head, then back along the look: as far as there is room.
-    const from = { x: p.x, y: p.y + now.up + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
+    // Up from the head, then off to its side, then back along the look: as far as there is room. A ball that began past a ceiling would meet
+    // nothing on its way back, and the picture would be taken from inside the rock.
+    const high = now.up + rise * 0.95 + (fighting ? Math.max(0, boom - stand.back) * 0.3 : 0), roof = high > 0 ? room.sweep(p, UP, high) : null, lost = roof === null ? 0 : high - Math.max(0, roof - 0.02);
+    under = lost > under ? lost : under + (lost - under) * (1 - Math.exp(-dt * 5));
+    const climb = Math.max(Math.min(0, high), high - under);
+    const from = { x: p.x, y: p.y + climb, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
     const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
-    const lift = fighting ? Math.max(0, boom - stand.back) * 0.3 : 0;
-    right += across * k; up += (now.up + rise * 0.95 + lift - sp * boom) * k; ahead -= cp * boom * k;
+    right += across * k; up += (climb - sp * boom) * k; ahead -= cp * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
-    toeY += (-Math.atan2(now.up, boom + d) * toe - toeY) * ease2;
+    toeY += (-Math.atan2(Math.min(now.up, climb), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = 0; tight = false; }

@@ -12,10 +12,10 @@ const EYE = 1.62, BALL = 0.25, DT = 1 / 60;
 let camera: PerspectiveCamera, mobs: Mob[] = [], picture = { x: 0, y: 0, z: 0, yaw: 0 };
 const husk = (x: number, z: number, y = 0) => { const e = ecs.add({ isMob: true, id: 700 + mobs.length, type: 'zombie', position: new Vector3(x, y + 0.55, z), rotation: 0, health: 100, maxHealth: 100 } as Mob) as Mob; mobs.push(e); return e; };
 /** Rock as the ground's mesh is: a face that stops what comes to it, and nothing for what begins beyond it. */
-const rock = ({ roof = 99, back = 99 } = {}): Room => ({
+const rock = ({ roof = 99, back = 99, aside = 99 } = {}): Room => ({
   sweep: (p, d, far) => {
-    const hits = [d.y > 1e-6 && p.y <= roof - BALL ? (roof - BALL - p.y) / d.y : 99, d.z > 1e-6 && p.z <= back - BALL ? (back - BALL - p.z) / d.z : 99];
-    const near = Math.min(...hits);
+    const to = (at: number, from: number, way: number) => (way > 1e-6 && from <= at - BALL + 1e-6 ? (at - BALL - from) / way : 99);
+    const near = Math.min(to(roof, p.y, d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
     return near < far ? near : null;
   },
   ahead: () => null,
@@ -74,4 +74,18 @@ it('a foe fought on the shore has no hold on the picture of a swimmer', () => {
   see(0.3);
   see(3, { feet: false });
   expect(Math.abs(fightLook.round)).toBeLessThan(0.02);
+});
+
+describe('under a roof', () => {
+  // An upright phone's picture stands a metre over the head, and higher over one who stands behind.
+  it.each([['alone', []], ['before a foe', [-2.4]], ['with one behind', [-2.4, 1.6]]] as [string, number[]][])('the picture is taken from below it, %s', (_who, foes) => {
+    camera.aspect = 0.46;
+    for (const z of foes) husk(0, z);
+    for (const roof of [2, 2.3, 3]) {
+      see(3, { room: rock({ roof }) });
+      expect([roof, fightLook.out, picture.y < roof - BALL + 0.01]).toEqual([roof, 1, true]);
+    }
+    see(3);
+    expect(picture.y).toBeGreaterThan(2.3);
+  });
 });
