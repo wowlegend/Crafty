@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes]
-//        [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes] [--busy]
+//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -100,7 +100,13 @@ function instrument() {
   P.mark = mark;
   const native = window.requestAnimationFrame.bind(window);
   let stamp = -1; let busy = 0;
+  // P.hz: a screen of that rate, for what the game costs a second rather than how fast it can go (--busy).
+  let due = 0, seen = -1, drawn = true;
   window.requestAnimationFrame = (cb) => native((t) => {
+    if (P.hz) {
+      if (t !== seen) { seen = t; drawn = t >= due - 0.5; if (drawn) due = Math.max(due + 1000 / P.hz, t - 500 / P.hz); }
+      if (!drawn) { window.requestAnimationFrame(cb); return; }
+    }
     if (t !== stamp) {
       if (P.frames && stamp >= 0) P.frames.push([t - stamp, busy]);
       stamp = t; busy = 0;
@@ -146,11 +152,15 @@ async function launch() {
     : { channel: 'chromium', headless: true, args: flags });
 }
 
-const PASSES = has('--passes');
+const PASSES = has('--passes'), BUSY = has('--busy');
+/** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
+const SLOW = Number(arg('--slow', '1'));
 async function openPage(browser, { line }) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DPR });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
+  if (SLOW > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+  if (BUSY) await cdp.send('Performance.enable');
   const net = { bytes: 0, files: 0 };
   await cdp.send('Network.enable');
   cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
@@ -158,7 +168,7 @@ async function openPage(browser, { line }) {
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
   if (PASSES) await page.addInitScript(stampPasses);
-  return { context, page, cdp, net };
+  return { context, page, cdp, net, system: BUSY ? await browser.newBrowserCDPSession() : null };
 }
 
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
@@ -261,6 +271,21 @@ async function scene(p, seconds, { profile = false } = {}) {
   return out;
 }
 
+/** How busy the game keeps the machine each second on a screen of `hz`: the page's main thread, every thread of the page's
+ *  and the card's processes, and the card itself, whose time is one frame's, drawn alone, times the frames a second. */
+async function busy(p, hz, seconds) {
+  const main = async () => (await p.cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
+  const cpu = async () => (await p.system.send('SystemInfo.getProcessInfo')).processInfo.reduce((a, { type, cpuTime }) => { a[type] = (a[type] ?? 0) + cpuTime; return a; }, {});
+  await p.page.evaluate((n) => { window.__pp.hz = n; }, hz);
+  await delay(1000);
+  const from = [await main(), await cpu(), performance.now()];
+  const s = await scene(p, seconds);
+  const sec = (performance.now() - from[2]) / 1000, to = [await main(), await cpu()];
+  const per = (a, b) => Math.round(((b - a) / sec) * 1000);
+  await p.page.evaluate(() => { window.__pp.hz = 0; });
+  return { hz, fps: s.fps, frameP50: s.frameMs.p50, frameP95: s.frameMs.p95, mainMsPerS: per(from[0], to[0]), pageCpuMsPerS: per(from[1].renderer ?? 0, to[1].renderer ?? 0), gpuProcessCpuMsPerS: per(from[1].GPU ?? 0, to[1].GPU ?? 0) };
+}
+
 /** What one frame asks of the GPU, over about a second, apart from the timed scene because counting costs time too. */
 async function census(page) {
   return page.evaluate(async () => {
@@ -342,6 +367,7 @@ async function measurePlay(browser, url, report) {
       await p.page.keyboard.down('KeyW');
       report.walk = await scene(p, SCENE_S, { profile });
       report.walk.perFrame = await census(p.page);
+      if (BUSY) report.walk.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
       await p.page.keyboard.up('KeyW');
       report.walk.end = (await p.page.evaluate(viewReading)).at;
     }
@@ -367,6 +393,7 @@ async function measurePlay(browser, url, report) {
       await delay(3000);
       report.night = { spawned: n, ...(await scene(p, SCENE_S, { profile })) };
       report.night.perFrame = await census(p.page);
+      if (BUSY) report.night.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
       report.night.mobsAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
       report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
     }
