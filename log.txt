@@ -1,0 +1,8 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (31 s played in 9 s) {"weapon":"Wood Axe"} {"steps":938,"swings":23,"casts":8,"dodges":3,"roars":1,"jumps":4,"metres":127}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":64,"at":"9","left":17} {"steps":34,"metres":8}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":295,"metres":53}
+ok   works (22 s played in 26 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":4,"broken":4} {"steps":660,"metres":27}
+::warning title=A known fault (keys)::92s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (13 s played in 2 s) {"metres":30,"steps":62,"health":215} {"steps":380,"jumps":3,"metres":82}
+ok   first night (177 s played in 27 s) {"night":1,"level":6,"flameLow":0.5,"lit":true} {"steps":5356,"swings":90,"casts":16,"dodges":13,"heavies":1,"roars":3,"jumps":13,"metres":342}
