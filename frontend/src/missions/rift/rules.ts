@@ -34,10 +34,10 @@ export interface Foe { readonly type: string; readonly elite?: 'ember' | 'captai
 export interface Wave { readonly foes: readonly Foe[]; readonly boss: boolean; /** The ground splits under whoever is there. */ readonly fire: boolean }
 
 const some = (type: string, n: number, elite?: Foe['elite']): Foe[] => Array.from({ length: n }, () => (elite ? { type, elite } : { type }));
-/** The giants that lead every fifth wave, in turn: how many times the size of their kind, and what they have of health. */
+/** The giants that lead every fifth wave, in turn: how many times the size of their kind, what they have of health, and how near they come. */
 export const GIANTS = Object.freeze([
-  { type: 'emberhusk', size: 2.3, health: 620, speed: 0.95 }, { type: 'duskhound', size: 2.3, health: 520, speed: 1.05 },
-  { type: 'moss_brute', size: 1.75, health: 760, speed: 1 }, { type: 'spider', size: 3, health: 560, speed: 1 },
+  { type: 'emberhusk', size: 2.3, health: 620, speed: 0.95, stands: 2.45 }, { type: 'duskhound', size: 2.3, health: 520, speed: 1.05, stands: 2.45 },
+  { type: 'moss_brute', size: 1.75, health: 760, speed: 1, stands: 3 }, { type: 'spider', size: 3, health: 560, speed: 1, stands: 2.45 },
 ]);
 export type Giant = typeof GIANTS[number];
 
