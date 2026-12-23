@@ -1,7 +1,7 @@
 // BossHealthBar.jsx — the boss HUD health bar (extracted from AdvancedGameFeatures S3-M4 p4).
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Panel, StatBar, Icon } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { bossNameKey } from '../game/bossTier.js';
 import { bossCombat, strainNow } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';

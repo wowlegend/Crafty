@@ -3,7 +3,7 @@
 // QuestSystem.jsx QuestTracker) once the night chunk installs.
 import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { Panel } from '../ui/primitives/index.js';
 import { BEATS, currentBeat } from './questSpine.js';
 

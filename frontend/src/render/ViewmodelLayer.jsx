@@ -12,7 +12,7 @@ import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAN
 import { worldPointLights } from './lightPool.jsx';
 import { skyFrameRef, lightningFlashRef } from './mood.js';
 import { heldSky } from './heldLook.js';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { worldDelta } from '../game/worldClock.js';
 
 export function ViewmodelLayer({ children }) {

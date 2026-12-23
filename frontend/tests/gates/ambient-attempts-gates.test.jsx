@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { callTestHook, _resetBridge } from '../../src/devtest/testBridge.js';
+import { callTestHook, _resetBridge } from '../../src/devtest/testBridge.ts';
 import { WARD_RADIUS_M } from '../../src/game/lights.js';
 import { ecs } from '../../src/ecs/world.js';
 

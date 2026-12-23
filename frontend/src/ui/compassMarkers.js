@@ -8,7 +8,7 @@ import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { bearingTo, npcShortName } from './compassLayout.js';
 

@@ -4,12 +4,12 @@
 // by GameScene; it does nothing until the hook sets a stall.
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { registerTestHook } from './testBridge.js';
+import { registerTestHook } from './testBridge.ts';
 
 export function FrameStall() {
   const stallMs = useRef(0);
   useEffect(() => {
-    registerTestHook('injectFrameStall', (ms) => { stallMs.current = Math.max(0, Number(ms) || 0); });
+    registerTestHook('injectFrameStall', (ms: unknown) => { stallMs.current = Math.max(0, Number(ms) || 0); });
   }, []);
   useFrame(() => {
     if (!(stallMs.current > 0)) return;

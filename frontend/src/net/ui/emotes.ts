@@ -1,17 +1,24 @@
-// emotes.js — the eight things a friend can say without typing: a gesture of the body and a picture over the head.
+// emotes.ts — the eight things a friend can say without typing: a gesture of the body and a picture over the head.
 //
 // There is no chat, so these carry it all between children who may share no language: each picture is one bold shape
-// that reads at 20 m, and its label is only for the picker. Friends.jsx draws them; a picker draws EMOTES[kind].icon as
+// that reads at 20 m, and its label is only for the picker. Friends.tsx draws them; a picker draws EMOTES[kind].icon as
 // SVG in a 0 0 64 64 box: a part with `w` is a round-capped stroke that wide, one without is a fill.
+
+import type { CoopLine } from './coopStrings.ts';
+import type { BONES } from './heroBody.tsx';
 
 /** How long an emote plays, ms. */
 export const EMOTE_MS = 2500;
 
 const INK = '#1A1412';
 const ROUND_FACE = 'M32 5 A27 27 0 1 0 32 59 A27 27 0 1 0 32 5 Z';
-const icon = (...parts) => Object.freeze(parts.map(([d, c, w]) => Object.freeze(w ? { d, c, w } : { d, c })));
+/** A picture's parts, in drawing order. */
+export type Picture = readonly Readonly<{ d: string; c: string; w?: number }>[];
+const icon = (...parts: [d: string, c: string, w?: number][]): Picture => Object.freeze(parts.map(([d, c, w]) => Object.freeze(w ? { d, c, w } : { d, c })));
 
-export const EMOTES = Object.freeze({
+export type EmoteKind = 'wave' | 'cheer' | 'help' | 'follow' | 'thanks' | 'laugh' | 'ready' | 'sorry';
+
+export const EMOTES: Readonly<Record<EmoteKind, Readonly<{ labelKey: CoopLine; icon: Picture }>>> = Object.freeze({
   wave: Object.freeze({ labelKey: 'coop.emote.wave', icon: icon(
     ['M21 36 L15 19 M30 32 L28 10 M39 32 L42 11 M47 36 L55 21 M20 49 L8 39', '#E8963A', 8.5],
     ['M17 35 Q33 26 51 35 L48 50 Q43 61 33 61 Q22 61 18 50 Z', '#E8963A']) }),
@@ -33,26 +40,29 @@ export const EMOTES = Object.freeze({
     ['M47 36 Q55 47 47 51 Q39 47 47 36 Z', '#2468C8']) }),
 });
 
-export const EMOTE_KINDS = Object.freeze(Object.keys(EMOTES));
+export const EMOTE_KINDS = Object.freeze(Object.keys(EMOTES)) as readonly EmoteKind[];
 
 /** The sleeping mark over a friend who stepped away; drawn with no bubble. */
 export const ASLEEP_ICON = icon(
   ['M8 34 L30 34 L8 58 L30 58', '#F4ECDC', 6.5], ['M36 8 L54 8 L36 28 L54 28', '#F4ECDC', 5.5]);
 
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** Eased in over `inS` from 0 and out over `outS` before `endS`. */
-export function envelope(t, inS, outS, endS) {
+export function envelope(t: number, inS: number, outS: number, endS: number) {
   const v = Math.min(clamp01(t / inS), clamp01((endS - t) / outS));
   return v * v * (3 - 2 * v);
 }
 
+/** Turns bone `b` toward the angles by weight `w`. */
+export type Mix = (b: number, x: number, y: number, z: number, w: number) => void;
+
 /**
  * The gesture of `kind`, `t` seconds in, laid over the pose the body already holds. `B` maps a bone's name to its index
- * and `mix(bone, x, y, z, w)` turns that bone toward the angles by weight `w` (Friends.jsx says how its bones turn).
+ * and `mix(bone, x, y, z, w)` turns that bone toward the angles by weight `w` (Friends.tsx says how its bones turn).
  * Returns how high the body hops, m. The legs are left to the walk, so a friend can wave on the run; the sword hand is
  * the right, so what one hand does is done by the left. Allocates nothing.
  */
-export function gesture(kind, t, B, mix) {
+export function gesture(kind: string, t: number, B: typeof BONES, mix: Mix) {
   const w = envelope(t, 0.18, 0.3, EMOTE_MS / 1000);
   if (w <= 0) return 0;
   const beat = Math.sin(t * 11);

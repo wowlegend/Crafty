@@ -21,7 +21,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { tickWorldClock } from '../../src/game/worldClock.js';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';

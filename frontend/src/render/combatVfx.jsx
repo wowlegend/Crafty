@@ -4,7 +4,7 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 
 export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, isPerfect, isCounter, big, type }) => {
   const meshRef = useRef();

@@ -11,7 +11,7 @@ import { ALL_RELICS, BATTLE_RELICS, glassDealt, glassTaken } from '../game/relic
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
 import { relicEffectText } from '../ui/relicText.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import '../ui/crates/armsStrings.js';
 import { resetArms, stepArms } from './armsWorld.js';
 import { bringsRelic, pickRelic, resetRelics, SPARE_COINS, startRelics, stepRelics, takeRelic } from './relicPowers.ts';

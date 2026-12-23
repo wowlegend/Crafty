@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { StatBar } from './primitives/index.js';
 import { EMBER_MAX, emberMarks } from '../game/ember.js';
 import { KEY_MAP } from '../game/keyMap.js';

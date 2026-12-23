@@ -6,7 +6,7 @@ import DuskWarning from '../../src/ui/DuskWarning.jsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { STRINGS } from '../../src/i18n/strings.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
 // THE DUSK WARNING NAMES THE ROAR ONCE IT IS UNLOCKED, AND ITS KEY ONLY WHERE THERE IS A KEYBOARD (game/ember.js

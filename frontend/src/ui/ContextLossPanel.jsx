@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { Button, Icon } from './primitives/index.js';
 import { recoverFromContextLoss } from '../game/contextRecovery.js';
 import { sessionStore } from '../game/worldSwitch.js';

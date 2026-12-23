@@ -6,7 +6,7 @@ import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { emitMobKill } from '../../src/game/mobKillBus';
 import { questTitle, questDescription } from '../../src/game/questText.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // THE KEY MAP (W2-F step 7; DECISIONS 2026-10-29 item 76). Quest text moved to the creatures' names; no key a save
 // holds moved with it. A saved quest is found by its id, a hunt counts the kills of its `mobType`, and the kill

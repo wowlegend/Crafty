@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { GameMethods } from './GameMethods';
 import { xpForLevel } from './game/progression.js';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import { EVENTS, emit } from './game/eventBus.js';
 
 // Simple Experience System - No Runtime Errors

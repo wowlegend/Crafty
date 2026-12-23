@@ -11,7 +11,7 @@
 // `opts.boss`) mark a turn in the fight and take a single line from any other notice. Its attacks raise no notice: they
 // are read from the ground (render/BossEntity.jsx decals; DECISIONS 2026-10-30 item 124).
 import { STRINGS } from '../i18n/strings.js';
-import { t as translate } from '../i18n/i18n.js';
+import { t as translate } from '../i18n/i18n.ts';
 
 /** How long a toast is on screen, ms; a repeat inside it is dropped (the dedupe window is one toast's life). */
 export const TOAST_MS = 4000;

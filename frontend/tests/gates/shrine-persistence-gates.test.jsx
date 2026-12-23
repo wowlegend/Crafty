@@ -11,9 +11,9 @@ import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bootWorld, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { notificationText } from '../../src/ui/notifications.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
 vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { mintWorldSeed: () => DEFAULT_WORLD_SEED }; });

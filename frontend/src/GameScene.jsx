@@ -31,7 +31,7 @@ import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { e2eDpr } from './devtest/e2eDpr.js';
+import { e2eDpr } from './devtest/e2eDpr.ts';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
@@ -46,11 +46,11 @@ import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render
 import { SUN_SHAFTS } from './render/sunShafts.js';
 import { getViewmodel } from './render/viewmodel.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
-import { registerTestHook } from './devtest/testBridge.js';
-import { holdLean } from './devtest/leanScene.js';
+import { registerTestHook } from './devtest/testBridge.ts';
+import { holdLean } from './devtest/leanScene.ts';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
-import { FrameStall } from './devtest/FrameStall.jsx';
+import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';

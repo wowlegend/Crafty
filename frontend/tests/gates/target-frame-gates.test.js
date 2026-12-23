@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, cleanup, screen } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
 
 // THE NAMEPLATE IS RENDERED, NOT GREPPED.

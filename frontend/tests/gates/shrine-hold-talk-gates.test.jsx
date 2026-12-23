@@ -13,7 +13,7 @@ import { HOLD } from '../../src/night/shrineHold.js';
 
 let arrive;
 const loadNight = vi.fn(() => new Promise((resolve) => { arrive = resolve; }));
-vi.mock('../../src/night/nightLoader.js', () => ({ loadNight: () => loadNight() }));
+vi.mock('../../src/night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
 const { talkToNearest, unlitShrineNear } = await import('../../src/input/talk.js');
 
 const S = () => useGameStore.getState();

@@ -2,7 +2,7 @@
 // card of what came up.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { GameMethods } from '../GameMethods';
 import { Key, Panel } from '../ui/primitives/index.js';
 import { RARITY_FILL, RARITY_ORDER } from '../theme/tokens.js';

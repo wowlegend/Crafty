@@ -1,7 +1,7 @@
 // FishPage.jsx: the player's catches, as the Journal's Creatures tab shows them (ui/FieldGuidePanel.jsx): every fish there
 // is, a shadow until it is caught, and then its longest and how many. The shadow says where to look.
 import React, { useState } from 'react';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mergeStrings } from '../night/nightStrings.js';
 import { Panel } from '../ui/primitives/index.js';

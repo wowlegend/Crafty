@@ -8,7 +8,7 @@ import { WIND_DIR, wind } from './wind.js';
 import { skyWeather, strikeNow } from './skyWeather.js';
 import { groundNode, readGround } from './groundMapNode.js';
 import { CLOUD_BASE } from './cloudShape.js';
-import { makeSeededRandom } from '../devtest/captureMode.js';
+import { makeSeededRandom } from '../devtest/captureMode.ts';
 
 // What is in the air, under the WebGPU renderer: rain and its splashes, snow, blown sand, seeds and pollen in the sun,
 // falling leaves, embers near the lair, birds far off, and lightning. Every piece is one instanced draw whose motion is

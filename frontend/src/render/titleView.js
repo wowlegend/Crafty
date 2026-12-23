@@ -9,9 +9,9 @@
 import * as THREE from 'three';
 import { getInput } from '../input/inputState.js';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 import { lookbookPose } from './lookbookState.js';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { nearestLandmark } from '../world/shrines.js';
 

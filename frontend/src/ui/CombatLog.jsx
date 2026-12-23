@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { isCaptureMode } from '../devtest/captureMode';
 import { isTouchUIMode } from '../input/touchDevice';
 import { Icon } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { notificationText } from './notifications.js';
 
 // A compact bottom-left combat log: the "what just happened" read for the notices whose toast has already gone. A notice

@@ -24,7 +24,7 @@ import { onceRetrying } from './ui/panels/lazyPanels.js';
 import { chainArcPoints } from './game/chainArc';
 import { makeBurnManager } from './game/burnManager';
 import { worldDelta } from './game/worldClock.js';
-import { registerTestHook } from './devtest/testBridge.js';
+import { registerTestHook } from './devtest/testBridge.ts';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
 import { simStream } from './game/simRandom.js';

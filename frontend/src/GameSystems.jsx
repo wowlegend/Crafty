@@ -6,7 +6,7 @@ import { StatBar } from './ui/primitives/StatBar.jsx';
 import { Panel } from './ui/primitives/Panel.jsx';
 import { Button } from './ui/primitives/Button.jsx';
 import { MAGIC } from './theme/tokens.js';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import { isWorldFrozenNow, worldNow } from './game/worldClock.js';
 import { getStance } from './game/combatStance.js';
 import { regenTick, REGEN_PERIOD_MS } from './game/vitality.js';

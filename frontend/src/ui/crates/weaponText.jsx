@@ -1,6 +1,6 @@
 // How a crate weapon is told: its rarity as a colour and a count of cubes, how its kind fights, and what only it does.
 import { RARITY_ORDER } from '../../theme/tokens.js';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { weaponByName, TEMPER_MAX, TEMPER_STEP } from '../../game/weapons.js';
 import './armsStrings.js';
 

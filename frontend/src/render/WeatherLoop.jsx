@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { TIERS } from './quality';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { fallsOn } from '../game/weather.js';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';

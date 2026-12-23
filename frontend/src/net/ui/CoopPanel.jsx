@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.js';
 import { colourHex, nameText } from '../names.js';
 import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
@@ -8,7 +8,7 @@ import { normalizeCode } from '../signal.js';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { CardPicker } from './CardPicker.jsx';
-import { COOP_STRINGS } from './coopStrings.js';
+import { COOP_STRINGS } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
 

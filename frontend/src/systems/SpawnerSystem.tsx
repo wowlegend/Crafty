@@ -14,7 +14,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { sightings } from '../game/fieldGuide.js';
 import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.ts';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { makeSpawnMob } from './spawnMob.ts';
 import { turnAwayFromCalm } from '../night/hearthCalm.ts';
 import { isWorldFrozen, isWorldFrozenNow, worldNow } from '../game/worldClock.ts';

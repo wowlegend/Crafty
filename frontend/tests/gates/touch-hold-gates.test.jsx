@@ -6,7 +6,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { ASPECT_VERBS, TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
 import { openTalents } from '../../src/ui/touchTray.js';
-import { t as translate } from '../../src/i18n/i18n.js';
+import { t as translate } from '../../src/i18n/i18n.ts';
 import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';

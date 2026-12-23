@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { isTouchDevice, isTouchUIMode } from './touchDevice.js';
-import { enterCaptureMode, exitCaptureMode } from '../devtest/captureMode.js';
+import { enterCaptureMode, exitCaptureMode } from '../devtest/captureMode.ts';
 
 const setEnv = ({ maxTouchPoints, anyCoarse, ontouchstart }) => {
   vi.stubGlobal('navigator', { maxTouchPoints: maxTouchPoints ?? 0 });

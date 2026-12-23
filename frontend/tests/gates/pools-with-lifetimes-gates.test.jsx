@@ -65,7 +65,7 @@ import { ecs } from '../../src/ecs/world.js';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { useTreasureChests } from '../../src/QuestSystem.jsx';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';

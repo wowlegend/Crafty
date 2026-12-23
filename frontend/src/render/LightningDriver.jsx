@@ -15,8 +15,8 @@ import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.js';
 import { lightningFlashRef, moodRef } from './mood';
 import { skyWeather, strikeNow } from './skyWeather.js';
 import { surfaceBlockAt } from '../world/climate.js';
-import { registerTestHook } from '../devtest/testBridge.js';
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
 const STRIKE_NEAR_M = 250;

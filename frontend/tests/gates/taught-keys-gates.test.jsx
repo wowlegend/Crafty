@@ -20,7 +20,7 @@ import { render, cleanup } from '@testing-library/react';
  */
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { STRINGS } from '../../src/i18n/strings.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';

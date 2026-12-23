@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { Button, Icon } from '../primitives/index.js';
 import { LocaleToggle } from '../LocaleToggle.jsx';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
 import { goToWorld } from '../../game/worldSwitch.js';

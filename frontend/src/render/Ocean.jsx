@@ -19,7 +19,7 @@ import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 // the same wave table as oceanProfile's JS functions (constants substituted by value; ocean-gpu-waves-gates
 // interprets the text against them), so the surface is the tested one and the frame loop sets two uniforms.
 const GERSTNER_GLSL = gerstnerGlsl(undefined, undefined, { cell: true });
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
 import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
 import { skyFrameRef } from './mood.js';

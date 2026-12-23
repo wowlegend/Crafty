@@ -2,7 +2,7 @@
 // and who won.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { Button } from '../../ui/primitives/index.js';
 import { Icon } from '../../ui/primitives/Icon.jsx';
 import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';

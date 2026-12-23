@@ -1,7 +1,7 @@
 import React from 'react';
 import { m } from 'framer-motion';
 import { Panel, Button, Icon, Modal } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 
 // The Journal's feats tab: the achievements and the run's stats. An on-demand panel, so it rides the lazy panel chunk
 // (ui/panels/lazyPanels.js) and stays out of the boot chunk; the achievements themselves (QuestSystem.jsx ACHIEVEMENTS)

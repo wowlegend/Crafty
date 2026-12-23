@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { Button } from '../../ui/primitives/index.js';
 import { COLOURS, nameText, randomName } from '../names.js';
 import { setCard, useCoop } from '../session.js';

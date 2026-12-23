@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { loadTouchStrings } from './i18n/i18n.js';
+import { loadTouchStrings } from './i18n/i18n.ts';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
@@ -27,7 +27,7 @@ import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
 import { ONBOARDING_TIPS } from './game/onboardingTips.js';
 import { readPrologueEligible } from './game/prologueFlags.js';
-import { loadNight } from './night/nightLoader.js';
+import { loadNight } from './night/nightLoader.ts';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
 import { selectTier, readDeviceSignals } from './render/quality';
@@ -217,7 +217,7 @@ function GameApp({ experienceSystem }) {
   useEffect(() => {
     let live = true;
     if (import.meta.env.DEV) {
-      import('./devtest/devBridge.js').then(({ installDevBridge }) => {
+      import('./devtest/devBridge.ts').then(({ installDevBridge }) => {
         if (live) installDevBridge({ setShowAchievements, setShowSpellUpgrades });
       });
     }

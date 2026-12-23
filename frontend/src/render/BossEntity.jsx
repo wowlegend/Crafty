@@ -29,7 +29,7 @@ import { dragonModel, loadDragonModel } from './dragonModel.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './dragonTelegraphs.js';
 import { UI } from '../theme/tokens.js';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { simStream } from '../game/simRandom.js';
 import { leadsWorld, net } from '../net/role.js';
 import { nearestPlayer } from '../net/players.js';
