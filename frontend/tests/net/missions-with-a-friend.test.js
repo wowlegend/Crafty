@@ -50,9 +50,10 @@ describe('a guardian with the host at home', () => {
   it('the friend\'s light tears the Gloam\'s dark, and it closes again', () => {
     g.host.store.setState({ missions: COURT });
     g.guest.stand(...YARD);
-    g.run(3500);
+    g.run(6000);
+    expect(g.guest.store.getState().missionShot, 'its waking is still being filmed').toBeNull();
     const [e] = g.guest.living('mirror');
-    expect(e).toMatchObject({ keeper: true, crusted: true, npcName: 'The Gloam' });
+    expect(e).toMatchObject({ keeper: true, crusted: true, nameKey: 'rematch.mirror' });
     const shrine = g.guest.run('mirror'), eye = shrine.world({ x: SHAFT.at.x, h: 1.6, z: SHAFT.at.z });
     g.guest.stand(eye.x, eye.y, eye.z);
     const dx = e.position.x - eye.x, dy = e.position.y + 0.6 - eye.y, dz = e.position.z - eye.z, d = Math.hypot(dx, dy, dz);

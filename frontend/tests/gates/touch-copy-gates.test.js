@@ -3,8 +3,6 @@ import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import '../../src/ui/panels/panelStrings.js';
-import '../../src/ui/panels/talentStrings.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
@@ -21,7 +19,7 @@ const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS,
   ...Object.values(import.meta.glob(['../../src/missions/*/words.ts', '../../src/ship/words.ts'], { eager: true })).flatMap(Object.values)];
 for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table);
 /** A keyboard key, a mouse button or a hover, in either language. */
-const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
+const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|F3|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.resume_hint': 'the browser let go of a mouse',
@@ -52,8 +50,8 @@ describe('touch copy names no key', () => {
   it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
     setTouchStrings(null);
     expect(loadTouchStrings(false)).toBeNull();
-    expect(t('chest.pressG')).toBe(STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(STRINGS.en['villager.greet.chests']);
     await loadTouchStrings(true);
-    expect(t('chest.pressG')).toBe(TOUCH_STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(TOUCH_STRINGS.en['villager.greet.chests']);
   });
 });

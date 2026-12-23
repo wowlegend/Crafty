@@ -18,7 +18,7 @@ export const XPOrbSystem = () => {
 
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // orbs hang through a hitstop (R2.6)
-    if (!camera) return;
+    if (!camera || xpOrbsQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
     const groundYAt = (x, z, y) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);

@@ -22,6 +22,6 @@ export const BLOCK_TYPES = Object.freeze({
     crackstone: Object.freeze({ color: '#BC625C', name: 'Crusted Stone', texture: 'crackstone' })
 });
 
-// Nine slots (ui/GameHud.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
+// Nine slots (ui/hud/Belt.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
 // blocks; diamond does not, since placing one spends what the Forge's Diamond Sword and relic tiers take.
 export const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'glass', 'lantern', 'sand', 'cobblestone', 'chest'];

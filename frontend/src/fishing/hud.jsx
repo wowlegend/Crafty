@@ -1,29 +1,10 @@
-// hud.jsx: what fishing says on screen: the offer to cast, the line's gauge under the reticle while a fish is on, and the
-// card of what came up.
+// hud.jsx: what fishing says on screen: the line's gauge under the sight while a fish is on, and the card of what came up. The
+// offer to cast is the HUD's own prompt (ui/hud/ActPrompt.jsx).
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { GameMethods } from '../GameMethods';
-import { Key, Panel } from '../ui/primitives/index.js';
-import { RARITY_FILL, RARITY_ORDER } from '../theme/tokens.js';
-import { isTouchUIMode } from '../input/touchDevice';
+import { Coin, RarityPips } from '../ui/primitives/index.js';
 import { fishPose } from './fishPose.js';
-
-const WARM = '#FF8A2B', TAUT = '#FF3B3B';
-
-export function FishingPrompt() {
-  const t = useT();
-  const touch = isTouchUIMode();
-  return (
-    <button type="button" data-testid="fishing-prompt" data-hud-interactive tabIndex={-1}
-      onClick={(e) => { e.currentTarget.blur(); GameMethods.fishing?.use(); }}
-      className={`absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 text-text font-display tracking-wide ${touch ? 'pointer-events-auto cut bg-panel px-5 py-3 text-base' : 'pointer-events-none text-sm'}`}
-      style={{ top: 'calc(50% + 54px)', textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>
-      {!touch && <Key>G</Key>}
-      <span>{t('fish.prompt')}</span>
-    </button>
-  );
-}
 
 /** Written every frame to the elements themselves: the gauge is the line's strain, and a React render a frame is not. */
 export function LineGauge() {
@@ -42,18 +23,16 @@ export function LineGauge() {
       say(biting ? 'fish.now' : c.pullOut ? 'fish.hold' : c.rear > 0 ? 'fish.jump' : c.running && c.tension > 0.3 ? 'fish.ease' : 'fish.reel');
       const k = fighting ? Math.min(1, c.tension) : 0;
       bar.current.style.transform = `scaleX(${k.toFixed(3)})`;
-      bar.current.style.background = k > 0.7 ? TAUT : WARM;
+      root.current.dataset.taut = k > 0.7;
       word.current.style.transform = `scale(${biting ? 1.35 + 0.15 * Math.sin(c.t * 22) : 1})`;
     };
     draw();
     return () => cancelAnimationFrame(raf);
   }, [t]);
   return (
-    <div ref={root} data-testid="fishing-gauge" className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 text-center" style={{ top: 'calc(50% + 46px)', width: 168, opacity: 0 }}>
-      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(10,14,24,0.72)', boxShadow: '0 0 0 2px rgba(10,14,24,0.72)' }}>
-        <div ref={bar} className="h-full w-full rounded-full" style={{ transformOrigin: '0 50%', transform: 'scaleX(0)' }} />
-      </div>
-      <div ref={word} role="status" className="mt-1.5 font-display text-base text-text" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.95)' }} />
+    <div ref={root} data-testid="fishing-gauge" className="line-gauge halo" style={{ opacity: 0 }}>
+      <div className="hold-line"><i ref={bar} /></div>
+      <div ref={word} role="status" />
     </div>
   );
 }
@@ -62,21 +41,12 @@ export function CatchCard() {
   const t = useT();
   const c = useGameStore((s) => s.fishCard);
   if (!c) return null;
-  const hue = (RARITY_FILL[c.rarity] ?? RARITY_FILL.common).ring;
   return (
-    <div data-testid="catch-card" role="status" className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 animate-fade-in" style={{ bottom: 150, width: 340, maxWidth: '92vw' }}>
-      <Panel variant="raise" className="px-5 py-3 text-center">
-        <div className="flex justify-center gap-1 mb-1" aria-hidden="true">
-          {RARITY_ORDER.slice(0, RARITY_ORDER.indexOf(c.rarity) + 1).map((r) => <span key={r} style={{ width: 9, height: 9, background: hue, transform: 'rotate(45deg)' }} />)}
-        </div>
-        <div className="font-display text-xl tracking-wide" style={{ color: hue }}>{t(`fish.${c.id}`)}</div>
-        <div className="mt-0.5 text-sm text-text">
-          {c.cm > 0 && <span className="font-bold">{t('fish.cm', { cm: c.cm })}</span>}
-          {c.cm > 0 && ' \u00B7 '}
-          <span className="text-accent">{t('fish.coins', { coins: c.coins })}</span>
-        </div>
-        {(c.first || c.record) && <div className="mt-1 text-xs font-bold uppercase tracking-widest text-accent">{t(c.first ? 'fish.first' : 'fish.record')}</div>}
-      </Panel>
+    <div data-testid="catch-card" role="status" className={`catch halo text-rarity-${c.rarity}`}>
+      {(c.first || c.record) && <small>{t(c.first ? 'fish.first' : 'fish.record')}</small>}
+      <h3>{t(`fish.${c.id}`)}</h3>
+      <RarityPips rarity={c.rarity} />
+      <p>{c.cm > 0 && <span>{t('fish.cm', { cm: c.cm })}</span>}<span aria-label={t('fish.coins', { coins: c.coins })}><Coin size={22} />+{c.coins}</span></p>
     </div>
   );
 }

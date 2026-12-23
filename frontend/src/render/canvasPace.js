@@ -21,7 +21,7 @@ export const TITLE_IDLE_FPS = 10;
 export const TITLE_IDLE_MS = 60_000;
 
 // PACING BEYOND THE TITLE (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item g). A panel covers the
-// canvas with a full-screen bg-ink/75 scrim (ui/GamePanels.jsx): the world stays visible through it, so it keeps moving,
+// canvas with a full-screen bg-ink/75 scrim (ui/menu/GearPage.jsx): the world stays visible through it, so it keeps moving,
 // at half the rate. An unfocused desktop window is not being looked at: 10. Neither ever draws ABOVE the
 // player's own cap (the frame-cap e2e runs a 1 fps test cap and opens Show Stats under it).
 
