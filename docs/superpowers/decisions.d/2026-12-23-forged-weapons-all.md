@@ -11,3 +11,6 @@
 - **The crate opens on screen.** The panel plays fourteen frames of the model (`sheet.mjs --film`, 240 KB, fetched with the panel) rather
   than a second renderer over the first. The light inside is a strip of its own, used as a mask, so one set of frames shines in any rarity's
   colour. It stays warm until the reel stops: the crate never tells what it holds before the reel does.
+- **A pair of knives is one in each fist,** and the left one takes every other cut: the right hand's stroke in a mirror, so there is one
+  authored cut and both knives stay in frame at any window shape. The block in the left hand gives way to it; the hotbar still shows it.
+- **Steel mirrors a hazed land.** The sky it reflects had bare warm earth below the horizon, and a blade turned that way read as brown iron.
