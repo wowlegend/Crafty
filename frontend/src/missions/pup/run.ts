@@ -2,23 +2,25 @@
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
+import { film, type Cut } from '../shot.ts';
 import type { PupStory } from './rules.ts';
-import type { Spot } from './trail.ts';
+import { stonesOf, type Spot } from './trail.ts';
 import type { PupSite } from './where.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
-import { playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
+import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
 
 /** What the story reads of the store past what the pup does. */
 interface PupGame extends PetGame {
   playerRigidBodyRef?: { current?: { applyImpulse?(by: { x: number; y: number; z: number }): void } | null };
   setWeatherMoodBoost?(by: number, owner: string): void;
+  exitBeastForm?(): void;
 }
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
@@ -32,19 +34,23 @@ const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full a
 const HOME_M = 24;
 const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
+const isHome = (p: Spot) => Math.hypot(p.x, p.z) < HOME_M;
 const MOTHER_MPS = 14;
+const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
 
 /** The way the wind blows over a leg: against whoever walks it, a little across. */
 export const windOver = (a: Spot, b: Spot) => { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, x = (a.x - b.x) / d, z = (a.z - b.z) / d; return { x: x * 0.94 - z * 0.34, z: z * 0.94 + x * 0.34 }; };
-/** The standing stones of a windy leg, each a dash from the last. */
-export const stonesOf = (a: Spot, b: Spot) => [0.3, 0.68].map((k, i) => ({ x: a.x + (b.x - a.x) * k + (i ? 1.2 : -1.2), z: a.z + (b.z - a.z) * k + (i ? -1 : 1) }));
 
 export type PupRun = ReturnType<typeof makePup>;
 
 export function makePup(deps: MissionDeps<PupGame>) {
   const { getState, setState, now } = deps;
   const id = 'pup';
-  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit: MissionKit<PupStory, PupSite> = missionKit(id, {
+    sanitize, step, fresh: FRESH, leads: ['heard', 'way', 'found', 'pack'],
+    // The trail runs further than one circle round its middle, and the way home ends at the Hearth.
+    reaches: (p, event) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
+  }, deps, changedTo);
   const { record, ask, site } = kit;
   const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0, howlUntil: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
@@ -56,6 +62,8 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const den = () => site()!;
   const point = (n: number) => site()!.points[n];
   const nook = () => point(LAST);
+  /** Before the den, on its open side: the boulders stand round the rest of it. */
+  const mouth = () => { const s = site()!, w = point(1), d = Math.hypot(w.x - s.x, w.z - s.z) || 1; return { x: s.x + ((w.x - s.x) / d) * 10, z: s.z + ((w.z - s.z) / d) * 10 }; };
   const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true) ?? NaN;
   const toTrail = (p: Spot) => {
     let best = Infinity;
@@ -71,26 +79,75 @@ export function makePup(deps: MissionDeps<PupGame>) {
 
   function changedTo(before: PupStory, after: PupStory) {
     const won = (f: keyof PupStory) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.pup.heard', 'quest');
-    if (won('seen')) kit.card('mission.pup.card.seen');
+    if (won('heard') && !after.seen) kit.announce();
+    if (won('seen')) { kit.card('mission.pup.card.seen'); if (kit.here()) { mother.howlUntil = now() + 1900; sound('stormHowl', mother, 0.62, 160); later(150, seeMother); } }
     if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1]}`);
-    if (won('found')) kit.card('mission.pup.card.found');
+    if (won('found')) { kit.card('mission.pup.card.found'); later(650, seeCub); }
     if (won('pack')) kit.say('mission.pup.said.pack');
     if (after.calm > before.calm) { cub.happyUntil = now() + 900; sound('pupYip', cub, 1.35 - after.calm * 0.1); }
     if (won('pet')) {
       kit.pay(REWARD.pet);
       sound('stormHowl', nook(), 0.7, 120);
       kit.card('mission.pup.card.pet');
+      later(350, seePup);
+      later(350 + PUP_MS, seeRide);
       mother.placed = false;
     }
     if (won('done')) {
       kit.pay(REWARD.home);
       kit.card('mission.pup.card.done');
-      if (riding() === 'mother') dismount();
+      if (riding() === 'mother' && isHome(me())) dismount(); // a friend behind the first one home rides on in
       if (kit.here()) mother.leaving = now() + 14000;
-      sound('stormHowl', me(), 0.7, 200);
+      later(500, seeLeave);
     }
   }
+
+  // The story's moments, filmed for whoever is there (missions/shot.ts). Each is worked out when it starts: by then the
+  // bodies it looks at stand where they will.
+  let coming: { at: number; cuts: () => Cut[] | null }[] = [];
+  const later = (ms: number, cuts: () => Cut[] | null) => { if (kit.here()) coming.push({ at: now() + ms, cuts }); };
+  const play = () => {
+    const next = coming.find((c) => now() >= c.at);
+    if (!next) return;
+    coming = coming.filter((c) => c !== next);
+    const cuts = next.cuts();
+    if (cuts && kit.here()) film(cuts);
+  };
+  /** `out` metres from `of` toward `to`, `aside` to its right, `h` over the ground there or over `of`, whichever is higher. */
+  const from = (of: Place, to: Spot, out: number, aside: number, h: number) => {
+    const d = Math.hypot(to.x - of.x, to.z - of.z) || 1, ux = (to.x - of.x) / d, uz = (to.z - of.z) / d;
+    const x = of.x + ux * out - uz * aside, z = of.z + uz * out + ux * aside;
+    return { x, y: Math.max(of.y, site()!.ground(x, z)) + h, z };
+  };
+  const over = (p: Place, h: number) => ({ x: p.x, y: p.y + h, z: p.z });
+  const seeMother = (): Cut[] => {
+    const m = { ...mother }, w = mouth();
+    return [{ from: from(m, w, 7.6, 2.4, 0.4), to: from(m, w, 5.6, 1.2, 0.8), look: over(m, 1.7), lookTo: over(m, 2.5), ms: 3600, title: 'mission.pup.card.seen' }];
+  };
+  const seeCub = (): Cut[] => {
+    const c = { ...cub }, w = point(LAST - 1);
+    return [{ from: from(c, w, 10.5, -5, 4.2), to: from(c, w, 8, -3.4, 2.9), look: over(c, 0.7), ms: 2800, title: 'mission.pup.card.found' }];
+  };
+  const seePup = (): Cut[] => {
+    const c = { x: pet.x, y: pet.y, z: pet.z }, w = point(LAST - 1);
+    getState().triggerGPUSparks?.({ x: c.x, y: c.y + 0.7, z: c.z }, '#FF9BC2', 40, 'arcane');
+    return [{ from: from(c, w, 2.4, 1.2, 0.65), to: from(c, w, 1.2, 0.25, 0.45), look: over(c, 0.4), lookTo: over(c, 0.48), ms: PUP_MS - 300, title: 'mission.pup.card.pet' }];
+  };
+  const seeRide = (): Cut[] | null => {
+    if (!mother.placed) return null;
+    const m = { ...mother }, p = playerFeet();
+    return [{ from: from(m, p, 9, 2.5, 0.8), to: from(m, p, 7.5, 1.6, 1.3), look: over(m, 1.4), lookTo: over(m, 2.6), ms: 2600 }];
+  };
+  const seeLeave = (): Cut[] | null => {
+    if (!mother.placed) return null;
+    const m = { ...mother }, p = playerFeet();
+    mother.howlUntil = now() + 2400;
+    sound('stormHowl', m, 0.7, 200);
+    // From the side, low, with the pup in it: the two of them say goodbye.
+    const c = pet.placed && by(pet, m, 9) ? pet : from(m, p, 3, 0, 0), mid = { x: (m.x + c.x) / 2, y: Math.min(m.y, c.y), z: (m.z + c.z) / 2 };
+    const out = 4.6 + Math.hypot(c.x - m.x, c.z - m.z) * 0.5, side = { x: mid.x - (m.z - c.z), z: mid.z + (m.x - c.x) };
+    return [{ from: from(mid, side, out, 0.8, 0.5), to: from(mid, side, out - 0.9, 0, 0.7), look: over(mid, 1.2), lookTo: over(mid, 1.6), ms: 3800, title: 'mission.pup.card.done' }];
+  };
   const sound = (name: VoiceName, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
 
   /** How hard it storms where this browser's player is, 0 to 1. */
@@ -168,7 +225,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     face(cub, p, dt * 4);
   };
 
-  const clearSky = () => { moody = false; storm = 0; getState().setWeatherMoodBoost?.(0, 'mission'); };
+  const clearSky = () => { coming = []; moody = false; storm = 0; getState().setWeatherMoodBoost?.(0, 'mission'); };
 
   /** The mother near enough to climb on, once she is offering. */
   const canClimb = (p: Place) => record().pet && !record().done && mother.placed && by(mother, p, 5.5) && Math.abs(mother.y - p.y) < 4;
@@ -191,7 +248,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
     use() {
       if (!site()) return false;
       const r = record(), p = playerFeet();
-      if (canClimb(p) && !riding() && !getState().beastFormActive) {
+      if (canClimb(p) && !riding()) {
+        // Fresh from the fight for the pup, the player may still be a beast: it is a person who climbs up.
+        getState().exitBeastForm?.();
         const e = getState().gameCamera?.matrixWorld.elements;
         mount('mother', e ? Math.atan2(e[8], e[10]) : 0);
         getState().addNotification?.('pup.ride.down', 'info');
@@ -206,6 +265,12 @@ export function makePup(deps: MissionDeps<PupGame>) {
       }
       return false;
     },
+    offer() {
+      if (!site()) return null;
+      const r = record(), p = playerFeet();
+      if (canClimb(p) && !riding()) return 'act.climb';
+      return r.pack && !r.pet && by(p, cub, 4.5) ? 'act.hand' : null;
+    },
     riseAt(fell: Spot) {
       const r = record();
       if (!site() || !r.seen || r.done || toTrail(fell) > 60) return null;
@@ -216,7 +281,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       const s = site(), r = record();
       if (!s || r.done) return null;
       if (r.pet) return { x: 0, z: 0, key: 'compass.pupHome', hideWithin: HOME_M };
-      if (!r.seen) return { x: s.x, z: s.z, key: 'compass.pup', hideWithin: 8 };
+      if (!r.seen) { const w = mouth(); return { x: w.x, z: w.z, key: 'compass.pup', hideWithin: 3 }; }
       // On the trail the eyes are for the prints; off it, the way back is to where they were lost.
       const w = point(r.way), p = me();
       return toTrail(p) > 40 ? { x: w.x, z: w.z, key: 'compass.pupTrail', hideWithin: 8 } : null;
@@ -230,14 +295,18 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (r.pet && !s.pup) {
         setState({ pup: newPup() });
         resetPet();
-        nameAt = t + 2600;
+        // It is the same small body that came to the hand, and glad of it.
+        if (cub.x && by(cub, playerFeet(), 20)) {
+          const n = nook(), w = point(LAST - 1), d = Math.hypot(w.x - n.x, w.z - n.z) || 1, x = n.x + ((w.x - n.x) / d) * 1.7, z = n.z + ((w.z - n.z) / d) * 1.7;
+          Object.assign(pet, { placed: true, x, y: s.getMobFloor ? floorAt(x, z, cub.y + 0.5) || cub.y : cub.y, z, yaw: Math.atan2(w.x - n.x, w.z - n.z), mps: 0, freeAt: t, happyUntil: t + PUP_MS });
+        }
+        nameAt = t + 700 + PUP_MS + 2600;
       }
       const mine = me();
       if (r.pet && !r.done) {
-        if (toTrail(mine) < 90) homeward = true;
-        // A lone player who loaded on the way is still on it.
-        const going = homeward || players().length < 2;
-        if (going && mine.alive && Math.hypot(mine.x, mine.z) < HOME_M) { homeward = true; setState({ missionHere: id }); ask('home'); return; }
+        // A lone player is on the way home wherever they loaded; one of several only once they have been on the trail.
+        if (toTrail(mine) < 90 || players().length < 2) homeward = true;
+        if (homeward && mine.alive && isHome(mine)) { setState({ missionHere: id }); ask('home'); return; }
       }
       kit.hearOfIt();
       if (!leadsWorld() || r.done) return;
@@ -245,7 +314,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (r.pet) return;
       const close = (q: Spot, m: number) => all.some((p) => by(p, q, m));
       if (!all.length) { if (guarded) kit.sweep(() => true); guarded = false; return; }
-      if (!r.seen && close(den(), 7)) ask('seen');
+      if (!r.seen && (close(den(), 7) || close(mouth(), 5))) ask('seen');
       if (r.seen && !r.found) for (let n = LAST - 1; n > r.way; n--) if (close(point(n), 9)) { ask('way', n); break; }
       if (!r.found && close(nook(), 17)) ask('found');
       if (r.found && !r.pack) {
@@ -265,6 +334,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     /** Each drawn frame, `dt` world seconds on: what this browser's own player meets. */
     frame(dt: number) {
       if (!site()) return;
+      play();
       const p = playerFeet(), r = record(), t = now();
       storm += (stormAt(p) - storm) * Math.min(1, dt * 1.2);
       // The sky darkens and the lightning comes with it (render/LightningDriver.jsx reads the same boost).
@@ -282,7 +352,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     },
     away: clearSky,
     reset() {
-      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; mother.placed = false; mother.leaving = 0;
+      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; coming = []; mother.placed = false; mother.leaving = 0;
       cub.x = cub.z = 0; cub.happyUntil = 0; cry = { at: -Infinity, x: 0, z: 0 };
       kit.reset();
     },

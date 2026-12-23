@@ -1,18 +1,25 @@
 // The service worker, so a returning player can start the game offline. vite.config.js (`crafty:service-worker`) emits
 // it as /sw.js in a production build, behind one line that sets `self.__CRAFTY_SW__` to this build's version and the
-// files to precache: the page, every built chunk and stylesheet (the lazy ones too, so a panel opened offline still
-// loads), the latin fonts the page loads at boot, and the manifest and icons.
+// files to precache: the page, everything built (the lazy chunks too, so a panel opened offline still loads, and both
+// renderers, since which one draws is known only once the browser has answered for its GPU), the latin fonts the page
+// loads at boot, and the manifest and icons.
 //
 // The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline they
 // get the page this version installed, never one fetched later: a later page may belong to a newer deploy whose chunks
 // this version does not hold. Built chunks have the hash of their content in their name and never change, so they are
 // served from the cache first. Any other file of this site (the CJK fonts once a player has picked that language, and
-// the precached fonts and icons) is served from the cache and refreshed in the background. Range requests (the music,
+// the precached fonts and icons) is served from the cache and refreshed in the background. The models, sixty megabytes of
+// the game's seventy, are kept as they are met and not fetched ahead: a first visit on a phone paid for every monster and
+// weapon of the game while its land streamed in. A stand-in body is drawn offline for one never met. Range requests (the music,
 // which an <audio> element streams in parts) and other sites pass straight through: a partial response cannot be cached.
-const { version, precache } = self.__CRAFTY_SW__;
+const { version, precache, models = [] } = self.__CRAFTY_SW__;
 const PRECACHE = `crafty-precache-${version}`;
 const RUNTIME = 'crafty-runtime';
+const MODELS = 'crafty-models';
 const PAGE = '/';
+// A file is the same whoever asks: a host that answers with `Vary: Origin` must not hide a kept copy from a request that
+// carries another Origin than the install's did (the page's own scripts are asked for in cors mode).
+const ANYONE = { ignoreVary: true };
 const hashed = (url) => url.startsWith('/assets/');
 
 // A failed write leaves the file uncached; the response the network gave still reaches the page.
@@ -25,7 +32,7 @@ const keep = (cacheName, request, res) => caches.open(cacheName).then((cache) =>
 async function install() {
   const cache = await caches.open(PRECACHE);
   await Promise.all(precache.map(async (url) => {
-    const held = hashed(url) ? await caches.match(url) : undefined;
+    const held = hashed(url) ? await caches.match(url, ANYONE) : undefined;
     if (held) return cache.put(url, held);
     const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache' });
     if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
@@ -37,36 +44,45 @@ async function install() {
 // cache that has lost the chunks it still lazy-loads. Older versions' precaches go then, and so do the runtime copies
 // of the files this version precached: the runtime copy is looked at first, and one fetched under an older version
 // would hide the icon or manifest this version installed.
+// The models this version still draws stay, whichever version met them.
 async function activate() {
+  const met = await caches.open(MODELS);
+  for (const url of models) {
+    const held = !(await met.match(url, ANYONE)) && await caches.match(url, ANYONE);
+    if (held) await met.put(url, held).catch(() => {});
+  }
+  for (const { url } of await met.keys()) if (!models.includes(new URL(url).pathname)) await met.delete(url);
   for (const name of await caches.keys()) {
     if (name.startsWith('crafty-precache-') && name !== PRECACHE) await caches.delete(name);
   }
   const runtime = await caches.open(RUNTIME);
   await Promise.all(precache.map((url) => runtime.delete(url)));
+  // The browser asks for the page while this worker is still starting, rather than after.
+  await self.registration?.navigationPreload?.enable();
 }
 
-async function page(request) {
+async function page(request, early) {
   try {
-    return await fetch(request);
+    return (await early) ?? await fetch(request);
   } catch (err) {
-    const held = await (await caches.open(PRECACHE)).match(PAGE);
+    const held = await (await caches.open(PRECACHE)).match(PAGE, ANYONE);
     if (held) return held;
     throw err;
   }
 }
 
 async function chunk(request, waitUntil) {
-  const held = await caches.match(request);
+  const held = await caches.match(request, ANYONE);
   if (held) return held;
   const res = await fetch(request);
-  if (res.ok) waitUntil(keep(PRECACHE, request, res.clone()));
+  if (res.ok) waitUntil(keep(models.includes(new URL(request.url).pathname) ? MODELS : PRECACHE, request, res.clone()));
   return res;
 }
 
 // The runtime copy is looked at first because it is the one refreshed on every use; the precache's copy of a font or
 // icon is the one this version installed.
 async function staleWhileRevalidate(request, waitUntil) {
-  const held = (await (await caches.open(RUNTIME)).match(request)) ?? (await caches.match(request));
+  const held = (await (await caches.open(RUNTIME)).match(request, ANYONE)) ?? (await caches.match(request, ANYONE));
   const fresh = fetch(request).then((res) => {
     if (res.ok && res.status === 200) waitUntil(keep(RUNTIME, request, res.clone()));
     return res;
@@ -80,13 +96,13 @@ async function staleWhileRevalidate(request, waitUntil) {
 
 self.addEventListener('install', (event) => event.waitUntil(install()));
 self.addEventListener('activate', (event) => event.waitUntil(activate()));
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', (/** @type {any} */ event) => {
   const { request } = event;
   const waitUntil = (p) => event.waitUntil(p);
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
-  if (request.mode === 'navigate') event.respondWith(page(request));
+  if (request.mode === 'navigate') event.respondWith(page(request, event.preloadResponse));
   else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
   else event.respondWith(staleWhileRevalidate(request, waitUntil));
 });

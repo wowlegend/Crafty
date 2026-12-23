@@ -1,58 +1,183 @@
-// The Hearth's outpost buildings as authored models (scripts/art/build-building.py), painted by vertex colour and drawn
-// in the mobs' toon material, so they share the creatures' light. Until a building's model loads, or if it
-// fails, that building keeps the block stand-in HubRender passes as `fallback`. This module and three's GLTFLoader are
-// one lazy chunk.
-import { useEffect, useState } from 'react';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mergePaintedGeometry } from './paintedModel.js';
-import { MobToonMaterial } from './MobToonMaterial';
-import forgeUrl from './models/building-forge.glb?url';
-import stallUrl from './models/building-stall.glb?url';
-import watchtowerUrl from './models/building-watchtower.glb?url';
-import cabinUrl from './models/building-cabin.glb?url';
+// HubModels.jsx: the village at the Hearth, drawn. The models (scripts/art/build-building.py) load once and are set out
+// by render/villageGeometry.js into three meshes: the houses and everything that stands about, the paving, and a simple
+// version of the houses for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
+// One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
+//
+// COST near: 3 draws (about 190,000 triangles), 6 with the fire and the smoke; the houses again into the sun's shadow.
+// Past FAR_M: one draw of about 5,600 triangles.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
+import * as THREE from 'three';
+import { surfaceBlockAt } from '../world/climate.js';
+import { HEARTH_Y } from '../world/homeAnchor.js';
+import { HUB_FIRE, HUB_BUILDINGS, WATCHTOWER } from '../world/hubLayout.js';
+import { HUB_LANES } from '../world/hubDressing.js';
+import { useGameStore } from '../store/useGameStore';
+import { loadPlace } from './placeModels.js';
+import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
+import { hearthGlowRef } from './hearthGlow.js';
+import { buildVillage, villageColumns, villageWalls, WALL_FOOT_M, WALL_TOP_M } from './villageGeometry.js';
+import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.js';
+import { isCaptureMode } from '../devtest/captureMode';
+import { me } from '../net/players.js';
+import { markShadowWorldChanged } from './shadowSchedule.js';
 
-export const BUILDING_MODEL_URLS = Object.freeze({
-  forge: forgeUrl, stall: stallUrl, watchtower: watchtowerUrl, cabin: cabinUrl,
-});
+const FILES = import.meta.glob('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
+/** @internal The model file of each kind, for its test. */
+export const BUILDING_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.match(/building-(\w+)\.glb$/)[1], url])));
 
-/** Load each kind's model once; resolves to { kind: geometry } with null for a model that failed. */
-export async function loadBuildingGeometries(load = (url) => new GLTFLoader().loadAsync(url)) {
+/** The square's stone top: a cell at y covers [y, y + 1). */
+export const PAD_TOP = HEARTH_Y + 1;
+/** Past this the houses are drawn simply. */
+const FAR_M = 150;
+
+/** The drawn ground at (x, z): a column's height lies at its middle and the surface half a cell over it; the mesh sags
+ *  a few centimetres under that. */
+const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
+
+/** Every kind's meshes, { kind: { near, far? } }, a prop under its own name; a file that failed is left out. */
+export async function loadVillageModels(load = loadPlace) {
   const out = {};
   await Promise.all(Object.entries(BUILDING_MODEL_URLS).map(async ([kind, url]) => {
     try {
-      out[kind] = mergePaintedGeometry((await load(url)).scene);
+      const parts = await load(url);
+      if (kind === 'props') for (const [name, g] of Object.entries(parts)) out[name] = { near: g };
+      else if (kind !== 'chest') out[kind] = parts; // render/Chests.tsx has its own
     } catch (err) {
       console.warn(`[hub] ${kind} did not load`, err);
-      out[kind] = null;
     }
   }));
   return out;
 }
 
-let shared = null;
-/** The buildings' geometries, loaded once: the drawn building and its collider (world/StructureColliders.jsx) are one shape. */
-export const hubGeometries = () => (shared ||= loadBuildingGeometries());
+// The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
+const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
+/** They as one geometry: a quad each (render/hearthFireNode.js flameMaterial). */
+function flameGeometry() {
+  const g = puffGeometry(FLAMES.map(([x, z]) => ({ p: new THREE.Vector3(HUB_FIRE.x + x, PAD_TOP + 0.24, HUB_FIRE.z + z), size: 1 })), 1);
+  FLAMES.forEach(([, , wide, high, bright], i) => g.getAttribute('aPuff').array.set([i * 0.37, wide, high, bright], i * 4));
+  return g;
+}
+/** Under WebGL, a plain teardrop. */
+const plainFlame = () => new THREE.LatheGeometry(Array.from({ length: 14 }, (_, i) => new THREE.Vector2(0.75 * Math.pow(Math.sin(Math.PI * Math.pow(i / 13, 0.48)), 0.85) * (1 - 0.45 * i / 13) + 0.0005, (i / 13) * 2)), 14)
+  .translate(HUB_FIRE.x, PAD_TOP + 0.38, HUB_FIRE.z);
 
-export default function HubModels({ buildings, fallback, load = hubGeometries }) {
-  const [geometries, setGeometries] = useState(null);
+/** `n` quads for the smoke or the sparks: from each of `mouths` ([{ p, size }]) in turn. */
+function puffGeometry(mouths, each) {
+  const g = new THREE.InstancedBufferGeometry();
+  const quad = new THREE.PlaneGeometry(1, 1);
+  g.index = quad.index;
+  g.setAttribute('position', quad.getAttribute('position'));
+  g.setAttribute('uv', quad.getAttribute('uv'));
+  g.setAttribute('normal', quad.getAttribute('normal'));
+  const n = mouths.length * each;
+  const base = new Float32Array(n * 3), puff = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const m = mouths[Math.floor(i / each)];
+    m.p.toArray(base, i * 3);
+    puff.set([((i % each) + 0.4 * ((i * 0.618) % 1)) / each, m.size, (i * 0.618) % 1, 0], i * 4);
+  }
+  g.setAttribute('aBase', new THREE.InstancedBufferAttribute(base, 3));
+  g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(puff, 4));
+  g.instanceCount = n;
+  const box = new THREE.Box3().setFromPoints(mouths.map((m) => m.p)).expandByScalar(16);
+  g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  return g;
+}
+
+function Fire({ smoke }) {
+  const made = useMemo(() => {
+    const kit = hearthFireMaterials();
+    if (!kit) return { flame: plainFlame(), flameMat: new THREE.MeshBasicMaterial({ color: '#FF8A2A', toneMapped: false }) };
+    const at = [{ p: new THREE.Vector3(HUB_FIRE.x, PAD_TOP + 0.5, HUB_FIRE.z), size: 1 }];
+    return { flame: flameGeometry(), flameMat: kit.flame(), sparks: puffGeometry(at, 30), sparkMat: kit.embers(), puffs: smoke.length ? puffGeometry(smoke, 22) : null, puffMat: kit.smoke() };
+  }, [smoke]);
+  useEffect(() => () => { for (const x of Object.values(made)) x?.dispose?.(); }, [made]);
+  const tongue = useRef(null);
+  useFrame(() => { if (tongue.current) tongue.current.visible = hearthGlowRef.current > 0.02; });
+  return (
+    <>
+      <mesh ref={tongue} name="hearth-flame" geometry={made.flame} material={made.flameMat} renderOrder={2} />
+      {made.sparks && <mesh name="hearth-sparks" geometry={made.sparks} material={made.sparkMat} />}
+      {made.puffs && <mesh name="village-smoke" geometry={made.puffs} material={made.puffMat} renderOrder={3} />}
+    </>
+  );
+}
+
+/** `index`: the ground as monsters read it (world/groundIndex.js). */
+export default function HubModels({ index, load = loadVillageModels }) {
+  const [village, setVillage] = useState(null);
+  const [ways, setWays] = useState(null);
+  const { world, rapier } = useRapier();
+  const paint = useMemo(() => makePlaceMaterial({ lamps: true }), []);
+  const near = useRef(null), far = useRef(null);
   useEffect(() => {
     let live = true;
-    load().then((g) => { if (live) setGeometries(g); });
+    load().then((models) => {
+      if (!live) return;
+      const v = buildVillage(models, ground, PAD_TOP);
+      for (const g of [v.near, v.floor, v.far]) paint.prepare(g);
+      setVillage({ ...v, tower: models.watchtower?.solid });
+      markShadowWorldChanged();
+    });
     return () => { live = false; };
-  }, [load]);
-  useEffect(() => () => {
-    if (geometries) for (const g of Object.values(geometries)) g?.dispose();
-  }, [geometries]);
-  return buildings.map((b, i) => {
-    const geometry = geometries?.[b.kind];
-    return (
-      <group key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
-        {geometry ? (
-          <mesh geometry={geometry} castShadow receiveShadow>
-            <MobToonMaterial color="#ffffff" vertexColors />
-          </mesh>
-        ) : fallback(b.kind)}
-      </group>
-    );
+  }, [load, paint]);
+  useEffect(() => {
+    if (!village) return undefined;
+    const { tower } = village, at = /** @type {[number, number, number]} */ ([WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z]);
+    // Each waits for a player it would close on.
+    let waiting = isCaptureMode() ? [] : villageWalls(ground, PAD_TOP).map((w) => ({ in: (p) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
+    if (tower && !isCaptureMode()) waiting.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0) });
+    if (!isCaptureMode()) index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
+    const walls = [];
+    const close = () => {
+      const p = me();
+      waiting = waiting.filter((w) => w.in(p) || !walls.push(w.make()));
+      if (waiting.length === 0) clearInterval(timer);
+    };
+    const timer = setInterval(close, 250);
+    close();
+    return () => {
+      clearInterval(timer);
+      for (const c of walls) if (world.getCollider(c.handle)) world.removeCollider(c, false);
+      village.near.dispose(); village.floor.dispose(); village.far.dispose();
+    };
+  }, [village, world, rapier, index]);
+  // The ways lie on the land as it is drawn, so they wait for its chunks.
+  useEffect(() => {
+    if (!village) return undefined;
+    let made = null;
+    const lay = () => {
+      const level = useGameStore.getState().getMobGroundLevel;
+      if (!level || !HUB_LANES.every(({ way }) => way.every(([x, z]) => Number.isFinite(level(x, z))))) return;
+      clearInterval(timer);
+      made = paint.prepare(village.ways((x, z) => { const y = level(x, z); return Number.isFinite(y) ? y : ground(x, z); }));
+      setWays(made);
+    };
+    const timer = setInterval(lay, 400);
+    lay();
+    return () => { clearInterval(timer); setWays(null); made?.dispose(); };
+  }, [village, paint]);
+  useEffect(() => () => paint.material.dispose(), [paint]);
+  useFrame(({ camera }) => {
+    if (!near.current) return;
+    const away = Math.hypot(camera.position.x, camera.position.z) > FAR_M;
+    near.current.visible = !away;
+    far.current.visible = away;
   });
+  if (!village) return null;
+  // The village grows its own moss and never a drift: it is lived in.
+  const wear = { moss: '#76914C', mossAmount: 0.62, snow: 0, sand: 0 };
+  return (
+    <group name={`village-${HUB_BUILDINGS.length}`}>
+      <group ref={near}>
+        <mesh name="village" geometry={village.near} material={paint.material} userData={wear} castShadow receiveShadow />
+        <mesh name="village-floor" geometry={village.floor} material={paint.material} userData={wear} receiveShadow />
+        {ways && <mesh name="village-ways" geometry={ways} material={paint.material} userData={wear} receiveShadow />}
+        <Fire smoke={village.smoke} />
+      </group>
+      <mesh ref={far} name="village-far" geometry={village.far} material={paint.material} userData={wear} visible={false} />
+    </group>
+  );
 }

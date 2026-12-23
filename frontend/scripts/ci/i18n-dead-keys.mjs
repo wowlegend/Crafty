@@ -19,8 +19,10 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -36,15 +38,19 @@ const isTestPath = (p) => /\.test\.[jt]sx?$/.test(p);
 // changes nothing.
 const NIGHT_KEYS = new Set(Object.keys(NIGHT_STRINGS.en));
 const CREATURE_KEYS = new Set(Object.keys(CREATURE_STRINGS.en));
+const COUNTER_KEYS = new Set(Object.keys(COUNTER_STRINGS.en));
 export function tableKeys() {
   mergeStrings(NIGHT_STRINGS);
   mergeStrings(CREATURE_STRINGS);
+  mergeStrings(MENU_STRINGS);
+  mergeStrings(COUNTER_STRINGS);
   mergeStrings(COOP_STRINGS);
   return Object.keys(STRINGS.en);
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
 export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
-  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
+  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts'
+  : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.js' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
 
 export function report() {
   const keys = tableKeys();

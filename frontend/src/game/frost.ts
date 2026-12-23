@@ -1,13 +1,16 @@
 // frost.ts — a mob frozen solid, and the blow that breaks it (Everfrost, game/weapons.js FROST).
 //
 // Frozen is one stamp on the mob, `frozenUntil` on the world clock (a hitstop and a pause hold it), beside the stagger it
-// rides on: a staggered mob neither walks nor strikes (workers/ai.worker.js), so the brain needs no word for ice. The
+// rides on: a staggered mob neither walks nor strikes (workers/ai.worker.ts), so the brain needs no word for ice. The
 // next direct hit shatters it: a common monster dies of it, a ranked one loses a share of its health. Pure.
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
-const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4 };
+const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
+/** And of a mission's guardian or a body with a boss's health, which carry no rank: one blow used to end their fight. */
+const GUARDIAN_SHARE = 0.12;
+const GUARDIAN_HEALTH = 600;
 /** How far the shards of a shattered monster fly, and the share of its health they deal to one that is not frozen. */
 export const SHARD_RADIUS = 4.2;
 export const SHARD_SHARE = 0.25;
@@ -30,6 +33,8 @@ export function freezeMob(e: Mob, now: number, ms: number): boolean {
 export function shatter(e: Mob, damage: number): number {
   e.frozenUntil = 0;
   e.staggerUntil = 0;
-  const share = e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : 1;
+  const whole = e.iceShare ?? 1;
+  e.iceShare = undefined;
+  const share = e.mission ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : whole;
   return Math.max(damage, Math.round((e.maxHealth || e.health) * share + (share < 1 ? damage : 0)));
 }

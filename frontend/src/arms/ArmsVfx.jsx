@@ -210,7 +210,6 @@ function build() {
   };
   const instanced = (geometry, material, n) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0;
     m.frustumCulled = false;
     root.add(m);
@@ -337,7 +336,7 @@ export function ArmsVfx() {
   useFrame((state, frameDelta) => {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
-    stepArms(dt, playerPoint(state.camera.position));
+    stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
     stepGrip(dt, state.camera);

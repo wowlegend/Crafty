@@ -1,7 +1,0 @@
-// FishingSlot.jsx: mounts a part of the fishing chunk once it is in: 'Air' in the world, 'View' beside the hands.
-import { useGameStore } from '../store/useGameStore';
-
-export function FishingSlot({ part }) {
-  const Part = useGameStore((s) => s.fishViews?.[part]);
-  return Part ? <Part /> : null;
-}

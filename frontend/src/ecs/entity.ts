@@ -4,7 +4,8 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
-import type { Flat, Triple } from '../types/place.ts';
+import type { EliteRank } from '../game/eliteRank.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
 
@@ -40,8 +41,8 @@ interface Body extends Marks {
   isCompanion?: boolean;
 
   // How it looks
-  /** The rank of an elite (game/eliteRanks), or none. */
-  elite?: string | null;
+  /** The rank of an elite, or none. */
+  elite?: EliteRank | null;
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
@@ -60,19 +61,70 @@ interface Body extends Marks {
   staggerUntil?: number;
   /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
   gripped?: boolean;
+  /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
+  fought?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
+  burnUntil?: number;
+  chargedUntil?: number;
+  wetUntil?: number;
+  /** Off its feet, hanging in the air. */
+  /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
+  stillUntil?: number;
+  lureUntil?: number;
+  leaptAt?: number;
+  riseFor?: number;
+  /** It was a blade that sent it up, and nothing of the void is in it. */
+  thrownUp?: boolean;
+  liftedUntil?: number;
+  /** Cold gathering, 0 to 1, and when it last did. */
+  chill?: number;
+  chillAt?: number;
+  stateSize?: number;
+  grownAt?: number;
+  /** Who lit it. */
+  burnBy?: 'player' | 'friend' | 'ally' | 'world';
+  /** What fills before a big body takes a state. */
+  fillOf?: string;
+  fill?: number;
+  fillAt?: number;
+  /** Safe from ice and from hanging until then. */
+  steadyUntil?: number;
+  /** A mighty one: the next break cracks its balance; what knocks it off balance counts double. */
+  crackedUntil?: number;
+  looseUntil?: number;
+  /** A body of fire, put out until then. */
+  outUntil?: number;
+  /** The share of its health it loses when its ice breaks; all of it for Everfrost's. */
+  iceShare?: number;
+  /** When lightning last ran through it. */
+  ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;
-  isCoverSeeking?: boolean;
-  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
-  chargeX?: number;
-  chargeZ?: number;
-  chargeAt?: number;
-  chargeReadyAt?: number;
+  /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
+  act?: string;
+  /** 'windup', 'go' for a body thrown at the player, 'rest'; since when, world; and the point it goes for. */
+  actPhase?: string;
+  actAt?: number;
+  actX?: number;
+  actZ?: number;
+  /** This dash has met its player. */
+  actHit?: boolean;
+  /** Its next move, and its next great one, not before; world. */
+  readyAt?: number;
+  againAt?: number;
+  /** How long the tell it is in takes, ms. */
+  windupMs?: number;
+  /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
+  foiledAt?: number;
+  /** Its body is thrown: drawn close on its place, not eased to it. */
+  rushing?: boolean;
+  /** An archer whose arrow would have met a wall holds it until then, world. */
+  blindUntil?: number;
   /** The player it goes for (game/mobPrey.ts). */
   prey?: number;
   /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */
@@ -82,6 +134,8 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  /** How high its drawn body and what it wears stand over its own point, metres (render/CharacterBody.jsx). */
+  bodyTop?: number;
   /** When it last cried out (audio/voicePick.ts). */
   criedAt?: number;
   wanderRoll?: number;
@@ -91,6 +145,8 @@ interface Body extends Marks {
   natural?: boolean;
   siegeRole?: string;
   siegeWave?: number;
+  /** Of the siege, and after the players from the start: the rest go for the Hearth until struck. */
+  hunts?: boolean;
   /** The shrine whose relighting it is here to stop. */
   holdKey?: string;
   marchX?: number;
@@ -106,10 +162,14 @@ interface Body extends Marks {
   isStatic?: boolean;
   role?: string;
   npcName?: string;
+  /** The line that says its own name in the player's language (game/creatureName.ts). */
+  nameKey?: string;
   glyph?: string;
   facing?: number;
   homeX?: number;
   homeZ?: number;
+  /** A neighbour at a post: the radius of their lap, metres (world/hubLayout.js). */
+  roam?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
 
@@ -129,6 +189,13 @@ interface Body extends Marks {
 
   // A mission's guardian
   mission?: string;
+  /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
+  missionBoss?: boolean;
+  missionSize?: number;
+  /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
+  missionReach?: number;
+  /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
+  missionFloor?: number;
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;
@@ -159,6 +226,10 @@ export interface Mob extends Body {
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
 export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 
+/** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
+export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
+export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
+
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
@@ -171,11 +242,25 @@ export type LootDrop = {
   spawnTime: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
+  // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
+  crate?: boolean;
+  spin?: number;
+  /** Its age when it came down. */
+  landedAt?: number;
+  step?: DropStep;
+  landed?(drop: LootDrop, playerPos: Flat): void;
+  /** Puts it in the bag: by the player's own hand, or banked. */
+  taken?(drop: LootDrop, inHand: boolean): void;
 };
 
 export type XpOrb = {
   id: EntityId;
   isXPOrb: true;
+  /** It pays the purse, not the level (night/spoils.ts). */
+  coin?: boolean;
+  spin?: number;
   amount: number;
   position: Vector3;
   velocity: Vector3;
@@ -183,6 +268,8 @@ export type XpOrb = {
   spawnY?: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */

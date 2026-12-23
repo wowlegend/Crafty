@@ -1,353 +1,172 @@
-import React, { useState, useEffect } from 'react';
-import { m, AnimatePresence } from 'framer-motion';
-import {
-  Plus,
-  Globe,
-  Lock,
-  Calendar,
-  Trash2,
-  Save
-} from 'lucide-react';
+import React, { useState } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { useT } from './i18n/i18n.js';
 import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
-import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
-import { goToWorld } from './game/worldSwitch.js';
+import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
+import { goToWorld, sessionStore } from './game/worldSwitch.js';
+import { writeBootNote } from './game/worldBoot.js';
 import { reloadPage } from './game/pageReload.js';
+import { net } from './net/role.js';
+import { keptBeforeVisit, putBackBeforeVisit } from './net/beforeVisit.ts';
+import { lastPlayedText } from './ui/lastPlayed.js';
+import { worldName } from './ui/worldName.ts';
+import { MenuPage, Heading } from './ui/menu/MenuPage.jsx';
+import { Button, Icon } from './ui/primitives/index.js';
 
-export const WorldManager = ({ onClose }) => {
+/** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
+ *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
+ *  back as it was before them. In a friend's world none can be: what the visit saves would undo it. */
+function readWorlds(playing) {
+  const when = (w) => Date.parse(w.saved_at || w.created_at) || 0;
+  const kept = net.save ? null : keptBeforeVisit();
+  return listWorlds().map((w) => {
+    const data = readWorld(w.id);
+    return {
+      id: w.id, named: unnamed(w) ? '' : w.name || '', at: w.saved_at || w.created_at, playing: w.id === playing, visited: w.id === kept?.id ? kept.at : null,
+      level: data?.progression?.level ?? 1, nights: data?.progression?.nightCount ?? 0, won: !!data?.game_state?.gameWon, meta: w,
+    };
+  }).sort((a, b) => b.playing - a.playing || when(b.meta) - when(a.meta));
+}
+
+/** One line that is typed into: a new world's name, or a world's next one. */
+function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }) {
   const t = useT();
-  const [worlds, setWorlds] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('my-worlds');
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newWorldName, setNewWorldName] = useState('');
-  const [newWorldPublic, setNewWorldPublic] = useState(false);
-  const [error, setError] = useState('');
+  const [name, setName] = useState(value);
+  const field = React.useRef(null);
+  React.useEffect(() => { field.current?.focus(); field.current?.select(); }, []);
+  return (
+    <form className="world-name" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onDone(name.trim()); }}>
+      <input ref={field} type="text" maxLength={40} autoComplete="off" data-testid={testId} aria-label={t('worlds.name')} placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} className="field" />
+      <Button type="submit" data-testid="world-name-done" disabled={!name.trim()}>{done}</Button>
+      <Button variant="ghost" onClick={onCancel}>{t('worlds.cancel')}</Button>
+    </form>
+  );
+}
 
-  useEffect(() => {
-    loadWorlds();
-  }, []);
+/** Every world of the player's, and the way to another. `onPlay` goes into the one this tab already holds. */
+export const WorldManager = ({ onClose, onBack, onPlay }) => {
+  const t = useT();
+  const locale = useGameStore((s) => s.locale) || 'en';
+  const playingId = useGameStore((s) => s._sessionWorldId);
+  const [worlds, setWorlds] = useState(() => readWorlds(playingId));
+  // The row being renamed or asked about: { id, doing: 'rename' | 'delete' | 'putBack' }, or 'new' for the line at the top.
+  const [open, setOpen] = useState(null);
+  const [said, setSaid] = useState(null);
+  const say = (ok, key) => setSaid({ ok, text: t(key) });
+  const refresh = () => { setWorlds(readWorlds(playingId)); setOpen(null); };
 
-  const loadWorlds = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      setWorlds(listWorlds());
-    } catch (error) {
-      console.warn('LocalStorage world load failed:', error);
-      setWorlds(listWorlds());
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const saveCurrentWorld = async () => {
-    // The autosave's own writer (store saveActiveWorld), so the two cannot disagree: the slot this tab owns, or a new
-    // one, under the world's own name, creation date and visibility, and refused, as the autosave is, over a newer save
-    // from another tab.
-    setError('');
+  const saveNow = () => {
+    // The autosave's own writer (store saveActiveWorld), so the two cannot disagree: refused, as the autosave is, over a
+    // newer save from another tab.
     const s = useGameStore.getState();
     const saved = s.saveActiveWorld(savePosition(s));
-    setWorlds(listWorlds());
-    if (saved) setError('World saved to LocalStorage successfully!');
-    else setError(useGameStore.getState().slotConflict ? t('save.otherTab') : 'World save failed.');
+    refresh();
+    say(saved, saved ? 'worlds.saved' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
   };
 
-  const createWorld = async () => {
-    if (!newWorldName.trim()) {
-      setError('Please enter a world name');
-      return;
-    }
-
-    const meta = { name: newWorldName, created_at: new Date().toISOString(), is_public: newWorldPublic, is_owner: true };
-    const persistLocal = () => {
-      const id = mintWorldId();
-      // The new world's slot holds the store's INITIAL state, round-tripped through the save schema (B2b: a hand-rolled
-      // blob cloned the old world). The switch then saves the world in play and reloads into a new world in this slot
-      // (game/worldBoot.js): a new world made in place kept the old one's dragon, quests, chests and squad.
-      const blob = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
-      blob.game_state.worldSeed = mintWorldSeed(); // land nobody has seen (world/worldMint.ts)
-      writeWorld(id, meta, blob);
-      if (goToWorld({ fresh: true, world: id })) return true;
-      // The switch was refused (sessionStorage took no note): the new slot is taken back, so My Worlds keeps no world this
-      // tab cannot switch to, and the refusal's "nothing changed" is true.
+  const create = (name) => {
+    const id = mintWorldId();
+    // The new world's slot holds the store's INITIAL state, round-tripped through the save schema. The switch then saves the
+    // world in play and reloads into a new world in this slot (game/worldBoot.js): a new world made in place kept the old
+    // one's dragon, quests, chests and squad.
+    const blob = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
+    blob.game_state.worldSeed = mintWorldSeed(); // land nobody has seen (world/worldMint.ts)
+    if (!writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, blob)) {
       deleteWorldSave(id);
-      return false;
-    };
-    try {
-      setError('');
-      setError(persistLocal() ? 'New world created successfully!' : t('save.switchRefused'));
-    } catch (error) {
-      console.warn('LocalStorage create failed:', error);
-      setError('World creation failed.');
-    }
-  };
-
-  const loadWorld = async (worldId) => {
-    try {
-      setError('');
-      // Local saves only (cloud worlds were removed with the auth subsystem).
-      if (!readWorld(worldId)) throw new Error('Local save not found');
-      // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
-      if (!goToWorld({ world: worldId })) setError(t('save.switchRefused'));
-    } catch (error) {
-      setError('Failed to load world');
-      console.error('Error loading world:', error);
-    }
-  };
-
-  const deleteWorld = async (worldId) => {
-    const name = worlds.find((w) => w.id === worldId)?.name;
-    if (!window.confirm(`Delete ${name || 'this world'}? It cannot be undone.`)) {
+      say(false, 'worlds.saveFailed');
       return;
     }
-
-    try {
-      setError('');
-      // Local saves only (cloud worlds were removed with the auth subsystem).
-      deleteWorldSave(worldId);
-      if (worldId === useGameStore.getState()._sessionWorldId) {
-        // The world this tab plays: its next save (the autosave, the flush as the tab hides or closes) wrote it all back
-        // under a new name. The tab stops saving it, and the page reloads as a plain visit: the newest world left, or
-        // Start Adventure.
-        useGameStore.setState({ _sessionWorldId: null, _slotDeleted: true });
-        reloadPage();
-        return;
-      }
-      setWorlds(listWorlds());
-      setError('World deleted successfully.');
-    } catch (error) {
-      setError('Failed to delete world');
-      console.error('Error deleting world:', error);
-    }
+    const refused = goToWorld({ fresh: true, world: id });
+    if (!refused) return;
+    // The new slot is taken back, so the list keeps no world this tab cannot switch to, and "nothing changed" is true.
+    deleteWorldSave(id);
+    refresh();
+    say(false, refused);
   };
 
-  const myWorlds = worlds.filter(world => world.is_owner || (typeof world.id === 'string' && world.id.startsWith('local_')));
-  const publicWorlds = worlds.filter(world => world.is_public && !world.is_owner && !(typeof world.id === 'string' && world.id.startsWith('local_')));
+  const enter = (w) => {
+    if (w.playing) { (onPlay ?? onClose)(); return; }
+    if (!readWorld(w.id)) { refresh(); say(false, 'worlds.gone'); return; }
+    // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
+    const refused = goToWorld({ world: w.id });
+    if (refused) say(false, refused);
+  };
 
-  return (
-    <m.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      className="absolute inset-0 bg-black/50 flex items-center justify-center z-30"
-      onClick={onClose}
-    >
-      <div
-        className="bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[80vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-white">{t('world.manager')}</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white text-2xl"
-          >
-            ×
-          </button>
-        </div>
+  const rename = (w, name) => { const ok = renameWorld(w.id, name); refresh(); say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed'); };
 
-        {error && (
-          <div className={`mb-4 p-3 rounded ${error.includes('success') ? 'bg-green-600' : 'bg-red-600'
-            } text-white`}>
-            {error}
-          </div>
-        )}
+  const remove = (w) => {
+    deleteWorldSave(w.id);
+    if (w.playing) {
+      // The world this tab plays: its next save (the autosave, the flush as the tab hides or closes) would write it all back.
+      // The tab stops saving it, and the page reloads as a plain visit: the newest world left, or a first adventure.
+      useGameStore.setState({ _sessionWorldId: null, _slotDeleted: true });
+      reloadPage();
+      return;
+    }
+    refresh();
+    say(true, 'worlds.deleted');
+  };
 
-        {/* Quick Actions */}
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={saveCurrentWorld}
-            className="flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded"
-          >
-            <Save size={16} />
-            Save Current World
-          </button>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            data-testid="world-create-new"
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded"
-          >
-            <Plus size={16} />
-            Create New World
-          </button>
-        </div>
+  // Friends dig and build in the world for real; this undoes a visit (net/beforeVisit.ts).
+  const putBack = (w) => {
+    const s = useGameStore.getState();
+    // The character keeps what it has now, so the world in play is saved first.
+    const done = (!w.playing || !s.gameStarted || s.saveActiveWorld(savePosition(s))) && putBackBeforeVisit(w.id);
+    if (done && w.playing) {
+      // This page still stands in the world as it was left: it saves nothing more over it, and loads it again.
+      useGameStore.setState({ _slotDeleted: true });
+      const tab = sessionStore();
+      if (tab) writeBootNote(tab, { world: w.id });
+      reloadPage();
+      return;
+    }
+    refresh();
+    say(done, done ? 'worlds.putBackDone' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
+  };
 
-        {/* Tabs */}
-        <div className="flex space-x-1 mb-6">
-          <button
-            onClick={() => setActiveTab('my-worlds')}
-            className={`px-4 py-2 rounded-t ${activeTab === 'my-worlds'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-700 text-gray-300'
-              }`}
-          >
-            My Worlds ({myWorlds.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('public-worlds')}
-            className={`px-4 py-2 rounded-t ${activeTab === 'public-worlds'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-700 text-gray-300'
-              }`}
-          >
-            Public Worlds ({publicWorlds.length})
-          </button>
-        </div>
-
-        {/* World List */}
-        <div className="space-y-3">
-          {loading ? (
-            <div className="text-center text-gray-400 py-8">{t('world.loading')}</div>
-          ) : (
-            <>
-              {activeTab === 'my-worlds' && (
-                <>
-                  {myWorlds.length === 0 ? (
-                    <div className="text-center text-gray-400 py-8">
-                      No worlds yet. Create your first world!
-                    </div>
-                  ) : (
-                    myWorlds.map(world => (
-                      <WorldCard
-                        key={world.id}
-                        world={world}
-                        onLoad={loadWorld}
-                        onDelete={deleteWorld}
-                        isOwner={true}
-                      />
-                    ))
-                  )}
-                </>
-              )}
-
-              {activeTab === 'public-worlds' && (
-                <>
-                  {publicWorlds.length === 0 ? (
-                    <div className="text-center text-gray-400 py-8">
-                      No public worlds available
-                    </div>
-                  ) : (
-                    publicWorlds.map(world => (
-                      <WorldCard
-                        key={world.id}
-                        world={world}
-                        onLoad={loadWorld}
-                        isOwner={false}
-                      />
-                    ))
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Create World Modal */}
-        <AnimatePresence>
-          {showCreateModal && (
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/50 flex items-center justify-center"
-            >
-              <m.div
-                initial={{ scale: 0.9 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0.9 }}
-                className="bg-gray-700 rounded-lg p-6 max-w-md w-full mx-4"
-              >
-                <h3 className="text-xl font-bold text-white mb-4">{t('world.createNew')}</h3>
-
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-white font-medium mb-2">{t('world.name')}</label>
-                    <input
-                      type="text"
-                      data-testid="world-name-field"
-                      value={newWorldName}
-                      onChange={(e) => setNewWorldName(e.target.value)}
-                      className="w-full bg-gray-600 text-white p-2 rounded"
-                      placeholder={t('world.namePlaceholder')}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        checked={newWorldPublic}
-                        onChange={(e) => setNewWorldPublic(e.target.checked)}
-                        className="rounded"
-                      />
-                      <span className="text-white">{t('world.makePublic')}</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex space-x-2 mt-6">
-                  <button
-                    onClick={createWorld}
-                    className="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded"
-                  >
-                    Create
-                  </button>
-                  <button
-                    onClick={() => setShowCreateModal(false)}
-                    className="flex-1 bg-gray-600 hover:bg-gray-500 text-white py-2 rounded"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </m.div>
-            </m.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </m.div>
-  );
-};
-
-const WorldCard = ({ world, onLoad, onDelete, isOwner }) => {
-  return (
-    <div className="bg-gray-700 p-4 rounded-lg">
-      <div className="flex justify-between items-start">
-        <div className="flex-1">
-          <h3 className="text-white font-semibold mb-1">{world.name}</h3>
-          <div className="flex items-center space-x-4 text-sm text-gray-300">
-            <span className="flex items-center gap-1">
-              {world.is_public ? <Globe size={14} /> : <Lock size={14} />}
-              {world.is_public ? 'Public' : 'Private'}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar size={14} />
-              {new Date(world.created_at).toLocaleDateString()}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex space-x-2">
-          <button
-            onClick={() => onLoad(world.id)}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded text-sm"
-          >
-            Load
-          </button>
-          {isOwner && (
-            <button
-              onClick={() => onDelete(world.id)}
-              aria-label={`Delete ${world.name}`}
-              data-testid={`world-delete-${world.id}`}
-              className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-sm"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-        </div>
-      </div>
+  const doing = (w) => (open?.id === w.id ? open.doing : null);
+  const nameOf = (w) => worldName({ id: w.id, name: w.named }, locale);
+  const visitedAgo = (w) => lastPlayedText(w.visited, Date.now(), locale);
+  // A question in the row's own place: the way out first, then what it is about.
+  const ask = (text, no, yes, does, props) => (
+    <div className="world-ask" role="alertdialog" aria-label={yes}>
+      <p>{text}</p>
+      <Button variant="secondary" onClick={() => setOpen(null)}>{no}</Button>
+      <Button {...props} onClick={does}>{yes}</Button>
     </div>
+  );
+  return (
+    <MenuPage testId="worlds-panel" label={t('menu.worlds')} onClose={onClose} onBack={onBack}>
+      <Heading note={worlds.length || null}>{t('menu.worlds')}</Heading>
+      <p className={`counter-said worlds-said ${said ? (said.ok ? 'text-success' : 'text-danger') : ''}`} role="status">{said && <><Icon name={said.ok ? 'check' : 'warning'} size={18} />{said.text}</>}</p>
+      <div className="menu-scroll worlds">
+        {open === 'new'
+          ? <div className="cut lit-row world"><NameLine placeholder={t('worlds.namePlaceholder')} done={t('worlds.create')} testId="world-name-field" onDone={create} onCancel={() => setOpen(null)} /></div>
+          : <button type="button" className="cut lit-row world world-new" data-testid="world-create-new" onClick={() => setOpen('new')}><Icon name="plus" size={26} className="text-accent" />{t('menu.newWorld')}</button>}
+        {worlds.map((w) => (
+          <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
+            {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
+              : doing(w) === 'delete' ? ask(t('worlds.deleteAsk', { name: nameOf(w) }), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
+              : doing(w) === 'putBack' ? ask(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
+              : <>
+                <Icon name={w.won ? 'crown' : 'hearth'} size={34} className={w.playing || w.won ? 'text-accent' : 'text-text-muted'} />
+                <div className="world-what">
+                  <b>{nameOf(w)}</b>
+                  <small>{[w.playing && t('worlds.here'), t('ui.level', { n: w.level }), t(w.nights === 1 ? 'worlds.night' : 'worlds.nights', { n: w.nights }), lastPlayedText(w.at, Date.now(), locale)].filter(Boolean).join(' · ')}</small>
+                </div>
+                <div className="world-do">
+                  {w.playing && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
+                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.rename')} aria-label={`${t('worlds.rename')}: ${nameOf(w)}`} data-testid={`world-rename-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'rename' })}><Icon name="pencil" size={20} /></Button>
+                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>
+                  <Button variant={w.playing ? 'primary' : 'secondary'} data-testid={`world-load-${w.id}`} onClick={() => enter(w)}>{t(w.playing ? 'menu.continue' : 'worlds.play')}</Button>
+                </div>
+                {w.visited && <Button variant="secondary" className="world-visited" data-testid={`world-put-back-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'putBack' })}><Icon name="replay" size={18} />{t('worlds.beforeVisit', { when: visitedAgo(w) })}</Button>}
+              </>}
+          </div>
+        ))}
+        {worlds.length === 0 && <p className="counter-note">{t('worlds.none')}</p>}
+      </div>
+    </MenuPage>
   );
 };

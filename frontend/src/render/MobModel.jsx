@@ -11,6 +11,7 @@ import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
 import { isFrozen } from '../game/frost.js';
+import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
@@ -20,17 +21,12 @@ import { OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { mobLook, applyMobLook } from './feedbackGrammar.js';
 import { mobTones, HOSTILE_EYE } from './mobTones.js';
-import { drawnFeatures } from '../night/eliteLook.js';
-import { featureColor } from '../game/mobFeatures.js';
+import { rankStature } from '../night/eliteLook.js';
+import { featureColor, mobFeatures } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
-import { creatureBody } from './creatureBodySlot.js';
 import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
-
-// How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
-const HOP_M = 0.07;
-const HOVER_M = 0.1;
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
 // (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
@@ -46,14 +42,8 @@ const MobModel = React.memo(({ entity }) => {
   const syncedOnce = useRef(false);
   const tossed = useRef(false);
   const modelRef = useRef();
-  const hopRef = useRef();
 
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
-  // A roster creature (game/creatures.js) draws its own body; everything around the body (the look, the flinch, the
-  // dissolve) is the mob's.
-  const creature = mobConfig.creature ? mobConfig : null;
-  // The body ships with the roster's chunk (render/creatureBodySlot.js), which is in before any creature exists.
-  const CreatureBody = creature ? creatureBody() : null;
   // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
   // every pre-M6 entity lacks these fields, so the fallback chain changes nothing for baselines.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
@@ -61,10 +51,9 @@ const MobModel = React.memo(({ entity }) => {
 
   // Mob-distinctness T3: per-type silhouette feature boxes (pure game/mobFeatures), derived from the
   // body dims. Empty for unfeatured types (pig, spider) -> zero render change for them.
-  // An elite's crest and a captain's banner join them (src/night/eliteLook.js); `entity.elite` is set at spawn.
   const features = useMemo(
-    () => drawnFeatures(entity.type, entity.elite, { bodyW, bodyH, bodyD, headW, headH, headD }),
-    [entity.type, entity.elite, bodyW, bodyH, bodyD, headW, headH, headD],
+    () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
+    [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
   );
 
   // Two more tones on parts the mob already has (render/mobTones.js): a lighter head, darker legs.
@@ -98,6 +87,8 @@ const MobModel = React.memo(({ entity }) => {
   const markBodyReady = useCallback(() => setBodyReady(true), []);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
+  const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
+  recorded.current = bodyReady && !!(bodyModel?.motion || bodyModel?.crawls);
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -149,9 +140,9 @@ const MobModel = React.memo(({ entity }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.elapsedTime; } // a friend's
       if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
-        const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
+        const since = state.clock.elapsedTime - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
           const p = 1 + 0.18 * Math.sin(Math.PI * (since / 0.2));
           groupRef.current.scale.set(p, 2 - p, p); // squash-stretch (volume-ish preserving)
@@ -161,7 +152,8 @@ const MobModel = React.memo(({ entity }) => {
       }
       // Hitstop holds the WORLD, not only the player (EXTERNAL-BASELINE #3): while frozen the damp takes no
       // step (delta is the world delta), so the mob you hit stops where it stood and resumes from there.
-      const t = Math.min(1, delta * 10);
+      // A body thrown at the player is drawn close on its true place: eased as a walk is, it would arrive after its blow.
+      const t = Math.min(1, delta * (entity.rushing ? 24 : 10));
       groupRef.current.position.lerp(entity.position, t);
       const cur = groupRef.current.rotation.y;
       const dr = Math.atan2(Math.sin(entity.rotation - cur), Math.cos(entity.rotation - cur));
@@ -174,8 +166,6 @@ const MobModel = React.memo(({ entity }) => {
       groupRef.current.position.y = entity.position.y + lift;
       tossed.current = lift > 0;
     }
-
-    // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
 
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
@@ -196,9 +186,12 @@ const MobModel = React.memo(({ entity }) => {
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }
-      if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
+      if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
-      if (hitElapsed < 250) {
+      if (recorded.current) {
+        modelRef.current.scale.set(1, 1, 1);
+        modelRef.current.rotation.set(0, 0, 0);
+      } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
         const wave = Math.sin(t * Math.PI) * (authored.current ? 0.45 : 1);
@@ -225,7 +218,7 @@ const MobModel = React.memo(({ entity }) => {
       } else if (entity.windupUntil && wnow < entity.windupUntil) {
         // M2 #4 ANTICIPATION: coil back + crouch, accelerating toward the strike, so the player can
         // read (and dodge) the incoming attack. Flinch above wins if a hit landed mid-windup.
-        const wt = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
+        const wt = windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS);
         const ease = authored.current ? 0 : wt * wt; // accelerate the coil near the strike; an authored body coils in its clip
         modelRef.current.scale.set(1 + ease * 0.06, 1 - ease * 0.12, 1 + ease * 0.06);
         modelRef.current.rotation.x = -0.18 * ease; // lean/coil back
@@ -254,12 +247,6 @@ const MobModel = React.memo(({ entity }) => {
     const time = isCaptureMode() ? 0 : wnow * 0.01; // the WORLD clock: legs hold through a hitstop
     const speed = velocity * 15;
     const swing = speed > 0.05 ? Math.sin(time) * 0.6 : 0;
-    if (hopRef.current) {
-      hopRef.current.position.y = (speed > 0.05 ? Math.abs(Math.sin(time)) * HOP_M : 0)
-        + (creature.float ? (1 + Math.sin(time * 0.25)) * HOVER_M : 0);
-      return;
-    }
-
     if ((entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider')) {
       if (legRefs.current[0]) legRefs.current[0].rotation.x = swing;
       if (legRefs.current[1]) legRefs.current[1].rotation.x = -swing;
@@ -296,9 +283,9 @@ const MobModel = React.memo(({ entity }) => {
   });
 
   const featureMesh = (f, i) => (
-    <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
+    <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
       <boxGeometry args={f.box} />
-      <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
+      <MobToonMaterial color={featureColor(f.tone, entity.color)} />
       {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
     </mesh>
   );
@@ -306,18 +293,14 @@ const MobModel = React.memo(({ entity }) => {
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
-      <group ref={modelRef}>
+      {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
+      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
-        {entity.missionBody ? null : creature ? (
-          <group ref={hopRef}>
-            {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
-          </group>
-        ) : (<>
+        {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
-          {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
-          {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
@@ -338,14 +321,14 @@ const MobModel = React.memo(({ entity }) => {
           <MobToonMaterial color={tones.head} />
           {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </mesh>
-        {/* Eyes for hostile mobs */}
+        {/* Eyes for hostile mobs, flush with the head: its shadow is theirs, so they are not drawn in the shadow maps */}
         {hasHostileEyes(entity, mobConfig) && (
           <>
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
@@ -355,11 +338,11 @@ const MobModel = React.memo(({ entity }) => {
         {entity.type === 'villager' && (
           <>
             {/* Green eyes */}
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
@@ -396,6 +379,7 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
+      </group></group>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

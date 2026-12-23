@@ -1,4 +1,15 @@
 import React from 'react';
+import { useFrame } from '@react-three/fiber';
+
+// Where GameScene mounts the frame's post chain. Each renderer has its own, in a chunk only its pages fetch, which installs
+// the chain here before the Canvas mounts; a slot whose chunk was not fetched draws nothing.
+let Chain = null;
+/** render/postChain.jsx installs the WebGL chain as it loads. */
+export function setPostFx(C) { Chain = C; }
+export function PostFxSlot(props) {
+  const C = Chain;
+  return C ? <C {...props} /> : null;
+}
 
 // Where GameScene mounts the post chain of three's WebGPURenderer, which pmndrs `postprocessing` (WebGL only) cannot
 // be. Empty unless render/webgpuRenderer.js installs render/nodePostFx.jsx's, so three's node build stays out of boot.
@@ -14,4 +25,12 @@ export const nodePostFx = () => Impl;
 export function NodePostFxSlot(props) {
   const C = Impl;
   return C ? <C {...props} /> : null;
+}
+
+/** Mounted with the Canvas under WebGPU: nothing but the chain draws to it. Where no frame callback has taken the frame, R3F
+ *  draws the scene itself: dark, since only the chain maps its colours to a screen's, and every shader built at once for
+ *  a picture nobody sees. */
+export function ChainDrawsAlone() {
+  useFrame(() => {}, 1);
+  return null;
 }

@@ -29,6 +29,7 @@ const CARS = 3; // side by side. The account's machines are shared with every PR
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
 const GAP = 3 * TICK; // between two departures, so PRs that come together share a car
+const IDLE = 30 * TICK; // how long one that goes first keeps its place with no check running and no push
 const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while its session does nothing
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
@@ -62,8 +63,11 @@ function stop(pr, why) {
   status(pr.sha, 'failure', why);
   unlabel(pr.number, LAND);
   api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${STOPPED}`);
+  // A conflict is what going first is for: its author merges main and comes back to its place. A red one is not close.
+  const second = why.startsWith('red') && firsts.has(pr.number);
+  if (second) { unlabel(pr.number, FIRST); firsts.delete(pr.number); }
   // A comment wakes the session that watches the PR; a label or a status does not.
-  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go\`. Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
+  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go${second ? ' --first' : ''}\`.${second ? ' Until then it no longer goes first, so the PRs that waited for it land.' : ''} Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
 const CAR = 'workflow_dispatch';
@@ -91,6 +95,7 @@ const HARD = /lint|logic/; // a red here is the commit's own; a play spec can al
 const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclusion === 'failure' && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
+let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
 const seats = new Map(); // PR number: how many may share its car, after a red one
 const asked = new Set(); // heads whose whole check this run started
 const since = new Map(); // what a PR that lands by hand is waited for: since when
@@ -254,16 +259,40 @@ function judge(labelled) {
 /** The PRs that may board now. One red on its own is stopped. */
 const changes = (sha) => git('diff', '--name-only', `origin/main...${sha}`).split('\n');
 /** A big rewrite that carries `land:first`, or null: a PR that changes the same lines waits until it landed, and does not
- *  knock it off again. For an hour at most, whether it is ready itself or its author is still merging main. */
-function gives(pr, firsts) {
-  for (const f of firsts) {
-    if (f.number === pr.number) return null;
-    if (!since.has(`first ${f.number}`)) since.set(`first ${f.number}`, Date.now());
-    if (Date.now() - since.get(`first ${f.number}`) > 180 * TICK) continue;
-    const theirs = new Set(changes(f.sha));
-    if (changes(pr.sha).some((p) => theirs.has(p)) && tryGit('merge-tree', '--write-tree', pr.sha, f.sha) === null) return f;
+ *  knock it off again. For an hour at most. */
+function gives(pr) {
+  if (firsts.has(pr.number)) return null;
+  for (const [number, sha] of firsts) {
+    if (!since.has(`first ${number}`)) since.set(`first ${number}`, Date.now());
+    if (Date.now() - since.get(`first ${number}`) > 180 * TICK) continue;
+    const theirs = new Set(changes(sha));
+    if (changes(pr.sha).some((p) => theirs.has(p)) && tryGit('merge-tree', '--write-tree', pr.sha, sha) === null) return number;
   }
   return null;
+}
+
+/** PURE. Why a PR loses its place in front, or null. `runs` are the checks of its head, `known` is since when this script
+ *  has seen that head: a check that runs keeps the place, a red one ends it, and so does standing still. */
+export function loses(runs, red, known, now = Date.now()) {
+  if (red) return 'its check is red';
+  if (runs.some((r) => r.status !== 'completed')) return null;
+  const moved = Math.max(known, ...runs.map((r) => Date.parse(r.updated_at) || 0));
+  return now - moved > IDLE ? 'nothing moved on it for ten minutes' : null;
+}
+
+/** Take `land:first` off the ones that hold the others and do not come nearer to landing themselves. */
+function step(pr) {
+  const { number, head: { sha } } = pr;
+  if (line.some((c) => c.riders.some((p) => p.number === number))) return; // judged with its car
+  if (!since.has(`first ${sha}`)) since.set(`first ${sha}`, Date.now());
+  // One that is about to board is stopped there when it is red, which says it once.
+  const red = wordOf(sha) === 'red' && !pr.labels.some((l) => l.name === LAND);
+  const why = loses(runs.filter((r) => r.head_sha === sha), red, since.get(`first ${sha}`));
+  if (!why) return;
+  log(`#${number} no longer goes first: ${why}`);
+  unlabel(number, FIRST);
+  firsts.delete(number);
+  api(`repos/${REPO}/issues/${number}/comments`, '-X', 'POST', '-f', `body=This no longer goes first: ${why}. The PRs that waited for it land now. When it is ready, merge \`origin/main\`, push, then \`node scripts/dev/land.mjs go --first\`. Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
 function ready(labelled) {
@@ -294,6 +323,7 @@ async function round() {
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) return false;
+  firsts = new Map(open.filter((p) => has(p, FIRST)).map((p) => [p.number, p.head.sha]));
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
   // Main moved by another hand: a car it holds has landed, and one that lacks it checks something that will never be main.
   while (line.length && tryGit('merge-base', '--is-ancestor', line[0].sha, 'origin/main') !== null) drop(0, 'main has it');
@@ -302,11 +332,15 @@ async function round() {
   const left = line.findIndex((c) => c.riders.some((p) => !labelled.has(p.number)));
   if (left >= 0) drop(left, 'a PR got off');
   if (judge(labelled)) return true;
+  for (const p of open) if (firsts.has(p.number)) step(p);
   // One that lands by hand closes the line while its check runs, and for a moment before and after, in which its session
   // takes the last car in or moves main. A session that does neither holds no one.
+  const aboard = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
+  const leads = open.some((p) => firsts.has(p.number) && has(p, LAND) && !aboard.has(p.head.sha) && !waits.has(p.head.sha));
   const hand = byHand.find((p) => {
     const run = runOf(p.head.sha, CAR);
     if (run && run.status !== 'completed') return true;
+    if (leads && !firsts.has(p.number)) return false; // one that goes first boards before it
     const what = `${p.head.sha} ${run ? 'done' : line.at(-1)?.sha || 'main'}`;
     if (!since.has(what)) since.set(what, Date.now());
     return Date.now() - since.get(what) < HOLD;
@@ -331,13 +365,12 @@ async function round() {
   // GitHub can still list a PR that landed seconds ago.
   const fresh = go.filter((p) => tryGit('merge-base', '--is-ancestor', p.sha, 'origin/main') === null);
   fresh.sort((a, b) => seats.has(a.number) - seats.has(b.number));
-  const firsts = open.filter((p) => has(p, FIRST)).map((p) => ({ number: p.number, sha: p.head.sha }));
-  if (firsts.length) git('fetch', '--quiet', 'origin', ...firsts.map((p) => p.sha));
-  const lead = fresh.find((p) => firsts.some((f) => f.number === p.number));
+  if (firsts.size) git('fetch', '--quiet', 'origin', ...firsts.values());
+  const lead = fresh.find((p) => firsts.has(p.number));
   if (lead && depart([lead])) return true;
   for (let i = fresh.length; i--; ) {
-    const f = gives(fresh[i], firsts);
-    if (f) tell(fresh.splice(i, 1)[0], `gives way to #${f.number}, which goes first`);
+    const f = gives(fresh[i]);
+    if (f) tell(fresh.splice(i, 1)[0], `gives way to #${f}, which goes first`);
   }
   // One whose own checks still run rides apart from those that passed: a red one takes its whole car off the line.
   // The sound ones may all wait for a car ahead, and then hold no one.

@@ -1,0 +1,177 @@
+// fighter.ts: one who fights, from frame to frame: the clock of its own that a blow holds, the move it is in, where that carries it, and
+// what its edge meets on the way. Nothing here knows whether it is the hero, a friend or a husk.
+import { sweep, type Capsule, type Meeting, type Stand } from './contact.ts';
+import { readOne } from './track.ts';
+import type { FighterId, Force, Material, Move, Reaction, Vec3 } from './types.ts';
+
+export interface Fighter extends Stand {
+  id: FighterId;
+  /** Who fights with whom: a blow passes through its own side. */
+  side: number;
+  /** What a blow can meet of it. */
+  shape: readonly Capsule[];
+  /** Whom its edge has brushed the skin of and not yet bitten: it counts if nothing deeper comes of the swing. */
+  brushed: { who: Fighter; hit: Meeting } | null;
+  /** How little it is moved: 1 a person. */
+  mass: number;
+  material: Material;
+  move: Move | null;
+  /** How far into the move, ms. */
+  ms: number;
+  /** Whom this move has met already. */
+  met: Set<FighterId>;
+  /** What it means to strike: it turns there while it winds up. */
+  target: Fighter | null;
+  /** What is left of a hold, ms; and how much its clock creeps on meanwhile. */
+  held: number;
+  creep: number;
+  /** After a hold a blade that bit pulls through faster for a moment, ms. */
+  rush: number;
+  /** Still to be driven back, metres; it goes fast at first and slower at the end. */
+  slide: { x: number; z: number };
+  reaction: { kind: Reaction; ms: number; for: number } | null;
+  /** The ground speed it walks at, body space. */
+  vx: number; vz: number;
+  /** Off the ground: how high, and how fast it rises. */
+  up: number; vy: number;
+  poise: number;
+  guard: { up: boolean; since: number };
+  dead: boolean;
+}
+
+/** A person's body as a blow meets it, `tall` metres high and `wide` across. */
+export function person(tall: number, wide: number): Capsule[] {
+  return [
+    { a: [0, tall * 0.3, 0.04], b: [0, tall * 0.68, 0.06], r: wide * 0.5, part: 'body' },
+    { a: [0, tall * 0.8, 0.08], b: [0, tall * 0.9, 0.08], r: wide * 0.36, part: 'head' },
+    { a: [0, 0.15, 0], b: [0, tall * 0.3, 0], r: wide * 0.42, part: 'legs' },
+  ];
+}
+
+export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
+  return {
+    id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
+    held: 0, creep: 0, rush: 0, slide: { x: 0, z: 0 }, reaction: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+  };
+}
+
+/** How long a blow of each force holds the two who meet, ms. */
+export const HOLD_MS: Record<Force, number> = { 1: 45, 2: 70, 3: 105, 4: 140, 5: 170 };
+/** Someone held creeps on at this share of their speed: a blade in what it cut, not a stopped film. */
+const CREEP = 0.05;
+/** A blade stops this far in, as a share of the body's own thickness: stopped at the skin it looks as if it had hit a wall. */
+const BITE = 0.5;
+const RUSH_MS = 90, RUSH = 1.35;
+
+/** Holds `f` for `ms`. A longer hold already in force stands. */
+export function hold(f: Fighter, ms: number, creep = CREEP) {
+  if (ms <= f.held) return;
+  f.held = ms;
+  f.creep = creep;
+}
+/** `dt` seconds of the world as `f` has them; `slow` is how much time is slowed besides. A hold runs on the world's own time. */
+export function fighterDelta(f: Fighter, dt: number, slow = 1) {
+  const ms = dt * 1000 * (f.held > 0 ? 1 : slow);
+  if (f.held <= 0) {
+    if (f.rush <= 0) return dt;
+    const r = Math.min(f.rush, ms);
+    f.rush -= ms;
+    return (r * RUSH + (ms - r)) / 1000;
+  }
+  const h = Math.min(f.held, ms);
+  f.held -= ms;
+  if (f.held <= 0) { f.held = 0; f.rush = RUSH_MS; }
+  return (h * f.creep + (ms - h) * slow) / 1000;
+}
+
+export const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
+
+export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
+  f.move = m; f.ms = 0; f.met.clear(); f.brushed = null; f.target = target;
+}
+
+/** How near a move likes to have its target when it lands: the middle of its edge on the skin. */
+function reachOf(m: Move) {
+  const mid = m.path.find((k) => k[0] >= (m.live[0]?.[0] ?? 0) + 30);
+  return mid ? Math.hypot(mid[1], mid[3]) + (m.edge[0] + m.edge[1]) * 0.5 : 1;
+}
+
+const _was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
+
+/**
+ * One frame of `f`: `dt` of the world's seconds. `others`: whom it might meet. Every meeting goes to `onMeet`, at the instant it happens:
+ * the blade is stopped there, not a frame later.
+ */
+export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], onMeet: (f: Fighter, whom: Fighter, m: Meeting) => void, slow = 1): number {
+  const own = fighterDelta(f, dt, slow), ms = own * 1000;
+  if (f.reaction) { f.reaction.ms += ms; if (f.reaction.ms >= f.reaction.for) f.reaction = null; }
+  f.guard.since += ms;
+  if (own <= 0) return 0;
+  // Driven back.
+  const k = 1 - Math.exp(-9 * own);
+  f.x += f.slide.x * k; f.z += f.slide.z * k;
+  f.slide.x -= f.slide.x * k; f.slide.z -= f.slide.z * k;
+  const c = Math.cos(f.yaw), n = Math.sin(f.yaw);
+  if (!f.move) { f.x += (f.vx * c + f.vz * n) * own; f.z += (f.vz * c - f.vx * n) * own; }
+  const m = f.move;
+  if (!m) return own;
+  const t = f.target && !f.target.dead ? f.target : null;
+  Object.assign(_was, { x: f.x, y: f.y, z: f.z, yaw: f.yaw });
+  const from = f.ms, to = Math.min(m.end, from + ms), live0 = m.live[0]?.[0] ?? 0;
+  if (t && from < (m.live.length ? live0 : m.end)) {
+    const want = Math.atan2(t.x - f.x, t.z - f.z), d = wrap(want - f.yaw), most = m.turn * own;
+    f.yaw = wrap(f.yaw + Math.max(-most, Math.min(most, d)));
+  }
+  // The step: as far as the move goes, but never through the target, and a little further to one just out of reach.
+  let go = readOne(m.step, to) - readOne(m.step, from);
+  if (t && go > 0) {
+    const gap = Math.hypot(t.x - f.x, t.z - f.z), left = readOne(m.step, m.end) - readOne(m.step, from), want = gap - reachOf(m);
+    if (left > 1e-3) go *= Math.max(want < 0 ? 0 : 0.15, Math.min(from < (m.live[0]?.[1] ?? 0) ? 2.6 : 1, want / left));
+  }
+  const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
+  f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
+  f.ms = to;
+  for (const [a, b] of m.live) {
+    if (to < a || from >= b) continue;
+    let first: { hit: Meeting; who: Fighter } | null = null;
+    for (const o of others) {
+      if (o === f || o.side === f.side || o.dead || f.met.has(o.id)) continue;
+      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, 0.1, deep);
+      const hit = meets(BITE);
+      if (hit && (!first || hit.ms < first.hit.ms)) first = { hit, who: o };
+      else if (!hit && !f.brushed) { const skin = meets(1); if (skin) f.brushed = { hit: skin, who: o }; }
+    }
+    if (!first && to >= b && f.brushed && !f.met.has(f.brushed.who.id) && !f.brushed.who.dead) first = { who: f.brushed.who, hit: { ...f.brushed.hit, ms: to } };
+    if (first) {
+      f.met.add(first.who.id);
+      f.ms = first.hit.ms;
+      onMeet(f, first.who, first.hit);
+    }
+  }
+  if (f.ms >= m.end && f.move === m) f.move = null;
+  return own;
+}
+
+/** Two who face each other keep this much between their middles, metres: a blade needs its room, and so does the eye. */
+const ROOM = 0.92;
+/** Nobody stands in anybody: whoever weighs less gives more way, and one who is held gives none. */
+export function keepApart(all: readonly Fighter[], dt: number) {
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j];
+    if (a.dead || b.dead || Math.abs(a.y + a.up - b.y - b.up) > 1.4) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, over = ROOM - d;
+    if (over <= 0) continue;
+    const k = Math.min(over, over * 14 * dt), wa = a.held > 0 ? 0 : b.mass, wb = b.held > 0 ? 0 : a.mass, w = wa + wb;
+    if (w <= 0) continue;
+    a.x -= (dx / d) * k * (wa / w); a.z -= (dz / d) * k * (wa / w);
+    b.x += (dx / d) * k * (wb / w); b.z += (dz / d) * k * (wb / w);
+  }
+}
+
+/** The way `dir` (world) goes in `f`'s own space. */
+export function inBody(f: Stand, dir: Vec3): Vec3 {
+  const c = Math.cos(f.yaw), n = Math.sin(f.yaw);
+  return { x: dir.x * c - dir.z * n, y: dir.y, z: dir.x * n + dir.z * c };
+}
+/** The world point `p` in `f`'s own space. */
+export const toBody = (f: Stand, p: Vec3): Vec3 => inBody(f, { x: p.x - f.x, y: p.y - f.y, z: p.z - f.z });

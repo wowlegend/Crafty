@@ -5,8 +5,7 @@ import { renderHook } from '@testing-library/react';
 
 // THE CONTROLS ARE A PANEL H OPENS, GENERATED FROM KEY_MAP, AND A FIRST-TIME PLAYER IS SHOWN THEM (the HUD lane,
 // DECISIONS 2026-10-29 item 96; closes STATUS C1/c, QUEUE Q26/c, OPEN_ITEMS OI-31/c). A fresh profile sees the controls
-// card at rest until it presses H or has played 30 s with the card on screen; then the card folds to the one-line
-// "H Controls" hint, on a keyboard only, until H opens the panel once. Driven through the real InputManager key
+// card at rest until it presses H or has played 30 s with the card on screen, and never again. Driven through the real InputManager key
 // handler, the real store, the real localStorage flags and the card's own timer (fake clock).
 //
 // NOT CHECKED HERE: HUD.jsx's mounting of the card off touch (no jsdom harness for the HUD; the e2e
@@ -16,31 +15,22 @@ import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
-import { isTouchUIMode } from '../../src/input/touchDevice';
-import { GameUI } from '../../src/ui/GameHud.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSeen.js';
 
-const HUD_STATE = {
-  selectedBlock: null, inventory: { blocks: {} },
-  setSelectedBlock: () => {}, setShowSettings: () => {}, setShowInventory: () => {}, setShowForge: () => {},
-  setShowMagic: () => {}, setShowBuildingTools: () => {},
-};
 /** What a new session reads on boot (the store seeds both flags from storage when it is created). */
 const newSession = () => useGameStore.setState({
-  controlsSeen: readControlsSeen(), controlsCardDone: readControlsCardDone(), controlsCardMs: 0, showControls: false,
+  controlsSeen: readControlsSeen(), controlsCardDone: readControlsCardDone(), controlsCardMs: 0, controlsUsed: [], showControls: false,
 });
-const screenNow = () => ({ card: !!screen.queryByTestId('controls-card'), hint: !!screen.queryByTestId('controls-hint') });
-/** The HUD at rest: the card and the hotbar, which draws the hint. */
-const hud = () => render(<><ControlsCardUntilSeen /><GameUI gameState={HUD_STATE} level={1} xpProgress={0} /></>);
-const firstRun = () => { hud(); return screenNow(); };
+const cardUp = () => !!screen.queryByTestId('controls-card');
+const hud = () => render(<ControlsCardUntilSeen />);
+const firstRun = () => { hud(); return cardUp(); };
 const play = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 
 beforeEach(() => {
   localStorage.clear();
-  isTouchUIMode.mockReturnValue(false);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   document.exitPointerLock = vi.fn(); document.body.requestPointerLock = vi.fn();
 });
@@ -79,9 +69,9 @@ describe('the first-run card', () => {
 });
 
 describe('a first-time player finds the controls', () => {
-  it('a fresh profile sees the card, not yet the hint; after one H press a new session shows neither', () => {
+  it('a fresh profile sees the card; after one H press a new session does not', () => {
     newSession();
-    expect(firstRun(), 'a fresh profile is not shown the controls card').toEqual({ card: true, hint: false });
+    expect(firstRun(), 'a fresh profile is not shown the controls card').toBe(true);
     cleanup();
     setActive(true);
     renderHook(() => useInputManager({}, {}));
@@ -89,45 +79,43 @@ describe('a first-time player finds the controls', () => {
     expect(useGameStore.getState().showControls, 'H did not open the controls panel').toBe(true);
     cleanup();
     newSession();
-    expect(firstRun(), 'the card or the hint came back after the panel was opened').toEqual({ card: false, hint: false });
+    expect(firstRun(), 'the card came back after the panel was opened').toBe(false);
   });
 
-  it('after 30 s of play with the card on screen it folds to the hint, which a new session keeps, and H clears', () => {
+  it('after its time in play with the card on screen it goes for good', () => {
     newSession();
     hud();
     play(CARD_ON_SCREEN_MS - 1000);
-    expect(screenNow(), 'the card folded early').toEqual({ card: true, hint: false });
+    expect(cardUp(), 'the card folded early').toBe(true);
     play(1000);
-    expect(screenNow(), 'the card did not fold to the hint after its time on screen').toEqual({ card: false, hint: true });
+    expect(cardUp(), 'the card outstayed its time').toBe(false);
     cleanup();
     newSession();
-    expect(firstRun(), 'a new session showed the card again, or lost the hint').toEqual({ card: false, hint: true });
-    act(() => useGameStore.getState().markControlsSeen());
-    expect(screenNow(), 'the hint stayed after the panel was opened').toEqual({ card: false, hint: false });
+    expect(firstRun(), 'a new session showed the card again').toBe(false);
+  });
+
+  it('a key leaves the card once it is used, and the card goes when moving, striking and casting are known', () => {
+    newSession();
+    hud();
+    const lit = () => [...document.querySelectorAll('[data-controls-key]:not([data-used])')].map((el) => el.getAttribute('data-controls-key'));
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' })); });
+    expect(lit()).toEqual(['LMB', 'RMB', 'Tab', 'J', 'H']);
+    act(() => { window.dispatchEvent(new MouseEvent('mousedown', { button: 0 })); window.dispatchEvent(new MouseEvent('mousedown', { button: 2 })); });
+    play(1000);
+    expect(cardUp()).toBe(false);
   });
 
   it('only time with the card on screen counts: a pause does not run its clock', () => {
     newSession();
     const first = hud();
-    play(20000);
+    play(CARD_ON_SCREEN_MS - 10000);
     first.unmount(); // the HUD (and the card with it) is hidden: paused, in a panel
     play(60000);
     expect(useGameStore.getState().controlsCardDone, 'the card\'s time ran while it was off screen').toBe(false);
     hud();
     play(9000);
-    expect(screenNow(), 'the card folded before 30 s on screen').toEqual({ card: true, hint: false });
+    expect(cardUp(), 'the card folded before its time').toBe(true);
     play(1000);
-    expect(screenNow(), 'the card did not fold at 30 s on screen in total').toEqual({ card: false, hint: true });
-  });
-
-  it('the hint is a keyboard player\'s: on touch the hotbar draws none', () => {
-    useGameStore.setState({ controlsSeen: false, controlsCardDone: true });
-    isTouchUIMode.mockReturnValue(true);
-    render(<GameUI gameState={HUD_STATE} level={1} xpProgress={0} />);
-    expect(screen.queryByTestId('controls-hint'), 'the H hint shows on touch, where there is no H').toBeNull();
-    cleanup();
-    isTouchUIMode.mockReturnValue(false);
-    render(<GameUI gameState={HUD_STATE} level={1} xpProgress={0} />);
-    expect(screen.queryByTestId('controls-hint'), 'SETUP: the hint does not show on desktop either').not.toBeNull();
+    expect(cardUp(), 'the card did not fold at its time on screen in total').toBe(false);
   });
 });

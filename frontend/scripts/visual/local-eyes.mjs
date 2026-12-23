@@ -20,7 +20,11 @@
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
  *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
  *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
- *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
+ *   mob:<type>[/<moment>[/<rank>]] is a monster held three metres off at a moment of the seam's stage() (idle, windup,
+ *   hit), of an elite's rank if one is named; several joined by + stand side by side, and :<bearing> after the last turns
+ *   the eye: mob:zombie/idle/blood+moss_brute/windup/bloodlord:20.
+ *   hazard:<slam|lob|fire|line>/<ms>[/<bearing>] is one of the monsters' marks (src/game/mobHazards.ts) seven metres off, held
+ *   that long after it was cast: hazard:slam/700, or hazard:fire/1200/80.
  *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
@@ -36,10 +40,10 @@ import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
 import { grabInit } from './_grab.mjs';
-import { computeHeight } from '../../src/world/heightAt.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
+import { computeHeight } from '../../src/world/heightAt.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 
 const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';
@@ -48,6 +52,7 @@ const WORLD_TIMEOUT_MS = 90000;
 // The open side of the Hearth, and a mob turned to show its flank and its face.
 const MOB_HEADING = 60;
 const MOB_TURN = 40;
+const MOB_GAP_M = 2.1;
 
 /** The browser's path, fetched and unpacked on the first call. */
 export function localChromium(dir = CACHE) {
@@ -123,8 +128,17 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), heading: Number(bearing), hold: weapon.replaceAll('.', ' '), swing: step ? { kind: 'swing', step: Number(step), t: Number(t) } : null, cycle };
     }
     if (what.startsWith('mob:')) {
-      const [type, moment = 'idle'] = what.slice(4).split('/');
-      return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
+      const [list, bearing = MOB_HEADING] = what.slice(4).split(':');
+      const mobs = list.split('+').map((m, i, all) => {
+        const [type, moment = 'idle', elite = null] = m.split('/');
+        const off = i - (all.length - 1) / 2;
+        return { type, moment, elite, side: off * MOB_GAP_M, distance: 3 + Math.min(2, all.length - 1), yawDeg: all.length > 1 ? off * -18 : MOB_TURN };
+      });
+      return { name: name.replaceAll('/', '-').replaceAll(':', '-'), heading: Number(bearing), mobs, cycle };
+    }
+    if (what.startsWith('hazard:')) {
+      const [kind, ms = '600', bearing = String(MOB_HEADING)] = what.slice(7).split('/');
+      return { name: name.replaceAll('/', '-'), heading: Number(bearing), hazard: { kind, at: Number(ms) }, cycle };
     }
     if (what.startsWith('cam:')) {
       // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
@@ -133,7 +147,7 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), cam: { x, z, up, heading, pitch }, cycle };
     }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type>, hazard:<kind> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
 }
@@ -212,6 +226,14 @@ async function main() {
       else {
         await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
       }
+      // The first shot of a run can come before play has faced the player its own way, once: turn until the view stays turned.
+      const turn = async () => {
+        for (let i = 0; i < 8 && s.heading !== undefined; i++) {
+          await page.evaluate((h) => window.__craftyLookbook.look({ heading: h, pitch: 0 }), s.heading);
+          await frames(page, 2);
+          if (Math.abs(((((await info(page)).heading - s.heading) % 360) + 540) % 360 - 180) < 1) return;
+        }
+      };
       if (s.cam) await groundIn(page, s.cam);
       if (s.hold) {
         await page.evaluate(([w, p]) => { window.__craftyLookbook.hold(w); window.__craftyLookbook.handPose(p); }, [s.hold, s.swing]);
@@ -222,11 +244,13 @@ async function main() {
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
-      if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
-      await frames(page, s.mob ? 6 : 2);
+      await turn();
+      for (const m of s.mobs ?? []) await page.evaluate((o) => window.__craftyLookbook.stage(o), m);
+      if (s.hazard) await page.evaluate((h) => window.__craftyLookbook.hazard(h), s.hazard);
+      await frames(page, s.mobs || s.hazard ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
-      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
+      if (s.mobs || s.hazard) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);

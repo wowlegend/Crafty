@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/captureRest.js';
-import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
 
 /**
  * MOBS RESPECT WALLS (QUEUE P1; plan 2026-09-23-crafty-mob-wall-collision).
@@ -11,7 +10,7 @@ import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
  * down from y = 255), so whenever A* found no path the mob walked straight at the player and rose onto the
  * wall — a player-built wall stopped nothing that was not already pathing around it.
  *
- * Two layers: the pure rules on synthetic 9x9 grids, then the REAL ai.worker.js driven across ticks over a
+ * Two layers: the pure rules on synthetic 9x9 grids, then the REAL ai.worker.ts driven across ticks over a
  * heightmap world, the grid rebuilt from the mob's own position every tick exactly as AIWorkerSystem builds
  * it and y snapped to the ground under it exactly as AIWorkerSystem snaps it.
  *
@@ -158,7 +157,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
 const GROUND = 50;
@@ -342,11 +341,11 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
 
 describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wall (R7.5); it probes per column (R7.6)', () => {
   const wallAt5 = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
-  it('the shove per unit of impulse is the 60 fps tuning, and a spider leap (impulse 15) carries 1 m at any frame rate', () => {
+  it('the shove per unit of impulse is the 60 fps tuning, and an impulse of 15 carries 1 m at any frame rate', () => {
     expect(KNOCKBACK_SHOVE_S).toBeCloseTo(4 / 60, 12);
-    const leap = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
-    drainKnockback([leap], false);
-    expect(leap.position.x, 'the leap scaled with something other than the impulse').toBeCloseTo(1, 9);
+    const e = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
+    drainKnockback([e], false);
+    expect(e.position.x, 'the shove scaled with something other than the impulse').toBeCloseTo(1, 9);
   });
   it('a shove glancing along a wall SLIDES along it instead of stopping dead', () => {
     const e = { type: 'zombie', health: 10, position: { x: 4.2, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 60] }; // 4 m each way
@@ -431,13 +430,12 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
 describe('after the snap refuses a move into a wall (R7.8)', () => {
   const wall = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
   const top = (x, z) => wall(x, z);
-  it('a CHARGE that meets the wall ends there, and the brute is winded — the punish window', () => {
-    const b = { type: 'moss_brute', isAggro: true, position: { x: 4.4, y: GROUND + 0.5, z: 0 }, chargeAt: 900, chargeX: 12, chargeZ: 0, chargeReadyAt: 0 };
+  it('a CHARGE that meets the wall ends there, and the brute is open', () => {
+    const b = { type: 'moss_brute', isAggro: true, position: { x: 4.4, y: GROUND + 0.5, z: 0 }, act: 'charge', actPhase: 'go', actAt: 900, rushing: true };
     snapMob(b, (x, z) => wall(x, z), top, 1000);
     b.position.x = 5.4; // the charge drives it into the wall
     expect(snapMob(b, (x, z) => wall(x, z), top, 1100)).toBe(true);
-    expect([b.chargeAt, b.chargeX, b.chargeZ], 'the charge kept driving into the wall').toEqual([0, 0, 0]);
-    expect(b.chargeReadyAt, 'not winded: no recovery was set').toBe(1100 + SHOULDER_RECOVER_MS);
+    expect([b.actPhase, b.actAt, b.rushing], 'the charge kept driving into the wall').toEqual(['rest', 1100, false]);
   });
   it('a WANDERER heads back out, away from the wall, instead of re-rolling into it', () => {
     const w = { type: 'zombie', isAggro: false, isMoving: true, moveTimer: 2, position: { x: 4.4, y: GROUND + 0.5, z: 0 } };

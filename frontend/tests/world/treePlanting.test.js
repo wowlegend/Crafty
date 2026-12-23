@@ -5,7 +5,8 @@ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { hearthDistance, HEARTH_CLEAR } from '../../src/world/homeAnchor.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { TREE_KINDS } from '../../src/world/treeKinds.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
+import { PLANTED_KINDS } from '../../src/world/treeKinds.js';
 
 const world = (seed) => {
   const { noise2D } = makeWorldNoise(seed);
@@ -22,7 +23,7 @@ describe('the woods', () => {
     expect(trees.length).toBeGreaterThan(400);
     expect(new Set(trees.map((t) => t.kind)).size).toBeGreaterThan(7);
     for (const t of trees) {
-      expect(TREE_KINDS).toContain(t.kind);
+      expect(PLANTED_KINDS).toContain(t.kind);
       expect(hearthDistance(t.x, t.z)).toBeGreaterThan(HEARTH_CLEAR);
     }
   });
@@ -63,7 +64,7 @@ describe('the great trees', () => {
 });
 
 describe('the cells a tree is', () => {
-  it.each(TREE_KINDS)('%s: a trunk from the ground up, its leaves clear of a player walking under', (kind) => {
+  it.each(PLANTED_KINDS)('%s: a trunk from the ground up, its leaves clear of a player walking under', (kind) => {
     for (const roll of [0, 0.5, 0.99]) {
       const { trunk, leaves } = treeCells(kind, roll);
       expect(trunk.some(([x, y, z]) => x === 0 && y === 1 && z === 0)).toBe(true);

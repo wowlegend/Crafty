@@ -1,11 +1,14 @@
 // The atmosphere: one component owns the gradient skydome, fog, the light rig (ambient, the one directional KEY light,
-// fill, hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
+// hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 // In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
 import { setSkyLevel } from './skyLight.js';
+import { asSkyLight } from './skyLightSlot.ts';
+import { bounceInto, landColour } from './skyAmbient.ts';
+import { softenShadow } from './sunCascades.js';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -17,19 +20,18 @@ import {
 } from './mood.js';
 import { advanceWind } from './wind.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
+import { bloodSky } from './colourScript.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
-import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
-import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
-import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
-import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
+import { registerTestHook } from '../devtest/testBridge.js';
+import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
+import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
-import { WorldPointLight } from './lightPool.jsx';
 import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.js';
 
 // The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and the
@@ -118,6 +120,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const { scene, camera, gl } = useThree();
   const ambientRef = useRef();
   const sunRef = useRef();
+  const hemiRef = useRef();
+  // Before the first frame compiles the lights: under WebGPU the hemisphere light is the sky itself (render/skyLightNode.ts).
+  useLayoutEffect(() => { asSkyLight(hemiRef.current); }, []);
   // A TIER CHANGE RE-BUILDS THE SHADOW (render/shadowReset.js): three keeps a light's first shadow target for life.
   const cam = shadowConfig?.camera || {};
   const [mapW, mapH] = shadowConfig?.mapSize || [0, 0];
@@ -132,6 +137,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high;
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
+    softenShadow(sunRef.current?.shadow);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
   // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.
@@ -149,6 +155,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     return () => { scene.remove(sunTarget, shadowStand); };
   }, [scene, sunTarget, shadowStand, cascaded]);
   const cascadesRef = useRef(null);
+  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
+  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
+  const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
     const make = sunCascadeFactory();
     const sun = sunRef.current;
@@ -156,7 +165,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const live = { splits: cascadeSplits };
     const node = make(sun, live, shadowStand);
     sun.shadow.shadowNode = node;
-    cascadesRef.current = { node, live, view: new THREE.Matrix4() };
+    const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
+    cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; disposeCascades(node); };
   }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
   useLayoutEffect(() => {
@@ -167,9 +177,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     for (const l of c.node.lights) { l.shadow.mapSize.set(mapW, mapH); l.shadow.needsUpdate = true; }
     if (c.node.camera) c.node.updateFrustums();
   }, [cascadeSplits, mapW, mapH, cascaded]);
-  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
-  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
-  const shadowSched = useMemo(createShadowSchedule, []);
   // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
   const castersDrawnRef = useRef(-1);
   useLayoutEffect(() => {
@@ -203,163 +210,14 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     });
   }, [shadowSched]);
   const sunAboveHorizonRef = useRef(true);
-  const fillRef = useRef();
-  const hemiRef = useRef();
   const domeRef = useRef();
   const domeMat = useMemo(makeSkyDomeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
   // prop-attached sky-dome material + geometry -> dispose on unmount
   useEffect(() => () => { domeMat.dispose(); domeGeo.dispose(); }, [domeMat, domeGeo]);
-  const framesRef = useRef(0); // frames this component has run, for the DEV grey card's "wait three frames"
-  const drawnAtRef = useRef(0); // when the last frame ran (performance.now ms): a DEV reader times drawn frames by it
   // THE SKY'S CLOCK (render/skyClock.js): the 1 Hz game clock, followed every frame, so the light ramps instead of
-  // stepping once a second. `cycleRef` is the fraction the frame was rendered at (DEV reads it).
+  // stepping once a second.
   const skyClock = useMemo(makeSkyClock, []);
-  const cycleRef = useRef(0);
-  // DEV-only reads for tests/e2e/light-script.spec.js. Every value
-  // is read from the LIVE object it describes where one exists (the light's own position and intensity, the dome's
-  // uniform, the terrain's uniform via its own hook), so a reader that stopped drawing from the frame is seen.
-  useEffect(() => {
-    if (!import.meta.env.DEV) return undefined;
-    const v = new THREE.Vector3();
-    const liveKeyDir = () => (sunRef.current ? v.copy(sunRef.current.position).sub(sunTarget.position).normalize().toArray() : null);
-    registerTestHook('readSkyLight', () => {
-      const st = useGameStore.getState(), f = skyFrameRef.current, key = liveKeyDir();
-      return {
-        sunDirY: f.sunDir[1], keyDir: key, keyDirY: key ? key[1] : null, keyIsMoon: f.keyIsMoon,
-        keyIntensity: sunRef.current ? sunRef.current.intensity : null, stars: domeMat.uniforms.uStar.value,
-        terrainSunDirY: callTestHook('readTerrainSky')?.sunDir?.[1] ?? null,
-        bloomThreshold: callTestHook('readPostFx')?.bloomThreshold ?? null,
-        motes: callTestHook('readMotes') ?? null,
-        mood: moodRef.current, weatherBoost: st.weatherMoodBoost, tier: st.qualityTier,
-        cycle: cycleRef.current, gameTime: st.gameTime, frame: framesRef.current, drawnAt: drawnAtRef.current,
-      };
-    });
-    // THE GREY CARD: the colour model (tests/gates/_lightModel.js) against the screen. A 1 m quad, the stone's albedo
-    // #8C8C8C on the terrain's surface (MeshStandardMaterial, world/terrainSurface.js), facing up, casting and receiving
-    // no shadow, 3 m ahead of the camera on the horizontal and 0.8 m below it: about 15 deg under the camera's horizon, clear of the bottom HUD. It is drawn last and its depth test always
-    // passes, so a hill or a tree in front cannot cover it (lighting does not depend on either).
-    // `readGreyCard` mounts it, waits three frames, and returns its screen rect with the LIVE rig it is lit by; the card
-    // STAYS until `clearGreyCard` (the spec calls it in a finally, after its screenshot), or CARD_FRAMES drawn frames,
-    // whichever is first. Counted in frames, not seconds: on CI's software GPU one screenshot has taken 32 s, longer
-    // than a wall-time lifetime, and the shot then read the ground behind a card already gone.
-    const CARD_FRAMES = 600;
-    let card = null;
-    const dropCard = () => {
-      if (!card) return;
-      scene.remove(card);
-      card.geometry.dispose();
-      card.material.dispose();
-      card = null;
-    };
-    registerTestHook('readGreyCard', async () => {
-      dropCard();
-      const fwd = camera.getWorldDirection(new THREE.Vector3());
-      fwd.y = 0;
-      if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
-      fwd.normalize();
-      card = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-        // depthFunc ALWAYS, not depthTest false: WebGL writes no depth while the depth test is disabled, so the depth
-        // buffer under the card would hold the terrain behind it for every depth-reading pass. ALWAYS passes the test
-        // and writes the card's own depth. (The e2e reads the card on the LOW tier: at high, GodRays moves it off the model.)
-        new THREE.MeshStandardMaterial({ color: '#8C8C8C', ...TERRAIN_SURFACE, depthFunc: THREE.AlwaysDepth }),
-      );
-      card.castShadow = false;
-      card.receiveShadow = false;
-      card.renderOrder = 10000;
-      card.frustumCulled = false;
-      card.position.copy(camera.position).addScaledVector(fwd, 3).add(new THREE.Vector3(0, -0.8, 0));
-      scene.add(card);
-      const mine = card, born = framesRef.current;
-      const expire = () => {
-        if (card !== mine) return;
-        if (framesRef.current - born >= CARD_FRAMES) dropCard();
-        else requestAnimationFrame(expire);
-      };
-      requestAnimationFrame(expire);
-      try {
-        // Gives up only after 20 s AND 10 page ticks: on a CI software renderer the scene's frames came 7 to 10 s apart,
-        // and 20 s alone saw 2 of the 3 it waits for.
-        const start = framesRef.current, t0 = performance.now();
-        let ticks = 0;
-        await new Promise((resolve, reject) => {
-          const tick = () => {
-            ticks += 1;
-            if (framesRef.current - start >= 3) resolve();
-            else if (performance.now() - t0 > 20000 && ticks > 10) reject(new Error(`readGreyCard: ${framesRef.current - start} frame(s) in ${Math.round(performance.now() - t0)} ms and ${ticks} page ticks`));
-            else requestAnimationFrame(tick);
-          };
-          tick();
-        });
-      } catch (e) {
-        dropCard();
-        throw e;
-      }
-      const box = gl.domElement.getBoundingClientRect(); // THIS renderer's canvas (the title screen has its own)
-      const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => {
-        const p = new THREE.Vector3(x, 0, z).add(card.position).project(camera);
-        return [box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height];
-      });
-      const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
-      const f = skyFrameRef.current, a = ambientRef.current, h = hemiRef.current, k = sunRef.current;
-      const st = useGameStore.getState();
-      return {
-        rect: { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) },
-        // The rig the card is lit by, read from the live lights, in the SkyFrame shape the model takes.
-        frame: {
-          ambient: a.color.toArray(), ambientIntensity: a.intensity, hemiSky: h.color.toArray(), hemiGround: h.groundColor.toArray(),
-          hemiIntensity: h.intensity, keyColor: k.color.toArray(), keyIntensity: k.intensity, aoFloor: f.aoFloor.toArray(),
-          keyDir: liveKeyDir(), grade: { ...f.grade }, keyIsMoon: f.keyIsMoon,
-        },
-        // From the card's centre TOWARD the camera: the model adds the key's view-dependent specular, as three does.
-        viewDir: camera.position.clone().sub(card.position).normalize().toArray(),
-        mood: moodRef.current, weatherBoost: st.weatherMoodBoost, tier: st.qualityTier,
-      };
-    });
-    registerTestHook('greyCardShown', () => card !== null);
-    registerTestHook('clearGreyCard', () => { dropCard(); return true; });
-    // THE DOME SAMPLER (the painted moon's horizon mask is GLSL, so no node test can run it). The dome's OWN material, rendered alone on THIS renderer into a 4x4 target through a 2 deg view along
-    // `dir` from the dome's centre, with the given uniforms set for that one render and restored after. Resolves to the mean
-    // linear RGB (the dome writes no tone mapping or colour-space conversion). Outside the frame loop, so the frame's
-    // own writes do not race it.
-    registerTestHook('sampleDome', async ({ dir, uniforms = {} } = {}) => {
-      const u = domeMat.uniforms, saved = {};
-      for (const [k, v] of Object.entries(uniforms)) {
-        const cur = u[k]?.value;
-        if (cur === undefined) throw new Error(`sampleDome: the dome has no uniform ${k}`);
-        if (cur && (cur.isColor || cur.isVector3)) { saved[k] = cur.clone(); cur.fromArray(v); } else { saved[k] = cur; u[k].value = v; }
-      }
-      const SIDE = 4, PX = SIDE * SIDE; // the target's side and pixel count
-      const rt = gl.isWebGPURenderer ? new THREE.RenderTarget(SIDE, SIDE) : new THREE.WebGLRenderTarget(SIDE, SIDE);
-      const cam = new THREE.PerspectiveCamera(2, 1, 0.1, 1000);
-      cam.lookAt(dir[0], dir[1], dir[2]);
-      cam.updateMatrixWorld();
-      const s = new THREE.Scene();
-      const mesh = new THREE.Mesh(domeGeo, domeMat);
-      mesh.frustumCulled = false;
-      s.add(mesh);
-      const prev = gl.getRenderTarget();
-      try {
-        gl.setRenderTarget(rt);
-        gl.clear(true, true, false);
-        gl.render(s, cam);
-        // A WebGPURenderer reads a target back only asynchronously (three r187 readRenderTargetPixelsAsync).
-        let buf = new Uint8Array(PX * 4); // RGBA bytes
-        if (gl.isWebGPURenderer) buf = await gl.readRenderTargetPixelsAsync(rt, 0, 0, SIDE, SIDE);
-        else gl.readRenderTargetPixels(rt, 0, 0, SIDE, SIDE, buf);
-        const rgb = [0, 0, 0];
-        for (let i = 0; i < PX; i++) for (let c = 0; c < 3; c++) rgb[c] += buf[i * 4 + c] / 255 / PX;
-        return rgb;
-      } finally {
-        gl.setRenderTarget(prev);
-        for (const [k, v] of Object.entries(saved)) { if (v && (v.isColor || v.isVector3)) u[k].value.copy(v); else u[k].value = v; }
-        s.remove(mesh);
-        rt.dispose();
-      }
-    });
-    return dropCard;
-  }, [scene, camera, gl, domeMat, domeGeo, sunTarget]);
 
   useFrame((state, frameDelta) => {
     const delta = realDelta(frameDelta); // the sky's mood lerp is ambient: a freeze does not stop the day (R2.6)
@@ -392,11 +250,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
-    cycleRef.current = cycle;
     advanceWind(delta, st.weatherMoodBoost);
-    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
-    framesRef.current += 1;
-    drawnAtRef.current = performance.now();
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    // The land under the player throws the light back up in its own colour. Capture keeps the hour's authored one.
+    if (!cap) bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
@@ -446,6 +303,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // so this is never the key's direction, which is the moon's at night.
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
+      u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
@@ -487,20 +345,18 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
           || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
-        const viewMoved = !!cascades && !cascades.view.equals(camera.matrixWorld);
-        if (shadowDue(shadowSched, { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
-          sh.needsUpdate = true;
-          castersDrawnRef.current = casters;
-          if (cascades) {
-            cascades.view.copy(camera.matrixWorld);
-            for (const l of cascades.node.lights) l.shadow.needsUpdate = true;
+        const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };
+        if (cascades) {
+          const { node, views, schedules, due } = cascades;
+          cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
+          for (const i of due) {
+            views[i].copy(camera.matrixWorld);
+            if (node.lights[i]) node.lights[i].shadow.needsUpdate = true;
           }
-        }
+          if (due.length) sh.needsUpdate = true;
+        } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
+        if (sh.needsUpdate) castersDrawnRef.current = casters;
       }
-    }
-    if (fillRef.current) {
-      fillRef.current.color.copy(m.fill);
-      fillRef.current.intensity = m.fillIntensity;
     }
     setSkyLevel(m.hemiSky, m.hemiIntensity);
     if (hemiRef.current) {
@@ -514,7 +370,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
 
   return (
     <>
-      <mesh ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={-1} frustumCulled={false} />
+      <mesh name="sky" ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={-1} frustumCulled={false} />
       <ambientLight ref={ambientRef} intensity={0.6} />
       <directionalLight
         key={cascaded ? 'sun-cascades' : 'sun-one-map'}
@@ -548,9 +404,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         shadow-camera-bottom={shadowConfig.camera.bottom}
         shadow-camera-near={shadowConfig.camera.near}
         shadow-camera-far={shadowConfig.camera.far}
-        shadow-bias={-0.0001}
       />
-      <WorldPointLight ref={fillRef} position={[0, 20, 0]} intensity={0} distance={50} />
       <hemisphereLight ref={hemiRef} intensity={0.55} />
     </>
   );

@@ -52,7 +52,6 @@ vi.mock('../../src/render/spellVfx', () => ({
   MagicWand: () => null,
   ImpactPools: () => null,
   spawnImpact() {},
-  impactPoolsLive: () => null,
   advanceImpactPools() {},
 }));
 vi.mock('../../src/SoundManager', () => ({
@@ -64,6 +63,10 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.js');
 const { ecs } = await import('../../src/ecs/world.js');
+const { nearestDamageable } = await import('../../src/combat/targeting.js');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { spellSlowFactor } = await import('../../src/game/freeze.js');
+const { G, builtLand } = await import('../_support/builtLand.js');
 
 const FLOOR = 12; // the ground probe's floor everywhere; a spell lands within 0.5 of it
 const noop = () => {};
@@ -155,6 +158,19 @@ describe('the end record stores where a spell ENDED, what ended it, and its age'
     expect(live(), 'the landed spell is still live').toEqual([]);
   });
 
+  it('a building: at its wall, whatever the frame, and from the caster\'s eye, not past the wall they stand at', () => {
+    const wallAt = (z) => (a, b) => (a.z > z && b.z <= z ? (a.z - z) * Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / (a.z - b.z) : null);
+    render(<EnhancedMagicSystem metWall={wallAt(-9)} />);
+    useGameStore.setState({ gameCamera: camera([2, 30, 0], [0, 0, -1]) });
+    cast('fireball');
+    frames(4);
+    expect(spent().map((s) => [s.by, s.z.toFixed(3)])).toEqual([['ground', '-9.000']]);
+    useGameStore.setState({ gameCamera: camera([2, 30, -8], [0, 0, -1]) });
+    cast('fireball'); // its muzzle is at z -10
+    frame(0.01);
+    expect(spent().map((s) => s.z.toFixed(3))).toEqual(['-9.000', '-9.000']);
+  });
+
   it('age: the point the last frame carried it to, and the age that ended it', () => {
     mount();
     useGameStore.setState({ gameCamera: camera([-5, 30, 2], [0.6, 0, 0.8]) }); // level, high: never lands
@@ -201,7 +217,7 @@ describe('the end record stores where a spell ENDED, what ended it, and its age'
     expect(dist(end, muzzle)).toBeGreaterThan(7.5);
   });
 
-  it('boss: the first frame-end inside the boss\'s 6 m reach', () => {
+  it('boss: the first half metre of its flight inside the boss\'s 6 m reach', () => {
     mount();
     const boss = { x: -4, y: 31, z: 21 };
     useGameStore.setState({
@@ -223,8 +239,10 @@ describe('the end record stores where a spell ENDED, what ended it, and its age'
     const a = seen[seen.length - 2], b = seen[seen.length - 1];
     expect(dist(end, boss), 'the record is not inside the boss\'s reach').toBeLessThan(6);
     expect(dist(b, boss), 'the frame before was already in reach — the spell flew on through the boss').toBeGreaterThanOrEqual(6);
-    // Equal frames of straight flight: the frame that ended it moved it as far as the one before.
-    expect(end.z - b.z, 'the record is not the frame-end after the last live sample').toBeCloseTo(b.z - a.z, 6);
+    // It is asked every half metre of the frame that ends it, so it ends no deeper in the reach than that.
+    expect(end.z - b.z, 'the record is not from the frame after the last live sample').toBeGreaterThan(0);
+    expect(end.z - b.z).toBeLessThanOrEqual(b.z - a.z + 1e-6);
+    expect(dist(end, boss), 'it flew on into the boss').toBeGreaterThan(5.4);
     expect(end.x).toBeCloseTo(b.x, 6);
   });
 });
@@ -520,5 +538,68 @@ describe('chain lightning hops onto the live mobs', () => {
     expect(callTestHook('readChainArcs').length).toBe(1);
     for (let i = 0; i < 20; i++) strike();
     expect(callTestHook('readChainArcs').length, 'the chain record grew past its cap').toBe(16);
+  });
+});
+
+describe('what stands in a spell\'s way', () => {
+  const mobs = [];
+  const mob = (x, z, up = 0) => { const e = { id: mobs.length + 1, type: 'zombie', health: 500, maxHealth: 500, position: new THREE.Vector3(x, G + up + 0.5, z) }; mobs.push(e); return e; };
+  /** Cast from (0.5, 0.5) at eye height along -z on `ground`, `fps` frames a second: whom it hit, and what ended it. */
+  const shoot = (type, ground, fps, dir = [0, 0, -1]) => {
+    const hits = [];
+    useGameStore.setState({ getMobFloor: ground.floorAt, getMobGroundLevel: ground.topAt, gameCamera: camera([0.5, G + 1.6, 0.5], dir) });
+    GameMethods.checkMobCollision = (pos, range, not) => nearestDamageable(mobs, pos, range, not, ground.floorAt);
+    GameMethods.damageMob = (id) => { hits.push(id); return mobs.find((m) => m.id === id); };
+    GameMethods.castWorldRay = (o, d, far) => {
+      for (let t = 0; t <= far; t += 0.01) if (ground.floorAt(o.x + d.x * t - 0.1, o.z + d.z * t - 0.1, o.y + d.y * t, 0, 0) === Infinity) return { toi: t };
+      return null;
+    };
+    mount();
+    cast(type);
+    for (let i = 0; i < fps * 2 && !spent().length; i++) frame(1 / fps);
+    cleanup();
+    return { hits, by: spent()[0]?.by };
+  };
+  afterEach(() => { mobs.length = 0; delete GameMethods.castWorldRay; });
+  const wall = [];
+  for (let x = -6; x <= 6; x++) for (let y = 0; y < 3; y++) wall.push([x, y, -2]);
+
+  it('lightning strikes who it is aimed at, however few frames a second', () => {
+    const open = builtLand();
+    for (const fps of [60, 10, 7, 5]) {
+      for (const far of [6, 7.7, 9.1, 11.3, 13, 16.2]) {
+        mobs.length = 0;
+        const e = mob(0.5, 0.5 - far);
+        expect(shoot('lightning', open, fps), `${fps} fps, ${far} m`).toMatchObject({ hits: [e.id], by: 'mob' });
+      }
+    }
+  });
+  it('one standing before the ground it would reach in the same frame is hit, not the ground', () => {
+    const e = mob(0.5, -5.5);
+    expect(shoot('lightning', builtLand(), 6, [0, -0.17, -1])).toMatchObject({ hits: [e.id] });
+  });
+  it('a wall keeps who is behind it, cast from a way off or with your nose to it', () => {
+    for (const type of ['fireball', 'lightning']) {
+      for (const z of [-2, 0]) { // the wall a metre and a half off, or right before the eye
+        mobs.length = 0;
+        mob(0.5, z - 0.6); mob(0.5, z - 5);
+        const cells = wall.map(([x, y]) => [x, y, z - 1]);
+        expect(shoot(type, builtLand(cells), 60), `${type}, wall at ${z}`).toEqual({ hits: [], by: 'ground' });
+      }
+    }
+  });
+  it('the cold of an iceball holds as long after a menu as before it', () => {
+    const was = useGameStore.getState().gameStarted;
+    const e = mob(0.5, -5.5);
+    let t = performance.now() + 1000;
+    tickWorldClock(t);
+    shoot('iceball', builtLand(), 60);
+    expect(spellSlowFactor(e, worldNow()), 'SETUP: it was not slowed').toBeLessThan(1);
+    useGameStore.setState({ gameStarted: true }); // and no input: the player has stopped the game
+    for (let i = 0; i < 60; i++) tickWorldClock(t += 200);
+    expect(spellSlowFactor(e, worldNow())).toBeLessThan(1);
+    useGameStore.setState({ gameStarted: was });
+    for (let i = 0; i < 60; i++) tickWorldClock(t += 200);
+    expect(spellSlowFactor(e, worldNow())).toBe(1);
   });
 });

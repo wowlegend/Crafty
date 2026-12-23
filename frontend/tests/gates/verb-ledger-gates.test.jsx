@@ -57,8 +57,8 @@ vi.mock('../../src/world/terrain.worker.js?worker', () => ({
 vi.mock('../../src/SoundManager', () => ({
   useGameSounds: () => ({ playBlockPlace: () => { H.places++; }, playBlockBreak: (pos) => { H.breaks.push(pos); } }),
 }));
+vi.mock('../../src/render/GroundCover.jsx', () => ({ default: () => null }));
 vi.mock('../../src/render/TreeField.jsx', () => ({ default: () => null }));
-vi.mock('../../src/render/Meadow.jsx', () => ({ MeadowChunk: () => null, MeadowDriver: () => null }));
 vi.mock('../../src/render/HubRender', () => ({ HubRender: () => null }));
 
 // The worker answers through `self`, so `self` is its stand-in only while it runs (Rapier's glue reads `performance` there).
@@ -131,7 +131,7 @@ beforeAll(async () => {
   RAPIER = H.rapier.rapier;
   H.live.postMessage({ type: 'generate', payload: { cx: CX, cz: CZ } });
   await pump();
-  await r.step(2);
+  await r.step(20); // ground this far from the player becomes solid one chunk at a time
   expect(topAt(CX * 16 + 8, CZ * 16 + 8), 'SETUP: the chunk\'s trimesh is not in the world').not.toBeNull();
   SITES = openColumns(5);
   expect(SITES.length, 'SETUP: the chunk has fewer than five open columns four apart').toBe(5);

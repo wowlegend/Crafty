@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import React from 'react';
-import { render, act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 
@@ -23,7 +23,7 @@ import { bossTierStats } from '../../src/game/bossTier.js';
  * moment of the reload, and the test runs the next page load itself, as the browser would.
  *
  * BLIND SPOT: chests, shrines, the ECS pools and the Rapier body start empty on a real reload by construction (a new JS
- * heap); this does not mount them. The hold on the loaded spot is the e2e's (tests/e2e/continue.spec.js).
+ * heap); this does not mount them. The hold on the loaded spot is the e2e's (tests/e2e/save-load.spec.js).
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   W1 startGame renders without the boot's load                              -> RED expected
@@ -36,6 +36,8 @@ import { bossTierStats } from '../../src/game/bossTier.js';
  *   W0 identity (a comment edit)                                               -> must SURVIVE
  */
 
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The 3D world, stood in: it records the dragon props, and it runs, so its first frame takes back the boot's attempt
 // (systems/BootSettle.jsx).
 vi.mock('../../src/GameScene', () => ({
@@ -128,7 +130,7 @@ describe('the context-loss resume keeps the world it saved', () => {
       act(() => { p.useGameStore.setState({ playerPosition: { x: 5, y: 30, z: 5 }, ...pre }); });
       fireEvent.click(screen.getByTestId('title-start'));
       act(() => { for (let i = 0; i < 12; i++) p.bus.emitMobKill('zombie', [0, 0, 0], 'player'); });
-      const played = { quest: quest(p.S().questState), boss: storeBoss(p.S()) };
+      const played = { quest: quest(p.S().questState), boss: { ...storeBoss(p.S()), active: false } }; // a loaded world has the dragon at its lair
       expect(played.quest.kills, 'SETUP: the kills never reached the quest log').toBe(12);
       expect(played.quest.completed.length, 'SETUP: no quest completed').toBeGreaterThan(0);
       act(() => { p.S().setIsWebGLContextLost(true); });
@@ -194,9 +196,9 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     act(() => { p.S().damageBoss(100 * BOSS_HIDE); });
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
-    fireEvent.click(screen.getByText('Create New World'));
-    fireEvent.change(screen.getByPlaceholderText(/world name/i), { target: { value: 'Fresh' } });
-    fireEvent.click(screen.getByText('Create'));
+    fireEvent.click(screen.getByTestId('world-create-new'));
+    fireEvent.change(screen.getByTestId('world-name-field'), { target: { value: 'Fresh' } });
+    fireEvent.click(screen.getByTestId('world-name-done'));
     const freshId = p.saves.listWorlds().find((w) => w.name === 'Fresh')?.id;
     expect(freshId, 'SETUP: Create wrote no slot named Fresh').toBeTruthy();
     // B2b: Create's slot holds a new world from the moment it is written, not the level-9 world in play.
@@ -243,8 +245,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
-    const card = screen.getAllByRole('heading', { level: 3 }).map((h) => h.closest('.bg-gray-700')).find((c) => c && c.textContent.includes(p.saves.listWorlds().find((w) => w.id === calmId).name));
-    fireEvent.click(within(card).getByRole('button', { name: 'Load' }));
+    fireEvent.click(screen.getByTestId(`world-load-${calmId}`));
     const at = globalThis.__reloads.at(-1);
     const fightId = p.S()._sessionWorldId;
     if (at) { p.unload(); p = await pageLoad(); }

@@ -19,18 +19,20 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** Foam as a picture: torn lace of two sizes over a thin white, that tiles both ways. */
 function foamPicture() {
   const S = 128, px = new Uint8Array(S * S * 4);
-  const lace = (x: number, y: number, cells: number, salt: number) => {
+  const points = (cells: number, salt: number) => ({ cells, at: Float64Array.from({ length: cells * cells * 2 }, (_, i) => hash((i >> 1) + salt, 1 + (i & 1))) });
+  const lace = (x: number, y: number, { cells, at }: ReturnType<typeof points>) => {
     const size = S / cells, ci = Math.floor(x / size), cj = Math.floor(y / size);
     let a = 1e9, b = 1e9;
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
-      const k = ((j + cells) % cells) * cells + ((i + cells) % cells) + salt;
-      const d = Math.hypot(x / size - i - hash(k, 1), y / size - j - hash(k, 2));
+      const k = (((j + cells) % cells) * cells + ((i + cells) % cells)) * 2;
+      const dx = x / size - i - at[k], dy = y / size - j - at[k + 1], d = Math.sqrt(dx * dx + dy * dy);
       if (d < a) { b = a; a = d; } else if (d < b) b = d;
     }
     return clamp01(1.15 - (b - a) * 2.1);
   };
+  const big = points(7, 0), small = points(15, 900);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const wide = lace(x, y, 7, 0), fine = lace(x, y, 15, 900), i = (y * S + x) * 4;
+    const wide = lace(x, y, big), fine = lace(x, y, small), i = (y * S + x) * 4;
     px[i] = px[i + 1] = px[i + 2] = 255;
     px[i + 3] = 255 * clamp01(0.16 + 0.75 * wide * wide + 0.6 * fine * fine * (0.35 + 0.65 * wide));
   }
@@ -58,10 +60,10 @@ function dropPicture() {
 
 function ribbon(rows: number, cols: number) {
   const g = new THREE.BufferGeometry(), n = rows * cols;
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4));
   const index: number[] = [];
   for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
     const a = r * cols + c, b = a + cols;

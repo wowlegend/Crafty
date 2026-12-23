@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
+import { BOSS_HIDE, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
+import { setFriends } from '../../src/net/players.ts';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useBossSystem } from '../../src/world/bossSystem.js';
+import { LEAVES_MS, useBossSystem } from '../../src/world/bossSystem.js';
 import { BOSS_CONFIG } from '../../src/game/bossConfig.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -46,7 +47,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
 
   it('seeds the PHASE from that health, so mounting mid-fight announces nothing', () => {
     // The phase effect fires a banner on every change. Seeded at 0 while HP says phase 2, mounting would
-    // announce "PHASE 3: ENRAGED!" — a transition the player passed before they quit.
+    // announce the third phase — a transition the player passed before they quit.
     useGameStore.setState({ bossHealth: MAX * 0.17, bossActive: true, bossDefeated: false });
     const { result } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(2);
@@ -62,7 +63,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     act(() => result.current.damageBoss(MAX * 0.5 * BOSS_HIDE));
     rerender();
     expect(result.current.bossPhase).toBe(1);
-    expect(notices()).toEqual([expect.stringMatching(/dragon is wounded/)]);
+    expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
     // One of the dragon's calls: the encounter column shows it in the boss bar's line before any other notice.
     expect(useGameStore.getState().addNotification.mock.calls.map(([, type, o]) => [type, o?.boss])).toEqual([['danger', true]]);
   });
@@ -133,6 +134,67 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     hook.rerender({ l: 10 });
     expect(hook.result.current.bossActive, 'the lair did not re-arm after the suspend').toBe(true);
     expect(hook.result.current.bossHealth).toBe(300);
+  });
+});
+
+// THE FIGHT IS HELD AT ITS LAIR. It used to follow a fallen player to where they rose: a boss bar, a black sky and lava at
+// their feet a kilometre from the lair, and no shrine to be lit until it was dead.
+describe('a dragon with nobody left to fight goes back to its lair', () => {
+  const lair = blightHeartSite();
+  const at = (m, extra = {}) => act(() => useGameStore.setState({ playerPosition: { x: lair.x + m, y: 40, z: lair.z }, ...extra }));
+  const pass = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+  const said = () => useGameStore.getState().addNotification.mock.calls.map(([k]) => k);
+  const encounter = () => { const s = useGameStore.getState(); return { active: s.bossActive, health: s.bossHealth, sky: s.dangerLevel }; };
+  beforeEach(() => {
+    resetBossCombat(bossCombat);
+    vi.useFakeTimers();
+    useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, gameWon: false, isAlive: true,
+      isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn() });
+    at(0);
+    renderHook(() => useBossSystem(9));
+    pass(1600);
+    act(() => useGameStore.getState().damageBoss((MAX - 300) * BOSS_HIDE));
+    expect(encounter(), 'SETUP: the fight is not on').toEqual({ active: true, health: 300, sky: 2 });
+    pass(3000); // the wake's freeze
+    useGameStore.getState().addNotification.mockClear();
+  });
+  afterEach(() => { cleanup(); setFriends([]); useGameStore.setState({ isAlive: true }); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it('the player falls: the fight is over behind YOU DIED, the wounds kept, and the walk back in goes on with it', () => {
+    act(() => useGameStore.setState({ isAlive: false }));
+    pass(LEAVES_MS - 1000);
+    expect(useGameStore.getState().bossActive, 'it gave the fight up at once').toBe(true);
+    pass(2000);
+    expect(encounter()).toEqual({ active: false, health: 300, sky: 0 });
+    expect(said()).toEqual(['notice.dragonLeaves']);
+    at(900, { isAlive: true });
+    pass(3200);
+    at(0);
+    pass(1600);
+    expect(encounter()).toEqual({ active: true, health: 300, sky: 2 });
+    expect(said(), 'the same fight was announced again').not.toContain('notice.bossAwakens');
+  });
+
+  it('the player runs off, wherever the dragon is by then: over; a few seconds outside and back: not', () => {
+    at(FIGHT_M + 5);
+    pass(LEAVES_MS - 2000);
+    at(FIGHT_M - 5);
+    pass(LEAVES_MS * 2);
+    expect(useGameStore.getState().bossActive).toBe(true);
+    at(FIGHT_M + 5);
+    pass(LEAVES_MS + 1000);
+    expect(encounter()).toEqual({ active: false, health: 300, sky: 0 });
+  });
+
+  it('a friend still standing at the lair keeps it there, until they turn to another page', () => {
+    const friend = { id: 1, self: false, alive: true, x: lair.x + 20, y: 40, z: lair.z };
+    setFriends([friend]);
+    act(() => useGameStore.setState({ isAlive: false }));
+    pass(LEAVES_MS * 2);
+    expect(useGameStore.getState().bossActive).toBe(true);
+    friend.away = true;
+    pass(LEAVES_MS + 1000);
+    expect(useGameStore.getState().bossActive).toBe(false);
   });
 });
 

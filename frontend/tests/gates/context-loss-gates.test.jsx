@@ -54,7 +54,7 @@ describe('the panel is derived from the store flag', () => {
     render(<ContextLossPanel reload={() => {}} />);
     const panel = screen.getByTestId('context-loss-panel');
     expect(panel.textContent).toContain(STRINGS.en['ui.contextLost']);
-    expect(STRINGS.en['ui.contextLost']).toBe('Graphics were reset by the system — tap to resume');
+    expect(STRINGS.en['ui.contextLost']).toBe('Your device reset the graphics. Resume saves your world and brings it back.');
     expect(STRINGS['zh-CN']['ui.contextLost'], 'no zh-CN copy').toBeTruthy();
     expect(STRINGS['zh-CN']['ui.contextLost']).not.toBe(STRINGS.en['ui.contextLost']);
   });
@@ -278,7 +278,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     expect(useGameStore.getState().terrainWorker).toBe(worker);
     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
     // The save holds no seed, so the world it loads is seed 12345 (world/worldSeed.js).
-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345 } });
+    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } });
     // A remount publishes again: the worker already holds these edits, so nothing is resent.
     const again = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(null);
@@ -291,7 +291,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     useGameStore.getState().setTerrainWorker(worker);
     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
     useGameStore.getState().loadWorldData(editedSave());
-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345 } }]);
+    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } }]);
     const next = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(next);
     expect(next.postMessage).not.toHaveBeenCalled();

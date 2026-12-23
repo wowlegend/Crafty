@@ -1,0 +1,27 @@
+// The robot's journey, in order: each leg starts where the one before it ended. A leg is { name, does, limit (seconds of real
+// time), play(player, see) }; it throws, through player.fail, at the first thing a player could not get past. A mission's leg
+// is tests/robot/missions/<id>.js and a line here.
+import { title, firstFight, firstErrand, mineAndForge, nightAtHearth, glide } from './opening.js';
+import { death, dragon, shrine } from './world.js';
+import { bell } from '../missions/bell.js';
+import { mirror } from '../missions/mirror.js';
+import { pup } from '../missions/pup.js';
+import { tower } from '../missions/tower.js';
+
+export const LEGS = [
+  title,
+  firstFight,
+  firstErrand,
+  mineAndForge,
+  glide,
+  nightAtHearth('first night', 'dawn'),
+  { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
+  death,
+  shrine,
+  bell,
+  mirror,
+  pup,
+  tower,
+  nightAtHearth('captain', 'captain'),
+  dragon,
+];

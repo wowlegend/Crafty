@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
-import { render, renderHook, act, cleanup } from '@testing-library/react';
+import { render, renderHook, act, cleanup, screen } from '@testing-library/react';
 import { SoundProvider, useSounds } from '../../src/SoundManager';
 import { useSimpleExperience } from '../../src/SimpleExperienceSystem';
 import { useQuestSystem } from '../../src/QuestSystem';
-import { VictoryOverlay } from '../../src/GameSystems.jsx';
+import { VictoryOverlay } from '../../src/ui/hud/Over.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
@@ -140,14 +140,14 @@ describe('an achievement and a completed quest play the fanfare', () => {
 });
 
 describe('the win screen plays the victory sting', () => {
-  it('the overlay appearing over a running game starts the victory buffer once, and a re-render does not again', () => {
+  it('the overlay appearing over a running game starts the victory buffer once, and a re-render does not again', async () => {
     // The game runs first and the win screen appears later, as in play: the provider's audio exists before the
     // overlay mounts.
     const view = render(createElement(withSound));
     expect(starts('victory'), 'SETUP: a victory played before the win').toBe(0);
     view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
-    expect(view.container.textContent, 'presence: the overlay rendered no VICTORY headline').toContain('VICTORY');
-    expect(starts('victory'), 'the win screen is silent').toBe(1);
+    expect(await screen.findByTestId('victory-overlay', {}, { timeout: 10000 }), 'presence: the win screen did not render').toBeTruthy();
+    await vi.waitFor(() => expect(starts('victory'), 'the win screen is silent').toBe(1));
     view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
     expect(starts('victory'), 'the sting re-fired on a re-render').toBe(1);
   });

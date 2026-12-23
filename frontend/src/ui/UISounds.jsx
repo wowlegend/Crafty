@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
+import { isAnyPanelOpen } from './panelState.js';
 
 /**
- * UISounds -- soft open/close foley when the core panel layer toggles (inventory / the Forge / build / magic).
- * A single edge-watcher: those booleans change rarely (not per-frame), so a reactive store read is safe
- * (Game-Loop-Isolation). Renders nothing. Capture-safe: audio is null under capture -> no baseline effect.
+ * UISounds -- the soft open and close of the panels, every one of them (ui/panelState.js). A step from one panel to the
+ * next, by a tab or a button, is neither: a panel is up before it and after it. Capture-safe: audio is null under capture.
  */
 export default function UISounds() {
-  const open = useGameStore((s) => s.showInventory || s.showForge || s.showMagic || s.showBuildingTools);
+  const open = useGameStore(isAnyPanelOpen);
   const { playUIOpen, playUIClose } = useGameSounds();
   const prev = useRef(open);
   useEffect(() => {

@@ -35,6 +35,9 @@ export function createOutlineNodeMaterial() {
     size: { value: new THREE.Vector2() },
   };
   material.name = 'ink outline (node)';
+  // Nothing wears a black line at rest (Kevin, 2026-12-23). A mob's hull shows only while it says something: a blow coming
+  // or a hit landing (render/feedbackGrammar.js applyMobLook).
+  material.visible = false;
   return material;
 }
 
@@ -75,7 +78,10 @@ export function NodeOutlines({
     } else {
       mesh = new THREE.Mesh(geometry, material);
     }
+    // The hull lies on its parent, so neither it nor its group has a matrix of its own to build each frame.
+    mesh.matrixAutoUpdate = false;
     group.add(mesh);
+    group.matrixWorldNeedsUpdate = true;
   });
 
   useLayoutEffect(() => {
@@ -102,5 +108,5 @@ export function NodeOutlines({
     };
   }, [material]);
 
-  return <group ref={ref} {...props} />;
+  return <group ref={ref} matrixAutoUpdate={false} {...props} />;
 }

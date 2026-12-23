@@ -17,6 +17,9 @@ and then to move new characters into -core.
 """
 import glob, os, re, sys
 from fontTools import subset, merge
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.pens.reverseContourPen import ReverseContourPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 PKG, PUHUITI = sys.argv[1], sys.argv[2]
@@ -60,6 +63,42 @@ have = set(pu.getBestCmap())
 cut(TTFont(PUHUITI), core & have, f'{OUT}/puhuiti-core.woff2', ['kern'])
 cut(TTFont(PUHUITI), rest & have, f'{OUT}/puhuiti-rest.woff2', ['kern'])
 
+# As published, XiaoWei draws 回 as a solid block: its hole runs the way its frame does, and its inner box has none. (The
+# rare 圃 蛔 徊 are broken the same way and are left out, for the next face to draw.)
+BROKEN = {0x5703, 0x86D4, 0x5F8A}
+def mend(font):
+    name = font.getBestCmap().get(0x56DE)
+    if not name:
+        return
+    pen = TTGlyphPen(None)
+    for contour in contours(font['glyf'][name], font['glyf']):
+        pts = [q for _, args in contour for q in args if q]
+        hole = min(x for x, _ in pts) == 248 and max(x for x, _ in pts) == 770
+        for op, args in (reversed_contour(contour) if hole else contour):
+            getattr(pen, op)(*args)
+    for op, pt in (('moveTo', (434, 296)), ('lineTo', (586, 296)), ('lineTo', (586, 512)), ('lineTo', (434, 512))):
+        getattr(pen, op)(pt)
+    pen.closePath()
+    font['glyf'][name] = pen.glyph()
+
+
+def contours(glyph, glyf):
+    pen = RecordingPen(); glyph.draw(pen, glyf)
+    out = []
+    for op, args in pen.value:
+        if op == 'moveTo':
+            out.append([])
+        out[-1].append((op, args))
+    return out
+
+
+def reversed_contour(contour):
+    rec = RecordingPen(); pen = ReverseContourPen(rec)
+    for op, args in contour:
+        getattr(pen, op)(*args)
+    return rec.value
+
+
 # ZCOOL XiaoWei ships in slices; each slice gives what it holds of the set, and the pieces are joined again.
 def joined(chars, out):
     parts = []
@@ -75,7 +114,8 @@ def joined(chars, out):
         font.save(path)
         parts.append((path, mine))
     font = merge.Merger().merge([p for p, _ in parts])
-    cut(font, chars, out, [])
+    mend(font)
+    cut(font, chars - BROKEN, out, [])
     for p, _ in parts:
         os.remove(p)
 

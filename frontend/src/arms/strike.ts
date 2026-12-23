@@ -20,13 +20,14 @@ import { hitstopForHit } from '../game/hitstop.js';
 import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
-import { slideMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { reached, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
@@ -55,13 +56,14 @@ export interface Strike {
   frost?: boolean;
 }
 /** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: THREE.Vector3, reach: number): number }
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
-  if ((e.spellSlowUntil ?? 0) > performance.now() && (e.spellSlowMult ?? 1) < mult) return;
+  const now = worldNow();
+  if ((e.spellSlowUntil ?? 0) > now && (e.spellSlowMult ?? 1) < mult) return;
   e.spellSlowMult = mult;
-  e.spellSlowUntil = performance.now() + ms;
+  e.spellSlowUntil = now + ms;
 };
 export const stagger = (e: Mob, ms: number) => {
   e.staggerUntil = Math.max(e.staggerUntil || 0, worldNow() + ms);
@@ -92,8 +94,9 @@ function artDamage(art: Art | null, e: Mob, damage: number) {
   return damage;
 }
 
-/** Lightning from monster to monster, each jump a little weaker. */
+/** Lightning from monster to monster, each jump a little weaker, and none through a wall. */
 function chain(from: Mob, damage: number, hit: Set<number>) {
+  const { getMobFloor } = useGameStore.getState();
   let at: Point = from.position;
   let hurt = damage * 0.6;
   for (let i = 0; i < 4; i++) {
@@ -102,7 +105,7 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
     for (const e of mobsQuery.entities) {
       if (hit.has(e.id) || !isHostile(e)) continue;
       const d = Math.hypot(e.position.x - at.x, e.position.z - at.z);
-      if (d < best) { best = d; next = e; }
+      if (d < best && blowLands(getMobFloor, at, at.y - 0.5, e.position, feetOf(e))) { best = d; next = e; }
     }
     if (!next) return;
     hit.add(next.id);
@@ -171,7 +174,10 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   const damage = artDamage(s.moves.art, e, base);
   echo(s, e.id, damage);
   const hostile = isHostile(e);
+  const way = { x: e.position.x - from.x, z: e.position.z - from.z };
+  GameMethods.powers?.meets(e, way);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType)) return;
+  GameMethods.powers?.met(e, way);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
@@ -183,24 +189,25 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
 /** What a blow covers: a cone ahead, a straight line, or a ring round a point. */
 type Cover = { kind: 'cone'; reach: number; arcRad: number } | { kind: 'line'; reach: number; width: number } | { kind: 'ring'; x: number; z: number; radius: number };
 
-/** Whom it reaches, and whether the dragon is among it. */
+/** Whom it reaches from the player's chest, with no wall in the way, and whether the dragon is among it. */
 function inReach(r: Cover): { mobs: Mob[]; dragon: boolean } {
+  const store = useGameStore.getState();
+  const clear = (e: Mob) => reachesMob(store.getMobFloor, _from, e);
   if (r.kind === 'line') {
     const mobs: Mob[] = [];
     for (const e of reached(_from.x, _from.y - 0.4, _from.z, r.reach)) {
       const dx = e.position.x - _from.x, dz = e.position.z - _from.z;
       const along = dx * _flat.x + dz * _flat.z;
-      if (along > 0 && Math.abs(dx * _flat.z - dz * _flat.x) <= r.width / 2 + bodyRadius(e)) mobs.push(e);
+      if (along > 0 && Math.abs(dx * _flat.z - dz * _flat.x) <= r.width / 2 + bodyRadius(e) && clear(e)) mobs.push(e);
     }
-    return { mobs, dragon: dragonOnLine(_from.x, _from.y, _from.z, _flat.x, _flat.z, r.reach, r.width / 2) };
+    return { mobs, dragon: dragonOnLine(_from.x, _from.y, _from.z, _flat.x, _flat.z, r.reach, r.width / 2) && reachesDragon(store.getMobFloor, _from) };
   }
   if (r.kind === 'ring') {
-    return { mobs: [...reached(r.x, _from.y - 0.4, r.z, r.radius)], dragon: dragonOnLine(r.x, _from.y, r.z, 0, 0, 0, r.radius) };
+    return { mobs: [...reached(r.x, _from.y - 0.4, r.z, r.radius)].filter(clear), dragon: dragonOnLine(r.x, _from.y, r.z, 0, 0, 0, r.radius) && reachesDragon(store.getMobFloor, _from) };
   }
   const mobs = GameMethods.checkMobsInMeleeCone?.(_from, _flat, r.reach, r.arcRad) || [];
-  const store = useGameStore.getState();
   const bp = store.bossActive && store.getBossPosition?.();
-  const dragon = !!bp && (bossCombat.active ? bossHitByCone(bossCombat, _from, _flat, r.reach, r.arcRad)
+  const dragon = !!bp && reachesDragon(store.getMobFloor, _from) && (bossCombat.active ? bossHitByCone(bossCombat, _from, _flat, r.reach, r.arcRad)
     : isPointInCone(_from, _flat, { x: bp[0], y: bp[1], z: bp[2] }, r.reach, r.arcRad));
   return { mobs, dragon };
 }
@@ -232,6 +239,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   camera.getWorldDirection(_look);
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
+  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
@@ -268,9 +276,15 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   const blow: Shove = h
     ? { shove: h.shove, staggerMs: h.kind === 'flurry' && !s.last ? 0 : h.staggerMs, big, from, toss: s.moves.art === 'upheaval' ? 2.6 : h.kind === 'quake' ? 1.1 : 0 }
     : { shove: s.shape.shoveMult, staggerMs: s.moves.staggerMs, big, from };
+  // A heavy's ring goes out before its blow falls: the Toll cracks a guardian's crust, and the same swing cuts what is under it.
+  if (h && reachesMore(s, wallAt)) landed = true;
   // A copy: a blow can shatter one and its shards break the next.
   const mobs = [...found.mobs];
-  for (const e of mobs) { hitMob(s, e, damage, blow); landed = true; }
+  for (const e of mobs) {
+    if (e.health <= 0) continue; // the Toll, or a shard, got there first
+    hitMob(s, e, damage, blow);
+    landed = true;
+  }
   if (found.dragon && hitDragon(s, store, damage, !!h && (h.kind !== 'flurry' || s.last))) landed = true;
   if (s.frost) store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (h ? 1.5 : 1)));
 
@@ -288,9 +302,11 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
       onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false)),
     });
   }
-  if (reachesMore(s, wallAt)) landed = true;
+  if (!h && reachesMore(s, wallAt)) landed = true;
+  GameMethods.powers?.done(landed);
 
   if (!landed) return;
+  if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
   if (h && s.last !== false && wornPower(store, 'echo')) {
     const { x, y, z } = _from;
     setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);

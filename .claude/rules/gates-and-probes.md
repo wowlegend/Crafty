@@ -11,8 +11,25 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 
 - **Logic** (`*.test.ts`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
   module and step the real loop (`tests/gates/_r3f.jsx`, a stepped clock) rather than mocking it.
-- **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. `full.yml` runs them all on main on a real GPU. A
-  landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the whole wait, so add none.
+  **A test earns its place by a bug that only it notices.** Before you add a file, look for the one that already drives that
+  module and add a case there; after, `npm run plant -- src/<file>` plants small bugs in the file, one at a time, and lists
+  those no test noticed (about a second each). Of 594 test files in December 2026, 280 noticed nothing another did not.
+  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, a hash of an
+  output (it is red at every change and says nothing about which are wrong).
+- **Two players** (`tests/net/two-players.test.js`, vitest): anything a friend does, sees, wins or could break. `twoPlayers()`
+  (`tests/_support/twoPlayers.js`) is a host and a friend, each with its own copy of the game, over the real protocol; set the
+  delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
+  fixed is a `known(...)` case with its reason: fix the bug and it goes red until you make it a plain `it`.
+- **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
+  joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. `full.yml` runs them
+  all on main on a real GPU. A landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the
+  whole wait, so add none.
+
+- **The robot player** (`node tests/robot/run.mjs`, `robot.yml`): plays the build players get from the title on, by the keys
+  or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
+  read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
+  a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
+- **Old saves** (`tests/saves/`): a change to what a save holds writes one first (`write-save.mjs`, its README).
 
 What makes one mean something:
 1. Prove the instrument before you assert an absence: "nothing moved" means nothing from a dead probe. Put the preconditions

@@ -15,7 +15,6 @@ import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { registerTestHook } from '../devtest/testBridge.js';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.js';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
@@ -29,7 +28,7 @@ import { castSpot } from './castSpot.js';
 import { FISHING_STRINGS } from './strings.js';
 import { FISHING_VOICES } from './voices.js';
 import { FishingAir, FishingView } from './scene.jsx';
-import { CatchCard, FishingPrompt, LineGauge } from './hud.jsx';
+import { CatchCard, LineGauge } from './hud.jsx';
 
 const STRAY_M = 5; // walking this far from where the cast was made pulls the line in
 const CARD_MS = 5200;
@@ -175,6 +174,5 @@ export function installFishing() {
   window.addEventListener('blur', () => { keyHeld = held = false; });
   let loadedAt = state().worldLoadedAt;
   useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; if (line) stop(); } });
-  if (!isCaptureMode()) useGameStore.setState({ fishViews: { Air: FishingAir, View: FishingView, Card: CatchCard, Prompt: FishingPrompt, Gauge: LineGauge } });
-  registerTestHook('fishing', () => ({ line, look, throwLine, spot }));
+  if (!isCaptureMode()) useGameStore.setState({ fishViews: { Air: FishingAir, View: FishingView, Card: CatchCard, Gauge: LineGauge } });
 }

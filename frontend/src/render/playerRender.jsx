@@ -22,6 +22,7 @@ import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMateri
 import { WAND, heldBlade } from './heldItems.js';
 import { makeSway, stepSway } from './handSway.js';
 import handRightUrl from './models/hand-right.glb?url';
+import { GameMethods } from '../GameMethods';
 import handLeftUrl from './models/hand-left.glb?url';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW } from './handPose.js';
 
@@ -42,19 +43,23 @@ export const HELD_REST = Object.freeze({
 
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
- * in the boot chunk: they arrive while the world is still building.
+ * in the boot chunk: they arrive while the world is still building. A hand stays on for the whole session, so nothing else
+ * would ask again for one that failed: it is asked for until it comes.
  * @param {string} url
  */
 export function useHeldModel(url) {
   const [model, setModel] = useState(/** @type {null | { kit: typeof import('./handModel.jsx'), gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, url: string }} */ (null));
   useEffect(() => {
-    let live = true;
-    if (url) {
-      import('./handModel.jsx')
-        .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
-        .catch((err) => console.warn(`[hands] ${url} did not load`, err));
-    }
-    return () => { live = false; };
+    if (!url) return undefined;
+    let live = true, again = null;
+    const load = (wait) => import('./handModel.jsx')
+      .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
+      .catch((err) => {
+        console.warn(`[hands] ${url} did not load`, err);
+        if (live) again = setTimeout(() => load(Math.min(60000, wait * 2)), wait);
+      });
+    load(2000);
+    return () => { live = false; clearTimeout(again); };
   }, [url]);
   return model && model.url === url ? model : null;
 }
@@ -79,7 +84,7 @@ const ProceduralRibbonTrail = ({ handRef, side, cuts, isSwinging, blade }) => {
   useFrame((state) => {
     if (!handRef.current || !meshRef.current || !geomRef.current) return;
 
-    const time = state.clock.getElapsedTime();
+    const time = state.clock.elapsedTime;
 
     if (isSwinging && cuts.current === side) {
       _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
@@ -270,7 +275,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const onRight = useCallback((hand) => onHand('right', hand), [onHand]);
   const onLeft = useCallback((hand) => onHand('left', hand), [onHand]);
   // Where the last gesture left the hand, and when: what the next one, or rest, starts from.
-  const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0 }), []);
+  const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0, down: 0 }), []);
   const holdLeft = useMemo(makeHold, []);
   const cuts = useRef('right'); // which hand's blade is cutting, so which one leaves a trail
 
@@ -310,7 +315,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = stillSweep ? still.t * stillSweep.durationS
         : still?.kind === 'cast' ? still.t * CAST_S
-          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) - bite.current.held : 0;
+          : attackStartTime.current > 0 ? (state.clock.elapsedTime - attackStartTime.current) - bite.current.held : 0;
       // The blade stops in what it hits: while the blow freezes the world the swing waits with it.
       if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
       else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);
@@ -444,7 +449,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       if (swayRef.current && !still && !lookbookPinned()) {
         _look.setFromQuaternion(state.camera.quaternion);
         const s = stepSway(sway, dtW, _look.y, _look.x, state.camera.position, form.juiceIntensity === 0 ? 0 : 1);
-        swayRef.current.position.set(s.x, s.y, s.z);
+        hold.down += ((form.riftChoosing ? 1 : 0) - hold.down) * (1 - Math.exp(-dtW * 7)); // out of the way of the powers to choose from
+        swayRef.current.position.set(s.x, s.y - 0.42 * hold.down, s.z);
         swayRef.current.rotation.set(s.pitch, 0, s.roll);
       }
       if (fingers.right) {
@@ -483,7 +489,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
     }
   });
 
-  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair;
+  const arena = useGameStore((s) => !!s.riftPowers); // nothing is built in the Rift
+  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair && !arena;
   leftHoldsRef.current = holdsBlock;
   const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
 
@@ -507,7 +514,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       </group>
       <group ref={leftHandRef} name="hand-left-anchor" rotation={restL}>
         {leftModel && <leftModel.kit.Hand gltf={leftModel.gltf} core={core} onHand={onLeft} />}
-        {shownAttack === 'spell' && (
+        {shownAttack === 'spell' && !GameMethods.powers && ( // the powers draw their own light in this hand
           <mesh position={[0, 0.14, -0.12]}>
             <sphereGeometry args={[0.07, 10, 10]} />
             <meshBasicMaterial color={orbColor} transparent opacity={0.9} />

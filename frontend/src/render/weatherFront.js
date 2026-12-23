@@ -1,5 +1,5 @@
 // How the weather over the player moves on: the world's plan, or a kind held in its place, into render/skyWeather.js.
-import { WEATHER, WEATHER_FIELDS, weatherAt } from '../game/weather.js';
+import { WEATHER, WEATHER_FIELDS, weatherAt } from '../game/weather.ts';
 import { skyWeather } from './skyWeather.js';
 
 /** Hold one kind of weather (game/weather.js WEATHER) until told otherwise; null hands it back to the plan. */

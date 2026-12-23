@@ -35,6 +35,10 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const plan = await import('../../src/missions/bell/plan.js');
 const { WARDEN } = await import('../../src/missions/bell/warden.js');
+const { setPlayerPoint } = await import('../../src/game/playerPoint.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
+const { columnSurface } = await import('../../src/world/columnSurface.js');
+const { climateNoise } = await import('../../src/world/climate.js');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 
 const mid = (v) => (v[0] + v[1]) / 2;
@@ -49,11 +53,45 @@ const p = makeMissionPlayer(h, {
   ],
 });
 const { at, bodyAt, frames, seconds, walkTo, goTo, swing, heavy, dig, shoot, record, goal, S } = p;
+const eyeAt = (...l) => { const e = at(...l); setPlayerPoint({ x: e.x, y: e.y - EYE_HEIGHT_M, z: e.z }); };
 const bell = (name) => { const b = plan.BELLS[name].at; return at(b.x, b.h, b.z); };
 beforeAll(p.begin, 60000);
 afterAll(p.end);
 
 describe('the Sunken Bell, start to finish', () => {
+  it('low ground beside the temple is not the temple: nobody walking there has entered it or rises in it', () => {
+    for (const [wx, wz] of [[148, -2], [166, 93]]) {
+      const y = columnSurface(climateNoise(), wx, wz).groundY + 0.9;
+      expect(y, 'lower than the temple is deep').toBeLessThan(p.site().floor + plan.LAND_H - 7);
+      setPlayerPoint({ x: wx, y, z: wz });
+      p.act(() => p.tick());
+      const spot = `on the grass at ${wx}, ${wz}`;
+      expect(record().seen, spot).toBe(false);
+      expect(goal(), spot).toBe('mission.bell.go.dig');
+      expect(p.run().inside({ x: wx, y, z: wz }), spot).toBe(false);
+      p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
+      expect(p.methods.mission.riseAt({ x: wx, y, z: wz }), spot).toBe(null);
+      p.act(() => p.store.setState({ missions: {} }));
+    }
+    const hall = at(0.5, 11, -13);
+    p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
+    expect(p.methods.mission.riseAt(hall), 'a fall in the hall').toMatchObject({ kind: 'mission' });
+    expect(p.run().inside(hall)).toBe(true);
+    p.act(() => p.store.setState({ missions: {} }));
+    frames(2);
+  });
+
+  it('the chest at the shaft is not opened through the rock round it', () => {
+    for (const from of [[17.5, 11.6, -17.55], [17.5, 8.5, -20.5]]) {
+      eyeAt(...from);
+      expect(goal(), `${from}`).toBe('mission.bell.go.dig');
+      expect(p.methods.mission.use(), `${from}`).toBe(false);
+    }
+    eyeAt(16.2, 11.7, -20.5);
+    expect(goal()).toBe('mission.open');
+    frames(2);
+  });
+
   it('the stair under the bowl is dug out in under a minute of clicks, and leads to the flooded hall', () => {
     expect(goal()).toBe('mission.bell.go.dig');
     let clicks = 0;
@@ -64,8 +102,9 @@ describe('the Sunken Bell, start to finish', () => {
       digs(0.5, step + 0.2, z); digs(-0.5, step + 1.2, z); digs(0.5, step + 1.6, z - 1);
       walkTo(0.5, z + 1.2, { limit: 1.5 });
     }
-    expect(clicks, `${clicks} picks`).toBeLessThan(40);
-    expect(clicks).toBeGreaterThan(5);
+    // The arch is choked two metres deep; the stair behind it stands open.
+    expect(clicks, `${clicks} picks`).toBeLessThan(12);
+    expect(clicks).toBeGreaterThan(1);
     goTo(0.5, -13.5, { limit: 10 });
     expect(bodyAt().h).toBeGreaterThan(9.5);
     seconds(0.5);
@@ -122,6 +161,25 @@ describe('the Sunken Bell, start to finish', () => {
     goTo(0.5, -13.5, { y: 10 });
   });
 
+  it('a swing that wakes the high bell floods the floor again, and the steps lead back to a dry one', () => {
+    goTo(-7.5, -20.5, { y: 5 });
+    swing(at(-7.8, 6, -23));
+    expect(record()).toMatchObject({ tide: 2, low: true });
+    expect(goal()).toBe('mission.bell.go.ring');
+    seconds(5);
+    goTo(2.5, -13.6, { limit: 10, y: 10 });
+    swing(bell('mid'));
+    expect(goal()).toBe('mission.bell.go.bars');
+    seconds(3);
+    goTo(-4, -20);
+    goTo(-7.6, -20.5, { limit: 10, y: 5 });
+    goTo(-15, -21, { y: 5 });
+    shoot(bell('low'));
+    seconds(5);
+    expect(goal()).toBe('mission.bell.go.plug');
+    goTo(-8, -20.5, { y: 5 });
+  });
+
   it('digs the east sand, shoots the high bell from the shaft, and rides the water up to the Toll', () => {
     goTo(4, -19);
     goTo(7.5, -20.5, { y: 0 });
@@ -160,7 +218,7 @@ describe('the Sunken Bell, start to finish', () => {
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {
     const warden = p.mobs().find((e) => e.warden);
-    goTo(3, -22.5, { limit: 10 });
+    goTo(-1, -21.5, { limit: 14 });
     expect(p.methods.damageMob(warden.id, 50)).toBe(null);
     // Its wave: standing takes it, a jump does not.
     warden.stampAt = p.worldNow();
@@ -180,8 +238,23 @@ describe('the Sunken Bell, start to finish', () => {
     expect(jumped).toBe(true);
     expect(p.hurts.length).toBe(1);
     const it = warden.position;
+    goTo(-2.5, -20.5); // within a swing of it
+    const told = [];
+    p.store.setState({ addNotification: (key) => { told.push(key); } });
+    const slips = () => told.filter((key) => key === 'mission.bell.said.crust').length;
+    // The game's own damage path meets the crust with a clang (systems/CombatSystem.jsx).
+    const { damageMob } = p.methods;
+    p.methods.checkMobsInMeleeCone = (from) => (warden.health > 0 && from.distanceTo(it) < 4 ? [warden] : []);
+    p.methods.damageMob = (id, damage) => { if (warden.crusted && id === warden.id) { p.methods.mission.clang(warden, 'player'); return null; } return damageMob(id, damage); };
+    swing(it);
+    const scolded = slips(), full = warden.health;
+    expect(scolded, 'SETUP: an ordinary blow slides off').toBeGreaterThan(0);
     heavy(it);
     expect(warden.crusted).toBe(false);
+    expect(slips() - scolded, 'the press swings a light blow first; the Toll itself is not scolded').toBeLessThanOrEqual(1);
+    expect(warden.health, 'the blow that rang the Toll also lands').toBeLessThan(full);
+    p.methods.damageMob = damageMob;
+    p.methods.checkMobsInMeleeCone = () => [];
     p.methods.damageMob(warden.id, 100);
     expect(warden.health).toBeLessThan(warden.maxHealth);
     seconds(WARDEN.openMs / 1000 + 0.5);

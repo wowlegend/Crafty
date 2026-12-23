@@ -115,7 +115,7 @@ describe('useWindowFocused — the unfocused input, from the window, desktop onl
  * fps, the readout reported the pace instead of the game, and the tier governor's monitor unmounted (governorSamples).
  * Show Stats is no longer a panel at all (ui/panelState.js), so covering is simply "a panel is open" — one list. This
  * renders the REAL MenuSystem against the real store, reads what it publishes, and feeds that to the real pace and
- * governor decisions; the F3 key end to end is tests/e2e/canvas-pace-panels.spec.js.
+ * governor decisions.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit (the earlier COVERING_FLAGS receipts C1-C3 are void:
  * that list is deleted). Re-adding 'showStats' to PANEL_FLAGS alone cannot reach this gate — no caller passes the readout

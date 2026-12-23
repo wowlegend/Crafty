@@ -11,6 +11,7 @@
 // which a failed load leaves set (world/climate.js seedClimate).
 import { savePosition } from './saveSchema.js';
 import { seedClimate } from '../world/climate.js';
+import { standRing } from '../world/ringSpot.ts';
 import { net } from '../net/role.js';
 
 /** The sessionStorage key of the note a world switch leaves for the reload. sessionStorage survives a reload of the tab
@@ -46,20 +47,20 @@ export function bootNoteWaits(storage) {
 
 /**
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
- * Returns `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build cannot read.
+ * Returns what readBootNote does.
  * @param {Storage} storage
  */
 export function takeBootNote(storage) {
-  let raw = null;
-  try {
-    raw = storage.getItem(BOOT_NOTE_KEY);
-    if (raw !== null) storage.removeItem(BOOT_NOTE_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
+  const note = readBootNote(storage);
+  try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
+  return note;
+}
+
+/** The note as it stands: `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build
+ *  cannot read. */
+function readBootNote(storage) {
   let note = null;
-  try { note = JSON.parse(raw); } catch { return null; }
+  try { note = JSON.parse(storage.getItem(BOOT_NOTE_KEY)); } catch { return null; }
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
@@ -135,6 +136,17 @@ export function latestOwnedWorld(saves) {
   return newest;
 }
 
+/**
+ * The world a visit to a friend is played from: the one this tab's note names, whose hero its title showed, or the one a
+ * plain visit continues. One nobody named and nothing was earned in is passed over, as there. The note stays, for a visit
+ * that does not come about.
+ */
+export function visitorsWorld(saves, session) {
+  const note = session ? readBootNote(session) : null;
+  const noted = note?.world ? notedWorld(saves, note.world) : null;
+  return noted && !saves.emptyPlaceholder?.(noted.entry, noted.data) ? noted : latestOwnedWorld(saves);
+}
+
 function notedWorld(saves, id) {
   const data = saves.readWorld(id);
   if (!data) return null;
@@ -188,8 +200,7 @@ export function bootWorld({ store, session, saves }) {
     // Nothing of the failed load stays: its slot claim (the autosave would write the new world over the broken slot),
     // its notices and the climate's seed, which the load sets before its reducer runs.
     console.error(`worldBoot: the save ${entry.id} did not load; this page starts a new world`, failed);
-    store.setState(store.getInitialState(), true);
-    seedClimate(store.getState().worldSeed);
+    forgetLoad(store);
     store.setState({ bootHeld: { id: entry.id, name, reason: 'unreadable' } });
     return { kind: 'none' };
   }
@@ -206,6 +217,20 @@ export function bootWorld({ store, session, saves }) {
 }
 
 /**
+ * The store as the page made it, after a load that threw. It keeps the terrain worker, which starts with the page and is
+ * handed over once, and sends the worker back to the page's own world: the load may have sent it the other one's.
+ */
+export function forgetLoad(store) {
+  const { terrainWorker } = store.getState();
+  store.setState(store.getInitialState(), true);
+  seedClimate(store.getState().worldSeed);
+  standRing(store.getState().ringAt);
+  if (!terrainWorker) return;
+  store.setState({ _worldEditsPending: true });
+  store.getState().setTerrainWorker(terrainWorker);
+}
+
+/**
  * Save the world in play to its slot, at once: App's autosave, and the first step of every switch. Nothing before Start:
  * the title shows a world nobody has played since it loaded, and a save there minted a slot for an empty world or moved
  * a world's last played. Nothing under the visual-capture harness either.
@@ -215,8 +240,7 @@ export function bootWorld({ store, session, saves }) {
 export function saveWorldInPlay(getState) {
   const st = getState();
   if (st.isCaptureMode || !st.gameStarted) return false;
-  st.saveActiveWorld(savePosition(st));
-  return true;
+  return st.saveActiveWorld(savePosition(st));
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
@@ -250,16 +274,20 @@ export function leaveTabNote(state, session) {
  * localStorage write, so it has landed before the note; the reload ends the page. A refused note reloads only when
  * `orPlainVisit` (the context-loss recovery and the conflict panel, where staying is worse than the world a plain visit
  * continues, latestOwnedWorld): otherwise the plain visit would land back on the world being left, so the switch is
- * not made and null is returned. `note` may be a function of the state after the save (tabNote: the save mints the slot
+ * not made. Nor is one from a world in play that did not save (a full storage): what was played since its last save would
+ * go with the page. `note` may be a function of the state after the save (tabNote: the save mints the slot
  * of a world that owned none).
  * @param {{ world?: string, fresh?: boolean } | ((state: object) => { world?: string, fresh?: boolean })} note
  * @param {{ getState: () => object, storage: Storage|null, reload: () => void, orPlainVisit?: boolean }} deps
- * @returns {{ world?: string, fresh?: boolean }|null} the note left, or null when the switch was not made
+ * @returns {{ world?: string, fresh?: boolean, refused?: string }} the note left, or why the switch was not made: the
+ *   notice's key
  */
 export function switchWorld(note, { getState, storage, reload, orPlainVisit = false }) {
-  saveWorldInPlay(getState);
+  const saved = saveWorldInPlay(getState);
+  const { gameStarted, isCaptureMode, _slotDeleted, slotConflict } = getState();
+  if (!saved && gameStarted && !isCaptureMode && !_slotDeleted && !orPlainVisit) return { refused: slotConflict ? 'save.otherTab' : 'save.failed' };
   const left = typeof note === 'function' ? note(getState()) : note;
-  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return null;
+  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return { refused: 'save.switchRefused' };
   reload();
   return left;
 }

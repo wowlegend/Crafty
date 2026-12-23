@@ -1,6 +1,6 @@
 // What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
 import { readdirSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
@@ -10,6 +10,8 @@ import { sampleMood } from '../../src/render/mood.js';
 import { loadHeldModel, makeHand } from '../../src/render/handModel.jsx';
 import { makeSway, stepSway } from '../../src/render/handSway.js';
 import { itemPicture } from '../../src/ui/panels/itemPictures.ts';
+import { WebGLEnvironments } from 'three/src/renderers/webgl/WebGLEnvironments.js';
+import { PMREMGenerator } from 'three/src/extras/PMREMGenerator.js';
 
 modelsFromDisk();
 const load = loadHeldModel;
@@ -59,7 +61,7 @@ describe('what the bag shows', () => {
     expect(arms.length).toBeGreaterThan(15);
     for (const slug of arms) expect(itemPicture(slug.replaceAll('-', ' ')), slug).toBeTruthy();
     for (const name of [...Object.keys(BLADES), "Watchman's Pike", 'Giant Everfrost', 'Weapon Crate', 'sword']) expect(itemPicture(name), name).toBeTruthy();
-    expect(itemPicture('Bone')).toBe(null);
+    expect(itemPicture('stone')).toBe(null); // a block draws its own
   });
 });
 
@@ -74,6 +76,33 @@ describe('the sky that metal mirrors', () => {
     expect(sky.paint(sampleMood(0, 0.25))).toBe(false);
     expect(sky.paint(sampleMood(0, 0.75))).toBe(true);
     expect(top(sky)).toBeLessThan(noon * 0.6);
+  });
+
+  it('is filtered anew by the WebGL renderer each time it is repainted, so a blade does not mirror noon at midnight', () => {
+    // three's own cache of filtered pictures; the filter itself needs a GPU, so it stands in for one.
+    const filtered = [];
+    const environments = new WebGLEnvironments({});
+    const sky = makeHeldSky();
+    const mirrored = () => environments.get(sky.texture, true);
+    const filter = vi.spyOn(PMREMGenerator.prototype, 'fromEquirectangular').mockImplementation(() => { const target = { texture: {}, dispose() { this.gone = true; } }; filtered.push(target); return target; });
+    sky.paint(sampleMood(0, 0.25));
+    const noon = mirrored();
+    expect(mirrored(), 'filtered again with nothing repainted').toBe(noon);
+    sky.paint(sampleMood(0, 0.75));
+    expect(mirrored()).not.toBe(noon);
+    expect(filtered.map((t) => !!t.gone), 'the old one stays on the GPU').toEqual([true, false]);
+    filter.mockRestore();
+  });
+
+  it('is repainted in play a few rows a frame, from the frame it began with, and changes only when it is whole', () => {
+    const whole = makeHeldSky(), bit = makeHeldSky();
+    for (const sky of [whole, bit]) sky.paint(sampleMood(0, 0.25));
+    whole.paint(sampleMood(0, 0.4));
+    const { version } = bit.texture;
+    const done = [0.4, 0.5, 0.6, 0.7].map((t) => bit.paint(sampleMood(0, t), 16));
+    expect(done).toEqual([false, false, false, true]);
+    expect(bit.texture.version).toBe(version + 1);
+    expect(bit.texture.image.data).toEqual(whole.texture.image.data);
   });
 });
 

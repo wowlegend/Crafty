@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -20,9 +20,9 @@ import {
   ControlsPanel,
   FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
-import { Icon, Button } from './ui/primitives/index.js';
+import { Standstill } from './ui/Standstill.jsx';
 import { PanelTabs } from './ui/PanelTabs.jsx';
-import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
+import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.js';
 import { isCaptureMode } from './devtest/captureMode.js';
 import { isTouchDevice } from './input/touchDevice';
@@ -30,6 +30,7 @@ import { requestGameLock } from './input/pointerLock.js';
 import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.jsx';
+import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
 
 const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
@@ -57,7 +58,8 @@ export function MenuSystem({
   // that path and the player was left with no input and no UI. Derived from state, so no close path —
   // present or future — can strand a player again. Capture-suppressed: the visual gate must never see it.
   // Published for the game canvas, which paces itself down while this opaque layer covers it (render/canvasPace.js).
-  // atTitle holds through a panel opened from the title: the world goes on being filmed behind it (render/titleView.js).
+  // atTitle holds through a panel opened from the title: its picture stays behind the panel, and under it the world goes on
+  // being filmed (render/titleView.js).
   const atTitle = !isPointerLocked && !gameState.gameStarted;
   useEffect(() => {
     useGameStore.setState({ titleCovering: titleMenuVisible, atTitle });
@@ -70,8 +72,11 @@ export function MenuSystem({
   useEffect(() => {
     useGameStore.setState({ panelCovering });
   }, [panelCovering]);
-  const resumeOverlayVisible = !isCaptureMode() &&
-    shouldShowResumeOverlay({ isPointerLocked, ...gameState, showSpellUpgrades, showAchievements });
+  const wayBackOwed = useGameStore(shouldShowResumeOverlay);
+  const resumeOverlayVisible = !isPointerLocked && wayBackOwed && !isCaptureMode();
+  // Whether play was ever live. Until then the overlay is the last step of a Start pressed early, not a pause.
+  const [played, setPlayed] = useState(isPointerLocked);
+  if (isPointerLocked && !played) setPlayed(true);
 
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
   // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
@@ -89,20 +94,27 @@ export function MenuSystem({
   };
   // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.
   const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
-  const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
+  const openFromTitle = (panel) => {
+    useGameStore.setState({ titleNotice: null });
+    ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
+  };
 
-  // A tab in the Character or Journal strip opens its panel and closes the group's others (ui/panelGroups.js).
+  // A tab in the strip opens its page and closes every other (ui/panelGroups.js).
   const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };
   const selectTab = (flag) => applyPanelWrites(panelWrites(flag), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements });
+  const closeMenu = () => { closeAllPanels(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements }); leavePanel(); };
+  // The pages the settings lead to, and the way back from them.
+  const toSettings = () => selectTab('showSettings');
 
   return (
     <>
-      <PanelTabs group="character" flags={tabFlags} onSelect={selectTab} />
-      <PanelTabs group="journal" flags={tabFlags} onSelect={selectTab} />
+      {openTab(null, tabFlags) && <div className="menu-frame" aria-hidden />}
+      <PanelTabs flags={tabFlags} onSelect={selectTab} onClose={closeMenu} />
       <AnimatePresence>
         {gameState.showControls && (
           <Suspense key="ControlsPanel" fallback={null}>
             <ControlsPanel
+              onBack={toSettings}
               onClose={() => {
                 gameState.setShowControls(false);
                 leavePanel();
@@ -201,7 +213,6 @@ export function MenuSystem({
         {gameState.showForge && (
           <Suspense key="ForgePanel" fallback={null}>
             <ForgePanel
-              villager={gameState.selectedVillager}
               onClose={() => {
                 gameState.setShowForge(false);
                 gameState.setSelectedVillager(null);
@@ -253,6 +264,7 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowWorldManager(true);
               }}
+              onOpenControls={() => selectTab('showControls')}
               onOpenFriends={gameState.gameStarted ? () => {
                 gameState.setShowSettings(false);
                 gameState.setShowFriends(true);
@@ -269,10 +281,14 @@ export function MenuSystem({
         {gameState.showWorldManager && (
           <Suspense key="WorldManager" fallback={null}>
             <WorldManager
+              onBack={toSettings}
+              onPlay={() => {
+                gameState.setShowWorldManager(false);
+                enterPlay();
+              }}
               onClose={() => {
                 gameState.setShowWorldManager(false);
-                // KEVIN-FIX C4: the relock-on-close the other panels already do (in-game only)
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
@@ -290,6 +306,7 @@ export function MenuSystem({
         {gameState.showCredits && (
           <Suspense key="CreditsScreen" fallback={null}>
             <CreditsScreen
+              onBack={toSettings}
               onClose={() => {
                 gameState.setShowCredits(false);
                 leavePanel();
@@ -313,49 +330,25 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowTradingInterface(false);
                 gameState.setSelectedVillager(null);
-                // KEVIN-FIX C4: trading never relocked — the player landed unlocked needing a click
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
         )}
       </AnimatePresence>
 
+      {atTitle && panelCovering && <div className="fixed inset-0 z-40"><TitleBackdrop className="meadow-rest" /></div>}
       <AnimatePresence>
         {titleMenuVisible && <TitleScreen key="title" onPlay={enterPlay} onOpen={openFromTitle} />}
       </AnimatePresence>
 
-      {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: this is the surface a
-          player sees when they have already lost control, so it must paint on the first frame it is
-          true. The whole overlay is the click target (a fresh user gesture is the ONE thing that can
-          restore pointer lock), with an explicit button for keyboard/screen-reader users. */}
-      {resumeOverlayVisible && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('ui.paused')}
-          data-testid="resume-overlay"
-          onClick={enterPlay}
-          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur.
-          // Same tokens the panels use.
-          className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer"
-        >
-          {/* `text-text` (#ECECEF), NOT `text-text-inverse` — the inverse token is '#231708', documented in
-              tokens.js as "text on gold fills". The first draft used it on a near-black scrim and the word
-              PAUSED came out dark-brown-on-black: legible in a jsdom assertion, unreadable in the frame. */}
-          <h2 className="text-3xl font-bold tracking-wide text-text" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>
-            {t('ui.paused')}
-          </h2>
-          <p className="max-w-sm px-6 text-center text-sm text-text/85" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.9)' }}>
-            {t('ui.resume_hint')}
-          </p>
-          {/* No onClick of its own: a click here — including one synthesized by keyboard activation —
-              bubbles to the overlay handler, so the gesture is handled exactly once. */}
-          <Button variant="primary" size="lg" data-testid="resume-button">
-            <Icon name="sword" size={20} className="flex-none" /> {t('ui.resume')}
-          </Button>
-        </div>
-      )}
+      {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: a player sees it when they have already lost
+          control, so it must paint on the first frame it is true. The whole screen is the click target (a fresh user gesture is
+          the ONE thing that can restore pointer lock), and the button's click, a key's included, bubbles to it. Before play was
+          ever live no control was lost: it asks for the click that begins it, and comes in late, since App asks for the mouse
+          itself as the world is built and is usually given it. */}
+      {resumeOverlayVisible && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? 'ui.paused' : 'ui.awake')}
+        text={t(played ? 'ui.resume_hint' : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
     </>
   );
 }

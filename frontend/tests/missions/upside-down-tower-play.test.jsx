@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { hasPower } = await import('../../src/missions/powers.js');
+const { hasPower } = await import('../../src/missions/powers.ts');
 const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
 const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
@@ -186,7 +186,12 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(Math.hypot(den.x - plan.KEEPER.x, den.z - plan.KEEPER.z)).toBeLessThan(0.6);
     expect(Math.abs(den.n)).toBeLessThan(0.7);
     seconds(0.6);
+    expect(e.missionAsleep, 'it sleeps on while they look round').toBe(true);
+    expect(goal()).toBe('mission.tower.go.wake');
+    go(-2.4, 1);
+    seconds(0.6);
     expect(e.missionAsleep, 'a step from it wakes it').toBe(false);
+    p.watch(); // it is filmed getting up
     expect(run().shut('works')).toBe(true);
     expect(p.methods.damageMob(e.id, 50)).toBe(null);
     expect(goal()).toBe('mission.tower.go.keeper');
@@ -239,6 +244,7 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(goal()).toBe('mission.tower.go.out');
     p.methods.hasPower = hasPower;
     go(0, 1);
+    p.watch(); // the door, filmed as it opens
     // The edge of the front door's passage: 5 m over the floor of the hall as it is found.
     look(spot({ x: 0, n: 5.6, z: 9 }));
     p.act(() => { setIntent('hook', true); p.step(); setIntent('hook', false); });
@@ -254,9 +260,9 @@ describe('the Upside-Down Tower, start to finish', () => {
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {
     const inside = spot({ x: 0, n: 5, z: 0 });
     expect(p.methods.mission.riseAt(inside)).toMatchObject({ kind: 'mission' });
-    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe(true);
+    expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe('tower-sheds');
     const outside = at(30, 2, 0);
-    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(false);
+    expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(null);
   });
 });
 function localOf(e) { return run().local(e.position.x, e.position.y - 0.5, e.position.z); }

@@ -2,7 +2,7 @@ import { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { skyFrameRef } from './mood';
-import { lookbookPassesOff } from './lookbookState.js';
+import { skyWeather } from './skyWeather.js';
 import { sunMaterialFactory } from './skyLifeSlot.js';
 
 // The sun as an object: what the light shafts are cast from. It rides the frame's `sunDir` at a fixed distance from the
@@ -31,9 +31,10 @@ export const Sun = ({ onReady }) => {
     if (!mesh) return;
     const f = skyFrameRef.current; // the published copy: read, never retained across frames
     _dir.fromArray(f.sunDir);
-    mesh.visible = _dir.y > SUN_HIDE_Y && !lookbookPassesOff().has('sun');
+    mesh.visible = _dir.y > SUN_HIDE_Y;
     mesh.position.copy(camera.position).addScaledVector(_dir, away);
     mesh.material.color.copy(f.sunColor);
+    if (!material) mesh.material.color.multiplyScalar(1 - 0.9 * Math.max(skyWeather.deck, skyWeather.storm)); // it stands in front of the clouds here
   });
   return (
     <mesh ref={ref} frustumCulled={false}>

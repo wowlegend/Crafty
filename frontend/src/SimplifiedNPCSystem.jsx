@@ -1,12 +1,13 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
+import { useGameStore } from './store/useGameStore';
 import { DamageNumber, ImpactShockwave } from './render/combatVfx';
 import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
-import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
+import { PanelBoundary } from './ui/panels/lazyPanels.js';
 import { SpawnerSystem } from './systems/SpawnerSystem';
 import { isRenderableMob } from './systems/corpseSweep.js';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
@@ -15,6 +16,8 @@ import { useEntities } from './systems/_npcShared';
 import { XPOrbSystem } from './systems/XPOrbSystem';
 import { LootSystem } from './systems/LootSystem';
 import { CombatSystem } from './systems/CombatSystem';
+
+const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -37,7 +40,7 @@ import { CombatSystem } from './systems/CombatSystem';
 // CombatSystem extracted -> src/systems/CombatSystem.jsx (v6 de-monolith A1.8).
 
 // --- ORCHESTRATOR ---
-// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.jsx (v6 de-monolith A1.2).
+// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.tsx (v6 de-monolith A1.2).
 
 // XPOrbSystem extracted -> src/systems/XPOrbSystem.jsx (v6 de-monolith A1.6).
 
@@ -63,6 +66,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const companions = useEntities(companionsQuery);
   const xpOrbs = useEntities(xpOrbsQuery);
   const lootDrops = useEntities(lootDropsQuery);
+  const blood = useGameStore((s) => s.bloodViews); // the blood moon's coins and crates (night/spoilsViews.tsx)
 
   const removeDamageNumber = (id) => {
     setDamageNumbers(prev => prev.filter(d => d.id !== id));
@@ -77,7 +81,11 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         position: [position.x, position.y, position.z]
       }]);
     };
-    // M7-T3: the gold WALL HIT! label — fired by HurlSystem when the anvil 3x lands.
+    // The purse a blood monster drops (night/bloodPay.ts), over where it stood; an ordinary kill's comes with the kill.
+    GameMethods.spawnCoinText = (coins, [x, y, z]) => {
+      setDamageNumbers(prev => [...prev, { id: damageId.current++, damage: coins, type: 'coin', position: [x, y + 0.5, z] }]);
+    };
+    // M7-T3: the wall slam's label — fired by HurlSystem when the anvil 3x lands.
     GameMethods.spawnAnvilText = (position) => {
       setDamageNumbers(prev => [...prev, {
         id: damageId.current++,
@@ -86,7 +94,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         position: [position.x, position.y + 0.6, position.z]
       }]);
     };
-    // The perfect dodge's PERFECT! banner (Components.jsx dodge start, game/perfectDodge.js).
+    // The perfect dodge's label (Components.jsx dodge start, game/perfectDodge.js).
     GameMethods.spawnPerfectText = (position) => {
       setDamageNumbers(prev => [...prev, {
         id: damageId.current++,
@@ -120,7 +128,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem setDamageNumbers={setDamageNumbers} setShockwaves={setShockwaves} damageId={damageId} />
-      <EnemyProjectileSystemInWorld />
+      <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
       <XPOrbSystem />
       <LootSystem />
 
@@ -134,13 +142,12 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         <MobModel key={'ally-' + entity.id} entity={entity} />
       ))}
 
-      {xpOrbs.map(orb => (
-        <XPOrbRender key={orb.id} entity={orb} />
-      ))}
+      {xpOrbs.map(orb => (orb.coin ? null : <XPOrbRender key={orb.id} entity={orb} />))}
+      {blood && <blood.Coins />}
 
-      {lootDrops.map(loot => (
-        <LootDropRender key={loot.id} entity={loot} />
-      ))}
+      {lootDrops.map(loot => (loot.crate && blood
+        ? <blood.Crate key={loot.id} entity={loot} />
+        : <LootDropRender key={loot.id} entity={loot} />))}
 
       {damageNumbers.map(dmg => (
         <DamageNumber

@@ -36,8 +36,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # One Mac of the account's five takes pictures, whoever asks, in turn; `mac-other` (coop.yml, perf.yml) has another, and
-    # the full suite after a landing keeps three. Before this it stood up to a quarter of an hour in line behind these.
+    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml) has
+    # another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard always find two or
+    # three. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
     concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60
@@ -65,6 +66,23 @@ jobs:
         run: npm run build
       - name: Which renderer this runner gives
         run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
+      # Standing still at the two places that ask most of a GPU, this change beside main, and what each part of the picture
+      # costs (scripts/perf/play-perf.mjs). Two builds on one machine compare; two machines do not. The numbers are this
+      # step's log.
+      - name: What a frame costs
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash --noprofile --norc {0}
+        run: |
+          git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          git worktree add -q ../../base FETCH_HEAD && ln -s "$PWD/node_modules" ../../base/frontend/node_modules
+          (cd ../../base/frontend && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir --logLevel error)
+          sleep 20; uptime
+          for tier in high med; do
+            node scripts/perf/play-perf.mjs --tier $tier --only places --parts --label head
+            node scripts/perf/play-perf.mjs --tier $tier --only places --label main --build build-base
+          done
+          node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --label head-sharp
       # One renderer: WebGPU, which is what players get where their browser has it; WebGL only on a runner with no adapter.
       - name: Shoot the lookbook (eye, hero and wild sets)
         run: |

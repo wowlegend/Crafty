@@ -39,9 +39,35 @@ The pirate ship (frontend/src/ship/models/ship.glb) is Crafty's own. The wood, i
 (frontend/src/ship/textures) are made from surfaces of ambientCG (https://ambientcg.com), CC0 1.0.
 
 
+MOVES
+
+The fighting moves in frontend/src/motion/packs are cut from motion-capture recordings of Adobe's Mixamo
+(https://www.mixamo.com), which Adobe offers free of charge for use in games. Crafty timed them anew, fitted them to its own
+skeletons and packed them; the recordings themselves are not stored here. They were read from the public copy at
+https://huggingface.co/datasets/Linzhan/Mixamo-Animations-Characters. Which recording each move comes from is in
+frontend/scripts/art/motion/moves. The `finish` moves alone were made with NVIDIA's Kimodo motion model
+(https://huggingface.co/nvidia), from words and key poses of our own.
+
+How the Duskhound, the boar, the ox and the storm hounds move comes from a real dog: it is made with the quadruped controller of
+AI4AnimationPy, by Sebastian Starke and others, which learned it from the motion capture of "Mode-Adaptive Neural Networks for Quadruped
+Motion Control" (Zhang, Starke, Komura, Saito, 2018). It was read from the copy at
+https://huggingface.co/datasets/introvoyz041/ai4animationpy. Its code and weights are
+CC BY-NC 4.0 and are not stored here; what Crafty made with them is in the packs above, and is for non-commercial use.
+
+
 TEXTURES
 
 The stone, wood, metal and moss of the Upside-Down Tower (frontend/src/missions/tower/textures) are cut from ambientCG
+(https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
+
+The leaves, needles and bark of the trees (frontend/public/foliage) are set from the photographed leaves of webgpu-trees
+0.5.4 (npm) and bark of ambientCG (https://ambientcg.com), both CC0 1.0, by frontend/scripts/art/bake-foliage.py.
+The ground (frontend/public/ground: turf, earth, pebbles, rock, moss, sand, snow, paving) is baked from ambientCG surfaces
+(https://ambientcg.com), CC0 1.0, by frontend/scripts/art/bake-ground.py.
+
+
+The wood, stone, plaster, cloth, iron, bark, moss and gravel of the village, the watchtower, the chests and the landmarks
+(frontend/public/surfaces/places.color.webp and places.relief.webp) are made from surfaces of ambientCG
 (https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
 
 
@@ -52,7 +78,7 @@ The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.
 
 SOUND EFFECTS
 
-The recorded sound effects, frontend/public/sfx/bank.bin, are mixed from the sounds of earshot 1.0.0
+The recorded sound effects, frontend/src/audio/bank.bin, are mixed from the sounds of earshot 1.0.0
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.

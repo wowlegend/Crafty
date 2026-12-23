@@ -9,13 +9,14 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { WINDUP_MS } from '../../game/attackTelegraph.js';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { LAMPS } from './inside.ts';
 import { buildNext, builtSoFar, groupOf, models, type Models } from './models.ts';
 import { sanitize, stoneHome } from './rules.ts';
 import { SLABBACK, type TowerRun } from './run.ts';
 import { STANDING, movingSolids } from './solids.ts';
 import type { Solid } from './shapes.ts';
+import { ShutDoor } from '../ShutDoor.tsx';
 import { makeVeil } from './turn.ts';
 import {
   COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
@@ -71,8 +72,11 @@ const Solids = React.memo(function Solids({ run }: RunProps) {
   return COPIES.map((copy) => (
     <group key={copy} position={[0, POSE[copy].y, 0]} rotation={[0, 0, POSE[copy].roll]}>
       <RigidBody type="fixed" colliders={false}>{STANDING[copy].map((s, i) => <Box key={i} solid={s} />)}</RigidBody>
-      {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => (stands
-        ? <RigidBody key={`${name}:${box.at.join()}`} type="fixed" colliders={false}><Box solid={box} /></RigidBody> : null))}
+      {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => {
+        if (!stands) return null;
+        const key = `${name}:${box.at.join()}`;
+        return name === 'gate' || name === 'door' ? <ShutDoor key={key} {...box} /> : <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody>;
+      })}
     </group>
   ));
 });
@@ -130,7 +134,7 @@ function useTortoise(run: TowerRun) {
     s.yaw += Math.atan2(Math.sin(e.rotation - s.yaw), Math.cos(e.rotation - s.yaw)) * Math.min(1, dt * 6);
     s.asleep = toward(s.asleep, e.missionAsleep ? 1 : 0, dt * 0.9);
     const until = e.windupUntil ?? 0;
-    if (until > t) { s.windup = Math.min(1, 1 - (until - t) / WINDUP_MS); s.strike = 0; } else if (s.windup > 0) {
+    if (until > t) { s.windup = Math.min(1, 1 - (until - t) / (e.windupMs || WINDUP_MS)); s.strike = 0; } else if (s.windup > 0) {
       s.strike = Math.min(1, s.strike + dt * 6);
       if (s.strike >= 1) { s.windup = 0; }
     } else s.strike = toward(s.strike, 0, dt * 5);
@@ -200,7 +204,7 @@ export function TowerScene({ run }: RunProps) {
     if (m.great) glass(m.great, 'great', 1, 'attic');
     m.glasses?.forEach((g, i) => glass(g, GLASSES[i].id, GLASSES[i].up, GLASSES[i].room));
 
-    const e = ease.current, slow = dt * 0.8;
+    const e = ease.current, slow = dt * 0.45; // slowly enough to be seen going, once the film is on them
     e.library = toward(e.library, run.shut('library') ? 0 : 1, slow);
     e.works = toward(e.works, run.shut('works') ? 0 : 1, slow);
     e.gate = toward(e.gate, r.keeper ? 1 : 0, dt * 0.4);

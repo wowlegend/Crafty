@@ -18,17 +18,23 @@
     <meta property="og:site_name" content="Crafty" />
     <meta property="og:title" content="Crafty: a voxel action-RPG in your browser" />
     <meta property="og:description" content="A voxel action-RPG that runs in the browser, on desktop and iPad. Four Aspects, one frontier, and a dragon waiting at its far edge." />
-    <meta property="og:image" content="https://crafty-game.vercel.app/og-image.png" />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image" content="https://crafty-game.vercel.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Crafty wordmark over a golden-hour view of the Hearth from above: Bram the Trader's market stall and the brazier on the stone pad, snow-dusted forested hills, and a low sun over the trees." />
+    <meta property="og:image:alt" content="The Crafty wordmark over a sunny meadow: a violet wolf in the flowers, a stone giant with gold in its seams, a watchtower and a snowy peak." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Crafty: a voxel action-RPG in your browser" />
     <meta name="twitter:description" content="A voxel action-RPG that runs in the browser, on desktop and iPad. Four Aspects, one frontier, and a dragon waiting at its far edge." />
-    <meta name="twitter:image" content="https://crafty-game.vercel.app/og-image.png" />
-    <meta name="twitter:image:alt" content="The Crafty wordmark over a golden-hour view of the Hearth from above: Bram the Trader's market stall and the brazier on the stone pad, snow-dusted forested hills, and a low sun over the trees." />
+    <meta name="twitter:image" content="https://crafty-game.vercel.app/og-image.jpg" />
+    <meta name="twitter:image:alt" content="The Crafty wordmark over a sunny meadow: a violet wolf in the flowers, a stone giant with gold in its seams, a watchtower and a snowy peak." />
     <!-- END BRAND -->
+    <!-- The wordmark's face, the only one the title sets (src/theme/fonts.css): asked for with the page, not once the
+         stylesheet has come and the word is about to be drawn. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/grenze-600.woff2" crossorigin />
+    <!-- The title's picture (src/ui/title/TitleBackdrop.tsx), the one that fits this screen. -->
+    <link rel="preload" as="image" type="image/avif" href="/src/ui/title/meadow-wide.avif" media="(min-aspect-ratio: 1/1)" />
+    <link rel="preload" as="image" type="image/avif" href="/src/ui/title/meadow-tall.avif" media="(max-aspect-ratio: 1/1)" />
 </head>
 
 <body>

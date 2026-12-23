@@ -1,0 +1,130 @@
+// ring.ts: the great broken ring before the Hearth. A piece of it rises and joins for each part of the story that is done, the
+// next time the player is home to see it; the giant's treasure closes it. Before it lie five stones with the same signs: Talk
+// on one whose mission is done goes there, and Talk by a mended place comes home.
+//
+// Which pieces have joined is the world's, in the missions' records' `mend`, as `ring`. Going somewhere is each player's own.
+import { act, onAct } from '../../net/role.ts';
+import { me } from '../../net/players.ts';
+import { HOME_RING } from '../../world/hubLayout.ts';
+import { blockingSurfaceUp } from '../../input/inputLive.ts';
+import type { GameState } from '../../store/gameState.ts';
+import type { MissionDeps } from '../types.ts';
+import { film } from '../shot.ts';
+import { clearRound, type Mend } from './mend.ts';
+import { RING } from './arcs.ts';
+import { stepHeight } from './shards.ts';
+import { riding } from '../../pets/ride.ts';
+
+/** The story in its order: the pieces' order too, from the foot up, a side at a time. */
+export const PARTS = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
+export type Part = typeof PARTS[number];
+/** Which joint each piece stands on (arcs.ts arc). */
+export const JOINT: Readonly<Record<Part, number>> = Object.freeze({ bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 });
+
+/** The steps under it, and its middle's height over the ground. */
+export const STEPS = Object.freeze({ ends: Object.freeze([5.5, 4.7, 3.9]), rise: 0.27 });
+export const MIDDLE = STEPS.ends.length * STEPS.rise + RING.in - 0.04;
+/** The stones that lead away: how far before the ring's middle, and round. */
+export const WAY = Object.freeze({ far: 6.75, r: 0.62, h: 0.13 });
+export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math.sin(a) * WAY.far, z: Math.cos(a) * WAY.far }; };
+/** A piece's joining, ms from its own start; `each` between one's and the next's. */
+export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
+
+const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
+
+export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
+  let began: { at: number; ids: Part[] } | null = null;
+  let since: number | null = null;
+  let leaving: { x: number; y: number; z: number; yaw: number } | null = null;
+
+  const missions = () => getState().missions ?? {};
+  const joined = () => (missions().mend?.ring ?? {}) as Record<string, unknown>;
+  const done = (id: Part) => missions()[id]?.done === true;
+  const waits = () => PARTS.filter((id) => done(id) && joined()[id] !== true);
+  /** From the world to the ring's own frame, +z its front, and back. */
+  const local = (x: number, z: number) => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw), dx = x - HOME_RING.x, dz = z - HOME_RING.z; return { x: c * dx - s * dz, z: s * dx + c * dz }; };
+  const p = () => ({ ...local(me().x, me().z), y: me().y - HOME_RING.y });
+  const home = () => { const q = p(); return Math.hypot(q.x, q.z) < HOME_M && Math.abs(q.y) < 12; };
+
+  onAct('missions.ring', (args) => {
+    const id = args?.id as Part;
+    if (!PARTS.includes(id) || !done(id) || joined()[id] === true) return;
+    setState({ missions: { ...missions(), mend: { ...missions().mend, ring: { ...joined(), [id]: true } } } });
+    clearRound(HOME_RING, mobs, remove);
+  });
+
+  const spot = (x: number, y: number, z: number) => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
+  const show = (ids: Part[]) => {
+    began = { at: now(), ids };
+    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
+    film([
+      // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
+      { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
+      { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n}` },
+    ]);
+    if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
+  };
+
+  /** Where Talk would take the player from here: a part's place, or 'home'. */
+  const way = (): Part | 'home' | null => {
+    if (getState().missionShot || getState().journey || riding()) return null; // Talk gets a rider down
+    if (home()) {
+      const q = p(), i = PARTS.findIndex((_, k) => { if (k > 4) return false; const w = wayAt(k); return Math.hypot(q.x - w.x, q.z - w.z) < NEAR_M && q.y < 4; });
+      return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] : null;
+    }
+    const m = me();
+    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) ? 'home' : null;
+  };
+
+  return {
+    way,
+    /** Standing on a stone that leads away, which nobody does by chance: it comes before the pup at their heels. */
+    onWay: () => { const to = way(); return to !== null && to !== 'home'; },
+    stepsAt(x: number, z: number) {
+      if (Math.hypot(x - HOME_RING.x, z - HOME_RING.z) > STEPS.ends[0]) return null;
+      const at = local(x, z), dx = Math.abs(at.x), dz = at.z, r = Math.hypot(dx, dz);
+      // Through the ring there is a way, and beside it the two pieces that stand in the steps.
+      return Math.abs(dz) < 0.7 && dx > 1.7 && dx < 3.8 ? Infinity : HOME_RING.y + stepHeight(r, STEPS.ends, STEPS.rise);
+    },
+    age: (id: Part) => { const i = began?.ids.indexOf(id) ?? -1; return i >= 0 ? now() - began!.at - i * JOIN.each : joined()[id] === true ? Infinity : -1; },
+    done,
+    offer() { const to = way(); return to && `act.go.${to}`; },
+    use() {
+      const to = way();
+      if (!to) return false;
+      if (to === 'home') { const at = spot(0, 1.2, 9); leaving = { ...at, yaw: HOME_RING.yaw }; } else {
+        const at = mend.front(to);
+        if (!at) return false;
+        leaving = at;
+      }
+      if (getState().beastFormActive) getState().exitBeastForm?.(); // the landing fits a person
+      setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
+      getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);
+      return true;
+    },
+    tick() {
+      const s = getState(), j = s.journey;
+      if (j && s.isAlive === false) { leaving = null; setState({ journey: null }); return; }
+      if (j && leaving && now() - j.at > LEAVE_MS) {
+        const { yaw, ...at } = leaving;
+        leaving = null;
+        // The load's own way to stand a player somewhere far off: held there until its ground has come (Components.jsx).
+        setState({ resumeSpawn: at });
+        s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
+      } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });
+      const ids = waits();
+      if (!ids.length || !home() || s.missionShot || j || s.resumeSpawn || s.siege || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
+      since ??= now();
+      if (now() - since < 1100) return;
+      show(ids);
+      for (const id of ids) act('missions.ring', { id });
+    },
+    /** The record moved: a friend's screen shows what the leader's began. */
+    changed(before: { ring?: Record<string, unknown> } | undefined) {
+      const ids = PARTS.filter((id) => joined()[id] === true && before?.ring?.[id] !== true && !began?.ids.includes(id));
+      if (ids.length && home() && !getState().missionShot && getState().isAlive !== false) show(ids);
+    },
+    reset() { began = null; since = null; leaving = null; if (getState().journey) setState({ journey: null }); },
+  };
+}
+export type HomeRing = ReturnType<typeof makeRing>;

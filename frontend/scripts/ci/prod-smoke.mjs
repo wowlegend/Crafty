@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
-import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.js';
+import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.ts';
+import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
 import { OCEAN_SURFACE } from '../../src/render/oceanLook.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -96,7 +96,9 @@ export function installArrayTextureRecorder(proto = globalThis.WebGL2RenderingCo
 
 export function readBlockTextureArray({ size, layers }, seen = globalThis.__craftySmokeArrays || []) {
   const allocations = seen.map((r) => `${r.width}x${r.height}x${r.depth} (${r.levels} levels)`);
-  const hits = seen.filter((r) => r.width === size && r.height === size && r.depth === layers);
+  // One three has let go of is not what it draws with: fitted to a software rasteriser after its first frame
+  // (world/proceduralTextures.js fitFilteringToRenderer), the block array is allocated a second time.
+  const hits = seen.filter((r) => r.width === size && r.height === size && r.depth === layers && r.gl.isTexture?.(r.texture) !== false);
   if (hits.length !== 1) return { found: hits.length, allocations };
   const { gl, texture } = hits[0];
   const boundTexture = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);
@@ -538,8 +540,13 @@ if (import.meta.main) {
       WATCHED_PROGRAMS[0].name,
       { polling: 500, timeout: 60000 },
     ).catch(() => {});
-    await new Promise((r) => setTimeout(r, 3000)); // a few SwiftShader frames at ~1 fps, so the uniforms are this hour's
-    const links = await page.evaluate(readProgramLinks, WATCHED_PROGRAMS);
+    // Used is not yet lit: the page draws every program once as it warms them up, before the sea has seen its hour's light.
+    let links;
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise((r) => setTimeout(r, 3000)); // a few SwiftShader frames at ~1 fps
+      links = await page.evaluate(readProgramLinks, WATCHED_PROGRAMS);
+      if (programVerdict(links, WATCHED_PROGRAMS).ok) break;
+    }
     const eye = await page.evaluate(() => window.__craftyLookbook?.info?.().eye ?? null);
     const pv = programVerdict(links, WATCHED_PROGRAMS);
     console.log(`prod-smoke: ${pv.line}`);

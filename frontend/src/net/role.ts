@@ -10,8 +10,10 @@
 
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
+import type { ArrowShot } from '../game/enemyProjectiles.ts';
+import type { Hazard } from '../game/mobHazards.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { me } from './players.ts';
+import { inCompany, me } from './players.ts';
 import type { Player } from './players.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
@@ -22,12 +24,14 @@ type Send = (name: string, args: unknown) => boolean;
 
 let role: Role = 'solo';
 let toLeader: Send | null = null;
+/** How far the leader's world clock stands ahead of this browser's, ms, as its last packets had it; 0 on the leader's own. */
+let ahead = 0;
 const handlers = new Map<string, Handler>();
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => role !== 'guest';
-/** Whether friends share this world now. */
-export const inSession = () => role !== 'solo';
+/** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
+export const inSession = () => role === 'guest' || inCompany();
 
 /**
  * Handle the action `name`, `system.action`, on the leader; one owner each. `args` came from a friend's browser, so check it
@@ -53,9 +57,13 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
   return true;
 }
 
+export const leaderAhead = () => ahead;
+export const setLeaderAhead = (ms: number) => { ahead = ms; };
+
 /** The session (net/) sets the role, and for a guest how an action reaches the leader. */
 export function setNetRole(next: Role, send: Send | null = null) {
   role = next;
+  ahead = 0;
   toLeader = next === 'guest' ? send : null;
 }
 
@@ -69,7 +77,9 @@ interface Session {
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
-  arrow(from: Triple, to: Triple): void;
+  arrow(from: Triple, to: Triple, shot?: ArrowShot): void;
+  /** A mob run here put a mark on the ground or threw fire (game/mobHazards.ts castHazard). */
+  hazard(h: Hazard): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A mob was bound into this player's squad. */
@@ -89,10 +99,12 @@ interface Session {
   /** Whether a blow of this player's met a friend they are battling (net/duelRun.ts). */
   swing(at: Point, dir: Point, range: number, angle: number, kind: string): boolean;
   boltHits(at: Point, r: number): boolean;
+  /** The middles of the friends this player is battling now, for a click to be aimed at (input/aimContext.ts). */
+  rivals(): readonly Point[];
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
-  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, cast: null, swing: null, boltHits: null, save: null,
+  hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
+  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, save: null,
 };
