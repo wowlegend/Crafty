@@ -6,6 +6,7 @@
 import type { Vector3 } from 'three';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export type EntityId = number | string;
 
@@ -163,7 +164,7 @@ interface Body extends Marks {
   role?: string;
   npcName?: string;
   /** The line that says its own name in the player's language (game/creatureName.ts). */
-  nameKey?: string;
+  nameKey?: Line;
   glyph?: string;
   facing?: number;
   homeX?: number;

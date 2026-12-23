@@ -37,6 +37,6 @@ export function gearStatRows(stats: Stats | null | undefined, activeStats: Stats
   return ordered.map((key) => {
     const value = Number(a[key]) || 0;
     const active = Number(b[key]) || 0;
-    return { key, value, active, diff: value - active };
+    return { key: key as Stat, value, active, diff: value - active };
   });
 }

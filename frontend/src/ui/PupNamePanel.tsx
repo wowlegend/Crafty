@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { Modal, Panel, Button, Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { checkName, NAME_IDEAS, NAME_MAX } from '../pets/names.ts';
+import { checkName, NAME_IDEAS, NAME_MAX, type NameJudged } from '../pets/names.ts';
+
+type Refusal = Extract<NameJudged, { ok: false }>['why'];
 
 // Where the storm pup gets its name (pets/pup.ts), at its rescue and again whenever the player wants another. What a name
 // may be is pets/names.ts's to say; this asks for a different one kindly and offers some. Its words come with the missions.
@@ -11,7 +13,7 @@ export const PupNamePanel = React.memo(({ onClose }: { onClose: () => void }) =>
   const locale = useGameStore((s) => s.locale);
   const pup = useGameStore((s) => s.pup);
   const [text, setText] = useState(pup?.name ?? '');
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useState<Refusal | null>(null);
   const keep = (raw: string) => {
     const said = checkName(raw);
     if (!said.ok) { setWhy(said.why); return; }
