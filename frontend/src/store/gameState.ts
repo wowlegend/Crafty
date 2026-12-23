@@ -40,7 +40,7 @@ import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
-import type { Line, Vars } from '../i18n/i18n.ts';
+import type { Line } from '../i18n/i18n.ts';
 import type { Giver } from '../night/questSpine.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
@@ -73,7 +73,7 @@ export type AddNotification = <K extends string>(message: string extends K ? K :
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
 /** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
-export type Pressed = Verb | 'ship' | 'fish';
+export type Pressed = Verb | 'none' | 'ship' | 'fish' | 'guard';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
@@ -212,8 +212,7 @@ interface Filled {
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  /** Under the objective and beside the vitals (ui/hud/Way.tsx, ui/hud/Vitals.tsx). Nothing sets either yet. */
-  clue: string | { key: Line; vars?: Vars } | null;
+  /** Rounds beside the vitals (ui/hud/Vitals.tsx). */
   powers: { id: string; icon: IconName; label: string }[];
   /** The Journal as it is saved (QuestSystem.jsx). */
   questState: Partial<Journal> | null;
@@ -330,6 +329,8 @@ interface Filled {
   onLevelChanged: Published<(level: number) => void>;
 
   qualityTier: Tier;
+  /** The best tier this device holds with room to spare (render/deviceTier.ts). */
+  qualityCeiling: Tier;
   renderDistancePin: Tier | null;
   /** The player's own say on it; null follows the device. */
   reducedMotionChoice: boolean | null;

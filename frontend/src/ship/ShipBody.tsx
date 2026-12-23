@@ -22,12 +22,13 @@ import orm from './textures/ship-orm.webp?url';
 import sails from './textures/sails-color.webp?url';
 import cloth from './textures/cloth-normal.webp?url';
 import glass from './textures/ship-glass.webp?url';
+import { askAgain } from '../utils/askAgain.ts';
 
 let assets: ReturnType<typeof loadShip> | null = null;
 
 /** Fetch her model and pictures ahead of need. Resolves to what makeShip takes; a failed fetch may be asked again. */
 export function preloadShip() {
-  assets ??= loadShip({ glb, color, normal, orm, sails, cloth, glass }).catch((err) => { assets = null; throw err; });
+  assets ??= askAgain(() => loadShip({ glb, color, normal, orm, sails, cloth, glass })).catch((err) => { assets = null; throw err; });
   return assets;
 }
 

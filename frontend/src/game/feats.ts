@@ -1,5 +1,5 @@
 // The skill feats: one-time marks in the Journal that the player earns by using each of the game's verbs in play,
-// so the panel teaches the moves (a dodge, a heavy, a perfect dodge, the four Aspects) and a held night, where the
+// so the panel teaches the moves (a dodge, a heavy, a perfect dodge, a break, the Void's hand) and a held night, where the
 // older achievements only counted kills and blocks. Each verb is counted in the quest stats' `verbs` map from the
 // verbUsed event (the frame loop emits it the moment the verb goes out); a broken siege counts in `sieges`.
 
@@ -7,7 +7,7 @@ import type { Line } from '../i18n/i18n.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
 /** The verbs the frame loop reports through EVENTS.verbUsed. */
-export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'imbue'] as const;
+export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'break'] as const;
 export type Verb = (typeof VERBS)[number];
 
 /** A mark with its two lines in the Journal: one without words does not compile. */
@@ -44,10 +44,10 @@ const FEAT_ROWS: readonly Mark[] = [
   { id: 'feat_dodge', title: 'Light on Your Feet', description: 'Dodge 10 times', icon: 'run', verb: 'dodge', target: 10 },
   { id: 'feat_heavy', title: 'Heavy Hand', description: 'Throw 10 charged heavy swings', icon: 'impact', verb: 'heavy', target: 10 },
   { id: 'feat_perfect', title: 'Perfect Timing', description: "Dodge a strike in its last instant", icon: 'crit', verb: 'perfectDodge', target: 1 },
-  { id: 'feat_grab', title: 'Voidhand', description: 'Grab a block with the Voidhand', icon: 'force', verb: 'grab', target: 1 },
+  { id: 'feat_grab', title: 'Voidhand', description: 'Take something with the hand of the Void', icon: 'force', verb: 'grab', target: 1 },
   { id: 'feat_snare', title: 'Soulbound', description: 'Bind a creature with the Soulbind snare', icon: 'magic', verb: 'snare', target: 1 },
   { id: 'feat_roar', title: 'Wildheart', description: 'Roar into a beast form', icon: 'strength', verb: 'roar', target: 1 },
-  { id: 'feat_imbue', title: 'Elemancer', description: 'Cast an imbued spell', icon: 'fire', verb: 'imbue', target: 1 },
+  { id: 'feat_imbue', title: 'Elemancer', description: 'Break a burning, frozen or charged monster with a heavy blow', icon: 'fire', verb: 'break', target: 1 },
   { id: 'feat_siege', title: 'Held the Hearth', description: "Break a night's siege", icon: 'shield', stat: 'sieges', target: 1 },
 ];
 /** The feats, in the Journal's order. */

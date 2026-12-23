@@ -6,6 +6,7 @@
 // gives it in the game and a test gives it in a test.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
+import { iceShareOf } from '../game/frost.ts';
 import { bornOf, isMighty, yields, type Element } from './elements.ts';
 
 /** Who is behind it: a world's fire pays nobody. */
@@ -194,7 +195,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
     case 'void': {
       if (hanging(e, now) || holds(e.steadyUntil, now)) return null;
       if (!fill(e, el, amount, now)) return null;
-      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { e.looseUntil = now + 5000; w.show('lift', e, { size: 0 }); return null; }
+      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { w.show('lift', e, { size: 0 }); return null; }
       if (!lit(e, now)) e.stateSize = 1;
       e.liftedUntil = now + HANG_MS;
       e.steadyUntil = e.liftedUntil + FIRM_MS;
@@ -259,7 +260,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     e.frozenUntil = 0;
     e.staggerUntil = 0;
     w.show('burst:frost', e, { r, size: n, by });
-    const share = e.iceShare ?? 1;
+    const share = iceShareOf(e);
     e.iceShare = undefined;
     w.hurt(e, (e.maxHealth || 60) * share * (0.8 + 0.2 * n) + blow * 0.6, { el: 'frost', by, force: 4 });
     if (e.health <= 0) e.inPieces = true; // the shards are the body

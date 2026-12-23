@@ -1,6 +1,11 @@
-"""The player's left hand: the open one, that carries blocks and casts."""
-from _hand import APART, FINE, MATTER, make_right, mirror  # noqa: F401
+"""The hero's left hand: the open one, that carries blocks and casts. HERO names whose."""
+import os
+
+from _hand import APART, FINE, dress, make_right, mirror  # noqa: F401
+
+WHO = os.environ.get('HERO', 'warden')
+MATTER = dress(WHO)
 
 
 def make():
-    return mirror(make_right(off=True), 'hand-left')
+    return mirror(make_right('hand'), f'hand-{WHO}-left')

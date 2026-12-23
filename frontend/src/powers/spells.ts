@@ -16,12 +16,14 @@ import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { deeds } from '../game/playerDeeds.ts';
 import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
 import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
-import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts';
+import { grow, lightUp, mayHold, nearest, setsOut, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { build, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
@@ -268,6 +270,7 @@ function castQuick(el: Cast) {
   if (now < nextQuick) { queued = el; return false; }
   if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
   nextQuick = now + PACE_MS;
+  setsOut();
   if (!hooks.thrown(el)) QUICK[el]();
   cast(el);
   net.cast?.(SPELL[el], eye.hand, eye.dir);
@@ -279,6 +282,7 @@ function cast(el: Cast) {
   show('motes', el, { ...eye.hand }, 300, 0.7);
   lightBlade(el);
   S().onSpellCast?.();
+  deeds.casts += 1; // a friend's screen moves the hand by it
   GameMethods.castPose?.(el);
 }
 
@@ -310,6 +314,7 @@ function letGo(el: Cast) {
   if (el === 'fire' && held.own) return;
   if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
+  setsOut();
   if (!held.own) hooks.sent(el, aimed(24, 0.45)); else if (el === 'frost') ridge(); else stormStep();
   cast(el);
 }
@@ -321,6 +326,7 @@ const HAND_M = 3.4;
 function takeHold() {
   const e = aimed(16, 0.4);
   hand.since = worldNow();
+  emit(EVENTS.verbUsed, 'grab');
   if (e && grip(e)) {
     hand.mob = e;
     show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 520, 1.8);
@@ -346,6 +352,7 @@ export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, d = Math.hypot(x, y, z) || 1;
   sound('hurl', from, 0.9, 40);
   S().triggerCameraShake?.(0.9);
+  setsOut();
   if (e) letFly(e, { x: x / d, y: y / d, z: z / d }, 'player', 2);
   else flights.push({ kind: 'rock', el: 'dust', x: k!.x, y: k!.y, z: k!.z, vx: (x / d) * 27, vy: (y / d) * 27 + 2, vz: (z / d) * 27, born: worldNow(), life: 1700, r: 0.9, hit: new Set(), worth: 1.8, by: 'player', size: 1.5 });
   cast('void');
