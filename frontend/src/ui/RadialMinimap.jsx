@@ -16,13 +16,16 @@ import { mobsQuery, alliesQuery } from '../ecs/world';
 import { Icon } from './primitives/index.js';
 import { GLYPHS } from './primitives/glyphs.js';
 import { useT } from '../i18n/i18n.js';
+import { UI, GOLD } from '../theme/tokens.js';
+import { GameMethods } from '../GameMethods';
 
 const SIZE = 132; // the drawing's own px; css scales it (theme/hud.css --map)
 const RANGE = 56; // metres from the centre to the rim
 const DRAW_MS = 250;
 const ROWS_A_DRAW = 14; // about 2.5 ms of sampling
-const COLOUR = { home: '#FFD492', shrine: '#7FE9D3', blight: '#C89BFF', chest: '#FFC857', foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' };
-const PLACE_GLYPH = { home: 'hearth', shrine: 'shrine', blight: 'dragon', chest: 'chest-closed' };
+// What has the old magic back in it is gold: a shrine lit, a mission's place mended.
+const COLOUR = { home: UI.color.accentRaise, shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' };
+const PLACE_GLYPH = { home: 'hearth', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed' };
 
 /** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
 const DayRim = React.memo(() => {
@@ -63,6 +66,7 @@ export const RadialMinimap = React.memo(() => {
     canvas.width = canvas.height = SIZE * dpr;
     const c = SIZE / 2;
     const scale = c / RANGE;
+    const SEAMS = new Path2D('M0 0-9-5-14-13-23-16M-14-13-13-21M0 0 4-11 1-17 6-25M0 0 11-3 16-9 25-8M16-9 20-16M0 0 9 8 17 9 22 16M0 0-2 11 3 17 1 25M-2 11-9 17-10 23M0 0-12 5-17 3-25 7');
     const paths = {};
     const glyphOf = (kind) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
     const shrine = { at: -Infinity, site: null };
@@ -90,6 +94,19 @@ export const RadialMinimap = React.memo(() => {
       if (Math.hypot(dx, dz) > c - 4) return;
       ctx.beginPath(); ctx.arc(c + dx, c + dz, r, 0, Math.PI * 2);
       ctx.fillStyle = colour; ctx.strokeStyle = 'rgb(7 13 18 / 0.85)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fill();
+    };
+    /** The gold that runs in the ground of a mended place: seams out from its middle, lines and never a blot. */
+    const seams = (x, z, pp) => {
+      const dx = c + (x - pp.x) * scale, dz = c + (z - pp.z) * scale;
+      if (Math.hypot(dx - c, dz - c) > c + 26) return;
+      ctx.save();
+      ctx.translate(dx, dz);
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgb(58 34 10 / 0.6)'; ctx.lineWidth = 3.4; ctx.stroke(SEAMS);
+      ctx.shadowColor = GOLD.low; ctx.shadowBlur = 5 * dpr;
+      ctx.strokeStyle = GOLD.glow; ctx.lineWidth = 2; ctx.stroke(SEAMS);
+      ctx.strokeStyle = GOLD.bright; ctx.lineWidth = 0.9; ctx.stroke(SEAMS);
+      ctx.restore();
     };
     const place = (kind, x, z, pp, hold = true) => {
       let dx = (x - pp.x) * scale, dz = (z - pp.z) * scale;
@@ -125,7 +142,12 @@ export const RadialMinimap = React.memo(() => {
       if (now - shrine.at > 1000) { shrine.at = now; shrine.site = nearestLandmark(pp.x, pp.z); }
       const bh = blightHeartSite();
       place('blight', bh.x, bh.z, pp);
-      if (shrine.site) place('shrine', shrine.site.worldX, shrine.site.worldZ, pp);
+      for (const at of GameMethods.mission?.mended?.() ?? []) { seams(at.x, at.z, pp); place('mended', at.x, at.z, pp, false); }
+      if (shrine.site) {
+        const lit = s.litShrines?.includes(`${shrine.site.cx}_${shrine.site.cz}`);
+        if (lit) seams(shrine.site.worldX, shrine.site.worldZ, pp);
+        place(lit ? 'lit' : 'shrine', shrine.site.worldX, shrine.site.worldZ, pp);
+      }
       place('home', 0, 0, pp);
       // The player: an arrow the way the camera looks.
       const el = s.gameCamera?.matrixWorld?.elements;

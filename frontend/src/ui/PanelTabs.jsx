@@ -20,7 +20,7 @@ export const PanelTabs = ({ flags, onSelect, onClose }) => {
   const keys = tabs.length > 1 && !isTouchDevice();
   return (
     <div className="menu-head" data-testid="panel-tabs">
-      {keys && <Key aria-hidden>Q</Key>}
+      {keys && <Key aria-hidden pad="l1">Q</Key>}
       <div ref={strip} role="tablist" className="menu-strip">
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={tab.id === open} aria-label={t(tab.labelKey)} data-testid={`panel-tab-${tab.id}`}
@@ -29,7 +29,7 @@ export const PanelTabs = ({ flags, onSelect, onClose }) => {
           </button>
         ))}
       </div>
-      {keys && <Key aria-hidden>E</Key>}
+      {keys && <Key aria-hidden pad="r1">E</Key>}
       <button type="button" className="menu-close" aria-label={t('ui.close')} data-testid="menu-close" onClick={onClose}>
         <Icon name="close" size={20} />
       </button>
