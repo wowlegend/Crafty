@@ -35,6 +35,16 @@ export const VOICES = {
       return (Math.sin(p) * 0.7 + 0.12 * Math.sin(2 * p) + air * 0.12) * Math.min(1, (t - from) * 60) * (1 - k ** 3) * 0.4;
     });
   },
+  // Stone that has not moved for a thousand years gets up: a long grind that catches twice, then grit falling.
+  stoneRise: (ctx) => {
+    let low = 0, grit = 0;
+    return synth(ctx, 2.6, (t, k) => {
+      const haul = Math.sin(Math.PI * Math.min(1, k * 1.35)) ** 0.8 * (0.55 + 0.45 * Math.sin(TAU * (2.1 + 1.6 * k) * t) ** 2), stick = 0.5 + 0.5 * Math.sign(Math.sin(TAU * (34 + 22 * k) * t));
+      low += (noise() * stick - low) * 0.07;
+      grit += (noise() - grit) * 0.6;
+      return low * 3.4 * haul + (noise() > 0.985 ? grit * 0.8 : 0) * k * (1 - k) * 3 + 0.28 * Math.sin(TAU * 46 * t) * haul;
+    });
+  },
   // A head of stone, talking: grit dragged through a throat as wide as a well, in five slow words.
   stoneVoice: (ctx) => {
     const throat = makePhaseAccumulator(ctx.sampleRate);

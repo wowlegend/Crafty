@@ -1,4 +1,4 @@
-// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts). No
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
@@ -6,6 +6,7 @@ import { me, players } from '../../net/players.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { owe } from '../../powers/book.ts';
 import type { Cast } from '../../powers/elements.ts';
+import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
@@ -13,6 +14,7 @@ import type { Line } from '../../i18n/i18n.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { foundOf, OPEN, type Kind, type Shared } from './kind.ts';
 import { makeKing } from './king.ts';
+import { makeKnight } from './knight.ts';
 import { makeOwl } from './owl.ts';
 import { airAt, makeSleeper } from './sleeper.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
@@ -27,7 +29,7 @@ const COINS = 60, XP = 80;
 const TALE_AFTER_MS = 9500;
 
 export type Secrets = ReturnType<typeof makeSecrets>;
-export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>) {
+export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now' | 'mobs' | 'remove'>) {
   const once = new Set<string>();
   let from: Flat | null = null, near: readonly Statue[] = [];
   let told: Record<string, number> = {}; // what this browser has shown of each
@@ -47,10 +49,13 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
     once: (what) => !once.has(what) && !!once.add(what),
     later: (ms, then) => { due.push({ at: now() + ms, then }); },
     night: () => { const s = getState(); return s.isDay === false || isDuskApproaching(s.gameTime, true); },
+    mobs, remove,
+    spawn: (x, z, type, tag) => { getState().spawnMob?.(x, z, type, null, { source: 'mission', group: 'secrets', tag }); },
+    level: () => Math.max(1, getState().level ?? 1),
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), tales = makeTales({ getState, setState, now }, shared);
-  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head };
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), tales = makeTales({ getState, setState, now }, shared);
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
   onAct('missions.secrets', (args, by) => {
@@ -67,13 +72,16 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
   };
 
   return {
-    owl, king, head, tales, found, since: shared.since, night: shared.night,
+    owl, king, head, knight, tales, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)),
     offer: (): Line | null => { for (const s of near) { const line = of(s).offer?.(s); if (line) return line; } return null; },
     /** The player cast a spell. */
     cast(el: Cast, at: Point, dir: Point) { for (const s of near) of(s).cast?.(s, el, at, dir); },
+    swing: knight.swing,
+    clang: knight.clang,
+    killed(e: Mob) { if (e.missionSworn) knight.killed(e, statueAt(e.missionSworn)); },
     /** How fast the air rises at `p` over a sleeping head, m/s. */
     air(p: Point) { let best = 0; for (const s of near) if (s.kind === 'head') best = Math.max(best, airAt(s, p, now())); return best; },
     /** Four times a second. */
@@ -123,7 +131,7 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
-      tales.reset();
+      tales.reset(); knight.reset();
     },
   };
 }
