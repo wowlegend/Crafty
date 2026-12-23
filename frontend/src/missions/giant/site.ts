@@ -8,5 +8,6 @@ export const GIANT_SITE: SitePlan = {
   box: { x0: -60, x1: 60, z0: -60, z1: 60 },
   sea: true, rise: 2, blend: 34,
   clear: [], bare: 40,
-  depth: 0,
+  // The land's top cell is the one at `y`, so what stands on the sand stands a metre over it: `floor` is where feet are.
+  depth: -1,
 };
