@@ -23,7 +23,7 @@ const sunFlat: N = uniform(new THREE.Vector3(1, 0, 0)).onRenderUpdate((_: unknow
 /** The low sky's glow on the sun's side, as light on a wall that faces it. */
 const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) => {
   const f = skyFrameRef.current;
-  return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 0.85 * f.daylight);
+  return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 1.5 * Math.min(1, f.daylight * 2.5));
 });
 
 const Hemi = HemisphereLightNode as unknown as new (light: THREE.HemisphereLight) => N;
