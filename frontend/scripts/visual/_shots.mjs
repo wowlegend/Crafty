@@ -137,14 +137,18 @@ const duel = async ({ S, store, use, clock }) => {
   rb.setTranslation({ x: -26, y: y + 1.6, z: 44 }, true);
   const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.04, -0.46, 0);
   for (let i = 0; i < 20; i++) await clock.step(33);
-  window.__foes = [['zombie', -23.9, 39.6], ['zombie', -25.6, 37.6], ['zombie', -21.2, 38.6], ['zombie', -22.8, 35.6], ['moss_brute', -20.2, 34]].map(([type, x, z]) => { const id = S().spawnMob(x, z, type); return [[...mobsQuery.entities].find((e) => e.id === id), x, z]; }).filter(([m]) => m);
+  window.__foes = [['zombie', -23.9, 39.6], ['zombie', -25.8, 37.4], ['zombie', -24.2, 34.6], ['moss_brute', -21.6, 34.4]].map(([type, x, z]) => { const id = S().spawnMob(x, z, type); return [[...mobsQuery.entities].find((e) => e.id === id), x, z]; }).filter(([m]) => m);
   const key = (code, down) => () => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.slice(-1), bubbles: true }));
   const down = (s) => s.pressPrimary(0, 'mouse'), up = (s) => s.releasePrimary('mouse');
-  // Storm thrown into them, three cuts, a heavy that breaks what they hold; then the great fire, and in again.
-  window.__do = [[250, key('Digit3', true)], [330, key('Digit3', false)], [1000, down], [1080, up], [1450, down], [1530, up], [1950, down], [2030, up], [2450, down], [3200, up], [3700, key('Digit1', true)], [4400, key('Digit1', false)], [5000, down], [5080, up], [5500, down], [5580, up]];
+  // Storm thrown into them, three cuts, a heavy that breaks what they hold. The next blow that comes is met with the guard as it lands (`fighting`); then fire, and in again.
+  window.__now = (await use('/src/game/worldClock.ts')).worldNow;
+  window.__do = [[250, key('Digit3', true)], [330, key('Digit3', false)], [1000, down], [1080, up], [1450, down], [1530, up], [1950, down], [2030, up], [2450, down], [3200, up]];
+  window.__guard = (ms) => { window.__guard = null; window.__do.push([ms, key('KeyE', true)], [ms + 420, key('KeyE', false)], [ms + 560, key('Digit1', true)], [ms + 640, key('Digit1', false)], [ms + 1050, down], [ms + 1130, up], [ms + 1450, down], [ms + 1530, up]); };
 };
 const fighting = ({ S, ms }) => {
   if (ms < 1) { window.__did = 0; for (const [m, x, z] of window.__foes ?? []) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-26 - x, 44 - z); } return; }
+  const soon = window.__foes.some(([m]) => { const left = (m.windupUntil ?? 0) - window.__now(); return m.health > 0 && left > 0 && left < 180; });
+  if (window.__guard && ms > 3250 && (soon || ms > 4100)) window.__guard(ms);
   while (window.__do[window.__did]?.[0] <= ms) window.__do[window.__did++][1](S());
   // The player looks at whoever is nearest, as a player does.
   const cam = S().gameCamera, at = S().playerRigidBodyRef.current.translation();
@@ -155,7 +159,7 @@ const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 -
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export const SHOTS = {
-  fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 6, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
+  fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
