@@ -6,7 +6,8 @@ import { Key } from './primitives/index.js';
 import { padForKey, usePad } from '../input/pad.ts';
 
 // The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. A key leaves
-// the line once it has been used, and the line goes with the last of the three that play the game. Each is a KEY_MAP key, so a rebinding or a removal shows here. The whole list is a page of the menu (H, ui/ControlsPanel.jsx).
+// the line once it has been used, and the line goes with the last of the three that play the game. Each is a KEY_MAP key,
+// so a rebinding or a removal shows here. The whole list is a page of the menu (H, ui/ControlsPanel.jsx).
 const ESSENTIALS = [['WASD', 'controls.move'], ['LMB', 'controls.short.attack'], ['RMB', 'controls.short.use'],
   ['Tab', 'controls.short.character'], ['J', 'controls.short.journal'], ['H', 'controls.short.all']];
 const ESSENTIAL_ROWS = ESSENTIALS.filter(([key]) => KEY_MAP.some((r) => r.key === key));
@@ -14,7 +15,7 @@ const ESSENTIAL_ROWS = ESSENTIALS.filter(([key]) => KEY_MAP.some((r) => r.key ==
 /** Which of them a press is. */
 const PRESSED = { KeyW: 'WASD', KeyA: 'WASD', KeyS: 'WASD', KeyD: 'WASD', Tab: 'Tab', KeyJ: 'J', KeyH: 'H', 0: 'LMB', 2: 'RMB' };
 const TO_PLAY = ['WASD', 'LMB', 'RMB'];
-/** How long a used key's words stay lit before they leave, and how long the line outlives the last it was for. */
+/** How long the line outlives the last key it was for. */
 const LEAVES_MS = 700;
 
 export const ControlsCard = React.memo(({ used = [] }) => {

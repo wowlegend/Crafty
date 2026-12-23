@@ -27,6 +27,7 @@ import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
@@ -253,7 +254,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
         continue;
       }
       const step = marchStep(tracks.get(e.id), { x, z, now: t, goal });
-      anchor(e, step.anchorX, step.anchorZ);
+      // To the Hearth's fire it goes between the houses (world/villageWays.js); round a snag, or at a player, straight.
+      const way = !p && step.mode === 'march' && fire.kind === 'hearth' ? wayToFire(x, z) : null;
+      anchor(e, way ? way.x : step.anchorX, way ? way.z : step.anchorZ);
       if (step.mode === 'lost') e.hunts = true; // it cannot reach the fire: it turns on the players, or starts over
       tracks.set(e.id, step.mode === 'lost' ? null : step);
     }
