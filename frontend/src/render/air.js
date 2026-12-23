@@ -1,6 +1,6 @@
 // air.js: the air between the eye and the land, for the hour and the weather. Land takes on the sky's colour with
 // distance, blue first, so each range of hills stands lighter and bluer than the one before it; toward the sun the air is
-// warm; and mist lies in the low ground round dawn, dusk and night. render/airNode.js draws it over everything the world
+// warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
 // pass fogs. Pure: one sky frame (render/mood.js) in, numbers out.
 import * as THREE from 'three';
 

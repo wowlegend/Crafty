@@ -85,7 +85,10 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
   const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
-  const albedo = mix(capped, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand).toVar('landAlbedo');
+  const beach = mix(capped, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
+  // Under water: sand near the shore, silt and weed below.
+  const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
+  const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.
   const s1 = slopes(p.xz.div(143).add(broad.r.mul(0.15)));
