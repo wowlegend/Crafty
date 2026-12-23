@@ -8,7 +8,7 @@ import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
-import { TIERS, readDeviceSignals } from './render/quality.js';
+import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
@@ -143,7 +143,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
-  const [governor] = useState(createGovernor);
+  const [governor] = useState(() => createGovernor(graphicsLostAt()));
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
