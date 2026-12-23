@@ -1,23 +1,13 @@
 import { BLOCK_TYPES } from '../../world/Blocks';
-import { Icon } from '../primitives/index.js';
+import { BlockIcon, Icon } from '../primitives/index.js';
 import { getItemIcon } from '../../data/items.js';
 import { itemPicture } from './itemPictures.ts';
 
-// ItemIcon (S3 de-monolith from GamePanels): the shared item/block glyph used by Inventory AND the Forge card -> a leaf
-// module both import, so neither panel imports the other.
+/** The picture of an item or a block, wherever one is shown: the bag, the Forge, a trade, a toast. */
 export const ItemIcon = ({ itemName, size = 42 }) => {
-    const picture = itemPicture(itemName);
-    // A picture runs to its own edges, where a glyph keeps a margin: a little larger, both fill the tile alike.
-    if (picture) return <img src={picture} alt="" draggable={false} width={Math.round(size * 1.3)} height={Math.round(size * 1.3)} className="block max-w-none" />;
-    const icon = getItemIcon(itemName);
-    if (icon) return <Icon name={icon} size={size} />;
-    const swatch = Math.round(size * 0.62);
-    const blockColor = BLOCK_TYPES[itemName]?.color;
-    return (
-        <div
-            className="rounded-sm grid place-items-center border-chrome border-ink"
-            style={{ width: swatch, height: swatch, backgroundColor: blockColor || 'rgb(var(--ui-slot))' }}
-            title={itemName}
-        />
-    );
+  if (BLOCK_TYPES[itemName]) return <BlockIcon type={itemName} size={size} />;
+  const picture = itemPicture(itemName);
+  // A picture runs to its own edges, where a glyph keeps a margin: a little larger, both fill the tile alike.
+  if (picture) return <img src={picture} alt="" draggable={false} width={Math.round(size * 1.3)} height={Math.round(size * 1.3)} className="block max-w-none" />;
+  return <Icon name={getItemIcon(itemName) ?? 'cube'} size={size} />;
 };

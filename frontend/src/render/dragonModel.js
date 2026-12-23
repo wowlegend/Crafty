@@ -1,7 +1,7 @@
-// The Shadow Dragon's authored model (render/models/boss-dragon.glb, scripts/art/build-dragon.py): the file, imported as
+// The Shadow Dragon's authored model (render/models/boss-dragon.glb, scripts/art/sculpt/cast/dragon.py): the file, imported as
 // a URL so the build hashes it under assets/ and the offline copy precaches it, and its one shared load. The body that
-// draws it and three's GLTFLoader are a lazy chunk (render/DragonBody.jsx), fetched with the model. Until it loads, or if
-// it fails, BossEntity draws the box dragon.
+// draws it and three's GLTFLoader are a lazy chunk (render/DragonBody.jsx), fetched with the model. If it
+// fails to load, BossEntity draws the box dragon.
 import dragonUrl from './models/boss-dragon.glb?url';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 

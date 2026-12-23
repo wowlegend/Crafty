@@ -12,7 +12,7 @@ const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.js';
 import { treelessAt } from './treeless.js';
 import { landBeforeMissions } from './heightAt.js';
-import { stampMissions, wardAt } from '../missions/stamp.js';
+import { stampMissions, wardAt } from '../missions/stamp.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.js';
 import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
@@ -336,7 +336,7 @@ function postChunkMesh(cx, cz, key) {
   const held = coverHeld.get(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? arraysDigest([cover.props.data]) : 0;
-  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root]) : 0;
+  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
   if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');
@@ -739,7 +739,7 @@ function generateChunkData(cx, cz) {
   // 5c. Flatten a small terrace under each frontier-outpost building so they sit flush (M-HUB). Same
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
-  // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
+  // 5d. The missions' places (missions/stamp.ts), over whatever grew there and under the player's own edits.
   stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.

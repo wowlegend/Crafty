@@ -22,11 +22,11 @@ import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
-import { slideMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { reached, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { reached, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
@@ -55,7 +55,7 @@ export interface Strike {
   frost?: boolean;
 }
 /** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: THREE.Vector3, reach: number): number }
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
@@ -291,6 +291,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   if (reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
+  if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
   if (h && s.last !== false && wornPower(store, 'echo')) {
     const { x, y, z } = _from;
     setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);

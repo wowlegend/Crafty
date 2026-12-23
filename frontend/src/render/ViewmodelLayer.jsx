@@ -15,6 +15,9 @@ import { heldSky } from './heldLook.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { worldDelta } from '../game/worldClock.js';
 
+// Of the 64 rows of the sky a weapon mirrors, how many a frame repaints.
+const SKY_ROWS = 8;
+
 export function ViewmodelLayer({ children }) {
   const vm = getViewmodel();
   const { rapier, world } = useRapier();
@@ -22,6 +25,7 @@ export function ViewmodelLayer({ children }) {
   // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
   const sky = useMemo(heldSky, []);
   useEffect(() => {
+    if (vm.rig.skyLit) return () => { sky.texture.dispose(); };
     vm.scene.environment = sky.texture;
     return () => { vm.scene.environment = null; sky.texture.dispose(); };
   }, [vm, sky]);
@@ -57,7 +61,8 @@ export function ViewmodelLayer({ children }) {
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
-    sky.paint(f);
+    if (vm.rig.skyLit) vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
+    sky.paint(f, SKY_ROWS); // a friend's weapons and the fallback renderer mirror it
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);

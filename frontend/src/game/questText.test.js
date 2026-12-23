@@ -8,7 +8,7 @@ import { QUEST_LIST } from '../QuestSystem.jsx';
 // that hunts one creature names it through the locale's t() keys, with the count in the plural form the locale's rules
 // pick. The English nouns are generated from MOB_TYPES[type].displayName, the word on the nametag (src/i18n/strings.js),
 // so a creature renamed in the registry is renamed in every English quest. The zh-CN nouns are written by hand and the
-// nametag stays English in every locale, so a zh-CN quest and a nametag can name one creature in two words.
+// nametag reads the same keys (game/creatureName.ts), so a quest and a nametag name one creature in one word.
 //
 // WHAT THIS DOES NOT CHECK: the HUD tracker and the quest log rendering this text (tests/gates/quest-text-gates.test.jsx),
 // or a saved quest seeding the hook (tests/store/questKeyMap.test.js).
@@ -46,11 +46,12 @@ describe('a hunt names the creature on screen', () => {
     expect(questDescription(en, 'en', { ...quest('zombie_slayer'), target: 3 })).toBe('Defeat 3 Husks');
   });
 
-  it('a quest that hunts no one creature keeps the text it was authored with', () => {
+  it('a quest that hunts no one creature is said by what it counts; one the dictionary lacks keeps its own words', () => {
     const plain = quest('hunter');
     expect(plain.mobType, 'SETUP: Hunter became a hunt').toBeUndefined();
-    expect([questTitle(en, 'en', plain), questDescription(en, 'en', { ...plain, description: 'Thin the horrors at the gate' })])
-      .toEqual(['Hunter', 'Thin the horrors at the gate']);
+    expect([questTitle(en, 'en', plain), questDescription(en, 'en', plain)]).toEqual(['Hunter', `Defeat ${plain.target} monsters`]);
+    const unknown = { id: 'e2e_gate', type: 'no_such_type', target: 1, title: 'The gate', description: 'Thin the horrors at the gate' };
+    expect([questTitle(en, 'en', unknown), questDescription(en, 'en', unknown)]).toEqual(['The gate', 'Thin the horrors at the gate']);
   });
 
   it('the saved English of a hunt is the rendered English, so a rollback build shows the creature\'s name in the title (it rewrites the objective from its own list)', () => {

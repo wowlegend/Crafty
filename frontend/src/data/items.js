@@ -1,7 +1,7 @@
-import { ALL_WEAPONS } from '../game/weapons.js';
+import { ALL_WEAPONS } from '../game/weapons.ts';
 
 // The item registry: name, icon and rarity by a stable id. `icon` is an `Icon` primitive's name (ui/primitives/Icon.jsx).
-// One scale of rarity for everything a player owns, the crate's (game/weapons.js): what drops in every fight is common or
+// One scale of rarity for everything a player owns, the crate's (game/weapons.ts): what drops in every fight is common or
 // uncommon, so a purple or a gold light on the ground means something.
 
 export const ITEMS = {
@@ -51,7 +51,7 @@ export const ITEMS = {
   dragon_scale:       { name: 'Dragon Scale',             icon: 'shield', rarity: 'epic' },
   weapon_crate:       { name: 'Weapon Crate',        icon: 'chest-closed', rarity: 'legendary' },
 };
-// The crate's weapons and their giants (game/weapons.js), by the shape each kind has.
+// The crate's weapons and their giants (game/weapons.ts), by the shape each kind has.
 const WEAPON_ICON = { sword: 'sword', knives: 'dagger', spear: 'arrow', axe: 'mace', great: 'sword', hammer: 'hammer' };
 for (const w of ALL_WEAPONS) ITEMS[`${w.giant ? 'giant-' : ''}${w.slug}`] = { name: w.name, icon: WEAPON_ICON[w.style], rarity: w.rarity };
 

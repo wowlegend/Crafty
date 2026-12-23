@@ -6,6 +6,9 @@
 // In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
 import { setSkyLevel } from './skyLight.js';
+import { asSkyLight } from './skyLightSlot.ts';
+import { bounceInto, landColour } from './skyAmbient.ts';
+import { softenShadow } from './sunCascades.js';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -17,6 +20,7 @@ import {
 } from './mood.js';
 import { advanceWind } from './wind.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
+import { bloodSky } from './colourScript.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
@@ -24,8 +28,8 @@ import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNi
 import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
-import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
-import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
+import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
+import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
@@ -118,6 +122,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const { scene, camera, gl } = useThree();
   const ambientRef = useRef();
   const sunRef = useRef();
+  const hemiRef = useRef();
+  // Before the first frame compiles the lights: under WebGPU the hemisphere light is the sky itself (render/skyLightNode.ts).
+  useLayoutEffect(() => { asSkyLight(hemiRef.current); }, []);
   // A TIER CHANGE RE-BUILDS THE SHADOW (render/shadowReset.js): three keeps a light's first shadow target for life.
   const cam = shadowConfig?.camera || {};
   const [mapW, mapH] = shadowConfig?.mapSize || [0, 0];
@@ -132,6 +139,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high;
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
+    softenShadow(sunRef.current?.shadow);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
   // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.
@@ -149,6 +157,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     return () => { scene.remove(sunTarget, shadowStand); };
   }, [scene, sunTarget, shadowStand, cascaded]);
   const cascadesRef = useRef(null);
+  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
+  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
+  const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
     const make = sunCascadeFactory();
     const sun = sunRef.current;
@@ -156,7 +167,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const live = { splits: cascadeSplits };
     const node = make(sun, live, shadowStand);
     sun.shadow.shadowNode = node;
-    cascadesRef.current = { node, live, view: new THREE.Matrix4() };
+    const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
+    cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; disposeCascades(node); };
   }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
   useLayoutEffect(() => {
@@ -167,9 +179,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     for (const l of c.node.lights) { l.shadow.mapSize.set(mapW, mapH); l.shadow.needsUpdate = true; }
     if (c.node.camera) c.node.updateFrustums();
   }, [cascadeSplits, mapW, mapH, cascaded]);
-  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
-  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
-  const shadowSched = useMemo(createShadowSchedule, []);
   // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
   const castersDrawnRef = useRef(-1);
   useLayoutEffect(() => {
@@ -204,7 +213,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   }, [shadowSched]);
   const sunAboveHorizonRef = useRef(true);
   const fillRef = useRef();
-  const hemiRef = useRef();
   const domeRef = useRef();
   const domeMat = useMemo(makeSkyDomeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
@@ -394,7 +402,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
     advanceWind(delta, st.weatherMoodBoost);
-    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    // The land under the player throws the light back up in its own colour. Capture keeps the hour's authored one.
+    if (!cap) bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     framesRef.current += 1;
     drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
@@ -446,6 +456,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // so this is never the key's direction, which is the moon's at night.
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
+      u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
@@ -487,15 +498,17 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
           || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
-        const viewMoved = !!cascades && !cascades.view.equals(camera.matrixWorld);
-        if (shadowDue(shadowSched, { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
-          sh.needsUpdate = true;
-          castersDrawnRef.current = casters;
-          if (cascades) {
-            cascades.view.copy(camera.matrixWorld);
-            for (const l of cascades.node.lights) l.shadow.needsUpdate = true;
+        const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };
+        if (cascades) {
+          const { node, views, schedules, due } = cascades;
+          cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
+          for (const i of due) {
+            views[i].copy(camera.matrixWorld);
+            if (node.lights[i]) node.lights[i].shadow.needsUpdate = true;
           }
-        }
+          if (due.length) sh.needsUpdate = true;
+        } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
+        if (sh.needsUpdate) castersDrawnRef.current = casters;
       }
     }
     if (fillRef.current) {
@@ -548,7 +561,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         shadow-camera-bottom={shadowConfig.camera.bottom}
         shadow-camera-near={shadowConfig.camera.near}
         shadow-camera-far={shadowConfig.camera.far}
-        shadow-bias={-0.0001}
       />
       <WorldPointLight ref={fillRef} position={[0, 20, 0]} intensity={0} distance={50} />
       <hemisphereLight ref={hemiRef} intensity={0.55} />

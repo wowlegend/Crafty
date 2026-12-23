@@ -1,7 +1,7 @@
 import {
-  distance, Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
+  distance, Fn, attribute, property, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
-  modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
+  renderGroup, modelWorldMatrix, cameraPosition, cameraViewMatrix, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
@@ -13,23 +13,23 @@ import { sunDirRef, cloudCoverRef } from '../render/mood.js';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
-import { coverMap } from '../render/coverMap.js';
+import { coverMap, COVER_SIZE } from '../render/coverMap.js';
 import { coverReader, landUnderGrass } from '../render/coverNodes.js';
-import { shoreWetness } from '../render/waterNodes.js';
+import { shoreReach, wetByShore } from '../render/waterNodes.js';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
-import {
-  SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
-} from './smoothSurface.js';
+import { skyWeather } from '../render/skyWeather.js';
+import { SMOOTH_MARK } from './smoothSurface.js';
+import { cloths, farColour, landShadowNode } from './farLandMaps.js';
+import { turfDrift, rockBed } from './farGround.js';
+import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
 
-// The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
-// 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's
-// GLSL patch is written here again as nodes, term for term and from the same constants: the block texture array at the
-// face's layer, the danger-mood grade, the de-tile jitter, vertex AO toward the sky-coloured floor, the biome tint,
-// leaf sway and translucency, the ore glow, cloud shadows and the aerial haze. Only the WebGPU path imports this module
-// (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+// The land's material for three's WebGPURenderer: smooth ground and the plain blocks wear photographed earth, rock, sand
+// and snow (world/groundLook.ts); what is made (planks, ore, glass, lanterns) keeps its painted tile from the block
+// texture array. The WebGL fallback draws world/terrainMaterial.js instead, plainer. Only the WebGPU path imports this
+// module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
 //
-// One difference from the GLSL: the cloud shade dims the sun through receivedShadowNode, which three applies to a
-// shadow-casting light, and the sun is the one. The GLSL dimmed every light's direct term, a lantern's included.
+// What changes over metres (what the ground is made of, its colours, the hills' shadow) is read in the vertex stage, whose
+// vertices stand a metre apart, and carried to the pixels.
 
 const LEAF = float(LEAF_LAYER);
 
@@ -44,31 +44,60 @@ export function createTerrainNodeMaterial() {
     uSunDir: uniform(sunDirRef.current.clone()),
     uCloudCover: uniform(cloudCoverRef.current),
   };
+  const wetness = uniform(0).onFrameUpdate(() => skyWeather.wetness);
   const biomeCount = BIOME_TINT.length / 3;
-  const biomeTint = uniformArray(Array.from({ length: biomeCount }, (_, i) => new THREE.Vector3().fromArray(BIOME_TINT, i * 3)), 'vec3');
-  const tintMask = uniformArray(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT)), 'float');
+  const biomeTint = array(Array.from({ length: biomeCount }, (_, i) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
+  const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
   // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
-  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float');
+  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
-  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column, never interpolated: flat).
+  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
+  // Every table is read here and what it says is carried flat, packed four to a slot: a face has one block and one biome, a
+  // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
   const vColor = attribute('color', 'vec3');
-  const blockType = varying(vColor.x, 'vBlockType').setInterpolation('flat');
-  const biome = varying(vColor.y, 'vBiome').setInterpolation('flat');
-  const ao = varying(attribute('aAO', 'float'), 'vAO');
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
   const blockIndex = clamp(int(vColor.x.add(0.5)), int(0), int(BLOCK_LAYER_COUNT - 1));
-  const texLayerV = varying(faceLayer.element(blockIndex.mul(3).add(faceRole)), 'vTexLayer').setInterpolation('flat');
-  // The world position at rest: the de-tile jitter and the cloud field key on it, so the leaf sway must not move it.
+  // Four in one: a stage passes sixteen varyings at most, and the shadows and the temporal filter take theirs. Colour b marks a
+  // smooth vertex (world/smoothSurface.js).
+  const vKind = varying(vec4(vColor, faceLayer.element(blockIndex.mul(3).add(faceRole))), 'vKind').setInterpolation('flat');
+  const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
+  // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
   const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
-  const worldPos = varying(worldRest, 'vWorldPos');
-  // SMOOTH GROUND (world/smoothSurface.js): colour b marks a smooth vertex, which shows its block's top tile down the y
-  // axis and its underside tile along x and z, blended by the normal.
-  const smoothV = varying(vColor.z, 'vSmooth').setInterpolation('flat');
-  const topLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.top))), 'vTopLayer').setInterpolation('flat');
-  const sideLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.bottom))), 'vSideLayer').setInterpolation('flat');
-  const smoothNormalV = varying(normalLocal, 'vSmoothNormal');
+  const vAt = varying(vec4(worldRest, attribute('aAO', 'float')), 'vAt');
+  const worldPos = vAt.xyz, ao = vAt.w;
+
+  // THE GROUND AT A VERTEX. The cover map knows what each column's surface is made of, blended; a hole or a cave under it
+  // shows the block that is there.
+  const rd = coverReader(coverMap.textures);
+  const ground = () => {
+    const at = worldRest.xz, block = vColor.x;
+    const is = (id) => select(abs(block.sub(id)).lessThan(0.5), float(1), float(0));
+    const own = vec4(is(5), is(4), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), float(0)), is(2).add(is(1)));
+    const shape = rd.shape(at), here = shape.x.add(shape.y).greaterThan(0.01);
+    const nx = shape.x.mul(2).sub(1), nz = shape.y.mul(2).sub(1);
+    const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
+    // Under the natural ground, or a wall cut where the land lay level: dug.
+    const under = select(here, max(smoothstep(0.7, 1.7, rd.height(at).sub(worldRest.y).mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))), float(1));
+    const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
+    const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
+    const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
+    const far = distance(at, cameraPosition.xz);
+    const broad = texture(cloths.cloth, at.div(610)).level(0), mid = texture(cloths.cloth, at.div(143).add(broad.r.mul(0.15))).level(0);
+    // Short turf between the blades takes some of their light; far off it is the colour of the land past the loaded chunks
+    // (world/farGround.js), drifting in hue as that does, so the one becomes the other with no line between.
+    const tip = select(here, rd.tip(at).rgb, root), close = landUnderGrass(mix(root, tip, 0.22), tip, shape, far).mul(1.12);
+    const beyond = farColour(at, far), distant = mix(close, beyond.rgb, beyond.a).mul(turfDrift(root, broad, mid));
+    const turf = mix(close, distant, smoothstep(18, 54, far));
+    return { mat, open: float(1).sub(under), turf: vec4(turf, shape.w.mul(smoothstep(0.02, 0.3, shape.z))), bed: rockBed(worldRest, broad) };
+  };
+  const g = ground();
+  const vMat = varying(g.mat, 'vGroundMat');
+  const vTurf = varying(g.turf, 'vGroundTurf');
+  const vWild = varying(texture(coverMap.textures.wild, worldRest.xz.div(COVER_SIZE)).level(0), 'vGroundWild');
+  const vNormal = varying(vec4(normalLocal, g.bed), 'vGroundNormal');
+  const vLand = varying(vec4(g.open, landShadowNode(worldRest), shoreReach(worldRest.xz)), 'vGroundLand');
 
   // LEAF SWAY (world/leafFeel.js): leaves only, phase from the world position so a merged canopy moves as a mass.
   const isLeafV = abs(vColor.x.sub(LEAF)).lessThan(0.5);
@@ -86,68 +115,58 @@ export function createTerrainNodeMaterial() {
   const texColor = texture(voxelTextures, uv()).depth(int(texLayer));
   // The array holds sRGB bytes at every level and is read raw, so it is decoded here, upstream of lighting.
   const linearTex = pow(texColor.rgb, vec3(2.2));
-  const smoothOn = smoothV.greaterThan(SMOOTH_MARK);
 
-  // One projection (smoothSurface.js smoothMacro): the metre tile mixed with a turned, stretched copy of it, both read
-  // with explicit gradients; a gradient turns and stretches with the position but takes no shift.
-  const mc = Math.cos(SMOOTH_MACRO_ANGLE);
-  const ms = Math.sin(SMOOTH_MACRO_ANGLE);
-  const turn = (p) => vec2(p.x.mul(mc).sub(p.y.mul(ms)).mul(SMOOTH_MACRO_SCALE), p.x.mul(ms).add(p.y.mul(mc)).mul(SMOOTH_MACRO_SCALE));
-  const linearAt = (at, dx, dy, layer) => pow(texture(voxelTextures, at).depth(int(layer)).grad(dx, dy).rgb, vec3(2.2));
-  const smoothProject = (p, dx, dy, layer) => mix(
-    linearAt(p, dx, dy, layer),
-    linearAt(turn(p).add(vec2(...SMOOTH_MACRO_OFFSET)), turn(dx), turn(dy), layer),
-    SMOOTH_MACRO_SHARE,
-  );
-
+  // What the one walk over the surface finds, for the colour, the normal, the roughness and the occlusion alike.
+  const found = { albedo: property('vec3', 'groundAlbedo'), normal: property('vec3', 'groundNormal'), rough: property('float', 'groundRough'), ao: property('float', 'groundAo') };
+  const wears = array(Array.from({ length: BLOCK_LAYER_COUNT }, (_, id) => vec2(...(BLOCK_WEARS[id] ?? [-1, -1]))));
   const albedo = Fn(() => {
-    // Gradients declared at the top of the function, before every branch: a derivative inside a branch that splits a
-    // 2x2 quad (a smooth triangle beside a block face, a projection's share crossing SMOOTH_SKIP) reads lanes that did
-    // not run. A node is emitted where it is first used, so these are assigned here as statements of their own.
-    const smoothDx = vec3(0).toVar('smoothDx');
-    const smoothDy = vec3(0).toVar('smoothDy');
-    smoothDx.assign(dFdx(worldPos));
-    smoothDy.assign(dFdy(worldPos));
-    const land = linearTex.toVar();
-    const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
-    If(smoothOn, () => {
-      const n = normalize(smoothNormalV);
-      const w0 = pow(abs(n), vec3(SMOOTH_SHARPNESS));
-      const w1 = max(w0.div(max(w0.x.add(w0.y).add(w0.z), 0.0001)).sub(SMOOTH_SKIP), vec3(0));
-      const w = w1.div(max(w1.x.add(w1.y).add(w1.z), 0.0001)).toVar();
-      const up = select(n.y.greaterThan(0), floor(topLayerV.add(0.5)), floor(sideLayerV.add(0.5)));
-      const side = floor(sideLayerV.add(0.5));
-      // Each projection is read only where it has a share (smoothSurface.js SMOOTH_SKIP).
-      const px = vec3(0).toVar();
-      const py = vec3(0).toVar();
-      const pz = vec3(0).toVar();
-      If(w.x.greaterThan(0), () => { px.assign(smoothProject(worldPos.zy, smoothDx.zy, smoothDy.zy, side)); });
-      If(w.y.greaterThan(0), () => { py.assign(smoothProject(worldPos.xz, smoothDx.xz, smoothDy.xz, up)); });
-      If(w.z.greaterThan(0), () => { pz.assign(smoothProject(worldPos.xy, smoothDx.xy, smoothDy.xy, side)); });
-      const upTint = tintMask.element(int(clamp(up, 0, TEXTURE_LAYER_COUNT - 1)));
-      const sideTint = tintMask.element(int(clamp(side, 0, TEXTURE_LAYER_COUNT - 1)));
-      const sides = px.mul(w.x).add(pz.mul(w.z)).mul(mix(vec3(1), tint, sideTint));
-      const rd = coverReader(coverMap.textures);
-      const paint = landUnderGrass(rd.root(worldPos.xz).rgb, rd.tip(worldPos.xz).rgb, rd.shape(worldPos.xz), distance(worldPos.xz, cameraPosition.xz));
-      land.assign(sides.add(py.mul(w.y).mul(mix(vec3(1), tint, upTint))));
-      land.assign(mix(land, paint.mul(dot(py, vec3(0.3, 0.6, 0.1)).div(0.13).sub(1).mul(select(up.equal(1), float(0.12), float(0))).add(1)), smoothstep(0.55, 0.75, n.y).mul(select(up.equal(3), float(0), float(1)))));
+    // Gradients are taken before every branch: inside one that splits a 2x2 quad they read lanes that did not run.
+    const dx = vec3(0).toVar('groundDx'), dy = vec3(0).toVar('groundDy'), tile = vec4(0).toVar('blockTile');
+    dx.assign(dFdx(worldPos)); dy.assign(dFdy(worldPos)); tile.assign(vec4(linearTex, texColor.a));
+    const n = normalize(vNormal.xyz).toVar('groundFacing');
+    const far = distance(worldPos, cameraPosition).toVar('groundFar');
+    const shade = clamp(ao.div(3), 0, 1).toVar('groundShade');
+    const alpha = float(1).toVar();
+    const patches = texture(cloths.cloth, worldPos.xz.div(7.3)).toVar('groundPatch');
+    const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
+    If(smoothV.greaterThan(SMOOTH_MARK), () => {
+      const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet) }, found);
+      // A vein of ore stands in the rock it runs through.
+      If(blockType.greaterThan(9.5).and(blockType.lessThan(13.5)), () => {
+        const way = abs(n), side = way.x.greaterThan(way.z), top = way.y.greaterThan(0.7);
+        const flat = (v) => select(top, v.xz, select(side, v.zy, v.xy));
+        const vein = pow(texture(voxelTextures, flat(worldPos)).depth(int(blockType.add(0.5))).grad(flat(dx), flat(dy)).rgb, vec3(2.2));
+        found.albedo.assign(mix(found.albedo, vein, 0.75));
+      });
+      found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
+    }).Else(() => {
+      const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
+      const top = n.y.greaterThan(0.5), layer = select(top, pair.x, pair.y).toVar();
+      found.albedo.assign(tile.rgb); found.normal.assign(n); found.rough.assign(TERRAIN_SURFACE.roughness); found.ao.assign(1);
+      If(layer.greaterThan(-0.5), () => {
+        const cell = fract(uv()), rim = cell.min(cell.oneMinus());
+        layBlock({
+          p: worldPos, n, dx, dy, far, layer, turf: vTurf, wild: vWild, turfed: abs(blockType.sub(1)).lessThan(0.5), lip: cell.y,
+          crease: smoothstep(0, 0.045, rim.x.min(rim.y)),
+        }, found);
+      }).Else(() => {
+        alpha.assign(tile.a);
+        // The biome tint, on the tiles the mask names (world/terrainTint.js).
+        const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
+        found.albedo.mulAssign(mix(vec3(1), tint, tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1)))));
+      });
+      // De-tile (world/detile.js tileValueOffset's twin): a bounded per-cell value jitter.
+      const dh = sin(floor(worldPos.x).mul(12.989).add(floor(worldPos.y).mul(78.233)).add(floor(worldPos.z).mul(37.719))).mul(43758.5453);
+      const dressed = abs(blockType.sub(3)).lessThan(0.5);
+      found.albedo.mulAssign(fract(dh).sub(0.5).mul(select(dressed, float(0.03), float(0.14))).add(1));
+      // Vertex AO toward a floor that is a colour (the sky's hue at a fixed luminance), not grey.
+      found.albedo.mulAssign(mix(u.uAoFloor, vec3(1), shade));
+      const damp = max(wetness.mul(smoothstep(0.5, 0.9, n.y)), wet);
+      found.albedo.mulAssign(mix(float(1), float(0.62), damp));
+      found.rough.mulAssign(mix(float(1), float(0.45), damp));
     });
-    const smooth = select(smoothOn, float(1), float(0));
-    const c = materialColor.mul(land).toVar();
-    c.assign(landGradeNode(c, u.mood));
-    // De-tile (world/detile.js tileValueOffset's twin): a bounded per-cell value jitter, no normal map; off on smooth
-    // ground, where a per-cell step would draw the voxel grid back onto a slope.
-    const dh = sin(floor(worldPos.x).mul(12.989).add(floor(worldPos.y).mul(78.233)).add(floor(worldPos.z).mul(37.719))).mul(43758.5453);
-    c.mulAssign(fract(dh).sub(0.5).mul(0.16).mul(float(1).sub(smooth)).add(1));
-    // Vertex AO toward a floor that is a colour (the sky's hue at a fixed luminance), not grey.
-    c.mulAssign(mix(u.uAoFloor, vec3(1), clamp(ao.div(3), 0, 1)));
-    // The biome tint, on the tiles the mask names (world/terrainTint.js), the indices clamped as the GLSL clamps them;
-    // smooth ground took its tint per projection above.
-    const tintOn = tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1))).mul(float(1).sub(smooth));
-    c.mulAssign(mix(vec3(1), tint, tintOn));
-    // Sand and stone the sea has just been over are darker.
-    c.mulAssign(mix(float(1), float(0.62), shoreWetness()));
-    return vec4(c, select(smoothOn, float(1), texColor.a));
+    return vec4(landGradeNode(materialColor.mul(found.albedo), u.mood), alpha);
   });
 
   const emissive = Fn(() => {
@@ -169,10 +188,13 @@ export function createTerrainNodeMaterial() {
   const material = new MeshStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide });
   material.vertexColors = false;
   material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
-  material.colorNode = albedo();
+  material.colorNode = albedo(); // first of these to run: the rest read what it found
+  material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
+  material.roughnessNode = found.rough;
+  material.aoNode = found.ao;
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
-  material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
+  material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade).mul(vLand.y));
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain (node)';
   return material;
