@@ -7,7 +7,7 @@ import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
 import type { GameMethods } from '../GameMethods.ts';
 import type { DenyKind } from '../game/deniedReason.ts';
-import type { Vars } from '../i18n/i18n.ts';
+import type { Line, Vars } from '../i18n/i18n.ts';
 import type { missionKit } from './kit.ts';
 import type { Sunstone } from './sunstone.ts';
 
@@ -50,13 +50,19 @@ export interface SitePlan {
 /** A mission's record from a save or a friend: anything may stand in it. */
 export type Unread<Story> = { readonly [K in keyof Story]?: unknown } | null | undefined;
 
+/** A card's title, whose words are the line `<id>.text`. */
+export type CardId<L = Line> = L extends `${infer Card extends Line}.text` ? Card : never;
+
 export type Words = Record<'en' | 'zh-CN', Record<string, string>>;
 export type Voices = Record<string, (ctx: BaseAudioContext) => AudioBuffer | null>;
 
 /** Where the player rises after a fall inside it. */
 export interface Rise extends Point { kind: string }
 /** Its needle on the compass; `key` is a line of the interface's (i18n) or of its own words. */
-export interface CompassMark extends Flat { key: string; hideWithin?: number }
+export interface CompassMark extends Flat { key: Line; hideWithin?: number }
+
+/** A mission by its id: one with no name to show does not compile. */
+export type MissionId<L = Line> = L extends `mission.${infer Id}.title` ? Id : never;
 
 /** A mission's run: what missions.ts asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
@@ -82,7 +88,7 @@ export interface MissionRun {
   /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
   sheds?(x: number, y: number, z: number): boolean | Shed;
   /** The next step's line, or null when there is none. */
-  goal?(): string | null;
+  goal?(): Line | null;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
   /** A spell reached `p`. True when something of the mission stopped it. */
@@ -96,7 +102,7 @@ export interface MissionRun {
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
   /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
-  offer?(): string | null;
+  offer?(): Line | null;
   riseAt?(fell: Point): Rise | null;
   /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
   catches?(): boolean;
@@ -117,7 +123,7 @@ export interface MissionRun {
 /** A boss that can be fought again, in its own place. */
 export interface Rematch {
   /** Its name, a line key or one with its vars. */
-  readonly name: string | { key: string; vars?: Vars };
+  readonly name: Line | { key: Line; vars?: Vars };
   /** Where its stone stands, or null while there is no ground there. */
   at(): Point | null;
   /** Whether it is up now. */
@@ -156,7 +162,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
   stepsAt(x: number, z: number): number | null;
   mark(): CompassMark | null;
-  road(): { id: string; at: CompassMark | null } | null;
+  road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */
   mended(): Flat[];
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
@@ -184,7 +190,7 @@ export interface MissionDeps<Game> {
 export type MissionKit<Story extends object, Site extends Placed, Event extends string = string> = ReturnType<typeof missionKit<Story, Site, Event>>;
 
 export interface Mission {
-  id: string;
+  id: MissionId;
   make(deps: MissionDeps<any>): MissionRun;
   Scene: ComponentType<{ run: never }>;
   /** What is drawn wherever the player is: a landmark seen from far off. */
