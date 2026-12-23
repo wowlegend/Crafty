@@ -27,10 +27,12 @@ function strikeOf(move: Move): Strike {
 
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {
   let fresh = false; // a swing is one blow landed, however many it goes through
+  let open = false, met = false; // and one for the powers, from the edge going live until it has gone through everyone
   return {
     hurt(e: Mob, share, blow, move) {
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
       if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return null;
+      met = true;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
@@ -43,13 +45,21 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
     swung(move) {
       const st = useGameStore.getState(), camera = st.gameCamera, s = strikeOf(move);
       fresh = true;
+      open = met = false;
       if (!body.current || !camera) return false;
       s.felt = playerFight.felt;
       // A full charge of Everfrost freezes everything about the player.
       if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
       if (s.heavy?.kind === 'flurry') s.dealt *= s.heavy.blows;
-      return bladeSwings(s, { camera, body: body.current, wallAt });
+      const landing = bladeSwings(s, { camera, body: body.current, wallAt });
+      open = landing !== 'taken';
+      met = landing === 'met';
+      return !open;
+    },
+    over() {
+      if (open) GameMethods.powers?.done(met);
+      open = false;
     },
   };
 }
