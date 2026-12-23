@@ -16,7 +16,7 @@ import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
 import { weave } from './runes/weave.ts';
-import { wild } from './runes/wild.ts';
+import { stepSeeds, wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
 import { sound } from './weight.ts';
@@ -139,6 +139,7 @@ export const floats = () => air.on && !air.slam;
 /** One frame of what the moments left under way. */
 export function stepMoments(dt: number) {
   each('step', (f, n) => f(dt, n));
+  stepSeeds();
   if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
 }
 export function clearMoments() {
