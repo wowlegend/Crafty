@@ -1,0 +1,117 @@
+// ground.ts: the land and what the player has built on it: the worker that makes it, what asks where its surface is, the blocks placed and
+// dug, and what the hand will place next.
+import type { BlockKey } from '../data/items.ts';
+import type { BuildMode } from '../game/buildFootprint.ts';
+import type { Point } from '../types/place.ts';
+import { BLOCK_ID } from '../world/blockIds.ts';
+import { voxelIndex } from '../world/chunkLayout.ts';
+import type { LandWorker, ToLand } from '../world/landMessages.ts';
+import { lanternsIn } from '../world/lanternIndex.ts';
+import { CHUNK_SIZE, chunkOf } from '../world/loadedChunks.ts';
+import { ringSpot, type RingSpot } from '../world/ringSpot.ts';
+import { DEFAULT_WORLD_SEED } from '../world/worldSeed.ts';
+import type { GameState, GetState, Published, SetState, Slice } from './gameState.ts';
+
+/** The land worker's `load_modifications` for the player's blocks (`x_y_z` -> block id) and the world's seed. The worker puts this in place
+ *  of its own table of edits, so an empty map clears it. */
+export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], seed: number, ring: RingSpot): ToLand {
+  const modifications: [cx: number, cz: number, index: number, block: number][] = [];
+  for (const [key, blockType] of worldBlocks.entries()) {
+    const [wxStr, wyStr, wzStr] = key.split('_');
+    const wx = parseInt(wxStr);
+    const wy = parseInt(wyStr);
+    const wz = parseInt(wzStr);
+
+    const cx = chunkOf(wx); // the ONE chunk index (world/loadedChunks.js, review #5 R6.7)
+    const cz = chunkOf(wz);
+    const lx = wx - cx * CHUNK_SIZE;
+    const lz = wz - cz * CHUNK_SIZE;
+    const index = voxelIndex(lx, wy, lz);
+
+    modifications.push([cx, cz, index, blockType]);
+  }
+  return { type: 'load_modifications', payload: { modifications, seed, ring } };
+}
+
+export interface GroundFields {
+  resumeSpawn: Point | null;
+  terrainWorker: LandWorker | null;
+  worldBlocks: Map<string, number>;
+  /** The loaded chunks' keys, 'x_z'. */
+  getGeneratedChunks: Published<() => Set<string>>;
+  /** The top of the column, whatever it is of; null before its chunk has a collider. */
+  getMobGroundLevel: Published<(x: number, z: number, land?: boolean) => number | null>;
+  /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
+  getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
+  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.js rev). */
+  getGroundRev: Published<() => number>;
+  /** The loaded chunks by key, for the debug overlay. */
+  debugChunks: Record<string, unknown> | null;
+  selectedBlock: BlockKey;
+  buildingMode: BuildMode;
+  /** Where the great ring stands in this world (world/ringSpot.ts). */
+  ringAt: import('../world/ringSpot.ts').RingSpot;
+}
+export interface GroundTakes {
+  setIsSpawnChunkLoaded: [loaded: boolean];
+  setTerrainWorker: [worker: LandWorker | null];
+  setGetGeneratedChunks: [fn: GroundFields['getGeneratedChunks']];
+  setGetMobGroundLevel: [fn: GroundFields['getMobGroundLevel']];
+  setGetMobFloor: [fn: GroundFields['getMobFloor']];
+  setGetGroundRev: [fn: GroundFields['getGroundRev']];
+  setWorldBlocks: [blocks: Map<string, number>];
+  setBuildingMode: [mode: BuildMode];
+  setBuildSize: [size: number];
+  setSelectedBlock: [block: BlockKey];
+}
+
+export const ground = (set: SetState, get: GetState) => ({
+  isSpawnChunkLoaded: false,
+  setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
+  // What the world shows as it stands is built and on the card (render/nodePostFx.tsx): play can begin without a stop.
+  worldDrawn: false,
+  terrainWorker: null,
+  // The world a page opens with is loaded before there is a worker to send its blocks to (game/worldBoot.ts). A load then marks them
+  // pending, and the worker is given them as it starts, ahead of the first chunk it is asked for (world/terrainStream.ts).
+  _worldEditsPending: false,
+  setTerrainWorker: (worker) => {
+    set({ terrainWorker: worker });
+    if (worker && get()._worldEditsPending) {
+      worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed, get().ringAt));
+      set({ _worldEditsPending: false });
+    }
+  },
+  // Where a loaded save puts the player, or null: read once and cleared (player/place.ts). Without it every load rose at the origin.
+  resumeSpawn: null,
+  // From a save's load until the old world's chunks are gone: a probe under the player could still answer from the old one.
+  worldReloading: false,
+
+  // Lent by world/Terrain.tsx. The level is the top of the column, a roof or a tree's crown where there is one; the floor is what a mob
+  // with its feet there stands on (world/groundIndex.ts).
+  getGeneratedChunks: null,
+  setGetGeneratedChunks: (fn) => set({ getGeneratedChunks: fn }),
+  getMobGroundLevel: null,
+  setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
+  getMobFloor: null,
+  setGetMobFloor: (fn) => set({ getMobFloor: fn }),
+  getGroundRev: null,
+  setGetGroundRev: (fn) => set({ getGroundRev: fn }),
+  debugChunks: null,
+
+  worldBlocks: new Map(),
+  // The placed lanterns' cells, for the lights (game/lights.ts): worked out from the blocks at every write of them, never saved.
+  lanterns: lanternsIn(null),
+  setWorldBlocks: (blocks) => set((s) => ({ worldBlocks: blocks, lanterns: lanternsIn(blocks, BLOCK_ID.lantern, s.lanterns) })),
+  // A first visit plays 12345, New World draws another (world/worldMint.ts), and a load brings the save's own.
+  worldSeed: DEFAULT_WORLD_SEED,
+  // Where the great ring stands (world/ringSpot.ts).
+  ringAt: ringSpot(),
+
+  selectedBlock: 'grass',
+  setSelectedBlock: (block) => set({ selectedBlock: block }),
+  // The Building Tools panel's, which placing and digging read.
+  buildingMode: 'single',
+  setBuildingMode: (mode) => set({ buildingMode: mode }),
+  buildSize: 3,
+  setBuildSize: (size) => set({ buildSize: size }),
+}) satisfies Slice;

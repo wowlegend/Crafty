@@ -25,7 +25,7 @@ const atLair = { x: lair.x, y: 40, z: lair.z };
 
 const arm = (over = {}) => {
   useGameStore.setState({
-    playerPosition: atLair, gameWon: false, isCaptureMode: false,
+    playerPosition: atLair, gameWon: false,
     hitstopUntil: 0, screenShake: 0, bloomSpikeUntil: 0,
     bossHealth: 700, bossActive: false, bossDefeated: false,
     getMobGroundLevel: null, addNotification: vi.fn(),
@@ -117,18 +117,6 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
 describe('E4 — the beat is suppressed where it would do harm', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => { cleanup(); vi.useRealTimers(); });
-
-  it('fires NOTHING physical in capture mode — the visual gate has a boss state', () => {
-    // A bloom spike or shake at spawn would make those frames non-deterministic. Same guard the A5
-    // dangerLevel bridge already uses.
-    arm({ isCaptureMode: true });
-    spawn();
-    expect(useGameStore.getState().hitstopUntil).toBe(0);
-    expect(useGameStore.getState().screenShake).toBe(0);
-    expect(useGameStore.getState().bloomSpikeUntil).toBe(0);
-    // ...but the player is still told what happened.
-    expect(notices()).toEqual([expect.stringMatching(/Shadow Dragon awakens/)]);
-  });
 
   it('does not fire at all while the player is far from the lair', () => {
     arm({ playerPosition: { x: lair.x + 500, y: 40, z: lair.z + 500 } });

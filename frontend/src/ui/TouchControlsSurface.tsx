@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
@@ -63,7 +62,6 @@ export default function TouchControlsSurface() {
     return subscribeReticle(paint);
   }, [foe]);
   useEffect(() => {
-    if (isCaptureMode()) return undefined; // capture frames must stay byte-identical
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -90,7 +88,7 @@ export default function TouchControlsSurface() {
       {/* data-touch-zone: the place the drawn stick sends the thumb, so no control may sit on it. The knob's position is
           TouchControls' to write, never a prop's. On an upright phone two lines of what Talk would do fit under it. */}
       <div data-touch-zone="joystick" className="stick"
-        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: mode === 'phone' ? 'max(13%, 110px)' : '13%', width: 148, height: 148 }}>
+        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: mode === 'phone' ? 'max(13%, 120px, calc(env(safe-area-inset-bottom,0px) + 112px))' : '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>

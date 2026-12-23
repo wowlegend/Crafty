@@ -388,7 +388,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         rightHandRef.current.rotation.set(restR[0], restR[1], restR[2]);
         // HEAVY MELEE charge (game/heavyAttack.js): the sword hand draws back and up as the charge builds, and trembles
         // once it is ready — the tell that the release will land heavy. Fitted so the fist stays in frame at this
-        // aspect. Level 0 (no hold, and always under capture).
+        // aspect. Level 0 is no hold.
         const charge = still?.kind === 'charge' ? still.level : heavyChargeLevel(performance.now());
         if (charge > 0) {
           const shake = charge >= 1 ? Math.sin(time * 90) * 0.006 : 0;

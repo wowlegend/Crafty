@@ -27,7 +27,6 @@ const {
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/bloomIntensity.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
@@ -458,15 +457,12 @@ describe('the drivers', () => {
     expect(stepBloomIntensity(BLOOM_BASE + 0.005, 0)).toBe(BLOOM_BASE);
   });
 
-  it('the store\'s spike drives it, and capture never spikes', () => {
+  it('the store\'s spike drives it', () => {
     const before = useGameStore.getState().bloomSpikeUntil;
     try {
       useGameStore.setState({ bloomSpikeUntil: performance.now() + 60 });
       expect(bloomIntensityNow(BLOOM_BASE)).toBeGreaterThan(BLOOM_BASE);
-      enterCaptureMode();
-      expect(bloomIntensityNow(2.4)).toBe(BLOOM_BASE);
     } finally {
-      exitCaptureMode();
       useGameStore.setState({ bloomSpikeUntil: before });
     }
   });

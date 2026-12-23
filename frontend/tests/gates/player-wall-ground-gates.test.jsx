@@ -122,7 +122,7 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
   resetInput();
   useGameStore.setState({
-    ...CLEAR, isCaptureMode: false, isAlive: true, getMobGroundLevel: groundProbe, addNotification: () => {},
+    ...CLEAR, isAlive: true, getMobGroundLevel: groundProbe, addNotification: () => {},
     terrainWorker: { postMessage: () => {} }, worldBlocks: new Map(), chests: new Map(),
   });
 });

@@ -678,7 +678,7 @@ function generateChunkData(cx: number, cz: number) {
       const surfaceY = surface.topY[c];
       if (surfaceY > highest) highest = surfaceY;
       // The ground: its surface block, three of the block under it, then stone, deterministically seeded with depth-banded
-      // ores (10 coal .. 13 diamond) so mining has a payoff (S6; capture-safe: deep, position-hashed).
+      // ores (10 coal .. 13 diamond) so mining has a payoff (S6; position-hashed).
       for (let y = 0; y < surfaceY - 3; y++) blocks[voxelIndex(x, y, z)] = oreCodeFor(worldX, y, worldZ, surfaceY);
       for (let y = Math.max(0, surfaceY - 3); y < surfaceY; y++) blocks[voxelIndex(x, y, z)] = surface.second[c];
       blocks[voxelIndex(x, surfaceY, z)] = surface.top[c];

@@ -1,6 +1,5 @@
 import { MathUtils } from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 
 // How bright the bloom is this frame, for both renderers' chains: render/BloomSpikeDriver.jsx writes it onto pmndrs' effect
 // under WebGL, render/nodePostFx.jsx onto three's node under WebGPU, which must not carry pmndrs postprocessing with it.
@@ -18,10 +17,9 @@ export function stepBloomIntensity(current: number, remainingMs: number) {
   return Math.abs(next - BLOOM_BASE) < 0.01 ? BLOOM_BASE : next;
 }
 
-/** This frame's bloom intensity from the store's spike, never spiked in capture (no spells in capture states). Both
- *  renderers' bloom take it (render/nodePostFx.jsx under the WebGPU one). */
+/** This frame's bloom intensity from the store's spike. Both renderers' bloom take it (render/nodePostFx.jsx under the
+ *  WebGPU one). */
 export function bloomIntensityNow(current: number) {
-  if (isCaptureMode()) return BLOOM_BASE;
   const until = useGameStore.getState().bloomSpikeUntil || 0;
   return stepBloomIntensity(current, until - performance.now());
 }

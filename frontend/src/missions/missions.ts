@@ -11,7 +11,6 @@ import { registerVoices } from '../SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { isCaptureMode } from '../devtest/captureMode';
 import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
@@ -242,7 +241,7 @@ export function installMissions() {
     if (entity) door.secrets.killed(entity);
     if (source === 'player' || source === 'ally') growPet(true);
   });
-  setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);
+  setInterval(() => { if (!isWorldFrozenNow()) tick(); }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };
 }
