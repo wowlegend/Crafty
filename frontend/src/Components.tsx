@@ -444,7 +444,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
     // once or when its weight comes down (arms/strike.js).
     if (heavy && moves.art === 'freeze' && store.frostCharge >= 1) blow.nova = true;
-    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : blowsOf(blow)) {
+    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : beastEl ? [{ s: blow, at: BEAST_FORMS[beastEl].landMs }] : blowsOf(blow)) {
       if (at > 0) blowsRef.current.push({ s, at: now + at });
       else landBlow(s);
     }
@@ -1655,7 +1655,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
-    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travel.ladder?.on ? 'climb' : mounted ? 'ride' : '';
+    playerFight.doing = swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
