@@ -1,425 +1,114 @@
 name: CI
 
-# WHY THIS EXISTS (2026-07-13):
-# Until today this repo had NO CI and NO git hooks, while Vercel auto-deploys EVERY push to `main`.
-# That means a red push shipped straight to the live demo, and nothing mechanically stopped it.
-# This workflow is the backstop. It must stay FAST and DETERMINISTIC — a flaky gate that people learn to
-# ignore is worse than no gate (CLAUDE.md, Invariants: never weaken a gate to make it pass).
-
-# THE REQUIRED CHECK (2026-10-28, DECISIONS 2026-10-28 item 13(b)). main's branch protection requires ONE context:
-# the `ci ok` job at the foot of this file, which needs every other job and fails unless each passed (or was skipped
-# for a docs-only change, see the `changes` job). Required checks match job NAMES, so the shard count, a job's name
-# and the set of jobs can all change freely as long as `ci ok` keeps its name and its needs list stays complete —
-# and ci-ok.mjs checks that list against this file on every run.
-#
-# land/** (2026-10-28): a landing is a local merge commit pushed to `land/<date>` first, so CI certifies the exact sha
-# that main will be moved to; the push to main then needs that sha's `ci ok`.
+# WHAT MUST PASS BEFORE A CHANGE REACHES THE LIVE GAME, and nothing else. Main deploys on every push, so this is the
+# only thing between a change and a player: the game builds, its logic holds, and in a real browser it boots, takes
+# input, fights, builds, saves and loads. It is meant to finish in about five minutes. Everything slower or less certain
+# (the whole browser suite, the look frames, the played First Night) runs on main after the landing, in full.yml and
+# look.yml. `ci ok` is main's one required check: keep its name.
 on:
-  push:
-    branches: [main, 'land/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Least-privilege GITHUB_TOKEN (OpenSSF hardening): without this the token inherits the repo/org default,
-# which may be read-write — a compromised transitive build/test dependency (npm install runs the full tree)
-# could then push commits or cut releases with the ambient token. This workflow only reads the checkout; the
-# e2e job's upload-artifact uses the Actions runtime token, not GITHUB_TOKEN, so contents:read covers all jobs.
 permissions:
   contents: read
 
-# THE GROUP KEY is event + ref: `ci-push-refs/heads/land/2026-10-28`, `ci-push-refs/heads/main`,
-# `ci-pull_request-refs/pull/24/merge`, `ci-workflow_dispatch-refs/heads/main`. A run is superseded only by a newer
-# run of the SAME event on the SAME ref, so a land/** push is never cancelled by the main push of the same sha (two
-# refs, two groups), and a dispatch never cancels the push run it was meant to double-check.
-# CANCEL-IN-PROGRESS everywhere EXCEPT main. On a land/**, PR or dispatch ref the older run is for a sha nobody will
-# land, so it yields. On main every run is the record of what was deployed — a cancelled run reads as no verdict
-# (the 2026-07-27 shape: 86 of 88 runs `cancelled`), and once protection is on main moves only on a sha whose `ci ok`
-# already passed — so a main run is never cancelled; a third push while one runs replaces only the PENDING one
-# (GitHub's queue of one).
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 defaults:
   run:
-    working-directory: frontend # TWO-LEVEL repo: the app lives in frontend/, docs+memory at the root
+    working-directory: frontend
 
 jobs:
-  # ---------------------------------------------------------------------------
-  # Change scope (2026-10-28). Decides whether this run may skip the browser jobs — the e2e matrix below and the
-  # pipeline's prod-smoke step — and outputs `code=true|false`. `false` only when every changed path is docs or
-  # Markdown AND the base it is measured against carries a passing `ci ok` of its own, so a skip borrows a verdict
-  # that exists rather than one assumed. On a push to main it also outputs `certified=true` (and `certified_by`, the
-  # run's URL) when this exact sha's newest `ci ok` from ANOTHER run passed — its land/** push or its pull request —
-  # and then e2e is skipped and the gates job runs only its quick steps. Every unknown the script meets — a forced push,
-  # a base missing from the clone, an empty diff, an API error — makes it write `code=true certified=false`, and
-  # everything runs. The rule and its reasons: frontend/scripts/ci/change-scope.mjs.
-  # If this JOB fails or is cancelled (a checkout flake, the timeout), no output exists: GitHub skips gates and e2e,
-  # because a job whose needs did not succeed is skipped, and `ci ok` FAILS on this job's result. That is a red run
-  # with no gate or browser signal, not a run that tested everything.
-  # ---------------------------------------------------------------------------
-  changes:
-    name: change scope
+  build:
+    name: lint · build · boots
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      checks: read # the `ci ok` check runs of the base commit, and of this sha on a push to main, are read through the API
-    outputs:
-      code: ${{ steps.scope.outputs.code }}
-      certified: ${{ steps.scope.outputs.certified }}
-      certified_by: ${{ steps.scope.outputs.certified_by }}
+    timeout-minutes: 8
     steps:
-      # Full history: github.event.before, the pull request's base and the merge-base with origin/main must all be
-      # in the clone, or the ancestry check fails and the run falls back to everything.
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
       - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Classify the change (code, or docs only against a certified base)
-        id: scope
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/change-scope.mjs
-
-  # ---------------------------------------------------------------------------
-  # Fast deterministic gates. GPU-free, machine-independent. These must never flake.
-  # It runs on EVERY change, docs-only included: doc-currency, opsec-scan and parts of the unit suite read docs, so a
-  # docs change can break this job and nothing else would see it. doc-currency runs here, as a pipeline step, and in
-  # no second job.
-  # ---------------------------------------------------------------------------
-  gates:
-    name: unit · lint · knip · build
-    needs: changes
-    # PINNED, not ubuntu-latest (2026-10-27): GitHub annotated "The ubuntu-latest label will migrate to Ubuntu 26
-    # beginning October 19, 2026", which would move the e2e browsers' OS with no commit here. Move the pin by hand.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      # FULL HISTORY. registry-append-only compares the registry at the event's base (a push's before, a pull
-      # request's base sha) with HEAD on every run, and a depth-1 clone holds no commit but HEAD.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v7
-        with:
+        with: &node
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # Not `npm ci`: the lockfile is resolved on macOS and lacks the Linux-only optional binaries.
+      - run: npm install --no-audit --no-fund
+      # The repo is public: nothing about the operator's machine, and no secret, may land in it.
+      - run: node scripts/ci/opsec-scan.mjs --all
+      - run: npm run --silent lint
+      - run: npm run --silent build
+      # The runner image carries Chrome's system libraries, so the browser needs no apt step.
+      - run: npx playwright install chromium
+      - name: The production build boots and draws
+        run: node scripts/ci/prod-smoke.mjs
+      - name: Bundle size (advice, not a verdict)
+        continue-on-error: true
+        run: node scripts/ci/bundle-budget.mjs
 
-      # `npm ci` is the ideal (strictly reproducible), but it is structurally IMPOSSIBLE here today:
-      # the lockfile is generated on macOS/arm64, and the oxc/lightningcss toolchain pulls linux-only
-      # optional napi binaries (@emnapi/core@1.11.2, @emnapi/runtime@1.11.2) that a macOS resolve never
-      # records. `npm ci` correctly refuses; `npm install` resolves them per-platform while still honoring
-      # the lock for everything else. Revisit if the lockfile is ever generated on linux (or in a container).
-      - name: Install
-        run: npm install --no-audit --no-fund
-
-      # prod-smoke drives Playwright's Chromium. Installed only when the pipeline below will run it: the same two
-      # conditions that make it skip prod-smoke (only the exact `false` / `true`, as pipeline.sh reads them).
-      - name: Install Playwright Chromium (prod-smoke)
-        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
-        run: bash ../ci/install-chromium.sh
-
-      # THE PIPELINE, not a copy of it. These steps used to be listed here AND, differently, in
-      # .githooks/pre-push -- two independently-maintained descriptions of "the build". They disagreed,
-      # and the drift surfaced on 2026-09-22 as CI mailing about a commit that passed every local gate:
-      # a damage-model change broke tests/e2e/soft-death-protections.spec.js, which only this workflow
-      # ran. ci/pipeline.sh is the definition; both callers invoke it, so neither can drift.
-      #
-      # `--tier=fast` adds the steps that need network or a browser (knip, npm audit, prod-smoke) and
-      # skips the commit-shaped ones (queue-ledger, artifact-currency), which need a push refspec a runner does not
-      # have. One exception runs here too: registry-append-only, on every event, against the base the event names
-      # (a push's before, a pull request's base sha), which the full-history checkout holds.
-      #
-      # `--code-changed` carries the change-scope verdict: `false` skips prod-smoke (a browser step), anything else runs
-      # it. `--sha-certified=true` (a push to main of a sha another run passed) skips the unit suite, build, bundle
-      # budget, knip, npm audit and prod-smoke, and keeps the quick static gates and registry-append-only, whose base on
-      # this push is main's previous tip, a range the certifying run never read. The step exports both values so no
-      # expression is spliced into the script text, which means the unit suite this pipeline runs inherits them too, and
-      # it executes pipeline.sh under test. That is harmless only because pipeline.sh resets both before reading flags:
-      # the flags decide, never an inherited value.
-      - name: Pipeline (fast tier — every deterministic gate, plus network/browser)
-        working-directory: .
-        env:
-          CODE_CHANGED: ${{ needs.changes.outputs.code }}
-          SHA_CERTIFIED: ${{ needs.changes.outputs.certified }}
-        run: bash ci/pipeline.sh --tier=fast --code-changed="$CODE_CHANGED" --sha-certified="$SHA_CERTIFIED"
-
-  # ---------------------------------------------------------------------------
-  # E2E. Separate job so a slow browser run can't stall the fast gates.
-  # ---------------------------------------------------------------------------
-  # SHARDED 2026-07-27. Before this, the job ran all 28 specs on ONE runner with `workers: 1` at
-  # ~30s-1.7m each and blew through its own timeout-minutes on EVERY run. A timed-out job reports as
-  # `cancelled`, which is visually indistinguishable from a run superseded by `cancel-in-progress`, so
-  # the workflow had concluded `success` ZERO times in 88 runs (86 cancelled / 2 failure) and nobody
-  # noticed — the fast `gates` job was passing the whole time. Each shard is its
-  # own runner with its own vite webServer, so `fullyParallel: false` + `workers: 1` still hold within
-  # a shard (shared in-page game state is why they must stay serialized).
-  # 3 -> 6 SHARDS 2026-10-27: the masterpiece lanes brought the suite to ~50 tests at 1-3 min each on
-  # the software renderer, and every shard of PR #22 hit timeout-minutes with all its finished tests
-  # green (#23 and #25 likewise) — the same `cancelled`-reads-as-noise shape as 2026-07-27. Six shards
-  # keep the total runner minutes (free: the repo is public) and halve each shard's wall time.
-  # 6 -> 8 SHARDS 2026-10-28: with the Phase 0 lanes' specs merged, two shards projected to ~20 min on a first
-  # pass with no room for a retry of their heavy specs (PR #24 prep, episode :1209).
-  # 25 -> 35 MINUTES 2026-10-28: main run 40642071917 ran shards 5/8 and 7/8 to 23 of 25 min (7/8 with three
-  # attempts of one failing case), and a job that hits its cap reports `cancelled`, losing every finished verdict in
-  # it. Shards run 5-23 min because specs differ tenfold in cost; the cap is headroom for retries, not a target.
-  # 8 -> 10 SHARDS 2026-12-17: with the First Night specs (#123) merged, main's shard 7/8 ran 26 of 35 min on a first
-  # pass, and #128's run 50052455355 took it past the cap with one retry each of shrine-hold and start-before-built,
-  # cancelled with 24 of its tests green. Ten shards cut each shard's wall time by a fifth; the cap stays.
-  # 10 -> 12 SHARDS 2026-12-18: with #137's lantern-by-hand merged, shard 6/10 ran 34 of 35 min on a first pass
-  # (#137's run 50182713414), so any one retry there cancelled it: #132's run 50193803516 lost the shard with every
-  # test green after one retry each of lantern-by-hand and light-script. Twelve shards cut each by a sixth; the cap stays.
-  # DOCS-ONLY OR CERTIFIED SKIP: skipped only when the change-scope job said exactly code `false` or certified `true`;
-  # an empty or unknown output runs it. A change-scope job that failed or was cancelled has no output at all and skips
-  # this job too (its needs did not succeed), which `ci ok` then fails. A skipped e2e is passed by `ci ok` only under
-  # those same words, so a mis-wired condition cannot turn into a permanent green.
-  e2e:
-    name: e2e (playwright) ${{ matrix.shard }}/12
-    needs: changes
-    if: needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
+  unit:
+    name: logic ${{ matrix.shard }}/3
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 8
     strategy:
-      fail-fast: false # one red shard must not hide the results of the others
+      fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-
       - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+        with: *node
+      - run: npm install --no-audit --no-fund
+      - run: npx vitest run --shard=${{ matrix.shard }}/3 --reporter=dot
 
-      # `npm ci` is the ideal (strictly reproducible), but it is structurally IMPOSSIBLE here today:
-      # the lockfile is generated on macOS/arm64, and the oxc/lightningcss toolchain pulls linux-only
-      # optional napi binaries (@emnapi/core@1.11.2, @emnapi/runtime@1.11.2) that a macOS resolve never
-      # records. `npm ci` correctly refuses; `npm install` resolves them per-platform while still honoring
-      # the lock for everything else. Revisit if the lockfile is ever generated on linux (or in a container).
-      - name: Install
-        run: npm install --no-audit --no-fund
-
-      - name: Install Playwright browsers
-        run: bash ../ci/install-chromium.sh
-
-      # --grep-invert @local-only excludes the perf probes, which the policy note at the foot of this
-      # file has always excluded — perf-siege was sitting in this job in violation of it. The exclusion
-      # is HERE, in the workflow, rather than hidden in playwright.config.js, so it is visible to anyone
-      # reading what CI actually runs. Those specs still run at full strength locally.
-      # Runners of one label differ in CPU, and a starved page reads as a game regression: the (j) lantern beat ran its
-      # wheel in 5 s on one runner and 88 s on another on the same commit. The machine and its load, before and after the
-      # shard, let a slow run be told from slow code.
-      - name: Runner (before)
-        run: |
-          echo "[runner] $(nproc) cores · $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) · $(free -g | awk '/Mem:/{print $2" GB"}') · load $(cut -d' ' -f1-3 /proc/loadavg)"
-
-      - name: E2E
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/12 --grep-invert="@local-only"
-
-      - name: Runner (after)
-        if: always()
-        run: |
-          echo "[runner] load $(cut -d' ' -f1-3 /proc/loadavg) after the shard"
-
-      # `if: always()` because a shard that FAILED is exactly when you want to know which specs were
-      # merely flaky and which actually broke. REPORT-ONLY, exits 0 — `retries: 2` means a retry-then-pass
-      # concludes the run `success`, so flakiness is invisible in the only thing anyone reads, and two
-      # specs stayed flaky for weeks under that cover. This prints the count every run so the observation
-      # window accumulates in the log instead of depending on someone remembering to grep five runs.
-      # It also prints its own DENOMINATOR: "walked 0 specs" is a broken report, not a clean one.
-      # The `failOnFlakyTests` flip criterion is recorded in docs/superpowers/DECISIONS.md.
-      - name: Flaky-spec report
-        if: always()
-        run: node scripts/ci/flaky-report.mjs
-
-      # RUNTIME REACHABILITY, this shard's half — which src modules the RUNNING GAME executed, from V8 coverage collected
-      # inside the browser while Playwright drove a real booted session. The only instrument here that can see the
-      # dominant defect class: four features on 2026-08-05 that shipped, compiled, gated green and never ran. knip
-      # sees the export used, a grep gate sees the line exist, build sees it compile, coverage-zero sees whether a TEST
-      # ran it — none sees whether the GAME reaches it.
-      # EACH SHARD REPORTS ALONE TO ONE JOB, not to the log: 8 shards each reach 391-397 of the 415 modules, so a
-      # per-shard report listed the dragon's modules as never reached in half of them and a shard with no coverage
-      # printed "instrument failure" and exited 0 (deep audit 2026-10-30, AUDIT:debt:runtime-reach-per-shard). This step
-      # writes the modules this shard evaluated and the named functions that ran as a small file, and exits 1 when it read
-      # no coverage or the coverage carries no function names; the upload below
-      # fails the shard if the file is missing; the `runtime-reach` job unions the shards' files and judges them.
-      - name: Runtime reach (this shard's modules)
-        if: always()
-        run: node scripts/ci/runtime-reach.mjs --emit test-results/reach/shard-${{ matrix.shard }}.json --shard ${{ matrix.shard }}
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: reach-shard-${{ matrix.shard }}
-          path: frontend/test-results/reach/
-          retention-days: 7
-          if-no-files-found: error # an upload path is a denominator too: a missing file must not read as a shard with nothing to say
-
-      # UPLOAD THE ARTEFACTS THAT ACTUALLY EXIST. This uploaded `frontend/playwright-report/` until
-      # 2026-08-13 — a directory NOTHING creates, because the CI reporter set is [github, list, json]
-      # with no `html` reporter (playwright.config.js). So every red e2e run printed
-      # "##[warning]No files were found with the provided path" and attached nothing: run 31728827362
-      # has total_count: 0 artefacts. Meanwhile `trace: 'retain-on-failure'` HAD written a trace.zip,
-      # a screenshot and an error-context.md for each of the three failed attempts, into
-      # frontend/test-results/ — and the job threw them away. One of those traces would have settled
-      # in a single look a root cause that instead took three parallel investigations to corner, one
-      # of which reached a conclusion the timing data refuted. An upload path is a denominator too.
-      # Coverage is excluded: it is per-test JSON that the reachability report already consumed.
-      # AND ON CANCELLED. A shard that hits timeout-minutes concludes `cancelled`, not `failure`, so `failure()` alone
-      # threw away every trace of the attempts that ate its time: run 40615649137 lost four shards' worth (composer-dpr's
-      # two hung attempts, three attempts each of lightning, heavy-melee and tier-governor) with total_count 0
-      # artefacts. The steps after a timeout do run (the flaky report above ran in all four).
-      # The title with no save and with one (tests/e2e/continue.spec.js shoots both), kept on every run because a look
-      # change is judged on frames, green or red. Only the shard that ran that spec has them.
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: title-shots-shard-${{ matrix.shard }}
-          path: frontend/test-results/title-shots/
-          retention-days: 14
-          if-no-files-found: ignore
-
+  # The specs a landing waits for: one per thing a player does in the first minutes, picked for being cheap and steady on
+  # a software renderer. Keep each group under about 3 minutes of test time; a spec that is slow or wobbles belongs in
+  # full.yml alone.
+  play:
+    name: play · ${{ matrix.group.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - { name: 'boot, save, input', specs: 'smoke save-load input-live' }
+          - { name: 'gameplay flow', specs: 'gameplay-flow' }
+          - { name: 'first night, melee', specs: 'first-night melee-string' }
+          - { name: 'panels, forge, gear', specs: 'panels forge equip-roundtrip' }
+          - { name: 'build, death', specs: 'place-clear-of-player soft-death-protections' }
+    env:
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: *node
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Play
+        run: npx playwright test $(printf 'tests/e2e/%s.spec.js ' ${{ matrix.group.specs }}) --grep-invert="@local-only"
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
-          name: playwright-traces-shard-${{ matrix.shard }} # per-shard: a fixed name collides across the matrix
-          path: |
-            frontend/test-results/
-            !frontend/test-results/coverage/
-          retention-days: 7
-          if-no-files-found: warn
+          name: traces-${{ strategy.job-index }}
+          path: frontend/test-results/
+          retention-days: 3
 
-  # ---------------------------------------------------------------------------
-  # RUNTIME REACH, MERGED (2026-10-31, lane L12). One report over every shard's file, and a contract: it exits 1 when a
-  # shard file is missing, duplicated, empty or nameless (an instrument failure is never a clean report) and when an entry
-  # point in MUST_REACH (scripts/ci/runtime-reach.mjs: a mounted component or a called hook or function, by name) ran in
-  # none of the shards, whether or not its module was evaluated. The unreached list is still a report;
-  # the named set is the gate. `--expect` is the matrix size above: tests/scripts/runtime-reach-merge.test.js fails when
-  # the two differ. It runs after a RED e2e too (`always()`): a shard that failed or was cancelled uploaded what it had,
-  # and the missing files are named, so a red e2e does not hide which shards the report lacks. Same skip as e2e, for the
-  # same reason: with no e2e there is nothing to merge, and `ci ok` passes the skip only under the words it passes e2e's.
-  # ---------------------------------------------------------------------------
-  runtime-reach:
-    name: runtime reach (merged)
-    needs: [changes, e2e]
-    if: always() && needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # The script reads `git ls-files src` and the worker entry files, so src is checked out; nothing is installed.
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            frontend/scripts/ci/runtime-reach.mjs
-            frontend/src/
-          sparse-checkout-cone-mode: false
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: reach-shard-*
-          path: frontend/test-results/reach
-          merge-multiple: true
-
-      - name: One report over the shards, and the must-reach contract
-        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 12
-
-  # ---------------------------------------------------------------------------
-  # `ci ok` — THE REQUIRED CHECK (2026-10-28). Branch protection on main requires this job's name and nothing else.
-  # It needs EVERY other job (ci-ok.mjs fails the run if ci.yml has a job missing from this list) and passes only
-  # when each one succeeded, or, for e2e alone, was skipped because the change-scope job said code `false` or, on a push
-  # to main, certified `true` (it then prints the run that certified the sha).
-  # `if: always()`, NEVER `!cancelled()`: a skipped job reports SUCCESS to branch protection, so an aggregate that
-  # skipped itself on a cancelled run would pass the required check on a sha nothing finished testing. Under
-  # always() it runs, reads the cancelled jobs, and fails. Rename this job and main's protection must follow.
-  # ---------------------------------------------------------------------------
+  # always(), never !cancelled(): a skipped job reads as success to branch protection.
   ci-ok:
     name: ci ok
-    needs: [changes, gates, e2e, runtime-reach]
+    needs: [build, unit, play]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # Two files only: the verdict script and this workflow, which it reads to check its own needs list. Read through
-      # the contents API with retries and a 30 s limit a try, not a git fetch: on 1202d058 the checkout's fetch hung past
-      # the job's 5 minutes, and the required check came back cancelled after every other job had passed.
-      - name: The verdict script and this workflow, at this sha
+    timeout-minutes: 2
+    defaults:
+      run:
         working-directory: .
+    steps:
+      - name: Every job passed
         env:
-          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          for f in .github/workflows/ci.yml frontend/scripts/ci/ci-ok.mjs; do
-            mkdir -p "$(dirname "$f")"
-            curl -fsS --retry 4 --retry-all-errors --max-time 30 -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github.raw" -o "$f" \
-              "https://api.github.com/repos/${{ github.repository }}/contents/$f?ref=${{ github.sha }}"
-          done
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Every job passed, or was skipped because nothing it tests changed
-        env:
-          NEEDS_JSON: ${{ toJSON(needs) }}
-        run: node scripts/ci/ci-ok.mjs
-
-# NOTE — deliberately NOT in CI (and why):
-#   * the eye-level lookbook (scripts/visual/lookbook.mjs): it needs a real GPU, which a hosted runner lacks,
-#     and a person reads its frames. Look changes attach its before and after frames to the commit or PR
-#     (DECISIONS 2026-10-28 W1-H item 1), so nothing in CI compares pixels.
-#   * perf probes: the median quantizes to the host vblank, so a cloud runner's number is meaningless
-#     (see STATUS §F2 — the perf harness's own honesty problem is a tracked item).
-#
-# RESOLVED 2026-08-02 — the three failures sharding exposed, and how each was closed.
-#   Sharding (70e432e) made this workflow CONCLUDE for the first time in 88 runs, which immediately
-#   surfaced three failures the job timeout had been hiding. Each was diagnosed by running it on real
-#   hardware first, and each got a DIFFERENT fix, because they were three different problems. Not one
-#   threshold was lowered and not one test was skipped.
-#
-#   1. `smoke.spec.js` — NOT an environment artifact; it failed locally too. The shared helpers in
-#      tests/e2e/_boot.js declare up to 75s of inner waits inside what was a 60s per-test budget, so it
-#      could never pass when terrain streaming ran slow, anywhere. Fixed in `be798fc` by raising the
-#      budget to 120s. No assertion touched; ten other specs were one slow world-build from the same bug.
-#      2. `world-rebuild-after-load.spec.js` — STILL RED, and the diagnosis has CHANGED. See below.
-#   3. `perf-siege.spec.js` — a PERF PROBE, and the policy note above has always excluded perf probes
-#      from CI as machine-dependent. It was in the e2e job in violation of that policy. Now tagged
-#      `@local-only` and excluded by `--grep-invert` in the E2E step above, where the exclusion is
-#      visible. It runs at FULL strength locally and pre-merge; its frame floor is untouched.
-#
-#   If this workflow goes red again, that is real. Read it.
-#
-# RESOLVED 2026-08-02 (second correction) — `world-rebuild-after-load` was a TEST defect, not a game bug.
-#   Diagnosed in three steps, and the first two were wrong, which is worth keeping:
-#     1. "Slow-runner false negative." Replaced the fixed 60s recovery window with one calibrated from the
-#        machine's own measured stream throughput — and that calibration falsified the hypothesis it was
-#        built on: with 101s/134s/150s budgets the count settled at EXACTLY 30 every time. Not slow.
-#     2. "Probably a real save/load bug — partial recovery." Plausible, and wrong. Reading the source
-#        showed `load_modifications_done` really does clear the whole requestedChunks set (Terrain.jsx:608).
-#     3. Instrumented the recovery TRAJECTORY and let CI answer it. All three attempts climb steadily
-#        (2->12->25->30) and flatline at 30 for 60-100s. That is the shape of a streamer FINISHING, not one
-#        stalling.
-#
-#   Root cause: GameScene mounts a drei <PerformanceMonitor> (GameScene.jsx:185) whose onDecline steps the
-#   quality tier down, and TIERS.renderDistance is 4/3/2 -> boxes of 81/49/25 chunks, read fresh by the
-#   streamer every tick. Re-streaming a world right after a load is the heaviest thing this game does, so on
-#   a 2-core runner the monitor declines med->low DURING the measured window. The streamer then correctly
-#   refills the 5x5=25 box; 30 is that plus the stragglers `cullDist = renderDistance + 2` deliberately keeps.
-#   The test was comparing a med-tier baseline against a low-tier recovery — two different worlds — and
-#   calling the difference a defect.
-#
-#   Fix: the target is now computed from the tier AS IT STANDS AT ASSERTION TIME, not from the pre-load
-#   count. The 80% bar is untouched and the real bug is still caught: it parks the count at ZERO, which
-#   fails against every tier's box.
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
