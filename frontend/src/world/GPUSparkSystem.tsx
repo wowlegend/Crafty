@@ -189,15 +189,6 @@ export const GPUSparkSystem = () => {
           vx *= 0.3;
           vy = rnd() * 3.5 + 2.5;
           vz *= 0.3;
-        } else if (type === 'death') {
-          // W2-T5: a KILL burst — a rising soul-burst that puffs OUTWARD then lifts UP, so a
-          // death reads as a satisfying upward release (vs a flat radial puff). Combined with the
-          // mob-coloured hue-preserving glow (deathBurst tint floor + the capped shader gain below).
-          const angle = rnd() * Math.PI * 2;
-          const speed = 1.5 + rnd() * 3.5;
-          vx = Math.cos(angle) * speed;
-          vy = rnd() * 7.0 + 4.0;   // strong upward bias (a rising soul-burst)
-          vz = Math.sin(angle) * speed;
         } else if (type === 'physical') {
           vx = (rnd() - 0.5) * 6.5;
           vy = rnd() * 7.5 + 1.5;

@@ -28,3 +28,11 @@ Bow, and a man of stone gets up for a duel. He guards between his blows; his spe
 - **The guard is the missions' crust**, worked out on each browser for its own player: a friend behind him gets through.
 - **The great ruin nearest home is now always the knight** (`landmarkDesigns.ts` WATCH_M): left to chance he stood 1.4 km off in
   the usual world, where nobody would meet him.
+
+## The lions, the forest spirit and the skull (the same day: all seven hold something)
+
+Each asks for one thing no other place asks: walk backwards, do nothing at all, blow cold air up a nose.
+
+- **What the lions judge is where the picture looks**, not which way the hero's body faces: seen from behind, the body turns to run.
+- **The spirit counts on each browser** and asks the leader once it is done, as the kite's dreams do.
+- Films stand their camera by `eyeAt` (kind.ts), which keeps it out of the hillside.
