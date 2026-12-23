@@ -175,7 +175,7 @@ const EN = {
     'merchant.sold': 'Sold 1 {item} for {price} coins',
     'merchant.nothingToSell': 'Bring hide, string, bones or gems from the night and the merchant will buy them.',
     'forge.reforge': 'Reforge {blade} into {give}',
-    'forge.forgeNew': 'Forge a {give}',
+    'forge.forgeNew': 'Forge the {give}',
     'forge.temper': 'Temper your {relic} to tier {tier}',
     'forge.temperEffect': 'Tempered: {effect}',
     'forge.make': 'Make {count} {give}',

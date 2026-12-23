@@ -144,7 +144,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'merchant.sold': '卖出 1 个{item}，得 {price} 金币',
   'merchant.nothingToSell': '把夜里得到的皮革、丝线、骨头或宝石带来，商人会收购。',
   'forge.reforge': '把{blade}重铸成{give}',
-  'forge.forgeNew': '打造一把{give}',
+  'forge.forgeNew': '打造{give}',
   'forge.temper': '把你的{relic}淬炼到{tier}阶',
   'forge.temperEffect': '淬炼后：{effect}',
   'forge.make': '制作 {count} 个{give}',
