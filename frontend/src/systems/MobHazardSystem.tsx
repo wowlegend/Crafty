@@ -15,6 +15,7 @@ import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
 import type { Blocked, Hazard, HazardSink, HazardWorld } from '../game/mobHazards.ts';
 import type { FloorAt } from '../game/mobFloor.ts';
+import { thud } from '../fight/thuds.ts';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
 import { footstepTypeAt } from '../world/climate.js';
 import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
@@ -209,6 +210,7 @@ function strikeLooks(g: Stage, h: Hazard, floorAt: FloorAt | null) {
       0.9, 2 + h.r * 0.35, r * 0.85, gr * 0.85, b * 0.85, 0.9 + rnd() * 0.6);
   }
   throwChips(g, h, Math.min(26, Math.round(8 + h.r * 3)), ground.stones, floorAt);
+  thud({ at: { x: h.x, y: h.y, z: h.z }, weight: 0, rolls: h.r * 0.8 });
   play('slam', [h.x, h.y + 0.5, h.z], Math.max(0.6, 0.95 - h.r * 0.06), 16 + h.r * 3);
   kick(h, Math.min(1.7, 0.75 + h.r * 0.16));
 }

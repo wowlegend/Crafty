@@ -367,7 +367,8 @@ export function callOff() {
 }
 
 function begin(el: Cast) {
-  const own = !(hooks.replaces(el) && aimed(24, 0.45));
+  // A rune's own great spell wants somebody to fall on, or a thing of the mission's that takes a blow, the giant's back or a bell.
+  const own = !(hooks.replaces(el) && (aimed(24, 0.45) || GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null)));
   // The hand is paid for as it takes hold; the others as they are let go.
   if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
@@ -498,6 +499,7 @@ function endStar(f: Flight) {
   show('implode', 'void', at, 420, 3.4);
   show('ring', 'void', { ...at, y: (floorAt(f.x, f.z, f.y) ?? f.y) + 0.05 }, 600, 3.6);
   goesOff('void', 1.6, at);
+  if (!f.worth) return;
   for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * QUICK_SHARE.void, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
@@ -560,7 +562,7 @@ export function stepFlights(dt: number) {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
-          lay('frost', { x: f.x, y: floorAt(f.x, f.z, f.y + 0.6) ?? f.y, z: f.z }, 1.5, 6000, f.by);
+          if (f.worth) lay('frost', { x: f.x, y: floorAt(f.x, f.z, f.y + 0.6) ?? f.y, z: f.z }, 1.5, 6000, f.by);
           freezeSea(f.x, f.z, 4);
         }
         break;
@@ -569,6 +571,7 @@ export function stepFlights(dt: number) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r || !opens(f, e)) continue;
         f.hit.add(e.id);
         if (f.kind === 'ball') { endBall(f, e); break; }
+        if (!f.worth) { show('burst', f.el, chest(e), 260, 0.8); continue; }
         if (e.crusted) { world.hurt(e, 1, { el: null, by: f.by }); show('burst', f.el, f, 260, 0.9); f.over = true; break; }
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
         if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
@@ -593,10 +596,10 @@ export function stepFlights(dt: number) {
           if (el) lightUp(e, el, f.by);
         }
       }
-      if (!f.over && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
+      if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
     }
     if (f.kind === 'star' && !f.over) {
-      for (const e of nearest(f, f.r, undefined, 5)) {
+      if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {
         const x = f.x - e.position.x, z = f.z - e.position.z, d = Math.hypot(x, z);
         if (d > 0.9) { if (e.gripped) nudge(e, (x / d) * 14 * dt, 0, (z / d) * 14 * dt); else slideMob(e, x, z, Math.min(d, 1.5) * 0.5, now); }
       }

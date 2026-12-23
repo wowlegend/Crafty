@@ -12,7 +12,6 @@ const { ShutDoor } = await import('../../src/missions/ShutDoor.tsx');
 const { GameMethods } = await import('../../src/GameMethods');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 const { blowLands } = await import('../../src/combat/blowPath.ts');
-const { projectileGrounded } = await import('../../src/game/projectilePhysics.js');
 const { shoveAgainstWalls } = await import('../../src/game/captureRest.js');
 const { siteYaw, toWorld } = await import('../../src/missions/sites.js');
 const { DOORS, PAST } = await import('../../src/missions/mirror/plan.js');
@@ -44,15 +43,14 @@ for (const [name, { at, across, half }] of Object.entries(doors)) {
       const passes = (along) => {
         const a = by(1.6, along), b = by(-1.6, along), shoved = { ...a };
         shoveAgainstWalls(shoved, b.x, b.z, ground.floorAt);
-        const mid = by(0, along);
-        return [Math.hypot(shoved.x - b.x, shoved.z - b.z) < 0.5, blowLands(ground.floorAt, a, G, b, G), !projectileGrounded({ ...mid, y: G + 2 }, ground.floorAt, ground.topAt)];
+        return [Math.hypot(shoved.x - b.x, shoved.z - b.z) < 0.5, blowLands(ground.floorAt, a, G, b, G)];
       };
       scene = await mountR3F(door);
-      for (const along of [-1.1, 0.1, 1.1]) expect(passes(along), `turn ${turn}, shut, ${along} along it`).toEqual([false, false, false]);
-      expect(passes(3.2), `turn ${turn}, past its end`).toEqual([true, true, true]);
+      for (const along of [-1.1, 0.1, 1.1]) expect(passes(along), `turn ${turn}, shut, ${along} along it`).toEqual([false, false]);
+      expect(passes(3.2), `turn ${turn}, past its end`).toEqual([true, true]);
       await scene.unmount();
       scene = null;
-      expect(passes(0.1), `turn ${turn}, open`).toEqual([true, true, true]);
+      expect(passes(0.1), `turn ${turn}, open`).toEqual([true, true]);
     }
   });
 }

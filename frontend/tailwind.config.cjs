@@ -36,7 +36,6 @@ module.exports = {
         warn: c('--ui-warn'),
         info: c('--ui-info'),
         ember: c('--ui-ember'),
-        resonance: c('--ui-resonance'),
         rarity: {
           common: c('--ui-rarity-common'),
           uncommon: c('--ui-rarity-uncommon'),

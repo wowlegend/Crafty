@@ -1,8 +1,7 @@
 /**
  * relics.ts — the relics loot brings and the one relic slot holds (DECISIONS 2026-10-28 W1-H item 6). Each relic changes
- * one Aspect verb, written in the same modifier vocabulary a talent uses (game/verbMods.js: `{ key, add }`), so a relic
- * and a talent that touch the same verb add up. Keyed by display name, as loot and the inventory are (data/lootTables.js,
- * `inventory.blocks`). Pure data.
+ * one Aspect verb: `mod.add` is what it adds at tier I, and it counts once per tier (wornAdds). Keyed by display name, as
+ * loot and the inventory are (data/lootTables.js, `inventory.blocks`). Pure data.
  */
 import type { Rune } from '../powers/runes.ts';
 import { SNARE_ARC } from './soulbind.js';
@@ -62,6 +61,11 @@ export function wornPower(s: Wearer, power: BattlePower) {
   const relic = relicByName(s?.equipment?.relic);
   const worn = relic?.power === power ? relic.n[relicTier(s.relicTiers, s.equipment?.relic) - 1] ?? 0 : 0;
   return worn + (s?.riftPowers?.[power] ?? 0);
+}
+/** What the worn relic adds to `key`, the roar's seconds or the snare's arc. */
+export function wornAdds(s: Wearer, key: Relic['mod']['key']) {
+  const relic = relicByName(s?.equipment?.relic);
+  return relic?.mod?.key === key ? relic.mod.add * relicTier(s.relicTiers, s.equipment?.relic) : 0;
 }
 /** What a blow is multiplied by for the Glass Fang and the Rift's might, and what one taken is. */
 export const glassDealt = (s: Wearer) => (1 + wornPower(s, 'glass') / 100) * (1 + (s?.riftPowers?.might ?? 0) / 100);

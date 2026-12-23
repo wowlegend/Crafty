@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { ALL_RELICS, RELICS } from '../../src/game/relics.js';
-import { VERB_BASE } from '../../src/game/verbMods.js';
+import { ALL_RELICS, RELICS, RELIC_MAX_TIER, wornAdds } from '../../src/game/relics.js';
+import { SNARE_ARC } from '../../src/game/soulbind.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // THE RELIC SLOT (DECISIONS 2026-10-28 W1-H item 6): loot brings relics, one slot holds one, and the one held changes its
-// verb through the same vocabulary a talent does. Driven through the store's own equip actions, the ones the Inventory's
+// verb. Driven through the store's own equip actions, the ones the Inventory's
 // item click and slot click call.
 const NAMES = Object.keys(RELICS);
 const BAG = Object.keys(ALL_RELICS);
@@ -24,15 +24,15 @@ describe('a relic in the slot', () => {
     for (const name of NAMES) {
       const { key, add } = RELICS[name].mod;
       expect(getItemSlot(name), `${name} has no slot`).toBe('relic');
-      expect(s().getVerbMods()[key], `SETUP: ${key} is not at its base`).toBeCloseTo(VERB_BASE[key], 10);
+      expect(wornAdds(s(), key), `SETUP: ${key} is not at its base`).toBe(0);
       s().equipItem('relic', name);
       expect(s().equipment.relic).toBe(name);
       expect(bag()[name], `${name} stayed in the bag as well as the slot`).toBe(0);
-      expect(s().getVerbMods()[key], `${name} did not change ${key}`).toBeCloseTo(VERB_BASE[key] + add, 10);
+      expect(wornAdds(s(), key), `${name} did not change ${key}`).toBe(add);
       s().unequipItem('relic');
       expect(s().equipment.relic).toBeNull();
       expect(bag()[name]).toBe(1);
-      expect(s().getVerbMods()[key]).toBeCloseTo(VERB_BASE[key], 10);
+      expect(wornAdds(s(), key)).toBe(0);
       checked++;
     }
     expect(checked).toBe(2);
@@ -43,7 +43,15 @@ describe('a relic in the slot', () => {
     s().equipItem('relic', 'Lodestone');
     expect(s().equipment.relic).toBe('Lodestone');
     expect(bag()['Ember Fang']).toBe(1);
-    expect(s().getVerbMods().roarSec).toBe(VERB_BASE.roarSec);
+    expect(wornAdds(s(), 'roarSec')).toBe(0);
+  });
+
+  it('adds what it says, once a tier, to its own verb alone, whatever the save says of the tier', () => {
+    const adds = (relic, key, tier) => wornAdds({ equipment: { relic }, relicTiers: { [relic]: tier } }, key);
+    expect([1, 2, 3].map((tier) => adds('Ember Fang', 'roarSec', tier))).toEqual([4, 8, 12]);
+    expect([1, 2, 3].map((tier) => adds('Snare Knot', 'snareArc', tier) / SNARE_ARC)).toEqual([1, 2, 3]);
+    expect([adds('Ember Fang', 'snareArc', 1), adds('Snare Knot', 'roarSec', 1), adds('Lodestone', 'roarSec', 1), adds('toString', 'roarSec', 1), wornAdds({}, 'roarSec')]).toEqual([0, 0, 0, 0, 0]);
+    expect([adds('Ember Fang', 'roarSec', 99), adds('Ember Fang', 'roarSec', 'x')]).toEqual([4 * RELIC_MAX_TIER, 4]);
   });
 
   it('adds no stat and moves no health or mana cap', () => {
