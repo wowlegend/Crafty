@@ -33,7 +33,7 @@ type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>
 /** The clip that has a body, and how far through it, 0 to 1. */
 export interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
 /** The stamps its fight is read from. */
-type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupUntil' | 'lastAttackTime' | 'warnAt' | 'waveAt' | 'crackedAt'>>;
+type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupMs' | 'windupUntil' | 'lastAttackTime' | 'warnAt' | 'waveAt' | 'crackedAt'>>;
 
 /**
  * The combat clip a mob's body takes this frame and how far through it (0 to 1), from the stamps the mob render reads:
