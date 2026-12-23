@@ -75,7 +75,7 @@ export function bakeTreeAtlas(renderer, shapes, layers, size) {
   const c = tint.rgb.mul(tint.rgb), v = texel.r.sub(0.5).mul(2), h = texel.g.sub(0.5).mul(2);
   const paint = mix(
     c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))),
-    c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.2, 0.03, -0.24).mul(h))), leaf,
+    c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.15, 0.03, -0.14).mul(h))), leaf,
   );
   const cut = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
   const paints = { colour: vec4(sqrt(paint.max(0)), 1), shape: vec4(attribute('facing', 'vec4').xyz, tint.a) };
