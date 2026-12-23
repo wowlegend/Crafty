@@ -29,7 +29,7 @@ const pick = (values, s) => {
   return values[i] + (values[i + 1] - values[i]) * t * t * (3 - 2 * t);
 };
 
-export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, sunDir: new THREE.Vector3(0, 1, 0) });
+export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, sunDir: new THREE.Vector3(0, 1, 0) });
 
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -45,6 +45,8 @@ export function airOf(f, mood, out) {
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
+  // Away from a low sun the air holds the sky's own blue and violet, not the sunset's gold.
+  out.leeward.copy(out.color).lerp(f.skyMid, 0.6 * out.warmth);
   // Mist is lit by the whole sky: paler and less blue than the air, never brighter than the horizon behind it.
   const y = lum(out.color);
   out.mistColor.setRGB(y, y, y).lerp(out.color, 0.72).multiplyScalar(0.96);
