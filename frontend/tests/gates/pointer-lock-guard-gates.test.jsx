@@ -68,7 +68,7 @@ function heldLock() {
 
 function GameLike() {
   const gameSystems = useGameSystems();
-  useInputManager({}, gameSystems);
+  useInputManager(gameSystems);
   return <div data-testid="game-alive">game alive={String(gameSystems.isAlive)}</div>;
 }
 function AutosaveLike() {
