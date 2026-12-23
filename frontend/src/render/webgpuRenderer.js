@@ -1,8 +1,8 @@
 import { WebGPURenderer } from 'three/webgpu';
 import { setActiveTerrainMaterial } from '../world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.js';
-import { setFarFieldMaterialFactory } from '../world/FarField.jsx';
-import { createFarFieldNodeMaterial } from '../world/farFieldNodeMaterial.js';
+import { setFarLandComponent } from '../world/FarField.jsx';
+import { FarLand } from '../world/FarLand.jsx';
 import { setOceanMaterialFactory } from './Ocean.jsx';
 import { createOceanNodeMaterial } from './oceanNodeMaterial.js';
 import { setMeadowMaterial } from './Meadow.jsx';
@@ -41,7 +41,7 @@ export async function createWebGPURenderer(defaults, options) {
   const renderer = new WebGPURenderer({ ...defaults, ...options });
   await renderer.init();
   setActiveTerrainMaterial(createTerrainNodeMaterial());
-  setFarFieldMaterialFactory(createFarFieldNodeMaterial);
+  setFarLandComponent(FarLand);
   setOceanMaterialFactory(createOceanNodeMaterial);
   setMeadowMaterial(createMeadowNodeMaterial());
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
