@@ -579,7 +579,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
       // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); }
+      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyE') playerFight.guard(false);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -706,7 +706,10 @@ export const Player = ({ isWorldBuilt }) => {
     registerTestHook('readCompatMouse', () => ({ dropped: primaryMouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     document.addEventListener('pointerlockerror', handlePointerLockError);
-    const letGo = (e) => { if (e.type === 'blur' || e.button === 2) playerFight.guard(false); };
+    const letGo = (e) => {
+      if (e.type === 'blur' || e.button === 2) playerFight.guard(false);
+      if (e.type === 'blur') GameMethods.powers?.releaseAll(); // the other window gets the key's release
+    };
     window.addEventListener('mouseup', letGo);
     window.addEventListener('blur', letGo);
     // B8: clear held movement intents on focus loss (alt-tab drops the keyup -> keys stuck ON).

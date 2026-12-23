@@ -10,6 +10,8 @@ import { GameMethods } from '../GameMethods.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { getInput } from '../input/inputState.ts';
+import { isInputLive } from '../input/inputLive.ts';
 import { useHeldPowers } from './fx/held.ts';
 import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
@@ -29,7 +31,7 @@ import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
 import { stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
-import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
+import { callOff, carryStep, clearSpells, held, hooks, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';
@@ -39,7 +41,7 @@ export interface PowersDoor {
   /** An element's key, 0 to 3; none is the last one cast. */
   press(n?: number): void;
   release(n?: number): void;
-  /** Every key let go: a panel opened, the window lost. */
+  /** Nothing is held any more, and nothing is thrown: a panel opened, the window lost. */
   releaseAll(): void;
   down(b: Blow): boolean;
   meets(e: Mob, way: Way): void;
@@ -80,7 +82,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
-      releaseAll, down, meets, met, done, dodging, awaken, floats, parried,
+      releaseAll: callOff, down, meets, met, done, dodging, awaken, floats, parried,
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
@@ -111,6 +113,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
   useFrame((_, delta) => {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();
     readEye(camera);
+    // The key's release may have gone to another window, so what is held goes with the input.
+    if (!isInputLive(s, getInput().active)) callOff();
     if (!s.isAlive && keep.current.wasAlive) { clearSpells(); clearMoments(); }
     keep.current.wasAlive = s.isAlive !== false;
     if (dt > 0) {

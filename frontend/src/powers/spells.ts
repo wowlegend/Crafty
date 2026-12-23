@@ -17,8 +17,10 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { net } from '../net/role.ts';
+import { getInput } from '../input/inputState.ts';
+import { isInputLive } from '../input/inputLive.ts';
 import { SPELL, type Cast } from './elements.ts';
-import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
+import { fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
 import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts';
@@ -290,11 +292,20 @@ export function press(el: Cast) {
   castQuick(el);
 }
 export function release(el: Cast) {
+  // Let go behind a panel or a film: as with the sword's heavy, what was held is called off and never thrown.
+  if (!isInputLive(S(), getInput().active)) { callOff(); return; }
   const at = down[el];
   delete down[el];
   if (at !== undefined && held.el === el) letGo(el);
 }
-export const releaseAll = () => { for (const k of Object.keys(down)) release(k as Cast); held.el = null; };
+/** Nothing is held any more, and nothing is sent: a panel opened, the window was lost, the player fell. */
+export function callOff() {
+  for (const k of Object.keys(down)) delete down[k as Cast];
+  queued = null;
+  held.el = null;
+  if (hand.mob) putDown(hand.mob);
+  hand.mob = hand.rock = null;
+}
 
 function begin(el: Cast) {
   held.el = el;
@@ -514,11 +525,8 @@ export function stepPatches() {
 }
 
 export function clearSpells() {
-  releaseAll();
-  held.el = null;
-  hand.mob = hand.rock = null;
+  callOff();
   step.on = false;
   spikes.length = 0;
-  queued = null;
   nextQuick = 0;
 }
