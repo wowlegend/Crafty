@@ -238,7 +238,6 @@ export const STRINGS = {
     // Chest / storage transfer panel.
     'chest.backpackEmpty': 'Your bag is empty.',
     'chest.vaultEmpty': 'Nothing in here yet.',
-    // Talent / progression panel.
     // The fire (game/ember.js): its HUD bar, and the notice for a Heart it cannot wake yet.
     'hud.ember': 'Ember', 'hud.frost': 'Frost',
     'act.kindle': 'Light the Hearth',

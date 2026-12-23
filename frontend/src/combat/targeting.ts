@@ -73,14 +73,6 @@ export function canPlayerDamage(e: Partial<Pick<Mob, 'isNPC' | 'health' | 'dying
   return !!(e && !isProtected(e) && !isDefeated(e));
 }
 
-/**
- * May an AUTO-targeter (chain-lightning hop, snare-nearest, aim assist) pick this entity on its own?
- * Only hostiles. This is what stops chain lightning from executing the village cow.
- */
-export function isAutoTargetable(e: Maybe) {
-  return isHostile(e);
-}
-
 const girth = (e: Mob) => { const [w, , d] = bodySizeOf(e); return Math.max(0, (w + d) / 4 - 0.35); };
 
 /** Everything the player's swing may legitimately connect with, inside the cone, with no wall of the ground `floorAt`

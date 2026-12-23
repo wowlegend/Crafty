@@ -938,7 +938,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
-    // The Talents panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
+    // The Powers panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
     // whether any panel is up (ui/panelState.js) for the world clock and the verb gate, which cannot see React state.
     showPowers: false,
     setShowPowers: (show) => set((state) => ({ showPowers: typeof show === 'function' ? show(state.showPowers) : show })),
@@ -1003,8 +1003,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const ember = clampEmber(s.ember + n);
         return ember === s.ember ? s : { ember };
     }),
-    // One bank pays four verbs, so a price vetted when a verb started (a bind's channel, an armed imbue) may no longer
-    // be covered when it lands: the spend checks again and refuses, taking nothing, rather than selling it for less.
+    // A price vetted when a verb started may no longer be covered when it lands: the spend checks again and refuses,
+    // taking nothing, rather than selling it for less.
     spendEmber: (cost) => {
         if (!canAfford(get().ember, cost)) return false;
         set((s) => ({ ember: clampEmber(s.ember - cost) }));

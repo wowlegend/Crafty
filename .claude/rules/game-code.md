@@ -32,7 +32,7 @@ Each line cost a player something once. Change one when you have a better way, a
   (`regenTick` in `game/vitality.js` is the pattern).
 - The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
   pickup calls `casterMoved(object)` (`render/shadowSchedule.js`) each frame after posing it, or its shadow stands still.
-- Combat never edits voxels: a re-mesh in a fight drops frames, so a grabbed or thrown block is a pooled phantom.
+- Combat never edits voxels: a re-mesh in a fight drops frames.
 - Add no `isCaptureMode()` guard to game code. Where one exists, read it inside the callback: capture turns on after mount.
 
 **The world**

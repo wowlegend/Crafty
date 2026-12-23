@@ -378,10 +378,6 @@ export const useGameSounds = () => {
     },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
     playDefeat: () => playSound('defeat'),
-    // Enhanced magic sounds
-    playMagicCast: () => playSound('magicCast', 0.9 + Math.random() * 0.2),
-    playMagicHit: () => playSound('magicHit', 0.8 + Math.random() * 0.4),
-    playMagicExplosion: () => playSound('magicExplosion', 0.9 + Math.random() * 0.2),
     // UI foley (panel open/close) — subtle menu chrome responsiveness
     playUIOpen: () => playSound('uiOpen'),
     playUIClose: () => playSound('uiClose')
