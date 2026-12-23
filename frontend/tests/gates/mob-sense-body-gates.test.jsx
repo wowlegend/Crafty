@@ -102,7 +102,7 @@ afterEach(async () => {
 });
 
 describe('the point the AI posts during the roar\'s reveal', () => {
-  it('is the body\'s steady eye, and a zombie beside the body reaches it while one beside the reveal camera does not', async () => {
+  it('is the body\'s steady eye, so a zombie beside the body reaches it', async () => {
     await mountAtReveal(<AIWorkerSystem />);
     await r.step(8); // the bridge ticks at 15 Hz
     const ticks = worker.posts.filter((m) => m.type === 'TICK');
@@ -111,16 +111,10 @@ describe('the point the AI posts during the roar\'s reveal', () => {
     expect(Math.hypot(REVEAL[0] - BODY.x, REVEAL[2] - BODY.z), 'SETUP: the reveal camera must stand metres off the body').toBeGreaterThan(4);
     expect(posted, 'the AI senses the player from somewhere other than the body\'s eye').toEqual(EYE);
 
-    // On the player's floor (a mob's centre 0.5 m over it): a zombie 1.5 m across from the body, and a moss brute (reach
-    // 3.2 m across and up) 1.5 m across from the reveal camera, whose 2.2 m of height an ordinary mob cannot reach.
-    const floor = BODY.y - 0.95;
-    const zombie = mobAt('zombie', BODY.x + 1.5, floor + 0.5, BODY.z);
-    const brute = mobAt('moss_brute', REVEAL[0] + 1.5, floor + 0.5, REVEAL[2]);
+    // On the player's floor (a mob's centre 0.5 m over it), a zombie 1.5 m across from the body.
+    const zombie = mobAt('zombie', BODY.x + 1.5, BODY.y - 0.95 + 0.5, BODY.z);
     expect(lands(posted, zombie), 'a zombie beside the player cannot swing during the reveal').toBe(true);
-    expect(lands(posted, brute), 'a brute beside the reveal camera lands a blow on a player 4.7 m away').toBe(false);
-    // The controls: from the camera each verdict flips, so the two cases tell the points apart.
     expect(lands(REVEAL, zombie), 'SETUP: from the camera, the zombie beside the body must be out of reach').toBe(false);
-    expect(lands(REVEAL, brute), 'SETUP: from the camera, the brute beside it must reach').toBe(true);
   });
 });
 

@@ -16,9 +16,6 @@ const LOOKBOOK_PARAM = 'lookbook';
 let _pose = null;
 let _handPose = null;
 const _subs = new Set();
-// The post passes a script switched off (render/passesOff.js applies them in the composer; render/Sun.jsx reads 'sun').
-// Replaced, never mutated, so a reader that kept the previous set keeps a consistent one.
-let _passesOff = new Set();
 // The pose a dragon woken by the seam holds (lookbookSeam.js DRAGON_POSES), or null: a held dragon takes no flight step
 // and starts no attack, so a frame of the fight is the same frame on every run. Read per frame by render/BossEntity.jsx.
 let _dragonHold = null;
@@ -32,11 +29,6 @@ export function parseLookbookParam(search) {
 /** The pose the seam holds the dragon in, or null (the ordinary fight). Read per frame — keep it a plain read. */
 export function lookbookDragonHold() {
   return _dragonHold;
-}
-
-/** The named passes switched off, for the per-frame readers. Empty unless a lookbook script asked. */
-export function lookbookPassesOff() {
-  return _passesOff;
 }
 
 /** The pose the Player pins the camera to, or null (the ordinary game). Read per frame — keep it a plain read. */
@@ -95,11 +87,6 @@ export function setLookbookHandPose(handPose) {
   for (const cb of _subs) cb();
 }
 
-/** Replace the set of named post passes that are switched off. No notification: the readers poll per frame. */
-export function setLookbookPassesOff(names) {
-  _passesOff = names;
-}
-
 /** Hold the dragon in a pose, or release it with null. No notification: the boss entity reads it per frame. */
 export function setLookbookDragonHold(pose) {
   _dragonHold = pose;
@@ -110,6 +97,5 @@ export function _resetLookbookStateForTest() {
   _pose = null;
   _handPose = null;
   _subs.clear();
-  _passesOff = new Set();
   _dragonHold = null;
 }

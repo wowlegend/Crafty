@@ -8,7 +8,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
-import { ISOLATED_PREFIX } from '../e2e/_isolatedFailures.js';
+import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailures.js';
 
 // A FAILURE THAT IS ISOLATED IS STILL A FAILURE, AND IT IS SEEN (deep audit 2026-10-30, lane L12;
 // AUDIT:debt:isolation-swallows-errors).
@@ -68,6 +68,18 @@ describe('the e2e side reads the console: each failure is one console.error line
     const firsts = errorSpy.mock.calls.map((a) => a[0]);
     expect(firsts).toEqual([`${ISOLATED_PREFIX}the loot grant:`, `${ISOLATED_PREFIX}the reward event:`]);
     expect(errorSpy.mock.calls.map((a) => a[1]?.message)).toEqual(['no chest', 'quest reactor']);
+  });
+
+  it('a page that printed one, or whose reporter never loaded, does not pass', () => {
+    const page = (requests, lines = []) => {
+      const t = isolatedFailureTracker('/main.js', '/reporter.js');
+      for (const r of requests) t.onRequest(`http://localhost${r}`);
+      for (const l of lines) t.onConsole('error', l);
+      return t.verdict('a spec').problem;
+    };
+    expect(page(['/main.js', '/reporter.js'])).toBeNull();
+    expect(page(['/main.js', '/reporter.js'], [`${ISOLATED_PREFIX}quests: boom`])).toMatch(/quests: boom/);
+    expect(page(['/main.js']), 'the game loaded and its reporter did not').toMatch(/not a pass/);
   });
 });
 

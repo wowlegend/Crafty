@@ -23,7 +23,7 @@ import { bossTierStats } from '../../src/game/bossTier.js';
  * moment of the reload, and the test runs the next page load itself, as the browser would.
  *
  * BLIND SPOT: chests, shrines, the ECS pools and the Rapier body start empty on a real reload by construction (a new JS
- * heap); this does not mount them. The hold on the loaded spot is the e2e's (tests/e2e/continue.spec.js).
+ * heap); this does not mount them. The hold on the loaded spot is the e2e's (tests/e2e/save-load.spec.js).
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   W1 startGame renders without the boot's load                              -> RED expected
