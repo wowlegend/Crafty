@@ -9,8 +9,8 @@
 // other vsync at 120 Hz). The simulation is unaffected: every system already steps by its frame delta. `fps` 0 =
 // uncapped ('always', the old loop). Never under capture or the perf probe: they step or time their own frames.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { useFrame, useThree, type RootState } from '@react-three/fiber';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
 
 /**
@@ -24,9 +24,8 @@ import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
  * past the ticks until one fell inside the slack and was skipped: a dropped frame every 20 s at 60.05 Hz, every 2 s
  * at 60.5 Hz, and 25 ms gaps at 120.2 Hz (review #9, simulated). The cap may then draw a hair over its rate on such
  * a display — the right side to err on: a dropped frame is visible judder, 60.5 fps is not.
- * @returns {{ render: boolean, last: number }}
  */
-export function stepCap(t, last, fps) {
+export function stepCap(t: number, last: number, fps: number): { render: boolean; last: number } {
   if (!(fps > 0)) return { render: true, last: t };
   const interval = 1000 / fps;
   if (t - last < interval - 1) return { render: false, last };
@@ -40,18 +39,19 @@ export function stepCap(t, last, fps) {
  * bounds, which a capped 60 can never exceed — after any decline the tier could never climb back (review #4). Under
  * the cap the loop IS a 60 Hz display, so it gets a 60 Hz display's bounds whatever was seen before.
  */
-export function governorBounds(refreshrate, frameCap) {
+export function governorBounds(refreshrate: number, frameCap: number): [decline: number, incline: number] {
   if (frameCap > 0) return [40, 55];
   return refreshrate > 90 ? [50, 90] : [40, 55];
 }
 
+type SetFrameloop = RootState['setFrameloop'];
 /**
  * PURE: switch R3F's frame loop WITHOUT moving the clock. R3F's setFrameloop stops the clock and zeroes elapsedTime
  * on every switch — and the player's state machines read `state.clock.getElapsedTime()` against stored start times
  * (the attack cooldown, the snare and fuse channels), so a reset to 0 after twenty minutes of play would leave every
  * `now - start` negative for twenty minutes. The clock resumes from where it stood.
  */
-export function switchKeepingClock(clock, setFrameloop, mode) {
+export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop: SetFrameloop, mode: Parameters<SetFrameloop>[0]) {
   const t = clock.elapsedTime;
   setFrameloop(mode);
   clock.elapsedTime = t;
@@ -76,7 +76,7 @@ export function switchKeepingClock(clock, setFrameloop, mode) {
  * vsync after the switch on, this tick runs first: the loop finds nothing to draw and stops, and the commit's change is
  * drawn by the next capped frame, at most one interval later. A commit landing on a render tick is drawn by advance().
  */
-export function FrameCap({ fps, active, testHooks = false, drivesHud = false }) {
+export function FrameCap({ fps, active, testHooks = false, drivesHud = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean }) {
   const advance = useThree((s) => s.advance);
   const get = useThree((s) => s.get);
   const set = useThree((s) => s.set);
@@ -109,7 +109,7 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false }) 
     const release = drivesHud ? claimHudTick() : null;
     let last = -Infinity;
     let raf = 0;
-    const tick = (t) => {
+    const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
       const step = stepCap(t, last, fps);
       last = step.last;

@@ -6,10 +6,10 @@
 // SEA_LEVEL, displaced by summed Gerstner waves in the VERTEX SHADER (oceanProfile.gerstnerGlsl) with analytic
 // normals, a bright turquoise->teal toon palette, and the hour's light on it: lit foam, a sky Fresnel and the key
 // light's glint (render/oceanLook.js), all under the fog. Capture-frozen time => byte-stable frames.
-import React, { useRef, useMemo, useEffect } from 'react';
+import React, { useRef, useMemo, useEffect, type ComponentType } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
+import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.ts';
 import { sea, CALM_WAVES, SHOAL_WAVES, SHOAL_TO } from '../world/seaFace.ts';
 import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 
@@ -19,14 +19,14 @@ import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 // the same wave table as oceanProfile's JS functions (constants substituted by value; ocean-gpu-waves-gates
 // interprets the text against them), so the surface is the tested one and the frame loop sets two uniforms.
 const GERSTNER_GLSL = gerstnerGlsl(undefined, undefined, { cell: true });
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
-import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
-import { skyFrameRef } from './mood.js';
+import { surfaceBlockAt, riverWaterWithin } from '../world/climate.ts';
+import { skyFrameRef } from './mood.ts';
 import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment } from './oceanLook.js';
 
 // B8: surface world-Y sampler for the visibility gate (shares the terrain formula via climate.js).
-const sampleSurfaceY = (x, z) => surfaceBlockAt(x, z).surfaceY;
+const sampleSurfaceY = (x: number, z: number) => surfaceBlockAt(x, z).surfaceY;
 
 // The sheet reaches out to the far field's near ring (world/farField.js FAR_OUTER), so a ship on open water never sees its
 // edge. Its cells are a metre wide under the eye and widen outward, and each wave is left out where they grow too wide for it.
@@ -38,8 +38,8 @@ const SEEN_AT = [90, 230, 390]; // metres off at which water is looked for befor
 function sheetGeometry() {
   const g = new THREE.PlaneGeometry(2, 2, SEG, SEG);
   const p = g.attributes.position, cell = new Float32Array(p.count);
-  const spread = (u) => Math.sign(u) * REACH * (NEAR_SHARE * Math.abs(u) + (1 - NEAR_SHARE) * u ** 4);
-  const wide = (u) => (REACH * 2 / SEG) * (NEAR_SHARE + 4 * (1 - NEAR_SHARE) * Math.abs(u) ** 3);
+  const spread = (u: number) => Math.sign(u) * REACH * (NEAR_SHARE * Math.abs(u) + (1 - NEAR_SHARE) * u ** 4);
+  const wide = (u: number) => (REACH * 2 / SEG) * (NEAR_SHARE + 4 * (1 - NEAR_SHARE) * Math.abs(u) ** 3);
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i), v = p.getY(i);
     cell[i] = Math.max(wide(u), wide(v));
@@ -63,7 +63,7 @@ const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 //
 // The vertex colour is gone (foam is computed in the vertex shader from the same waves) and the diffuse
 // survives — so the sea takes the sun, the mood grade and the time of day like everything else does.
-function makeOceanMaterial({ time }) {
+function makeOceanMaterial({ time }: { time: number }) {
   const mat = new THREE.MeshStandardMaterial({
     ...OCEAN_SURFACE, flatShading: false, transparent: true,
   });
@@ -107,9 +107,9 @@ function makeOceanMaterial({ time }) {
   return mat;
 }
 
-let Surface = null;
+let Surface: ComponentType | null = null;
 /** The component that draws the water in place of the plain sea: render/webgpuRenderer.js installs it before mount. */
-export function setWaterSurface(component) { Surface = component; }
+export function setWaterSurface(component: typeof Surface) { Surface = component; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const waterSurface = () => Surface;
 
@@ -118,7 +118,7 @@ export function Ocean() {
 }
 
 function PlainSea() {
-  const meshRef = useRef();
+  const meshRef = useRef<THREE.Mesh>(null);
   const { camera } = useThree();
   const geo = useMemo(sheetGeometry, []);
   const seen = useRef({ x: Infinity, z: Infinity, any: false });

@@ -2,25 +2,27 @@
 // rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
 // shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface, two below it, and nothing
 // where no water is near. render/Ocean.jsx mounts it once render/webgpuRenderer.js has installed it.
-import { realDelta } from '../game/worldClock.js';
+import { realDelta } from '../game/worldClock.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { NodeMaterial, UniformNode, WebGPURenderer } from 'three/webgpu';
 import WaterMapWorker from '../world/waterMap.worker.ts?worker';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
-import { getClimateSeed } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
+import { getClimateSeed } from '../world/climate.ts';
 import { sea, rideSwell } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { mobsQuery, alliesQuery } from '../ecs/world.js';
-import { skyFrameRef } from './mood.js';
+import { mobsQuery, alliesQuery } from '../ecs/world.ts';
+import { skyFrameRef } from './mood.ts';
 import { nightOf } from './oceanLook.js';
+import type { SkyFrame } from './mood.ts';
 import { TIERS } from './quality.js';
-import { WIND_CALM, WIND_STORM, wind } from './wind.js';
-import { water } from './waterNodes.js';
-import { createWakes, WAKE_MAX } from './waterWakes.js';
-import { createSplash } from './waterSplash.js';
+import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
+import { water } from './waterNodes.ts';
+import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
+import { createSplash } from './waterSplash.ts';
 import { createWaterMaterial } from './waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from './underwaterMaterial.js';
 
@@ -62,16 +64,23 @@ export function waterSheet(sectors = 160) {
 /** A map is built again once the eye is this share of its half-width from its centre. */
 const REBUILD_AT = 0.3;
 
+type Level = 'near' | 'far';
+/** What the worker sends back (world/waterMap.worker.ts): its two pictures once, or a map. */
+type Drawn = { ripples: Uint8Array<ArrayBuffer>; webs: Uint8Array<ArrayBuffer> }
+  | { ripples?: undefined; level: Level; seed: number; originX: number; originZ: number; shape: Uint16Array<ArrayBuffer>; kind: Uint8Array<ArrayBuffer> };
+interface MapLevel { step: number; shape: THREE.DataTexture; kind?: THREE.DataTexture; origin: { value: THREE.Vector2 }; ready: { value: number } }
+interface MapState { at: { seed: number; x: number; z: number } | null; asked: boolean }
+
 /** Keeps the two maps round the eye. A build is asked of the worker; the one on screen stays until the new one is whole. */
-function createMaps() {
+function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
   if (typeof Worker === 'undefined') return { follow() {}, dispose() {} };
   const worker = new WaterMapWorker();
-  const levels = {
+  const levels: Record<Level, MapLevel> = {
     near: { step: WATER_NEAR_STEP, shape: water.nearShape, origin: water.nearOrigin, ready: water.nearReady },
     far: { step: WATER_FAR_STEP, shape: water.farShape, kind: water.farKind, origin: water.farOrigin, ready: water.farReady },
   };
-  const state = { near: { at: null, asked: false }, far: { at: null, asked: false } };
-  worker.onmessage = ({ data }) => {
+  const state: Record<Level, MapState> = { near: { at: null, asked: false }, far: { at: null, asked: false } };
+  worker.onmessage = ({ data }: MessageEvent<Drawn>) => {
     if (data.ripples) {
       water.ripples.image.data = data.ripples; water.webs.image.data = data.webs;
       water.ripples.needsUpdate = water.webs.needsUpdate = true;
@@ -88,10 +97,10 @@ function createMaps() {
   };
   worker.postMessage({ tiles: true });
   return {
-    follow(x, z) {
+    follow(x: number, z: number) {
       const seed = getClimateSeed();
       for (const level in levels) {
-        const l = levels[level], s = state[level];
+        const l = levels[level as Level], s = state[level as Level];
         if (s.asked) continue;
         const slack = (WATER_MAP_SIZE * l.step * REBUILD_AT) / 2;
         if (s.at && s.at.seed === seed && Math.abs(x - s.at.x) < slack && Math.abs(z - s.at.z) < slack) continue;
@@ -110,7 +119,7 @@ function createMaps() {
 const INV_PI = 1 / Math.PI;
 
 /** The hour's light, from the frame Atmosphere published, as the water's shaders read it. */
-export function writeWaterLight(frame) {
+export function writeWaterLight(frame: SkyFrame) {
   const up = Math.max(frame.keyDir[1], 0);
   water.sunLight.value.copy(frame.keyColor).multiplyScalar(frame.keyIntensity * Math.max(up, 0.12) * INV_PI);
   const s = water.skyLight.value.copy(frame.ambient).multiplyScalar(frame.ambientIntensity * INV_PI);
@@ -126,12 +135,13 @@ export function writeWaterLight(frame) {
   water.rain.value = Math.min(1, Math.max(0, (frame.storm - 0.35) * 2));
 }
 
-// What stirred the water this frame: rows of [x, z, radius, strength], reused.
-const _stirs = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
-const _was = new WeakMap();
+// What stirred the water this frame, reused.
+const _stirs: Stir[] = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
+/** Where each body was a frame ago, and how long till it may splash again. */
+const _was = new WeakMap<object, { x: number; y: number; z: number; dry: number }>();
 const PATCH = 24;
 
-function stir(n, key, x, y, z, delta, radius, eye, splash) {
+function stir(n: number, key: object, x: number, y: number, z: number, delta: number, radius: number, eye: THREE.Vector3, splash: ReturnType<typeof createSplash>) {
   if (n >= WAKE_MAX || Math.abs(x - eye.x) > PATCH || Math.abs(z - eye.z) > PATCH || y > SEA_LEVEL + 0.35 || y < SEA_LEVEL - 2.2) return n;
   let p = _was.get(key);
   if (!p) { p = { x, y, z, dry: 0 }; _was.set(key, p); return n; }
@@ -151,6 +161,9 @@ function stir(n, key, x, y, z, delta, radius, eye, splash) {
   return n + 1;
 }
 
+/** Its material follows the eye by `userData.centre` (render/waterMaterial.js waterVertex). */
+type Sheet = THREE.Mesh<THREE.BufferGeometry, NodeMaterial & { userData: { centre: UniformNode<'vec2', THREE.Vector2> } }>;
+
 export function WaterSurface() {
   const { camera, gl } = useThree();
   const tier = useGameStore((s) => s.qualityTier) || 'med';
@@ -161,11 +174,11 @@ export function WaterSurface() {
   const top = useMemo(() => createWaterMaterial({ wakes, tier }), [wakes, tier]);
   const below = useMemo(() => createUndersideMaterial(), []);
   const depths = useMemo(() => createDepthsMaterial(), []);
-  const maps = useRef(null);
-  const topRef = useRef(), belowRef = useRef(), depthsRef = useRef();
+  const maps = useRef<ReturnType<typeof createMaps> | null>(null);
+  const topRef = useRef<Sheet>(null), belowRef = useRef<Sheet>(null), depthsRef = useRef<THREE.Mesh>(null);
   const player = useRef({});
 
-  useEffect(() => { maps.current = createMaps(); return () => { maps.current.dispose(); maps.current = null; }; }, []);
+  useEffect(() => { maps.current = createMaps(); return () => { maps.current?.dispose(); maps.current = null; }; }, []);
   useEffect(() => { rideSwell(true); return () => rideSwell(false); }, []);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
@@ -184,11 +197,12 @@ export function WaterSurface() {
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
     const under = y < SEA_LEVEL - 0.05;
-    for (const [ref, on] of /** @type {const} */ ([[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]])) {
+    if (depthsRef.current) depthsRef.current.visible = under;
+    for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
       const m = ref.current;
       if (!m) continue;
       m.visible = on;
-      if (!on || m === depthsRef.current) continue;
+      if (!on) continue;
       m.position.set(x, SEA_LEVEL, z);
       m.material.userData.centre.value.set(x, z);
     }
@@ -202,7 +216,7 @@ export function WaterSurface() {
       for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position, splash);
     }
     splash.advance(delta);
-    if (tier !== 'low') wakes.advance(gl, Math.min(delta, 0.1), x, z, _stirs, n);
+    if (tier !== 'low') wakes.advance(gl as unknown as WebGPURenderer /* nothing else mounts this */, Math.min(delta, 0.1), x, z, _stirs, n);
   });
 
   return (

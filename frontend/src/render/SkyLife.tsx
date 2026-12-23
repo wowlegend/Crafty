@@ -1,25 +1,26 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, type WebGPURenderer } from 'three/webgpu';
 import { materialColor, positionWorld, cameraPosition, normalize, vec4, float } from 'three/tsl';
-import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.js';
-import { realDelta } from '../game/worldClock.js';
-import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.js';
-import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
-import { skyFrameRef, moodRef, liveCycle, captureCycle } from './mood.js';
-import { skyUniforms } from './skyDomeNodeMaterial.js';
-import { SkyDriver } from './skyDriver.js';
-import { cloudMap } from './cloudMapNode.js';
-import { AirLife } from './airNode.js';
-import { surfaceBlockAt } from '../world/climate.js';
-import { LAIR_SITE } from '../world/heightAt.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { realDelta } from '../game/worldClock.ts';
+import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.ts';
+import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.ts';
+import { skyFrameRef, moodRef, liveCycle, captureCycle } from './mood.ts';
+import { skyUniforms } from './skyDomeNodeMaterial.ts';
+import { SkyDriver } from './skyDriver.ts';
+import { cloudMap } from './cloudMapNode.ts';
+import { AirLife } from './airNode.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
+import type { BiomeName } from '../world/biomeTable.ts';
+import { LAIR_SITE } from '../world/heightAt.ts';
 
 // The sky's moving parts under the WebGPU renderer (render/skyDriver.js, render/airNode.js), run once a frame after
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.
 
-const GREEN = new Set(['plains', 'meadow', 'forest', 'savanna']);
+const GREEN: ReadonlySet<BiomeName> = new Set<BiomeName>(['plains', 'meadow', 'forest', 'savanna']);
 
 export function SkyLife() {
   const driver = useMemo(() => new SkyDriver(), []);
@@ -36,7 +37,7 @@ export function SkyLife() {
     const t = cap ? null : followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
     const sky = skyFrameRef.current;
     driver.update({
-      renderer: gl, eye: camera.position, sky, mood: moodRef.current, cycle: cap ? captureCycle(st) : liveCycle(t),
+      renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: cap ? captureCycle(st) : liveCycle(t),
       day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta, moving: !cap,
       // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
       tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,

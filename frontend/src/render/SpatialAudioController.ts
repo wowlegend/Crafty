@@ -2,10 +2,10 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useRapier } from '@react-three/rapier';
-import { useSounds } from '../SoundManager';
-import { useGameStore } from '../store/useGameStore';
-import { _audioDir } from './_sceneScratch';
-import { pickVoice } from '../audio/voicePick.js';
+import { useSounds } from '../SoundManager.jsx';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { _audioDir } from './_sceneScratch.js';
+import { pickVoice, type Bank } from '../audio/voicePick.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
@@ -15,8 +15,13 @@ import { wallsBetween } from '../audio/wallsBetween.ts';
 // Seconds between two readings of how much ground muffles a playing sound: up to five rays each, heard through an 80 ms
 // glide.
 const OCCLUSION_EVERY_SEC = 0.1;
+/** What the SoundProvider gives (SoundManager.jsx): the context is null until the page may sound. */
+interface Sounds { audioContext: AudioContext | null; sounds: Bank | null; soundEnabled: boolean; volume: number; getMasterBus?(): AudioNode | null }
+/** A sound in the air: where it hangs, and the filter the walls dull it by. */
+interface Playing { sound: THREE.PositionalAudio; filterNode: BiquadFilterNode; soundSource: THREE.Object3D; initialVolume: number; readAgainAt: number }
+
 /** Glide `param` to `target`, once: every call queues an event for the audio thread, and most frames change nothing. */
-const glide = (param, target, time, constant) => {
+const glide = (param: AudioParam & { crTarget?: number }, target: number, time: number, constant: number) => {
   if (param.crTarget === target) return;
   param.crTarget = target;
   param.setTargetAtTime(target, time, constant);
@@ -24,12 +29,12 @@ const glide = (param, target, time, constant) => {
 
 const SpatialAudioController = () => {
   const { camera, scene } = useThree();
-  const { audioContext, sounds, soundEnabled, volume, getMasterBus } = useSounds();
+  const { audioContext, sounds, soundEnabled, volume, getMasterBus }: Sounds = useSounds();
   const { rapier, world } = useRapier();
-  const listenerRef = useRef();
-  const filterRef = useRef();
-  const wetGainRef = useRef();
-  const activeSpatialSoundsRef = useRef([]);
+  const listenerRef = useRef<THREE.AudioListener | null>(null);
+  const filterRef = useRef<BiquadFilterNode | null>(null);
+  const wetGainRef = useRef<GainNode | null>(null);
+  const activeSpatialSoundsRef = useRef<Playing[]>([]);
   const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
 
   useEffect(() => {
@@ -90,11 +95,12 @@ const SpatialAudioController = () => {
     // 4. Expose spatial trigger globally with lowpass occlusion node allocation
     useGameStore.setState({
       playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
-        const voice = soundEnabled && sounds && listenerRef.current ? pickVoice(sounds, soundName) : null;
-        if (!voice) return;
+        const ear = listenerRef.current;
+        const voice = soundEnabled && sounds && ear ? pickVoice(sounds, soundName) : null;
+        if (!voice || !ear) return;
 
         try {
-          const sound = new THREE.PositionalAudio(listenerRef.current);
+          const sound = new THREE.PositionalAudio(ear);
           sound.setBuffer(voice.buffer);
           sound.setRefDistance(distance);
           sound.setRolloffFactor(2); // volume falloff roll
@@ -160,7 +166,7 @@ const SpatialAudioController = () => {
   // [SoundManager windBedRef is the single SoT, routed through getMasterBus()].)
 
   useFrame(() => {
-    if (filterRef.current && camera) {
+    if (audioContext && filterRef.current && camera) {
       const undergroundLimit = 10;
       const y = camera.position.y;
       // Muffle sound as player goes deep underground
