@@ -1,0 +1,143 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { biomeShares } from '../../src/world/coverBiomes.js';
+import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
+import { COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { coverModel } from '../../src/render/coverModels.js';
+import { propLists, listProps } from '../../src/render/propLists.js';
+import { createCoverMap, COVER_SIZE } from '../../src/render/coverMap.js';
+import { LEVELS, PATCH, bladeShare, choosePatches, levelBlades, patchBlades } from '../../src/render/grassPatch.js';
+import { TIERS } from '../../src/render/quality.js';
+
+/** WHAT GROWS ON THE LAND: the pieces a player would miss if they broke. How it looks is for the eye. */
+
+describe('the soft biomes', () => {
+  it('sum to one, and away from an edge are the one biome the world picks there', () => {
+    let sure = 0;
+    for (let t = 0; t <= 1; t += 0.05) for (let m = 0; m <= 1; m += 0.05) for (const c of [-0.3, 0.3]) {
+      const s = biomeShares(t, m, c);
+      expect(s.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
+      const most = s.indexOf(Math.max(...s));
+      if (s[most] < 0.99) continue;
+      sure++;
+      expect(BIOME_NAMES[most], `t ${t.toFixed(2)} m ${m.toFixed(2)} c ${c}`).toBe(pickBiome(t, m, c).name);
+    }
+    expect(sure).toBeGreaterThan(300);
+  });
+});
+
+describe('the models', () => {
+  it('are all there, sound, and light enough to stand in hundreds', () => {
+    for (const kind of COVER_KINDS) {
+      const { near, far } = coverModel(kind.name);
+      for (const part of [near, far]) {
+        const n = part.position.length / 3;
+        expect(Math.max(...part.index), kind.name).toBeLessThan(n);
+        for (const k of ['position', 'normal', 'color', 'fx']) expect(part[k].every(Number.isFinite), `${kind.name} ${k}`).toBe(true);
+      }
+      expect(near.triangles, kind.name).toBeLessThan(2200);
+      expect(far.triangles, kind.name).toBeLessThan(500);
+      expect(far.triangles, kind.name).toBeLessThan(near.triangles);
+    }
+  });
+});
+
+const tileOf = (level, density) => {
+  const n = CHUNK_SIZE * CHUNK_SIZE;
+  const shape = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) shape[i * 4 + 3] = density;
+  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4) };
+};
+
+describe('the cover map', () => {
+  it('holds a chunk where every shader looks for it, and forgets its grass when it goes, unless another took its place', () => {
+    const map = createCoverMap();
+    const loaded = { version: 1, chunks: new Map([['-1_2', { tile: tileOf(50, 200) }]]) };
+    expect(map.sync(loaded)).toBe(true);
+    const texel = (x, z) => (((z % COVER_SIZE) + COVER_SIZE) % COVER_SIZE) * COVER_SIZE + (((x % COVER_SIZE) + COVER_SIZE) % COVER_SIZE);
+    expect(map.textures.height.image.data[texel(-16, 32)]).toBe(50);
+    expect(map.low[map.square(-16, 32)]).toBe(50);
+    expect(map.low[map.square(0, 32)], 'no grass next door').toBe(Infinity);
+    // The chunk a map's width east lands on the same texels: the old one's leaving must not mow it.
+    loaded.chunks = new Map([[`${COVER_SIZE / CHUNK_SIZE - 1}_2`, { tile: tileOf(70, 90) }]]);
+    loaded.version = 2;
+    map.sync(loaded);
+    loaded.version = 3;
+    map.sync(loaded);
+    expect(map.textures.shape.image.data[texel(-16, 32) * 4 + 3]).toBe(90);
+    loaded.chunks = new Map();
+    loaded.version = 4;
+    map.sync(loaded);
+    expect(map.textures.shape.image.data[texel(-16, 32) * 4 + 3]).toBe(0);
+    expect(map.low[map.square(-16, 32)]).toBe(Infinity);
+  });
+});
+
+/** The patches a level camera at (0, 51.7, 0) turned to `heading` draws, on a flat field, with a tier's row. */
+function field(row, heading) {
+  const camera = new THREE.PerspectiveCamera(75, 16 / 10, 0.1, 1000);
+  camera.position.set(0, 51.7, 0);
+  camera.lookAt(Math.sin(heading) * 10, 51, -Math.cos(heading) * 10);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const out = LEVELS.map(() => new Float32Array(2000)), counts = new Int32Array(LEVELS.length);
+  choosePatches({ x: 0, z: 0, end: row.end, frustum, map: { square: () => 0, low: [50], high: [50] }, out, counts });
+  return { out, counts };
+}
+
+describe('the grass', () => {
+  it('fills the view and leaves what is behind it alone', () => {
+    const { out, counts } = field(TIERS.high.grass, 0);
+    let ahead = 0, behind = 0;
+    counts.forEach((n, l) => { for (let i = 0; i < n; i++) { if (out[l][i * 2 + 1] < -8) ahead++; else if (out[l][i * 2 + 1] > 8) behind++; } });
+    expect(ahead).toBeGreaterThan(200);
+    expect(behind).toBe(0);
+  });
+
+  it('costs each tier no more than it can pay, in triangles a frame', () => {
+    const weigh = ({ blades, near, end }) => {
+      const total = blades * PATCH * PATCH;
+      let worst = 0;
+      for (let h = 0; h < 6.28; h += 0.4) {
+        const { counts } = field({ end }, h);
+        worst = Math.max(worst, counts.reduce((a, n, l) => a + n * levelBlades(l, total, near) * (LEVELS[l].cuts * 2 - 1), 0));
+      }
+      return worst;
+    };
+    const cost = { low: weigh(TIERS.low.grass), med: weigh(TIERS.med.grass), high: weigh(TIERS.high.grass) };
+    expect(cost.low, JSON.stringify(cost)).toBeLessThan(100_000);
+    expect(cost.med, JSON.stringify(cost)).toBeLessThan(290_000);
+    expect(cost.high, JSON.stringify(cost)).toBeLessThan(700_000);
+  });
+
+  it('keeps every blade a level may be asked for, so none is missing as the eye walks in', () => {
+    const { near } = TIERS.high.grass, total = 1000;
+    LEVELS.forEach(({ from }, l) => expect(levelBlades(l, total, near)).toBeGreaterThanOrEqual(Math.floor(total * bladeShare(from, near))));
+  });
+
+  it('spreads any first part of its blades over the whole patch', () => {
+    const { foot } = patchBlades(400);
+    const seen = new Set();
+    for (let i = 0; i < 80; i++) seen.add(`${Math.floor((foot[i * 4] / PATCH) * 4)},${Math.floor((foot[i * 4 + 1] / PATCH) * 4)}`);
+    expect(seen.size).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe('the lists of what stands on the land', () => {
+  const props = (k, n) => {
+    const starts = new Uint32Array(COVER_KINDS.length + 1).fill(0);
+    for (let i = k + 1; i < starts.length; i++) starts[i] = n;
+    return { data: new Float32Array(n * PROP_STRIDE).fill(k + 1), starts };
+  };
+  it('take a near chunk in detail, a far one lightly, one out of view only for its shadow', () => {
+    const bush = COVER_KINDS.findIndex((k) => k.name === 'bush'), daisy = COVER_KINDS.findIndex((k) => k.name === 'daisy');
+    const lists = propLists();
+    const chunk = (cx, k, seen) => ({ cx, cz: 0, props: props(k, 100), seen });
+    listProps(lists, [chunk(0, bush, true), chunk(3, bush, true), chunk(-2, bush, false), chunk(-2, daisy, false), chunk(9, daisy, true)], { x: 8, z: 8, scale: 1 });
+    expect([lists[bush][0].count, lists[bush][1].count]).toEqual([100, 200]);
+    expect([lists[daisy][0].count, lists[daisy][1].count]).toEqual([0, 0]);
+    expect(lists[bush][1].data.subarray(0, 200 * PROP_STRIDE).every((v) => v === bush + 1)).toBe(true);
+  });
+});

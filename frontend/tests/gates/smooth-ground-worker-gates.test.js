@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { createHash } from 'node:crypto';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
@@ -19,13 +20,13 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 // regions widened the climate there (world/heightAt.js climateFields), and (-375, -375) again when a river's carving
 // reached into its shore-ramp share (world/heightAt.js riverAt); the home valley's two kept theirs. On, natural ground
 // is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a crack, before and
-// after a dig on their seam. All four were retaken when the meadow's clumps (world/meadow.js) took the place of the grass
-// tops; (0, 0) again when they met the eased Hearth ground.
+// after a dig on their seam. The digests hold the mesh and the trees; the ground
+// cover has its own checks below.
 const TODAY = [
-  [2, -3, '3ff9a93fc479686d5c2eb5439e8ac146'],
-  [0, 0, 'f74fe835fed8aecb85734971374ae99f'],
+  [2, -3, 'c917fc7fd7ac64766e0b384cfe165478'],
+  [0, 0, '4ddb5479884145f79f2c4b58ea558cdc'],
   [-375, -375, '51998b239af9bf48d052e51e76bbd29f'],
-  [2, 153, 'df31c834dfb9bba4ef4266b960029022'],
+  [2, 153, '9566318805904ef2ac31721d9d78c39a'],
 ];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
 const GROUND = new Set([1, 2, 3, 4, 5, 10, 11, 12, 13]);
@@ -53,8 +54,6 @@ const generate = (cx, cz) => {
 const digest = (m) => {
   const h = createHash('sha256');
   for (const k of ['positions', 'normals', 'colors', 'uvs', 'indices', 'ao']) h.update(Buffer.from(m[k].buffer));
-  h.update(Buffer.from(m.meadow.origins.buffer));
-  h.update(Buffer.from(m.meadow.tints.buffer));
   h.update(Buffer.from(m.trees.buffer));
   if (m.treeShape) for (const k of ['positions', 'indices']) h.update(Buffer.from(m.treeShape[k].buffer));
   return h.digest('hex').slice(0, 32);
@@ -119,7 +118,7 @@ describe('the ground switch', () => {
 });
 
 describe('switch off: the worker builds what it built before smooth land', () => {
-  it('every chunk_mesh array, its meadow and its trees match the digests taken before', () => {
+  it('every chunk_mesh array and its trees match the digests taken before', () => {
     for (const payload of [{ seed: 12345 }, { seed: 12345, ground: 'cubes' }, { seed: 12345, ground: 'Smooth' }]) {
       send('init', payload);
       for (const [cx, cz, want] of TODAY) expect(digest(generate(cx, cz)), `chunk (${cx}, ${cz}) init ${JSON.stringify(payload)}`).toBe(want);
@@ -270,37 +269,53 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(worst).toBeLessThan(0.2);
   });
 
-  it('each meadow clump stands on the smooth ground where it is drawn, and none stands by a dug column', () => {
+  it('the ground cover is told the height of the surface that is drawn, and a dug column grows nothing', () => {
     fresh();
-    let feet = 0, worst = 0;
-    // The clumps drawn: one with no ground to stand on carries world/meadow.js HIDDEN_LAYER and never grows.
-    const clumpsOf = (m) => Array.from({ length: m.meadow.count }, (_, i) => Array.from(m.meadow.origins.subarray(i * 4, i * 4 + 4)))
-      .filter((o) => o[3] < m.meadow.layers);
+    let columns = 0, worst = 0;
     for (const [cx, cz] of [[2, -3], [-16, 25], [0, 0], [7, 9]]) {
       const m = generate(cx, cz);
-      for (const [x, y, z] of clumpsOf(m)) {
-        const lx = x - cx * CHUNK_SIZE, lz = z - cz * CHUNK_SIZE;
-        // Surface nets vertices sit only near the integer corners, so on its first half cell a foot may stand on the
-        // neighbour's mesh.
-        if (lx < 0.5 || lz < 0.5) continue;
-        worst = Math.max(worst, Math.abs(y - groundAt(m, lx, lz)));
-        feet++;
+      const { height, shape } = m.cover.tile;
+      for (let i = 0; i < height.length; i++) {
+        if (shape[i * 4 + 3] === 0) continue;
+        const x = i % CHUNK_SIZE, z = (i - x) / CHUNK_SIZE;
+        worst = Math.max(worst, Math.abs(height[i] - groundAt(m, x + 0.5, z + 0.5)));
+        columns++;
       }
     }
-    expect(feet, 'SETUP: clumps to stand').toBeGreaterThan(2000);
-    // Most feet are within 3 cm; the blend and the surface part most where the ground turns hardest.
-    expect(worst).toBeLessThan(0.12);
+    expect(columns, 'SETUP: columns with grass').toBeGreaterThan(400);
+    expect(worst, 'a blade floats or is buried').toBeLessThan(0.22);
 
     fresh();
+    const grown = (m, x, z) => m.cover.tile.shape[(z * CHUNK_SIZE + x) * 4 + 3];
     const before = generate(2, -3);
-    const [bx, , bz] = clumpsOf(before).find(([x, , z]) => x - 32 > 2 && z + 48 > 2);
-    const lx = Math.floor(bx) - 32, lz = Math.floor(bz) + 48;
-    const { surfaceY } = columnSurface(noise2D, Math.floor(bx), Math.floor(bz));
-    const [m] = meshesOf(() => send('update_block', { cx: 2, cz: -3, x: lx, y: surfaceY, z: lz, blockType: 0 }));
-    const near = (x, z) => Math.abs(x - (Math.floor(bx) + 0.5)) < 1.5 && Math.abs(z - (Math.floor(bz) + 0.5)) < 1.5;
-    expect(clumpsOf(m).some(([x, , z]) => Math.floor(x) === Math.floor(bx) && Math.floor(z) === Math.floor(bz)), 'a clump on the dug column').toBe(false);
-    expect(clumpsOf(m).filter(([x, , z]) => near(x, z)).length, 'the dug column\'s neighbours lost only clumps beside it')
-      .toBeLessThan(clumpsOf(before).filter(([x, , z]) => near(x, z)).length);
-    expect(clumpsOf(m).length, 'the rest of the chunk keeps its meadow').toBeGreaterThan(clumpsOf(before).length - 4 * m.meadow.layers);
+    const i = Array.from({ length: 256 }, (_, k) => k).find((k) => grown(before, k % 16, k >> 4) > 0 && k % 16 > 2 && k >> 4 > 2);
+    const x = i % 16, z = i >> 4;
+    const { surfaceY } = columnSurface(noise2D, 32 + x, -48 + z);
+    const [m] = meshesOf(() => send('update_block', { cx: 2, cz: -3, x, y: surfaceY, z, blockType: 0 }));
+    expect(grown(m, x, z), 'grass in the hole').toBe(0);
+    expect(m.cover.tile.any, 'the rest of the chunk keeps its grass').toBe(true);
+    const { data } = m.cover.props;
+    for (let p = 0; p < data.length; p += PROP_STRIDE) {
+      expect(Math.floor(data[p]) === 32 + x && Math.floor(data[p + 2]) === -48 + z, 'something stands over the hole').toBe(false);
+    }
+  });
+
+  it('a cactus is drawn as its model and still collides cell by cell; dug, it is as tall as what is left', () => {
+    fresh();
+    const K = COVER_KIND.saguaro;
+    const cacti = (m) => m.cover.props.starts[K + 1] - m.cover.props.starts[K];
+    let found = null;
+    for (let cx = -5; cx < -1 && !found; cx++) for (let cz = -2; cz < 3 && !found; cz++) { const m = generate(cx, cz); if (cacti(m) > 0) found = m; }
+    expect(found, 'SETUP: a cactus west of the Hearth').toBeTruthy();
+    const drawn = new Set();
+    for (let v = 0; v < found.colors.length; v += 3) drawn.add(found.colors[v]);
+    expect(drawn.has(8), 'cactus cells drawn beside the model').toBe(false);
+    expect(found.treeShape.indices.length, 'the cactus has no collider').toBeGreaterThan(0);
+    const at = found.cover.props.starts[K] * PROP_STRIDE, [px, , pz, scale] = found.cover.props.data.subarray(at, at + 4);
+    const x = Math.floor(px) - found.cx * CHUNK_SIZE, z = Math.floor(pz) - found.cz * CHUNK_SIZE;
+    const { surfaceY } = columnSurface(noise2D, Math.floor(px), Math.floor(pz));
+    const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x, y: surfaceY + 2, z, blockType: 0 }));
+    const cut = Array.from({ length: cacti(m) }, (_, k) => m.cover.props.data.subarray((m.cover.props.starts[K] + k) * PROP_STRIDE)).find((p) => p[0] === px && p[2] === pz);
+    expect(cut[3], 'the cut cactus').toBeLessThan(scale);
   });
 });

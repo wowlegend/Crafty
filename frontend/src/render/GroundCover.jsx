@@ -19,9 +19,10 @@ import { CoverProps } from './CoverProps.jsx';
 // there are none, and the old clumps of render/Meadow.jsx stand in.
 let materials = null;
 export function setCoverMaterials(factories) { materials = factories; }
+export const coverMaterials = () => materials;
 
 /** More patches than any tier can hold in view at once. */
-const PATCH_CAPACITY = 420;
+const PATCH_CAPACITY = 1000;
 let shown = true;
 const isShown = () => shown;
 
@@ -61,7 +62,8 @@ function Grass({ map }) {
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ camera }) => {
     map.sync(loadedCover);
-    const { u, slots } = material.userData;
+    const { u, slots, eye } = material.userData;
+    eye.value.copy(camera.position);
     u.near.value = row.near;
     u.end.value = row.end;
     const bodies = collectBendSources(useGameStore.getState().playerPosition, mobsQuery);

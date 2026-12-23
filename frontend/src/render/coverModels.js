@@ -66,6 +66,17 @@ function leaf(m, { at, way, side, long, wide, segs = 2, belly = 0.45, droop = 0,
   s = unit(s);
   let up = unit(cross(s, w));
   if (up[1] < 0) up = mul(up, -1);
+  if (segs === 1) {
+    // Two triangles: a lozenge, widest at the belly.
+    const point = (t, x) => {
+      const c = add(add(add(at, w, long * t), [0, -1, 0], long * droop * t * t), s, (x * wide) / 2);
+      const n = round ? unit(add(up, unit(sub(c, round)), 2.2)) : up;
+      return m.v(c, n, mix3(from, to, t), tint, [mix(bend, bendTo, t), sap, glow, moss]);
+    };
+    const a = point(0, 0), l = point(Math.max(belly, blunt * 0.8), -1), r = point(Math.max(belly, blunt * 0.8), 1), e = point(1, 0);
+    m.t(a, r, l); m.t(l, r, e);
+    return;
+  }
   const ring = [];
   for (let k = 0; k <= segs; k++) {
     const t = k / segs;
@@ -233,7 +244,7 @@ const daisy = () => posy(3, 6, 0.3, (m, near, r, x, z) => {
 const poppy = () => posy(5, 4, 0.34, (m, near, r, x, z) => {
   const h = r.in(0.46, 0.74);
   const { top, way } = stem(m, x, z, h, [r.in(-0.14, 0.14), r.in(-0.14, 0.14)], { near });
-  head(m, { at: top, way: unit(add(way, [r.in(-0.3, 0.3), 0.4, r.in(-0.3, 0.3)])), petals: near ? 5 : 4, long: 0.115, wide: 0.13, open: 0.62, droop: -0.2, from: mul(PETAL_WHITE, 0.42), to: PETAL_WHITE, eye: lin('#2B2430'), eyeSize: 0.02, bend: h * h * 1.4, near, start: r() });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.3, 0.3), 0.4, r.in(-0.3, 0.3)])), petals: near ? 5 : 4, long: 0.088, wide: 0.1, open: 0.6, droop: -0.2, from: mul(PETAL_WHITE, 0.42), to: PETAL_WHITE, eye: lin('#2B2430'), eyeSize: 0.02, bend: h * h * 1.4, near, start: r() });
   if (near) tuftLeaves(m, near, r, x, z, 2, 0.24, 0.04, lin('#86A06A'));
 });
 
@@ -344,7 +355,7 @@ const fern = () => both((m, near) => {
       for (const sgn of [-1, 1]) {
         leaf(m, {
           at: c, way: unit(add(mul(side, sgn), ahead, 0.5)), side: ahead, long: size, wide: 0.058 * (1 - t * 0.45), segs: 1, belly: 0.2, droop: 0.14,
-          from: mix3(mul(DEEP, 0.85), GREEN, t), to: mix3(GREEN, PALE, t), tint: 1, sap: 0.9, bend: t * t * 0.4, blunt: 0.22,
+          from: mix3(mul(DEEP, 0.85), GREEN, t), to: mix3(GREEN, PALE, t), tint: 1, sap: 0.9, moss: 0.7, bend: t * t * 0.4, blunt: 0.22,
         });
       }
     }
@@ -370,7 +381,7 @@ function shrubbery(m, near, seed, lumps, leaves, { size = 0.13, dark = lin('#2F5
   const whole = lumps.reduce((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
   const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
   for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d) => add(l.at, d, l.r * (near ? 0.84 : 0.94)), (v) => mix3(mul(dark, 0.75), light, 0.5 * smooth(0, top, v[1])), { tint: 1, fx: (v) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+    blob(m, near ? 1 : 0, (d) => add(l.at, d, l.r * (near ? 0.84 : 0.94)), (v) => mix3(mul(dark, 0.75), light, 0.5 * smooth(0, top, v[1])), { tint: 1, fx: (v, u) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0.9 * smooth(0, 0.6, u[1])], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -386,7 +397,7 @@ function shrubbery(m, near, seed, lumps, leaves, { size = 0.13, dark = lin('#2F5
       const big = size * r.in(0.8, 1.25) * (near ? 1 : 1.9);
       leaf(m, {
         at: c, way, side: unit(cross(way, add(d, r.way(), 0.3))), long: big, wide: big * 0.62, segs: near ? 2 : 1, belly: 0.42, blunt: near ? 0 : 0.5, droop: 0.15,
-        from: mix3(dark, light, shade * 0.75), to: mix3(dark, light, shade), tint: 1, sap: 0.75, bend: Math.max(0, c[1] - lift) * 0.14, round: mix3(l.at, whole, 0.4),
+        from: mix3(dark, light, shade * 0.75), to: mix3(dark, light, shade), tint: 1, sap: 0.75, moss: 0.95 * smooth(-0.1, 0.5, d[1]), bend: Math.max(0, c[1] - lift) * 0.14, round: mix3(l.at, whole, 0.4),
       });
     }
   }

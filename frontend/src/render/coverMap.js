@@ -7,7 +7,7 @@ import { CHUNK_SIZE } from '../world/chunkLayout.js';
 // it stands on from here, so no draw carries heights or colours of its own.
 export const COVER_SIZE = 256;
 /** The textures' own grid of grass patches (render/grassPatch.js PATCH), each with the span of heights its grass stands at. */
-const SQUARE = 8;
+const SQUARE = 4;
 const SQUARES = COVER_SIZE / SQUARE;
 
 const texture = (data, format, type, { filter = THREE.LinearFilter, srgb = false } = {}) => {
@@ -76,7 +76,7 @@ export function createCoverMap() {
     textures,
     /** The chunks written, `cx_cz` to their tile. */
     held,
-    /** The patch at world (x, z), a multiple of 8 each: its place in `low` and `high`, whose low is Infinity where no grass grows. */
+    /** The patch at world (x, z), a multiple of 4 each: its place in `low` and `high`, whose low is Infinity where no grass grows. */
     square: (x, z) => (wrap(z) / SQUARE) * SQUARES + wrap(x) / SQUARE,
     low,
     high,

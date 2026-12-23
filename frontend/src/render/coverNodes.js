@@ -45,6 +45,10 @@ const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTi
 const mood = live(0, () => moodRef.current);
 const horizon = live(new THREE.Color(0.6, 0.75, 0.9), (_, self) => { self.value.copy(skyFrameRef.current.skyHorizon); });
 
+/** The player's eye, set each frame by render/GroundCover.jsx. A shadow is drawn from the sun's camera, so nothing that
+ *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */
+export const eye = uniform(new THREE.Vector3());
+
 /** What a cover material's vertex stage hands its light, per fragment. */
 export const coverVaryings = {
   albedo: varyingProperty('vec3', 'vCoverAlbedo'),
