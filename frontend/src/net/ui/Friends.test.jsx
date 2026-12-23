@@ -15,6 +15,7 @@ const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
 const { SHIN_M } = await import('./heroBody.tsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
+const ANKLE_M = 0.096; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
   beast: null, held: false, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
@@ -98,9 +99,9 @@ describe('the feet keep pace with the ground', () => {
     const way = [-Math.sin(off), -Math.cos(off)];
     const walk = (dt) => { f.x += way[0] * speed * dt; f.z += way[1] * speed * dt; };
     await w.step(60, walk);
-    const legs = [w.find('shin_L'), w.find('shin_R')], hips = w.find('hips');
+    const legs = [w.find('foot_L'), w.find('foot_R')], hips = w.find('hips');
     const along = (v) => v.x * way[0] + v.z * way[1];
-    const read = () => { const hip = along(w.at(hips)); return legs.map((s) => { const v = w.at(s, 0, -SHIN_M, 0); return { over: along(v), ahead: along(v) - hip, up: v.y }; }); };
+    const read = () => { const hip = along(w.at(hips)); return legs.map((s) => { const v = w.at(s, 0, -ANKLE_M, 0); return { over: along(v), ahead: along(v) - hip, up: v.y }; }); };
     let last = read(), planted = 0;
     const dt = 1 / 240;
     for (let i = 0; i < 400; i++) {

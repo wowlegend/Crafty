@@ -1,0 +1,144 @@
+// The three rules on a field of monsters, with a world that only counts: what a player would tell a friend about them.
+import { beforeEach, expect, it } from 'vitest';
+import * as THREE from 'three';
+import type { Mob } from '../ecs/entity.ts';
+import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
+
+let now = 0;
+let due: { at: number; act: () => void }[] = [];
+let mobs: Mob[] = [];
+let log: string[] = [];
+let flung: Mob[] = [];
+const husk = (x: number, z = 0, over: Partial<Mob> = {}) => {
+  const e = { id: mobs.length + 1, type: 'zombie', position: new THREE.Vector3(x, 0, z), health: 100, maxHealth: 100, ...over } as Mob;
+  mobs.push(e);
+  return e;
+};
+const world: World = {
+  now: () => now,
+  blow: () => 40,
+  near: (at, r, but) => mobs.filter((m) => m !== but && m.health > 0 && Math.hypot(m.position.x - at.x, m.position.z - at.z) <= r)
+    .sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z)),
+  hurt: (e, damage) => { e.health -= damage; },
+  later: (ms, act) => { due.push({ at: now + ms, act }); },
+  show: (what) => { log.push(what); },
+  lift: () => true,
+  fling: (e) => { flung.push(e); },
+  ground: () => {},
+};
+const pass = (ms: number) => {
+  const end = now + ms;
+  for (let next = due.filter((d) => d.at <= end).sort((a, b) => a.at - b.at)[0]; next; next = due.filter((d) => d.at <= end).sort((a, b) => a.at - b.at)[0]) {
+    due.splice(due.indexOf(next), 1);
+    now = next.at;
+    next.act();
+  }
+  now = end;
+};
+const seen = (what: string) => log.filter((l) => l === what).length;
+beforeEach(() => { now = 1000; due = []; mobs = []; log = []; flung = []; });
+
+it('fire lights, storm charges, and the two in one body blow up everything near', () => {
+  const a = husk(0), b = husk(3), far = husk(20);
+  expect(touch(a, 'fire', world)).toBe('lit');
+  expect(burning(a, now)).toBe(true);
+  expect(touch(a, 'storm', world)).toBe('blast');
+  expect(b.health).toBeLessThan(60);
+  expect(far.health).toBe(100);
+  expect(lit(a, now)).toBe(false);
+});
+
+it('frost, fire, storm in a row works on dry land: freeze, burst into water, electrocute', () => {
+  const a = husk(0, 0, { health: 1000, maxHealth: 100 }), b = husk(3), c = husk(9);
+  touch(a, 'frost', world, 'player', 0.6);
+  expect(iced(a, now)).toBe(false);
+  touch(a, 'frost', world, 'player', 0.6);
+  expect(iced(a, now)).toBe(true);
+  expect(touch(a, 'fire', world)).toBe('thaw');
+  pass(300);
+  expect(iced(a, now)).toBe(false);
+  expect(wet(a, now)).toBe(true);
+  for (const m of [b, c]) touch(m, 'water', world);
+  const was = c.health;
+  expect(touch(a, 'storm', world)).toBe('run');
+  pass(600);
+  expect(c.health).toBeLessThan(was);
+  expect(wet(a, now)).toBe(true); // and again
+});
+
+it('what is wet freezes at once and does not burn', () => {
+  const a = husk(0);
+  touch(a, 'water', world);
+  expect(touch(a, 'fire', world)).toBe('steam');
+  expect(burning(a, now)).toBe(false);
+  touch(a, 'water', world);
+  expect(touch(a, 'frost', world, 'player', 0.2)).toBe('ice');
+  expect(iced(a, now)).toBe(true);
+});
+
+it('a break uses up what it bursts, reaches what is near, and sets off the next one that holds the same', () => {
+  const row = [0, 6, 12, 18].map((x) => husk(x, 0, { health: 5000 }));
+  for (const m of row) touch(m, 'storm', world);
+  expect(burst(row[0], world, { x: 1, z: 0 })).toEqual(['burst:storm']);
+  pass(1000);
+  expect(seen('burst:storm')).toBe(4);
+  expect(row.every((m) => !charged(m, now))).toBe(true);
+  expect(burst(row[0], world, { x: 1, z: 0 })).toEqual([]);
+});
+
+it('grown by blows it reaches farther', () => {
+  const small = husk(0), edge = husk(4.8);
+  touch(small, 'fire', world);
+  burst(small, world, { x: 1, z: 0 });
+  pass(300);
+  expect(edge.health).toBe(100);
+  const big = husk(0.1);
+  touch(big, 'fire', world);
+  for (let i = 0; i < 5; i++) { struck(big, world); pass(120); }
+  expect(sizeOf(big)).toBe(3);
+  burst(big, world, { x: 1, z: 0 });
+  pass(300);
+  expect(edge.health).toBeLessThan(100);
+});
+
+it('ice holds a charge: one break gives shards and lightning', () => {
+  const a = husk(0), b = husk(3);
+  touch(a, 'storm', world);
+  touch(a, 'frost', world); touch(a, 'frost', world);
+  expect(burst(a, world, { x: 1, z: 0 })).toEqual(['burst:frost', 'burst:storm']);
+  pass(400);
+  expect(b.health).toBeLessThan(60);
+});
+
+it('what hangs, hangs burning, and a break sends it off', () => {
+  const a = husk(0);
+  touch(a, 'fire', world);
+  touch(a, 'void', world);
+  expect(hanging(a, now) && burning(a, now)).toBe(true);
+  burst(a, world, { x: 0, z: 1 });
+  expect(flung).toEqual([a]);
+});
+
+it('no state holds a mighty one, and ice and hanging cannot be kept up on anyone', () => {
+  const boss = husk(0, 0, { mission: 'bell', maxHealth: 900, health: 900 });
+  for (let i = 0; i < 12; i++) touch(boss, 'frost', world);
+  expect(iced(boss, now)).toBe(false);
+  burst(boss, world, { x: 1, z: 0 });
+  pass(300);
+  expect(boss.health).toBeGreaterThan(700);
+  const a = husk(10);
+  touch(a, 'frost', world);
+  pass(3300);
+  expect(iced(a, now)).toBe(false);
+  touch(a, 'frost', world); touch(a, 'void', world);
+  expect(iced(a, now) || hanging(a, now)).toBe(false);
+});
+
+it('an Emberhusk is a fire that walks: storm blows it up, frost puts it out', () => {
+  const a = husk(0, 0, { type: 'emberhusk' });
+  expect(touch(a, 'storm', world)).toBe('blast');
+  const b = husk(30, 0, { type: 'emberhusk' });
+  expect(touch(b, 'frost', world)).toBe('steam');
+  expect(burning(b, now)).toBe(false);
+  expect(touch(b, 'frost', world, 'player', 0.1)).toBe('ice');
+});

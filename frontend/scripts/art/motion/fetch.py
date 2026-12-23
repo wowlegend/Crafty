@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from source import HOME
+from source import HOME, MADE
 
 AT = 'https://huggingface.co/datasets/Linzhan/Mixamo-Animations-Characters/resolve/main/animation_motion/'
 SIDE = ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'HandMiddle1', 'HandMiddle2', 'HandIndex1', 'HandPinky1', 'HandThumb1', 'UpLeg', 'Leg', 'Foot', 'ToeBase', 'Toe_End']
@@ -61,7 +61,7 @@ if __name__ == '__main__':
     HOME.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or used():
         out = HOME / f'{name}.npz'
-        if out.exists():
+        if out.exists() or (MADE / out.name).exists():
             continue
         fbx = HOME / f'{name}.fbx'
         urllib.request.urlretrieve(AT + name + '.fbx', fbx)
