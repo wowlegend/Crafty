@@ -47,9 +47,8 @@ async function mountSystems(page, camera) {
   const root = createRoot(canvas);
   const gl = { domElement: canvas, shadowMap: {}, xr: null, setPixelRatio: nothing, getPixelRatio: () => 1, setSize: nothing, render: nothing, dispose: nothing };
   await act(async () => { await root.configure({ gl: () => gl, camera, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } }); });
-  const props = { setDamageNumbers: nothing, setShockwaves: nothing, damageId: { current: 0 } };
   let made;
-  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i, ...props })))); });
+  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i })))); });
   let t = 0;
   return (dt) => { t += dt; advance(t, true, made.getState()); };
 }
