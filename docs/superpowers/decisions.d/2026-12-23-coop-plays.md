@@ -30,7 +30,10 @@ lossy link.
 positions allowed to wait in it, a link that lost one packet in twenty ran five seconds behind, and a friend's asking for
 a battle did not arrive in fifteen. Now a state is skipped while the last one has not left (`WAITING` in net/link.js).
 
-**Some pairs of networks cannot meet without a relay.** The live check (`coop-live.mjs`) opened a world, knocked and was
-let in on the live site, and then GitHub's own machines could not link: they let nothing in from outside. Most homes do
-let it in, some phones and offices do not, and those friends are told that their networks would not connect. The invite
-service already hands out a relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set (api/_coop/rooms.js).
+**Some pairs of networks cannot meet without a relay.** The live check (`coop-live.mjs`) plays the live site from two
+machines: a Mac and a Linux one linked straight and stood in one world; two Windows ones, and Linux ones on a strict
+network, could not. Most homes can, some phones and offices cannot, and those friends are told that their networks would
+not connect. The invite service hands out a relay once `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set (api/_coop/rooms.js).
+
+**A silent friend is gone only when their browser is.** A slow computer building the world says nothing for longer than the
+12 seconds after which a link was closed. The browser answers for a busy page, so while it does the friend has a minute.
