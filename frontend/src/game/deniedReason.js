@@ -8,7 +8,7 @@ import { t } from '../i18n/i18n.js';
 export function deniedReason(kind, ctx = '') {
   switch (kind) {
     case 'no-mana':
-      return 'Not enough mana';
+      return t('deny.noMana');
     // An unlocked Aspect verb the ember bar cannot pay for: an Aspect reducer's 'short' or 'unpaid' (Components.jsx).
     case 'no-ember':
       return t('deny.noEmber');
@@ -16,9 +16,9 @@ export function deniedReason(kind, ctx = '') {
       return ctx ? t('deny.aspectLocked', { aspect: ctx }) : t('deny.aspectLockedBare');
     // ctx = the block's display name. No key is named: Mara's Forge opens from G on a keyboard and Talk on touch.
     case 'no-block':
-      return `No ${ctx || 'block'} left`;
+      return t('deny.noBlock', { item: ctx || t('deny.block') });
     case 'no-block-forge':
-      return `No ${ctx || 'block'} left — Mara's Forge makes more`;
+      return t('deny.noBlockForge', { item: ctx || t('deny.block') });
     // A placement into a cell the player's own body fills (world/placeAtHit.js).
     case 'in-the-way':
       return t('deny.inTheWay');
@@ -31,9 +31,6 @@ export function deniedReason(kind, ctx = '') {
     // A Delete Tool click that took nothing (world/mineAtHit.js): the tool's rule, true of whatever the footprint held.
     case 'delete-rule':
       return t('deny.deleteRule');
-    // A potion Used at full health or mana (ui/GamePanels.jsx): it is kept, not spent for nothing.
-    case 'already-full':
-      return t('deny.alreadyFull');
     // A beast form with no room where the player stands (game/formFit.js).
     case 'no-room':
       return t('deny.noRoom');
@@ -42,12 +39,17 @@ export function deniedReason(kind, ctx = '') {
       return t('deny.oldStone');
     case 'crusted-stone':
       return t('deny.crustedStone');
+    case 'crusted-toll':
+      return t('deny.crustedToll');
     // A block set down inside a tower that turns over (missions/tower/run.ts sheds).
     case 'tower-sheds':
       return t('deny.towerSheds');
+    // On the Ember Rift's island (missions/rift/run.ts sheds).
+    case 'rift-sheds':
+      return t('deny.riftSheds');
     // The talk verb (input/talk.js) with no villager and no chest in reach.
     case 'no-talk':
-      return 'Nobody near enough to talk to';
+      return t('deny.noTalk');
     default:
       return "You can't do that yet";
   }

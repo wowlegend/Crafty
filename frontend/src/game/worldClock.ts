@@ -15,7 +15,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
-import { isInputLive } from '../input/inputLive.js';
+import { gameIsUp } from '../input/inputLive.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { frameStep } from './frameStep.js';
@@ -48,7 +48,7 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
  * holds the world its own way.
  */
 export function isPlayPaused(s: Flags = {}, active = s.active, captureMode = s.captureMode) {
-  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !isInputLive(s, !!active);
+  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !gameIsUp(s, !!active);
 }
 
 function pausedIn(state: GameState) {

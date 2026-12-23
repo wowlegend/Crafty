@@ -208,17 +208,16 @@ describe('two browsers in one world', () => {
   it('a night\'s marcher near the friend is theirs to walk, by the host\'s orders', () => {
     guest.camera.position.x = 90;
     host.camera.position.x = 20;
-    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', marchX: 5, marchZ: 5 });
+    const e = host.mob('zombie', 11, 88, 0, { siegeRole: 'raider', hunts: true, marchX: 5, marchZ: 5 });
     run(1500);
-    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', marchX: 5 });
+    expect(guest.find(11)).toMatchObject({ siegeRole: 'raider', hunts: true, marchX: 5 });
     expect(guest.find(11).remote).toBeUndefined();
     e.marchX = 9;
     run(1500);
     expect(guest.find(11).marchX).toBe(9);
-    for (const k of ['siegeRole', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
+    for (const k of ['siegeRole', 'hunts', 'marchX', 'marchZ']) delete e[k]; // dawn lets it go
     run(1500);
-    expect(guest.find(11)).not.toHaveProperty('siegeRole');
-    expect(guest.find(11)).not.toHaveProperty('marchX');
+    for (const k of ['siegeRole', 'hunts', 'marchX']) expect(guest.find(11)).not.toHaveProperty(k);
   });
 
   it('a mob the host retires is gone from the friend who ran it', () => {
@@ -275,6 +274,24 @@ describe('two browsers in one world', () => {
     run(1000);
     expect(guest.find(14).crusted).toBe(false);
     expect(Math.abs(guest.find(14).waveAt + lead - e.waveAt)).toBeLessThan(250);
+  });
+
+  it('a mission\'s boss a friend calls far from the leader is cracked, fought and counted on the leader\'s word all the same', () => {
+    guest.camera.position.x = 305;
+    host.mob('zombie', 15, 300, 0, { mission: 'mirror', keeper: true, again: 2, crusted: true, damage: 34 });
+    run(1500);
+    expect(guest.find(15), 'the friend knows it for what it is').toMatchObject({ keeper: true, again: 2, damage: 34, crusted: true });
+    expect(guest.find(15).remote).toBeUndefined();
+    const held = host.find(15);
+    expect(held, 'the leader still holds it, so it can open it, and calls no second').toMatchObject({ remote: true, again: 2 });
+    held.crusted = false;
+    run(1000);
+    expect(guest.find(15).crusted).toBe(false);
+    const kills = [];
+    host.GameMethods.killMob = (m, source) => kills.push([m.id, m.again, source]);
+    guest.role.net.killed(guest.find(15), 'player');
+    run(300);
+    expect(kills, 'its fall is counted where the count is kept').toEqual([[15, 2, 'friend']]);
   });
 
   it('the dragon is one dragon: the friend has the leader\'s place for it, its health and what it winds up', () => {
