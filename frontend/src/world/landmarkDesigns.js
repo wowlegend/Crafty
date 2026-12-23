@@ -49,9 +49,9 @@ const SMALL_RUINS = ['gate', 'head', 'waypost'];
 /** What the ground of a biome lays on old stone: `moss` its colour and how much of it there is, `snow` and `sand` the
  *  shares of each on what faces up. */
 export const LANDMARK_WEAR = Object.freeze({
-  forest: { moss: '#7F9E45', amount: 1, snow: 0, sand: 0 }, jungle: { moss: '#6F9C3E', amount: 1.15, snow: 0, sand: 0 },
-  swamp: { moss: '#7C8B45', amount: 1.15, snow: 0, sand: 0 }, plains: { moss: '#93A94F', amount: 0.8, snow: 0, sand: 0 },
-  meadow: { moss: '#93AF50', amount: 0.85, snow: 0, sand: 0 }, savanna: { moss: '#A9A152', amount: 0.55, snow: 0, sand: 0.35 },
+  forest: { moss: '#76914C', amount: 1, snow: 0, sand: 0 }, jungle: { moss: '#668F44', amount: 1.15, snow: 0, sand: 0 },
+  swamp: { moss: '#74834A', amount: 1.15, snow: 0, sand: 0 }, plains: { moss: '#8A9E58', amount: 0.8, snow: 0, sand: 0 },
+  meadow: { moss: '#88A458', amount: 0.85, snow: 0, sand: 0 }, savanna: { moss: '#A9A152', amount: 0.55, snow: 0, sand: 0.35 },
   taiga: { moss: '#76904F', amount: 0.9, snow: 0.15, sand: 0 }, snow: { moss: '#8C9A6C', amount: 0.3, snow: 1, sand: 0 },
   desert: { moss: '#C9A768', amount: 0.15, snow: 0, sand: 1 }, mesa: { moss: '#B98A55', amount: 0.2, snow: 0, sand: 0.8 },
 });

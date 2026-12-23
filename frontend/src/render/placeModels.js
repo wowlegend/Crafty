@@ -2,13 +2,17 @@
 // loaded and unpacked. three's GLTFLoader rides here, so only lazily loaded modules import this one.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+/** The loader the place models need: they are packed with EXT_meshopt_compression. */
+export const placeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /**
  * A model file's meshes by name, each one indexed geometry in metres, Y up, standing on its origin:
  *   position, normal, color (rgb the square root of the painted linear colour, a the baked occlusion), fx (stone, glow,
  *   wind, when it glows). The mesh named `solid` has positions alone: what the player bumps into.
  */
-export async function loadPlace(url, load = (u) => new GLTFLoader().loadAsync(u)) {
+export async function loadPlace(url, load = (u) => placeLoader().loadAsync(u)) {
   const { scene } = await load(url);
   scene.updateMatrixWorld(true);
   const out = {};

@@ -1,9 +1,8 @@
 import { isLandmarkChunk, landmarkTypeAt } from './landmarks.js';
 import { surfaceBlockAt, getClimateSeed } from './climate.js';
+import { LANDMARK_MIN_SURFACE_Y } from './landmarkGrade.js';
 
 const CHUNK = 16;
-// A landmark stands on land at least this high: below it the tower would rise out of the seabed or the beach.
-const LANDMARK_MIN_SURFACE_Y = 32;
 
 // Landmark chunks come from a hash (landmarks.js) and the sea from the seed, so whether a hashed chunk really holds a
 // landmark depends on the world. Keyed by chunk and cleared when the climate sampler changes seed; most chunks fail the

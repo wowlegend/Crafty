@@ -12,6 +12,7 @@
 // world's seed through worldNoise.js.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
+import { landmarkGrade } from './landmarkGrade.js';
 
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
 // traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,
@@ -27,6 +28,13 @@ export const HIGHLAND_AMP = 90;
 // Compute the climate fields + base surface height for a world column.
 // Returns { continent, moisture, temperature, n, baseHeight }.
 export function computeHeight(noise2D, worldX, worldZ) {
+  const c = naturalHeight(noise2D, worldX, worldZ);
+  c.baseHeight = landmarkGrade(noise2D, c.baseHeight, worldX, worldZ, (x, z) => naturalHeight(noise2D, x, z), LAIR_SITE);
+  return c;
+}
+
+/** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
+function naturalHeight(noise2D, worldX, worldZ) {
   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
   // (lower freq = broader continents), paired with OCEAN_CONTINENT_THRESHOLD -0.15 -> -0.35 in
   // oceanProfile.js. This only enlarges the continent footprint; the base SURFACE height uses the

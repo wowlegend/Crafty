@@ -19,14 +19,12 @@ import { TIERS } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
-import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
-import { Cube, Emissive } from '../render/mascots/voxelKit';
+import { PooledLight } from '../render/lightPool.jsx';
 import { blightHeartSite } from './blightHeart.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
-import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
@@ -271,48 +269,6 @@ export const TreasureChestsRender = () => {
                     )}
                 </group>
             ))}
-        </group>
-    );
-};
-
-// --- THE HEARTH: the crafted home-anchor decoration (World-Design M1) ---
-// The voxel PLINTH is baked at gen (world/homeAnchor.js, top at HEARTH_Y=51); THIS group is the
-// building read on top of it. Built from voxelKit Cube/Emissive (the shared toon+rim+ink character
-// look) — NOT PBR. Sibling of TreasureChestsRender. One fixed place at origin; its only store read is
-// the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
-// the studio cards stay clean; the toon cubes freeze naturally (no animation).
-const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
-const EMBER_LIT = '#FF7A1A', EMBER_COLD = '#2B2420';
-const HomeAnchorRender = () => {
-    const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
-    // The fire follows the Hearth (W3-A D2, H1): cold (a fresh profile before its kindle) is charcoal and a light at 0,
-    // and a lit Hearth burns at its flame. A rare subscription: it changes at the kindle and at H1's quarter steps. The
-    // light stays mounted at 0, because mounting one re-links every lit program (render/lightPool.jsx).
-    const fire = useGameStore((s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1))));
-    return (
-        <group position={[0, HEARTH_TOP + 0.5, 0]}>
-            {/* the lodge — set back so it frames the spawn vista without blocking it */}
-            <group position={[-2.5, 0, -2.5]}>
-                <Cube position={[0, 0.15, 0]} size={[3.4, 0.6, 3.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.0, 0]} size={[3.0, 2.4, 3.0]} color={WOOD} castShadow={false} />
-                <Cube position={[0, 2.55, 0]} size={[3.6, 0.5, 3.6]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 3.05, 0]} size={[2.4, 0.5, 2.4]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 0.9, 1.55]} size={[0.9, 1.6, 0.12]} color="#2A1C12" outline={0} castShadow={false} />
-            </group>
-            {/* the brazier — a stone bowl on a post + a glowing ember (capture-null) */}
-            <group position={[2.4, 0, 2.4]}>
-                <Cube position={[0, 0.5, 0]} size={[0.4, 1.0, 0.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.1, 0]} size={[0.7, 0.3, 0.7]} color="#5A5A5A" castShadow={false} />
-                {!isCaptureMode() && (
-                    <>
-                        <Emissive position={[0, 1.35, 0]} size={0.34} color={fire > 0 ? EMBER_LIT : EMBER_COLD} intensity={2.8 * fire} />
-                        <WorldPointLight position={[0, HEARTH_FIRE.height, 0]} intensity={HEARTH_FIRE.intensity * fire} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
-                    </>
-                )}
-            </group>
-            {/* two leaf planters flanking the lodge */}
-            <Cube position={[-2.5, 0.3, 1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
-            <Cube position={[2.7, 0.3, -1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
         </group>
     );
 };
@@ -765,7 +721,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TargetOutline />
             <BlockParticleSystem worker={worker} />
             <TreasureChestsRender />
-            <HomeAnchorRender />
             <HubRender />
             <LandmarkField />
             <HoldRingSlot />

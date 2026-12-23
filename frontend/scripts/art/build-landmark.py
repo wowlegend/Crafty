@@ -29,12 +29,12 @@ Kit, Mat, rot, rnd, n3, smooth = pk.Kit, pk.Mat, pk.rot, pk.rnd, pk.n3, pk.smoot
 
 FOOT = 9.0
 
-PALE = Mat('#DDD0B4', '#A3967F', '#E6CFA2', drift=0.45, patch=(2.6, 0.7), stone=1.0)
-PALE_DARK = Mat('#B9AC95', '#857B6C', '#C4AE88', drift=0.5, patch=(2.0, 0.7), stone=1.0)
-RUBBLE = Mat('#C9BDA4', '#8D8371', '#CDB68E', drift=0.7, patch=(1.0, 0.6), stone=1.0)
+PALE = Mat('#DDD7C9', '#9F988B', '#E2D3B4', drift=0.45, patch=(2.6, 0.7), stone=1.0)
+PALE_DARK = Mat('#B9B3A7', '#827B72', '#C4B596', drift=0.5, patch=(2.0, 0.7), stone=1.0)
+RUBBLE = Mat('#CBC5B8', '#8C857A', '#CFC0A2', drift=0.7, patch=(1.0, 0.6), stone=1.0)
 EMBER = Mat('#FFB45A', '#FF9A3C', drift=0.1, glow=0.75, when=pk.NIGHT)
 SOUL = Mat('#FFB347', '#FF9A36', drift=0.0, glow=1.0, when=pk.RELIT)
-BARK = Mat('#D2C4AC', '#8E8171', '#C9B695', drift=0.3, patch=(1.6, 0.9), grain=2, stone=0.8)
+BARK = Mat('#D3CABB', '#8F867A', '#CDBEA4', drift=0.3, patch=(1.6, 0.9), grain=2, stone=0.8)
 LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.35)
 IVY = Mat('#6F9A40', '#3E6A35', '#93B452', drift=0.6, patch=(0.8, 0.8), wind=0.12)
 TIMBER = Mat('#9A6B42', '#5E3E27', '#B07E4C', drift=0.5, patch=(0.7, 0.7), stone=0.0)
@@ -800,6 +800,7 @@ def main():
     near = k.arrays(reach=reach, rays=48, seat=2.2)
     simple = pk.decimated(near, far)
     pk.write_glb(out, [('near', *near), ('far', *simple)], k.hull(0.4 if near[0][:, 2].max() > 30 else 0.22, 700))
+    pk.pack(out)
     pk.report(out, len(near[5]), len(near[0]))
     print(f'far: {len(simple[5])} triangles, {len(simple[0])} vertices')
     if len(argv) > 2:
