@@ -28,6 +28,7 @@ import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.ts';
+import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
@@ -1245,7 +1246,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
