@@ -73,9 +73,13 @@ class Heap {
     let o = this.verts;
     for (let i = 0; i < p.count; i++, o++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = n.getX(i), b = n.getY(i), d = n.getZ(i);
+      const nx = inverse[0]! * a + inverse[3]! * b + inverse[6]! * d, ny = inverse[1]! * a + inverse[4]! * b + inverse[7]! * d, nz = inverse[2]! * a + inverse[5]! * b + inverse[8]! * d, long = Math.hypot(nx, ny, nz);
+      // A corner whose faces cancel out has no way to face: shaded, it is not a number, and the bloom spreads that one pixel over
+      // the whole screen as black. It faces up.
+      const flat = long < 1e-3;
+      this.normal[o * 3] = flat ? 0 : nx / long; this.normal[o * 3 + 1] = flat ? 1 : ny / long; this.normal[o * 3 + 2] = flat ? 0 : nz / long;
       for (let k = 0; k < 3; k++) {
         this.position[o * 3 + k] = e[k]! * x + e[k + 4]! * y + e[k + 8]! * z + e[k + 12]!;
-        this.normal[o * 3 + k] = inverse[k]! * a + inverse[k + 3]! * b + inverse[k + 6]! * d;
         this.color[o * 3 + k] = c.getComponent(i, k) * 2 * tint.getComponent(k);
       }
       this.uv[o * 2] = t.getX(i) * uv; this.uv[o * 2 + 1] = t.getY(i) * uv;
@@ -365,7 +369,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
       if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, shining); }
       for (let i = 0; i < PETALS; i++) {
         const a = i / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R, b = get(`petal${i}`);
-        b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 2.4)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
+        b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 2.86)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
         wrote(b);
       }
       shine('hollow', open * 0.5, open * 0.5, open * 0.5);

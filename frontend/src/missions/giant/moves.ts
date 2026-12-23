@@ -7,7 +7,7 @@
 // x to its left, z ahead.
 import type { V3 } from '../../game/movingGround.ts';
 import type { Trick } from './tiers.ts';
-import { STAND } from './plan.ts';
+import { ARMS, STAND, shellTop } from './plan.ts';
 
 export type Act = 'rise' | 'stand' | 'walk' | 'slam' | 'sweep' | 'stomp' | 'volley' | 'beam' | 'storm' | 'buck' | 'swat' | 'reel' | 'topple' | 'settle';
 export interface Flat { x: number; z: number }
@@ -141,6 +141,8 @@ export interface Pose extends Stand {
   /** How fast the body takes the pose up, per second. */
   quick: number;
 }
+/** From the wrist to the claw's tip, near enough. */
+const CLAW_M = ARMS[0]!.claw - 0.3;
 const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const arm = (): ArmPose => ({ wrist: v3(), dir: v3(), broad: v3(), elbow: v3(), open: 0 });
 export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, look: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
@@ -175,6 +177,21 @@ function strikeArm(a: ArmPose, p: Flat, y: number, side: number, k: number): voi
   a.open = mix(a.open, 0.12, k);
 }
 
+/** The claw that swats the crown at `p` (the shell's frame): reared up over its own shoulder, then flat across its back. The arm is
+ *  not long enough to stab down from above, so the claw reaches over the terraces and slaps with its whole broad side. */
+function swatArm(a: ArmPose, p: Flat, side: number, body: Pose, hit: number, k: number): void {
+  const sx = 15 * side, sy = -0.4, sz = 19.5, top = shellTop(p.x, p.z) + 1.4, dx = sx - p.x, dz = sz - p.z, d = Math.hypot(dx, dz) || 1;
+  // Up from the spot it lands on, back toward the shoulder: as steep as leaves the elbow room over the ledges.
+  let flat = 0.8;
+  while (flat < 1.5 && Math.hypot(d - CLAW_M * Math.sin(flat), top + CLAW_M * Math.cos(flat) - sy) > 20.6) flat += 0.05;
+  const out = CLAW_M * Math.sin(flat), ux = dx / d, uz = dz / d;
+  const wx = mix(sx - ux * 3, p.x + ux * out, hit), wy = mix(sy + 21.5, top + CLAW_M * Math.cos(flat), hit), wz = mix(sz - uz * 3, p.z + uz * out, hit);
+  // The body leans: what is said on the shell is carried into the stance it stands in.
+  blend(a.wrist, wx + wy * body.roll, body.y + wy - wx * body.roll - wz * body.pitch, wz + wy * body.pitch, k);
+  blend(a.dir, mix(ux * 0.15, -ux * Math.sin(flat), hit), mix(0.98, -Math.cos(flat), hit), mix(uz * 0.15, -uz * Math.sin(flat), hit), k);
+  blend(a.broad, uz, 0, -ux, k); blend(a.elbow, ux * 0.75 + side * 0.35, 0.8, uz * 0.75, k);
+}
+
 /** How it stands `s` seconds into `f`'s act; asleep for no fight, its crown `open` where a treasure waits. `t` is the clock, for its breath. */
 export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = false): Pose {
   const w = t / 1000;
@@ -199,7 +216,7 @@ export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = 
   switch (f.act) {
     case 'rise': {
       const up = rise(s, B.rise.up, B.rise.stood), roar = rise(s, B.rise.roar, B.rise.roar + 0.4) * (1 - rise(s, 6.4, B.rise.len));
-      out.y = STAND.up * up; out.sunk = 1 - rise(s, 1.2, 2.6);
+      out.y = STAND.up * up; out.sunk = 1 - rise(s, 1.5, 3.2);
       out.eyes = rise(s, 0.9, 1.7); out.heat = roar * 0.6 + 0.2;
       out.shudder = 0.10 * rise(s, B.rise.shake, 0.8) * (1 - up) + 0.05 * roar;
       out.pitch = 0.10 * Math.sin(up * Math.PI) - 0.17 * roar; out.roll = 0.06 * Math.sin(up * TAU);
@@ -229,7 +246,8 @@ export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = 
     case 'sweep': {
       const back = rise(s, 0, B.sweep.back), turn = rise(s, B.sweep.from, B.sweep.to), off = rise(s, B.sweep.to + 0.1, f.len);
       for (const [i, q] of [[0, 1], [1, -1]] as const) {
-        const a = out.arms[i], b = mix(1.75, -0.12, turn), k = back * (1 - off), sn = Math.sin(b), c = Math.cos(b);
+        // They meet tip to tip in front of its face, as the blow's bearing (sweepAt) runs out between them.
+        const a = out.arms[i], b = mix(1.75, 0.2, turn), k = back * (1 - off), sn = Math.sin(b), c = Math.cos(b);
         takeArm(a, BACK, q, k);
         if (s >= B.sweep.from) { blend(a.wrist, q * sn * 36, 3.4, c * 33 + 3, k); blend(a.dir, q * (sn * 0.7 - c * 0.7), -0.1, c * 0.7 + sn * 0.7, k); blend(a.broad, 0, 1, 0.1, k); }
       }
@@ -270,14 +288,8 @@ export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = 
       break;
     }
     case 'swat': {
-      const p = f.aim ?? { x: 0, z: 0 }, up = rise(s, 0, B.swat.up), hit = drop(s, B.swat.hit - 0.18, B.swat.hit), off = rise(s, B.swat.off, f.len);
-      // Over its own back: the wrist above the spot, the claw pointing down at it, then down.
-      const high = STAND.up + 16.5 + 12.5, from = side * 24, k = up * (1 - off);
-      const wx = mix(from, p.x + side * 5.5, 0.35 + 0.65 * up), wz = mix(18, p.z + 5, 0.35 + 0.65 * up);
-      blend(mine.wrist, wx, mix(high + 3.2, high - 1.2, hit), wz, k);
-      const dx = p.x - wx, dz = p.z - wz, dy = STAND.up + 16.2 - mine.wrist.y, l = Math.hypot(dx, dy, dz) || 1;
-      blend(mine.dir, dx / l, (dy / l) * mix(0.35, 1, hit), dz / l, k);
-      blend(mine.broad, side * 0.4, 0.1, -0.9, k); blend(mine.elbow, side * 0.9, 0.7, -0.2, k);
+      const p = f.aim ?? { x: 0, z: 0 }, up = rise(s, 0, B.swat.up), hit = drop(s, B.swat.hit - 0.18, B.swat.hit), off = rise(s, B.swat.off, f.len), k = up * (1 - off);
+      swatArm(mine, p, side, out, hit, k);
       mine.open = mix(mine.open, 0.25, k);
       out.roll -= side * 0.035 * hit * (1 - off); out.quick = hit > 0 && off === 0 ? 24 : 8;
       break;
