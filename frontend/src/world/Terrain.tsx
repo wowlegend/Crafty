@@ -17,7 +17,7 @@ import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.t
 import { HubRender } from '../render/HubRender.tsx';
 import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.ts';
-import { carrierOf } from '../game/movingGround.ts';
+import { movesAbout } from '../game/movingGround.ts';
 import { placeAtHit } from './placeAtHit.ts';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.ts';
 import { createCellEdits } from './cellEdits.ts';
@@ -119,7 +119,7 @@ const TargetOutline = () => {
         // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
         const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
-        if (hit && !carrierOf(hit.collider)) { // a ship's deck or a giant's shell holds no block
+        if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
