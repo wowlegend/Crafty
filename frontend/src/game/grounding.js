@@ -35,13 +35,17 @@ const _collision = {}; // computedCollision's out: Rapier's binding sets its fie
  *   filter    the sweep's filterPredicate (the player's own body excluded)
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
  */
-export function supportedGround(kcc, world, body, collider, filter = undefined, flags = undefined) {
+export const supportedGround = (kcc, world, body, collider, filter = undefined, flags = undefined) =>
+  groundUnder(kcc, world, body, collider, filter, flags) !== null;
+
+/** The same, answering the collider that bears the body, or null for none (undefined for one removed since the sweep). */
+export function groundUnder(kcc, world, body, collider, filter = undefined, flags = undefined) {
   // eslint-disable-next-line no-restricted-syntax -- the one place that reads it
-  if (!kcc.computedGrounded()) return false;
+  if (!kcc.computedGrounded()) return null;
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);
-    if (c && c.normal1.y >= WALKABLE_Y) return true;
+    if (c && c.normal1.y >= WALKABLE_Y) return c.collider ?? undefined;
   }
   const hit = world.castShape(body.nextTranslation(), UPRIGHT, DOWN, collider.shape, 0, 2 * kcc.offset(), false, flags, undefined, undefined, body, filter);
-  return !!hit && hit.normal1.y >= WALKABLE_Y;
+  return hit && hit.normal1.y >= WALKABLE_Y ? hit.collider : null;
 }

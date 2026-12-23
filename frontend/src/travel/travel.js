@@ -6,6 +6,8 @@
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
 import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
 import { takePress } from '../input/inputState.js';
+import { stepClimb, CLIMB } from './climb.js';
+import { makeRide, holdRide, leaveRide } from '../game/movingGround.js';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */
@@ -19,7 +21,7 @@ const UNLOADED_CLEAR_M = 3;
 
 /**
  * What the local player's travel looks like now, for the wing, the line, the camera, the wind and the session's friends.
- * mode: null, 'glide', 'haul', 'hang' or 'fling'. `line` is how much of the way to (hx, hy, hz) the hook has gone, 0 for none.
+ * mode: null, 'glide', 'haul', 'hang', 'fling' or 'climb'. `line` is how much of the way to (hx, hy, hz) the hook has gone, 0 for none.
  */
 export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0, line: 0, hx: 0, hy: 0, hz: 0 };
 
@@ -34,7 +36,7 @@ function clearPose() {
   travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = travelPose.line = 0;
 }
 
-export const makeTravel = () => ({ mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
+export const makeTravel = () => ({ mode: null, ride: makeRide(), climb: null, again: 0, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
 
 const HANDS_DOWN = Object.freeze({ yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 });
 
@@ -59,17 +61,20 @@ function open(tr, f) {
   tr.glide = openGlide(f.vel.x, f.vel.y, f.vel.z, f.yaw);
   // Rising air takes the kite at once: opened on the ground it would settle back before the eased climb had begun.
   tr.glide.rise = f.updraft;
+  leaveRide(tr.ride);
 }
 
 function close(tr) {
   tr.mode = null;
   tr.glide = null;
   tr.hook = null;
+  tr.climb = null;
 }
 
 function fling(tr, v) {
   tr.mode = 'fling';
   tr.hook = null;
+  tr.climb = null;
   tr.t = 0;
   tr.blocked = 0;
   tr.vel.x = v.x; tr.vel.y = v.y; tr.vel.z = v.z;
@@ -136,6 +141,29 @@ function stepHook(tr, f, jump) {
   return said;
 }
 
+/** A frame of climbing (climb.js): takes the hold walked or fallen into, climbs it, and leaves it. Returns what happened, for the ear. */
+function stepHold(tr, f, jump) {
+  tr.again = Math.max(0, tr.again - f.dt);
+  if (tr.mode !== 'climb') {
+    if (tr.again > 0 || tr.next || !f.live || !f.climbAllowed || (tr.mode !== null && tr.mode !== 'fling' && tr.mode !== 'glide')) return null;
+    const h = f.hold?.();
+    if (!h) return null;
+    close(tr);
+    tr.mode = 'climb';
+    tr.climb = h;
+    if (h.on) holdRide(tr.ride, h.on);
+    return 'took';
+  }
+  const h = tr.climb;
+  const end = f.climbAllowed ? stepClimb(h, f, jump && f.live, tr.vel) : 'lost';
+  if (h.on && end !== 'lost') holdRide(tr.ride, h.on);
+  if (!end) return null;
+  tr.again = end === 'off' ? CLIMB.again * 2 : CLIMB.again;
+  if (end === 'foot' || end === 'lost') { close(tr); return 'let'; }
+  fling(tr, tr.vel);
+  return end;
+}
+
 /**
  * Height to hold over land that has not arrived yet, or -Infinity: `f.ready(x, z)` says whether the ground there is
  * solid, `f.landY(x, z)` where its surface will be. A fast traveller outruns the streaming, and what they meet then is
@@ -162,18 +190,20 @@ export function unloadedFloor(f, vel) {
  *   hookDown, hookAllowed    the hook's key; the player owns one and wears their own shape
  *   aim()                    where a hook thrown now would bite, { x, y, z, nx, ny, nz, d }, or null
  *   edge(anchor)             metres from the feet up to a ledge the player can climb onto there, or null
+ *   climbAllowed, hold()     the player wears their own shape; the hold they are walking or falling into (climb.js), or null
  *   follow(anchor)           moves an anchor with the thing it bit; false once that is gone
  *   ready(x, z), landY(x, z) the streamed land (unloadedFloor)
- * Returns { on, vel, opened, closed, hook }: `on` while the velocity `vel` (m/s) is the body's; the rest for one frame,
- * `hook` being 'thrown', 'missed', 'bit', 'arrived', 'hung', 'leapt', 'let' or null.
+ * Returns { on, vel, opened, closed, hook, climb }: `on` while the velocity `vel` (m/s) is the body's; the rest for one frame,
+ * `climb` being 'took', 'over', 'leapt', 'off', 'let' or null, `hook` 'thrown', 'missed', 'bit', 'arrived', 'hung', 'leapt', 'let' or null.
  */
 export function stepTravel(tr, f) {
   let opened = false, closed = null;
   const press = noteKite(tr, f.down);
   tr.pressed = false;
   const was = tr.mode;
-  const hook = f.hookDown || tr.hookHeld || tr.hookPressed || tr.next || (tr.mode && tr.mode !== 'glide') ? stepHook(tr, f, press) : null;
-  const spent = was === 'haul' || was === 'hang'; // the jump key was the line's this frame
+  const hook = f.hookDown || tr.hookHeld || tr.hookPressed || tr.next || (tr.mode && tr.mode !== 'glide' && tr.mode !== 'climb') ? stepHook(tr, f, press) : null;
+  const climb = stepHold(tr, f, press);
+  const spent = was === 'haul' || was === 'hang' || was === 'climb'; // the jump key was the line's this frame
   if (tr.mode === 'glide') {
     if (!f.allowed) closed = 'lost';
     else if (f.grounded && tr.glide.t > LAND_AFTER_S) closed = 'landed';
@@ -203,8 +233,10 @@ export function stepTravel(tr, f) {
     const a = tr.hook.anchor;
     const k = Math.min(10, 0.5 / Math.max(f.dt, 1e-3));
     tr.vel.x = (a.x + a.nx * 0.5 - f.pos.x) * k; tr.vel.y = (a.y - 0.5 - f.pos.y) * k; tr.vel.z = (a.z + a.nz * 0.5 - f.pos.z) * k;
-  } else if (tr.mode === 'fling') {
+    if (a.on) holdRide(tr.ride, a.on);
+  } else if (tr.mode === 'fling' || tr.mode === 'climb') {
     on = true;
+    if (climb === 'took') tr.vel.x = tr.vel.y = tr.vel.z = 0;
   } else {
     tr.vel.x = f.vel.x; tr.vel.y = f.vel.y; tr.vel.z = f.vel.z;
   }
@@ -229,7 +261,7 @@ export function stepTravel(tr, f) {
     travelPose.mode = tr.mode;
     travelPose.speed = speedOf(tr.vel);
     travelPose.bank = 0;
-    if (travelPose.speed > 1 && tr.mode !== 'hang') {
+    if (travelPose.speed > 1 && tr.mode !== 'hang' && tr.mode !== 'climb') {
       travelPose.heading = Math.atan2(-tr.vel.x, -tr.vel.z);
       travelPose.path = Math.asin(Math.max(-1, Math.min(1, tr.vel.y / travelPose.speed)));
     }
@@ -241,7 +273,7 @@ export function stepTravel(tr, f) {
   const line = tr.next ?? tr.hook;
   travelPose.line = line ? (line.phase === 'shot' ? Math.min(1, line.t / Math.max(line.eta, 1e-3)) : 1) : 0;
   if (line) { travelPose.hx = line.anchor.x; travelPose.hy = line.anchor.y; travelPose.hz = line.anchor.z; }
-  return { on, vel: tr.vel, opened, closed, hook };
+  return { on, vel: tr.vel, opened, closed, hook, climb };
 }
 
 /** What the sweep let through: `moved` of the move `asked` for, metres each ({ x, y, z }). */
@@ -282,6 +314,7 @@ export function resetTravel(tr) {
   takePress('kite'); takePress('hook');
   hookCue.on = false;
   close(tr);
+  leaveRide(tr.ride);
   tr.guard = false;
   clearPose();
 }
