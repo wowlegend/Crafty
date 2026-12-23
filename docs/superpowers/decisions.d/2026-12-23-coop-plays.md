@@ -1,8 +1,9 @@
-# 2026-12-23: two friends in one world, behind `?coop`
+# 2026-12-23: friends in one world
 
 The whole path stands: open a world, send the code, a friend knocks, the host lets them in, both walk, dig, build, open
-chests, fight the same monsters and keep the same night. It is behind `?coop` (`net/coopFlag.js`) until friends have
-played an evening over home networks; then the flag and that file go.
+chests, fight the same monsters and keep the same night. The menus offer it with `?coop` until two machines
+on two networks have met on the live site (`offered` in net/invited.js). Its code is fetched when it is first pressed, or
+by an invite's link.
 
 **A monster is run by one browser,** the host's near the host, else the nearest friend's (`net/mobSync.js`), and the others
 draw it. The siege too: the host plans it and orders each marcher, and whoever is beside a marcher walks it.
@@ -15,7 +16,17 @@ set up: the friend is told to try Wi-Fi.
 
 **A guest's save** is their own character over their own world. The host's world is never written on a guest's machine.
 
-**Not shared yet:** the dragon (only the host can wake it), friends' spells in flight, squads.
+**The dragon is one dragon.** The host's browser flies it at whoever is nearest and says what it winds up; each browser
+judges the strike against its own player where they truly stand, so a dodge in time on your screen is in time. Everyone in
+the world is paid for the kill.
+
+**A friend's squad and spells are drawn here and do nothing here:** what they hit is told by the friend's own browser.
+
+**A player's story (`questSpine`) is their own,** as their quests are; a mission's stage is the world's.
 
 `coop.yml` plays it with two real browsers, on a GPU with pictures (`git fetch origin refs/coop/<sha>`) and over a slow,
 lossy link.
+
+**A slow link gets the newest state, never a queue of old ones.** The two pipes of a link share one queue. With 32 KB of
+positions allowed to wait in it, a link that lost one packet in twenty ran five seconds behind, and a friend's asking for
+a battle did not arrive in fifteen. Now a state is skipped while the last one has not left (`WAITING` in net/link.js).

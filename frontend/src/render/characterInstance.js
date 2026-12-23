@@ -20,8 +20,8 @@ const RELEASE_RATE = 9;
 export const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'];
-// The clips a friendly body plays of its own accord while it stands: a greeting, its trade.
-const FOLK_CLIPS = ['wave', 'work'];
+// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
+const FOLK_CLIPS = ['wave', 'work', 'joy', 'howl'];
 
 /**
  * The combat clip a mob's body takes this frame and how far through it (0 to 1), from the stamps the mob render reads:

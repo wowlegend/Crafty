@@ -20,9 +20,10 @@ export function setMobRealMaterialClass(Impl) {
   extend({ MobRealTwinMaterialImpl: Impl });
 }
 
-/** `like`: the glTF's own material, whose maps this one wears; `emissive` lights only what its glow map paints. */
+/** `like`: the glTF's own material, whose maps this one wears; `emissive` lights only what its glow map paints.
+ * @param {{ like: import('three').MeshStandardMaterial, emissive?: import('three').ColorRepresentation, emissiveIntensity?: number, [prop: string]: unknown }} props */
 export function MobRealMaterial({ like, emissive = '#ffffff', emissiveIntensity = 1, ...props }) {
-  const Material = useWebGPUCanvas() ? 'mobRealTwinMaterialImpl' : 'mobRealMaterialImpl';
+  const Material = /** @type {any} */ (useWebGPUCanvas() ? 'mobRealTwinMaterialImpl' : 'mobRealMaterialImpl');
   return (
     <Material
       attach="material"

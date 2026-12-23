@@ -1,9 +1,8 @@
 """The storm hound, youth."""
-import _wolf
-from _storm import LOOKS, storm
-from _wolf import FINE, grain  # noqa: F401  (for bake.py)
+from _storm import DEPTH, FINE, matter_of, storm  # noqa: F401  (for bake.py)
+from _wolf import grain  # noqa: F401
 
-MATTER = _wolf.matter(LOOKS['youth'])
+MATTER = matter_of('youth')
 
 
 def make():

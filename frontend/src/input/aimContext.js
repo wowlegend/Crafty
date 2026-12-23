@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { swingOrigin } from '../combat/swingOrigin.js';
 import { isPointInCone } from '../combat/cone.js';
-import { peekStep, FINISHER_ARC_RAD } from '../game/meleeString.js';
+import { peekStep, swingShape } from '../game/meleeString.js';
+import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
 import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
 
@@ -21,21 +22,23 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }) {
   lookDir.y = 0; lookDir.normalize();          // the flattened melee-arc dir (damage parity)
   const playerPos = swingOrigin(body.translation(), new THREE.Vector3()); // the swing's own apex
 
-  // meleeHit — the EXACT live-damage test (mobs + boss). The arc is the one this press would swing: the string's
-  // finisher sweeps 140 degrees (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
+  // meleeHit — the EXACT live-damage test (mobs + boss). The reach and the arc are the ones this press would swing: the
+  // weapon's own, and the string's finisher sweeps wider (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
   // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
   const lightSwing = !store.voidhandHeld && !store.beastFormActive;
-  const meleeArc = lightSwing && peekStep(now) === 3 ? FINISHER_ARC_RAD : Math.PI / 2;
+  const moves = lightSwing ? weaponMoves(store.equipment?.weapon) : SWORD_MOVES;
+  const { arcRad: meleeArc } = swingShape(lightSwing ? peekStep(now) : 0, moves);
+  const reach = moves.reach;
   let meleeHit = false;
   if (methods.checkMobsInMeleeCone) {
-    meleeHit = methods.checkMobsInMeleeCone(playerPos, lookDir, 4.5, meleeArc).length > 0;
+    meleeHit = methods.checkMobsInMeleeCone(playerPos, lookDir, reach, meleeArc).length > 0;
   }
   if (!meleeHit && store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
     if (bp) {
       meleeHit = bossCombat.active
-        ? bossHitByCone(bossCombat, playerPos, lookDir, 4.5, meleeArc)
-        : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, 4.5, meleeArc);
+        ? bossHitByCone(bossCombat, playerPos, lookDir, reach, meleeArc)
+        : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, reach, meleeArc);
     }
   }
 

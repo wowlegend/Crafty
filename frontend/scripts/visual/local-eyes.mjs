@@ -18,6 +18,8 @@
  *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02,cam:-60/40/3/290/-5@0.48] [--seed N] [--query "&x=1"]
  *          [--hud] [--eval "js"] [--driver swiftshader]
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
+ *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
+ *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
  *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
  *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
@@ -80,7 +82,7 @@ export function llvmpipeChromium(bin, dir = join(homedir(), '.cache', 'crafty-ey
   try {
     execFileSync('gcc', ['-shared', '-fPIC', '-O2', '-o', join(dir, 'libvk_swiftshader.so'), SHIM_SRC, '-ldl'], { stdio: 'ignore' });
   } catch { return null; }
-  for (const f of ['libEGL.so', 'libGLESv2.so', 'libvulkan.so.1', 'locales']) cpSync(join(bin, '..', f), join(dir, f), { recursive: true });
+  for (const f of ['libEGL.so', 'libGLESv2.so', 'libvulkan.so.1', 'locales'].filter((n) => existsSync(join(bin, '..', n)))) cpSync(join(bin, '..', f), join(dir, f), { recursive: true });
   cpSync(bin, own);
   return own;
 }
@@ -115,6 +117,10 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       const heading = Number(what.slice(4));
       if (!Number.isFinite(heading)) throw new RangeError(`local-eyes: "${raw}" needs a bearing in degrees`);
       return { name, heading, cycle };
+    }
+    if (what.startsWith('hand:')) {
+      const [weapon, bearing = '120', step, t = '0.5'] = what.slice(5).split('/');
+      return { name: name.replaceAll('/', '_'), heading: Number(bearing), hold: weapon.replaceAll('.', ' '), swing: step ? { kind: 'swing', step: Number(step), t: Number(t) } : null, cycle };
     }
     if (what.startsWith('mob:')) {
       const [type, moment = 'idle'] = what.slice(4).split('/');
@@ -207,6 +213,10 @@ async function main() {
         await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
       }
       if (s.cam) await groundIn(page, s.cam);
+      if (s.hold) {
+        await page.evaluate(([w, p]) => { window.__craftyLookbook.hold(w); window.__craftyLookbook.handPose(p); }, [s.hold, s.swing]);
+        await page.waitForTimeout(2500); // its file, and its first shaders
+      }
       if (js) await page.evaluate(js);
       await setCycle(page, s.cycle);
       await frames(page, Number(arg('--frames', 3)));

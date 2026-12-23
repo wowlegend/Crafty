@@ -8,6 +8,8 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
+import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
@@ -21,6 +23,7 @@ import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
@@ -37,6 +40,7 @@ import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
 import { net } from '../net/role.js';
+import { invitedTo } from '../net/invited.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -49,6 +53,7 @@ export const EQUIPMENT_STATS = {
     'Stone Sword': { strength: 4, agility: 2 },
     'Iron Sword': { strength: 8, agility: 4 },
     'Diamond Sword': { strength: 15, agility: 8 },
+    ...Object.fromEntries(ALL_WEAPONS.map((w) => [w.name, w.stats])),
     // Shields / Off-hands
     'Wooden Shield': { armor: 5, strength: 1 },
     'Iron Shield': { armor: 15, strength: 3 },
@@ -128,6 +133,7 @@ const writtenSince = (disk, known) => {
 // The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
 const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
+const skyBoosts = { weather: 0, mission: 0 };
 export const useGameStore = create((set, get) => ({
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
@@ -209,7 +215,8 @@ export const useGameStore = create((set, get) => ({
     // by the Atmosphere driver so a daytime storm reads overcast/moody (not full night). Set by the
     // WeatherSystem on each weather transition; transient (not persisted).
     weatherMoodBoost: 0,
-    setWeatherMoodBoost: (n) => set({ weatherMoodBoost: Number(n) || 0 }),
+    // The weather and a mission's own storm each darken the sky: the darker of the two shows.
+    setWeatherMoodBoost: (n, from = 'weather') => { skyBoosts[from] = Number(n) || 0; set({ weatherMoodBoost: Math.max(skyBoosts.weather, skyBoosts.mission) }); },
 
     // UI locale (S1-C): 'en' default + togglable 'zh-CN'. The Chinese faces load by themselves at the first Chinese
     // character drawn (theme/cjkFonts.css).
@@ -236,6 +243,7 @@ export const useGameStore = create((set, get) => ({
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
+    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
@@ -264,7 +272,7 @@ export const useGameStore = create((set, get) => ({
     
     getMobGroundLevel: null,
     setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
-    // (x, z, feet) -> the floor a mob at those feet stands on (world/mobFloorProbe.js); the column TOP above is
+    // (x, z, feet) -> the floor a mob at those feet stands on (world/groundIndex.js); the column TOP above is
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
@@ -329,6 +337,58 @@ export const useGameStore = create((set, get) => ({
         const r = sellLoot({ inventory: state.inventory, coins: state.coins }, item);
         if (r.ok) set({ inventory: r.state.inventory, coins: r.state.coins });
         return r.ok;
+    },
+    // The weapon crates (game/crates.js): the player's own record of what they have opened, and how far each giant weapon
+    // has been tempered.
+    crates: EMPTY_CRATES,
+    weaponTemper: {},
+    // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
+    frostCharge: 0,
+    setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
+    // The merchant's first crate is a present; every one after it costs CRATE_PRICE coins. True when one went in the bag.
+    buyCrate: () => {
+        const { crates, coins } = get();
+        const price = crates.gift ? 0 : CRATE_PRICE;
+        if (coins < price) return false;
+        set((s) => ({ crates: { ...s.crates, gift: false }, coins: s.coins - price }));
+        get().addToInventory(CRATE);
+        return true;
+    },
+    // Open a crate from the bag. The weapon is in the bag before the reel turns, so nothing that stops the reel loses it.
+    // Returns { weapon, isNew, copies } (copies counts this one), or null with no crate.
+    openCrate: () => {
+        const s = get();
+        const have = Math.floor(s.inventory.blocks[CRATE] || 0);
+        if (have < 1) return null;
+        const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
+        const had = copiesOf(s, weapon.name);
+        const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
+        const { [CRATE]: _one, ...blocks } = s.inventory.blocks;
+        if (have > 1) blocks[CRATE] = have - 1;
+        set({ crates, inventory: { ...s.inventory, blocks } });
+        get().addToInventory(weapon.name);
+        emit(EVENTS.crateOpened, weapon.name, weapon.rarity);
+        return { weapon, isNew, copies: had + 1 };
+    },
+    // Mara forges two of `name` into its giant, or a spare into the giant already owned (game/crates.js forgeCopies).
+    // Returns what was made, or null.
+    forgeGiant: (name) => {
+        const state = get();
+        const r = forgeCopies(state, name);
+        if (!r) return null;
+        const patch = { inventory: r.inventory, equipment: r.equipment, weaponTemper: r.weaponTemper };
+        if (r.equipment !== state.equipment) {
+            const { maxHealth, maxMana } = deriveMaxStats(state.level, effectiveWith(state.level, r.equipment));
+            Object.assign(patch, { maxHealth, maxMana, playerHealth: Math.min(state.playerHealth, maxHealth), mana: Math.min(state.mana, maxMana) });
+        }
+        set(patch);
+        emit(EVENTS.forgeBought);
+        return r.offer;
+    },
+    sellSpareWeapon: (name) => {
+        const r = sellSpare(get(), name);
+        if (r) set(r);
+        return !!r;
     },
     isPlayerInvincible: () => false,
 
@@ -878,6 +938,8 @@ export const useGameStore = create((set, get) => ({
     setShowQuestLog: (show) => set((state) => ({ showQuestLog: typeof show === 'function' ? show(state.showQuestLog) : show })),
 
     // Mara's Forge (ui/panels/ForgePanel.jsx), opened by talking to her (input/talk.js).
+    showCrates: false,
+    setShowCrates: (show) => set({ showCrates: !!show }),
     showForge: false,
     setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),
 
@@ -894,7 +956,9 @@ export const useGameStore = create((set, get) => ({
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
     showFriends: false,
-    setShowFriends: (show) => set({ showFriends: !!show }),
+    // The friends' part of the game is a chunk of its own: fetched when the player first asks for it, or comes by an invite.
+    withFriends: invitedTo !== null,
+    setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
@@ -977,6 +1041,11 @@ export const useGameStore = create((set, get) => ({
     squad: [],
     // The creatures this world has seen and bound (game/fieldGuide.js), the Field Guide's record, saved beside the squad.
     fieldGuide: EMPTY_GUIDE,
+    // The storm pup the Lost Pup's mission gave this player (pets/pup.ts): { name, stage, wins }, or null before it.
+    pup: null,
+    // The panel it is named in (ui/PupNamePanel.jsx).
+    showPupName: false,
+    setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
     // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
@@ -1107,9 +1176,13 @@ export const useGameStore = create((set, get) => ({
     // and the camera controller read is `lastHitDir.t`, below.
     damageLockouts: {},
 
+    // The friendly battle (net/duel.js), whole or null, and whether this player is fighting in it.
+    duel: null,
+    sparring: false,
+
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive) return;
+        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1268,6 +1341,8 @@ export const useGameStore = create((set, get) => ({
             // A save from before the Forge has tempered nothing; one with no progression slice keeps the session's, as the
             // equipment above does.
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
+            const crates = liveCrates(prog ? prog.crates : state.crates);
+            const weaponTemper = liveTempers(prog ? prog.weaponTemper : state.weaponTemper);
             const talentPoints = prog?.talentPoints ?? state.talentPoints;
             const unlockedTalents = prog?.unlockedTalents ?? state.unlockedTalents;
             // Migrate pre-A4 saves: drop talent ids no longer in the trees + refund their ranks into points.
@@ -1291,6 +1366,7 @@ export const useGameStore = create((set, get) => ({
             const squad = liveSquad(prog?.squad);
             // The save's own Field Guide, and an empty one when it holds none, for the squad's reason.
             const fieldGuide = liveGuide(prog?.fieldGuide);
+            const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
             const missions = liveMissions(saveData.game_state?.missions);
@@ -1343,6 +1419,9 @@ export const useGameStore = create((set, get) => ({
                 totalXP,
                 equipment,
                 relicTiers,
+                crates,
+                weaponTemper,
+                frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
                 coins,
@@ -1352,6 +1431,7 @@ export const useGameStore = create((set, get) => ({
                 emberBuildDay,
                 squad,
                 fieldGuide,
+                pup,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,

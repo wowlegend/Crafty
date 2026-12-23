@@ -5,13 +5,13 @@
     "src/world/terrain.worker.js!",
     "src/pwa/sw.js!",
     "api/coop.js!",
-    "tests/**/*.{test,spec}.{js,jsx}",
+    "tests/**/*.{test,spec}.{js,jsx,ts,tsx}",
     "scripts/**/*.{js,mjs}"
   ],
   "project": [
-    "src/**/*.{js,jsx}!",
+    "src/**/*.{js,jsx,ts,tsx}!",
     "api/**/*.js!",
-    "!src/**/*.test.{js,jsx}!",
+    "!src/**/*.test.*!",
     "tests/_support/**/*.js",
     "!src/brand.js!",
     "!src/i18n/keyReachability.js!",

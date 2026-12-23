@@ -10,6 +10,9 @@ const MAX_TEXT = 8_000_000;
 export const BEAT_MS = 1000;
 export const SILENT_MS = 12000;
 const GATHER_MS = 2500;
+// What may still wait to leave when the next state is sent. The two pipes share one queue: 32 KB of old states on a link
+// that loses one packet in twenty put everything, words that must arrive included, five seconds behind.
+const WAITING = 1200;
 
 /** The offers and answers wait for the addresses, but not for a STUN server that never replies. */
 function gathered(pc) {
@@ -35,7 +38,14 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
   let parts = [];
   let size = 0;
   fast.binaryType = 'arraybuffer';
-  const link = { rtt: 0, onMessage: null, onFast: null, onClose: null };
+  // What comes before anyone listens waits: the first word can arrive with the opening itself, ahead of the news of it.
+  const early = [];
+  let hear = null;
+  const link = {
+    rtt: 0, onFast: null, onClose: null,
+    get onMessage() { return hear; },
+    set onMessage(fn) { hear = fn; while (hear && early.length) hear(early.shift()); },
+  };
 
   const finish = () => {
     if (closed) return;
@@ -73,7 +83,7 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     size = 0;
     let msg = null;
     try { msg = JSON.parse(text); } catch { return; }
-    if (msg && typeof msg === 'object' && typeof msg.t === 'string') link.onMessage?.(msg);
+    if (msg && typeof msg === 'object' && typeof msg.t === 'string') { if (hear) hear(msg); else if (early.length < 100) early.push(msg); }
   };
   fast.onmessage = ({ data }) => {
     heardAt = now();
@@ -85,9 +95,9 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     const text = JSON.stringify(msg);
     for (let i = 0; i < text.length; i += PIECE) raw((i + PIECE < text.length ? '+' : '.') + text.slice(i, i + PIECE));
   };
-  // Dropped, not queued, when the network cannot take it: the next one says more.
+  // Dropped, not queued, while the network has not taken the last ones: the next one says more.
   link.sendFast = (buf) => {
-    if (closed || fast.readyState !== 'open' || fast.bufferedAmount > 32000) return;
+    if (closed || fast.readyState !== 'open' || fast.bufferedAmount > WAITING) return;
     try { fast.send(buf); } catch { /* the safe pipe decides when the link is over */ }
   };
   link.close = finish;
@@ -108,6 +118,11 @@ function connection(iceServers) {
   const safe = pc.createDataChannel('safe', { negotiated: true, id: 0 });
   const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
   const link = makeLink({ safe, fast, end: () => pc.close() });
+  /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
+  link.wire = async () => {
+    const pair = [...(await pc.getStats()).values()].find((r) => r.type === 'candidate-pair' && r.nominated);
+    return { ms: Math.round((pair?.currentRoundTripTime ?? 0) * 1000), waiting: [safe.bufferedAmount, fast.bufferedAmount] };
+  };
   pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') link.close(); });
   return { pc, link };
 }

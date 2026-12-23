@@ -3,15 +3,18 @@
 import { toLocal, toWorld } from './sites.js';
 import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
+import { dueIn } from './story.ts';
+import { missionRuns } from './live.js';
 
 /**
  * @param {string} id the mission's
  * @param {{ sanitize: Function, step: Function, fresh: object }} rules
  * @param {object} deps the game's (missions.js installMissions)
- * @param {(event: object, before: object, after: object) => void} onChange hears of every move of the record, on every browser
+ * @param {(before: object, after: object) => void} onChange hears of every move of the record, on every browser
  */
 export function missionKit(id, { sanitize, step, fresh }, { getState, setState, sites, mobs, remove, now }, onChange) {
   let seen = null, seenRaw = null;
+  let quietFrom = null;
   let shown = null; // the record this browser has told its player of
 
   const site = () => sites()[id] ?? null;
@@ -28,6 +31,14 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     world(p) { const s = site(); const w = toWorld(s, p.x, p.z); return { x: w.x, y: s.floor + p.h, z: w.z }; },
     near(p, m) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
+    /** Whether the story has come to this mission: the one before it is done (missions/story.ts). */
+    due: () => dueIn(id, getState().missions, Object.keys(missionRuns())),
+    /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
+    hearOfIt(ms = 25000) {
+      if (record().heard || !leadsWorld() || !kit.due()) return;
+      quietFrom ??= now();
+      if (now() - quietFrom > ms) kit.ask('heard');
+    },
     /** Where this browser's player stands, in the site's frame, at eye height. */
     me() { const p = me(); return kit.local(p.x, p.y, p.z); },
 
@@ -44,7 +55,7 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
       if (before !== after) onChange(before, after);
     },
     reset() {
-      seen = null; seenRaw = null;
+      seen = null; seenRaw = null; quietFrom = null;
       kit.sweep(() => true);
       shown = record();
     },
@@ -65,8 +76,9 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
       if (!leadsWorld()) return;
       for (const e of [...mobs()]) if (e.mission === id && which(e)) remove(e);
     },
+    /** A mission's own creature at `p`, local x and z, and h over the floor. */
     place(type, p, tag) {
-      const w = kit.world({ ...p, h: 0 });
+      const w = kit.world({ h: 0, ...p });
       return getState().spawnMob?.(w.x, w.z, type, w.y, { source: 'mission', group: id, tag: { mission: id, ...tag } }) ?? null;
     },
   };

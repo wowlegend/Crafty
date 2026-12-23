@@ -39,7 +39,6 @@ export function makeMirror(deps) {
   let beams = []; // [{ segments, held }] as last traced here
   let keeperAt = 0;
   let hurt = Infinity; // the health a keeper that left its dark comes back with
-  let quietFrom = null;
   let litSince = null; // when this browser's light first fell on the keeper, without a break
 
   function changedTo(before, after) {
@@ -181,10 +180,7 @@ export function makeMirror(deps) {
     tick() {
       if (!site() || !leadsWorld()) return;
       const s = getState(), r = record(), t = now();
-      if (!r.heard && s.missions?.bell?.done) {
-        quietFrom ??= t;
-        if (t - quietFrom > 25000) ask('heard');
-      }
+      kit.hearOfIt();
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
       if (!all.length) { if (e) kit.sweep(() => true); keeperAt = 0; hurt = Infinity; return; }
@@ -205,6 +201,6 @@ export function makeMirror(deps) {
       if (e && !e.crusted && t > e.bareUntil) e.crusted = true;
     },
     frame(_dt, _feet, look) { if (look) shine(look); },
-    reset() { quietFrom = null; keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
+    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
   };
 }

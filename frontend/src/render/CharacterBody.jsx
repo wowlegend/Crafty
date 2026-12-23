@@ -11,12 +11,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
+import { isFrozen } from '../game/frost.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
-// with baked maps wears the realistic material (render/MobRealMaterial.jsx) and no ink. The other skinned meshes wear the mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline,
-// which follows the skin, and the face paint does not. What glows (eyes, embers) is drawn unlit in its own painted
+// with baked maps wears the realistic material (render/MobRealMaterial.jsx) and no ink. The other skinned meshes wear the
+// mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline, which follows the skin, and
+// the face paint does not. What glows (eyes, embers) is drawn unlit in its own painted
 // colour, lifted over the bloom threshold. Its bones come from the model's own copy (one for each mounted character):
 // they stand, walk or run by how fast the body moves over the ground, take a fight's clips from the stamps on its
 // `entity`, turn the head to whoever it watches, and swing its loose parts (render/springBones.js). This module is a lazy
@@ -29,6 +31,8 @@ const _to = new THREE.Vector3();
 const NEAR_M = 24;
 const DETAIL_M = 20; // past it a baked body draws its far copy; its shadow always does
 const FAR_M = 48;
+// Faster than anything runs: a body that was put somewhere else did not run there.
+const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
@@ -49,6 +53,21 @@ function folkPose(inst, me, entity, wnow, standing) {
   const s = work.getClip().duration * 1000;
   inst.pose.clip = 'work';
   inst.pose.t = ((wnow - me.standing - 1500) % s) / s;
+  return inst.pose;
+}
+
+/** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning. */
+function petPose(inst, entity, wnow) {
+  const { joy, howl } = inst.folk;
+  if (howl && entity.howlUntil > wnow) {
+    inst.pose.clip = 'howl';
+    inst.pose.t = Math.max(0, 1 - (entity.howlUntil - wnow) / (howl.getClip().duration * 1000));
+    return inst.pose;
+  }
+  if (!joy || !(entity.happyUntil > wnow)) return null;
+  const ms = joy.getClip().duration * 1000;
+  inst.pose.clip = 'joy';
+  inst.pose.t = (wnow % ms) / ms;
   return inst.pose;
 }
 
@@ -109,12 +128,13 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     // Ground speed in world metres a world second: the patrol moves on the world clock, so a slowed world slows both.
     // Eased, because the drawn body closes on a 15 Hz authority and its raw speed ripples.
     if (dt > 0) {
-      const raw = Number.isNaN(me.x) ? 0 : Math.min(8, Math.hypot(_at.x - me.x, _at.z - me.z) / dt);
+      const raw = Number.isNaN(me.x) ? 0 : Math.min(FASTEST_MPS, Math.hypot(_at.x - me.x, _at.z - me.z) / dt);
       me.mps += (raw - me.mps) * Math.min(1, dt * 12);
       me.x = _at.x;
       me.z = _at.z;
     }
     const wnow = worldNow();
+    if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
     if (crustRef.current) {
       const on = !!entity?.crusted;
@@ -125,6 +145,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
     if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
+    if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
     stepCharacter(inst, dt, me.mps, pose);
     if (far > FAR_M) return;
     const dying = pose?.clip === 'death';
@@ -133,7 +154,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
-  const ally = !!entity?.isAlly;
+  const ally = !!(entity?.isAlly || entity?.isCompanion);
   return (
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>

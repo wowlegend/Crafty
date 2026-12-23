@@ -15,8 +15,8 @@ import { on, EVENTS } from '../game/eventBus.js';
 import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
-import { makeBell } from './bell/run.js';
-import { makeMirror } from './mirror/run.js';
+import { MISSIONS } from './list.ts';
+import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, setMissionRuns } from './live.js';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
@@ -29,7 +29,7 @@ const TICK_MS = 250;
 
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
 export function makeMissions(deps) {
-  setMissionRuns({ bell: makeBell(deps), mirror: makeMirror(deps) });
+  setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
 
@@ -38,30 +38,33 @@ export function makeMissions(deps) {
     if (!p) return null;
     const was = getState().missionHere;
     for (const run of all) {
-      const c = run.middle();
-      if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? REST_M : WAKE_M)) return run.id;
+      const c = run.middle(), wake = run.wake ?? WAKE_M;
+      if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
     }
+    // A mission that has the player wherever they go, past the others' ground (a ride home, a giant that walks) says so with holds().
+    for (const run of all) if (run.holds?.()) return run.id;
     return null;
   };
 
   const door = {
     waterFace: (x, y, z) => {
-      for (const run of all) { const f = run.waterFace(x, y, z); if (f !== null) return f; }
+      for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
-    struckBySpell: (p) => all.some((run) => run.struckBySpell(p)),
-    swing: (at, dir, heavy) => all.map((run) => run.swing(at, dir, heavy)).some(Boolean),
-    clang: (mob, source) => all.forEach((run) => run.clang(mob, source)),
+    struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
+    swing: (at, dir, heavy) => all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean),
+    clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
     ward: wardHere,
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.
       if (hit && blocks?.get(hit.targetCoords) > 0) return false;
-      return hitsMission(hit, blocks) || all.some((run) => run.bellAhead(at, dir));
+      return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
-    use: () => all.some((run) => run.use()),
-    riseAt: (fell) => { for (const run of all) { const a = run.riseAt(fell); if (a) return a; } return null; },
-    mark: () => { for (const run of all) { const m = run.mark(); if (m) return m; } return null; },
+    use: () => all.some((run) => run.use?.()) || touchPet(),
+    riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
+    /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
+    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
   };
 
   /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. */
@@ -79,16 +82,21 @@ export function makeMissions(deps) {
 
   const tick = () => {
     const id = here();
-    if (id !== getState().missionHere) setState({ missionHere: id });
+    const was = getState().missionHere;
+    if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
   };
-  return { door, tick, changed: () => all.forEach((run) => run.changed()), reset: () => { all.forEach((run) => run.reset()); freeChests(); } };
+  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); all.forEach((run) => run.reset?.()); freeChests(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
+  for (const m of MISSIONS) {
+    if (m.words) mergeStrings(m.words);
+    if (m.voices) registerVoices(m.voices);
+  }
   const store = useGameStore;
   const { door, tick, changed, reset } = makeMissions({
     getState: store.getState,
@@ -107,9 +115,12 @@ export function installMissions() {
   reset();
   store.subscribe((s, prev) => {
     if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; reset(); return; }
-    if (s.missions !== prev.missions) changed();
+    if (s.missions !== prev.missions) { changed(); growPet(); }
   });
-  on(EVENTS.mobKill, (_type, _at, _source, entity) => { for (const run of Object.values(missionRuns())) run.killed(entity); });
+  on(EVENTS.mobKill, (_type, _at, source, entity) => {
+    for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (source === 'player' || source === 'ally') growPet(true);
+  });
   setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };

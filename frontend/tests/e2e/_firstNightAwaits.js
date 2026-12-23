@@ -90,7 +90,7 @@ export function repoReader(root) {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name);
         if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(js|jsx|mjs)$/.test(name) && !/\.test\.(js|jsx)$/.test(name)) out.push(relative(root, p));
+        else if (/\.([jt]sx?|mjs)$/.test(name) && !/\.test\.[jt]sx?$/.test(name)) out.push(relative(root, p));
       }
     };
     walk(join(root, 'src'));

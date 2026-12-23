@@ -1,9 +1,8 @@
 """The lost storm hound, a pup: knee high, all head and paws, a cloud with a streak of lightning down its back."""
-import _wolf
-from _storm import LOOKS, storm
-from _wolf import FINE, grain  # noqa: F401  (for bake.py)
+from _storm import DEPTH, FINE, matter_of, storm  # noqa: F401  (for bake.py)
+from _wolf import grain  # noqa: F401
 
-MATTER = _wolf.matter(LOOKS['pup'])
+MATTER = matter_of('pup')
 
 
 def make():

@@ -4,7 +4,7 @@ import { HOTBAR_BLOCKS } from './world/Blocks';
 // `setActive` is intentionally imported-but-unused: tests/gates/input-abstraction-gates.test.js
 // REQUIRES InputManager to import it, so the centralized active gate stays declared at this seam
 // (Components.jsx remains the authoritative writer). Deleting it pleases the linter and breaks the gate.
-// eslint-disable-next-line no-unused-vars
+// oxlint-disable-next-line no-unused-vars
 import { getInput, setActive } from './input/inputState';
 import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.js';
 import { isInputLive } from './input/inputLive.js';

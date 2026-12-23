@@ -18,8 +18,9 @@ something a player would notice is a cost: delete it.
 
 1. Branch, commit, push, open a PR. Its checks (`ci.yml`) take about five minutes: lint, the build, the shipped bundle
    booting, the logic tests, and five groups of play specs.
-2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) merges every ready PR
-   onto main together, checks the result once and moves main, which deploys. No lock, no turn to wait for, no need to
+2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
+   ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
+   moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
 3. Stopped means a conflict or a red check: merge `origin/main` into the branch, fix it, push, `go` again.
@@ -49,9 +50,14 @@ read: these machines are few, and the full suite needs them.
 
 APP is `frontend/`: run npm from there. Source `frontend/src/`, tests `frontend/tests/` and `frontend/src/**/*.test.js`,
 browser specs `frontend/tests/e2e/`, tools `frontend/scripts/`. React 19, R3F, three.js, Vite, Rapier, zustand, miniplex;
-JavaScript, npm. `npm run dev` · `build` · `lint` · `test:unit` · `test:e2e`. The vite dev server carries the test bridge
+npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`. The vite dev server carries the test bridge
 (`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
-also turns on the commit hook (it lints and tests what a commit touches, in seconds).
+also turns on the commit hook (it lints, type-checks and tests what a commit touches, in seconds).
+
+**A new file in `src/` is TypeScript** (`.ts`, or `.tsx` with markup): strict, imports written with the real extension, types
+for what crosses the file's edge and inference inside. Files move from JavaScript one at a time, and `./x.js` still finds
+an `x.ts`; do not move one another PR has open. `npm run types` (2 seconds, in the hook and in `lint`) fails only on what
+your branch adds, in either language.
 
 **Read the rule file before your first edit in its area.** Cloud sessions never load these by themselves:
 
@@ -68,7 +74,8 @@ also turns on the commit hook (it lints and tests what a commit touches, in seco
 
 - **Shipped is not reached.** A feature that compiles and passes its tests may never run. Prove it in the running game.
 - Game time is the game's clock, not the wall's: a slow machine draws one frame a second.
-- A rule that a machine can check goes in `frontend/eslint.config.js`, with the fix in its message, not in prose here.
+- A rule that a machine can check goes in a type, or else in `frontend/oxlint.config.ts` with the fix in its message, not in
+  prose here.
 - No emoji in `frontend/src/` (write `\u{}` escapes). Comments say why, and only when the code cannot.
 - Anything you launch, you kill: browsers in a `finally`, the vite process group.
 - Say what you saw this turn about CI or the live site, never what you remember.
