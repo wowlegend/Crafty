@@ -49,6 +49,20 @@ jobs:
           path: coop-shots
           if-no-files-found: ignore
 
+  # The live site's relay, once its keys are saved: by hand, or at a push to a pull request with the label `relay`.
+  relay:
+    name: live site · by the relay alone
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'relay')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/dev/coop-relay.mjs --play
+
   together:
     name: two players · real GPU
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'look')
