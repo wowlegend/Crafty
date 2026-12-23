@@ -129,7 +129,9 @@ function GameApp({ experienceSystem }) {
         // Dev capture mode: keep the menu overlay visible by NOT auto-locking the pointer;
         // the harness drives the menu->explore transition explicitly via the `start` hook.
         if (state.isCaptureMode) return;
-        requestGameLock(state);
+        // On the title nobody has asked to play: a click there a moment before would have it granted, and the game would
+        // start by itself.
+        if (state.gameStarted) requestGameLock(state);
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
