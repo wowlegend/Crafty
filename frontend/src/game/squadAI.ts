@@ -1,5 +1,5 @@
 /**
- * squadAI.ts — S2-B3-M5: the pure squad brain (the voidhand/soulbind purity discipline).
+ * squadAI.ts — S2-B3-M5: the pure squad brain (the soulbind purity discipline).
  * stepSquad(allies, hostiles, playerPos, now, playerAlive, ground) -> { moves, attacks, teleports, faces }.
  * v1 auto-assist (design §2): FOLLOW a 3-5m ring · ENGAGE the nearest hostile within
  * ENGAGE_RADIUS of the PLAYER (the leash anchor — squads never chase the horizon) ·

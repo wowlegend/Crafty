@@ -1,5 +1,5 @@
 /**
- * snareChannel.ts — S2-B3-M4: the TRANSIENT channel-state bridge (the hurlChannel pattern).
+ * snareChannel.ts — S2-B3-M4: the TRANSIENT channel-state bridge.
  * Components writes {channeling, targetId, progress, from, to} per frame; SnareTetherSystem
  * reads it in useFrame. Zero store writes per frame (Game-Loop-Isolation). Single slot.
  */
@@ -13,7 +13,7 @@ export function writeSnareState(s: SnareState) { Object.assign(_snare, s); }
 export function readSnareState(): Readonly<SnareState> { return _snare; }
 export function clearSnareState() { _snare.channeling = false; _snare.targetId = null; _snare.progress = 0; }
 
-// S2-B3 feel pass: the BIND CEREMONY one-shot (the hurl/slam consume pattern) — fired on
+// S2-B3 feel pass: the BIND CEREMONY one-shot — fired on
 // bind AND on fusion; SnareTetherSystem consumes it into the expanding jade ring.
 let _ceremony: Point | null = null;
 export function fireBindCeremony(pos: Point) { _ceremony = { x: pos.x, y: pos.y, z: pos.z }; }

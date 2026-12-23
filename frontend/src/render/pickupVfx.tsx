@@ -100,7 +100,7 @@ export const LootDropRender = React.memo(({ entity }: { entity: LootDrop }) => {
           metalness={0.8}
         />
         {/* iter-163 rarity AURA — a soft additive glow-shell around the gem, tier-scaled +
-            toneMapped:false so the global Bloom blows it into a halo (the spellVfx outer-glow
+            toneMapped:false so the global Bloom blows it into a halo (the outer-glow
             technique). Nested under the gem so it tracks its position; the up-close "it glows"
             tell that reads from any angle (the beam is the across-map tell). */}
         <mesh visible={!plain}>
