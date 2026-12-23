@@ -183,9 +183,10 @@ describe('the terrain worker builds from the seed it is given', () => {
     [-16, 25, 14, 47, 10, 6], [-16, 25, 13, 54, 7, 7], [-16, 25, 0, 5, 0, 0], [-16, 25, 2, 1, 2, 11],
   ];
   // A trunk and a leaf of a tree in three chunks at seed 777, read from this worker when the seed was plumbed (the
-  // worker with no seed has no 777 tree to compare). Trees placed by another seed's hash leave these spots.
+  // worker with no seed has no 777 tree to compare). Trees placed by another seed's hash leave these spots. The second
+  // chunk was (-16, 25) until the pirate sea (src/sea/) came to lie there at 777; (25, -16) was read from this worker then.
   const TREES_777 = [
-    [2, -3, 6, 51, 7, 6], [2, -3, 6, 52, 5, 7], [-16, 25, 14, 58, 13, 6], [-16, 25, 13, 59, 12, 7],
+    [2, -3, 6, 51, 7, 6], [2, -3, 6, 52, 5, 7], [25, -16, 1, 47, 3, 6], [25, -16, 2, 51, 4, 7],
     [1, -1, 1, 54, 12, 6], [1, -1, 1, 55, 10, 7],
   ];
   // The worker answers an update_block to air with block_broken carrying the id it replaced, and with no block_broken

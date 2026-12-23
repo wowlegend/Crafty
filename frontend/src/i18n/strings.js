@@ -1,7 +1,7 @@
 // Flat dotted-key string tables. en is the source/fallback; zh-CN (i18n/zhStrings.js, loaded by loadZhStrings) must
 // cover every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable — user-facing copy goes through t(key),
 // never hardcoded.
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
@@ -90,9 +90,9 @@ export const STRINGS = {
     'boss.weakened1': 'Weakened by 1 lit shrine',
     'boss.weakenedN': 'Weakened by {n} lit shrines',
     'notice.aspect.roar': 'WILDHEART unlocked — press {key} to roar',
-    'notice.aspect.grab': 'VOIDHAND unlocked — press {key} to grab & hurl',
-    'notice.aspect.snare': 'SOULBIND unlocked — press {key} to snare & fuse',
-    'notice.aspect.imbue': 'ELEMANCER unlocked — press {key} to imbue cast',
+    'notice.aspect.grab': 'New power! Look at a monster and press {key} to lift it. Attack throws it, cast slams it down.',
+    'notice.aspect.snare': 'New power! Weaken a monster, then hold {key} on it and it fights for you.',
+    'notice.aspect.imbue': 'New power! Press {key}, then cast: fire calls a meteor, ice a freeze, lightning a storm, arcane a black hole.',
     'ui.level': 'Level {n}',
     'ui.locale': '中文',
     'ui.backpack': 'Backpack',
@@ -250,6 +250,7 @@ export const STRINGS = {
     'a11y.dodge': 'Dodge-roll',
     'combat.perfectDodge': 'PERFECT!',
     'combat.counter': 'COUNTER!',
+    'combat.wallHit': 'WALL HIT!',
     'a11y.panels': 'Panels',
     'a11y.aspects': 'Aspect powers',
     // A locked ring sector (Phase 0c): it opens the Talents panel, so its name says why it will not fire.

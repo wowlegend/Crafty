@@ -38,6 +38,7 @@ async function world(list) {
   mounted = root;
   const { scene, camera } = root.three();
   camera.position.set(0, 1.62, 5);
+  if (list.some((f) => !f.beast)) await vi.waitFor(async () => { await root.step(1); if (!scene.getObjectByName('friend-body')) throw new Error('the body has not loaded'); }, { timeout: 8000 });
   return {
     root, scene, camera,
     bodies: () => { const out = []; scene.traverse((o) => { if (o.name === 'friend') out.push(o); }); return out; },

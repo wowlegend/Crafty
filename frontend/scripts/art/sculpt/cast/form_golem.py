@@ -5,7 +5,7 @@ import numpy as np
 
 import siltwarden as gate
 from build import Character
-from rig import rot
+from rig import bake, ease, ease_in, ease_out, keys, rot, wave
 from sdf import V, ball, box, cone, curve, ell, noise, plane
 from siltwarden import SIDES, Clay, hewn, moves, rubble, skeleton, solid, tone
 
@@ -14,6 +14,7 @@ GOLD, GOLD2 = '#F0B63C', '#FFDC7A'
 AMETHYST, AMETHYST2, HOT = '#8E3BE8', '#C98BFF', '#F6E6FF'
 MATTER = {GOLD: 'metal', GOLD2: 'metal', '*': 'stone'}
 APART = True
+RUN_MPS, RUN_S, STANCE = 7.0, .64, .36
 vars(gate).update(STONE=STONE, LIT=LIT, DIM=DIM, DEEP=DEEP)     # its helpers paint with these
 
 
@@ -150,4 +151,35 @@ def make():
     for x in (.080, -.080):
         eyes.add(ell((x, 2.622, .530), (.050, .024, .024), rot(0, x * 200, x * 150)), HOT, 'eyes', 0)
     sh.append(eyes)
-    return Character('form-golem', r, sh, moves(r), scale=.66, lift=0, size=1.9, extras={'walkMps': gate.WALK_MPS * .66})
+    return Character('form-golem', r, sh, moves(r, more=lambda *tools: strides(r, *tools)), scale=.66, lift=0, size=1.9, extras={'walkMps': gate.WALK_MPS * .66, 'runMps': RUN_MPS * .66})
+
+
+def strides(r, put, table, off, between, REST):
+    """What the Silt Warden never does: run, leap and beat its chest."""
+    def foot(phase):
+        q, half = phase % 1.0, RUN_MPS * RUN_S * STANCE / 2
+        if q < STANCE:
+            u = q / STANCE
+            return 0.0, half * (1 - 2 * u), keys(u, (0, -10), (.2, 0), (.7, 0), (1, 26, ease_in))
+        u = (q - STANCE) / (1 - STANCE)
+        return .46 * np.sin(np.pi * u ** .8), half * (-1 + 2 * ease(u)), keys(u, (0, 26), (.35, 50), (1, -10))
+
+    def run(t):
+        L, R = foot(t), foot(t + .5)
+        turn, fly = wave(t, 1, .16), .5 - .5 * np.cos(4 * np.pi * (t - STANCE / 2))
+        return put(table(hips=(.05 * wave(t, 1, .02), -.20 + .22 * fly, 0, 20, -11 * turn, 3 * wave(t, 1, .02)), spine=(8, 6 * turn, 0), chest=(10 - 3 * fly, 14 * turn, 0), head=(-26, -8 * turn, 0),
+                         lintel=(0, 0, 0), apron=(-30 + 14 * wave(t, 2),), fL=(-.03, *L), fR=(.03, *R),
+                         hL=(1.10, 1.02 + .16 * abs(turn), .40 - .85 * turn, -30 + 34 * turn, 0, 6), hR=(-1.10, 1.02 + .16 * abs(turn), .40 + .85 * turn, -30 - 34 * turn, 0, -6), pL=(.6, .1, -1), pR=(-.6, .1, -1)))
+
+    def leap(t):
+        k = wave(t, 1)
+        return put(table(hips=(0, .06, 0, 8, 0, 2 * k), spine=(4, 0, 0), chest=(2, 0, 0), head=(4, 0, 0), apron=(-24,), fL=(.04, .34, .30, 14), fR=(-.04, .16, -.44, 40),
+                         hL=(1.34, 1.95 + .06 * k, .42, -80, 0, 34), hR=(-1.34, 1.90 - .06 * k, .42, -80, 0, -34), pL=(1, -.2, -.4), pR=(-1, -.2, -.4)))
+    IN = table(hips=(0, -.16, .02, 8, 0, 0), spine=(8, 0, 0), chest=(12, 0, 0), head=(-6, 0, 0), fL=(.10, 0, .06, 0), fR=(-.10, 0, -.06, 0), hL=(.36, 1.72, .84, -120, 0, 50), hR=(-.36, 1.78, .84, -120, 0, -50), pL=(1, -.1, .1), pR=(-1, -.1, .1))
+    OUT = table(hips=(0, -.06, -.06, -8, 0, 0), spine=(-7, 0, 0), chest=(-14, 0, 0), head=(-20, 0, 0), fL=(.10, 0, .06, 0), fR=(-.10, 0, -.06, 0), hL=(1.72, 1.98, .28, -70, 0, 76), hR=(-1.72, 1.98, .28, -70, 0, -76), pL=(.3, -1, -.4), pR=(-.3, -1, -.4))
+
+    def roar(t):
+        """Both fists to the chest, twice, then flung wide."""
+        half = off(IN, hL=(.42, .16, .10, 0, 0, 0), hR=(-.42, .16, .10, 0, 0, 0), chest=(-8, 0, 0))
+        return put(between(t, (0, REST), (.14, half), (.22, IN, ease_in), (.32, half), (.40, IN, ease_in), (.56, OUT, ease_out), (.80, off(OUT, chest=(-3, 0, 0))), (1, REST)))
+    return [bake(r, 'run', RUN_S, run, True), bake(r, 'leap', 1.0, leap, True), bake(r, 'roar', 1.3, roar)]

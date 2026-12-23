@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
 import { deal, seconds } from '../../scripts/ci/shards.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { failedSpecs, history, landings, unplayable, verdicts } from '../../scripts/ci/guard.mjs';
+import { failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -76,6 +76,15 @@ describe('the guard', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
+  });
+  it('takes a landing back only when its specs fail on it again, pass before it again, and still fail on main', () => {
+    const unit = { before: 'a', after: 'b' };
+    const on = (bad) => (sha, files) => (bad.includes(sha) ? files : []);
+    expect(spare(unit, ['x'], 'c', on(['b', 'c']))).toBe(null);
+    expect(spare(unit, ['x'], 'b', on(['b']))).toBe(null);
+    expect(spare(unit, ['x'], 'c', on(['b']))).toMatch(/past it/);
+    expect(spare(unit, ['x'], 'c', on(['c']))).toMatch(/unsteady/);
+    expect(spare(unit, ['x'], 'c', on(['a', 'b', 'c']))).toMatch(/unsteady/);
   });
   it('lists main\'s landings from the last good commit to the head, oldest first, and nothing when they do not meet', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];

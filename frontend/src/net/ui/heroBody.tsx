@@ -160,9 +160,9 @@ const HELD_SIZE = 1.15; // held things are made for the first-person hands; a tr
 const _identity = new THREE.Matrix4();
 type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: { uFlash: { value: number } } } };
 
-/** The body `hero` in the world, with the weapon that `weapon()` names in its fists, and in the free hand, while `charged()`,
+/** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty), and in the free hand, while `charged()`,
  *  the void magic it has drawn. */
-export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon: () => unknown; charged: () => boolean }) {
+export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon?: () => unknown; charged?: () => boolean }) {
   const { geometry } = hero;
   const body = useRef<THREE.SkinnedMesh>(null), magic = useRef<THREE.Mesh>(null);
   const arcane = useMemo(() => new THREE.Color(MAGIC.arcane).multiplyScalar(1.6), []);
@@ -171,7 +171,7 @@ export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon: () => 
     m.envMapIntensity = skyLevel.value * SKY;
     m.userData.rim.uFlash.value = hero.flash;
     m.color.setScalar(hero.light);
-    magic.current!.visible = charged();
+    magic.current!.visible = charged?.() ?? false;
   });
   return (
     <>
@@ -182,7 +182,7 @@ export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon: () => 
         onUpdate={(m) => m.bind(hero.skeleton, _identity)}>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
-      <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
+      {weapon && <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
       {createPortal(
         <mesh ref={magic} name="friend-held" position={[0, -0.1, 0]} visible={false}>
           <icosahedronGeometry args={[0.09, 1]} />
