@@ -100,7 +100,10 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
  *  colour and the flash; anything else (the eyes, the cover aura) is left alone. Never the colour or the emissive, so
  *  every part keeps its authored tone and an authored glow. */
 export function applyMobLook(m, look) {
-  if (m.uniforms?.thickness) m.uniforms.color.value.copy(look.outline);
+  if (m.uniforms?.thickness) {
+    m.uniforms.color.value.copy(look.outline);
+    m.visible = look.telegraph > 0 || look.phase === 'flash';
+  }
   else if (m.userData?.rim) {
     const { uRimColor, uRimPower, uRimStrength, uFlash } = m.userData.rim;
     const told = m.userData.told; // a body with no hull says a coming blow with its edge alone
