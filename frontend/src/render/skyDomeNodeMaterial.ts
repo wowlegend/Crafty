@@ -1,0 +1,284 @@
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
+  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, acos, positionLocal,
+} from 'three/tsl';
+import * as THREE from 'three';
+import { billowNode } from './cloudFieldNode.ts';
+import { cloudMap } from './cloudMapNode.ts';
+import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
+import { MOON_NOON } from './keyLight.ts';
+import { BLOOD_MOON, type DomeUniforms } from './skyDome.ts';
+import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+
+// THE SKY, for the WebGPU renderer: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
+// aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
+// pixel from the view direction; by day it costs two texture reads. Only the WebGPU path imports it
+// (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+
+/** Half the sun's and the moon's width in the sky, radians: far larger than life, as a painter draws them. */
+const SUN_R = 0.026;
+const MOON_R = 0.052;
+/** The pole the stars turn about, and the plane the Milky Way lies in. */
+const POLE = new THREE.Vector3(0.18, 0.62, -0.76).normalize();
+const GALAXY = new THREE.Vector3(0.78, 0.32, 0.54).normalize();
+
+const hash31 = (p: Vec2) => {
+  const a = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
+  a.addAssign(dot(a, a.yzx.add(33.33)));
+  return fract(a.xxy.add(a.yzz).mul(a.zyx));
+};
+const toSquare = (d: Vec3) => {
+  const p = d.xz.div(abs(d.x).add(abs(d.y)).add(abs(d.z)));
+  const folded = vec2(1).sub(abs(p.yx)).mul(vec2(select(p.x.greaterThanEqual(0), 1, -1), select(p.y.greaterThanEqual(0), 1, -1)));
+  return select(d.y.greaterThanEqual(0), p, folded);
+};
+const fromSquare = (p: Vec2) => {
+  const y = float(1).sub(abs(p.x)).sub(abs(p.y));
+  const t = clamp(y.negate(), 0, 1);
+  return normalize(vec3(p.x.sub(sign(p.x).mul(t)), y, p.y.sub(sign(p.y).mul(t))));
+};
+
+/** One layer of stars: a grid laid over the sky, at most one star a cell, each its own brightness, colour and twinkle. */
+const starLayer = Fn(([d, cells, share, size, gain, px, time]: [Vec3, Float, Float, Float, Float, Float, Float]) => {
+  const g = toSquare(d).mul(cells);
+  const cell = floor(g);
+  const h = hash31(cell.add(cells.mul(1.7)));
+  const k = hash31(cell.add(cells.mul(3.1)).add(41));
+  const at = fromSquare(cell.add(h.xy.mul(0.6).add(0.2)).div(cells));
+  const bright = pow(k.x, 5).mul(0.95).add(0.07);
+  // A star is never smaller than a pixel, or it would flicker as the view moves; its light is kept.
+  const r = size.mul(bright.mul(0.7).add(0.6));
+  const drawn = max(r, px.mul(0.8));
+  const off = length(d.sub(at)).div(drawn);
+  const twinkle = sin(time.mul(k.y.mul(3).add(1.2)).add(k.z.mul(40))).mul(0.32).add(0.82);
+  const light = exp(off.mul(off).negate()).mul(bright).mul(r.div(drawn).mul(r.div(drawn))).mul(twinkle).mul(gain);
+  const hue = mix(vec3(0.62, 0.76, 1.15), vec3(1.2, 0.86, 0.6), smoothstep(0.35, 1, k.z));
+  return select(h.z.lessThan(share), hue.mul(light), vec3(0));
+});
+
+const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)])) as unknown as Record<keyof SkyPalette, Tint>;
+/** The dome's uniforms, one set for the page: the classic dome's under their own names, which Atmosphere.jsx writes each
+ *  frame, and the sky driver's (render/skyDriver.js) beside them. */
+export const skyUniforms = {
+  topColor: uniform(new THREE.Color('#2E4A7A')) as unknown as Tint,
+  midColor: uniform(new THREE.Color('#6FB7C9')) as unknown as Tint,
+  horizonColor: uniform(new THREE.Color('#FFD9A0')) as unknown as Tint,
+  sunColor: uniform(new THREE.Color('#FFE9B0')),
+  sunDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)),
+  uStar: uniform(0),
+  uMoonDir: uniform(new THREE.Vector3(...MOON_NOON).normalize()),
+  uTime: uniform(0),
+  uCloudTint: uniform(new THREE.Color(1, 1, 1)),
+  uCloudCover: uniform(1),
+  uBlood: uniform(0),
+  ...palette,
+  lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
+  sunFace: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
+  starTurn: uniform(0),
+  moonPhase: uniform(0.4),
+  aurora: uniform(0),
+  rainbow: uniform(0),
+  meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
+  meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
+  meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
+  strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
+  sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
+} satisfies DomeUniforms & Record<string, { value: unknown }>;
+
+/** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
+const sunward = (dir: Vec3) => {
+  const flat = (v: Vec3) => normalize(v.xz.add(vec2(1e-5, 0)));
+  const sun = normalize(skyUniforms.sunDir);
+  const around = dot(flat(dir), flat(sun)).mul(0.5).add(0.5);
+  return smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7)));
+};
+/** The colour of the air at the horizon along a view direction: what the farthest land should fade to, so that a ridge
+ *  under a sunset glows as the sky behind it does. No texture read. */
+export const horizonAirNode = (dir: Vec3) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
+
+/** The hour's own colours in the direction `dir`, no sun, no stars, no cloud: the sun's side and the far side each have
+ *  their own bands low down, and overhead they meet. What the sky is as a light too (render/skyLightNode.ts). */
+export const skyGradientNode = Fn(([dir]: [Vec3]) => {
+  const u = skyUniforms;
+  const h = dir.y;
+  const near = sunward(dir).toVar();
+  const col = mix(horizonAirNode(dir), mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar();
+  col.assign(mix(col, mix(u.far2, u.near2, near), smoothstep(0.07, 0.3, h)));
+  col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
+  return mix(col, u.topColor, smoothstep(0.34, 0.95, h));
+});
+
+const speck = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+const smoothNoise = (p: Vec2) => {
+  const i = floor(p), q = fract(p);
+  const w = q.mul(q).mul(q.mul(-2).add(3));
+  return mix(mix(speck(i), speck(i.add(vec2(1, 0))), w.x), mix(speck(i.add(vec2(0, 1))), speck(i.add(vec2(1, 1))), w.x), w.y);
+};
+const roughNoise = (p: Vec2) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
+
+/** The sky dome's node material. */
+export function createSkyDomeNodeMaterial() {
+  const u = skyUniforms;
+  const vDir = varying(normalize(positionLocal), 'vDir');
+
+  const sky = Fn(() => {
+    const dir = normalize(vDir).toVar();
+    const px = length(dFdx(dir)).max(length(dFdy(dir))).toVar();
+    const h = dir.y;
+    const sun = normalize(u.sunDir);
+    const s = max(dot(dir, sun), 0).toVar();
+
+    // THE HOUR.
+    const near = sunward(dir).toVar();
+    const b0 = horizonAirNode(dir);
+    const air = mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
+    // Under the horizon the dome is the colour the farthest land fades to along the same line, so no seam shows past its edge.
+    const col = mix(b0, skyGradientNode(dir), smoothstep(-0.012, 0.012, h)).toVar();
+
+    // The sun: a wide warmth, a halo, and the disc.
+    const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
+    col.addAssign(glare);
+    const disc = smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s).mul(smoothstep(-0.012, 0.004, h));
+    col.assign(mix(col, u.sunFace, disc));
+
+    If(u.uStar.greaterThan(0.004), () => {
+      // The night turns about the pole, so the stars rise and set.
+      const c = cos(u.starTurn);
+      const n = sin(u.starTurn);
+      const pole = vec3(...POLE.toArray());
+      const d = dir.mul(c).add(cross(pole, dir).mul(n)).add(pole.mul(dot(pole, dir)).mul(float(1).sub(c))).toVar();
+      const up = smoothstep(0, 0.22, h).mul(u.uStar).toVar();
+      const g = vec3(...GALAXY.toArray());
+      const cloudy = billowNode(d.mul(0.55).add(0.3)).toVar();
+      const fine = billowNode(d.mul(1.7).add(0.61));
+      const across = dot(d, g).add(cloudy.x.sub(0.6).mul(0.22)).toVar();
+      const band = exp(across.div(0.2).mul(across.div(0.2)).negate()).toVar();
+      const lane = exp(across.sub(0.02).div(0.055).mul(across.sub(0.02).div(0.055)).negate()).mul(smoothstep(0.45, 0.8, fine.x));
+      const heart = exp(across.div(0.09).mul(across.div(0.09)).negate());
+      const milk = band.mul(cloudy.x.mul(0.7).add(fine.x.mul(0.6))).mul(float(1).sub(lane.mul(0.72)));
+      col.addAssign(mix(vec3(0.1, 0.19, 0.36), vec3(0.46, 0.36, 0.44), heart).mul(milk).mul(up).mul(0.42));
+      const more = band.mul(0.3);
+      col.addAssign(starLayer(d, float(150), more.add(0.26), float(0.0011), float(1.1), px, u.uTime).mul(up));
+      col.addAssign(starLayer(d, float(61), float(0.17), float(0.0019), float(2.8), px, u.uTime).mul(up));
+      col.addAssign(starLayer(d, float(23), float(0.1), float(0.003), float(5), px, u.uTime).mul(up));
+
+      // A shooting star.
+      const run = u.meteorTo.sub(u.meteorFrom);
+      const along = dot(dir.sub(u.meteorFrom), run).div(dot(run, run));
+      const wide = dot(dir, normalize(cross(u.meteorFrom, u.meteorTo))).div(0.0016);
+      const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
+      col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
+
+      // Curtains of light over the snow country.
+      If(u.aurora.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
+        const glow = vec3(0).toVar();
+        Loop(14, ({ i }) => {
+          const k = float(i).div(13);
+          const q = dir.xz.div(h.add(0.12)).mul(k.mul(0.55).add(1)).toVar();
+          const t = u.uTime;
+          const line = q.y.add(2.1).add(sin(q.x.mul(0.8).add(t.mul(0.05))).mul(0.9)).add(sin(q.x.mul(2.3).sub(t.mul(0.09))).mul(0.32));
+          const line2 = q.y.add(4.4).add(sin(q.x.mul(0.6).sub(t.mul(0.04)).add(2)).mul(1.2)).add(sin(q.x.mul(1.7).add(t.mul(0.07))).mul(0.4));
+          const rays = sin(q.x.mul(9).add(sin(q.x.mul(3.1).add(t.mul(0.21))).mul(3))).mul(0.3).add(0.7);
+          const lit = exp(abs(line).mul(-5.5)).add(exp(abs(line2).mul(-4)).mul(0.6)).mul(rays);
+          const fall = exp(k.mul(-2.6)).mul(smoothstep(0, 0.12, k));
+          glow.addAssign(mix(vec3(0.1, 0.95, 0.5), vec3(0.42, 0.22, 0.95), smoothstep(0.15, 0.85, k)).mul(lit).mul(fall));
+        });
+        col.addAssign(glow.mul(u.aurora).mul(0.5).mul(smoothstep(0.02, 0.2, h)).mul(u.uStar));
+      });
+
+      // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
+      const moon = normalize(u.uMoonDir);
+      const m = max(dot(dir, moon), 0).toVar();
+      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4), 1))).toVar();
+      col.addAssign(vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen));
+      If(m.greaterThan(Math.cos(MOON_R * 1.08)), () => {
+        const right = normalize(cross(vec3(0, 1, 0), moon));
+        const top = cross(moon, right);
+        const p = vec2(dot(dir, right), dot(dir, top)).div(Math.sin(MOON_R)).toVar();
+        const rr = dot(p, p);
+        const z = sqrt(max(float(1).sub(rr), 0));
+        const ball = vec3(p, z);
+        const seas = billowNode(ball.mul(0.13).add(vec3(0.13, 0.57, 0.2))).x.mul(0.65).add(billowNode(ball.mul(0.31).add(vec3(0.7, 0.1, 0.4))).x.mul(0.35));
+        const pits = billowNode(ball.mul(0.4).add(vec3(0.4, 0.2, 0.7)));
+        const face = mix(vec3(1.02, 1, 0.92), vec3(0.42, 0.5, 0.66), smoothstep(0.56, 0.7, seas)).mul(smoothstep(0.35, 0.9, pits.x).mul(0.2).add(0.86));
+        const day = smoothstep(-0.06, 0.24, dot(ball, normalize(vec3(sin(u.moonPhase), 0.18, cos(u.moonPhase)))));
+        const edge = float(1).sub(smoothstep(0.94, 1.02, sqrt(rr)));
+        col.assign(mix(col, face.mul(day.mul(0.74).add(0.03)), edge.mul(risen)));
+      });
+    });
+
+    // THE BLOOD MOON in the pale one's place (render/skyDome.js has its numbers and the same picture in GLSL): the ember
+    // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
+    const moonClear = float(0).toVar(), moonLit = float(0).toVar();
+    If(u.uBlood.greaterThan(0.001), () => {
+      const hot = vec3(...BLOOD_MOON.hot), halo = vec3(...BLOOD_MOON.halo);
+      const m = normalize(u.uMoonDir).toVar();
+      const toward = max(dot(dir, m), 0).toVar();
+      const side = dot(normalize(dir.xz.add(1e-5)), normalize(m.xz)).mul(0.5).add(0.5);
+      const risen = smoothstep(-0.12, 0.06, m.y).mul(u.uBlood).toVar();
+      col.addAssign(vec3(...BLOOD_MOON.ember).mul(exp(abs(h).mul(-8)).mul(pow(side, 3)).mul(u.uBlood)));
+      moonLit.assign(pow(toward, 12).mul(risen));
+      col.addAssign(halo.mul(moonLit.mul(0.3).add(pow(toward, 80).mul(0.55).mul(risen))));
+      const right = normalize(cross(m, vec3(0, 1, 0)));
+      const p = vec2(dot(dir, right), dot(dir, cross(right, m))).div(BLOOD_MOON.sinR).toVar();
+      const r = length(p).add(step(0.5, toward).oneMinus().mul(9)).toVar();
+      moonClear.assign(float(1).sub(smoothstep(0.9, 1.9, r)).mul(u.uBlood));
+      If(r.lessThan(1.02), () => {
+        const slope = clamp(dot(p, vec2(-0.55, 0.83)).mul(0.5).add(0.5), 0, 1).toVar();
+        const face = mix(vec3(...BLOOD_MOON.deep), hot, slope.mul(slope)).toVar();
+        const q = p.mul(1.25).add(vec2(smoothNoise(p.mul(2.2).add(3.1)), smoothNoise(p.mul(2.2).add(19.4))).mul(0.7));
+        const sea = smoothstep(0.44, 0.6, roughNoise(q.mul(1.35).add(vec2(15.5, 12.5))).add(p.y.mul(0.1)));
+        const crater = length(p.sub(vec2(0.16, -0.6)));
+        face.mulAssign(mix(vec3(1), vec3(...BLOOD_MOON.sea), sea).mul(roughNoise(p.mul(6).add(3)).mul(0.52).add(0.74)));
+        face.addAssign(hot.mul(smoothstep(0.86, 1, r).mul(slope).mul(0.5).add(exp(crater.mul(crater).mul(-45)).mul(0.35))));
+        const drawn = float(1).sub(smoothstep(0.985, 1.012, r)).mul(smoothstep(-0.03, 0, h)).mul(smoothstep(0, 0.45, u.uBlood));
+        col.assign(mix(col, face, drawn));
+      });
+    });
+
+    // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
+    const cloud = cloudMap.node(dir).mul(u.uCloudCover).toVar();
+    const cover = cloud.w;
+    const p = max(dot(dir, normalize(u.lightDir)), 0);
+    const thin = cover.mul(float(1).sub(cover)).mul(4);
+    const rim = pow(p, 8).mul(0.5).add(pow(p, 40).mul(0.4));
+    // The shade is the sky's colour and the light the sun's, one giving way to the other as a painter lays them.
+    const full = max(cover, 0.001);
+    const haze = min(cloud.z.div(full), 1).toVar();
+    const close = float(1).sub(smoothstep(0.05, 0.42, haze));
+    const lit = clamp(cloud.x.div(full).mul(1.12).sub(0.03), 0, 1).toVar();
+    const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.2).add(1)).add(u.sunlit.mul(thin.mul(rim).mul(close)))
+      .add(u.ember.mul(cloud.y.mul(cloud.y)).mul(exp(max(h, 0).mul(-6)).mul(near.mul(0.5).add(0.5)))).toVar();
+    const bolt = (b: Vec4, tight: number) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
+    light.addAssign(vec3(0.72, 0.8, 1.15).mul(bolt(u.strike, 40).mul(0.7).add(bolt(u.strike, 4).mul(0.3)).add(bolt(u.sheet, 14).mul(0.6)))
+      .mul(cloud.y.mul(cloud.y).mul(0.8).add(cover.mul(0.12))));
+    light.addAssign(vec3(...BLOOD_MOON.halo).mul(moonLit.mul(0.5).mul(cover)));
+    // Cloud lost in the far air glows with the sun behind it rather than hiding it.
+    const seen = mix(light, air.add(glare).mul(cover), haze);
+    const over = smoothstep(-0.03, 0.01, h);
+    const hides = cover.mul(float(1).sub(smoothstep(0.45, 0.95, haze).mul(disc).mul(0.75))).mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear))).toVar();
+    col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
+    // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
+    col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+    // The bow stands in the rain between the player and the clouds behind it.
+    If(u.rainbow.greaterThan(0.004), () => {
+      const a = acos(clamp(dot(dir, sun).negate(), -1, 1)).mul(57.29578);
+      const bow = (x: Float) => {
+        const hump = (at: number, w: number) => exp(x.sub(at).div(w).mul(x.sub(at).div(w)).negate());
+        return vec3(hump(0.86, 0.3).add(hump(-0.1, 0.18).mul(0.35)), hump(0.52, 0.3), hump(0.16, 0.3));
+      };
+      const first = bow(a.sub(39.6).div(3));
+      const second = bow(float(53.8).sub(a).div(4)).mul(0.32);
+      const inside = float(1).sub(smoothstep(37, 41, a)).mul(0.1);
+      col.addAssign(first.add(second).mul(0.42).add(inside).mul(u.rainbow).mul(smoothstep(-0.01, 0.08, h)));
+    });
+    return vec4(col, 1);
+  });
+
+  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+  material.colorNode = sky();
+  material.uniforms = u;
+  material.name = 'sky dome (node)';
+  return material as MeshBasicNodeMaterial & { uniforms: typeof u };
+}

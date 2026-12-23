@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { heldParts, makeHeldSky } from '/src/render/heldLook.js';
-import { sampleMood } from '/src/render/mood.js';
+import { sampleMood } from '/src/render/mood.ts';
 import { HAND_ANCHORS, HAND_REST_ROT, VIEWMODEL } from '/src/render/viewmodel.js';
 
 const YAW = { front: 0, side: 90, back: 180, turn: 35, edge: 70 };
