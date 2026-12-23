@@ -73,7 +73,8 @@ describe('a monster the host runs', () => {
     expect(voices()).toEqual([]);
   });
 
-  it('is slowed by a friend\'s ice and turned by their lure', () => {
+  // At any moment between two packets: one that crosses the lure on its way must not undo it.
+  it.each([0, 20, 40, 60])('is slowed by a friend\'s ice and turned by their lure, %i ms on', (ms) => {
     const e = near();
     const paint = (kind) => applyZoneEffects([{ kind, pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
     paint('frozen');
@@ -81,6 +82,7 @@ describe('a monster the host runs', () => {
     expect(e.spellSlowMult).toBe(0.4);
     expect(e.spellSlowUntil).toBeGreaterThan(performance.now());
     expect(e.isAggro).toBe(false);
+    g.run(ms);
     paint('resonant');
     g.run(300);
     expect(e.isAggro).toBe(true);
