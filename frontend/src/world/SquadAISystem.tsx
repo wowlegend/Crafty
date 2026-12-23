@@ -9,7 +9,7 @@ import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import type { Flat } from '../types/place.ts';
 import { playerBlow } from '../utils/combat.js';
-import { worldDelta } from '../game/worldClock.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
@@ -60,6 +60,7 @@ export function SquadAISystem() {
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (a) {
         a.lastAllyAttack = now;
+        a.lastAttackTime = worldNow(); // what its body strikes by (render/characterInstance.ts combatPose)
         a.rotation = facing(a.position, (victim ?? bossCombat).position); // the dragon is no mob
       }
       if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');

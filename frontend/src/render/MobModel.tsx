@@ -157,7 +157,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); entity.lastAttackTime = wnow; } // a friend's
       if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
         const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
