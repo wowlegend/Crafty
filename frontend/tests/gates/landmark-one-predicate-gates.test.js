@@ -1,7 +1,8 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { surfaceBlockAt, seedClimate, continentAt } from '../../src/world/climate.js';
+import { onStrand } from '../../src/world/landmarkGrade.js';
 import { seaClearHere } from '../../src/sea/seaClear.js';
 
 /**
@@ -30,8 +31,9 @@ const centre = (c) => c * 16 + 8;
 
 const standsOnLand = (cx, cz) => {
   const s = surfaceBlockAt(centre(cx), centre(cz));
-  // The pirate sea keeps its islands, its beaches and its cove clear of them (sea/seaColumn.js seaKeepsClear).
-  return !s.isWater && s.surfaceY >= 32 && !seaClearHere(centre(cx), centre(cz));
+  // None stands in the Blight Heart's lair either: its own ring fills the ground 78 m round (725, 725).
+  // Nothing is built on the strand (world/landmarkGrade.js), and the pirate sea keeps its islands, its beaches and its cove clear of them (sea/seaColumn.js seaKeepsClear).
+  return !s.isWater && s.surfaceY >= 32 && Math.hypot(centre(cx) - 725, centre(cz) - 725) >= 78 && !onStrand(continentAt(centre(cx), centre(cz))) && !seaClearHere(centre(cx), centre(cz));
 };
 
 const hashed = [];

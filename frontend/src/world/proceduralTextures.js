@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BLOCK_ID, BLOCK_NAME } from './blockIds.js';
+import { BLOCK_ID, BLOCK_NAME } from './blockIds.ts';
 import { bakedTexels } from './blockTexels.js';
 import { BLOCK_LAYER_COUNT, FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer } from './materialGrammar.js';
 

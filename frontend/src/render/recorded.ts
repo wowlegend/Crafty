@@ -5,6 +5,7 @@ import type { Object3D } from 'three';
 import { BodyMotion } from '../motion/body.ts';
 import { stepAt, type Motion } from '../motion/pack.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
+import { kindOf } from '../game/mobMoves.ts';
 import type { Mob } from '../ecs/entity.ts';
 
 /** The blows a body has for a move of the monsters' mind (game/mobMoves.ts) with no recording of its own name, one after the other. */
@@ -16,18 +17,17 @@ const HEIGHT_MS = 1300;
 /** How far a blow may carry the body from the place the world holds for it, m: a leap of three metres would land behind its prey. */
 const LUNGE_M = 0.9;
 
-/** What a mind, or a pet's heart, may tell its body beside the stamps every monster has: the move it chose, that it is being
- *  carried along in a rush, how long it is glad or howls. */
-export type Told = Mob & { act?: string; rushing?: boolean; happyUntil?: number; howlUntil?: number };
+/** What a pet's heart may tell its body beside the stamps every monster has: how long it is glad, or howls. */
+export type Told = Mob & { happyUntil?: number; howlUntil?: number };
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
-  windup: number; hit: number; struck: number; howl: number; reeling: boolean; dead: boolean; ahead: number;
+  windup: number; hit: number; struck: number; howl: number; reeling: boolean; dead: boolean; ahead: number; carried: boolean;
 }
 
 export function makeRecorded(root: Object3D, motion: Motion): Recorded {
   const body = new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
-  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, reeling: false, dead: false, ahead: 0 };
+  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, reeling: false, dead: false, ahead: 0, carried: false };
 }
 
 /** From which of its own sides a blow going (x, z) in the world came to a body facing `turn`, and the way it goes in its space. */
@@ -65,16 +65,16 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
   body.step(dt, mps);
-  me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(body, entity) || me.ahead * Math.exp(-dt * 5);
+  me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(me) || me.ahead * Math.exp(-dt * 5);
   if (Math.abs(me.ahead) < 1e-3) me.ahead = 0;
   me.root.position.z = me.ahead;
   return me.dead;
 }
 
-/** The world holds its place while it swings: the body goes ahead on its own feet, and comes back as it recovers. In a rush the
- *  world carries it, and its feet must not carry it twice. */
-function lunge({ clip, ms }: BodyMotion, entity: Told | null): number {
-  if (!clip?.live || entity?.rushing || ms > clip.live[1] + 60) return 0;
+/** The world holds its place while it swings: the body goes ahead on its own feet, and comes back as it recovers. In a rush or a
+ *  leap the world carries it, and its feet must not carry it twice. */
+function lunge({ body: { clip, ms }, carried }: Recorded): number {
+  if (!clip?.live || carried || ms > clip.live[1] + 60) return 0;
   return stepAt(clip, ms) * Math.min(1, LUNGE_M / Math.max(0.01, stepAt(clip, clip.live[1])));
 }
 
@@ -91,6 +91,7 @@ function swing(me: Recorded, entity: Told, wnow: number): void {
   if (until > wnow && until !== me.windup && !me.reeling) {
     const act = OWN[entity.act ?? ''] ?? entity.act ?? '', name = body.has(act) ? act : entity.act === 'hop' ? '' : me.blows[me.thrown++ % me.blows.length];
     me.windup = until;
+    me.carried = kindOf(entity.type ?? '').moves[entity.act ?? '']?.how === 'dash';
     if (name) {
       const live = body.motion.clips.get(name)!.live?.[0] ?? HEIGHT_MS, left = until - wnow;
       // The time to read it is the game's: a longer wind-up of the body's own quickens, and past half as fast again starts part way in.

@@ -3,6 +3,7 @@ import {
 } from 'three/tsl';
 import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.js';
 import { skyFrameRef, moodRef } from './mood.js';
+import { horizonAirNode } from './skyDomeNodeMaterial.js';
 
 // render/air.js drawn: the scene's fog under WebGPU, so every fogged material (land, trees, water, buildings) stands in
 // the same air. Only the WebGPU path imports this module.
@@ -11,6 +12,8 @@ const air = makeAir();
 const each = (value, read) => uniform(value).onRenderUpdate(() => read());
 const u = {
   clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
+  // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
+  open: each(1, () => 1 - Math.min(1, Math.max(0, moodRef.current - 1))),
   mist: each(0, () => air.mist),
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),
@@ -39,7 +42,9 @@ export const throughAirNode = Fn(([rgb, point, eye]) => {
   const side = dot(dir, u.sunDir).toVar();
   const toward = max(side, 0);
   const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
-  const lit = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
+  const near = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
+  // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
+  const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
   // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
   const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
   const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
