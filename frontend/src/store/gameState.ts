@@ -9,6 +9,7 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
+import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { firstState } from './useGameStore.jsx';
@@ -79,6 +80,8 @@ interface Filled {
   // The world's slot, and what the page that loaded it says of it
   _sessionWorldId: string | null;
   _slotSavedAt: string | null;
+  /** What the loaded save held that this build does not write (game/saveSchema.ts). */
+  _tombstone: Tombstone;
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
