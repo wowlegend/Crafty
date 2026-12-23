@@ -136,6 +136,8 @@ interface Body extends Marks {
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;
+  /** Called back (missions/rematch.ts), for the how-manieth time. */
+  again?: number;
   stampAt?: number;
   warnAt?: number;
   waveAt?: number;

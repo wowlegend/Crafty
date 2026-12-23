@@ -1,10 +1,10 @@
-"""Hero D, in leaf green: thick dark curls breaking out of a mustard headscarf knotted at the side, and the first shade of a beard."""
+"""Hero D, thick dark curls breaking out of a headscarf knotted at the side, and the first shade of a beard."""
 from _hero import *  # noqa: F403
 
 HAIR, HAIR2, HAIR3 = '#4A3A48', '#362A38', '#62505C'
-CLOTH, CLOTH2 = '#EDB93C', '#CC8428'
-PALETTE = dict(cloth='#76B04A', light='#A8D474', deep='#46803E', cape='#5F9C48', trim='#F2DFA6', scarf='#D9713A', scarf2='#B95630')
+CLOTH, CLOTH2 = '#FFFFFF', '#C2C2C8'
 FACE = dict(skin='#C98A5C', skin2='#A5683F', blush='#D06A4A', lip='#7A302C', iris='#6A8FCB', lash='#241A20', brow=HAIR2, stubble='#6B4A44', jaw=1.08, wide=1.02, nose=1.18, wing=0.1, eye=0.96, thick=1.35, smile=0.046, smirk=-0.06)
+MATTER, DYED = matter(FACE, HAIR, HAIR2, HAIR3), DYED  # noqa: F405
 
 
 def hair(r, h, C):
@@ -36,4 +36,4 @@ def hair(r, h, C):
 
 
 def make():
-    return make_hero(PALETTE, dict(name='hero-d', face=FACE, hair=hair))
+    return make_hero({}, dict(name='hero-d', face=FACE, hair=hair))
