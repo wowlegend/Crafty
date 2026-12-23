@@ -90,6 +90,8 @@ describe('the giant', () => {
     expect(p.run.goal()).toBe('mission.giant.go.treasure');
     expect(p.run.use()).toBe(true);
     expect(p.run.record()).toMatchObject({ open: false, beaten: 1, done: true, broken: 0 });
+    p.seconds(1);
+    expect([p.run.broken(), p.run.tier()], 'it lies as the fight left it, its crystals gone and its coat its own').toEqual([4, 0]);
     p.seconds(5);
     expect(won).toBe(1);
     expect(p.run.use(), 'a second treasure').toBe(false);
@@ -101,6 +103,9 @@ describe('the giant', () => {
     expect(p.S().giantFight, 'it woke again the same night').toBeNull();
     expect(p.said.at(-1)).toBe('giant.again.asleep');
     expect(won).toBe(1);
+    p.place({ x: 420, y: GROUND, z: 0 });
+    p.seconds(0.1);
+    expect([p.run.broken(), p.run.tier()], 'ready for the next, once nobody sees it change').toEqual([0, 1]);
   }, 60000);
   it('shows its ending again to whoever lost the page in front of it, until they have answered', () => {
     let shown = 0;

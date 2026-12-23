@@ -83,14 +83,14 @@ function Body({ run }: RunProps) {
     giant.eyes(pose.eyes * blink, pose.heat, pose.look, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
     giant.mouth(pose.mouth * 0.9 + (f ? 0.08 + 0.07 * Math.sin(t * 9) : 0));
     giant.crown(pose.crown);
-    const broken = f ? f.crystal : r.open ? ALL_CRYSTALS : r.broken, beam = f?.act === 'beam' || f?.act === 'storm';
+    const broken = run.broken(), beam = f?.act === 'beam' || f?.act === 'storm';
     for (const i of CROWN) {
       const next = i === broken, bare = next && !!f && f.crust <= 0;
       const pulse = 1 + 0.25 * Math.sin(t * (bare ? 6 : 2) + i);
       giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) + (bare ? 2.4 * run.jolt() : 0) : 0.6);
     }
     for (let i = 0; i < BARNACLES.length; i++) giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut');
-    giant.tier(f?.tier ?? r.beaten);
+    giant.tier(run.tier());
     giant.sky(skyFrameRef.current);
     // Asleep in peace it is mended whole; woken for a rematch, only as far as this fight has got.
     giant.gold.run(f ? f.crystal : r.done ? ALL_CRYSTALS : broken, worldDelta(delta));
