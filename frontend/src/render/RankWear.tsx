@@ -1,6 +1,7 @@
 // RankWear.tsx: a rank's pieces (rankPieces.ts) on an authored body. They are laid out on the model's own measured head and
 // chest and hang from that bone, so a crown sits on the skull it belongs to and turns with it. All of one stuff on one bone
 // are one mesh, made once a model.
+import { Fragment } from 'react';
 import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -81,9 +82,13 @@ function material(stuff: Stuff) {
 
 /** `worn` (rankWear) on `mesh`, a body's skinned mesh on its own copy of the bones. */
 export function RankWear({ mesh, worn }: { mesh: Skinned; worn: Worn[] }) {
-  return worn.map(({ bone, stuff, geometry }) => createPortal(
-    // No shadow: each piece is small, and would add a draw to the shadow map.
-    <mesh key={bone + stuff} name={`rank-${stuff}`} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />,
-    mesh.skeleton.bones[bone] as unknown as THREE.Scene, undefined,
+  return worn.map(({ bone, stuff, geometry }) => (
+    <Fragment key={bone + stuff}>
+      {createPortal(
+        // No shadow: each piece is small, and would add a draw to the shadow map.
+        <mesh name={`rank-${stuff}`} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />,
+        mesh.skeleton.bones[bone] as unknown as THREE.Scene, undefined,
+      )}
+    </Fragment>
   ));
 }

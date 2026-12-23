@@ -29,6 +29,36 @@ export const BLOOD_MOON = Object.freeze({
 // camera so the sky reads as infinite. Colours are mood-driven (set each frame).
 const f = (n) => n.toFixed(5);
 const v3 = (name) => `vec3(${BLOOD_MOON[name].map(f).join(', ')})`;
+// The blood moon in place of the pale one: the ember along the horizon under it, its halo, and a huge painted face with
+// ragged seas and one crater. The disc is cut at the horizon, so it rises out of the land.
+const BLOOD_GLSL = `
+float moonClear = 0.0;
+float moonLit = 0.0;
+if (uBlood > 0.001) {
+ vec3 dir = normalize(vDir);
+ vec3 m = normalize(uMoonDir);
+ float near = max(dot(dir, m), 0.0);
+ float side = 0.5 + 0.5 * dot(normalize(dir.xz + vec2(1e-5)), normalize(m.xz));
+ float risen = smoothstep(-0.12, 0.06, m.y);
+ col += ${v3('ember')} * (exp(-abs(h) * 8.0) * pow(side, 3.0) * uBlood);
+ moonLit = pow(near, 12.0) * risen * uBlood;
+ col += ${v3('halo')} * (moonLit * 0.30 + pow(near, 80.0) * 0.55 * risen * uBlood);
+ vec3 right = normalize(cross(m, vec3(0.0, 1.0, 0.0)));
+ vec2 p = vec2(dot(dir, right), dot(dir, cross(right, m))) / ${f(BLOOD_MOON.sinR)};
+ float r = length(p);
+ float disc = (1.0 - smoothstep(0.985, 1.012, r)) * step(0.5, near) * smoothstep(-0.03, 0.0, h) * smoothstep(0.0, 0.45, uBlood);
+ float slope = clamp(0.5 + 0.5 * dot(p, vec2(-0.55, 0.83)), 0.0, 1.0);
+ vec3 face = mix(${v3('deep')}, ${v3('hot')}, slope * slope);
+ vec2 q = p * 1.25 + 0.7 * vec2(cfNoise(p * 2.2 + vec2(3.1)), cfNoise(p * 2.2 + vec2(19.4)));
+ float sea = smoothstep(0.44, 0.60, cloudNoise(q * 1.35 + vec2(15.5, 12.5)) + 0.10 * p.y);
+ float crater = length(p - vec2(0.16, -0.60));
+ face *= mix(vec3(1.0), ${v3('sea')}, sea) * (0.74 + 0.52 * cloudNoise(p * 6.0 + vec2(3.0)));
+ face += ${v3('hot')} * (smoothstep(0.86, 1.0, r) * slope * 0.5 + 0.35 * exp(-crater * crater * 45.0));
+ col = mix(col, face, disc);
+ moonClear = (1.0 - smoothstep(0.9, 1.9, r)) * step(0.5, near) * uBlood;
+}
+`;
+
 function makeClassicSkyDome() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
@@ -102,33 +132,7 @@ function makeClassicSkyDome() {
           col = mix(col, vec3(0.88, 0.92, 1.0), disc * uStar * moonUp);               // clean cool moon disc
           col += vec3(0.60, 0.66, 0.90) * pow(md, 26.0) * 0.40 * uStar * moonUp;      // soft cool halo (blooms)
         }
-        // THE BLOOD MOON (BLOOD_MOON above), in place of the pale one: the ember along the horizon under it, its halo, and
-        // a huge painted face. The disc is cut at the horizon, so it rises out of the land.
-        float moonClear = 0.0;
-        float moonLit = 0.0;
-        if (uBlood > 0.001) {
-          vec3 dir = normalize(vDir);
-          vec3 m = normalize(uMoonDir);
-          float near = max(dot(dir, m), 0.0);
-          float side = 0.5 + 0.5 * dot(normalize(dir.xz + vec2(1e-5)), normalize(m.xz));
-          float risen = smoothstep(-0.12, 0.06, m.y);
-          col += ${v3('ember')} * (exp(-abs(h) * 8.0) * pow(side, 3.0) * uBlood);
-          moonLit = pow(near, 12.0) * risen * uBlood;
-          col += ${v3('halo')} * (moonLit * 0.30 + pow(near, 80.0) * 0.55 * risen * uBlood);
-          vec3 right = normalize(cross(m, vec3(0.0, 1.0, 0.0)));
-          vec2 p = vec2(dot(dir, right), dot(dir, cross(right, m))) / ${f(BLOOD_MOON.sinR)};
-          float r = length(p);
-          float disc = (1.0 - smoothstep(0.985, 1.012, r)) * step(0.5, near) * smoothstep(-0.03, 0.0, h) * smoothstep(0.0, 0.45, uBlood);
-          float slope = clamp(0.5 + 0.5 * dot(p, vec2(-0.55, 0.83)), 0.0, 1.0);
-          vec3 face = mix(${v3('deep')}, ${v3('hot')}, slope * slope);
-          vec2 q = p * 1.25 + 0.7 * vec2(cfNoise(p * 2.2 + vec2(3.1)), cfNoise(p * 2.2 + vec2(19.4))); // ragged shores
-          float sea = smoothstep(0.44, 0.60, cloudNoise(q * 1.35 + vec2(15.5, 12.5)) + 0.10 * p.y);
-          float crater = length(p - vec2(0.16, -0.60));
-          face *= mix(vec3(1.0), ${v3('sea')}, sea) * (0.74 + 0.52 * cloudNoise(p * 6.0 + vec2(3.0)));
-          face += ${v3('hot')} * (smoothstep(0.86, 1.0, r) * slope * 0.5 + 0.35 * exp(-crater * crater * 45.0));
-          col = mix(col, face, disc);
-          moonClear = (1.0 - smoothstep(0.9, 1.9, r)) * step(0.5, near) * uBlood;
-        }
+        ${BLOOD_GLSL}
         // CLOUDS (EXTERNAL-BASELINE #5): the shared field (render/cloudField.js) seen along the view ray from
         // the camera — the SAME plane the terrain samples toward the sun for their shadows. Flat two-tone
         // shapes, a lit body and a slightly shaded core, soft edges; no raymarch. Last, so a cloud covers

@@ -13,8 +13,8 @@ the morning.
   second is new: without it a pet's last blow would take a lord's crate from the player who fought it.
 - **The dawn after one** gives its XP and item as ever, no coins, and reads back what the player won. A night spent hiding
   is told kindly where the coins and crates were. An ordinary dawn still pays coins.
-- **The spoils are the night chunk's** (`src/night/spoils.ts`), drawing included, so the boot carries only the calendar,
-  the count and three lines. A drop may carry its own `step`, `landed` and `taken`; the loot system asks nothing else of it.
+- **The spoils are the night chunk's** (`src/night/spoils.ts`), drawing included, so the boot carries only the calendar
+  and the count's place in the save. A drop may carry its own `step`, `landed` and `taken`; the loot system asks nothing else of it.
 - Nametags now read the player's language (`src/game/mobName.ts`). They were English in Chinese.
 
 The crate on the ground is the forge's own (`src/render/CrateModel.tsx`, `crate.glb`), fetched when a lord arrives.
