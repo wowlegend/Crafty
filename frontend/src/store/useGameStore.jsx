@@ -257,9 +257,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -523,6 +523,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // the current dial back in, is worse: the ON transition destructively wrote 0 into that very field,
     // so an ON/OFF cycle would latch at 0 forever. There was no slot to restore FROM. Now there is.
     juiceIntensityChoice: 1,
+    // Reduced motion in effect, and the player's own say on it in Settings: null follows the device, and only a say is
+    // saved. It is a switch beside the dial, never read off the dial's 0.
+    reducedMotion: false,
+    reducedMotionChoice: null,
     // FRAME CAP (render/FrameCap.jsx; plan 2026-09-23-crafty-perf-heat-ipad, Task 4). 60 = at most 60 frames a second,
     // on any display; 0 = unlimited (the display's own rate — 120 on a ProMotion laptop, twice the GPU work). The
     // default is 60: Kevin measured an M3 Max's fans at full speed on the uncapped loop. Persisted (settingsPersist).
@@ -535,14 +539,20 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
-    setJuiceIntensity: (v) => set(() => {
+    // Moving the dial under Reduced Motion is asking for the feedback back, so the switch goes off.
+    setJuiceIntensity: (v) => set((st) => {
       const next = Math.max(0, Math.min(1, v));
-      return { juiceIntensityChoice: next, juiceIntensity: next };
+      return { juiceIntensityChoice: next, juiceIntensity: next, ...(st.reducedMotion ? { reducedMotion: false, reducedMotionChoice: false } : null) };
     }),
-    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
-    applyReducedMotion: (prefersReduced) => set((st) => ({
-      juiceIntensity: motionIntensity(prefersReduced, st.juiceIntensityChoice ?? 1),
+    /** The switch in Settings: ON silences the feedback, OFF brings back the strength the player had chosen. */
+    setReducedMotion: (on) => set((st) => ({
+      reducedMotion: on, reducedMotionChoice: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice),
     })),
+    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
+    applyReducedMotion: (prefersReduced) => set((st) => {
+      const on = prefersReduced || st.reducedMotionChoice === true;
+      return { reducedMotion: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice ?? 1) };
+    }),
 
     // SOTA M3 #3 audio settings: SFX master volume 0..1 (drives the WebAudio master-bus input gain via a
     // SoundManager effect). musicVolume + masterMuted land in S3b. Default 1 (full).
@@ -673,6 +683,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
     callStone: null,
     dragonCalled: false,
     missionViews: null,
@@ -909,7 +920,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
     // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD AbilityBar reads this, never the component-local SM refs.
+    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
     abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
@@ -917,6 +928,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
+    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
+    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
+    clue: null,
+    powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
     // B6 (Phase B, Kevin 2026-06-22): a HUMBLE frontier start so the loot and Forge loop matters: building basics,
@@ -1209,7 +1224,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1471,7 +1486,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null,
+                missionCard: null, missionShot: null,
                 callStone: null,
                 dragonCalled: boss.called === true,
                 chests,

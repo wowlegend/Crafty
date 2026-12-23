@@ -100,8 +100,8 @@ export function ImpactPools() {
   // Debris is matter, not light: lit flat colour under the scene's sun, no glow.
   const debrisMat = useMemo(() => new THREE.MeshLambertMaterial({ color: '#ffffff' }), []);
   const attrs = useMemo(() => ({
-    mark: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 4), 4).setUsage(THREE.DynamicDrawUsage),
-    tint: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    mark: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 4), 4),
+    tint: new THREE.InstancedBufferAttribute(new Float32Array(MARK_CAP * 3), 3),
   }), []);
 
   useLayoutEffect(() => {
@@ -110,7 +110,7 @@ export function ImpactPools() {
     for (const mesh of [markRef.current, debrisRef.current]) {
       if (!mesh) continue;
       for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, ZERO);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceMatrix;
       mesh.visible = false;
     }
     const d = debrisRef.current;

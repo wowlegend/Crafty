@@ -2,7 +2,8 @@
 // home, and h is metres over the hall's floor. Pure data: the worker builds the stone from ROOMS, and the running mission
 // (missions/bell/run.ts), its props and its tests read the same numbers.
 //
-//   the bowl (0, 0) -> a stair of buried sand runs north and down -> the hall's south gallery, ten metres over its floor
+//   the bowl (0, 0) -> an arch choked with sand, and a stair behind it north and down -> the hall's south gallery, ten
+//   metres over its floor
 //   the hall: an octagon round the great bell; a ledge at five on the west, stairs from the floor to the gallery
 //   west, at five: the barred room (the low bell can only be struck from afar)
 //   east, at the floor: a plug of sand, and behind it a shaft whose chest lies at ten: the way up is the water
@@ -33,13 +34,20 @@ const octagon = (r: number) => (x: number, _h: number, z: number) => {
 
 const BOUNDS = { x: [-24, 21], h: [-2, 31], z: [-46, 11] } as const;
 
+/** Which step of the stair the arch stands over. */
+const ARCH_K = 2;
 const stairs: BoxWrite[] = [];
 for (let k = 0; k <= 11; k++) {
   const z = 2 - k, step = BOWL_H - k; // the step's top
-  // The stair's box, then its sand: the sand is the only way in, and the walls beside it do not give.
-  stairs.push(box(T, [-2, 2], [step - 2, Math.min(step + 4, BOWL_H - 1)], [z, z]));
-  stairs.push(box(S, [-1, 1], [step, Math.min(step + 3, BOWL_H - 1)], [z, z]));
+  // Two steps stand open to the sky, then the stair goes in under its arch. Sand fills the arch two metres deep: it is the
+  // only way in, and the walls beside it do not give.
+  const open = k < 2;
+  stairs.push(box(T, [-2, 2], [step - 2, open ? BOWL_H : step + 4], [z, z]));
+  if (k === ARCH_K) stairs.push(box(T, [-3, 3], [step - 1, step + 5], [z, z]), box(T, [-2, 2], [step + 6, step + 6], [z, z]));
+  stairs.push(box(k === ARCH_K || k === ARCH_K + 1 ? S : AIR, [-1, 1], [step, open ? BOWL_H : step + 3], [z, z]));
 }
+/** The arch over the way in: the middle of its face, over the opening. */
+export const ARCH = Object.freeze({ x: 0.5, h: BOWL_H - ARCH_K + 5, z: 3 - ARCH_K });
 
 /** What still stands of the bell tower over the bowl, seen from the Hearth's side of the land: four broken pillars. */
 const pillar = (x: number, z: number, top: number) => [box(T, [x, x + 1], [17, top], [z, z + 1]), box(T, [x - 1, x + 2], [17, 22], [z - 1, z + 2])];

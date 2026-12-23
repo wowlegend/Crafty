@@ -5,6 +5,7 @@ import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
 import { SunFlash } from './SunFlash.tsx';
 import { CallStones } from './CallStones.tsx';
+import { Shot } from './Shot.tsx';
 import { missionRuns } from './live.ts';
 import { MISSIONS } from './list.ts';
 import type { MissionRun } from './types.ts';
@@ -26,6 +27,7 @@ export function MissionScene() {
         return m.Far && far ? <m.Far key={`${m.id}:${far.x}:${far.z}`} run={runOf(m.id)} /> : null;
       })}
       <PetScene />
+      <Shot />
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>

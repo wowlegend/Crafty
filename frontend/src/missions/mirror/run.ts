@@ -13,6 +13,7 @@ import {
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
@@ -34,15 +35,17 @@ const inCourt = (p: Local, by = 0) => p.x > COURT.x[0] - by && p.x < COURT.x[1] 
 export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, health: 300, perLevel: 22 });
 /** Where the light falls in the court, by how much of the keeper is left: it moves as the keeper weakens. */
 export const SPOTS = Object.freeze([SHAFT.at.x, -4.5, 5.5]);
+/** The sun mirror's blaze: how long after the chest opens, and how long the beam stands over the land. */
+export const BLAZE = Object.freeze({ afterMs: UNVEIL_MS + 400, ms: 9000 });
 const USE_M = 2.6;
 const TURN_REST_MS = 260;
 const REACH_M = 75;
 
-type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'beastFormActive' | 'level' | 'addNotification' | 'playSpatialSound'>>;
+type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'beastFormActive' | 'missionShot' | 'level' | 'addNotification' | 'playSpatialSound'>>;
 export type MirrorRun = ReturnType<typeof makeMirror>;
 
 export function makeMirror(deps: MissionDeps<Game>) {
-  const { getState, now, mobs, remove } = deps;
+  const { getState, now, mobs, remove, sites } = deps;
   const id = 'mirror';
   const kit: MissionKit<MirrorStory, BuiltSite, MirrorEvent> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
   const { record, ask, site, near, local, world } = kit;
@@ -50,18 +53,44 @@ export function makeMirror(deps: MissionDeps<Game>) {
   let beams: Beam[] = []; // as last traced here
   let keeperAt = 0;
   let hurt = Infinity; // the health a keeper that left its dark comes back with
+  /** When the court's dark broke, when the sun mirror blazed, and whither. */
+  const fx: { dawn: number; blaze: number; over: Local | null } = { dawn: -1, blaze: -1, over: null };
+  let due: { at: number; then(): void } | null = null; // a film that waits its moment
+  let filmed: number | null = null; // which of the keeper's fights this browser has seen begin: it re-forms in the middle of one
   let litSince: number | null = null; // when this browser's light first fell on the keeper, without a break
 
   function changedTo(before: MirrorStory, after: MirrorStory) {
     const won = (f: keyof MirrorStory) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.mirror.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) kit.card('mission.mirror.card.seen');
     for (const k of MIRROR_KEYS) if (after.turns[k] !== before.turns[k]) { turnedAt[k] = now(); kit.sound('mirrorTurn', MIRRORS[k].at, 1, 24); }
     for (const d of DOOR_KEYS) if (won(d)) { kit.sound('eyeOpen', DOORS[d].eye, 1, 40); kit.sound('gateOpen', DOORS[d].door.at, 1.2, 40); }
-    if (won('power')) { kit.pay(REWARD.power); kit.sound('missionWon', POWER_CHEST); kit.card('mission.mirror.card.power'); }
-    if (won('court')) kit.card('mission.mirror.card.keeper');
-    if (won('keeper')) { kit.pay(REWARD.keeper); kit.sound('gateOpen', PAST.at, 1, 60); kit.say('mission.mirror.said.keeper'); }
-    if (won('done')) { kit.pay(REWARD.treasure); kit.sound('missionWon', TREASURE); kit.sound('gateOpen', OUT.at, 1, 40); kit.card('mission.mirror.card.done'); }
+    if (won('hand') && inRooms()) kit.film([{ from: { x: 7.3, h: 2.3, z: -5 }, to: { x: 7.7, h: 1.9, z: -6.4 }, look: { ...DOORS.hand.eye, h: 1.7 }, ms: 2300 }]);
+    if (won('power')) { kit.pay(REWARD.power); kit.sound('missionWon', POWER_CHEST); kit.card('mission.mirror.card.power'); if (inRooms()) kit.unveil(POWER_CHEST, 'mission.mirror.card.power', -Math.PI / 2); }
+    if (won('keeper')) { kit.pay(REWARD.keeper); kit.sound('gateOpen', PAST.at, 1, 60); kit.say('mission.mirror.said.keeper'); dawn(); }
+    if (won('done')) { kit.pay(REWARD.treasure); kit.sound('missionWon', TREASURE); kit.sound('gateOpen', OUT.at, 1, 40); kit.card('mission.mirror.card.done'); if (inRooms()) kit.unveil(TREASURE, 'mission.mirror.card.done'); blaze(); }
+  }
+
+  const inRooms = (m: Point = me()) => { const p = local(m.x, m.y, m.z); return near(m, REACH_M) && p.x > -15 && p.x < 21 && p.z > -40 && p.z < 16 && p.h > -2 && p.h < 14; };
+  /** The keeper's dark breaks and the sun comes down through the roof. */
+  function dawn() {
+    fx.dawn = now();
+    if (inRooms()) kit.film([{ from: { x: 3.4, h: 1.5, z: -13.8 }, to: { x: 2.4, h: 4.6, z: -12.6 }, look: { x: 0.3, h: 1.6, z: -20 }, lookTo: { x: 0, h: 3.9, z: -21 }, ms: 3800 }]);
+  }
+  /** The treasure is lifted once its light has been seen, and the great mirror throws the sun over the land to the next one. */
+  function blaze() {
+    fx.blaze = now() + BLAZE.afterMs;
+    const next = Object.entries(sites()).find(([of, at]) => at && of !== id && !getState().missions?.[of]?.done)?.[1];
+    const p = next ? local(next.x, 0, next.z) : { x: 60, z: 90 };
+    // Out of the glass's near face, no further aside than its frame lets it.
+    const out = p.z < 7.5 ? -1 : 1, aside = Math.max(-0.75, Math.min(0.75, (p.x - 0.5) / Math.max(1, Math.abs(p.z - 7.5))));
+    fx.over = { x: 0.5 + aside * 260, h: 44, z: 7.5 + out * 260 };
+    if (!inRooms()) return;
+    const by = aside > 0 ? -1 : 1;
+    due = { at: fx.blaze - 500, then: () => kit.film([
+      { from: { x: 0.5 + by * 7.5, h: 12.5, z: 7.5 + out * 15 }, to: { x: 0.5 + by * 6.5, h: 13.5, z: 7.5 + out * 12.5 }, look: { x: 0.5, h: 12.2, z: 7.5 }, ms: 2100 },
+      { from: { x: 0.5 + by * 6, h: 14.5, z: 7.5 + out * 3 }, to: { x: 0.5 + by * 7.5, h: 16.5, z: 7.5 + out * 1.5 }, look: { x: 0.5 + aside * 22, h: 14.5, z: 7.5 + out * 26 }, lookTo: { x: 0.5 + aside * 30, h: 15.5, z: 7.5 + out * 36 }, ms: 3000 },
+    ]) };
   }
 
   const solid = ((): Solid => {
@@ -91,7 +120,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     const body = e ? local(e.position.x, e.position.y, e.position.z) : null;
     const bodies = body ? [{ id: 'keeper', at: { x: body.x, h: body.h + 0.6, z: body.z }, r: 1.1 }] : [];
     let holder: Holder | null = null;
-    if (r.power && getState().isAlive !== false && !getState().beastFormActive) {
+    if (r.power && !getState().missionShot && getState().isAlive !== false && !getState().beastFormActive) {
       const at = { x: p.x, h: p.h - 0.35, z: p.z };
       holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: 0.75 };
     }
@@ -138,6 +167,25 @@ export function makeMirror(deps: MissionDeps<Game>) {
   };
   const turn = (k: MirrorKey) => { if (now() - turnedAt[k] > TURN_REST_MS) ask('turn', k); return true; };
 
+  /** The last of the round's mirrors the light has got to: the one to turn next. */
+  const nextMirror = () => {
+    const ends = beams.flatMap((b) => b.segments.map((s) => s.to));
+    const lit = (['b', 'c', 'd'] as const).filter((k) => ends.some((e) => Math.hypot(e.x - MIRRORS[k].at.x, e.z - MIRRORS[k].at.z) < 0.5));
+    return MIRRORS[lit.at(-1) ?? 'a'].at;
+  };
+  /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
+  const whereOf = (goal: string) => {
+    switch (goal) {
+      case 'mission.mirror.go.one': return MIRRORS.a.at;
+      case 'mission.mirror.go.three': return nextMirror();
+      case 'mission.mirror.go.chest': return POWER_CHEST;
+      case 'mission.mirror.go.high': return { x: 0.5, z: -1 };
+      case 'mission.mirror.go.keeper': return { x: SPOTS[spotOf(keeper())], z: SHAFT.at.z };
+      case 'mission.mirror.go.treasure': return TREASURE;
+      default: return null;
+    }
+  };
+
   /** The chest in reach, as the event that opens it. */
   const chestNear = (): 'power' | 'treasure' | null => {
     if (!near(me(), REACH_M)) return null;
@@ -148,7 +196,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   };
   const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
   const rise = (tag: Partial<Mob>) => {
-    kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', ...tag });
+    kit.place('duskhound', KEEPER, { staggerUntil: now() + 2300, keeper: true, crusted: true, bareUntil: 0, npcName: 'The Gloam', nameKey: 'rematch.mirror', ...tag });
     kit.sound('shadeWake', KEEPER, 1, 50);
   };
   /** The Gloam again, once the game is won (missions/rematch.ts): its stone stands by the court's east wall. */
@@ -164,6 +212,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     id, site, world, local, record, ask, rematch, changed: kit.changed, shine, keeper, spotOf,
     beams: () => beams,
     turnedAt: (k: MirrorKey) => turnedAt[k],
+    inside: inRooms,
     middle: () => (site() ? world({ x: 3, h: 0, z: -10 }) : null),
     goal: () => (chestNear() ? 'mission.open' : objective(record())),
     waterFace: () => null,
@@ -173,6 +222,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       const k = MIRROR_KEYS.find((m) => Math.hypot(MIRRORS[m].at.x - at.x, MIRRORS[m].at.h - at.h, MIRRORS[m].at.z - at.z) < 0.9);
       return !!k && turn(k);
     },
+    offer: () => (chestNear() ? 'act.chest' : near(me(), REACH_M) && mirrorBy(kit.me(), USE_M) ? 'act.mirror' : null),
     bellAhead: ahead,
     swing(at: Point, dir: Point) { const k = ahead(at, dir); return !!k && turn(k); },
     clang(mob: Mob, source?: string) {
@@ -198,12 +248,25 @@ export function makeMirror(deps: MissionDeps<Game>) {
       const w = world({ x: 0.5, h: 0, z: 18.5 });
       return { kind: 'mission', x: w.x, z: w.z, y: w.y };
     },
-    mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
+    /** The front door, until the player has been through it. */
+    mark() {
+      if (!site() || record().done) return null;
+      const w = world({ x: 0.5, h: 0, z: 17 });
+      return kit.mark({ x: w.x, z: w.z, key: 'compass.mirror', hideWithin: 4 }, objective(record()), whereOf);
+    },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
     flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
     killed(e: Mob | undefined) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
 
+    fx,
     tick() {
+      if (due && now() >= due.at) { const { then } = due; due = null; then(); }
+      const up = keeper();
+      if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3)) {
+        filmed = up.again || 0;
+        if (!up.again) kit.card('mission.mirror.card.keeper');
+        kit.film([{ from: { x: 3.4, h: 2.6, z: -17.4 }, to: { x: 1.9, h: 1.1, z: -20.6 }, look: { ...KEEPER, h: 0.9 }, lookTo: { ...KEEPER, h: 1.2 }, ms: 2800, title: 'rematch.mirror' }]);
+      }
       if (!site() || !leadsWorld()) return;
       const r = record(), t = now();
       kit.hearOfIt();
@@ -225,6 +288,6 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (e && !e.crusted && t > (e.bareUntil ?? 0)) e.crusted = true;
     },
     frame(_dt: number, _feet: Point, look?: Point) { if (look) shine(look); },
-    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
+    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; due = null; filmed = null; Object.assign(fx, { dawn: -1, blaze: -1, over: null }); kit.reset(); },
   };
 }

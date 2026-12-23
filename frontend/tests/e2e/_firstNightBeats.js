@@ -122,7 +122,7 @@ export function beatTests(fileUrl) {
   return ids.map((id) => { const { title, body, use } = bodies.get(id); return { ...beatTest(id, title, body), use }; });
 }
 
-/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false; `why` may be a
+/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false and else returns true; `why` may be a
  *  function, read only then, for a line that names values that exist only when the check fails. */
 function beatTest(id, title, body) {
   return { name: `(${id}) ${title}`, fn: async ({ page }) => {
@@ -130,6 +130,7 @@ function beatTest(id, title, body) {
     await body(page, {
       red(check, ok, why) {
         if (!ok) throw new Error(`RED (${id}) ${check}: ${typeof why === 'function' ? why() : why}`);
+        return true;
       },
     });
   } };
@@ -477,7 +478,7 @@ const distancesOf = (ids) => {
 /** The siege pip on the compass strip: its centre's offset from the strip's middle in degrees (the strip spans PI,
  *  Compass.jsx FOV), its place in px, and whether it sits within 12 px of either edge; null when it is not drawn. */
 const readWedge = () => {
-  const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
+  const track = document.querySelector('[data-testid="hud-compass"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
   if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
     // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.

@@ -4,12 +4,15 @@ import type { Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Flat, Point } from '../types/place.ts';
-import type { BuiltSite, Local, MissionDeps, Placed, Unread } from './types.ts';
+import type { BuiltSite, CompassMark, Local, MissionDeps, Placed, Unread } from './types.ts';
 import { toLocal, toWorld } from './sites.ts';
 import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import { dragonFell, dueIn } from './story.ts';
 import { missionRuns, rematches } from './live.ts';
+import { announce, makeEar } from './calls.ts';
+import { makeGuide } from './guide.ts';
+import { film, unveil, type Cut } from './shot.ts';
 
 /** A mission's rules, pure (missions/<id>/rules.ts). An event it has not heard of leaves the record as it is. */
 interface Rules<Story, Event extends string> {
@@ -19,6 +22,8 @@ interface Rules<Story, Event extends string> {
 }
 /** What it reads of the store and asks of it. */
 type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
+/** A film's cut (missions/shot.ts) with its places in the site's frame. */
+export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: string }
 
 /** @param onChange hears of every move of the record, on every browser */
@@ -27,7 +32,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
   onChange: (before: Story, after: Story) => void,
 ) {
   let seen: Story | null = null, seenRaw: unknown = null;
-  let quietFrom: number | null = null;
+  const ear = makeEar(now, mobs), guide = makeGuide(now);
   let shown: Story | null = null; // the record this browser has told its player of
 
   const site = () => (sites()[id] ?? null) as Site | null;
@@ -38,6 +43,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     if (!seen || raw !== seenRaw) { seenRaw = raw; seen = sanitize((raw ?? fresh) as Unread<Story>); }
     return seen;
   };
+  /** The part of every mission's record that says how far the player is with it. */
+  const told = () => record() as { heard?: boolean; seen?: boolean };
   const kit = {
     site, record,
     local(x: number, y: number, z: number): Local { const s = here(); const p = toLocal(s, x, z); return { x: p.x, h: y - s.floor, z: p.z }; },
@@ -48,11 +55,18 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     here: () => getState().missionHere === id,
     /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
     due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
-    /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
-    hearOfIt(ms = 25000) {
-      if ((record() as { heard?: boolean }).heard || !leadsWorld() || !kit.due()) return;
-      quietFrom ??= now();
-      if (now() - quietFrom > ms) kit.ask('heard' as Event);
+    /** Asked each tick: once this mission is `due` and `ms` have passed, its record hears of it, in a quiet moment. */
+    hearOfIt(ms = 14000, due?: () => boolean): void {
+      if (!told().heard && leadsWorld() && ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
+    },
+    /** Tell the player of it, wherever they are. */
+    announce(): void { announce(id, setState, now()); },
+    /** Where the compass points: `site` until the player has seen the place, then nowhere, unless the step `goal` has stood
+     *  too long; `where` says where that one is done, local. `m` is how far the place reaches. */
+    mark(at: CompassMark, goal: string | null, where: (goal: string) => Flat & { h?: number } | null, m = 45): CompassMark | null {
+      const p = guide.help(goal, () => { const w = goal && where(goal); return w ? kit.world({ h: 0, ...w }) : null; });
+      if (!told().seen || !kit.near(me(), m)) return at;
+      return p && { x: p.x, z: p.z, key: 'compass.next', hideWithin: 2 };
     },
     /** Where this browser's player stands, in the site's frame, at eye height. */
     me(): Local { const p = me(); return kit.local(p.x, p.y, p.z); },
@@ -70,7 +84,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
       if (before !== after) onChange(before, after);
     },
     reset() {
-      seen = null; seenRaw = null; quietFrom = null;
+      seen = null; seenRaw = null; ear.reset(); guide.reset();
       kit.sweep(() => true);
       shown = record();
     },
@@ -85,6 +99,14 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     card(name: string) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     /** Its boss, called back once the game was won, fell again. */
     beaten() { rematches.beaten(id); },
+    /** Film a moment for a player who is here (missions/shot.ts): each cut's places are local. */
+    film(cuts: LocalCut[]) {
+      if (!kit.here()) return;
+      const w = (p: Local | undefined) => p && kit.world(p);
+      film(cuts.map((c) => ({ ms: c.ms, title: c.title, from: kit.world(c.from), to: w(c.to), look: kit.world(c.look), lookTo: w(c.lookTo) })));
+    },
+    /** Film what the chest at `at` held, named by `title`. */
+    unveil(at: Local, title: string, yaw = 0) { if (kit.here()) film(unveil(kit.world, at, title, yaw)); },
     say(key: string) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     sound(name: VoiceName, p: Local, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
 

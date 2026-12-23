@@ -91,7 +91,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   function changedTo(before: TowerStory, after: TowerStory) {
     const won = (f: keyof TowerStory) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.tower.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) kit.card('mission.tower.card.seen');
     if (after.turns !== before.turns) {
       const t = now();
@@ -359,6 +359,12 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (glass) return strike(glass, m.copy);
       return room === 'works' && push(m.at, m.copy);
     },
+    offer() {
+      if (!near(me(), REACH_M)) return null;
+      const m = mine();
+      if (chestNear(m)) return 'act.chest';
+      return roomAt(m.at) && glassBy(m.at, USE_M - 0.6) ? 'act.glass' : null;
+    },
     /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
     sheds(x: number, y: number, z: number) {
       if (!near({ x, z }, REACH_M)) return false;
@@ -397,7 +403,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         placed = true;
         const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
         const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
-        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
+        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
         overUntil = 0;
       }
     },
