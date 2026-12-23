@@ -10,7 +10,9 @@ from sdf import Prim, Shell, V, cone, ell, noise, srgb
 
 DARK, DARKER, FRAY = '#2A2440', '#1B1830', '#5A4C8E'
 ASH, PALE, DIM = '#FBF3E2', '#FFFDF6', '#EFC25A'
-DEPTH = .38
+DEPTH = .30
+STRANDS = {'hairs': 52, 'wide': (0.011, 0.024), 'spread': 0.84, 'blunt': 0.35}
+COAT_ROUGH = 0.86
 GOLD, HOT = '#FFB52E', '#FFF0B8'
 
 
