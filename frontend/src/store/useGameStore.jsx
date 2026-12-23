@@ -236,6 +236,7 @@ export const useGameStore = create((set, get) => ({
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
+    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
@@ -264,7 +265,7 @@ export const useGameStore = create((set, get) => ({
     
     getMobGroundLevel: null,
     setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
-    // (x, z, feet) -> the floor a mob at those feet stands on (world/mobFloorProbe.js); the column TOP above is
+    // (x, z, feet) -> the floor a mob at those feet stands on (world/groundIndex.js); the column TOP above is
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),

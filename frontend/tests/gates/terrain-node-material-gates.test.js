@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
 import { generateMesh } from '../../src/world/mesher.js';
+import { packMesh } from '../../src/world/chunkPayload.js';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';
@@ -23,7 +24,7 @@ const chunkMesh = (material) => {
   }
   blocks[voxelIndex(4, 41, 4)] = BLOCK_ID.leaves;
   blocks[voxelIndex(8, 41, 8)] = BLOCK_ID.gold;
-  const m = generateMesh(0, 0, blocks, undefined);
+  const m = packMesh(generateMesh(0, 0, blocks, undefined)); // as the worker posts it
   const g = new W.BufferGeometry();
   g.setAttribute('position', new W.BufferAttribute(m.positions, 3));
   g.setAttribute('normal', new W.BufferAttribute(m.normals, 3));
@@ -74,6 +75,10 @@ describe('the terrain node material', () => {
     it(`builds to ${name.toUpperCase()} with nothing logged`, () => {
       expect(built[name].logged, built[name].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       expect(built[name].fragment.length).toBeGreaterThan(0);
+    });
+
+    it(`${name.toUpperCase()}: reads the half-float tile coordinates as floats`, () => {
+      expect(built[name].vertex).toMatch(name === 'wgsl' ? /@location\(\s*\d+\s*\) uv : vec2<f32>/ : /\bin vec2 uv;/);
     });
 
     it(`${name.toUpperCase()}: the fragment samples the shared block texture array and the ore glow array`, () => {

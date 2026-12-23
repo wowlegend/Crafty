@@ -43,7 +43,7 @@ export function moveKinematic(body, kcc, collider, d, filter = undefined, uninde
   kcc.computeColliderMovement(collider, _d, flags, undefined, filter);
   const m = kcc.computedMovement();
   if (unindexed && unindexed.length > 0) cutAtUnindexed(kcc, collider, m, unindexed);
-  // eslint-disable-next-line no-restricted-syntax -- the one place that writes it
+  // oxlint-disable-next-line crafty/never -- the one place that writes it
   body.setNextKinematicTranslation({ x: at.x + m.x, y: at.y + m.y, z: at.z + m.z });
   return m;
 }
