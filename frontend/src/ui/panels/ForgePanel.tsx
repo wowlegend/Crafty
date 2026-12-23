@@ -120,7 +120,7 @@ function GiantLook({ offer, onForge }: { offer: Forging; onForge: (offer: Forgin
       <div className="look-name">{itemName(t, offer.giant)}</div>
       <div className={`look-kind text-rarity-${rarity}`}><RarityPips rarity={rarity} />{t(`rarity.${rarity}`)}</div>
       <WeaponLines name={offer.giant} temper={offer.temper} className="look-text" />
-      <p className="look-text text-text-muted">{t(offer.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name, giant: itemName(t, offer.giant), n: offer.temper, max: TEMPER_MAX })}. {offer.kind === 'giant' && `${t(rarity === 'mythic' ? 'forge.giantGainMythic' : 'forge.giantGain')}.`}</p>
+      <p className="look-text text-text-muted">{t(offer.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name, giant: itemName(t, offer.giant), n: offer.temper, max: TEMPER_MAX })} {offer.kind === 'giant' && t(rarity === 'mythic' ? 'forge.giantGainMythic' : 'forge.giantGain')}</p>
       {asking
         ? <div className="look-ask" data-testid="forge-giant-ask"><p>{t('forge.giantHeld', { name })}</p><Button variant="secondary" onClick={() => setAsking(false)}>{t('forge.no')}</Button><Button onClick={() => onForge(offer)} data-testid="forge-giant-yes">{t('forge.yes')}</Button></div>
         : <Button size="lg" className="w-full" onMouseDown={keepFocus} onClick={() => (offer.usesHeld ? setAsking(true) : onForge(offer))} data-testid={`forge-giant-buy-${offer.name}`}><Icon name="hammer" size={22} />{t('forge.forgeIt')}</Button>}
@@ -170,7 +170,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       playCraft?.();
       setSaid({ n, ok: true, text: t('forge.bought', { give: itemName(t, offer.give) }) });
     } else if (r.reason === 'short') {
-      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(', ');
+      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(t('notice.listSep'));
       setSaid({ n, ok: false, text: t('forge.short', { list }) });
     }
   };

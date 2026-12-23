@@ -3,7 +3,7 @@
 import { STRINGS } from '../../i18n/strings.ts';
 
 const EN = {
-  'arms.style.sword': 'Sword', 'arms.style.knives': 'Twin blades', 'arms.style.spear': 'Spear', 'arms.style.axe': 'Axe', 'arms.style.great': 'Great sword', 'arms.style.hammer': 'Hammer',
+  'arms.style.sword': 'Sword.', 'arms.style.knives': 'Twin blades.', 'arms.style.spear': 'Spear.', 'arms.style.axe': 'Axe.', 'arms.style.great': 'Great sword.', 'arms.style.hammer': 'Hammer.',
   'arms.how.sword': 'Three quick cuts. Hold to cleave everything in front.',
   'arms.how.knives': 'Five fast cuts up close. Hold for a flurry.',
   'arms.how.spear': 'Reaches far past a sword. Hold to skewer a whole line.',
@@ -45,10 +45,10 @@ const EN = {
   'crate.see': 'See the crates',
   'forge.giants': 'Giant weapons',
   'forge.giantNone': 'Bring two of the same crate weapon and Mara will forge them into one giant one.',
-  'forge.giantMake': 'Forge two {name} into a {giant}',
-  'forge.giantTemper': 'Forge a spare {name} into your {giant} ({n} of {max})',
-  'forge.giantGain': 'Longer reach, heavier swing, a little more damage',
-  'forge.giantGainMythic': 'Its frost reaches twice as far, and nothing in the world hits harder',
+  'forge.giantMake': 'Forge two {name} into a {giant}.',
+  'forge.giantTemper': 'Forge a spare {name} into your {giant} ({n} of {max}).',
+  'forge.giantGain': 'Longer reach, heavier swing, a little more damage.',
+  'forge.giantGainMythic': 'Its frost reaches twice as far, and nothing in the world hits harder.',
   'forge.giantHeld': 'This uses the {name} in your hand. Forge it?',
   'forge.forgeIt': 'Forge',
   'forge.yes': 'Yes, forge it',
@@ -76,7 +76,7 @@ const EN = {
 };
 export type ArmsLine = keyof typeof EN;
 const ZH: Record<ArmsLine, string> = {
-  'arms.style.sword': '剑', 'arms.style.knives': '双刃', 'arms.style.spear': '长矛', 'arms.style.axe': '斧', 'arms.style.great': '巨剑', 'arms.style.hammer': '锤',
+  'arms.style.sword': '剑。', 'arms.style.knives': '双刃。', 'arms.style.spear': '长矛。', 'arms.style.axe': '斧。', 'arms.style.great': '巨剑。', 'arms.style.hammer': '锤。',
   'arms.how.sword': '三连快斩。按住可劈开面前的一切。',
   'arms.how.knives': '近身五连快斩。按住可连环乱舞。',
   'arms.how.spear': '比剑远得多。按住可贯穿一整排敌人。',
@@ -118,10 +118,10 @@ const ZH: Record<ArmsLine, string> = {
   'crate.see': '看看武器箱',
   'forge.giants': '巨型武器',
   'forge.giantNone': '带来两把相同的箱中武器，玛拉会把它们锻成一把巨型武器。',
-  'forge.giantMake': '把两把{name}锻成{giant}',
-  'forge.giantTemper': '把多余的{name}锻进你的{giant}（{n}/{max}）',
-  'forge.giantGain': '更长、更重，伤害略高',
-  'forge.giantGainMythic': '寒霜范围翻倍，世上没有比它更强的武器',
+  'forge.giantMake': '把两把{name}锻成{giant}。',
+  'forge.giantTemper': '把多余的{name}锻进你的{giant}（{n}/{max}）。',
+  'forge.giantGain': '更长、更重，伤害略高。',
+  'forge.giantGainMythic': '寒霜范围翻倍，世上没有比它更强的武器。',
   'forge.giantHeld': '这会用掉你手中的{name}。要锻造吗？',
   'forge.forgeIt': '锻造',
   'forge.yes': '好，锻造',
