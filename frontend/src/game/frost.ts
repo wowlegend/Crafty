@@ -35,6 +35,6 @@ export function shatter(e: Mob, damage: number): number {
   e.staggerUntil = 0;
   const whole = e.iceShare ?? 1;
   e.iceShare = undefined;
-  const share = e.mission || (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : whole;
+  const share = e.mission ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : whole;
   return Math.max(damage, Math.round((e.maxHealth || e.health) * share + (share < 1 ? damage : 0)));
 }

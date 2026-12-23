@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd']
+    branches: ['claude/project-thread-agtodd', 'claude/project-thread-859p60']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
     inputs:
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what && format('["{0}"]', inputs.what) || '["world","passes","numbers","profile"]') }}
+        what: ${{ fromJSON(github.ref_name == 'claude/project-thread-859p60' && '["fight"]' || inputs.what && format('["{0}"]', inputs.what) || '["world","passes","numbers","profile"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
