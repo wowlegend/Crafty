@@ -134,6 +134,8 @@ interface Filled {
   // The player
   playerRigidBodyRef: RefObject<PlayerBody | null> | null;
   playerVisualAnchorRef: RefObject<Object3D | null> | null;
+  /** The player's eye is under the sea or a river. */
+  submerged: boolean;
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;

@@ -70,7 +70,7 @@ export const LootDropRender = React.memo(({ entity }) => {
     // a FIXED pose so the loot-showcase frame is byte-stable. rotation.y accumulates
     // per-frame (frame-count differs run-to-run) and rotation.x reads the live clock;
     // both are pinned to a deterministic value (elapsed=0 -> sin(0)=0) under capture.
-    const elapsed = isCaptureMode() ? 0 : state.clock.getElapsedTime();
+    const elapsed = isCaptureMode() ? 0 : state.clock.elapsedTime;
     if (isCaptureMode()) {
       meshRef.current.rotation.y = 0;
     } else {
