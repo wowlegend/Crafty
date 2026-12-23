@@ -10,6 +10,7 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswe
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
@@ -24,7 +25,7 @@ import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. */
-export const SPEAKS = 2;
+export const SPEAKS = 3;
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
@@ -75,6 +76,7 @@ const get = () => useCoop.getState();
 let play: Play | null = null;
 let room: Room | null = null;
 const doors = new Map<string, Knock & { taken?: boolean }>(); // knock id -> the knock, for the host
+let visited = false; // a friend has come in since this world was opened
 
 /** The running session, for the frame loop (net/ui/FriendsLayer.jsx). */
 export const currentPlay = () => play;
@@ -212,9 +214,13 @@ export async function letIn(id: string) {
     if (play !== p) { to.close(); return; }
     if (hello.v !== SPEAKS) { to.send({ t: 'no', why: 'version' }); setTimeout(to.close, 500); return; }
     if (p.friends.length >= MAX_PLAYERS - 1) { to.send({ t: 'no', why: 'full' }); setTimeout(to.close, 500); return; }
+    const first = !p.friends.length;
     p.let(to, { name, colour: k.name.colour }, (w) => {
       const st = useGameStore.getState();
-      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(st, { position: savePosition(st) })), at: footing(), slot: st._sessionWorldId, level: st.level });
+      const save = buildSaveData(st, { position: savePosition(st) });
+      if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
+      visited = true;
+      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
     });
   } catch (err) {
     link?.close();
@@ -249,6 +255,9 @@ export function closeWorld() {
   play?.stop('closed');
   play = null;
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
+  const { _sessionWorldId, addNotification } = useGameStore.getState();
+  if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
+  visited = false;
 }
 
 /* ---------- the friend ---------- */
@@ -365,7 +374,7 @@ export function arrive() {
 function end(why: Problem) {
   if (!play || get().role !== 'guest') return;
   window.removeEventListener('pagehide', leaveWorld);
-  play.stop('left');
+  play.stop(why);
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));

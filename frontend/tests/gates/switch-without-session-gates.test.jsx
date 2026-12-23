@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 
 /**
  * A SWITCH THE BROWSER WILL NOT CARRY IS NOT MADE, AND THE PLAYER IS TOLD (REVIEW:l2:switch-without-session-storage;
@@ -49,6 +50,7 @@ const OTHER = 'local_other';
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 const coinsOn = (id) => JSON.parse(localStorage.getItem(`crafty_world_save_${id}`) || 'null')?.progression?.coins;
 let refuse = false;
+let full = false;
 
 async function page() {
   const saves = await import('../../src/game/worldSaves.js');
@@ -75,6 +77,7 @@ async function page() {
 }
 async function openWorldManager() {
   const { WorldManager } = await import('../../src/WorldManager.jsx');
+  (await import('../../src/night/nightStrings.js')).mergeStrings(COUNTER_STRINGS);
   render(<WorldManager onClose={() => {}} />);
   await act(async () => { await Promise.resolve(); });
 }
@@ -85,10 +88,11 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   globalThis.__reloads = 0;
-  refuse = false;
+  refuse = full = false;
   const real = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
     if (refuse && this === window.sessionStorage) throw new DOMException('The operation is insecure.', 'SecurityError');
+    if (full && k.startsWith('crafty_world_save_')) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
     return real.call(this, k, v);
   });
 });
@@ -184,5 +188,38 @@ describe('a world switch whose note sessionStorage refuses', () => {
     refuse = true;
     recovery.recoverFromContextLoss({ getState: S, storage: window.sessionStorage, reload: () => { globalThis.__reloads += 1; } });
     expect(globalThis.__reloads, 'the context-loss recovery was refused with its note').toBe(1);
+  }, 30000);
+});
+
+describe('a world switch from a world that will not save', () => {
+  const play = async () => {
+    const made = await page();
+    fireEvent.click(screen.getByTestId('title-continue'));
+    act(() => { made.S().addCoins(77); });
+    await openWorldManager();
+    full = true;
+    return made;
+  };
+
+  it('Load: what was played since the last save is not thrown away, and the player is told why', async () => {
+    const { S } = await play();
+    fireEvent.click(screen.getByTestId(`world-load-${OTHER}`));
+    expect({ reloads: globalThis.__reloads, coins: S().coins }).toEqual({ reloads: 0, coins: 177 });
+    expect(screen.queryAllByText(STRINGS.en['save.failed']).length, 'the World Manager does not say why nothing happened').toBeGreaterThan(0);
+    full = false;
+    fireEvent.click(screen.getByTestId(`world-load-${OTHER}`));
+    expect({ reloads: globalThis.__reloads, coins: coinsOn(PLAYED) }, 'with room again').toEqual({ reloads: 1, coins: 177 });
+  }, 30000);
+
+  it('Create: says it could not, and leaves no world without a save', async () => {
+    const { S } = await play();
+    fireEvent.click(screen.getByTestId('world-create-new'));
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.change(screen.getByTestId('world-name-field'), { target: { value: 'Probe Keep' } });
+    fireEvent.click(screen.getByTestId('world-name-done'));
+    await act(async () => { await Promise.resolve(); });
+    expect({ reloads: globalThis.__reloads, coins: S().coins }).toEqual({ reloads: 0, coins: 177 });
+    expect(screen.queryByText(COUNTER_STRINGS.en['worlds.saveFailed'])).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem('crafty_world_saves')).map((w) => w.name).sort()).toEqual(['Other Vale', 'Played Keep']);
   }, 30000);
 });

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { worldName } from '../../src/ui/worldName.ts';
 import { STRINGS } from '../../src/i18n/strings.js';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
 
@@ -120,7 +121,8 @@ describe('a returning player continues their world from the title', () => {
       expect(cont, `visit ${visit}: the title offers no Continue (state level ${p.S().level}, worlds ${p.disk().length})`).not.toBeNull();
       const meta = screen.getByTestId('title-continue-meta').textContent;
       expect(meta, `visit ${visit}: the caption does not say the level`).toContain(STRINGS.en['menu.level'].replace('{n}', '15'));
-      expect(meta, `visit ${visit}: the caption does not name the world`).toContain(p.saves.listWorlds()[0].name);
+      expect(meta, `visit ${visit}: the caption does not name the world`).toContain(worldName({ id }, 'en'));
+      expect(meta, `visit ${visit}: the caption shows the save's own name, a file's`).not.toContain('Save_');
       expect(meta, `visit ${visit}: the caption does not say when it was played`).toMatch(/played (yesterday|\d+ (hours?|days?) ago)/);
       expect(screen.getByTestId('title-new-world'), `visit ${visit}: no New World beside Continue`).toBeTruthy();
       advance(AUTOSAVE_MS + 1000);
