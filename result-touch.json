@@ -1,0 +1,97 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.8562999999999956,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives"
+   },
+   "game": 31.053,
+   "real": 10.300700000000004,
+   "did": {
+    "steps": 941,
+    "swings": 26,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 182
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 70,
+    "at": "9",
+    "left": 16
+   },
+   "game": 1.98,
+   "real": 0.5385999999999913,
+   "did": {
+    "steps": 60,
+    "metres": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Galewing Knives"
+   },
+   "game": 8.844,
+   "real": 2.3093999999999943,
+   "did": {
+    "steps": 268,
+    "metres": 51
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 81,
+    "steps": 168,
+    "health": 265
+   },
+   "game": 10.626,
+   "real": 2.6525,
+   "did": {
+    "steps": 322,
+    "metres": 116
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
