@@ -123,6 +123,8 @@ export class PlayerFight {
   target: Fighter | null = null;
   /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
   behind = false;
+  /** The way the body faces for whoever watches it, as a camera's yaw: at whom it fights, from behind; else where its player looks. */
+  facing(look: number) { return this.ready && this.behind ? wrap(this.me.yaw - Math.PI) : look; }
   /** The way the player walks, body yaw; null while they stand. */
   private going: number | null = null;
 
