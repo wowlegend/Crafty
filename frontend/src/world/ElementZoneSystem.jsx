@@ -13,6 +13,7 @@ import { isHostile } from '../combat/targeting';
 const isChainTarget = (e) => isHostile(e) && !e.isAlly;
 
 const AI_TICK_SEC = 1 / 15; // the bridge cadence (the SquadAISystem stencil)
+/** @type {Record<string, import('../audio/voiceNames.ts').VoiceName>} */
 const SFX_BY_KIND = { burning: 'ignite', frozen: 'freeze', conductive: 'zap', resonant: 'rune' };
 const FX_TICK_SEC = 0.3;    // zone effects at ~3.3Hz — the React-thrash damper (<=4Hz, load-bearing)
 const FX_MIN_GAP_SEC = 0.25; // the damper's bound: two effects ticks are never closer than 4 Hz's period of world time

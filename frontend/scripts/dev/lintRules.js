@@ -17,7 +17,7 @@ const frameDelta = {
       if (delta?.type !== 'Identifier') return;
       for (const { identifier: id } of context.sourceCode.getDeclaredVariables(fn).find((v) => v.name === delta.name).references) {
         if (id.parent.type === 'CallExpression' && /^(worldDelta|realDelta|step[A-Z]\w*)$/.test(id.parent.callee.name)) continue;
-        context.report({ node: id, message: 'pass the frame delta only to worldDelta() or realDelta() (src/game/worldClock.js), or to a step function that does' });
+        context.report({ node: id, message: 'pass the frame delta only to worldDelta() or realDelta() (src/game/worldClock.ts), or to a step function that does' });
       }
     },
   }),

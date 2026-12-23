@@ -3,7 +3,7 @@
 import { useFrame } from '@react-three/fiber';
 import { tickWorldClock } from '../game/worldClock.js';
 
-/** Below every consumer's priority; CaptureClockTicker (-10000) advances the capture clock first. */
+/** Below every consumer's priority. */
 const WORLD_CLOCK_PRIORITY = -9999;
 
 export function WorldClockTicker() {

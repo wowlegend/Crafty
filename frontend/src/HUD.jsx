@@ -3,6 +3,8 @@ import { isCaptureMode } from './devtest/captureMode';
 import { bearingToMarker, bearingDeg } from './game/compass';
 import { nearestLandmark } from './world/shrines.js';
 import { blightHeartSite } from './world/blightHeart.js';
+import { GameMethods } from './GameMethods';
+import { dragonFell } from './missions/story.ts';
 import { weaponMoves } from './game/weapons.js';
 import { dayPhase } from './game/dayPhase.js';
 import { useT } from './i18n/i18n.js';
@@ -99,6 +101,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The ship's own lines (ship/ShipHud.tsx): her wheel, and how she sails.
+function ShipHudSlot() {
+  const Hud = useGameStore((s) => (s.shipState ? s.shipViews?.Hud : null));
+  return Hud ? <Hud /> : null;
+}
+
 // How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
 function TravelHint({ live }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
@@ -109,6 +117,14 @@ function TravelHint({ live }) {
       {t(`kite.word.${word}`)}
     </div>
   ) : null;
+}
+
+// Fishing's words (fishing/hud.jsx): the offer to cast, the line's gauge, the catch.
+function FishingHudSlot({ live }) {
+  const views = useGameStore((s) => s.fishViews);
+  const near = useGameStore((s) => s.fishPrompt), out = useGameStore((s) => s.fishing), caught = useGameStore((s) => !!s.fishCard);
+  if (!views || !live) return null;
+  return <PanelBoundary>{near && !out && <views.Prompt />}{out && <views.Gauge />}{caught && <views.Card />}</PanelBoundary>;
 }
 
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
@@ -232,6 +248,7 @@ export const ObjectiveTracker = React.memo(() => {
   const textRef = useRef(null);
   const distRef = useRef(null);
   const shrineCache = useRef({ t: 0, shrine: null });
+  const roadCache = useRef({ t: -Infinity, road: null });
 
   useEffect(() => {
     const tick = () => {
@@ -258,10 +275,15 @@ export const ObjectiveTracker = React.memo(() => {
       const fz = -el[10];
       const heading = Math.atan2(fx, -fz);
 
-      // Objective: the nearest frontier shrine until one is reached, then the Blight Heart climax. A completed Pilgrimage
+      // One road (missions/story.ts): the mission the player has heard of leads. With none, the nearest frontier shrine
+      // until one is reached, then the Blight Heart, and nothing once its dragon has fallen. A completed Pilgrimage
       // is a shrine reached too: a save from before the shrine record holds none (saveSchema.js liveShrines).
       let targetX, targetZ, label, color;
-      if (!state.reachedShrines.length && !state.questState?.completedQuestIds?.includes('pilgrim')) {
+      const asked = performance.now();
+      if (asked - roadCache.current.t > 250) roadCache.current = { t: asked, road: GameMethods.mission?.road?.() ?? null };
+      const mission = roadCache.current.road;
+      if (mission) { targetX = mission.at?.x; targetZ = mission.at?.z; label = t(`mission.${mission.id}.title`); color = '#FFD166'; }
+      else if (!state.reachedShrines.length && !state.questState?.completedQuestIds?.includes('pilgrim')) {
         const now = performance.now();
         if (now - shrineCache.current.t > 750) {
           shrineCache.current = { t: now, shrine: nearestLandmark(playerPos.x, playerPos.z) };
@@ -269,6 +291,9 @@ export const ObjectiveTracker = React.memo(() => {
         const s = shrineCache.current.shrine;
         if (s) { targetX = s.worldX; targetZ = s.worldZ; label = t('hud.objectiveShrine'); color = '#46E0FF'; }
       }
+      const nowhere = targetX === undefined && (!!mission || dragonFell(state)); // on a trail the eyes are for the prints
+      if (root) root.style.display = nowhere ? 'none' : '';
+      if (nowhere) return;
       if (targetX === undefined) {
         const bh = blightHeartSite();
         targetX = bh.x; targetZ = bh.z; label = t('hud.objectiveBlightHeart'); color = '#A24BFF';
@@ -492,7 +517,9 @@ export function HUD({
       <HoldBarSlot />
       <SpineCardSlot />
       <MissionCardSlot />
+      {isPointerLocked && gameSystems.isAlive && <ShipHudSlot />}
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
+      <FishingHudSlot live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

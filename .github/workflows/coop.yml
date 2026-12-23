@@ -31,6 +31,8 @@ jobs:
       fail-fast: false
       matrix: { side: [host, join] }
     runs-on: macos-26 # two of these met, 2026-12-23; two Windows machines, and some Linux ones, cannot without a relay
+    # A later push takes the place of the run that waits, never of the one that plays: a run holds two of the account's five Macs.
+    concurrency: { group: 'coop-live-${{ matrix.side }}-${{ github.ref }}', cancel-in-progress: false }
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -46,6 +48,20 @@ jobs:
           name: live-${{ matrix.side }}
           path: coop-shots
           if-no-files-found: ignore
+
+  # The live site's relay, once its keys are saved: by hand, or at a push to a pull request with the label `relay`.
+  relay:
+    name: live site · by the relay alone
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'relay')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/dev/coop-relay.mjs --play
 
   together:
     name: two players · real GPU

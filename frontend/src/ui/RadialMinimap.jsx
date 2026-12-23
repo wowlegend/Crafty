@@ -73,7 +73,7 @@ export const RadialMinimap = React.memo(({ position = 'bottom-20 right-4', coord
   // applied to a component that had been opting out of the oracle entirely.
   return (
     <div data-testid="radial-minimap" className={`absolute ${position} z-20 pointer-events-none`}>
-      <Panel variant="base" radius="rounded-full" shadow="shadow-none" className="overflow-hidden p-0 leading-none" style={{ borderRadius: '50%' }}>
+      <Panel variant="base" shadow="shadow-none" className="overflow-hidden p-0 leading-none" style={{ borderRadius: '50%' }}>
         <canvas ref={canvasRef} width={SIZE} height={SIZE} className="block" style={{ borderRadius: '50%' }} />
       </Panel>
       {showCoords && <div className="text-center text-xs mt-1 tabular-nums text-text-muted">{coords.x}, {coords.z}</div>}

@@ -38,7 +38,7 @@ const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.js'
  */
 export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   const S = () => useGameStore.getState();
-  let io, site, missions, mobs = [], nowSpy;
+  let io, site, missions, mobs = [], nowSpy, unwatch;
   const hurts = [];
   const chunks = new Map();
   const doors = {};
@@ -191,13 +191,14 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     missions = makeMissions({ getState: S, setState: useGameStore.setState, methods: GameMethods, sites: sitesHere, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((x) => x !== e); }, now: worldNow });
     GameMethods.mission = missions.door;
     missions.reset();
+    unwatch = useGameStore.subscribe((s, was) => { if (s.missions !== was.missions) missions.changed(); }); // as installMissions does
     render(<Player isWorldBuilt />);
     setActive(true);
     seconds(2.5);
   }
   function end() {
     for (const key of chunks.keys()) markChunkUnloaded(key);
-    cleanup(); resetInput(); nowSpy.mockRestore(); delete GameMethods.mission; delete GameMethods.editCells; delete GameMethods.placedCells; delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
+    unwatch?.(); cleanup(); resetInput(); nowSpy.mockRestore(); delete GameMethods.mission; delete GameMethods.editCells; delete GameMethods.placedCells; delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
   }
 
   return {

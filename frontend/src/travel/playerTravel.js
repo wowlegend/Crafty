@@ -140,6 +140,7 @@ let now_ = null; // the frame being answered, for the closures below
 const frame = {
   pos: null, vel: { x: 0, y: 0, z: 0 },
   clearance() {
+    if (now_?.over < CLEARANCE_RAY_M) return now_.over; // aboard the ship: her deck, which no world ray meets
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
     return hit ? hit.toi - FEET_M : Infinity;
   },
@@ -150,7 +151,7 @@ const frame = {
   follow: followAnchor,
 };
 
-const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
+const HOOK_VOICE = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
 
 /**
  * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz, world, rapier, body, filter }.
