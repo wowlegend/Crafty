@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
 import { holdProgress } from '../../src/night/shrineHold.js';
+import { applyZoneEffects } from '../../src/game/elementZones.js';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
 let g;
@@ -46,6 +47,33 @@ describe('a monster the host runs', () => {
   const near = (more) => { const e = g.host.mob('zombie', 5, 6, 0, more); g.guest.stand(2, 31, 0); g.run(900); return e; };
   const voices = () => g.guest.heard.filter((name) => /zombie/.test(name));
 
+  it('is thrown by a friend\'s blow', () => {
+    const e = near({ health: 500, maxHealth: 500, rushing: true, act: 'leap', actPhase: 'go', actAt: 7 });
+    g.run(500);
+    const theirs = [...g.guest.mobsQuery.entities].find((m) => m.id === e.id);
+    g.guest.GameMethods.damageMob(e.id, 5, 'physical', 'player');
+    g.guest.slideMob(theirs, 1, 0, 1.5, g.guest.now());
+    const { x } = theirs.slide;
+    expect(x, 'SETUP: the blow moves it').toBeGreaterThan(0.5);
+    g.run(300);
+    expect(e.slide?.x).toBeCloseTo(x, 3);
+    expect(e.foiledAt, 'out of the air, its leap bites nobody').toBe(7);
+    expect(theirs.slide ?? null, 'and it is not thrown twice').toBe(null);
+  });
+
+  it('is held by a friend\'s ice as long as the ice says, however long either has stood in a menu', () => {
+    g.run(4000);
+    g.host.store.setState({ slowMoLostTotal: 1000 });
+    g.guest.store.setState({ slowMoLostTotal: 2500 });
+    g.run(200);
+    const e = near();
+    g.guest.applyZoneEffects([{ kind: 'frozen', pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
+    g.run(300);
+    expect(e.spellSlowMult).toBe(0.4);
+    expect(e.spellSlowUntil).toBeGreaterThan(g.host.now());
+    expect(e.spellSlowUntil).toBeLessThan(g.host.now() + 1000);
+  });
+
   it('snarls on a friend\'s screen when it notices them, and dies aloud', () => {
     const e = near();
     expect(voices()).toEqual([]);
@@ -72,32 +100,13 @@ describe('a monster the host runs', () => {
     expect(voices()).toEqual([]);
   });
 
-  it('is thrown by a friend\'s blow', () => {
-    const e = near({ health: 500, maxHealth: 500, rushing: true, act: 'leap', actPhase: 'go', actAt: 7 });
-    g.run(500);
-    const theirs = [...g.guest.mobsQuery.entities].find((m) => m.id === e.id);
-    g.guest.GameMethods.damageMob(e.id, 5, 'physical', 'player');
-    g.guest.slideMob(theirs, 1, 0, 1.5, g.guest.now());
-    const { x } = theirs.slide;
-    expect(x, 'SETUP: the blow moves it').toBeGreaterThan(0.5);
-    g.run(300);
-    expect(e.slide?.x).toBeCloseTo(x, 3);
-    expect(e.foiledAt, 'out of the air, its leap bites nobody').toBe(7);
-    expect(theirs.slide ?? null, 'and it is not thrown twice').toBe(null);
-  });
-
-  it('is slowed by a friend\'s ice and turned by their lure, however long either has stood in a menu', () => {
-    g.run(4000);
-    g.host.store.setState({ slowMoLostTotal: 1000 });
-    g.guest.store.setState({ slowMoLostTotal: 2500 });
-    g.run(200);
+  it('is slowed by a friend\'s ice and turned by their lure', () => {
     const e = near();
-    const paint = (kind) => g.guest.applyZoneEffects([{ kind, pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
+    const paint = (kind) => applyZoneEffects([{ kind, pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
     paint('frozen');
     g.run(300);
     expect(e.spellSlowMult).toBe(0.4);
-    expect(e.spellSlowUntil).toBeGreaterThan(g.host.now());
-    expect(e.spellSlowUntil).toBeLessThan(g.host.now() + 1000);
+    expect(e.spellSlowUntil).toBeGreaterThan(performance.now());
     expect(e.isAggro).toBe(false);
     paint('resonant');
     g.run(300);
