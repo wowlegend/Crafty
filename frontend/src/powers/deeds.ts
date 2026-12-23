@@ -148,8 +148,7 @@ export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
-/** A mission's own thing at that place, a bell, a mirror, the giant's crystal: it takes the spell as a blow, so ask once for each. */
-export const rings = (at: Point) => !!GameMethods.mission?.struckBySpell?.(v3(at));
+export { rings, ringsRound, TOUCH } from '../game/spellRings.ts';
 
 const _at = new THREE.Vector3();
 /** How far along `way` from `a` the first place is, in half metres and no further than `far`, of which `is` holds; or null. */

@@ -367,7 +367,8 @@ export function callOff() {
 }
 
 function begin(el: Cast) {
-  const own = !(hooks.replaces(el) && aimed(24, 0.45));
+  // A rune's own great spell wants somebody to fall on, or a thing of the mission's that takes a blow, the giant's back or a bell.
+  const own = !(hooks.replaces(el) && (aimed(24, 0.45) || GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null)));
   // The hand is paid for as it takes hold; the others as they are let go.
   if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
