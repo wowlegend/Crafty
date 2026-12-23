@@ -1,0 +1,36 @@
+       760 ms (program) :0:0 < (root) :0:0
+       318 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       214 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       181 ms (garbage collector) :0:0 < (root) :0:0
+       172 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       61 ms t recordedVoices-C9v_63m-.js:1:4451 < (anonymous) recordedVoices-C9v_63m-.js:1:4989
+       52 ms shaderSource :0:0 < Zm three-DmUrVT9s.js:4268:10292
+       45 ms revokeObjectURL :0:0 < (anonymous) GLTFLoader-3AIXVpcT.js:1:31952
+       34 ms getShaderInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       33 ms ml missions-RaeZcX4A.js:1:142088 < gl missions-RaeZcX4A.js:1:142714
+       24 ms Bn r3f-B-Xx1qWb.js:12:13368 < Kn r3f-B-Xx1qWb.js:12:13831
+       23 ms Se FarField-DtCv87sy.js:1:1779 < De FarField-DtCv87sy.js:1:2434
+       23 ms De FarField-DtCv87sy.js:1:2434 < qe FarField-DtCv87sy.js:14:485
+       22 ms Pe FarField-DtCv87sy.js:1:4051 < (anonymous) FarField-DtCv87sy.js:1:6410
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 242 steps, {"at":[3.9,52.6,-12.6],"health":"150/150","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 7.8 m","skitterling 14.5 m"],"panel":[]}
+  ... first fight, 92 s: 323 steps, {"at":[14.9,52.8,-7],"health":"170/170","alive":true,"level":2,"coins":39,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 5.4 m","zombie 7.2 m","emberhusk 16.6 m"],"panel":[]}
+  ... first fight, 136 s: 472 steps, {"at":[14,52.8,8.7],"health":"190/190","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 11.1 m"],"panel":[]}
+       42908 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       42295 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       27458 ms uniformMatrix4fv :0:0 < lm three-DmUrVT9s.js:4268:3720
+       12092 ms bufferSubData :0:0 < r three-DmUrVT9s.js:5:153920
+       4156 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       2970 ms uniformMatrix3fv :0:0 < cm three-DmUrVT9s.js:4268:3519
+       2375 ms uniform3f :0:0 < am three-DmUrVT9s.js:4268:2750
+       2293 ms uniform1f :0:0 < rm three-DmUrVT9s.js:4268:2487
+       2007 ms uniformMatrix4fv :0:0 < Am three-DmUrVT9s.js:4268:7057
+       1332 ms texParameteri :0:0 < me three-DmUrVT9s.js:4346:24962
+       1310 ms bindTexture :0:0 < Ce three-DmUrVT9s.js:4346:13544
+       1215 ms texSubImage2D :0:0 < _e three-DmUrVT9s.js:4346:26688
+       1203 ms depthMask :0:0 < setMask three-DmUrVT9s.js:4346:7477
+       1183 ms (program) :0:0 < (root) :0:0
+STOP first fight (14 s played in 152 s) {} {"steps":428,"swings":16,"casts":7,"dodges":3,"roars":1,"jumps":1,"metres":103}
+::error title=The robot stopped at "first fight" (keys)::this leg ran out of real time | {"at":[13.9,53.7,9.5],"health":"190/190","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 19.5 m"],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[13.9,53.7,9.5],"health":"190/190","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 19.5 m"],"panel":[]}
+       and could not go on: nothing was saved yet
