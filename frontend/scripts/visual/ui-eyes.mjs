@@ -5,7 +5,8 @@
  * is drawn on WebGL in software, so judge layout, type and colour here and the world's light in look.yml.
  *
  * Usage: node scripts/visual/ui-eyes.mjs [--out dir] [--devices desktop,ipad,phone,phone-side] [--locales en,zh-CN]
- *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning]
+ *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning] [--no-world]
+ * --no-world draws no world behind the screens: several times faster, for a panel or for the HUD's layout.
  * --url uses a server that is already up. Exit 0 = every shot written; 3 = could not look, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -16,6 +17,7 @@ import { localChromium, softwareLaunch } from './local-eyes.mjs';
 import { initArgs, initScript } from './_lookbookPage.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const noWorld = process.argv.includes('--no-world');
 const PORT = probePort(import.meta.url);
 const OUT = resolve(arg('--out', '/tmp/ui-eyes'));
 mkdirSync(OUT, { recursive: true });
@@ -30,7 +32,7 @@ const DEVICES = {
 
 // The bag, the wallet and the vitals a mid-game player holds, so a panel is judged full rather than empty.
 const STOCK = {
-  grass: 42, dirt: 118, stone: 230, wood: 64, planks: 32, cobblestone: 12, glass: 8, lantern: 6, chest: 1,
+  grass: 42, dirt: 118, stone: 230, wood: 64, cobblestone: 12, glass: 8, lantern: 6, chest: 1,
   'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5, 'Weapon Crate': 4,
   Everfrost: 1, "Mason's Maul": 2, Tidepiercer: 1, 'Twin Knives': 1,
 };
@@ -75,11 +77,22 @@ const SCREENS = {
     await store(page, CLOSED); await play(page);
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
-      window.useGameStore.setState({ playerHealth: 38, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60, level: 4 } });
+      window.useGameStore.setState({ gameStarted: true, playerHealth: 38, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60, level: 4 } });
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
     });
     await page.waitForTimeout(900);
+  },
+  // The cards that speak for a few seconds, each at its longest: the story's, and a mission's.
+  cards: async (page) => {
+    await store(page, CLOSED); await play(page);
+    for (const [name, card] of [['story', { spineCard: { mode: 'offer', index: 3, at: 0 } }], ['mission', { missionCard: { id: 'mission.bell.card.power', at: 0 } }]]) {
+      await store(page, { spineCard: null, missionCard: null, ...card });
+      await page.waitForTimeout(900);
+      await shot(page, `card-${name}`);
+    }
+    await store(page, { spineCard: null, missionCard: null });
+    return true;
   },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
   victory: async (page) => { await store(page, { ...CLOSED, victoryPending: true }); await page.waitForTimeout(1500); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
@@ -119,6 +132,13 @@ async function main() {
         const page = await context.newPage();
         page.on('pageerror', (e) => say(`page error: ${e.message.slice(0, 200)}`));
         await page.addInitScript(initScript, initArgs({ touch: !!d.touch, profile: arg('--profile', 'returning') }));
+        // The game's loop takes a turn seven times a second, so the page has the time for its panels.
+        if (noWorld) await page.addInitScript(() => {
+          window.__e2eLean = 'blind';
+          const draw = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (f) => setTimeout(() => draw(f), 140);
+          window.cancelAnimationFrame = clearTimeout;
+        });
         // No pointer lock: a headless browser grants the world-ready request, and the title would be gone before its shot.
         await page.addInitScript(() => {
           window.__craftyE2eDprCap = 0.6;
@@ -126,7 +146,7 @@ async function main() {
         });
         await page.goto(`${given || server.url}/?renderer=webgl&seed=12345`, { waitUntil: 'domcontentloaded' });
         await page.addStyleTag({ content: '.fixed.bottom-4.left-4.z-50.rounded-full{display:none!important}' });
-        await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 40000 });
+        await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 90000 });
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);
         prefix = `${id}-${locale}`;
         if (screens.includes('title-world')) {
@@ -137,6 +157,8 @@ async function main() {
         if (screens.includes('title')) { await SCREENS.title(page); await shot(page, 'title'); say(`${prefix}-title`); }
         const rest = screens.filter((s) => !s.startsWith('title'));
         if (rest.length) {
+          // Panels and the HUD need the world's word that it is built, not the world.
+          if (noWorld) await store(page, { isSpawnChunkLoaded: true });
           await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
           await page.evaluate((stock) => {
             window.__craftyTest.call('setQualityTier', 'low');

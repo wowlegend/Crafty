@@ -89,7 +89,7 @@ export const WorldManager = ({ onClose }) => {
     <Modal testId="world-manager" label={t('world.manager')} onClose={onClose}
       className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in">
       <Panel variant="raise" className="w-[560px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0">
-        <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+        <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
           <div className="flex items-center gap-3">
             <Icon name="globe" size={26} className="text-accent" />
             <span className="font-display text-xxl tracking-wide">{t('world.manager')}</span>

@@ -311,7 +311,7 @@ export const Inventory = ({ onClose }) => {
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className={`flex-none flex items-center justify-between px-5 bg-panel-raise border-b-chrome border-ink ${tight ? 'py-2' : 'py-4'}`}>
+                <div className={`flex-none flex items-center justify-between px-5 bar-top bg-panel-raise border-b-chrome border-ink ${tight ? 'py-2' : 'py-4'}`}>
                     <div className="flex items-baseline gap-3">
                         <span className="font-display text-xxl tracking-wide">{t('ui.inventory')}</span>
                         <span className="text-xs font-bold tracking-[2px] uppercase text-accent">{!narrow && `${t('ui.backpack')} · `}{t('ui.level_short')} {playerLevel}</span>
@@ -329,7 +329,7 @@ export const Inventory = ({ onClose }) => {
                     {/* ── What is worn ── */}
                     <div className={narrow ? 'flex-none' : 'flex flex-col gap-3 overflow-y-auto'}>
                         {!tight && (
-                            <Panel variant="inset" bg="bg-well" className="relative h-[160px] grid place-items-center overflow-hidden flex-none">
+                            <Panel variant="inset" className="relative h-[160px] grid place-items-center overflow-hidden flex-none">
                                 <div className="relative w-24 h-[150px] scale-90">
                                     <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[46px] h-[46px] rounded-md" style={{ background: AVA.head }}>
                                         <div className="absolute top-5 left-3.5 w-[7px] h-[9px] rounded-sm" style={{ background: AVA.eye }} />
@@ -382,7 +382,7 @@ export const Inventory = ({ onClose }) => {
                         )}
                         {action && <Button className="flex-none w-full min-h-11" data-testid="inventory-act" onClick={act}>{t(action)}</Button>}
                         {(!tight || !shown) && (
-                            <Panel variant="base" bg="bg-slot" className="px-4 py-3 flex-none">
+                            <Panel variant="base" className="px-4 py-3 flex-none">
                                 <h4 className="font-display text-[10px] font-bold text-accent uppercase tracking-[2px] mb-2">{t('panel.combatStats')}</h4>
                                 <div className="space-y-1.5 text-xs">
                                     <div className="flex items-center gap-2"><Icon name="sword" size={16} className="text-stat-atk flex-none" /><span className="flex-1 text-text-muted">{t('stat.physicalHit')}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: meleeDmg })}</span></div>
@@ -463,7 +463,7 @@ export const Inventory = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.gear')}
                 </div>
             </Panel>
@@ -493,7 +493,7 @@ export const MagicSystem = ({ onClose }) => {
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Icon name="magic" size={26} className="text-spell-arcane" />
                         <span className="font-display text-xxl tracking-wide">{t('panel.magicSpells')}</span>
@@ -509,7 +509,7 @@ export const MagicSystem = ({ onClose }) => {
                         const { ring, icon } = SPELL_LOOK[id];
                         const { damage, mana } = castNumbers(state, id);
                         return (
-                            <Panel key={id} variant="inset" bg="bg-slot" text={`text-spell-${ring}`} className="flex items-center gap-4 p-3" data-testid={`spell-row-${id}`}>
+                            <Panel key={id} variant="inset" text={`text-spell-${ring}`} className="flex items-center gap-4 p-3" data-testid={`spell-row-${id}`}>
                                 <SpellRing spell={ring} keyLabel={String(i + 1)} size={52} className="flex-none">
                                     <Icon name={icon} size={28} />
                                 </SpellRing>
@@ -531,7 +531,7 @@ export const MagicSystem = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.spells')}
                 </div>
             </Panel>
@@ -571,7 +571,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Grid width={26} height={26} strokeWidth={2.5} className="text-accent" aria-hidden />
                         <span className="font-display text-xxl tracking-wide">{t('panel.buildingTools')}</span>
@@ -584,7 +584,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 {/* Body */}
                 <div className="min-h-0 overflow-y-auto flex flex-col gap-4 px-5 pt-5 pb-5">
                     {/* Size Slider */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3">
+                    <Panel variant="inset" className="p-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="font-display text-xs font-bold tracking-[2px] uppercase text-text-muted">{t('panel.buildSize')}</span>
                             <span data-testid="build-size" className="font-display font-bold text-accent tabular-nums text-lg">{sizeOf(selectedTool)}</span>
@@ -626,7 +626,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                     </div>
 
                     {/* Selected Block Preview */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3 flex items-center gap-3">
+                    <Panel variant="inset" className="p-3 flex items-center gap-3">
                         <div
                             className="w-10 h-10 rounded-sm border-chrome border-ink flex-none"
                             style={{ backgroundColor: BLOCK_TYPES[gameState.selectedBlock]?.color || '#567C35' }}
@@ -639,7 +639,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.build')}
                 </div>
             </Panel>
@@ -667,7 +667,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Icon name="settings" size={26} className="text-accent" />
                         <span className="font-display text-xxl tracking-wide">{t('ui.settings')}</span>
@@ -680,7 +680,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 {/* Body */}
                 <div className="min-h-0 overflow-y-auto flex flex-col gap-3 px-5 pt-5 pb-5">
                     {/* Show Stats toggle */}
-                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                    <Panel variant="inset" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.showStats')}</span>
                         <Button
                             variant={showStats ? 'primary' : 'secondary'}
@@ -693,7 +693,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                     </Panel>
 
                     {/* Look Sensitivity (mouse pointerSpeed + touch drag-look) */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3">
+                    <Panel variant="inset" className="p-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="font-display text-xs font-bold tracking-[2px] uppercase text-text-muted">{t('panel.lookSensitivity')}</span>
                             <span className="font-display font-bold text-accent tabular-nums text-lg">{(gameState.lookSensitivity ?? 1).toFixed(1)}</span>
@@ -711,7 +711,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
 
                     {/* Feedback Intensity (M3 #3: the M1 juiceIntensity dial -- screenshake + hitstop
                         strength; 0 = calm / reduced-motion, 100% = full punch. The a11y win the audit flagged). */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3">
+                    <Panel variant="inset" className="p-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="font-display text-xs font-bold tracking-[2px] uppercase text-text-muted">{t('panel.feedbackIntensity')}</span>
                             <span className="font-display font-bold text-accent tabular-nums text-lg">{Math.round((gameState.juiceIntensity ?? 1) * 100)}%</span>
@@ -729,7 +729,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
 
                     {/* ON: no shake and no hitstop, whatever the dial says. OFF: the dial's own strength again. It starts
                         as the device's own preference (App), and a press here is the player's say over it. */}
-                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                    <Panel variant="inset" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.reducedMotion')}</span>
                         <Button
                             variant={gameState.reducedMotion ? 'primary' : 'secondary'}
@@ -745,7 +745,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
 
                     {/* Frame Rate (perf plan 2026-09-23, Task 4): 60 by default — an uncapped loop on a 120 Hz laptop does
                         twice the GPU work for little a player sees. Unlimited follows the display. */}
-                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                    <Panel variant="inset" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.frameRate')}</span>
                         <Button
                             variant={(gameState.frameCap ?? 60) === 0 ? 'secondary' : 'primary'}
@@ -761,14 +761,14 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
 
                     {/* The button names the other language, written in that language, so a player who cannot read the
                         current one can still find their own. */}
-                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                    <Panel variant="inset" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.language')}</span>
                         <LocaleToggle className="min-w-[96px]" />
                     </Panel>
 
                     {/* SFX Volume (M3 #3: drives the WebAudio master-bus gain; 0% = silent SFX). Music
                         volume + master mute are the sibling panels below (both shipped). */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3">
+                    <Panel variant="inset" className="p-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="font-display text-xs font-bold tracking-[2px] uppercase text-text-muted">{t('panel.soundEffects')}</span>
                             <span className="font-display font-bold text-accent tabular-nums text-lg">{Math.round((gameState.sfxVolume ?? 1) * 100)}%</span>
@@ -785,7 +785,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                     </Panel>
 
                     {/* Music Volume (M3 #3 S3b: scales the ElevenLabs music crossfade target). */}
-                    <Panel variant="inset" bg="bg-slot" className="p-3">
+                    <Panel variant="inset" className="p-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="font-display text-xs font-bold tracking-[2px] uppercase text-text-muted">{t('ui.music')}</span>
                             <span className="font-display font-bold text-accent tabular-nums text-lg">{Math.round((gameState.musicVolume ?? 1) * 100)}%</span>
@@ -802,7 +802,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                     </Panel>
 
                     {/* Master Mute (M3 #3 S3b): one switch silences BOTH the SFX bus AND the music. */}
-                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                    <Panel variant="inset" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.muteAll')}</span>
                         <Button
                             variant={gameState.masterMuted ? 'primary' : 'secondary'}
@@ -864,7 +864,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 </div>
 
                 {/* Footer Tip */}
-                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.settings')}
                 </div>
             </Panel>

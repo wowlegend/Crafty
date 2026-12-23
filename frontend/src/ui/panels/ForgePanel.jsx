@@ -141,17 +141,17 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
   };
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center bg-ink/75" label={villager?.npcName || t('forge.title')} onClose={onClose}>
+    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={villager?.npcName || t('forge.title')} onClose={onClose}>
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.9, y: 20 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg"
+        className="w-full max-w-lg max-h-full flex flex-col"
         data-testid="forge-panel"
       >
-        <Panel variant="raise" className="relative overflow-hidden p-0">
-          <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+        <Panel variant="raise" className="relative min-h-0 flex flex-col overflow-hidden p-0">
+          <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
             <div className="flex items-center gap-3">
               <Icon name="hammer" size={22} className="text-accent" />
               <h2 className="font-display text-xl tracking-wide text-accent uppercase">{t('forge.title')}</h2>
@@ -167,7 +167,7 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
             </div>
           </div>
 
-          <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+          <div className="p-5 space-y-4 min-h-0 overflow-y-auto">
             {message && (
               <Toast status={message.ok ? 'success' : 'danger'} className="w-full justify-center text-sm" data-testid="forge-message">
                 {message.text}

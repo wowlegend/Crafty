@@ -74,6 +74,20 @@ test.describe('Character and Journal stand under their tabs, and the tabs under 
       return { top: Math.round(card.top), bottom: Math.round(card.bottom), left: Math.round(card.left), right: Math.round(card.right), closeTop: Math.round(close.top) };
     });
     expect(shop.top >= 0 && shop.left >= 0 && shop.right <= 390 && shop.bottom <= 664 && shop.closeTop >= 0, `the merchant does not fit a phone: ${JSON.stringify(shop)}`).toBe(true);
+
+    // And on its side, him again, Mara's Forge and the Credits.
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const [flag, sel] of [['showTradingInterface', '[data-testid="merchant-sell"]'], ['showForge', '[data-testid="forge-panel"]'], ['showCredits', '[data-testid="credits-panel"]']]) {
+      await page.evaluate((writes) => window.useGameStore.setState(writes), panelWrites(flag));
+      await page.locator(sel).waitFor({ state: 'attached', timeout: 45000 });
+      await page.waitForTimeout(800);
+      const m = await page.evaluate((s) => {
+        const dialog = document.querySelector(s).closest('[role="dialog"]');
+        const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+        return { card: box(dialog.firstElementChild), close: box([...dialog.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Close')) };
+      }, sel);
+      expect(m.card[0] >= 0 && m.close[0] >= 0 && m.card[1] <= 390, `${flag} does not fit a phone on its side: ${JSON.stringify(m)}`).toBe(true);
+    }
   });
 });
 

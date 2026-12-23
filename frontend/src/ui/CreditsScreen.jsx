@@ -15,15 +15,15 @@ function CreditRow({ label, license }) {
 export const CreditsScreen = React.memo(({ onClose }) => {
     const t = useT();
     return (
-        <Modal className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('credits.title')} onClose={onClose}>
+        <Modal testId="credits-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('credits.title')} onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[420px] max-w-[95vw] overflow-hidden p-0"
+                className="w-[420px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Icon name="heart" size={26} className="text-accent" />
                         <span className="font-display text-xxl tracking-wide">{t('credits.title')}</span>
@@ -34,9 +34,9 @@ export const CreditsScreen = React.memo(({ onClose }) => {
                 </div>
 
                 {/* Body */}
-                <div className="flex flex-col gap-4 px-5 pt-5 pb-5">
+                <div className="min-h-0 overflow-y-auto flex flex-col gap-4 px-5 pt-5 pb-5">
                     {/* Fonts */}
-                    <Panel variant="inset" bg="bg-slot" className="flex flex-col gap-2 px-4 py-3">
+                    <Panel variant="inset" className="flex flex-col gap-2 px-4 py-3">
                         <span className="text-xs text-text-muted uppercase tracking-widest">{t('credits.fonts_heading')}</span>
                         <CreditRow label={'Grenze'} license="OFL" />
                         <CreditRow label={'Alegreya Sans'} license="OFL" />
@@ -45,7 +45,7 @@ export const CreditsScreen = React.memo(({ onClose }) => {
                     </Panel>
 
                     {/* Sounds: earshot's MIT licence asks for its notice (public/sfx/CREDITS.md holds it whole) */}
-                    <Panel variant="inset" bg="bg-slot" className="flex flex-col gap-2 px-4 py-3">
+                    <Panel variant="inset" className="flex flex-col gap-2 px-4 py-3">
                         <span className="text-xs text-text-muted uppercase tracking-widest">{t('credits.sounds_heading')}</span>
                         <div className="flex items-baseline justify-between gap-3">
                             <a

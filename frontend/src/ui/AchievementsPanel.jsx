@@ -34,7 +34,7 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
             >
                 <Panel variant="raise" className="overflow-hidden p-0 min-h-0 flex flex-col">
                     {/* Header bar */}
-                    <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
+                    <div className="flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink flex-none">
                         <span className="flex items-center gap-2 font-display text-xl uppercase tracking-wide text-accent">
                             <Icon name="star" size={24} className="text-accent" /> {t('panel.tab.feats')}
                         </span>
@@ -61,7 +61,7 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
                                             <Panel
                                                 key={ach.id}
                                                 variant="inset"
-                                                bg={unlocked ? 'bg-slot' : 'bg-panel-inset'}
+                                               
                                                 className={unlocked ? 'p-3' : 'p-3 opacity-50'}
                                                 data-testid={`achievement-${ach.id}`}
                                                 data-unlocked={unlocked ? 'true' : 'false'}
@@ -89,7 +89,7 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
                             </h3>
                             <div className="grid grid-cols-3 gap-2 text-xs">
                                 {statCells.map(cell => (
-                                    <Panel key={cell.label} variant="inset" bg="bg-slot" className="text-center p-2">
+                                    <Panel key={cell.label} variant="inset" className="text-center p-2">
                                         <div className={`${cell.color} font-bold text-lg tabular-nums`}>{cell.value}</div>
                                         <div className="text-text-muted">{cell.label}</div>
                                     </Panel>

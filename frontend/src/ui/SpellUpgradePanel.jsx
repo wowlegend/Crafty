@@ -56,16 +56,16 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
                 <Panel variant="raise" data-testid="progression-panel" className="min-h-0 p-0 flex flex-col overflow-hidden">
                     {/* The four trees are far taller than any screen, so they scroll under a header that stays: the points
                         and the close are in reach from every node. On a phone the numbers take a line of their own. */}
-                    <div data-testid="progression-header" className="flex-none flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-6 py-3 bg-panel-raise border-b-chrome border-ink">
+                    <div data-testid="progression-header" className="flex-none flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-6 py-3 bar-top bg-panel-raise border-b-chrome border-ink">
                         <h2 className="flex flex-1 items-center gap-2 font-display text-xxl tracking-wide text-accent">
                             <Icon name="sparkles" size={26} className="flex-none" /> {t('panel.tab.talents')}
                         </h2>
                         <div className="order-last sm:order-none w-full sm:w-auto flex items-center gap-2">
-                            <Panel variant="inset" bg="bg-slot" className="px-3 py-1.5 flex items-baseline gap-2">
+                            <Panel variant="inset" className="px-3 py-1.5 flex items-baseline gap-2">
                                 <span className="text-[11px] text-text-muted font-bold">{t('talent.points')}</span>
                                 <span className="font-display text-lg leading-none text-accent tabular-nums">{talentPoints}</span>
                             </Panel>
-                            <Panel variant="inset" bg="bg-slot" className="px-3 py-1.5 flex items-baseline gap-2">
+                            <Panel variant="inset" className="px-3 py-1.5 flex items-baseline gap-2">
                                 <span className="text-[11px] text-text-muted font-bold">{t('talent.playerLevel')}</span>
                                 <span className="font-display text-lg leading-none text-spell-arcane tabular-nums">{playerLevel}</span>
                             </Panel>
@@ -96,7 +96,7 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
                     <div data-testid="progression-body" className="min-h-0 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         <p className="col-span-full text-text-muted text-xs max-w-[80ch]">{t('talent.intro')}</p>
                         {ASPECT_TREES.map((branch, index) => (
-                            <Panel key={index} variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-4">
+                            <Panel key={index} variant="inset" className="p-4 flex flex-col gap-4">
                                 <h3 className={`flex items-center justify-center gap-2 font-display text-lg text-center border-b-chrome border-ink pb-2 ${branch.accent}`}>
                                     {branch.icon && <Icon name={branch.icon} size={18} className="flex-none" />}
                                     <span>{branch.title}</span>
@@ -136,7 +136,7 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
                                             <Panel
                                                 key={node.id}
                                                 variant="inset"
-                                                bg={isMaxed || isPrereqMet ? 'bg-slot' : 'bg-panel-inset'}
+                                               
                                                 className={isMaxed || isPrereqMet ? 'p-3 relative' : 'p-3 relative opacity-40'}
                                             >
                                                 {/* Prerequisite lock overlay */}
