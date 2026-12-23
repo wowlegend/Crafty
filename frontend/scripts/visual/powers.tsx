@@ -1,0 +1,45 @@
+// The powers page alone, over a painted day, with a player to look at: no world, no renderer, up in a second.
+//   npx vite --port 4242, then http://localhost:4242/scripts/visual/powers.html?at=early|late|choice&zh
+import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../../src/theme/menu.css';
+import '../../src/theme/pages.css';
+import '../../src/theme/counters.css';
+import '../../src/theme/firelight.css';
+import '../../src/index.css';
+import '../../src/theme/fonts.css';
+import '../../src/theme/cjkFonts.css';
+import { applyThemeVars } from '../../src/theme/cssVars.js';
+import { useGameStore } from '../../src/store/useGameStore';
+import { mergeStrings } from '../../src/night/nightStrings.js';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
+import { HeartPage, RuneChoice } from '../../src/ui/powers/HeartPage.tsx';
+import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
+import type { PowersView } from '../../src/ui/powers/roster.ts';
+
+applyThemeVars();
+mergeStrings(MENU_STRINGS);
+const q = new URLSearchParams(location.search), at = q.get('at') ?? 'late';
+useGameStore.setState({ locale: q.has('zh') ? 'zh-CN' : 'en' });
+
+const el = (n: number) => ({ fire: { open: true, level: 1 }, frost: { open: n > 1, level: 2 }, storm: { open: n > 2, level: 3 }, void: { open: n > 4, level: 5 } });
+const place = (level: number, now: number, rune: PowersView['places']['blow']['rune'] = null) => ({ open: now >= level, level, rune });
+const EARLY: PowersView = { elements: el(3), owned: { 'steel-spell': 1, 'weave-spell': 1 }, heart: 'beast', hearts: ['beast'],
+  places: { blow: place(5, 3), heavy: place(3, 3), spell: place(2, 3, 'steel-spell'), great: place(7, 3), dodge: place(4, 3), guard: place(6, 3), kill: place(8, 3) } };
+const LATE: PowersView = { elements: el(9), heart: 'blade', hearts: ['beast', 'blade', 'dragon'],
+  owned: { 'steel-blow': 2, 'wild-blow': 1, 'many-blow': 1, 'pull-heavy': 1, 'steel-heavy': 1, 'weave-spell': 3, 'steel-great': 1, 'wild-dodge': 1, 'pull-guard': 1, 'many-kill': 1 },
+  places: { blow: place(5, 9, 'steel-blow'), heavy: place(3, 9, 'steel-heavy'), spell: place(2, 9, 'weave-spell'), great: place(7, 9, 'steel-great'), dodge: place(4, 9, 'wild-dodge'), guard: place(6, 9, 'pull-guard'), kill: place(8, 9) } };
+
+function Look() {
+  const [view, setView] = useState(at === 'early' ? EARLY : LATE);
+  return (
+    <>
+      <div className="menu-frame" />
+      <PanelTabs flags={{ showSpellUpgrades: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
+      <HeartPage view={view} onClose={() => {}} acts={{
+        wear: (p, rune) => setView((v) => ({ ...v, places: { ...v.places, [p]: { ...v.places[p], rune } } })), wake: (heart) => setView((v) => ({ ...v, heart })) }} />
+      {at === 'choice' && <RuneChoice offer={['pull-heavy', 'steel-heavy', 'wild-heavy']} owned={{ 'steel-heavy': 1 }} onTake={() => {}} />}
+    </>
+  );
+}
+createRoot(document.getElementById('root')!).render(<Look />);
