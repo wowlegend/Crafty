@@ -121,7 +121,7 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
     if (!next) return;
     hit.add(next.id);
     show('bolt', 260, { x: at.x, y: at.y + 0.9, z: at.z, tx: next.position.x, ty: next.position.y + 0.9, tz: next.position.z, seed: Math.random() });
-    GameMethods.damageMob?.(next.id, Math.round(hurt), 'lightning', 'player-dot', false);
+    GameMethods.damageMob?.(next.id, Math.round(hurt), 'lightning', 'player-dot');
     stagger(next, 350);
     at = next.position;
     hurt *= 0.85;

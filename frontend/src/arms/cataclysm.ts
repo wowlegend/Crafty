@@ -80,7 +80,7 @@ export function stepCataclysms(dt: number) {
       if (!e) rings({ x: to.x, y: to.y + 1, z: to.z });
       show('bolt', 260, { x: to.x + (Math.random() - 0.5) * 3, y: c.y + 13, z: to.z + (Math.random() - 0.5) * 3, tx: to.x, ty: to.y + 0.3, tz: to.z, wide: 0.17, seed: Math.random() });
       const blow = Math.round(playerBlow(s) * k.mult);
-      if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot', false); if (e.health > 0) stagger(e, 350); }
+      if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot'); if (e.health > 0) stagger(e, 350); }
       else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) s.damageBoss?.(blow, 'player-dot');
       sound('zap', to, 0.8 + Math.random() * 0.4);
     } else if (c.kind === 'resonant') {
@@ -111,7 +111,7 @@ export function stepCataclysms(dt: number) {
       s.triggerCameraShake?.(1.3);
       const blow = Math.round(playerBlow(s) * k.mult);
       for (const e of near(c, k.r)) {
-        GameMethods.damageMob?.(e.id, blow, 'iceball', 'player-dot', false);
+        GameMethods.damageMob?.(e.id, blow, 'iceball', 'player-dot');
         if (e.health > 0) freezeMob(e, now, CATACLYSMS.frozen.holdMs);
       }
       if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) s.damageBoss?.(blow * 2);
