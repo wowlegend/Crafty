@@ -32,6 +32,10 @@ Land small and often: a PR that does one thing rides, bisects and reverts cleanl
 leave the game playable, behind a `?flag` until it is better than what it replaces; then delete what it replaced.
 A change that makes a spec wrong changes or deletes that spec in the same PR.
 
+**See it first:** `npm run draw -- scene.tsx --finish` draws any piece of the game to a PNG in 5 to 15 seconds, on any machine,
+with no browser and no graphics card: a model, a mission's hall, the whole land at an hour of the day
+(`scripts/dev/draw.mjs` says how). Look at what you made there, many times, before you ask for the real card.
+
 **Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
 shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
 has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
