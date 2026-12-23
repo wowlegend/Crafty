@@ -10,7 +10,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { mobsQuery } from '../../ecs/world';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
-import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
+import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
 import { siteYaw } from '../sites.ts';

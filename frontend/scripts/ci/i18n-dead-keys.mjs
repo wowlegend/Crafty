@@ -19,7 +19,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
@@ -44,7 +44,7 @@ export function tableKeys() {
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
 export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
-  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
+  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
 
 export function report() {
   const keys = tableKeys();

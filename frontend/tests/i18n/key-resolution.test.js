@@ -8,7 +8,7 @@ import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import '../../src/ui/crates/armsStrings.js'; // merges its lines on import
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 

@@ -60,7 +60,7 @@ import { loadNightWhenBuilt } from './night/nightLoader.js';
 import { loadMissionsSurely } from './missions/missionLoader.js';
 import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.js';
-import { loadCreatures } from './creatures/creatureLoader.js';
+import { loadCreatures } from './creatures/creatureLoader.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
