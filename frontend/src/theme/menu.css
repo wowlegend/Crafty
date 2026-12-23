@@ -94,7 +94,7 @@
   .worn { grid-template-columns: repeat(3, 1fr); } .worn-row { display: block; } .worn-row .slot { width: 100%; } .worn-row > span { display: none; }
   .fighter { display: none; } .look { padding: 12px; gap: 5px; } .look-art { width: 60px; height: 60px; } .look-art > :is(svg, img) { width: 48px; height: 48px; } .look-name { font-size: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .menu-frame, .menu-page { animation: none; } }
+[data-calm] :is(.menu-frame, .menu-page) { animation: none; } /* Reduced Motion (ui/MotionProvider.jsx) */
 
 /* Build */
 .build { grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); gap: 40px; }

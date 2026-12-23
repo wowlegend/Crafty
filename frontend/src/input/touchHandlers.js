@@ -35,10 +35,14 @@ export function handleTouchMove(router, touchList, { camera, setIntent, sensitiv
   return nub;
 }
 
-/** On touch end/cancel: if the released touch owned the MOVE zone, clear all four move intents. */
+/** On touch end/cancel: if a released touch owned the MOVE zone, clear all four move intents. True when one did. */
 export function handleTouchEnd(router, touchList, { setIntent }) {
+  let moved = false;
   for (const t of touchList) {
     const r = router.onEnd(t);
-    if (r && r.zone === 'move') for (const k of MOVE_KEYS) setIntent(k, false);
+    if (!r || r.zone !== 'move') continue;
+    moved = true;
+    for (const k of MOVE_KEYS) setIntent(k, false);
   }
+  return moved;
 }

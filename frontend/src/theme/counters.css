@@ -137,6 +137,6 @@ button.crate-window { cursor: pointer; }
 }
 /* what was won has a small screen to itself; the odds come back with the next crate */
 @media (max-width: 760px), (max-height: 480px) { .crate:has(.crate-reveal) .crate-foot { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light { animation: none; } .crate-burst { display: none; }
-}
+/* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
+[data-calm] :is(.counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light) { animation: none; }
+[data-calm] .crate-burst { display: none; }

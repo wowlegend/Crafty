@@ -273,7 +273,8 @@ function GameApp({ experienceSystem }) {
     // and reading the live dial back in instead would have latched at 0 forever, because the ON
     // transition had already destroyed it. The store keeps the CHOICE in its own field now.
     const apply = () => useGameStore.getState().applyReducedMotion(mq.matches);
-    if (mq.matches) apply(); // only force on mount when the OS asks for reduced motion
+    // On mount only when the OS asks for it and the player has not said otherwise in Settings (restored above).
+    if (mq.matches && useGameStore.getState().reducedMotionChoice === null) apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, []);
