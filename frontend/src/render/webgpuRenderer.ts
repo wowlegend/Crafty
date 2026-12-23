@@ -1,0 +1,99 @@
+import { WebGPURenderer } from 'three/webgpu';
+import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.ts';
+import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.ts';
+import { setFarLandComponent } from '../world/FarFieldView.tsx';
+import { FarLand } from '../world/FarLand.tsx';
+import { setWaterSurface } from './Ocean.tsx';
+import { WaterSurface } from './WaterSurface.tsx';
+import { setCoverMaterials } from './GroundCover.tsx';
+import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
+import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import { setSkyDomeMaterialFactory } from './skyDome.ts';
+import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { setSkyLife } from './skyLifeSlot.ts';
+import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
+import { setSparkMaterialFactory } from '../world/GPUSparkSystem.tsx';
+import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.ts';
+import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
+import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
+import { MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
+import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
+import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
+import { setMoteMaterialFactory } from './moteMaterial.ts';
+import { setImpactMarkMaterialFactory } from './impactMarkMaterial.ts';
+import { createImpactMarkNodeMaterial } from './impactMarkNodeMaterial.ts';
+import { createMoteNodeMaterial } from './moteNodeMaterial.ts';
+import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
+import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
+import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
+import { createHazardPuffNodeMaterial } from './hazardPuffNodeMaterial.ts';
+import { setValueFloorInstaller } from './valueFloor.ts';
+import { installValueFloorNode } from './valueFloorNode.ts';
+import { setOutlinesComponent } from './Outlines.tsx';
+import { NodeOutlines } from './outlineNode.tsx';
+import { setTreeMaterials } from './trees/treePainter.ts';
+import { TreeNodeMaterial, TreeShadowNodeMaterial } from './trees/treeNodeMaterial.ts';
+import { setNodePostFx } from './postFxSlot.tsx';
+import { NodePostFX } from './nodePostFx.tsx';
+import { setHeightFogNodeFactory } from './heightFog.ts';
+import { createHeightFogNode } from './heightFogNode.ts';
+import { installUniformArena } from './uniformArena.ts';
+import { installQuickDraws } from './quickDraws.ts';
+import { installPictureLoader } from './pictureLoader.ts';
+import { makeSunCascades } from './sunCascadesNode.ts';
+import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.ts';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import { hearthFireNodes } from './hearthFireNode.ts';
+import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.ts';
+import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
+import { setSkyLightInstaller } from './skyLightSlot.ts';
+import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
+import { setSurfaceFactory } from './surface.ts';
+import { surfaceNodeMaterial } from './surfaceNode.ts';
+
+/**
+ * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.ts). GameScene imports this module dynamically, so
+ * it and three's WebGPU build are fetched only there (vite.config.js keeps the build out of the boot `three` chunk). R3F
+ * 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. The node materials this renderer needs in place of the classic ones' shader
+ * patches are installed before it is returned, and so before the Canvas mounts a chunk.
+ */
+export async function createWebGPURenderer(defaults: object, options: object) {
+  const renderer = new WebGPURenderer({ ...defaults, ...options });
+  const ready = renderer.init();
+  terrainTextures(); // built while the browser opens the device, not after
+  await ready;
+  const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean };
+  if (backend?.isWebGPUBackend) {
+    installUniformArena(backend as unknown as Parameters<typeof installUniformArena>[0]);
+    installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
+    installPictureLoader();
+  }
+  setActiveTerrainMaterial(createTerrainNodeMaterial());
+  setFarLandComponent(FarLand);
+  setWaterSurface(WaterSurface);
+  setCoverMaterials({ grass: createGrassNodeMaterial, props: createCoverPropNodeMaterial });
+  setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
+  setSkyLife(SkyLife, createSunNodeMaterial);
+  setSparkMaterialFactory(createSparkNodeMaterial);
+  setMobToonMaterialClass(MobToonNodeMaterial);
+  setMobRealMaterialClass(MobRealNodeMaterial);
+  setRibbonMaterialFactory(createRibbonNodeMaterial);
+  setMoteMaterialFactory(createMoteNodeMaterial);
+  setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
+  setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
+  setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
+  setValueFloorInstaller(installValueFloorNode);
+  setOutlinesComponent(NodeOutlines);
+  setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));
+  setNodePostFx(NodePostFX);
+  setHeightFogNodeFactory(createHeightFogNode);
+  setSunCascadeFactory(makeSunCascades);
+  setPlaceMaterialFactory(createPlaceNodeMaterial);
+  setHearthFireFactory(hearthFireNodes);
+  // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
+  setShadowSoftener(backend.isWebGPUBackend ? softenSunShadow : fitShadowBias);
+  setSkyLightInstaller(installSkyLight);
+  shareSkyLight(renderer);
+  setSurfaceFactory(surfaceNodeMaterial);
+  return renderer;
+}

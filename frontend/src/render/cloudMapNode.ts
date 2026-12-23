@@ -32,8 +32,9 @@ export const CLOUD_TIERS: Readonly<Record<Tier, CloudTier>> = {
   low: { size: [1024, 224], steps: 32, frames: 128 },
 };
 
-/** The frames a picture wanted at once is spread over, so that no one frame is long. */
-const HURRY = 6;
+/** The frames a picture wanted at once is spread over, so that no one frame is long: a whole one holds a laptop's card for
+ *  a third of a second and more, and a card held too long is taken from the page, the world with it. */
+const HURRY = 12;
 
 /** Metres along a ray of slope `dy` from height `from` to the curved shell at height `to`. */
 const shellAt = (dy: Float, from: Float, to: number | Float) => {
@@ -57,6 +58,7 @@ type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin
 /** The sky as the driver resolved it (render/skyDriver.ts). */
 export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2 }
 /** What a picture was drawn with. */
+interface Picture { target: THREE.RenderTarget; shot: ReturnType<typeof makeShot> }
 const makeShot = () => ({
   eye: new THREE.Vector3(), drift: new THREE.Vector2(), boil: 0, sun: new THREE.Vector3(0, 1, 0), cover: 0, deck: 0,
   anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
@@ -222,14 +224,13 @@ export class CloudMap {
   material: NodeMaterial | null = null;
   quad: QuadMesh | null = null;
   u: ReturnType<typeof marchMaterial>['u'] | null = null;
-  targets: THREE.RenderTarget[] = [];
+  pictures: Picture[] = [];
+  retired: Picture[] = []; // the last tier's, shown until this one's first is ready, so a tier step never empties the sky
 
-  shots = [makeShot(), makeShot(), makeShot()];
   next = 2; // the picture being drawn
-  oldAt: number | null = null; // the two finished ones it is shown from
-  newAt: number | null = null;
+  old: Picture | null = null; // the two finished ones it is shown from
+  new: Picture | null = null;
   hurry = false;
-  whole = false;
   column = 0;
   fresh = true;
   blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -244,35 +245,29 @@ export class CloudMap {
   setTier(name: Tier) {
     const t = CLOUD_TIERS[name] ?? CLOUD_TIERS.med;
     if (this.tier === t) return;
-    this.dispose();
+    this.material?.dispose();
+    for (const p of this.retired) if (p !== this.old && p !== this.new) p.target.dispose();
+    this.retired = [...this.retired.filter((p) => p === this.old || p === this.new), ...this.pictures];
     this.tier = t;
-    this.targets = this.shots.map(() => {
+    this.pictures = [0, 1, 2].map(() => {
       const target = new THREE.RenderTarget(t.size[0], t.size[1], { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
       target.texture.colorSpace = THREE.NoColorSpace;
       target.scissorTest = true;
-      return target;
+      return { target, shot: makeShot() };
     });
     const { material, u } = marchMaterial(t.steps);
     this.material = material;
     this.u = u;
     this.quad = new QuadMesh(material);
-    this.older.value = this.newer.value = this.blank;
-    this.whole = this.newAt !== null; // a tier step mid-game draws its first picture in one frame, so the sky never empties
-    this.oldAt = this.newAt = null;
+    this.next = 2;
     this.fresh = true;
-  }
-
-  dispose() {
-    this.targets.forEach((t) => t.dispose());
-    this.material?.dispose();
-    this.targets = [];
   }
 
   /** What the next picture is drawn with: the world as it stands now. */
   open(state: CloudState) {
     const { u } = this;
     if (!u) return;
-    const shot = this.shots[this.next];
+    const { shot } = this.pictures[this.next];
     shot.eye.copy(state.eye);
     shot.sun.copy(state.sun);
     shot.drift.set(cloudLive.x, cloudLive.z);
@@ -288,7 +283,7 @@ export class CloudMap {
   march(renderer: WebGPURenderer, from: number, to: number) {
     const { tier, quad } = this;
     if (!tier || !quad) return;
-    const target = this.targets[this.next];
+    const { target } = this.pictures[this.next];
     target.scissor.set(from, 0, to - from, tier.size[1]);
     const was = renderer.getRenderTarget();
     const autoClear = renderer.autoClear;
@@ -310,23 +305,25 @@ export class CloudMap {
     const [width] = this.tier.size;
     if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
     if (this.column === 0) this.open(state);
-    const to = now || this.whole ? width : Math.min(width, this.column + Math.ceil(width / (this.hurry ? HURRY : this.tier.frames)));
+    const to = now ? width : Math.min(width, this.column + Math.ceil(width / (this.hurry ? HURRY : this.tier.frames)));
     this.march(renderer, this.column, to);
     this.column = to;
     if (to === width) {
-      this.oldAt = this.hurry ? this.next : this.newAt;
-      this.newAt = this.next;
-      this.next = [0, 1, 2].find((i) => i !== this.oldAt && i !== this.newAt) as number;
-      this.hurry = this.whole = false;
+      const done = this.pictures[this.next];
+      this.old = this.hurry ? done : this.new;
+      this.new = done;
+      this.next = this.pictures.findIndex((p) => p !== this.old && p !== this.new);
+      this.hurry = false;
       this.column = 0;
+      for (const p of this.retired) if (p !== this.old) p.target.dispose();
+      this.retired = this.retired.filter((p) => p === this.old);
     }
-    if (this.newAt === null || this.oldAt === null) return; // the first picture is not finished: no clouds yet
-    this.older.value = this.targets[this.oldAt].texture;
-    this.newer.value = this.targets[this.newAt].texture;
+    if (this.new === null || this.old === null) return; // the first picture is not finished: no clouds yet
+    this.older.value = this.old.target.texture;
+    this.newer.value = this.new.target.texture;
     this.fade.value = this.hurry ? 1 : this.column / width;
     this.eyeY.value = state.eye.y;
-    for (const [at, slide] of [[this.oldAt, this.slideOld], [this.newAt, this.slideNew]] as const) {
-      const s = this.shots[at];
+    for (const [{ shot: s }, slide] of [[this.old, this.slideOld], [this.new, this.slideNew]] as const) {
       slide.value.set(
         state.eye.x - s.eye.x - nearest(cloudLive.x - s.drift.x), state.eye.y - s.eye.y, state.eye.z - s.eye.z - nearest(cloudLive.z - s.drift.y),
       );

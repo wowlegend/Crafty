@@ -63,6 +63,44 @@ it('turns round with steps of its own, whichever way, and ends where it looks', 
   }
 });
 
+describe('in the water', () => {
+  const wave = (x, z) => 0.5 * Math.sin(z * 0.6), swim = (face = () => 0.8) => { const h = hero(); Object.assign(h.at, { ground: false, doing: 'swim', face }); return h; };
+
+  it('treads it with its head out, and lies in its face to swim, over the waves too', () => {
+    const h = swim();
+    h.go(1.5);
+    expect(h.where('head').y).toBeGreaterThan(0.85);
+    expect(h.where('hips').y).toBeLessThan(0.4);
+    h.at.face = wave; h.at.vz = 6;
+    const ride = () => { h.at.y = wave(0, h.at.z + h.at.vz / 60) - 0.8; };
+    h.go(1, ride);
+    h.go(4, () => {
+      ride();
+      const p = h.where('hips');
+      expect(Math.abs(p.y - (wave(0, p.z) - 0.13)), `at ${p.z.toFixed(1)}`).toBeLessThan(0.2);
+    });
+    expect(h.where('head').z - h.where('hips').z).toBeGreaterThan(0.3);
+  });
+
+  it('points the way it dives', () => {
+    const h = swim(() => 6);
+    Object.assign(h.at, { vz: 3, vy: -4 });
+    h.go(1.5);
+    expect(h.where('head').y).toBeLessThan(h.where('hips').y - 0.1);
+  });
+
+  it('stands up to strike, and swims on after', () => {
+    const h = swim();
+    h.at.vz = 5;
+    h.go(1);
+    h.body.act('fire');
+    h.go(0.3);
+    expect(h.where('head').y).toBeGreaterThan(h.where('hips').y + 0.4);
+    h.go(2.5);
+    expect(h.where('head').y).toBeLessThan(h.where('hips').y + 0.3);
+  });
+});
+
 it('plants a foot on whatever ground is under it', () => {
   const h = hero(), slope = (x, z) => z * 0.35;
   h.at.floor = slope;

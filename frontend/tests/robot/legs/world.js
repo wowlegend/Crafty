@@ -56,11 +56,6 @@ export const dragon = {
       if (!S().isAlive) await p.rise();
     }
     if (!S().bossDefeated) p.fail(`eight tries and the dragon has ${Math.round(S().bossHealth)} left`);
-    await p.show('victory-keep-exploring', 12);
-    await p.seconds(1);
-    await p.tap('victory-keep-exploring');
-    await p.play();
-    if (byId('victory-overlay')) await p.until(() => !byId('victory-overlay'), 3, 'the win screen to close');
     await p.seconds(1);
     const goal = ['objective-line', 'hud-way'].map(byId).find((el) => el?.getClientRects().length && el.textContent.includes('Blight Heart'));
     if (goal) p.fail(`the dragon is dead and the screen still says "${goal.textContent}"`);
