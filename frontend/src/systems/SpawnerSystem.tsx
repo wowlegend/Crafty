@@ -100,13 +100,13 @@ export const SpawnerSystem = () => {
         // M-NPCS.2: spawn the 4 static hub NPCs ONCE (non-capture path — line 164 returns under capture,
         // so they never appear in the deterministic baselines). They reuse the mob render, and the minimap
         // and compass find them in mobsQuery as type 'villager'; the worker tick + knockback loop skip them
-        // (isStatic) so they hold their post. Placed on the flushed grade via the ground raycast.
+        // (isStatic) so they hold their post. Each stands on
+        // its terrace's stone, whatever the player has built over it and whether or not home is loaded yet.
         if (!_npcSpawned.current) {
           _npcSpawned.current = true;
           for (const npc of HUB_NPCS) {
             const a = makeNpcEntity(npc, takeId(), 0);
-            const gy = state.getMobGroundLevel(a.position.x, a.position.z);
-            a.position.y = (gy != null && !isNaN(gy)) ? gy + 0.5 : HEARTH_Y + 1;
+            a.position.y = HEARTH_Y + 1.5;
             ecs.add(a);
           }
         }

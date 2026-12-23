@@ -1,7 +1,7 @@
 // structureColliders.js: what makes a tower, an arch or an outpost building solid.
 //
 // They are drawn models, not terrain, and were drawn only: a player walked through the cabin's wall and fell through the
-// top of an arch. These colliders are the player's (and the hook's, an arrow's, a sound's): they stand in their own
+// top of an arch. These colliders are the player's (and the hook's, a spell's, an arrow's, a sound's): they stand in their own
 // Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So rain, loot, chests,
 // spawns and a mob's footing keep to the land under a building, and the pick and the block in hand reach past it.
 //
@@ -10,6 +10,8 @@
 import { landmarkAt } from './shrines.js';
 import { archBoxes, shrineBoxes } from './landmarkShapes.js';
 import { chunkOf } from './chunkLayout.js';
+import { HUB_FOOT_Y } from './hubLayout.js';
+import { HEARTH_BOXES } from './homeAnchor.js';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -26,10 +28,17 @@ export function solidBoxes(site) {
     .map((b) => ({ x: site.worldX + b.position[0], y: b.position[1], z: site.worldZ + b.position[2], hx: b.size[0] / 2, hy: b.size[1] / 2, hz: b.size[2] / 2 }));
 }
 
+/** What stands on the Hearth's pad over a step's height: the lodge, its roof, and the brazier's post and bowl. */
+export const HEARTH_SOLIDS = HEARTH_BOXES.filter(({ at, size }) => at[1] + size[1] / 2 > 0.75)
+  .map(({ at: [x, y, z], size: [w, h, d] }) => ({ x, y: HUB_FOOT_Y + y, z, hx: w / 2, hy: h / 2, hz: d / 2 }));
+
 const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
 
 const BODY_M = 1;
-const within = (b, p) => Math.abs(p.x - b.x) < b.hx + BODY_M && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + BODY_M;
+/** Whether a body at `p` stands in the box `b`, or nearer to it than `room`, and `over` above or below it. */
+export const within = (b, p, room = BODY_M, over = 2) => Math.abs(p.x - b.x) < b.hx + room && Math.abs(p.y - b.y) < b.hy + over && Math.abs(p.z - b.z) < b.hz + room;
+const boxCollider = (world, rapier, b) => world.createCollider(
+  rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS));
 
 /** Keeps the landmarks round `p` ({ x, y, z }) solid. Cheap to call again from the same chunk. */
 export function createLandmarkColliders(world, rapier) {
@@ -52,8 +61,7 @@ export function createLandmarkColliders(world, rapier) {
           const boxes = solidBoxes(site);
           // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
           if (boxes.some((b) => within(b, p))) { here = null; continue; }
-          standing.set(k, boxes.map((b) => world.createCollider(
-            rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS))));
+          standing.set(k, boxes.map((b) => boxCollider(world, rapier, b)));
         }
       }
       for (const [k, list] of standing) if (!keep.has(k)) { drop(list); standing.delete(k); }
@@ -65,6 +73,38 @@ export function createLandmarkColliders(world, rapier) {
       here = null;
     },
     size: () => standing.size,
+  };
+}
+
+/** A new player begins a metre from the lodge's corner: it is shut unless they stand in it. */
+const LODGE_ROOM_M = 0.5;
+/** Keeps the lodge and the brazier solid, and open while the player is in them: a fall rises beside its lantern, and a lantern
+ *  may hang on the lodge's wall. */
+export function createHearthColliders(world, rapier) {
+  let shut = [];
+  return {
+    at(p) {
+      if (shut.length && HEARTH_SOLIDS.some((b) => within(b, p, 0, 0))) this.clear();
+      else if (!shut.length && !HEARTH_SOLIDS.some((b) => within(b, p, LODGE_ROOM_M))) shut = HEARTH_SOLIDS.map((b) => boxCollider(world, rapier, b));
+    },
+    clear() {
+      for (const c of shut) if (world.getCollider(c.handle)) world.removeCollider(c, false);
+      shut = [];
+    },
+  };
+}
+
+/** (a, b) -> how far from `a` a tower, an arch or a building stands on the way to `b`, metres, or null: what stops a spell
+ *  the land does not (EnhancedMagicSystem.jsx). */
+export function makeStructureProbe(world, rapier) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const structure = (c) => c.collisionGroups() === STRUCTURE_GROUPS;
+  return (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+    if (!(len > 1e-6)) return null;
+    Object.assign(ray.origin, { x: a.x, y: a.y, z: a.z });
+    Object.assign(ray.dir, { x: dx / len, y: dy / len, z: dz / len });
+    return world.castRay(ray, len, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, undefined, structure)?.timeOfImpact ?? null;
   };
 }
 
