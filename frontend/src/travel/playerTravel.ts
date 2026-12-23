@@ -1,5 +1,6 @@
 // playerTravel.ts: the Player loop's side of travel (Components.jsx): reads the world for travel.ts and says what the
 // player should hear.
+import { reshaped } from '../powers/form.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3, type Camera } from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
@@ -217,7 +218,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
-  const own = !s.beastFormActive && !s.beastCharging && !riding();
+  const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
   if (own && !(hook && thrown)) {
     const rungs = climb(tr, now, press);
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }

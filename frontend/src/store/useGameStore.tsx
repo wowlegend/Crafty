@@ -1238,7 +1238,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+        // All of it met the shield (powers/ward.ts).
+        if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
