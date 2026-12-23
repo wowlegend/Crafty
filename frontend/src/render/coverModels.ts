@@ -563,6 +563,13 @@ const stump = () => both((m, near) => {
  * A chiselled stone: a ball cut by planes, its edges a little worn. Its faces take the light flat, its edges catch it
  * and its hollows and foot hold shade, all painted in; the land's own colour settles on what faces up.
  */
+/** Smooth noise from -1 to 1, a metre to a hill. */
+function bumps([x, y, z]: V3, seed: number) {
+  const i = [Math.floor(x), Math.floor(y), Math.floor(z)], f = [x - i[0], y - i[1], z - i[2]].map((t) => t * t * (3 - 2 * t));
+  const at = (a: number, b: number, c: number) => { let h = Math.imul(i[0] + a, 374761393) + Math.imul(i[1] + b, 668265263) + Math.imul(i[2] + c, 2147483647) + seed * 1274126177; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1; };
+  const side = (c: number) => mix(mix(at(0, 0, c), at(1, 0, c), f[0]), mix(at(0, 1, c), at(1, 1, c), f[0]), f[1]);
+  return mix(side(0), side(1), f[2]);
+}
 function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 15, sink = 0.28, depth = [0.56, 0.86], strata = 0, tint = 1 }: {
   at?: V3; size?: V3; cuts?: number; sink?: number; depth?: [number, number]; strata?: number; tint?: number;
 } = {}) {
@@ -577,6 +584,11 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
   const shape = p.map((d: V3) => {
     let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0, face: V3 | null = null;
     for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.95); by = c.tone; face = c.d; } }
+    // It was broken by frost and lies on its broad side: pits and ridges finer than its faces, and a foot wider than its head.
+    const h = clamp01(q[1] * 0.5 + 0.5), rough = bumps(mul(q, 2.3), seed) * 0.075 + bumps(mul(q, 5.1), seed + 7) * 0.035;
+    q = add(q, d, rough);
+    const spread = mix(1.24, 0.82, h);
+    q = [q[0] * spread, q[1], q[2] * spread];
     if (strata) q[1] += strata * Math.sin(q[1] * 21) * 0.02;
     cutBy.push(by);
     // Lit as the face that cut it, so a facet reads flat and its edge is a worn, narrow turn.
@@ -600,8 +612,8 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
   }, { tint, fx: (v: V3, n: V3) => [0, STONE, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
   faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
 }
-const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [0.95, 0.86, 0.8], cuts: 17 }));
-const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.7, 1.12, 0.66], cuts: 14, depth: [0.5, 0.84], sink: 0.24 }));
+const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
+const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
 const slab = () => both((m, near) => {
   stone(m, near ? 3 : 1, 113, { size: [1.15, 0.3, 0.8], cuts: 12, sink: 0.1, depth: [0.62, 0.9], strata: 1 });
   stone(m, near ? 2 : 1, 127, { at: [-0.25, 0.32, 0.08], size: [0.66, 0.22, 0.5], cuts: 11, sink: 0.12, strata: 1 });
