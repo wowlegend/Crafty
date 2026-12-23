@@ -25,6 +25,7 @@ import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
+import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Effects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
@@ -124,10 +125,11 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     const now = weaponNow(), m = weaponMoves(now);
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
-    const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn();
+    const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && !st.missionShot && !st.isCaptureMode && !titleViewOn();
     const outside = fightLook.out > 0.35, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive)); // off its own feet, in its own eyes, the old hands hold the weapon
-    fx.group.visible = shows;
+    fx.group.visible = shows && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
+    g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null;
@@ -149,11 +151,11 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
     say.x = p.x; say.y = soles; say.z = p.z; say.yaw = w.turn;
-    say.vx = outside ? w.vx : 0; say.vz = outside ? w.vz : 0; say.vy = playerFight.rises;
+    say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
-    say.floor = outside ? groundAt : undefined;
+    say.floor = outside && size < 1.1 ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
@@ -188,7 +190,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
-    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
+    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 
