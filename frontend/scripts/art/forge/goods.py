@@ -613,6 +613,298 @@ def prism_shard():
     return a
 
 
+def _heart_line(n, w=0.128):
+    """A heart's outline, counter-clockwise, `w` half its width, its middle near the origin."""
+    t = np.linspace(0, TAU, n, endpoint=False)
+    return np.stack([16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t) + 2.0], 1)[::-1] * (w / 16)
+
+
+def _heart(w=0.128, deep=0.074, n=72, m=13):
+    """A full, round heart."""
+    o = _heart_line(n, w)
+    return loft([np.column_stack([o * max(np.cos(a), 0.004), np.full(n, deep * np.sin(a))]) for a in np.linspace(-np.pi / 2, np.pi / 2, m)])
+
+
+def cracked(under, hot, bright, scale=17, width=0.075, char='#1A0805', stretch=(1, 1, 1), seed=0.0, where=None):
+    """Any stuff, broken, with fire showing through the cracks."""
+    def make(g):
+        o = under(g)
+        w0 = g.noise(24, 3, seed=seed) - 0.5
+        d = g.cells(scale, 'DISTANCE_TO_EDGE', at=g.vec(g.x * stretch[0] + w0 * 0.022, g.y * stretch[1] + w0 * 0.012, g.z * stretch[2]), seed=seed)
+        w = (g.noise(15, 2, seed=seed + 7).step(0.30, 0.62) * width + 0.004) * (where(g) if where else 1.0) + 0.0005
+        fire, halo = g.step(d / w, 1.0, 0.45), g.step(d / w, 2.8, 0.7)
+        light = g.mix(g.scale(hot, halo * 0.30), g.mix(hot, bright, g.step(d / w, 0.72, 0.1)), fire)
+        return {**o, 'colour': g.mix(g.mix(o['colour'], char, halo * 0.6), char, fire), 'height': o['height'] - g.step(d / w, 1.7, 0.5) * 0.0035, 'metal': o['metal'] * (1 - fire), 'glow': light}
+    return make
+
+
+def lit(colour, deep, k=0.55, rough=0.12, metal=0.2, clear=None, foot=-0.1, tip=0.1):
+    """A thing of light held in glass: deep at its foot, white at its corners. clear: how much of it hides what is behind."""
+    def make(g):
+        e = g.edge().step(0.15, 0.75)
+        t = ((g.y - foot) / (tip - foot) + (g.noise(16, 3, seed=2, warp=1.0) - 0.5) * 0.5).clamp()
+        c = g.mix(g.mix(deep, colour, t), '#FFFFFF', e * 0.85)
+        out = dict(colour=c, rough=g.const(rough), metal=g.const(metal), height=g.const(0), glow=g.scale(c, k + e * 0.25))
+        if clear is not None:
+            out['clear'] = (e * 0.4 + t * 0.12 + clear).clamp()
+        return out
+    return make
+
+
+def storm_anklet():
+    a = Arm('storm-anklet', density=800, sizes=((1024, 1024),), extras={'view': (0, 24, -7)}, wear=(0.004, 0.012, 0.05))
+    ag = steel('#E6EEF8', '#6E7F98', rough=0.20, hammer=2.2, brushed=0.2, scratch=0.2)
+    R = 0.128
+    a.add(shell(lambda u, v: (np.sin(u * TAU) * (R + 0.005 * np.sin(v * np.pi)), -0.021 + 0.042 * v, np.cos(u * TAU) * (R + 0.005 * np.sin(v * np.pi))), 97, 7, 0.009), ag, sharp=50)
+    for y in (-0.022, 0.022):
+        a.add(hoop(R, R, 0.0078, y, 72), ag, sharp=80)
+    o = np.array([(0.012, 0.066), (-0.034, -0.008), (-0.006, -0.008), (-0.020, -0.072), (0.034, 0.012), (0.005, 0.012), (0.034, 0.066)])
+    volt = lit('#D8F8FF', '#3FB4FF', 0.62, foot=-0.15, tip=-0.03)
+    for t, k in ((0.0, 1.34), (-0.86, 0.98), (0.86, 0.98)):
+        d = np.array([np.sin(t), 0, np.cos(t)])
+        at = d * (R + 0.012) + [0, -0.020, 0]
+        a.add(hoop(0.0135, 0.0135, 0.0042, 0, 24).at(*(at + [0, -0.012, 0]), rot(90)), ag, sharp=80)
+        a.add(plate(o * k * [1.12, 1], 0.0110, 0.0060).at(*(at + [-0.024 * k, -0.017 - 0.066 * k, 0.004]), rot(-20, 0, 0)), volt, sharp=20)
+        a.add(facets(hull([(0.0125 * r * np.cos(q / 6 * TAU), y, 0.0125 * r * np.sin(q / 6 * TAU)) for r, y in ((1, 0), (1, 0.004), (0.5, 0.010)) for q in range(6)]), 3).at(*(d * (R + 0.006)), face(d)), jewel('#38B6FF', '#0A4FC8', '#F0FCFF', light=0.9), sharp=8)
+    return a
+
+
+def last_word():
+    a = Arm('last-word', density=800, sizes=((1024, 1024),), extras={'view': (-20, 5, 0)}, wear=(0.004, 0.014, 0.05))
+    iron = steel('#717A94', '#262A3C', rough=0.30, hammer=1.4, brushed=0.3, scratch=0.4, shine='#D8E0F4', seed=2)
+    hot = cracked(iron, '#FF5208', '#FFD85A', 13, 0.085, seed=4, where=lambda g: g.y.step(-0.045, 0.02))
+    s_ = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1))
+
+    def skull(v):
+        x, y, z = v.T
+        front = s_(z / 0.05)
+        low = s_((-y - 0.014) / 0.075)                       # it draws in to the cheeks
+        x, z = x * (1 - 0.20 * low), z * (1 - 0.06 * low)
+        u = np.abs(x) - 0.042
+        eye = np.hypot(u / 0.036, (y + 0.014 - 0.34 * u) / 0.030)
+        nose = np.hypot(x / (0.012 + 0.16 * np.clip(-0.030 - y, 0, 0.03)), (y + 0.052) / 0.019)
+        brow = np.exp(-((y - 0.024 - 0.34 * u) / 0.012) ** 2 - (u / 0.036) ** 2)
+        cheek = np.exp(-((y + 0.056) / 0.015) ** 2 - ((np.abs(x) - 0.064) / 0.022) ** 2)
+        z = z + front * (0.014 * brow + 0.014 * cheek - 0.044 * s_((1.12 - eye) / 0.45) - 0.026 * s_((1.1 - nose) / 0.5))
+        return np.stack([x + np.sign(x) * 0.008 * cheek * front, y, z], 1)
+    a.add(ball(0.108, 112, 72, y=0.94, z=1.02).warp(skull), hot, sharp=80)
+    # The upper jaw and the lower, iron teeth, and the fire behind them.
+    bow = [(-1, -0.6), (-0.97, 0.20), (-0.72, 0.74), (-0.36, 0.98), (0, 1.05), (0.36, 0.98), (0.72, 0.74), (0.97, 0.20), (1, -0.6)]
+    jaw = lambda rows: hull([(x * w, y, 0.030 + f * d) for y, w, d in rows for x, f in bow])
+    a.add(jaw(((-0.066, 0.064, 0.056), (-0.090, 0.058, 0.055), (-0.095, 0.054, 0.051))), iron, sharp=40, bevel=0.003)
+    a.add(jaw(((-0.121, 0.055, 0.050), (-0.127, 0.060, 0.056), (-0.148, 0.052, 0.054), (-0.160, 0.036, 0.044))), iron, sharp=40, bevel=0.003)
+    a.add(jaw(((-0.088, 0.046, 0.040), (-0.130, 0.046, 0.040))), lit('#FF8A1E', '#FF4A08', 0.9), sharp=40)
+    for s in (1, -1):                                       # the hinge
+        a.add(tube([(s * 0.064, -0.050, 0.018), (s * 0.066, -0.095, 0.014), (s * 0.057, -0.136, 0.024)], [0.0150, 0.0150, 0.0135, 0.0110, 0.0010], n=12, steps=14), iron, sharp=80)
+    for i in range(8):
+        t = (i - 3.5) / 3.5
+        q = np.array([np.sin(t * 1.12) * 0.056, 0, 0.026 + 0.054 * np.cos(t * 1.12) ** 0.8])
+        for y, h in ((-0.100, 0.0095), (-0.119, 0.0075)):
+            a.add(box(0.0068, h, 0.0065).at(*(q + [0, y, 0]), rot(0, t * 62, 0)), steel('#D6DCEA', '#565E76', rough=0.3), sharp=30, bevel=0.0022)
+
+    def ember(g):
+        r = (((g.x.abs() - 0.041) / 0.020).pow(2) + ((g.y + 0.016) / 0.020).pow(2)).sqrt()
+        c = g.ramp(r.clamp(), [(0.0, '#FFF6B0'), (0.35, '#FFC02A'), (0.75, '#FF6A08'), (1.0, '#C02800')])
+        return dict(colour=g.scale(c, 0.4), rough=g.const(0.5), metal=g.const(0), height=g.const(0), glow=g.scale(c, 0.95))
+    for s in (1, -1):
+        a.add(ball(0.0240, 28, 18, z=0.7).at(s * 0.041, -0.016, 0.059), ember, sharp=80)
+    # A bomb's collar and fuse: what it is for.
+    a.add(lathe([(0.034, 0.088), (0.036, 0.094), (0.036, 0.110), (0.031, 0.116), (0.014, 0.116)], 28), steel('#98A2BA', '#30364A', rough=0.26, hammer=0.6), sharp=40)
+    Q = spline([(0, 0.112, 0), (0.004, 0.136, 0), (0.028, 0.152, 0.004), (0.056, 0.144, 0.010)], 30)
+    a.add(rope(Q, 0.0115, 4, strands=3, m=7, ends=True), cloth('#E8C48A', 2, 500), sharp=80)
+    g = np.random.default_rng(5)
+    for i in range(16):
+        d = g.normal(size=3)
+        d /= np.linalg.norm(d)
+        a.add(crystal(g.uniform(0.032, 0.050), 0.0070, 4, 0.75, seed=i).at(0.060, 0.144, 0.010, face(d)), ('#FFB020', '#FFE87A', '#FF7A14')[i % 3], kind='glow', sharp=6)
+    a.add(ball(0.0145, 14, 8).at(0.060, 0.144, 0.010), '#FFF6C8', kind='glow', sharp=80)
+    return a
+
+
+def blood_cup():
+    a = Arm('blood-cup', density=750, sizes=((1024, 1024),), extras={'view': (0, 22, 0)}, wear=(0.004, 0.012, 0.05))
+    au = gilt(rough=0.18, hammer=0.5)
+    bowl = spline([(0.017, 0.006), (0.052, 0.014), (0.086, 0.044), (0.100, 0.088), (0.102, 0.126), (0.108, 0.152)], 26)
+    inner = [(r - 0.009, y) for r, y in bowl[::-1][:16]]
+    a.add(lathe([*bowl, *[(r, y) for r, y in inner]], 72), au, sharp=60)
+    a.add(hoop(0.1045, 0.1045, 0.0078, 0.152, 72), au, sharp=80)
+    # Full past its brim.
+    a.add(lathe([(0.099, 0.136), (0.0985, 0.152), (0.090, 0.160), (0.060, 0.1645), (0.030, 0.1655), (0, 0.166)], 64), _wine(), sharp=80)
+    for r, t0, t1, k in ((0.080, 3.55, 4.75, 0.0036), (0.080, 4.92, 5.06, 0.0034)):
+        a.add(tube([(r * np.sin(t), 0.1625, r * np.cos(t)) for t in np.linspace(t0, t1, 14)], [0.0004, k, k, 0.0004], n=8, flat=0.4, up=(0, 1, 0)), '#FF9AA4', kind='glow', sharp=80)
+    a.add(lathe(spline([(0.070, -0.118), (0.072, -0.108), (0.050, -0.094), (0.022, -0.078), (0.013, -0.056), (0.013, -0.046)], 24), 56), au, sharp=60)
+    a.add(hoop(0.069, 0.069, 0.0075, -0.114, 64), au, sharp=80)
+    a.add(ball(0.0255, 28, 16, y=0.78).at(0, -0.032, 0), jewel('#FF1F3C', '#9A0018', '#FFB4BC', light=0.6), sharp=80)
+    for y, r in ((-0.050, 0.0185), (-0.013, 0.0190)):
+        a.add(hoop(r - 0.003, r - 0.003, 0.0058, y, 32), au, sharp=80)
+    a.add(lathe([(0.014, -0.014), (0.020, -0.004), (0.030, 0.008)], 28), au, sharp=60)
+    # A ruby heart on its front, red drops round the rest.
+    for i in range(6):
+        t = i / 6 * TAU
+        d = np.array([np.sin(t), -0.16, np.cos(t)])
+        at = [np.sin(t) * 0.0995, 0.084, np.cos(t) * 0.0995]
+        R = np.stack([[np.cos(t), 0, -np.sin(t)], np.cross(d / np.linalg.norm(d), [np.cos(t), 0, -np.sin(t)]), d / np.linalg.norm(d)], 1)
+        k = 1.0 if i == 0 else 0.62
+        a.add(plate(_heart_line(40, 0.043 * k), 0.0065, 0.0016).at(*at, R), au, sharp=30)
+        a.add(_gem_heart(0.033 * k, 0.017 * k, 4).at(*(np.array(at) + d * 0.006), R), jewel('#FF1F3C', '#A00020', '#FFC0C6', light=0.75), sharp=8)
+    return a
+
+
+def _wine():
+    def make(g):
+        r = (g.x * g.x + g.z * g.z).sqrt() / 0.1
+        c = g.ramp((r + (g.noise(20, 3, warp=2.0) - 0.5) * 0.5).clamp(), [(0.0, '#FF1230'), (0.5, '#D00420'), (1.0, '#8A0014')])
+        return dict(colour=c, rough=g.const(0.16), metal=g.const(0.8), height=g.const(0), glow=g.scale(c, 0.34))
+    return make
+
+
+def _gem_heart(w, deep, seed=1, n=16, table=0.42):
+    """A heart cut like a stone: a flat table, and two rows of facets down to its girdle."""
+    o = _heart_line(n * 8, w)
+    at = lambda k, off: o[(np.arange(n) * 8 + off) % (n * 8)] * k
+    rows = [np.column_stack([at(k, off), np.full(n, z * deep)]) for k, off, z in ((0.30, 0, -0.80), (1.0, 4, -0.12), (1.0, 4, 0.12), (0.76, 0, 0.66), (table, 4, 1.0))]
+    v, f = np.concatenate(rows), [tuple(range(n))[::-1], tuple(range(4 * n, 5 * n))]
+    for i, turn in ((0, 1), (1, 0), (2, 0), (3, 1)):
+        for j in range(n):
+            p, q, r, s = i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j
+            f += [(p, q, r), (p, r, s)] if (turn + i) % 2 else [(p, q, s), (q, r, s)]
+    return facets(Mesh(v, f), seed)
+
+
+def echo_bell():
+    a = Arm('echo-bell', density=750, sizes=((1024, 1024),), extras={'view': (10, 14, -24)}, wear=(0.004, 0.012, 0.05))
+    br = gilt(rough=0.24, hammer=0.8, warm=0.20, tint='#FF7A1E')
+    out = spline([(0.108, -0.092), (0.092, -0.066), (0.076, -0.030), (0.069, 0.010), (0.062, 0.042), (0.044, 0.066), (0.014, 0.076)], 36)
+    a.add(lathe([(0.092, -0.090), (0.100, -0.096), *out], 72), br, sharp=60)
+    a.add(lathe([(0.099, -0.093), (0.080, -0.060), (0.060, 0.020), (0.0, 0.030)], 48), paint('#5A2A12', rough=0.6), sharp=80)
+    for y, r, k in ((-0.090, 0.1055, 0.0092), (-0.050, 0.0850, 0.0050), (0.034, 0.0660, 0.0050)):
+        a.add(hoop(r, r, k, y, 72), br, sharp=80)
+    a.add(ball(0.0230, 24, 14).at(0.0, -0.106, 0), br, sharp=80)
+    a.add(tube([(0, 0.0, 0), (0, -0.100, 0)], [0.006], n=10), br, sharp=80)
+    # A band of blue enamel round its waist.
+    a.add(shell(lambda u, v: (np.sin(u * TAU) * (0.0795 - 0.0095 * v), -0.040 + 0.060 * v, np.cos(u * TAU) * (0.0795 - 0.0095 * v)), 73, 5, 0.004), paint('#1488D8', rough=0.16, metal=0.3, dark=0.5), sharp=80)
+    a.add(lathe([(0.016, 0.070), (0.021, 0.078), (0.021, 0.088), (0.013, 0.094)], 28), br, sharp=50)
+    a.add(lathe(spline([(0.0125, 0.090), (0.0185, 0.112), (0.0215, 0.140), (0.0165, 0.166), (0.0135, 0.176)], 24), 28), wood('#D9782E', '#7A3412', seed=2), sharp=80)
+    a.add(ball(0.0200, 24, 14).at(0, 0.186, 0), br, sharp=80)
+    # The note, and the note come back.
+    for r, y, k, c in ((0.138, -0.106, 0.0070, '#8CF0FF'), (0.172, -0.124, 0.0056, '#38B8FF')):
+        a.add(hoop(r, r, k, y, 96, 8), c, kind='glow', sharp=80)
+    return a
+
+
+def winter_heart():
+    a = Arm('winter-heart', density=1000, sizes=((1024, 1024),), extras={'view': (-12, 5, 5)})
+    a.add(_gem_heart(0.128, 0.070, 6, table=0.44), jewel('#48C0FF', '#0E54CC', '#F4FDFF', 3, light=0.40), sharp=6)
+    # Ice grown out of its shoulders and its sides.
+    for i, (x, y, h, r, tilt) in enumerate(((-0.090, 0.060, 0.080, 0.020, 38), (-0.056, 0.076, 0.092, 0.021, 12), (0.058, 0.074, 0.104, 0.022, -14), (0.092, 0.056, 0.080, 0.020, -44), (-0.062, -0.030, 0.082, 0.018, 116), (0.056, -0.036, 0.086, 0.018, -120))):
+        a.add(facets(crystal(h, r, 6, 0.5, seed=i + 2), i + 3).at(x, y - 0.008, -0.012, rot(0, 0, tilt)), jewel('#A8ECFF', '#3A9CF0', '#FFFFFF', i, light=0.5), sharp=6)
+    # A star of frost at its middle.
+    white = lit('#FFFFFF', '#D4F6FF', 0.7, foot=-0.2, tip=0.0)
+    for k in range(6):
+        R = rot(0, 0, k * 60)
+        a.add(plate(np.array([(-0.0050, 0), (0.0050, 0), (0.0038, 0.046), (0, 0.054), (-0.0038, 0.046)]), 0.0044, 0.0022, z=0.072).at(0, 0.004, 0).at(R=R), white, sharp=30)
+        for s in (1, -1):
+            twig = plate(np.array([(-0.0036, 0), (0.0036, 0), (0.0024, 0.019), (-0.0024, 0.019)]), 0.0040, 0.0016, z=0.072)
+            a.add(twig.at(0, 0.027, 0, rot(0, 0, s * 52)).at(R=R), white, sharp=30)
+    return a
+
+
+def glass_fang():
+    a = Arm('glass-fang', density=850, sizes=((1024, 1024),), extras={'view': (14, 6, -8)})
+    path = [(0.030, 0.075, 0), (0.044, 0.018, 0), (0.036, -0.052, 0), (-0.006, -0.120, 0), (-0.080, -0.174, 0)]
+    wide = [0.052, 0.053, 0.044, 0.027, 0.0010]
+
+    def clear(g):
+        e, t = g.edge().step(0.2, 0.8), ((0.07 - g.y) / 0.25).clamp()
+        c = g.mix(g.ramp(t, [(0.0, '#3AA6DC'), (0.6, '#7AD6F2'), (1.0, '#D0F8FF')]), '#FFFFFF', e * 0.6)
+        return dict(colour=c, rough=g.const(0.02), metal=g.const(0), height=g.const(0), clear=(0.24 + t * t * 0.42 + e * 0.2).clamp(), glow=g.scale(c, 0.06 + t * t * 0.16))
+    a.add(tube(path, wide, n=32, steps=34), clear, kind='ice', sharp=80)
+    # What glass shows of itself: light run along its two sides, a hard glint, a flaw or two within.
+    P = spline(path, 34)
+    T = np.gradient(P, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0], 0 * T[:, 0]], 1) / np.linalg.norm(T, axis=1, keepdims=True)
+    r = np.interp(np.linspace(0, 1, 35), np.linspace(0, 1, 5), wide)[:, None]
+    Z = np.array([0, 0, 1.0])
+    for off, lift, i0, i1, k, c in ((0.93, 0.30, 1, 33, 0.0050, '#D6F8FF'), (-0.93, 0.30, 1, 33, 0.0036, '#8CE4FF'), (-0.80, 0.62, 7, 20, 0.0050, '#FFFFFF'), (-0.80, 0.62, 21, 24, 0.0040, '#FFFFFF')):
+        a.add(tube((P + N * r * off + Z * r * lift)[i0:i1], [0.0004, k, k, 0.0004], n=8), c, kind='glow', sharp=80)
+    crack = [(-0.034, 0.020), (-0.014, 0.004), (-0.020, -0.012), (0.006, -0.030), (0.000, -0.046), (0.016, -0.062)]
+    for pts, k in ((crack, 0.0026), ([crack[1], (0.008, 0.010), (0.020, 0.002)], 0.0019), ([crack[3], (-0.014, -0.044), (-0.012, -0.060)], 0.0019)):
+        a.add(tube([(x + 0.043, y - 0.020, 0.044) for x, y in pts], [k, k, 0.0004], n=6), '#E8FCFF', kind='glow', sharp=80)
+    au = gilt(rough=0.18, hammer=0.4)
+    base, R = np.array([0.030, 0.074, 0]), rot(0, 0, 9)
+    a.add(lathe([(0.055, -0.016), (0.061, -0.010), (0.060, 0.010), (0.053, 0.023), (0.034, 0.038), (0.018, 0.044), (0.016, 0.054)], 36).at(*base, R), au, sharp=40)
+    for y in (-0.012, 0.012):
+        a.add(hoop(0.0605, 0.0605, 0.0060, y, 48).at(*base, R), au, sharp=80)
+    for i in range(6):                                       # claws that hold the glass
+        t = (i + 0.5) / 6 * TAU
+        d = np.array([np.sin(t), 0, np.cos(t)])
+        a.add(tube([base + R @ (d * 0.058 + [0, -0.012, 0]), base + R @ (d * 0.058 + [0, -0.034, 0]), base + R @ (d * 0.054 + [0, -0.054, 0])], [0.0095, 0.0072, 0.0010], n=8, steps=8), au, sharp=80)
+    top = base + R @ np.array([0, 0.066, 0])
+    a.add(hoop(0.0170, 0.0170, 0.0056, 0, 28).at(*top, R @ rot(90)), au, sharp=80)
+    return a
+
+
+def thorn_heart():
+    a = Arm('thorn-heart', density=800, sizes=((1024, 1024),), extras={'view': (-12, 5, 0)}, wear=(0.005, 0.016, 0.05))
+
+    def ruby(g):
+        n, t = g.nook(), ((g.y + 0.12) / 0.24 + (g.noise(14, 3, warp=1.0) - 0.5) * 0.4).clamp()
+        c = g.mix(g.ramp(t, [(0.0, '#4A0012'), (0.5, '#8A0218'), (1.0, '#BE0A22')]), '#30000E', (n * 1.3).clamp())
+        return dict(colour=c, rough=g.const(0.14), metal=g.const(0.25), height=g.const(0), glow=g.scale(c, 0.14))
+    W, D = 0.126, 0.078
+    a.add(_heart(W, D), ruby, sharp=80)
+    o = _heart_line(400, W)
+    ang = np.arctan2(o[:, 1], o[:, 0])
+    k = np.argsort(ang)
+
+    def skin(p, out):
+        """The heart's own surface under a point of the picture."""
+        r = np.hypot(*p) / max(np.interp(np.arctan2(p[1], p[0]), ang[k], np.hypot(*o[k].T)), 1e-6)
+        return D * np.sqrt(max(1 - min(r, 1) ** 2, 0)) + out
+    vine = paint('#5C8A2C', rough=0.45, dark=0.25, light=0.45)
+    thorn = lambda g: dict(colour=g.mix('#8A7A34', '#FFF4D0', g.attr('zone')), rough=g.const(0.28), metal=g.const(0), height=g.const(0))
+    for j, (x0, y0, x1, y1, bow, r) in enumerate(((-0.124, 0.060, 0.092, -0.044, -0.022, 0.0125), (0.125, 0.058, -0.088, -0.040, -0.020, 0.0125), (-0.052, -0.074, 0.052, -0.074, -0.012, 0.0100))):
+        s = np.linspace(0, 1, 40)
+        q = np.stack([x0 + (x1 - x0) * s, y0 + (y1 - y0) * s + bow * np.sin(np.pi * s) + 0.005 * np.sin(s * 15 + j)], 1)
+        front = np.array([[*p, skin(p, 0.006 + 0.009 * (j == 1))] for p in q])
+        back = np.array([[*p, -skin(p, 0.005)] for p in q[::-1]])
+        loop = np.vstack([front, back[1:-1]])
+        for _ in range(4):
+            loop = (np.roll(loop, 1, 0) + loop * 2 + np.roll(loop, -1, 0)) / 4
+        a.add(rope(loop, r, 5, strands=2, m=9), vine, sharp=80)
+        for i in range(0, 40, 6 if j < 2 else 9):
+            p, d = loop[i], loop[i + 1] - loop[i - 1]
+            d = d / np.linalg.norm(d)
+            side = np.cross(d, [0, 0, 1]) * (1 if (i // 6) % 2 else -1)
+            m = lathe([(0.0105, 0), (0.0066, 0.014), (0.0030, 0.030), (0.0002, 0.047)], 10)
+            m.zone = [min(1.0, f // 10 / 2) for f in range(30)] + [0.0, 1.0]
+            a.add(m.at(*p, face(side + [0, 0, 0.55] + d * 0.4)), thorn, sharp=80)
+    return a
+
+
+def ghost_blades():
+    a = Arm('ghost-blades', density=850, sizes=((1024, 1024),), extras={'view': (-10, 8, 0)})
+
+    def soul(g):
+        r = (g.x * g.x + (g.y + 0.08).pow(2)).sqrt()
+        e = g.edge().step(0.15, 0.7)
+        ground = (g.attr('zone') - 1).abs().step(0.5, 0.4)
+        t = ((r - 0.06) / 0.17).clamp()
+        c = g.mix(g.ramp(t, [(0.0, '#0A6CC8'), (0.45, '#12AEDC'), (0.8, '#3CE0E4'), (1.0, '#A8FFF4')]), '#D8FFFC', (e * 0.4 + ground * 0.42).clamp())
+        return dict(colour=c, rough=g.const(0.38), metal=g.const(0), height=g.const(0), glow=g.scale(c, 0.10 + ground * 0.10), clear=(0.42 + ground * 0.30 + e * 0.2).clamp())
+    ag = steel('#EDF4FC', '#7384A0', rough=0.18, hammer=0.5)
+    foot = np.array([0, -0.082, 0])
+    rows = [dict(y=0.088, w=0.0185, t=0.007, e=0.006, f=0.005, d=0.003), dict(y=0.130, w=0.0190, t=0.0075, e=0.0075, f=0.005, d=0.003), dict(y=0.185, w=0.0245, t=0.0075, e=0.010, f=0.004, d=0.002), dict(y=0.222, w=0.0150, t=0.006, e=0.009, f=0.001), dict(y=0.258, w=0.0008, t=0.001, e=0.0005)]
+    for k, (turn, z, s) in enumerate(((44, -0.016, 0.94), (-44, -0.016, 0.94), (0, 0.004, 1.06))):
+        R, put = rot(0, 0, turn), lambda m: m.at(R=R, s=s).at(*(foot + [0, 0, z]))
+        a.add(put(blade(rows)), soul, kind='ice', sharp=14)
+        a.add(put(tube([(-0.036, 0.094, 0), (-0.020, 0.084, 0), (0, 0.081, 0), (0.020, 0.084, 0), (0.036, 0.094, 0)], [0.0035, 0.0075, 0.0085, 0.0075, 0.0035], n=10, steps=16)), ag, sharp=80)
+        a.add(put(lathe([(0.0085, 0.036), (0.0100, 0.056), (0.0085, 0.078)], 16)), paint('#1E7FD0', rough=0.3, dark=0.4), sharp=80)
+    a.add(hoop(0.040, 0.040, 0.0120, 0, 56, 10).at(*foot, rot(90)), ag, sharp=80)
+    a.add(facets(hull([(0.0290 * r * np.cos(q / 8 * TAU), 0.0290 * r * np.sin(q / 8 * TAU), z) for r, z in ((0.5, -0.014), (1, -0.003), (1, 0.003), (0.55, 0.018)) for q in range(8)]), 2).at(*foot), jewel('#38E8F0', '#0A7AC0', '#F0FFFF', light=0.9), sharp=8)
+    return a
+
+
 # ---- shields ---------------------------------------------------------------------------------------------------------
 
 def wooden_shield():
@@ -1068,6 +1360,8 @@ def diamond_boots():
 GOODS = {'health-potion': health_potion, 'mana-potion': mana_potion, 'bone': bone_, 'leather': leather_, 'iron-nugget': iron_nugget, 'emerald': emerald, 'diamond': diamond, 'arrow': arrow,
          'spider-eye': spider_eye, 'string': string_, 'ender-pearl': ender_pearl, 'star-fragment': star_fragment, 'dragon-scale': dragon_scale, 'coin': coin, 'golden-crown': golden_crown,
          'crown-of-the-dragon-king': crown_of_the_dragon_king, 'ember-fang': ember_fang, 'lodestone': lodestone, 'snare-knot': snare_knot, 'prism-shard': prism_shard,
+         'storm-anklet': storm_anklet, 'last-word': last_word, 'blood-cup': blood_cup, 'echo-bell': echo_bell, 'winter-heart': winter_heart, 'glass-fang': glass_fang, 'thorn-heart': thorn_heart,
+         'ghost-blades': ghost_blades,
          'wooden-shield': wooden_shield, 'iron-shield': iron_shield, 'diamond-shield': diamond_shield, 'leather-helmet': leather_helmet, 'iron-helmet': iron_helmet, 'diamond-helmet': diamond_helmet,
          'leather-chestplate': leather_chestplate, 'iron-chestplate': iron_chestplate, 'diamond-chestplate': diamond_chestplate, 'leather-boots': leather_boots, 'iron-boots': iron_boots, 'diamond-boots': diamond_boots}
 
