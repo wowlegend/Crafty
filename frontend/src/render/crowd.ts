@@ -8,10 +8,14 @@ import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from '
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobToonNodeMaterial.ts';
+import { drawsPieces } from './quickDraws.ts';
 
 /** How tall in the picture, in its own pixels, a body has to stand to be drawn as it was sculpted. Under that the far copy has
  *  a face for every pixel or two of it, and more would be work nobody sees. */
 export const NEAR_PX = 60;
+
+/** What each mesh was seen by before the crowd took it in. */
+const layers = new WeakMap<Object3D, number>();
 
 /** A body's place in the buffer. */
 interface Placed { m: CrowdMember; kind: Kind; at: number; frame: number; sphere: Sphere; near: boolean }
@@ -34,7 +38,8 @@ export class Crowd {
   private readonly kinds = new Map<object, Map<object, Kind>>(); // by shape, then by the glTF's material
   private readonly held = new Map<CrowdMember, Placed>();
   private frame = 0;
-  private readonly layers = new WeakMap<Object3D, number>();
+  /** Whether the last frame's bones went to the card: with nobody in the picture nothing asks for them. */
+  private sent = false;
 
   constructor(scene: Scene) { this.scene = scene; }
 
@@ -68,10 +73,10 @@ export class Crowd {
     return kind;
   }
 
-  /** Whether `m` can be drawn with the others: it stands in this scene, whole, in the realistic body's own material. */
+  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material, and is not one that thins out before the lens. */
   private takes({ mesh, root }: CrowdMember): boolean {
     const { material } = mesh;
-    if (!(material instanceof MobRealNodeMaterial) || material.transparent || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
+    if (!(material instanceof MobRealNodeMaterial) || material.transparent || material.alphaHash || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
     let top: Object3D = root;
     while (top.parent) top = top.parent;
     return top === this.scene;
@@ -79,11 +84,12 @@ export class Crowd {
 
   private drop(m: CrowdMember) {
     this.held.delete(m);
-    m.mesh.layers.mask = this.layers.get(m.mesh) ?? 1;
+    m.mesh.layers.mask = layers.get(m.mesh) ?? 1;
   }
 
   /** Before the world is drawn, once everything in it stands where it does. `tall`: how many pixels the picture of it has, top to bottom. */
   gather(camera: Camera, tall: number) {
+    if (!drawsPieces) return; // three's own drawing, on a browser that turned WebGPU down, draws each body by itself
     const { held } = this, now = ++this.frame, data = crowdNumbers.array as Float32Array;
     for (const m of held.keys()) if (!crowdMembers.has(m)) this.drop(m);
     for (const by of this.kinds.values()) for (const kind of by.values()) kind.placed.length = 0;
@@ -96,7 +102,7 @@ export class Crowd {
       if (!this.takes(m) || bodies >= BODIES || bones + n > BONES) { if (mine) this.drop(m); continue; }
       if (!mine) {
         held.set(m, mine = { m, kind: this.kindOf(m), at: 0, frame: -1, sphere: new Sphere(), near: true });
-        this.layers.set(mesh, mesh.layers.mask);
+        if (mesh.layers.mask) layers.set(mesh, mesh.layers.mask);
         mesh.layers.mask = 0;
       }
       let shown = mesh.visible;
@@ -111,13 +117,13 @@ export class Crowd {
     }
     // A kind's bodies lie together, the near ones first.
     const at = BONES_AT[now & 1]!, was = BONES_AT[(now & 1) ^ 1]!;
-    let slot = 0, bone = 0;
+    let slot = 0, bone = 0, seen = false;
     for (const by of this.kinds.values()) for (const kind of by.values()) {
       const { placed } = kind;
       kind.first = slot;
       if (placed.length > 1) placed.sort((a, b) => Number(b.near) - Number(a.near));
       for (const p of placed) {
-        const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
+        const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = this.sent && p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
         lay(data, (at + bone * 3) * 4, p.m);
         data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = 0;
         const edge = rim.uRimColor.value, { color, emissive, emissiveIntensity: k } = material;
@@ -130,8 +136,10 @@ export class Crowd {
       }
       this.list(kind, null, false);
       kind.seen.visible = kind.seen.pieces.count > 0;
+      seen ||= kind.seen.visible;
       kind.cast.visible = placed.length > 0;
     }
+    this.sent = seen;
     if (slot === 0) return;
     crowdNumbers.clearUpdateRanges();
     crowdNumbers.addUpdateRange(0, slot * BODY * 4);

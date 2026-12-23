@@ -40,7 +40,9 @@ const STAND = Fn((_: [], builder: NodeBuilder) => {
   if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(placed(skin(at.y), p));
   return placed(m, p);
 }) as unknown as () => Vec3;
-const POSITION = STAND(), COLOUR = vec4((materialColor as unknown as Vec4).rgb.mul(coat.xyz), 1), EMISSIVE = (materialEmissive as unknown as Vec3).mul(glow.xyz);
+const own = vec4(materialColor as unknown as Vec4);
+// Its alpha is where a tuft of fur ends.
+const POSITION = STAND(), COLOUR = vec4(own.rgb.mul(coat.xyz), own.a), EMISSIVE = (materialEmissive as unknown as Vec3).mul(glow.xyz);
 
 export class CrowdNodeMaterial extends MobRealNodeMaterial {
   constructor() {
