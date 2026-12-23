@@ -106,7 +106,7 @@ function leaf(m, { at, way, side, long, wide, segs = 2, belly = 0.45, droop = 0,
 }
 
 /** A tube through `path`, its radius and colour by share along it, open at both ends unless `cap`. */
-function tube(m, path, radius, colour, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = false, bumps = null } = {}) {
+function tube(m, path, radius, colour, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = /** @type {any} */ (null), bumps = null } = {}) {
   let s = unit(cross(unit(sub(path[1], path[0])), Math.abs(sub(path[1], path[0])[1]) > 0.9 * len(sub(path[1], path[0])) ? [1, 0, 0] : UP));
   const rings = path.map((c, k) => {
     const t = k / (path.length - 1);

@@ -55,6 +55,7 @@ const GroundCover = React.lazy(() => import('../render/GroundCover.jsx'));
 const FOLLOW_MS = 100;
 const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
+/** @type {import('./landMessages.ts').LandWorker} */
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
@@ -542,7 +543,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // Worker message listener
     useEffect(() => {
-        const handleMessage = (e) => {
+        const handleMessage = (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ e) => {
             const { type, payload } = e.data;
             if (type === 'chunk_mesh') {
                 // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title

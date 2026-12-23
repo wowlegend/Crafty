@@ -13,6 +13,9 @@ const SOLIDS = [
   { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]] },
 ];
 
+/** A chunk's shapes reach less than half a cell past it (world/groundIndex.js), so a boulder across the seam is cut there. */
+const inside = (v) => Math.min(CHUNK_SIZE + 0.45, Math.max(-0.45, v));
+
 /** `shape` ({ positions, indices } or null, chunk-local) with the chunk's solids added; the same `shape` when it has none. */
 export function withSolids(shape, { data, starts }, cx, cz) {
   const p = [], ix = [];
@@ -29,7 +32,7 @@ export function withSolids(shape, { data, starts }, cx, cz) {
       const a = [r[1] * nz - r[2] * ny, r[2] * nx - r[0] * nz, r[0] * ny - r[1] * nx];
       const first = base + p.length / 3;
       const put = (lx, ly, lz) => p.push(
-        x - cx * CHUNK_SIZE + scale * (r[0] * lx + nx * ly + a[0] * lz), y + scale * (r[1] * lx + ny * ly + a[1] * lz), z - cz * CHUNK_SIZE + scale * (r[2] * lx + nz * ly + a[2] * lz),
+        inside(x - cx * CHUNK_SIZE + scale * (r[0] * lx + nx * ly + a[0] * lz)), y + scale * (r[1] * lx + ny * ly + a[1] * lz), inside(z - cz * CHUNK_SIZE + scale * (r[2] * lx + nz * ly + a[2] * lz)),
       );
       for (const [ly, rx, rz] of rings) for (let j = 0; j < SIDES; j++) { const t = ((j + 0.5) / SIDES) * Math.PI * 2; put((Math.cos(t) * rx) / Math.cos(Math.PI / SIDES), ly, (Math.sin(t) * rz) / Math.cos(Math.PI / SIDES)); }
       const last = (rings.length - 1) * SIDES;
