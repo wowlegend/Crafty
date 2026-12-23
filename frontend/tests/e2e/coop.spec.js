@@ -133,7 +133,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       const { me } = await import(players);
       const p = me();
       net.swing({ x: p.x, y: p.y - 0.6, z: p.z }, { x: 0, y: 0, z: -1 }, 4.5, 1.6, 'heavy');
-    }, ['/src/net/role.js', '/src/net/players.js']);
+    }, ['/src/net/role.ts', '/src/net/players.ts']);
     await expect.poll(() => store(guest, (s) => Math.min(...Object.values(s.getState().duel?.hearts ?? { none: 100 }))), { timeout: 15000 }).toBeLessThan(80);
     await shot(host, '9-battle');
     expect(await store(guest, (s) => s.getState().playerHealth)).toBeGreaterThanOrEqual(real);
