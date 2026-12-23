@@ -75,8 +75,8 @@ export default function WeatherLoop() {
     }
 
     // One notice as a front arrives and one as it goes.
-    const now = w.rain > 0.2 ? 'rain' : w.snow > 0.35 ? 'snow' : w.dust > 0.3 ? 'dust' : Math.max(w.rain, w.snow, w.dust) < 0.06 ? 'clear' : told.current;
-    if (now !== told.current) {
+    const now = w.rain > 0.2 ? 'rain' : w.snow > 0.35 ? 'snow' : w.dust > 0.3 ? 'dust' : Math.max(w.rain, w.snow, w.dust) < 0.06 ? 'clear' : null;
+    if (now && now !== told.current) {
       const from = told.current;
       told.current = now;
       if (now !== 'clear') st.addNotification?.(`notice.weather.${now}`, 'info');

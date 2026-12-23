@@ -28,12 +28,12 @@ export function SpineCard() {
   const beat = shown ? BEATS[shown.index] : null;
   if (!beat) return null;
   // The dragon's hand-in points on to the treasure, while that is still to take (missions/story.ts).
-  const on = beat.id === 'dragon' && !treasureTaken(useGameStore.getState().missions);
-  const line = shown.mode === 'done' ? (on ? 'doneOn' : 'done') : shown.mode === 'wait' ? 'wait' : 'offer';
+  const on = shown.mode === 'done' && beat.id === 'dragon' && !treasureTaken(useGameStore.getState().missions);
+  const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
     <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode} className="says halo">
       <div className="says-who">{t(`spine.who.${beat.giver}`)}</div>
-      <div className="says-line">{t(`spine.${beat.id}.${line}`)}</div>
+      <div className="says-line">{t(on ? 'spine.dragon.doneOn' : `spine.${beat.id}.${line}`)}</div>
       <div className="says-next">{t(FOOT[shown.mode], { title: t(`spine.${beat.id}.title`), xp: beat.xp, coins: beat.coins })}</div>
     </div>
   );

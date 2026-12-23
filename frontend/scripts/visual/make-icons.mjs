@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * make-icons.mjs: render the app icons from src/brand.js and the title's own fire.
+ * make-icons.mjs: render the app icons from src/brand.ts and the title's own fire.
  *
  * The mark is the Hearth: a flame in one cube with a corner cut out, on the night ground. `iconSvg` is the one drawing;
  * public/favicon.svg is it written out, and every PNG is it drawn at its size in headless Chromium. The sizes, purposes
- * and mark radii come from ICONS in src/brand.js.
+ * and mark radii come from ICONS in src/brand.ts.
  *
  *   node scripts/visual/make-icons.mjs              write every icon into public/
  *   node scripts/visual/make-icons.mjs --out=<dir>  write them into <dir> instead
@@ -13,7 +13,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { BRAND, ICONS } from '../../src/brand.js';
+import { BRAND, ICONS } from '../../src/brand.ts';
 import { localChromium, softwareLaunch } from './local-eyes.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

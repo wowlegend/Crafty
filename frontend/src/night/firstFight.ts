@@ -12,6 +12,7 @@ import { MOB_TYPES } from '../game/mobTypes.ts';
 import { ROAR_COST } from '../game/ember.js';
 import { CRATE } from '../game/crates.ts';
 import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+import type { Line } from '../i18n/i18n.ts';
 
 /** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
 export const PACK = Object.freeze(['zombie', 'skitterling', 'skitterling', 'zombie', 'skitterling', 'emberhusk', 'zombie', 'skitterling']);
@@ -46,7 +47,7 @@ export interface FirstFightDeps {
   /** Leaves a pickup in the world. */
   drop: (item: string, at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
-  coach: (line: string | null) => void;
+  coach: (line: Line | null) => void;
 }
 
 export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, coach }: FirstFightDeps) {
@@ -58,7 +59,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   const go = (to: Stage) => { stage = to; at = null; bodies = []; };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
-  const say = (line: string, kind: NoticeKind) => getState().addNotification?.(line, kind);
+  const say = (line: Line, kind: NoticeKind) => getState().addNotification?.(line, kind);
 
   /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
   const send = (type: string, far: number, turn: number, tag?: Partial<Mob>) => {
@@ -123,7 +124,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   };
 
   /** One thing at a time, and the thing that is next. */
-  const advice = (): string | null => {
+  const advice = (): Line | null => {
     const s = getState();
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';

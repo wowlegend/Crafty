@@ -31,7 +31,7 @@ describe('the giant\'s rematches', () => {
   it('is named in every language, the numeral the count of its fights', () => {
     expect(giantTier(1).name).toEqual({ key: 'giant.nameN', vars: { roman: 'II', n: 2 } });
     expect(giantTier(30).name.vars?.roman).toBe('31');
-    for (const table of Object.values(TIER_WORDS)) for (const t of [giantTier(0), giantTier(1)]) expect(table[t.name.key]).toBeTruthy();
+    for (const table of Object.values<Record<string, string>>(TIER_WORDS)) for (const t of [giantTier(0), giantTier(1)]) expect(table[t.name.key]).toBeTruthy();
     expect(Object.keys(TIER_WORDS['zh-CN'])).toEqual(Object.keys(TIER_WORDS.en));
   });
 

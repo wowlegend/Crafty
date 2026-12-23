@@ -1,6 +1,6 @@
 // strings.ts — the words every mission shares, merged with each mission's own (missions/<id>/words.ts) when their chunk
 // installs (missions/missions.js). A line needed before then (the ward's refusals) is in i18n/strings.js.
-import type { Words } from './types.ts';
+import type { LinesOf } from '../i18n/strings.ts';
 
 export const MISSION_STRINGS = {
   en: {
@@ -62,4 +62,5 @@ export const MISSION_STRINGS = {
     'rematch.stones': '每个首领倒下的地方都立起了一块石头。在石头旁对话，就能再战一次，它每次都会更强。',
     'rematch.won': '{boss}再次倒下。+{coins} 金币，它还会变得更强。',
   },
-} satisfies Words;
+};
+export type MissionLine = LinesOf<typeof MISSION_STRINGS>;
