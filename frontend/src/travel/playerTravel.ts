@@ -8,11 +8,10 @@ import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
-import { loadedChunkSet, chunkOf } from '../world/loadedChunks.ts';
-import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.ts';
+import { landStands } from '../world/loadedChunks.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { isWorldFrozen } from '../game/worldClock.ts';
 import { moveVector } from '../game/locomotion.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { hasPower } from './powers.ts';
 import { makeLadder, stepLadder, nearLadder, type Climber } from './ladder.ts';
 import { opensItself, noteFlown } from './lookout.ts';
@@ -44,6 +43,8 @@ interface Now {
   vz: number;
   /** Metres over the ship's deck, for whoever is aboard. */
   over?: number;
+  /** The height of the water under or over the player, or null. */
+  face: number | null;
   world: RAPIER.World;
   rapier: typeof RAPIER;
   body: RAPIER.RigidBody;
@@ -178,9 +179,12 @@ const frame: TravelFrame = {
   clearance() {
     if (now_?.over !== undefined && now_.over < CLEARANCE_RAY_M) return now_.over; // aboard the ship: her deck, which no world ray meets
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
-    return hit ? hit.toi - FEET_M : Infinity;
+    const solid = hit ? hit.toi - FEET_M : Infinity;
+    // The ray goes through water: two quick taps at the face are a hop out, not a kite an arm over it.
+    const face = now_?.face ?? null;
+    return face === null ? solid : Math.min(solid, frame.pos.y - FEET_M - face);
   },
-  ready: (x, z) => loadedChunkSet().has(`${chunkOf(x)}_${chunkOf(z)}`),
+  ready: landStands,
   landY: (x, z) => surfaceBlockAt(x, z).groundY + FEET_M,
   aim: () => aimHook(now_!),
   edge: (a) => edgeAt(now_!, a),
@@ -236,7 +240,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
   frame.updraft = updraftAt(pos.x, pos.y, pos.z, s.litShrines);
-  frame.water = pos.y - FEET_M < SEA_LEVEL + 0.4 && surfaceBlockUnderfoot(pos.x, pos.z).isWater;
+  frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;
   const at = [pos.x, pos.y, pos.z] as const;

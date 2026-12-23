@@ -14,10 +14,10 @@ import { lineHand, travelPose } from '../travel/travel.ts';
 import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SPELL_COLORS } from '../GameSystems.jsx';
-import { fillRibbonIndices } from '../combat/ribbonIndices.ts';
-import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.ts';
-import { BLOCK_TYPES } from '../world/Blocks.js';
+import { SPELL_COLORS } from '../GameSystems';
+import { fillRibbonIndices } from '../combat/ribbonIndices.js';
+import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
+import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles.ts';
 import { makeRibbonMaterial } from './ribbonMaterial.ts';
@@ -25,7 +25,7 @@ import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
 import { handSwing, slashSweep } from '../game/meleeString.ts';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
-import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.ts';
+import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, stepFormTint } from './viewmodel.ts';
 import { WAND, heldBlade, type HeldBlade } from './heldItems.ts';
 import { makeSway, stepSway } from './handSway.ts';
 import handRightUrl from './models/hand-right.glb?url';
@@ -51,18 +51,22 @@ export const HELD_REST: Readonly<Record<'weapon' | 'wand', Rest>> = Object.freez
 
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
- * in the boot chunk: they arrive while the world is still building.
+ * in the boot chunk: they arrive while the world is still building. A hand stays on for the whole session, so nothing else
+ * would ask again for one that failed: it is asked for until it comes.
  */
 export function useHeldModel(url: string) {
   const [model, setModel] = useState<{ kit: typeof import('./handModel.tsx'); gltf: GLTF; url: string } | null>(null);
   useEffect(() => {
-    let live = true;
-    if (url) {
-      import('./handModel.tsx')
-        .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
-        .catch((err) => console.warn(`[hands] ${url} did not load`, err));
-    }
-    return () => { live = false; };
+    if (!url) return undefined;
+    let live = true, again: ReturnType<typeof setTimeout> | undefined;
+    const load = (wait: number): Promise<void> => import('./handModel.tsx')
+      .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
+      .catch((err) => {
+        console.warn(`[hands] ${url} did not load`, err);
+        if (live) again = setTimeout(() => load(Math.min(60000, wait * 2)), wait);
+      });
+    load(2000);
+    return () => { live = false; clearTimeout(again); };
   }, [url]);
   return model && model.url === url ? model : null;
 }
@@ -88,7 +92,7 @@ const ProceduralRibbonTrail = ({ handRef, side, cuts, isSwinging, blade }: { han
   useFrame((state) => {
     if (!handRef.current || !meshRef.current || !geomRef.current) return;
 
-    const time = state.clock.getElapsedTime();
+    const time = state.clock.elapsedTime;
 
     if (isSwinging && cuts.current === side) {
       _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
@@ -180,19 +184,6 @@ function slashGeometry() {
   _slash.setIndex(index);
   return _slash;
 }
-
-const HeldBlock = ({ block }: { block: string }) => {
-  const color = (BLOCK_TYPES as Readonly<Record<string, { color: string } | undefined>>)[block]?.color || '#567C35';
-  const material = useMemo(() => makeHeldMaterial(color), [color]);
-  useEffect(() => () => material.dispose(), [material]);
-  return (
-    <group position={[0, 0.14, -0.06]} scale={[0.13, 0.13, 0.13]}>
-      <mesh material={material}>
-        <boxGeometry args={[1, 1, 1]} />
-      </mesh>
-    </group>
-  );
-};
 
 // The cast orb is an HDR colour so the composer's bloom gives it its glow.
 const ORB_GAIN = 2.5;
@@ -321,7 +312,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = still?.kind === 'swing' && stillSweep ? still.t * stillSweep.durationS
         : still?.kind === 'cast' ? still.t * CAST_S
-          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) - bite.current.held : 0;
+          : attackStartTime.current > 0 ? (state.clock.elapsedTime - attackStartTime.current) - bite.current.held : 0;
       // The blade stops in what it hits: while the blow freezes the world the swing waits with it.
       if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
       else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);
@@ -527,7 +518,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
           </mesh>
         )}
         <group ref={offItemRef}>
-          {holdsBlock && <HeldBlock block={selectedBlock} />}
+          {holdsBlock && <HeldBlock blockId={selectedBlock} />}
           {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
           {blade?.pair && heldModel && (
             <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>

@@ -13,6 +13,7 @@ import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
 import { standRing } from '../world/ringSpot.ts';
 import { net } from '../net/role.ts';
+import type { Line } from '../i18n/i18n.ts';
 import type { AddNotification, GameState, GameStore } from '../store/gameState.ts';
 import type { WorldEntry, WorldSave } from './worldSaves.ts';
 
@@ -58,19 +59,20 @@ export function bootNoteWaits(storage: Pick<Storage, 'getItem'> | null): boolean
 
 /**
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
- * Returns `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build cannot read.
+ * Returns what readBootNote does.
  */
-export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): { fresh?: true; world: string | null } | null {
-  let raw = null;
-  try {
-    raw = storage.getItem(BOOT_NOTE_KEY);
-    if (raw !== null) storage.removeItem(BOOT_NOTE_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
+type Noted = { fresh?: true; world: string | null } | null;
+export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): Noted {
+  const note = readBootNote(storage);
+  try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
+  return note;
+}
+
+/** The note as it stands: `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build
+ *  cannot read. */
+function readBootNote(storage: Pick<Storage, 'getItem'>): Noted {
   let note = null;
-  try { note = JSON.parse(raw); } catch { return null; }
+  try { note = JSON.parse(storage.getItem(BOOT_NOTE_KEY) ?? 'null'); } catch { return null; }
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
@@ -137,6 +139,17 @@ export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' |
     newest = newest || { entry, data };
   }
   return newest;
+}
+
+/**
+ * The world a visit to a friend is played from: the one this tab's note names, whose hero its title showed, or the one a
+ * plain visit continues. One nobody named and nothing was earned in is passed over, as there. The note stays, for a visit
+ * that does not come about.
+ */
+export function visitorsWorld(saves: Saves, session: Pick<Storage, 'getItem'> | null): Found | null {
+  const note = session ? readBootNote(session) : null;
+  const noted = note?.world ? notedWorld(saves, note.world) : null;
+  return noted && !saves.emptyPlaceholder?.(noted.entry, noted.data) ? noted : latestOwnedWorld(saves);
 }
 
 function notedWorld(saves: Saves, id: string): Found | null {
@@ -226,8 +239,7 @@ export function forgetLoad(store: GameStore) {
 export function saveWorldInPlay(getState: () => GameState): boolean {
   const st = getState();
   if (st.isCaptureMode || !st.gameStarted) return false;
-  st.saveActiveWorld(savePosition(st));
-  return true;
+  return st.saveActiveWorld(savePosition(st));
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
@@ -259,13 +271,16 @@ export function leaveTabNote(state: GameState, session: Pick<Storage, 'getItem' 
  * localStorage write, so it has landed before the note; the reload ends the page. A refused note reloads only when
  * `orPlainVisit` (the context-loss recovery and the conflict panel, where staying is worse than the world a plain visit
  * continues, latestOwnedWorld): otherwise the plain visit would land back on the world being left, so the switch is
- * not made and null is returned. `note` may be a function of the state after the save (tabNote: the save mints the slot
- * of a world that owned none). Returns the note left.
+ * not made. Nor is one from a world in play that did not save (a full storage): what was played since its last save would
+ * go with the page. `note` may be a function of the state after the save (tabNote: the save mints the slot
+ * of a world that owned none).
  */
-export function switchWorld(note: BootNote | ((state: GameState) => BootNote), { getState, storage, reload, orPlainVisit = false }: { getState: () => GameState; storage: Pick<Storage, 'setItem'> | null; reload: () => void; orPlainVisit?: boolean }): BootNote | null {
-  saveWorldInPlay(getState);
+export function switchWorld(note: BootNote | ((state: GameState) => BootNote), { getState, storage, reload, orPlainVisit = false }: { getState: () => GameState; storage: Pick<Storage, 'setItem'> | null; reload: () => void; orPlainVisit?: boolean }): BootNote & { refused?: Line } {
+  const saved = saveWorldInPlay(getState);
+  const { gameStarted, isCaptureMode, _slotDeleted, slotConflict } = getState();
+  if (!saved && gameStarted && !isCaptureMode && !_slotDeleted && !orPlainVisit) return { refused: slotConflict ? 'save.otherTab' : 'save.failed' };
   const left = typeof note === 'function' ? note(getState()) : note;
-  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return null;
+  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return { refused: 'save.switchRefused' };
   reload();
   return left;
 }

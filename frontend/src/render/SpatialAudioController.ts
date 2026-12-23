@@ -5,7 +5,8 @@ import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { _audioDir } from './_sceneScratch.js';
-import { pickVoice, type Bank } from '../audio/voicePick.ts';
+import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
+import { canSound } from '../audio/audioRecovery.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
@@ -96,10 +97,15 @@ const SpatialAudioController = () => {
     useGameStore.setState({
       playSpatialSound: (soundName, position, playbackRate = 1, distance = 20, jitter = true) => {
         const ear = listenerRef.current;
-        const voice = soundEnabled && sounds && ear ? pickVoice(sounds, soundName) : null;
-        if (!voice || !ear) return;
-
+        if (!soundEnabled || !sounds || !ear || !canSound(audioContext)) return;
         try {
+          const [x, y, z] = 'x' in position ? [position.x, position.y, position.z] : position;
+          // Past here it is half as loud as beside you, and has a room of its own: a friend's fight across the field never
+          // takes the place of the blow that lands on you.
+          const { x: ex, y: ey, z: ez } = camera.position;
+          const far = Math.hypot(x - ex, y - ey, z - ez) > distance * 1.5;
+          const voice = roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
+          if (!voice) return;
           const sound = new THREE.PositionalAudio(ear);
           sound.setBuffer(voice.buffer);
           sound.setRefDistance(distance);
@@ -118,12 +124,17 @@ const SpatialAudioController = () => {
           sound.setFilter(filterNode);
 
           const soundSource = new THREE.Object3D();
-          if ('x' in position) soundSource.position.copy(position);
-          else soundSource.position.fromArray(position);
+          soundSource.position.set(x, y, z);
 
           soundSource.add(sound);
           scene.add(soundSource);
 
+          // Set, not left to three: it only ever ramps the panner from where it is, so the first frame of every sound would
+          // travel in from the middle of the world, and on a slow machine that frame is the whole of a blow.
+          const { panner } = sound;
+          if (panner.positionX) {
+            panner.positionX.value = x; panner.positionY.value = y; panner.positionZ.value = z;
+          } else panner.setPosition(x, y, z);
           sound.play();
 
           const activeSoundObj = {
@@ -134,14 +145,6 @@ const SpatialAudioController = () => {
             readAgainAt: 0,
           };
           activeSpatialSoundsRef.current.push(activeSoundObj);
-
-          sound.onEnded = () => {
-            try {
-              sound.disconnect();
-              soundSource.removeFromParent();
-            } catch {}
-            activeSpatialSoundsRef.current = activeSpatialSoundsRef.current.filter(item => item.sound !== sound);
-          };
         } catch (e) {
           console.warn('Positional Audio failed:', e);
         }

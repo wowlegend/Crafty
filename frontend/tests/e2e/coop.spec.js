@@ -72,6 +72,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => (await friends(host))[0]?.seen, { timeout: 60000 }).toBe(true);
     await expect.poll(async () => (await friends(guest))[0]?.seen, { timeout: 30000 }).toBe(true);
     await expect(host.getByTestId('coop-party')).toContainText(/\w/);
+    // They stand still for a minute or two, the last of it before the dragon: whoever cannot fall is still there to be paid.
+    for (const p of [host, guest]) await store(p, (s) => { s.setState({ maxHealth: 1e5, playerHealth: 1e5 }); });
 
     // Where one stands, the other sees them.
     const at = await body(host);

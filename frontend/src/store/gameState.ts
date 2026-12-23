@@ -140,6 +140,7 @@ interface Filled {
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
+  titleNotice: Line | null;
   continueWorld: { id: string | null; name: string | null; level: number; savedAt: string | null } | null;
   bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' } | null;
   resumeSpawn: Point | null;
@@ -161,6 +162,8 @@ interface Filled {
   // The player
   playerRigidBodyRef: RefObject<PlayerBody | null> | null;
   playerVisualAnchorRef: RefObject<Object3D | null> | null;
+  /** The player's eye is under the sea or a river. */
+  submerged: boolean;
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
@@ -219,6 +222,8 @@ interface Filled {
   holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
+  /** What this player has found or won to travel with, and the powers they hold in any world. */
+  travelGear: Gear;
   /** Where the great ring stands in this world (world/ringSpot.ts). */
   ringAt: import('../world/ringSpot.ts').RingSpot;
   missionHere: string | null;
@@ -241,8 +246,7 @@ interface Filled {
   /** The friendly battle, or null. */
   duel: Duel | null;
 
-  /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
-  travelGear: Gear;
+  /** What they are told about the kite now. */
   travelHint: LookoutWord | null;
 
   // Fishing (fishing/fishing.js): the player's catches, and what its chunk shows
@@ -275,6 +279,8 @@ interface Filled {
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
   /** An archer at `from`, a mob's place, looses at `at`: false when solid ground stands in the way or the air is full of arrows. */
   spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot?: ArrowShot) => boolean>;
+  /** Whether an arrow from there would get to there. */
+  arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
@@ -333,7 +339,6 @@ interface Takes {
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
   setLocale: [locale: string];
   setIsWebGLContextLost: [lost: boolean];
-  setActiveHostilesCount: [count: number];
   setTerrainWorker: [worker: LandWorker | null];
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];

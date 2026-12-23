@@ -2,7 +2,7 @@ import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
 import { useState, useEffect, useRef } from 'react';
 import { HOTBAR_BLOCKS } from './world/Blocks.js';
-import { getInput } from './input/inputState.ts';
+import { getInput, digitsTaken } from './input/inputState.ts';
 import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.ts';
 import { isInputLive } from './input/inputLive.ts';
 import { talk } from './input/talk.ts';
@@ -70,20 +70,11 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
       if (event.code === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
-
-        if (anyPanelOpen) {
-          // Every panel, from the one list (ui/panelGroups.js closeAllPanels over PANEL_FLAGS): a panel added later closes.
-          closeAllPanels(state);
-          requestGameLock(useGameStore.getState());
-        } else {
-          // KEVIN-FIX C5: the old `else if (active) -> settings` branch was UNREACHABLE —
-          // while locked the browser consumes the Escape keydown entirely; the pause menu
-          // now opens from the unlock TRANSITION (App). Here ESC only means: title-menu
-          // context, re-enter the game.
-          // KEVIN-FIX C3: request only — the lock-change listener (Components, the one
-          // authority) sets active when the browser GRANTS the lock.
-          requestGameLock(state);
-        }
+        // Every panel, from the one list (ui/panelGroups.js closeAllPanels over PANEL_FLAGS): a panel added later closes.
+        if (anyPanelOpen) closeAllPanels(state);
+        // Back into the game (under a lock the browser takes the Esc itself: App opens the pause panel on the unlock). The
+        // title is left by its own buttons: a lock granted here, seconds after a click on Settings, began a game.
+        if (!state.atTitle) requestGameLock(useGameStore.getState());
         return;
       }
 
@@ -99,7 +90,7 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
         return;
       }
 
-      if (live || anyPanelOpen) {
+      if (live || (anyPanelOpen && !state.atTitle)) {
         // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, spells, talents)
         // and J the Journal (quests, feats), each on its first tab, or closes the group when one of its tabs is up
         // (ui/panelGroups.js). Each closes every other panel first, from the one list.
@@ -120,8 +111,8 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
       }
 
       const nth = /^Digit[1-4]$/.test(event.code) ? Number(event.code[5]) : 0;
-      if (live && nth && GameMethods.powers) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
-      else if (live) {
+      if (live && nth && GameMethods.powers && !digitsTaken()) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
+      else if (live && !digitsTaken()) {
         if (event.code === 'Digit1') state.setActiveSpell('fireball');
         if (event.code === 'Digit2') state.setActiveSpell('iceball');
         if (event.code === 'Digit3') state.setActiveSpell('lightning');

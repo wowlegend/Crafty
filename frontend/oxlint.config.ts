@@ -39,6 +39,12 @@ const GAME = [
     selector: "CallExpression[callee.name='isCaptureMode']:not(:function *)",
     message: 'read isCaptureMode() inside the callback: capture turns on after boot',
   },
+  // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
+  // this frame began: with 4 ms of it the whole game ran a quarter slow.
+  {
+    selector: "CallExpression[callee.property.name=/^(getElapsedTime|getDelta)$/]:matches([callee.object.name='clock'], [callee.object.property.name='clock'])",
+    message: "read clock.elapsedTime (the frame has already advanced it): this call takes the time since the frame's start out of the next frame's delta",
+  },
   // Under WebGPU the world draws into several targets at once and three fills them only from colorNode: a fragmentNode
   // material is skipped with a console warning. The sky dome went missing this way.
   {

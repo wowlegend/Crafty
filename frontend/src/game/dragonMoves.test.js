@@ -151,6 +151,22 @@ describe('on the ground', () => {
   });
 });
 
+describe('the roar', () => {
+  const roaring = (y) => {
+    const w = only(fight({ stance: 'ground', phase: 1, player: { x: 0, y, z: 4 } }), 'none');
+    windUp('roar', w.rec, w.player, w.now + 900, w.now);
+    return w.step(1200);
+  };
+  it('throws back who stands near it, up or down a slope', () => {
+    for (const y of [0, 4, -4]) expect(roaring(y).hits('roar'), `${y} m above it`).toHaveLength(1);
+  });
+  it('does not reach through the rock to a player dug in under it', () => {
+    const w = roaring(-12);
+    expect(w.hits('roar')).toHaveLength(0);
+    expect(w.seen.map((e) => e.type), 'it still roars').toContain('whiff');
+  });
+});
+
 describe('what the shrines take, and what a return brings', () => {
   const all = (more) => { const w = fight({ phase: 2, stance: 'ground', ...more }); w.rec.stanceUntil = T0 + 12000; return new Set(w.step(50000).moves()); };
   it('three lit shrines leave the core moves', () => {

@@ -9,6 +9,7 @@ import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';
 import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
 import { advanceWeather, holdWeather } from './weatherFront.ts';
@@ -90,7 +91,10 @@ const snowMaterial = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent
 const _at = new THREE.Object3D();
 const BOX = 36;
 
-/** Rain or snow under WebGL: a box of streaks or flakes round the player, wrapped as they fall. */
+const wrap = (v: number, eye: number) => ((((v - eye) % BOX) + BOX) % BOX) - BOX / 2 + eye;
+
+/** Rain or snow under WebGL: a box of streaks or flakes round the player, wrapped as they fall, each down to the roof, the
+ *  ground or the water under it. */
 function PlainFall() {
   const rain = useRef<THREE.InstancedMesh>(null);
   const snow = useRef<THREE.InstancedMesh>(null);
@@ -100,20 +104,27 @@ function PlainFall() {
     const r = makeSeededRandom('plain-fall');
     return Array.from({ length: count }, () => [r() * BOX, r() * BOX, r() * BOX, 0.8 + r() * 0.5]);
   }, [count]);
+  // Where each streak and each flake was, and what it falls on: asked again as it starts from the top or changes column.
+  const falls = useMemo(() => [0, 1].map(() => drops.map(() => ({ x: NaN, y: 0, z: NaN, floor: SEA_LEVEL }))), [drops]);
   const t = useRef(0);
   useFrame(({ camera }, delta) => {
     t.current += realDelta(delta);
-    for (const [ref, amount, speed] of [[rain, skyWeather.rain, 18], [snow, skyWeather.snow, 3]] as const) {
-      const mesh = ref.current;
+    const groundAt = useGameStore.getState().getMobGroundLevel;
+    for (let kind = 0; kind < 2; kind++) {
+      const mesh = (kind ? snow : rain).current, amount = kind ? skyWeather.snow : skyWeather.rain;
+      const speed = kind ? 3 : 18, below = kind ? 0 : 0.5; // half a streak
       if (!mesh) continue;
       mesh.visible = amount > 0.05;
       if (!mesh.visible) continue;
       mesh.count = Math.ceil(count * amount);
       const c = camera.position;
       for (let i = 0; i < mesh.count; i++) {
-        const [x, y, z, pace] = drops[i];
-        const wrap = (v: number, eye: number) => ((((v - eye) % BOX) + BOX) % BOX) - BOX / 2 + eye;
-        _at.position.set(wrap(x, c.x), wrap(y - t.current * speed * pace, c.y), wrap(z, c.z));
+        const [dx, dy, dz, pace] = drops[i], f = falls[kind][i];
+        const x = wrap(dx, c.x), y = wrap(dy - t.current * speed * pace, c.y), z = wrap(dz, c.z);
+        if (y > f.y || !(Math.abs(x - f.x) + Math.abs(z - f.z) < 1)) f.floor = Math.max(groundAt?.(x, z) ?? SEA_LEVEL, SEA_LEVEL);
+        f.x = x; f.y = y; f.z = z;
+        _at.position.set(x, y, z);
+        _at.scale.setScalar(y - below > f.floor ? 1 : 0);
         _at.updateMatrix();
         mesh.setMatrixAt(i, _at.matrix);
       }

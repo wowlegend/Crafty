@@ -105,6 +105,8 @@ const BEHIND = 105 * DEG;
 
 /** How far above or below the dragon a blow of its body still reaches. */
 const BODY_REACH_Y = 3.5;
+/** And how far what goes out from it in a ring does: the roar and the beat of its wings, up a slope but not through rock. */
+const SHOVE_REACH_Y = 6;
 /** How far over the aimed-at feet the fireball bursts: the height of a standing player's chest. */
 export const FIREBALL_BURST_UP = 1.1;
 
@@ -344,8 +346,7 @@ function resolve(name: DragonMove, rec: BossCombat, ctx: DragonCtx, now: number)
   const lands = open(ctx) && (name === 'bite' ? biteLands(rec, ctx.player)
     : name === 'tailSweep' ? sweepLands(rec, ctx.player)
       : name === 'diveBomb' ? diveBombLands({ x: rec.aimX, y: rec.aimY, z: rec.aimZ }, ctx.player)
-        : name === 'roar' ? roarFalloff(d) > 0
-          : d <= DRAGON_MOVES[name].radius && level(rec, ctx.player, 6));
+        : d <= DRAGON_MOVES[name].radius && level(rec, ctx.player, SHOVE_REACH_Y));
   if (!lands) return [{ type: 'whiff', move: name }];
   if (name === 'bite') return [{ type: 'strike', move: name, damage: ctx.damage * m.hit, knockback: null }];
   if (name === 'roar') { const f = roarFalloff(d); return [shove(name, ctx, p.x, p.z, m.hit * f, ROAR_PUSH * f, ROAR_LIFT * f)]; }
@@ -387,7 +388,7 @@ function nextInSky(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | n
 }
 
 function nextOnGround(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | null {
-  const prey = ctx.prey ?? ctx.player;
+  const prey = ctx.prey;
   const d = flat(rec, prey);
   const ready = (name: DragonMove) => knows(name, ctx) && now >= (rec.cooldowns[name] || 0);
   if (!(d < CROWDED_M)) rec.closeSince = 0;
@@ -461,7 +462,7 @@ export function stepDragon(rec: BossCombat, ctx: DragonCtx, now: number): Dragon
     rec.struck = true;
     return [{ type: 'strike', move: name, damage: ctx.damage * DRAGON_MOVES[name].hit, knockback: null }];
   }
-  if (ctx.follows || now < rec.nextAt) return NO_EVENTS;
+  if (ctx.follows || !ctx.prey || now < rec.nextAt) return NO_EVENTS;
   const name = rec.stance === 'sky' ? nextInSky(rec, ctx, now) : nextOnGround(rec, ctx, now);
   if (rec.stance === 'ground' && name !== 'bite') rec.bites = 0;
   return name ? start(name, rec, ctx, now) : NO_EVENTS;

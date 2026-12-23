@@ -1,10 +1,10 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../SoundManager.jsx';
 import { isCaptureMode } from '../devtest/captureMode.ts';
-import { onUserGesture } from '../audio/audioRecovery.ts';
+import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
 import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
@@ -18,7 +18,6 @@ const AHEAD: readonly Track[] = ['day', 'night', 'fight'];
 
 /** A track and the gain it sounds through: `target` is where the gain is going, `primed` once a gesture has played it. */
 interface Playing { el: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode; target: number; primed: boolean }
-type Fade = { timer: ReturnType<typeof setTimeout>; frame: number } | null;
 
 // A refusal is the autoplay policy, which the next gesture answers; anything else is a track that cannot play.
 const onPlayError = (e: unknown) => {
@@ -26,12 +25,6 @@ const onPlayError = (e: unknown) => {
   if (why !== 'NotAllowedError' && why !== 'AbortError') console.warn('Music track failed to play:', e);
 };
 const playTrack = (t: Playing) => { const p = t.el.play(); if (p) p.catch(onPlayError); };
-const cancelFade = (fadeRef: RefObject<Fade>) => {
-  if (!fadeRef.current) return;
-  clearTimeout(fadeRef.current.timer);
-  cancelAnimationFrame(fadeRef.current.frame);
-  fadeRef.current = null;
-};
 
 export default function MusicPlayer() {
   const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
@@ -40,7 +33,7 @@ export default function MusicPlayer() {
   const { musicEnabled, audioContext, getMusicBus } = useSounds();
   const tracksRef = useRef<Record<Track, Playing> | null>(null);
   const wantRef = useRef<Track | null>(null);
-  const fadeRef = useRef<Fade>(null);
+  const fadeRef = useRef(0); // the frame that waits for the fade to end
 
   // The tracks sound through the shared AudioContext, each through its own GainNode, which is where the fade, the
   // music slider and Mute All act. A media element's own volume is not a control on an iPhone: WebKit locks it on a
@@ -53,15 +46,26 @@ export default function MusicPlayer() {
     // for the case where capture is entered before this mounts. What makes the suppression REAL is the check inside the
     // gesture callback below and inside the playback effect, which runs on every state change.
     if (isCaptureMode() || !audioContext) return undefined;
-    const tracks = Object.fromEntries(Object.entries(MUSIC).map(([key, src]) => {
-      const el = new Audio(src);
+    const tracks = {} as Record<Track, Playing>;
+    for (const key of Object.keys(MUSIC) as Track[]) {
+      const el = new Audio(MUSIC[key]);
       el.loop = true; el.preload = 'none';
       const source = audioContext.createMediaElementSource(el);
       const gain = audioContext.createGain();
       gain.gain.value = 0;
       source.connect(gain); gain.connect(getMusicBus?.() ?? audioContext.destination);
-      return [key, { el, source, gain, target: 0, primed: false }];
-    })) as Record<Track, Playing>;
+      tracks[key] = { el, source, gain, target: 0, primed: false };
+      // An element whose download broke off is silent for good, and does not say it is paused, until it is loaded anew.
+      let wait = 4000;
+      el.onerror = () => {
+        setTimeout(() => {
+          if (tracksRef.current !== tracks) return;
+          el.load();
+          if (wantRef.current === key && tracks[key].target > 0 && !pageHidden()) playTrack(tracks[key]);
+        }, wait);
+        wait = Math.min(60000, wait * 2);
+      };
+    }
     tracksRef.current = tracks;
     // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
     // track is fetched only by being played.
@@ -97,11 +101,21 @@ export default function MusicPlayer() {
     return () => {
       offBuilt();
       offGesture();
-      cancelFade(fadeRef);
+      cancelAnimationFrame(fadeRef.current);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }
       tracksRef.current = null;
     };
   }, [audioContext]);
+
+  // A hidden page plays no music. The stopped context would only mute the element: it would play on unheard, and a phone
+  // would show a player for it on its lock screen.
+  useEffect(() => onPageAway(
+    () => { for (const t of Object.values(tracksRef.current ?? {})) if (!t.el.paused) t.el.pause(); },
+    () => {
+      const t = wantRef.current && tracksRef.current?.[wantRef.current];
+      if (t && t.el.paused && t.target > 0 && !isCaptureMode()) playTrack(t);
+    },
+  ), []);
 
   useEffect(() => {
     const tracks = tracksRef.current;
@@ -109,7 +123,7 @@ export default function MusicPlayer() {
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
     const key = !musicEnabled || masterMuted ? null : track;
     wantRef.current = key;
-    if (key && tracks[key].el.paused) playTrack(tracks[key]);
+    if (key && tracks[key].el.paused && !pageHidden()) playTrack(tracks[key]);
     // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
     // for the rest) at FADE_PER_SEC, on the audio clock, so a busy main thread cannot stretch it; once the longest ramp
     // has run, every track whose target is 0 is paused (below).
@@ -124,20 +138,15 @@ export default function MusicPlayer() {
       t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
       longest = Math.max(longest, secs);
     }
-    // The pause is asked for by a timer AND by the frame loop, whichever comes first. Chrome runs a timer behind frame
-    // work on a busy main thread: under a 10x CPU throttle a 600 ms timer set by Mute All fired after ~5 s while frames
-    // kept coming (Chromium 156). The timer stays because a hidden tab runs no frames.
-    cancelFade(fadeRef);
+    // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept
+    // coming (Chromium 156). A page that draws no frame is hidden, and plays nothing.
+    cancelAnimationFrame(fadeRef.current);
     const due = performance.now() + longest * 1000;
-    const settle = () => {
-      cancelFade(fadeRef);
+    const onFrame = () => {
+      if (performance.now() < due) { fadeRef.current = requestAnimationFrame(onFrame); return; }
       for (const t of Object.values(tracks)) if (t.target === 0 && !t.el.paused) t.el.pause();
     };
-    const onFrame = () => {
-      if (performance.now() >= due) settle();
-      else if (fadeRef.current) fadeRef.current.frame = requestAnimationFrame(onFrame);
-    };
-    fadeRef.current = { timer: setTimeout(settle, longest * 1000), frame: requestAnimationFrame(onFrame) };
+    fadeRef.current = requestAnimationFrame(onFrame);
   }, [track, level, musicEnabled, musicVolume, masterMuted, audioContext]);
 
   return null;

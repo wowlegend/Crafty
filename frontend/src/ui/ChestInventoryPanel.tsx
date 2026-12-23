@@ -31,6 +31,10 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }: { coords: Ga
   const chest = useGameStore((s) => (coords === null ? undefined : s.chests?.get?.(coords)?.inventory)) ?? EMPTY;
   const transferItem = useGameStore((s) => s.transferItem);
   const move = (name: BagKey, n: number, dir: Way) => { if (coords !== null) transferItem(coords, name, n, dir); };
+  // A friend can break the chest under this player's hands.
+  const stands = useGameStore((s) => coords !== null && !!s.chests?.has?.(coords));
+  const stood = React.useRef(stands);
+  React.useEffect(() => { if (stood.current && !stands) onClose(); stood.current = stands; }, [stands, onClose]);
   const [stack, setStack] = React.useState(false);
 
   const side = (items: Bag, dir: Way, heading: string, icon: IconName, emptyKey: Line) => {
