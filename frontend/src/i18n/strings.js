@@ -1,7 +1,7 @@
 // Flat dotted-key string tables. en is the source/fallback; zh-CN (i18n/zhStrings.js, loaded by loadZhStrings) must
 // cover every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable — user-facing copy goes through t(key),
 // never hardcoded.
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN

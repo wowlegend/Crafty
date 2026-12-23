@@ -9,7 +9,13 @@
 // Pure functions, no React and no THREE import: they take the objects and mutate them, so a unit test can
 // drive them with real `THREE.Object3D`s — or plain stubs — and assert the resulting numbers.
 
+import type { Object3D } from 'three';
+import type { Mob } from '../ecs/entity.ts';
+import type { Point } from '../types/place.ts';
 import { STEP_UP, CLIMBERS, walkAgainstWalls } from './localPath.js';
+
+/** The floor under a mover whose feet are at `feet` (the store's getMobFloor): Infinity for a wall, null with no ground yet. */
+export type FloorAt = (x: number, z: number, feet: number) => number | null;
 
 /**
  * The dragon's declared rest pose. `rotation` is the part that was MISSING: the old capture branch reset
@@ -27,12 +33,9 @@ export const BOSS_REST = Object.freeze({
  * Put the boss into its declared rest pose. Returns the number of objects it actually reset, so a caller
  * or a test can assert it saw something — a reset that silently found every ref null is indistinguishable
  * from a reset that worked.
- *
- * @param {{mesh?: object, leftWing?: object, rightWing?: object}} refs  live THREE objects (any may be null)
- * @param {number[]|null} spawnPos  the forced spawn position, or null to leave position alone
- * @returns {number} how many objects were reset
+ * `spawnPos` null leaves the position alone.
  */
-export function bossCaptureReset(refs, spawnPos) {
+export function bossCaptureReset(refs: { mesh?: Object3D | null; leftWing?: Object3D | null; rightWing?: Object3D | null } | null, spawnPos: readonly number[] | null): number {
   let n = 0;
   const { mesh, leftWing, rightWing } = refs || {};
   if (leftWing && rightWing) {
@@ -63,7 +66,7 @@ export const KNOCKBACK_SHOVE_S = 4 / 60;
  * that has no floor it fits in (Infinity). The floor is probed once per COLUMN crossed, not per sub-step: an AoE on a
  * slow frame cast hundreds of rays (review #6, R7.5, R7.6).
  */
-export function shoveAgainstWalls(pos, tx, tz, floorAt) {
+export function shoveAgainstWalls(pos: Point, tx: number, tz: number, floorAt: FloorAt) {
   const feet = pos.y - 0.5;
   // The floor it STANDS on is tracked from the feet, never re-probed at the point it is leaving: that point can sit
   // on a column seam (x + 0.1 whole) and read the neighbour's floor — a canopy read there made the canopy look level.
@@ -73,13 +76,13 @@ export function shoveAgainstWalls(pos, tx, tz, floorAt) {
   // down, the old feet height can sit inside an overhang the mob now walks under (review #8, R9.5). Cached per column
   // AND height, on an exact key (the XOR hash it replaces never collided at shove scale — 0 in 1.8 M neighbourhood
   // keys, R9.8 — but a string costs nothing and leaves nothing to check).
-  const seen = new Map();
-  const floor = (x, z) => {
+  const seen = new Map<string, number | null>();
+  const floor = (x: number, z: number): number | null => {
     const key = `${Math.floor(x + 0.1)},${Math.floor(z + 0.1)},${here}`;
     if (!seen.has(key)) seen.set(key, floorAt(x, z, here));
-    return seen.get(key);
+    return seen.get(key) ?? null;
   };
-  const canEnter = (fx, fz, nx, nz) => {
+  const canEnter = (_fx: number, _fz: number, nx: number, nz: number) => {
     const next = floor(nx, nz);
     if (next === Infinity) return false;
     if (next != null && !Number.isNaN(next) && next - here > STEP_UP) return false;
@@ -111,14 +114,10 @@ export function shoveAgainstWalls(pos, tx, tz, floorAt) {
  * the AI's own moves obey (game/localPath.js). Climbers are shoved freely. The probe is the mob FLOOR probe
  * (game/mobFloor.js): the column top would call a tree canopy a wall and stop a shove under it (R7.1).
  *
- * @param {Iterable<object>} entities
- * @param {boolean} capture  true to clear without moving (there is no frame delta: the shove is a fixed distance,
- *   KNOCKBACK_SHOVE_S per unit of impulse — R7.4)
- * @param {(x:number, z:number, feet:number) => number|null} [floorAt]  the mob floor probe, optional
- * @returns {number} eligible entities drained — the DENOMINATOR, so "nothing moved" can be told apart
- *                   from "nothing was looked at"
+ * There is no frame delta: the shove is a fixed distance, KNOCKBACK_SHOVE_S per unit of impulse (R7.4). Returns how
+ * many it drained, so "nothing moved" can be told apart from "nothing was looked at".
  */
-export function drainKnockback(entities, capture, floorAt = null) {
+export function drainKnockback(entities: Iterable<Mob> | null | undefined, capture: boolean, floorAt: FloorAt | null = null) {
   let drained = 0;
   for (const e of entities || []) {
     if (!e || e.health <= 0 || e.isStatic || e.remote || !e.knockback) continue; // a remote mob's shove is its own browser's
@@ -144,12 +143,9 @@ export function drainKnockback(entities, capture, floorAt = null) {
  * every consumer, forever, whether or not a single chest had moved. A no-op tick was indistinguishable
  * from a real one because nothing in the function distinguished "I resolved a chest" from "I looked and
  * there was nothing to do".
- *
- * @param {Array<{resolved?: boolean, position: number[]}>} chests
- * @param {(x: number, z: number) => number|null} getLevel
- * @returns {{chests: Array, changed: number}} the same array when changed === 0
+ * Gives the same array back when none changed.
  */
-export function resolveChestHeights(chests, getLevel) {
+export function resolveChestHeights<C extends { resolved?: boolean; position: readonly number[] }>(chests: C[], getLevel: ((x: number, z: number) => number | null) | null | undefined): { chests: C[]; changed: number } {
   if (!Array.isArray(chests) || typeof getLevel !== 'function') return { chests: chests, changed: 0 };
   let changed = 0;
   const next = chests.map((chest) => {

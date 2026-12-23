@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { GameMethods } from '../GameMethods.ts';
 import type { DamageSource } from '../GameMethods.ts';

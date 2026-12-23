@@ -1,4 +1,4 @@
-// worldClock.js — the ONE place a useFrame asks "how much world time passed this frame?" (QUEUE R2.6).
+// worldClock.ts — the ONE place a useFrame asks "how much world time passed this frame?" (QUEUE R2.6).
 // Two things hold the world: a hitstop, and the player pausing (isPlayPaused below). Both reach every consumer through
 // the one scale, the world clock, and isWorldFrozenNow for the timers that run outside the frame loop.
 //
@@ -12,7 +12,8 @@
 // (mounted in GameScene, running before every other useFrame), and read by every consumer. Recomputed per call,
 // it cost a clock read and a store read per mob per frame, and two consumers in one frame could straddle the
 // moment the freeze ended and disagree about whether the world was frozen.
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
 import { isInputLive } from '../input/inputLive.js';
 import { isCaptureMode } from '../devtest/captureMode';
@@ -22,15 +23,18 @@ import { slowMoScale, slowMoLost } from './slowMo.js';
 import { inSession } from '../net/role.js';
 
 let scale = 1;
-let worldMs = null;
+let worldMs: number | null = null;
 // The pause is seen per tick, so its span is counted on the hitstop-adjusted clock: a freeze that overlaps a pause
 // is then subtracted once, and the world clock can never run backwards.
-let pausedAt = null; // that clock's reading at the tick a pause was first seen; null while playing
+let pausedAt: number | null = null; // that clock's reading at the tick a pause was first seen; null while playing
 let pausedTotal = 0; // that clock's ms spent in every finished pause
 // The PLAY clock: wall time minus the pauses alone, for what the player's own hands drive (playNow below).
-let playMs = null;
-let playPausedAt = null; // the wall reading at the tick a pause was first seen; null while playing
+let playMs: number | null = null;
+let playPausedAt: number | null = null; // the wall reading at the tick a pause was first seen; null while playing
 let playPausedTotal = 0; // wall ms spent in every finished pause
+
+/** The store's flags, or any object that carries them. */
+type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: boolean; captureMode?: boolean };
 
 /**
  * The player has stopped the game: play has begun, they are alive, and their input is not live (input/inputLive.js):
@@ -42,13 +46,12 @@ let playPausedTotal = 0; // wall ms spent in every finished pause
  * when the page is hidden (input/blurReset.js clears only held intents), so switching apps does not pause.
  * A world with friends in it never stops for one of them. The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
  * holds the world its own way.
- * @param {object} s the store's state, or any object carrying its flags; `active` and `captureMode` default to its own
  */
-export function isPlayPaused(s = {}, active = s.active, captureMode = s.captureMode) {
-  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !isInputLive(s, active);
+export function isPlayPaused(s: Flags = {}, active = s.active, captureMode = s.captureMode) {
+  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !isInputLive(s, !!active);
 }
 
-function pausedIn(state) {
+function pausedIn(state: GameState) {
   return isPlayPaused(state, getInput().active, isCaptureMode());
 }
 
@@ -71,10 +74,10 @@ export function tickWorldClock(now = performance.now()) {
   if (paused && pausedAt === null) pausedAt = unfrozen;
   else if (!paused && pausedAt !== null) { pausedTotal += unfrozen - pausedAt; pausedAt = null; }
   scale = paused ? 0 : worldTimeScale(now, hitstopUntil) * slowMoScale(now, slowMoStart);
-  worldMs = (paused ? pausedAt : unfrozen) - pausedTotal;
+  worldMs = (pausedAt ?? unfrozen) - pausedTotal;
   if (paused && playPausedAt === null) playPausedAt = now;
   else if (!paused && playPausedAt !== null) { playPausedTotal += now - playPausedAt; playPausedAt = null; }
-  playMs = (paused ? playPausedAt : now) - playPausedTotal;
+  playMs = (playPausedAt ?? now) - playPausedTotal;
 }
 
 /**
@@ -113,7 +116,7 @@ export function playNow() {
  * the frame's delta capped at MAX_FRAME_STEP_SEC (game/frameStep.js), the same cap realDelta applies, so a long frame
  * advances the world and the player by the same time.
  */
-export function worldDelta(delta) {
+export function worldDelta(delta: number) {
   return frameStep(delta) * scale;
 }
 
@@ -128,6 +131,6 @@ export function isWorldFrozen() {
  * where it is reviewed. It is capped like worldDelta (game/frameStep.js): the player walking a whole stalled frame
  * while every pursuer walked only the cap is how a fight was out-walked.
  */
-export function realDelta(delta) {
+export function realDelta(delta: number) {
   return frameStep(delta);
 }

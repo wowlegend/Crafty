@@ -152,9 +152,9 @@ export const LANDED = Object.freeze({
   D3: { says: 'src/night/dawnPayoff.js exports dawnPayoffBeat', probe: (r) => r.exports('src/night/dawnPayoff.js', 'dawnPayoffBeat') },
   L2: { says: 'BLOCK_ID.lantern is 16 (src/world/blockIds.js)', probe: async (r) => (await r.load('src/world/blockIds.js'))?.BLOCK_ID?.lantern === 16 },
   L3: {
-    says: 'forgeOffers lists the lantern (src/game/forge.js)',
+    says: 'forgeOffers lists the lantern (src/game/forge.ts)',
     probe: async (r) => {
-      const m = await r.load('src/game/forge.js');
+      const m = await r.load('src/game/forge.ts');
       return Boolean(m?.forgeOffers?.(EMPTY_FORGE_STATE)?.some?.((o) => o.give === 'lantern'));
     },
   },
