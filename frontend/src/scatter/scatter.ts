@@ -11,7 +11,7 @@ import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { stuffOf } from './stuff.ts';
 
-/** The floor under (x, z) for something at height `y`: null where none is known. */
+/** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
 export type Floor = (x: number, z: number, y: number) => number | null;
 export interface Sight { camera: THREE.Camera; /** How light the day is, 0 to 1. */ day: number; /** How much the hero is seen from behind, 0 through their own eyes. */ out: number }
 
@@ -39,6 +39,8 @@ export class Scatter {
   /** One wish to the game's pool of lights, for fire and storm. */
   readonly lamp = makeLightRequest();
   private readonly bits: Bit[] = [];
+  /** How much of everything there is: under 1 on a machine that should draw less. */
+  much = 1;
   private n = 0;
   private turn = 0;
   private time = 0;
@@ -82,7 +84,7 @@ export class Scatter {
         this.bit(what, x, y, z, Math.cos(a) * v + dx * speed * 0.7, rise + Math.max(0, dy) * speed * 0.4, Math.sin(a) * v + dz * speed * 0.7, life * (0.55 + R() * 0.8), size * (0.7 + R() * 0.7), drag, fall, tint, k);
       }
     };
-    const some = (share: number, most: number) => Math.min(most, Math.ceil(amount * share));
+    const some = (share: number, most: number) => Math.ceil(Math.min(most, amount * share) * this.much);
     const flash = (size: number, life: number, k: number) => this.bit(FLASH, x, y, z, 0, 0, 0, life, size, 0, 0, c, k);
     const lit = (k: number) => { this.lamp.color.setRGB(c[0], c[1], c[2]); this.lamp.anchor?.position.set(x, y + 0.2, z); this.lamp.intensity = Math.max(this.lamp.intensity, k * Math.min(9, 1 + amount * 0.09)); };
     switch (kind) {
@@ -112,13 +114,13 @@ export class Scatter {
   }
 
   /** Dust rolling out over the ground from (x, y, z): `size` 0.2 under a running foot, 1 under a crate. */
-  dust(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, n: number, thick = 0.42) {
-    const R = this.random, turn = R() * TAU;
+  dust(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, many: number, thick = 0.42, from = size * 0.3) {
+    const R = this.random, turn = R() * TAU, n = Math.ceil(many * this.much);
     _c.set(colour);
     const c = [_c.r, _c.g, _c.b];
     for (let i = 0; i < n; i++) {
       const a = turn + (i / n) * TAU + R() * 0.5, v = size * (2.1 + R() * 1.7), s = size * (0.34 + R() * 0.24);
-      this.bit(PUFF, x + Math.cos(a) * size * 0.3, y + s * 0.6, z + Math.sin(a) * size * 0.3, Math.cos(a) * v, 0.25 + R() * 0.5 * size, Math.sin(a) * v, 0.55 + size * 0.35 + R() * 0.3, s, 4.2, -0.15, c, thick);
+      this.bit(PUFF, x + Math.cos(a) * from, y + s * 0.6, z + Math.sin(a) * from, Math.cos(a) * v, 0.25 + R() * 0.5 * size, Math.sin(a) * v, 0.55 + size * 0.35 + R() * 0.3, s, 4.2, -0.15, c, thick);
     }
   }
 
@@ -127,7 +129,7 @@ export class Scatter {
     const s = stuffOf(block, colour), R = this.random;
     this.chips.burst(s, x + 0.5, y + 0.5, z + 0.5, Math.max(3, Math.round(s.pieces * share)));
     _c.set(s.dust);
-    const c = [_c.r, _c.g, _c.b], n = Math.ceil(s.puffs * share);
+    const c = [_c.r, _c.g, _c.b], n = Math.ceil(s.puffs * share * this.much);
     for (let i = 0; i < n; i++) this.bit(PUFF, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, z + 0.2 + R() * 0.6, (R() - 0.5) * 3.4, 0.3 + R() * 0.8, (R() - 0.5) * 3.4, 0.8 + R() * 0.5, 0.24 + R() * 0.18, 2.6, -0.1, c, 0.5);
     if (!s.gleam) return;
     _c.set(s.gleam);
@@ -138,8 +140,8 @@ export class Scatter {
   /** A block is set down with its middle at `at`: dust from under its edges, a crumb or two. */
   settle(at: Point, block: number, colour: string) {
     const s = stuffOf(block, colour);
-    this.dust(at.x, at.y - 0.5, at.z, s.dust, 0.62, 8, 0.36);
-    this.chips.burst(s, at.x, at.y - 0.42, at.z, 5, 0.55);
+    this.dust(at.x, at.y - 0.5, at.z, s.dust, 0.62, 9, 0.4, 0.56);
+    this.chips.crumbs(s, at.x, at.y - 0.42, at.z, 6);
   }
 
   /** The ground burns at each of `fires`, and stays black for a while where one has gone out. */
@@ -160,7 +162,7 @@ export class Scatter {
       }
       s.age = 0;
       // Fewer flames each when a whole trail burns.
-      s.since += dt * (fires.length > 4 ? 24 : 44);
+      s.since += dt * (fires.length > 4 ? 24 : 44) * this.much;
       for (; s.since > 1; s.since--) {
         const a = R() * TAU, out = f.radius * Math.sqrt(R()) * 0.92, x = f.pos.x + Math.cos(a) * out, z = f.pos.z + Math.sin(a) * out, y = floor(x, z, s.y + 1) ?? s.y;
         if (Math.abs(y - s.y) > 1.5) continue;

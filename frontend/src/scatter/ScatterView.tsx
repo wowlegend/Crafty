@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { consumeBindCeremony, readSnareState, SOULBIND_JADE } from '../game/snareChannel.ts';
 import { worldDelta } from '../game/worldClock.ts';
-import { groundAt } from '../motion/ground.ts';
+import { groundUnder } from '../motion/ground.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { skyLevel } from '../render/skyLight.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
@@ -15,7 +15,7 @@ import { getLiveZones } from '../world/ElementZoneSystem.tsx';
 import { Scatter, type Sight } from './scatter.ts';
 
 export default function ScatterView() {
-  const scatter = useMemo(() => new Scatter(groundAt), []);
+  const scatter = useMemo(() => new Scatter(groundUnder), []);
   const warming = useMemo(() => makeWarmUp(), []);
   const sight = useMemo(() => ({ day: 1, out: 1 }) as Omit<Sight, 'camera'> as Sight, []);
   useEffect(() => {
@@ -37,8 +37,9 @@ export default function ScatterView() {
     sight.camera = camera;
     sight.day = skyLevel.value;
     sight.out = fightLook.out;
+    scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
-    if (warming()) scatter.chips.mesh.visible = true; // its program is built before the first block breaks
+    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = true; // their programs are built before the first spark
   });
   return <primitive object={scatter.group} />;
 }

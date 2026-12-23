@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_ID } from '../world/blockIds.ts';
+import { createGroundIndex, OFF_SEAM } from '../world/groundIndex.ts';
 import { Scatter } from './scatter.ts';
 import { stuffOf } from './stuff.ts';
 
@@ -58,6 +59,62 @@ describe('a broken block', () => {
     expect(l.shape[1]).toBeLessThan(0.1);
     expect(gold.gleam).toBe('#ffd24a');
     expect(gold.colours.length).toBeGreaterThan(2);
+  });
+});
+
+describe('underground', () => {
+  // Solid from y 0 to 12 over eleven metres square, but for a passage two high along x at y 4 and 5.
+  const hill = (dug: readonly (readonly [number, number, number])[]) => {
+    const land = createGroundIndex(), gone = new Set(dug.map(String));
+    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) for (let y = 0; y <= 12; y++) if (!(z === 0 && x < 1 && (y === 4 || y === 5)) && !gone.has(String([x, y, z]))) land.addCell(x, y, z);
+    return (x: number, z: number, y: number) => { const g = land.floorAt(x - OFF_SEAM, z - OFF_SEAM, y, 0, 0); return g !== null && Number.isFinite(g) ? g : null; };
+  };
+  const where = (s: Scatter) => { const m = new THREE.Matrix4(); return Array.from({ length: s.chips.live }, (_, i) => { s.chips.mesh.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m); }); };
+  it('the pieces of a wall stay in the passage, whether or not the land has been made again without it', () => {
+    for (const dug of [[], [[1, 4, 0]]] as const) {
+      const s = new Scatter(hill(dug));
+      s.breakUp(BLOCK_ID.stone, '#888888', 1, 4, 0);
+      for (let k = 0; k < 6; k++) {
+        run(s, 0.15);
+        for (const p of where(s)) {
+          expect(p.y).toBeGreaterThan(3.99);
+          expect(p.y).toBeLessThan(6.6);
+        }
+      }
+    }
+  });
+  it('burning ground burns on the floor of it and not on the hill', () => {
+    const s = new Scatter(hill([]));
+    for (let i = 0; i < 40; i++) { s.fires([{ id: 1, pos: { x: -2, y: 4, z: 0.5 }, radius: 2.5, expiresAt: 9 }], 1 / 60); s.step(1 / 60, sight); }
+    const at = s.light.mesh.geometry.getAttribute('position');
+    expect(quads(s)).toBeGreaterThan(12);
+    for (let i = 0; i < quads(s) * 4; i++) { expect(at.getY(i)).toBeGreaterThan(1.5); expect(at.getY(i)).toBeLessThan(9); }
+  });
+  it('crumbs of a block set down lie round it, not on it', () => {
+    const land = createGroundIndex();
+    for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) land.addCell(x, 0, z);
+    land.addCell(0, 1, 0);
+    const s = new Scatter((x, z, y) => { const g = land.floorAt(x - OFF_SEAM, z - OFF_SEAM, y, 0, 0); return g !== null && Number.isFinite(g) ? g : null; });
+    s.settle({ x: 0.5, y: 1.5, z: 0.5 }, BLOCK_ID.wood, '#8b6b43');
+    run(s, 0.6);
+    expect(where(s).length).toBeGreaterThan(3);
+    for (const p of where(s)) { expect(p.y).toBeLessThan(1.4); expect(Math.max(Math.abs(p.x - 0.5), Math.abs(p.z - 0.5))).toBeGreaterThan(0.5); }
+  });
+});
+
+describe('a piece that goes', () => {
+  it('leaves the others as they were', () => {
+    const s = made(), m = new THREE.Matrix4(), at = new THREE.Vector3(), own = (s.chips as unknown as { chips: { x: number; z: number }[] }).chips;
+    s.breakUp(BLOCK_ID.stone, '#888888', 0, 0, 0);
+    let last = s.chips.live, went = 0;
+    for (let t = 0; t < 2.6 && s.chips.live; t += 1 / 60) {
+      const full = s.chips.live;
+      s.step(1 / 60, sight);
+      if (s.chips.live < full) went++;
+      for (let i = 0; i < s.chips.live; i++) { s.chips.mesh.getMatrixAt(i, m); at.setFromMatrixPosition(m); expect(at.x).toBeCloseTo(own[i].x, 4); expect(at.z).toBeCloseTo(own[i].z, 4); }
+      last = s.chips.live;
+    }
+    expect([went > 3, last]).toEqual([true, 0]);
   });
 });
 

@@ -6,10 +6,17 @@ import type { FromLand } from './landMessages.ts';
 
 const MOST = 12;
 
+// A friend's batch comes as one block_broken a cell.
+let since = -Infinity, broken = 0;
+
 export function breakUp({ type, payload }: FromLand) {
     const { scatter } = GameMethods;
     if (!scatter) return;
-    if (type === 'block_broken') scatter.breakUp(payload.blockType, payload.color, payload.x, payload.y, payload.z);
+    if (type === 'block_broken') {
+        const now = performance.now();
+        if (now - since > 250) { since = now; broken = 0; }
+        if (++broken <= MOST) scatter.breakUp(payload.blockType, payload.color, payload.x, payload.y, payload.z, broken > 3 ? 0.5 : 1);
+    }
     else if (type === 'cells_edited' && payload.broken) {
         const seen = payload.broken.slice(0, MOST), share = Math.min(1, 6 / seen.length);
         for (const b of seen) scatter.breakUp(b.blockType, b.color, b.x, b.y, b.z, share);
