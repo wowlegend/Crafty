@@ -50,6 +50,7 @@ export default function TouchControlsSurface() {
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
+  const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
   const heavyRingRef = useRef<HTMLSpanElement>(null);
@@ -92,7 +93,7 @@ export default function TouchControlsSurface() {
         style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
-      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>
+      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="fp-charge" />
       </Round>
       {!foe && <div ref={handRef} className="fp fp-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
