@@ -5,7 +5,6 @@ import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURES } from '../game/creatures.js';
-import { creaturePortrait } from '../game/creatureShape.js';
 import { guideState, starterOffered } from '../game/fieldGuide.js';
 import { lineKey } from '../i18n/creatureStrings.js';
 import { loadCreatures } from '../creatures/creatureLoader.js';
@@ -20,24 +19,11 @@ const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 const FISH_TAB = 'fish'; // beside the elements: what the player has pulled out of the water
 const ELEMENT_TEXT = { fire: 'text-spell-fire', ice: 'text-spell-ice', lightning: 'text-spell-lightning', arcane: 'text-spell-arcane' };
 
-// Each creature's portrait, drawn once for the session: the roster does not change while it runs.
-const PORTRAITS = new Map();
-const portraitOf = (def) => {
-  let p = PORTRAITS.get(def.id);
-  if (!p) PORTRAITS.set(def.id, (p = creaturePortrait(def)));
-  return p;
-};
+// Drawn from the creatures' own models (scripts/art/portraits). One not yet met is only its shadow.
+const PORTRAITS = import.meta.glob('./creatures/*.webp', { query: '?url', import: 'default', eager: true });
 
 function Portrait({ def, shadow = false, size }) {
-  const { viewBox, faces } = portraitOf(def);
-  return (
-    <svg viewBox={viewBox} width={size} height={size} aria-hidden="true" className={shadow ? 'opacity-60' : undefined}>
-      {faces.map((f, i) => {
-        const fill = shadow ? 'rgb(var(--ui-line))' : f.fill;
-        return <polygon key={i} points={f.points} fill={fill} stroke={fill} strokeWidth="0.006" strokeLinejoin="round" />;
-      })}
-    </svg>
-  );
+  return <img src={PORTRAITS[`./creatures/${def.id}.webp`]} width={size} height={size} alt="" draggable={false} className={shadow ? 'brightness-0 opacity-40' : undefined} />;
 }
 
 /** The creature looked at. One not yet met keeps its secret: a shadow, and how to find it. */

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
-  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, STAGE_SIZE_M, BIOME_ELEMENT, isCreature, pickCreature,
+  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, BIOME_ELEMENT, isCreature, pickCreature,
   evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
 } from './creatures.js';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
@@ -30,11 +30,11 @@ describe('the wave-one roster', () => {
     for (const n of names) expect(others).not.toContain(n);
   });
 
-  it('sizes each stage so its longest side is the stage size', () => {
-    for (const id of CREATURE_IDS) {
-      const c = CREATURES[id];
-      expect(Math.max(...c.bodySize), id).toBeCloseTo(STAGE_SIZE_M[c.legend ? 'legend' : c.stage], 2);
-    }
+  it('grows as a line evolves, and a legendary stands over them all', () => {
+    const long = (id) => Math.max(...CREATURES[id].bodySize);
+    for (const id of CREATURE_IDS) if (CREATURES[id].evolvesTo) expect(long(CREATURES[id].evolvesTo), id).toBeGreaterThan(long(id) * 1.2);
+    const biggest = Math.max(...CREATURE_IDS.filter((id) => !CREATURES[id].legend).map(long));
+    for (const id of CREATURE_IDS.filter((x) => CREATURES[x].legend)) expect(long(id), id).toBeGreaterThan(biggest);
   });
 
   it('grows tougher as a line evolves', () => {
