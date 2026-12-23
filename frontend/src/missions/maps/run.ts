@@ -11,9 +11,12 @@ import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import { isHostile } from '../../combat/targeting.ts';
+import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
+import { seaCalm } from '../../sea/seaCalm.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -97,12 +100,15 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       if (here && after.ghost >= BLOWS) soon('mission.maps.card.sunk', 3200);
       else if (here && after.ghost === 3) kit.say('mission.maps.said.angry');
     }
-    for (const p of PIECES) if (has(after, p) && !has(before, p) && here) {
+    // Paid first, and wherever they are: what a friend wins for the leader's world is won once (kit.pay).
+    for (const p of PIECES) if (has(after, p) && !has(before, p)) {
       kit.pay(REWARD.piece);
+      if (!here) continue;
       taken = { piece: p, at: now() };
       sound('mapPiece', me(), 1, 40);
       kit.card(`mission.maps.card.${p === 'wreck' ? 'box' : p}`);
-      chartAt = now() + 3000;
+      // The map comes up by itself for whoever was there to win it: the others may be in the middle of anything.
+      if (by(me(), p === 'wreck' ? at().wreckBox : p === 'skull' ? at().caveBox : bottleAt(), 30)) chartAt = now() + 3000;
     }
     if (won('island')) kit.card('mission.maps.card.island');
     if (after.digs > before.digs && here) { dugAt = now(); sound('blockBreak:sand', at().x, 0.8, 40); shake(at().x, 0.12, 12); if (!after.dig) kit.say(after.digs > 1 ? 'mission.maps.said.dig2' : 'mission.maps.said.dig1'); }
@@ -112,8 +118,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       else if (here) { sound('mapPiece', at().x, 0.8, 40); kit.say('mission.maps.said.chest'); }
     }
     if (won('done') && before.dig) { kit.pay(REWARD.done); sound('missionWon', me(), 1, 80); sound('coin', me(), 0.8, 40); kit.card('mission.maps.card.done'); }
-    if (after.hoards !== before.hoards && here) {
+    if (after.hoards !== before.hoards) {
       kit.pay(REWARD.hoard);
+      if (!here) return;
       sound('mapPiece', me(), 1.2, 40); sound('coin', me(), 1, 30);
       kit.card(`mission.maps.card.sail${after.sail as 1 | 2 | 3 | 4 | 5}`);
     }
@@ -202,10 +209,11 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
+  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them. */
+  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !!ship()?.bears(p));
   onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
-    // Never out from under anybody else who is sailing her, or standing on her.
-    if (!door || !s || (helm() !== NOBODY && helm() !== by.id) || (door.aboard() && by.id !== me().id)) return;
+    if (!door || !s || held(by.id)) return;
     const isle = s.islands.find((i) => i.id === where);
     if (isle) door.moor({ x: isle.land.x, z: isle.land.z, yaw: isle.land.yaw });
     else if (where === 'cove') door.moor(s.cove.berth);
@@ -216,7 +224,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   /** Until the map is whole the fog takes the wheel, kindly, and puts her head back to the open sea. */
   const fog = (dt: number) => {
     const door = ship(), s = at().isle('sleeper');
-    if (!door || joined(record())) return;
+    // Whoever is on the island already has her come to its beach, and there she may lie: only one who steers her is turned about.
+    if (!door || joined(record()) || helm() === NOBODY) return;
     const h = door.hull() as Hull, dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d > FOG_M) return;
     const nx = dx / d, nz = dz / d, into = h.vx * nx + h.vz * nz, deep = Math.min(1, (FOG_M - d) / 16);
@@ -263,10 +272,16 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     }
   };
 
+  /** With friends in, the world runs on behind the map: whether something here would strike the player who looks at it. */
+  const beset = () => inSession() && deps.mobs().some((e) => isHostile(e) && by(e.position, me(), 22));
+
   const tick = () => {
     if (!site()) return;
     const r = record(), t = now(), p = me();
-    if (chartAt && t > chartAt) { chartAt = 0; if (kit.here() && getState().isAlive !== false && !ghost.fighting()) getState().setShowSeaMap?.(true); }
+    if (chartAt && t > chartAt) {
+      if (!kit.here() || blockingSurfaceUp(getState()) || t > chartAt + 15000) chartAt = 0;
+      else if (!ghost.fighting() && !beset()) { chartAt = 0; getState().setShowSeaMap?.(true); }
+    }
     if (waiting && t > waiting.at) { if (kit.here()) kit.card(waiting.card); waiting = null; }
     kit.hearOfIt();
     aimAt();
@@ -331,7 +346,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
         sound('captainHm', w.captain, 0.95 + 0.1 * Math.random(), 20);
         if (!r.seen) { ask('seen'); return true; }
         const q = ship()?.hull(), own = suits(r);
-        if (q && !by(q, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
+        if (q && !by(q, site()!.cove.berth, 60) && afoot() && !held(me().id)) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
         if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
         kit.card(captainSays());
         return true;
@@ -346,6 +361,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       }
       if (h.what === 'hoard') return ask('hoard', h.i);
       sound('whistle', p, 1, 60);
+      if (held(me().id)) { kit.say('mission.maps.said.taken'); return true; }
       request('missions.mapsShip', h.isle.id);
       getState().addNotification?.('mission.maps.said.whistle', 'quest');
       return true;
@@ -375,6 +391,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     riseAt(fell: Vec) {
       const s = site();
       if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
+      // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
+      const hull = ship()?.hull();
+      if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
       const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
       if (Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r) {
         request('missions.mapsShip', 'cove');
