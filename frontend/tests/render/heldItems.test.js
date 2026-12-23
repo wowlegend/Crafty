@@ -1,4 +1,5 @@
 // What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
+import { readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,6 +9,7 @@ import { heldParts, makeHeldSky, stirHeld } from '../../src/render/heldLook.js';
 import { sampleMood } from '../../src/render/mood.js';
 import { makeHand } from '../../src/render/handModel.jsx';
 import { makeSway, stepSway } from '../../src/render/handSway.js';
+import { itemPicture } from '../../src/ui/panels/itemPictures.ts';
 
 modelsFromDisk();
 const load = (url) => new GLTFLoader().loadAsync(url);
@@ -44,6 +46,17 @@ describe('what the hand holds', () => {
   it('the wand holds its gem inside its claw', async () => {
     const { max } = box(await load(WAND.model));
     expect(WAND.gem[1] + WAND.gemRadius).toBeLessThan(max.y);
+  });
+});
+
+describe('what the bag shows', () => {
+  // A missing picture falls back to a plain glyph with nothing said.
+  it('has a picture of every weapon there is a model for, by the name the bag gives it', () => {
+    const arms = readdirSync(new URL('../../src/render/models', import.meta.url)).filter((f) => /^arm-.*\.glb$/.test(f)).map((f) => f.slice(4, -4));
+    expect(arms.length).toBeGreaterThan(15);
+    for (const slug of arms) expect(itemPicture(slug.replaceAll('-', ' ')), slug).toBeTruthy();
+    for (const name of [...Object.keys(BLADES), "Watchman's Pike", 'Giant Everfrost', 'Weapon Crate', 'sword']) expect(itemPicture(name), name).toBeTruthy();
+    expect(itemPicture('Bone')).toBe(null);
   });
 });
 

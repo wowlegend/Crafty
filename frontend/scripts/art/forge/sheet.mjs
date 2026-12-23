@@ -1,6 +1,9 @@
 // Pictures of forged weapons, in the game's own held materials, sky and tone curve, without a GPU.
 //   node scripts/art/forge/sheet.mjs out.png [--time 0.25] [--size 300x760] [--views front,side,back,hand] [--labels] a.glb b.glb ...
-// Each file is one column a view. `hand` is the first-person view: the game's viewmodel camera and resting fist.
+// Each file is one column a view. --lid 75 opens a crate, --tint '#ffb020' colours its light, --pitch looks from higher.
+// `hand` is the first-person view: the game's viewmodel camera and resting fist.
+//   node scripts/art/forge/sheet.mjs --icons src/ui/arms [--time 0.25] a.glb ...
+// draws each file's small picture for the bag and the crates: slantwise, on nothing, 256 px, <name>.webp.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
@@ -12,11 +15,12 @@ const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); if (i < 0) return d; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const labels = argv.includes('--labels') && argv.splice(argv.indexOf('--labels'), 1).length > 0;
 const [w, h] = opt('size', '300x760').split('x').map(Number);
-const o = { time: +opt('time', 0.25), views: opt('views', 'front').split(','), rows: +opt('rows', 1), zoom: +opt('zoom', 1), look: opt('look', ''), bg: opt('bg', ''), spin: +opt('spin', 0), w, h, labels };
-const [out, ...files] = argv;
+const o = { time: +opt('time', 0.25), views: opt('views', 'front').split(','), rows: +opt('rows', 1), zoom: +opt('zoom', 1), look: opt('look', ''), bg: opt('bg', ''), spin: +opt('spin', 0), pitch: +opt('pitch', 5), lid: +opt('lid', 0), tint: opt('tint', ''), w, h, labels };
+const icons = opt('icons', '');
+const [out, ...files] = icons ? [icons, ...argv] : argv;
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
 const page0 = `<!doctype html><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/","postprocessing":"/node_modules/postprocessing/build/index.js"}}</script>
-<script type="module">import { draw } from '/scripts/art/forge/sheetPage.js'; window.draw = draw; window.ready = true;</script>`;
+<script type="module">import { draw, icon } from '/scripts/art/forge/sheetPage.js'; Object.assign(window, { draw, icon }); window.ready = true;</script>`;
 const server = createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/') { res.setHeader('content-type', 'text/html'); res.end(page0); return; }
@@ -34,6 +38,13 @@ try {
   page.on('pageerror', (e) => console.error('page:', e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.ready, null, { timeout: 8000 });
+  if (icons) for (const [i, f] of files.entries()) {
+    const slug = f.split('/').pop().replace(/^arm-|\.glb$/g, '');
+    const url = await page.evaluate((a) => window.icon(a), { url: `/file/${i}`, time: o.time, crate: slug === 'crate', pair: slug.endsWith('knives') });
+    writeFileSync(join(icons, `${slug}.webp`), Buffer.from(url.split(',')[1], 'base64'));
+  }
+  else {
   const url = await page.evaluate((a) => window.draw(a), { ...o, files: files.map((f, i) => ({ url: `/file/${i}`, name: f.split('/').pop().replace(/^arm-|\.glb$/g, '').replaceAll('-', ' ') })) });
   writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+  }
 } finally { await browser.close(); server.close(); }

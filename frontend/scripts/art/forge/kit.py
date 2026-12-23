@@ -22,10 +22,12 @@ from stuff import Nodes, srgb
 
 
 class Arm:
-    def __init__(self, name, sizes=((1024, 512),), density=1500, extras=None, wear=(0.003, 0.009, 0.03)):
+    def __init__(self, name, sizes=((1024, 512),), density=1500, extras=None, wear=(0.003, 0.009, 0.03), hide=0.02, fold=62):
         """sizes: the pictures it may use, the first that holds everything at `density` pixels a metre, else the last.
-        wear: how far in metres a corner's wear, a nook's dirt and the open air reach."""
+        wear: how far in metres a corner's wear, a nook's dirt and the open air reach. hide: a face with something this close, metres, whichever way it looks, is never seen,
+        so it is cut. fold: how sharply, in degrees, a surface may turn and still lie in one piece of the picture."""
         self.name, self.sizes, self.density, self.extras, self.wear, self.parts, self.pivots = name, sizes, density, extras or {}, wear, [], {}
+        self.hide, self.fold = hide, fold
 
     def add(self, mesh, stuff, kind='paint', sharp=34, bevel=0.0, grain=1.0, node='', pivot=None):
         """kind: paint, ice (see-through), glow or veil (light, solid or added over what is behind it: stuff is then a colour, or
@@ -62,6 +64,47 @@ def _object(name, mesh, sharp, bevel):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def _prune(obs, reach):
+    """Cut the faces nobody can see: buried in, or lying against, another part. obs share a node, so nothing opens them."""
+    import bmesh
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    vs, fs = [], []
+    for o in obs:
+        k = len(vs)
+        vs += [v.co.copy() for v in o.data.vertices]
+        fs += [[k + i for i in p.vertices] for p in o.data.polygons]
+    tree = BVHTree.FromPolygons(vs, fs, epsilon=0.0)
+    g = np.random.default_rng(1)
+    dirs = g.normal(size=(40, 3))
+    dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+    cut = 0
+    for o in obs:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        doomed = []
+        for f in bm.faces:
+            n, c = f.normal, f.calc_center_median()
+            seen = False
+            for p in [c] + [c.lerp(v.co, 0.88) for v in f.verts]:
+                p = p + n * 2e-4
+                for d in dirs:
+                    d = Vector(d) if d @ np.array(n) > 0 else Vector(-d)
+                    if d.dot(n) > 0.05 and tree.ray_cast(p, d, reach)[0] is None:
+                        seen = True
+                        break
+                if seen:
+                    break
+            if not seen:
+                doomed.append(f)
+        cut += len(doomed)
+        bmesh.ops.delete(bm, geom=doomed, context='FACES')
+        bm.to_mesh(o.data)
+        bm.free()
+    return cut
 
 
 def _pick(obs):
@@ -170,7 +213,7 @@ def _skyline(boxes, W, H):
 GUTTER = 3
 
 
-def _lay_flat(obs, sizes, density):
+def _lay_flat(obs, sizes, density, fold):
     """Unwrap every object and pack them all into one picture. Returns its size and the pixels a metre got."""
     tiles = []
     for ob in obs:
@@ -180,7 +223,7 @@ def _lay_flat(obs, sizes, density):
             me.uv_layers.new(name='uv')
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=np.radians(58), margin_method='SCALED', island_margin=0.0, area_weight=0.6)
+        bpy.ops.uv.smart_project(angle_limit=np.radians(fold), margin_method='SCALED', island_margin=0.0, area_weight=0.6)
         bpy.ops.object.mode_set(mode='OBJECT')
         uv, isl = _islands(me)
         g = np.empty(len(me.polygons), np.float32)
@@ -433,6 +476,13 @@ def build(arm, out, samples=1, scale=1.0, save=None):
         g = ob.data.attributes.new('grain', 'FLOAT', 'FACE')
         g.data.foreach_set('value', np.full(len(ob.data.polygons), p['grain'], np.float32))
         groups.setdefault((p['node'], p['kind']), []).append((ob, p))
+    solid_ = {}
+    for (node, kind), obs in groups.items():
+        if kind == 'paint':
+            solid_.setdefault(node, []).extend(ob for ob, _ in obs)
+    cut = sum(_prune(obs, arm.hide) for obs in solid_.values())
+    for key in list(groups):
+        groups[key] = [(ob, p) for ob, p in groups[key] if len(ob.data.polygons)]
     mats, desks, flat, glows = [], {}, [], []
     for (node, kind), obs in groups.items():
         if kind in ('glow', 'veil'):
@@ -456,7 +506,7 @@ def build(arm, out, samples=1, scale=1.0, save=None):
     for _n, _k, o, _c in glows:
         o.hide_render = True  # a light inside the ice shades nothing
     sizes = [(int(w * scale), int(h * scale)) for w, h in arm.sizes]
-    W, H, d = _lay_flat(obs, sizes, arm.density * scale)
+    W, H, d = _lay_flat(obs, sizes, arm.density * scale, arm.fold)
     t1 = time.time()
     maps = _bake(obs, mats, W, H, samples, arm.wear)
     solid = _covered(obs, W, H)
@@ -531,5 +581,5 @@ def build(arm, out, samples=1, scale=1.0, save=None):
                textures=textures, samplers=[{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}], extensionsUsed=sorted(used), extensionsRequired=['EXT_texture_avif', 'KHR_mesh_quantization'])
     glb.write(out, doc)
     pics = ' '.join(f'{k} {v:.0f}' for k, v in sizes_kb.items())
-    print(f'{arm.name}: {tris} triangles, {verts} vertices, {W}x{H} at {d:.0f} px/m, {os.path.getsize(out) / 1024:.0f} KB ({pics}); '
+    print(f'{arm.name}: {tris} triangles ({cut} hidden faces cut), {verts} vertices, {W}x{H} at {d:.0f} px/m, {os.path.getsize(out) / 1024:.0f} KB ({pics}); '
           f'shape {t1 - t0:.0f}s bake {t2 - t1:.0f}s write {time.time() - t2:.0f}s', flush=True)
