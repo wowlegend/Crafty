@@ -183,6 +183,63 @@ describe('the cap when the horn can free nothing', () => {
   });
 });
 
+describe('a night away from home', () => {
+  const day = () => [60, 90, 170, 200].map((x, id) => ({ id, type: 'zombie', position: { x, y: 50, z: 0 }, health: 20, maxHealth: 20, natural: true }));
+  const living = (w) => w.mobs.filter((e) => e.health > 0);
+
+  it('leaves the night to the monsters round the player: none is sent off, and the refill is not held', () => {
+    const w = world({ player: { x: 150, z: 0 }, day: day(), refuse: () => true });
+    w.director.nightfall(1);
+    expect(w.state.siege.placing, 'the refill was held at the horn').toBe(false);
+    for (let u = 0; u < HALF_CYCLE_UNITS; u += 5) {
+      w.at(u);
+      expect(w.state.siege.placing, `held at unit ${u}`).toBe(false);
+    }
+    expect(living(w)).toHaveLength(4);
+  });
+
+  it('a player who comes home late meets what is left of the night, not all of it at once', () => {
+    const player = { x: 150, z: 0 };
+    const w = world({ player });
+    w.director.nightfall(1);
+    for (let u = 0; u <= WAVE_UNITS[2]; u++) w.at(u);
+    player.x = 0;
+    for (let u = WAVE_UNITS[2] + 1; u <= lastDue(w, 2) + 5; u++) w.at(u);
+    const met = siegeMobs(w);
+    expect(met.map((e) => e.siegeWave).every((i) => i === 2)).toBe(true);
+    expect(met.length).toBeGreaterThan(0);
+    expect(met.length, 'the pair due while they were away stood too').toBeLessThan(waveSizes(1)[2]);
+    expect(w.state.siege.placing).toBe(false);
+  });
+
+  it('a side of home whose ground never loads sends its marchers round another, and holds the night no longer', () => {
+    const w = world({ player: { x: 45, z: 0 }, refuse: (x) => x < 0 });
+    w.director.nightfall(1);
+    for (let u = 0; u <= lastDue(w, 2) + memberGapUnits(1) + 5; u++) w.at(u);
+    const all = waveSizes(1).reduce((a, b) => a + b, 0);
+    expect(siegeMobs(w), 'SETUP: no sector had ground').not.toHaveLength(0);
+    expect(siegeMobs(w)).toHaveLength(all);
+    expect(w.state.siege).toMatchObject({ placing: false, captainId: expect.any(Number) });
+  });
+
+  it('with nowhere at all to stand, the night still ends its hold', () => {
+    const w = world({ refuse: () => true });
+    w.director.nightfall(1);
+    for (let u = 0; u <= lastDue(w, 2) + memberGapUnits(1) + 5; u++) w.at(u);
+    expect(w.state.siege.placing).toBe(false);
+  });
+
+  it('a siege at home sends off nothing that stands round a friend elsewhere, nor counts it against the cap', () => {
+    const cap = siegeParams(1, 0).maxMobs;
+    const theirs = Array.from({ length: cap }, (_, id) => ({ id, type: 'zombie', position: { x: 290 + id, y: 50, z: 0 }, health: 20, maxHealth: 20, natural: true }));
+    const w = world({ day: theirs });
+    w.director.nightfall(1);
+    w.at(0);
+    expect(siegeMobs(w), 'the first pair').toHaveLength(2);
+    expect(living(w)).toHaveLength(cap + 2);
+  });
+});
+
 describe('the waves on the night\'s clock, and the captain', () => {
   it('launches each wave once at its unit, the captain first in wave 3 with its health scaled, and then stops placing', () => {
     const w = world();
@@ -219,14 +276,14 @@ describe('the waves on the night\'s clock, and the captain', () => {
 
 describe('the march', () => {
   it('every marcher\'s anchor is the lit Hearth, with the player out of reach of it', () => {
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
   });
 
   it('a rise at a light routs the marchers within its ward for 8 s, away from it, and then they march again (W3-A N8)', () => {
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     const [near, far] = siegeMobs(w);
@@ -250,7 +307,7 @@ describe('the march', () => {
   it('a rise with no siege routs nothing, and a broken siege still ends a rout', () => {
     const quiet = world();
     expect(quiet.director.rout(0, 0)).toBe(0);
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     const [m] = siegeMobs(w);
@@ -440,7 +497,7 @@ describe('the Hearth\'s flame (H1)', () => {
   const run = (w, from, to) => { for (let u = from; u <= to; u++) w.at(u); };
 
   it('two marchers left on the brazier douse it in 18 s, written to the store in quarters and once at 0, with a line', () => {
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     onBrazier(w, 2);
@@ -453,11 +510,11 @@ describe('the Hearth\'s flame (H1)', () => {
     w.at(WAVE_UNITS[1]);
     const second = siegeMobs(w).filter((e) => e.siegeWave === 1);
     expect(second.length, 'SETUP: wave 2 placed no one').toBeGreaterThan(0);
-    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([80, 0]);
+    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([45, 0]);
   });
 
   it('marchers off the brazier, a dead one, or the bet switched off drain nothing', () => {
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     run(w, 1, 120);
@@ -466,7 +523,7 @@ describe('the Hearth\'s flame (H1)', () => {
     for (const e of siegeMobs(w).slice(0, 2)) e.health = 0;
     run(w, 121, 240);
     expect(w.flames, 'dead marchers drained it').toEqual([]);
-    const off = world({ player: { x: 80, z: 0 }, flameDrain: 0 });
+    const off = world({ player: { x: 45, z: 0 }, flameDrain: 0 });
     off.director.nightfall(1);
     off.at(0);
     onBrazier(off, 2);
@@ -475,7 +532,7 @@ describe('the Hearth\'s flame (H1)', () => {
   });
 
   it('a relight from elsewhere is the flame from then on', () => {
-    const w = world({ player: { x: 80, z: 0 } });
+    const w = world({ player: { x: 45, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     onBrazier(w, 2);

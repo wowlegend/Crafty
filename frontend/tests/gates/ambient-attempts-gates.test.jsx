@@ -16,8 +16,9 @@ import { WARD_RADIUS_M } from '../../src/game/lights.js';
 import { ecs } from '../../src/ecs/world.js';
 
 const PLAYER = vi.hoisted(() => ({ x: 20, y: 12, z: 0 }));
+const FRAME = vi.hoisted(() => ({ run: null }));
 vi.mock('@react-three/fiber', () => ({
-  useFrame: () => {},
+  useFrame: (fn) => { FRAME.run = fn; },
   useThree: () => ({ camera: { position: PLAYER } }),
 }));
 
@@ -67,5 +68,26 @@ describe('ambientAttempts', () => {
     useGameStore.setState({ lanterns: [] });
     const open = callTestHook('ambientAttempts', 400);
     expect(inside(open), 'with the lantern mined, still none within 16 m of its place: the hook reads no ward at all').toBeGreaterThan(0);
+  });
+});
+
+describe('the refill while the siege still has waves to stand', () => {
+  /** The wild mobs standing after three of its seconds round a player at (x, 0). */
+  const refilled = async (x) => {
+    const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.jsx');
+    PLAYER.x = x;
+    render(<SpawnerSystem />);
+    let t = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => t);
+    for (let i = 0; i < 3; i++) { t += 1001; FRAME.run({}, 0.016); }
+    clock.mockRestore();
+    PLAYER.x = 20;
+    return ecs.entities.length;
+  };
+  it('waits at home, and goes on round a player elsewhere, with a friend still holding the Hearth', async () => {
+    useGameStore.setState({ siege: { night: 1, placing: true } });
+    expect(await refilled(20)).toBe(0);
+    expect(await refilled(100)).toBeGreaterThan(0);
+    useGameStore.setState({ siege: null });
   });
 });
