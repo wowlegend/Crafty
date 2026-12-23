@@ -40,7 +40,7 @@ function preloadGameIcons() {
 const PUBLIC = new URL('./public', import.meta.url);
 // three's WebGPU build (three/webgpu, render/rendererBackend.js) and the TSL module it imports, lazy and opt-in: kept out
 // of the `three` vendor chunk below, which loads at boot, and out of the precache.
-const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/;
+const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
 // three's TSL addons (examples/jsm/tsl, such as the bloom and blur nodes render/nodePostFx.jsx reads) import three/webgpu.
 // Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
 // WebGPU build into the boot chunk with it.
