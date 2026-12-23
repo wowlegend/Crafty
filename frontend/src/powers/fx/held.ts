@@ -9,7 +9,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Tint } from '../elements.ts';
 import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
-import { GREAT_M, GREAT_MS, great } from '../runes/steel.ts';
+import { GREAT_MS, great } from '../runes/steel.ts';
 import { eye } from '../eye.ts';
 import { held, playerBody } from '../spells.ts';
 import type { Fx } from './draw.ts';
@@ -70,6 +70,8 @@ export function useHeldPowers(looks: Looks) {
       kit.mesh.scale.set(wide * k, long * k, wide * k);
     }
 
+    if (breath.on) fx.pour(breath.from, breath.dir, dt, 2.1);
+
     // ---- the great spell in the hand
     if (held.el) {
       const u = Math.min(1, (now - held.from) / 350), c = TINT[held.el];
@@ -100,7 +102,7 @@ export function useHeldPowers(looks: Looks) {
       if (u >= 1.5) great.el = null;
       else {
         const b = playerBody()?.translation(), c = TINT[great.el];
-        if (b) fx.sweep({ x: b.x, y: b.y - 0.1, z: b.z }, great.dir, great.side, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, GREAT_M, great.el, c.glow, c.core, dt);
+        if (b) fx.sweep({ x: b.x, y: b.y - 0.1 + great.over, z: b.z }, great.dir, great.side, Math.min(1, u * 1.15), u > 1 ? 1 - (u - 1) * 2 : 1, great.reach, great.el, c.glow, c.core, dt);
       }
     }
   };

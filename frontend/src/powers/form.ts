@@ -1,0 +1,55 @@
+// form.ts: the body two Hearts give the player: the giant's, which is the hero grown as tall as the trees, and the dragon's. What draws the
+// hero, stands the eye and moves the feet asks here (fight/FightHero.tsx, fight/fightView.ts, Components.tsx); titan.ts wakes them.
+import type { Flat, Point } from '../types/place.ts';
+
+/** How tall the giant stands where nothing is over them: the hero is 1.8 m. */
+export const TALL = 5.6;
+/** The dragon the player becomes is a young one. */
+export const WINGS = 0.62;
+
+export const form = {
+  /** How many times their own height the hero stands, eased; 1 with no giant. */
+  tall: 1,
+  /** How much of the dragon has come, 0 to 1. */
+  dragon: 0,
+  /** The dragon's own flight, m/s, for its body and its wings. */
+  vx: 0, vy: 0, vz: 0,
+  /** When it last bit the air (a great ball of fire), and until when it breathes, on the world's clock. */
+  threwAt: -Infinity, breathesUntil: 0,
+  /** Where its mouth is, once it is drawn. */
+  mouth: null as Point | null,
+};
+/** Whether the player is in either, however little of it is left. */
+export const reshaped = () => form.tall > 1.02 || form.dragon > 0.02;
+
+/** What of the walk a giant changes, as a beast form does (game/beasts.ts). */
+const GIANTS = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
+export const strides = () => (form.tall > 1.5 ? GIANTS : null);
+
+/** The share of a blow either still feels. */
+export const hide = () => (form.tall > 1.5 ? 0.35 : form.dragon > 0.5 ? 0.45 : 1);
+
+export interface Wings { ahead: number; side: number; up: boolean }
+const FLY = { mps: 17, climb: 10, hover: 3.2, top: 42, eases: 3.4, sinks: 9 };
+/**
+ * One frame of the dragon's flight: the way they look is the way they go, up and down with it; the jump key climbs; let alone it hangs a
+ * little over the ground. `under` is how far down the ground is, or null where none is known. `tires`: its time is nearly up, and it sinks.
+ */
+export function flight(w: Wings, yaw: number, pitch: number, under: number | null, tires: boolean, dt: number): Point & Flat {
+  const c = Math.cos(pitch), s = Math.sin(pitch), n = Math.max(1, Math.hypot(w.ahead, w.side));
+  const ahead = w.ahead / n, side = w.side / n;
+  // A look a little down is a look at the monsters, not a dive.
+  const steep = s < 0 ? Math.min(0, s + 0.3) : s;
+  let vy = ahead * steep * FLY.mps + (w.up ? FLY.climb : 0);
+  if (under !== null) {
+    if (tires) vy = under > 1.2 ? -FLY.sinks : 0;
+    else {
+      if (under < FLY.hover) vy = Math.max(vy, (FLY.hover - under) * 3);
+      if (under > FLY.top) vy = Math.min(vy, FLY.top - under);
+    }
+  }
+  const vx = (-Math.sin(yaw) * ahead * Math.max(0.35, c) + Math.cos(yaw) * side) * FLY.mps, vz = (-Math.cos(yaw) * ahead * Math.max(0.35, c) - Math.sin(yaw) * side) * FLY.mps;
+  const k = 1 - Math.exp(-dt * FLY.eases);
+  form.vx += (vx - form.vx) * k; form.vy += (vy - form.vy) * k; form.vz += (vz - form.vz) * k;
+  return { x: form.vx, y: form.vy, z: form.vz };
+}
