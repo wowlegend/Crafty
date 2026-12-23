@@ -57,8 +57,8 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
    * `at` is where it happens; none means in the player's own head. `blow` marks a contact, so that the third body a swing
    * meets is quieter than the first and the low end is not piled three deep.
    */
-  function play(sound: Sound | null, at: Triple | null = null, { db = 0, blow = false } = {}): Playing {
-    if (!sound?.layers.length) return NOTHING;
+  function play(sound: Sound, at: Triple | null = null, { db = 0, blow = false } = {}): Playing {
+    if (!sound.layers.length) return NOTHING;
     const t = ctx.currentTime;
     const e = at && ear();
     const away = at && e ? Math.hypot(at[0] - e[0], at[1] - e[1], at[2] - e[2]) : 0;

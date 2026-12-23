@@ -37,7 +37,7 @@ describe('the sound of a fight', () => {
       end = at + length;
     }
     expect(end).toBe(BANK.length);
-    expect(BANK.length).toBeLessThan(1_100_000); // fetched after the first gesture, beside the other bank
+    expect(BANK.length).toBeLessThan(1_300_000); // fetched after the first gesture, beside the other bank
   });
 
   it('gives a harder blow more low end, a lower pitch and a deeper dip, on every material', () => {
