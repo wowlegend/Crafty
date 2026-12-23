@@ -1,0 +1,386 @@
+// Flat dotted-key string tables. en is the source/fallback; zh-CN (i18n/zhStrings.js, loaded by loadZhStrings) must
+// cover every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable — user-facing copy goes through t(key),
+// never hardcoded.
+import { MOB_TYPES, type MobName } from '../game/mobTypes.ts';
+// A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
+// renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
+// nouns are written by hand, and a nametag reads the same keys (game/creatureName.ts).
+const IRREGULAR_PLURAL: Readonly<Record<string, string>> = { Ox: 'Oxen' };
+const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap(([type, { displayName }]) => [
+  [`mob.${type}.one`, displayName],
+  [`mob.${type}.other`, IRREGULAR_PLURAL[displayName] || `${displayName}s`],
+])) as Record<`mob.${MobName}.${'one' | 'other'}`, string>;
+
+/** The locales the string tables hold: the tests enumerate them, and night/nightStrings.js merges into each. */
+export const LOCALES = ['en', 'zh-CN'] as const;
+export type Locale = (typeof LOCALES)[number];
+/** The keys of a table that has every line in both languages: one that is missing in either does not compile. */
+export type LinesOf<T extends { en: Record<keyof T['zh-CN'], string>; 'zh-CN': Record<keyof T['en'], string> }> = keyof T['en'];
+
+const EN = {
+    ...ENGLISH_MOB_NOUNS,
+    'ui.inventory': 'Inventory',
+    'ui.equip': 'Equip',
+    'ui.build': 'Build',
+    'ui.settings': 'Settings',
+    'ui.close': 'Close',
+    // The pointer-lock recovery surface. The browser refuses to re-lock the mouse right after the
+    // player presses ESC, so the game cannot silently take control back — it has to ASK.
+    'ui.paused': 'Paused',
+    'ui.resume': 'Resume',
+    'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
+    // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
+    'ui.awake': 'The world is awake',
+    'ui.awake_hint': 'Click to step into it.',
+    'ui.play': 'Play',
+    // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
+    'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
+    'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
+    // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
+    'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
+    'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
+    'notice.dusk': 'Dusk approaches. Make ready.',
+    // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
+    'notice.dusk.roar': 'Dusk approaches. Make ready. A full ember wakes the beast{how}.',
+    'notice.keyHint': ' ({key})',
+    // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
+    // dragon's calls (world/bossSystem.js) and an Aspect's first unlock (game/aspectHints.js): every one is a toast in the
+    // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
+    'notice.siege.first': 'Night {n}. Hold until dawn!',
+    'notice.siege.harder': 'Night {n}. The horde presses harder.',
+    'notice.siege.intensifies': 'Night {n}. The siege intensifies.',
+    'notice.siege.ferocious': 'Night {n}. A ferocious siege descends.',
+    'notice.siege.relentless': 'Night {n}. The siege is relentless.',
+    // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
+    'notice.tip.loop': 'Build by day, hold the Hearth by night. Beating foes unlocks new powers.',
+    'notice.tip.goal': 'The compass leads from one adventure to the next, and to the dragon at the end.',
+    'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
+    'notice.dawn': 'Dawn breaks! You survived the night!',
+    'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
+    // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
+    // it was authored with in every language, as the inventory shows it.
+    'notice.listSep': ', ',
+    'notice.achievementUnlocked': 'New feat: {title}',
+    'notice.questComplete': 'Quest Complete: {title}!',
+    'notice.questReward': 'Reward: {parts}',
+    'notice.questRewardFor': '{titles}: {parts}',
+    'notice.xp': '+{n} XP',
+    'notice.coins': '+{n} coins',
+    'notice.itemCount': '+{n} {item}',
+    'notice.mobDropped': 'Dropped: {items}',
+    'notice.chestDropped': 'Chest dropped: {items}',
+    'notice.looted': 'Looted: {items}',
+    'notice.lootedMany': 'Looted: {n} items',
+    'notice.weather.snow': 'Snow begins to fall.',
+    'notice.weather.dust': 'A dust storm rolls in.',
+    'notice.weather.rain': 'Rain begins to fall.',
+    'notice.weather.clear': 'The sky clears.',
+    'notice.healed': '{who} mends your wounds.',
+    'notice.guideHint': '{who}: follow the light on the horizon.',
+    'loot.dawn.rare': 'Health Potion',
+    'loot.dawn.epic': 'Emerald',
+    'loot.dawn.legendary': 'Diamond',
+    'boss.dragon': 'Shadow Dragon',
+    'boss.dragonRisen': 'Shadow Dragon Risen',
+    'boss.dragonRisenN': 'Shadow Dragon Risen {roman}',
+    'notice.bossReturns': 'The {boss} stirs again in its lair.',
+    'notice.bossAwakens': 'The {boss} awakens!',
+    'notice.bossPhase2': 'It is wounded and cannot fly. Get behind its fire, and make it charge into rock!',
+    'notice.bossPhase3': 'It burns, and fire rains. Keep off the red marks!',
+    'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
+    'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
+    // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
+    // (render/BossEntity.jsx decals), not from toasts.
+    'boss.weakened1': 'Weakened by 1 lit shrine',
+    'boss.weakenedN': 'Weakened by {n} lit shrines',
+    'notice.aspect.roar': 'New power! With a full fire, hold {key} to become a beast.',
+    'notice.aspect.grab': 'New power! Look at a monster and press {key} to lift it. Attack throws it, cast slams it down.',
+    'notice.aspect.snare': 'New power! Weaken a monster, then hold {key} on it and it fights for you.',
+    'notice.aspect.imbue': 'New power! Press {key}, then cast: fire calls a meteor, ice a freeze, lightning a storm, arcane a black hole.',
+    'ui.level': 'Level {n}',
+    'ui.locale': '中文',
+    'ui.backpack': 'Backpack',
+    'ui.level_short': 'LV',
+    'stat.atk': 'ATK',
+    'stat.def': 'DEF',
+    'stat.spd': 'SPD',
+    'stat.crit': 'CRIT',
+    // Character-sheet attribute labels (GamePanels). The short ATK/DEF/SPD/CRIT above are the HUD
+    // readouts; these are the full names the character panel spells out.
+    'stat.strength': 'Strength',
+    'stat.agility': 'Agility',
+    'stat.intellect': 'Intellect',
+    'stat.armor': 'Armor',
+
+    // Combat-stat rows. These are the SPELLED-OUT readouts in the character sheet; the four-letter
+    // stat.atk/def/spd/crit above are the HUD's abbreviations of the same underlying numbers.
+    'stat.physicalHit': 'Blow damage',
+    'stat.critStrike': 'Critical chance',
+    'stat.mitigation': 'Damage blocked',
+    // Magic / building / settings panels (GamePanels).
+    'panel.magicSpells': 'Magic Spells',
+    'panel.buildingTools': 'Building Tools',
+    'panel.buildSize': 'Build Size',
+    'a11y.buildSize': 'Build size',
+    'a11y.titleMenu': 'Main menu',
+    'panel.lookSensitivity': 'Look Sensitivity',
+    'a11y.lookSensitivity': 'Look sensitivity',
+    'panel.feedbackIntensity': 'Feedback Intensity',
+    'a11y.feedbackIntensity': 'Feedback intensity (screenshake and hitstop)',
+    'panel.reducedMotion': 'Reduced Motion',
+
+    'panel.frameRateUncapped': 'Unlimited',
+    'a11y.frameRate': 'Frame rate limit: 60 keeps a laptop cool, Unlimited matches a high-refresh display',
+    'panel.language': 'Language',
+    'a11y.language': 'Language: switch between English and Chinese',
+    // The Show Stats (F3) diagnostics readout (render/glDiagnostics.js). The frame count is also published as the
+    // element's data-fps attribute, which tests/e2e/frame-cap.spec.js reads; the wording here is free per locale.
+    'diag.fpsDrawn': '{fps} FPS drawn',
+    'diag.capFps': '{fps} FPS',
+    'diag.tier': 'Tier',
+    'diag.tierLow': 'Low',
+    'diag.tierMed': 'Medium',
+    'diag.tierHigh': 'High',
+    'diag.dpr': 'DPR',
+    'diag.frameCap': 'Frame cap',
+    'diag.gpu': 'GPU',
+    'diag.contextLosses': 'GL context losses',
+    'panel.soundEffects': 'Sound Effects',
+    'a11y.soundEffects': 'Sound effects volume',
+    'ui.music': 'Music',
+    'a11y.musicVolume': 'Music volume',
+    'panel.muteAll': 'Mute All',
+    // Toggle states. Below the adoption detector's 6-character floor, so nothing flagged them — but a
+    // settings panel whose labels translate and whose switches still read ON/OFF is exactly the
+    // half-English result the ratchet exists to prevent.
+
+    // Death / victory overlays (GameSystems) and the quest log.
+    'ui.respawn': 'Respawn',
+    'ui.keepExploring': 'Keep exploring',
+    'overlay.deathLine': 'The frontier claims another wanderer.',
+    'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
+    'panel.questLog': 'Quest Log',
+    'panel.controls': 'Controls',
+    // A hunt's objective and titles (game/questText.js): {mob} is the creature's name in the count's plural form.
+    'quest.defeatType': 'Defeat {count} {mob}',
+    'quest.zombie_slayer.title': '{mob} Slayer',
+    'quest.spider_hunter.title': '{mob} Hunter',
+    'quest.ember_hunter.title': '{mob} Hunter',
+    'quest.undead_destroyer.title': 'Undead Destroyer',
+    'quest.brute_breaker.title': '{mob} Breaker',
+    // Mara's Forge (ui/panels/ForgePanel.jsx) + villager trading. Item and block names stay English until the item-id
+    // decouple (registry OPEN_ITEMS:OI-45).
+    'forge.title': "Mara's Forge",
+    'forge.weapon': 'Weapon',
+    'forge.relic': 'Relic',
+    'forge.goods': 'Goods',
+    'forge.armour': 'Armour',
+    'merchant.sell': 'Sell',
+    'merchant.sellOne': 'Sell 1',
+    'merchant.sold': 'Sold 1 {item} for {price} coins',
+    'merchant.nothingToSell': 'Bring hide, string, bones or gems from the night and the merchant will buy them.',
+    'forge.reforge': 'Reforge {blade} into {give}',
+    'forge.forgeNew': 'Forge the {give}',
+    'forge.temper': 'Temper your {relic} to tier {tier}',
+    'forge.temperEffect': 'Tempered: {effect}',
+    'forge.make': 'Make {count} {give}',
+    'forge.buy': 'Buy',
+    'forge.coins': 'coins',
+    'forge.held': '{need} {item} (have {have})',
+    'forge.weaponMax': 'Your {blade} is the finest blade Mara makes.',
+    'forge.noRelic': 'Wear a relic and Mara will temper it.',
+    'forge.relicMax': 'Your {relic} is tempered to the top tier.',
+    'forge.armourMax': 'You own the finest armour Mara makes.',
+    'forge.short': 'Not enough: {list}',
+    'forge.bought': 'Forged: {give}',
+    // A relic's change at its tier (ui/relicText.js) and what an item that is not gear is for (the inventory inspector).
+    'relic.tier': 'Tier {tier}',
+    'relic.roar': 'Your roar lasts {n} s longer.',
+    'relic.grab': 'A grab holds {n} more blocks to hurl.',
+    'relic.grab.one': 'A grab holds one more block to hurl.',
+    'relic.snare': 'Your snare\'s aim is {n} times as wide.',
+    'relic.snare.two': 'Your snare\'s aim is twice as wide.',
+    'relic.imbue': 'An imbued zone leaps to {n} more hostiles.',
+    'relic.imbue.one': 'An imbued zone leaps to one more hostile.',
+    'inspect.block': 'A block to build with.',
+    'inspect.blockForge': 'A block to build with, and a price Mara\'s Forge takes.',
+    'inspect.lantern': 'A light: place it, and nothing wild spawns within {m} m of it at night.',
+    'inspect.chest': 'A storage chest: place it and keep items in it.',
+
+    'inspect.noUse': 'Nothing in the game uses it yet.',
+    // The title screen's tagline and control hints (MenuSystem). Key names stay Latin; only the verb translates.
+    'menu.tagline': 'Keep the fire. Hold the night.',
+    // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
+    'menu.start': 'Start adventure',
+    'menu.continue': 'Continue',
+    'menu.friends': 'Play with friends',
+    'menu.newWorld': 'New world',
+    'menu.worlds': 'Worlds',
+    'menu.level': 'Level {n}',
+    'menu.lastPlayed': 'played {when}',
+    'menu.heldUnreadable': '{name} could not be opened: its save did not load. It is kept under Worlds.',
+    'menu.heldStopped': '{name} did not finish starting last time, so it was not opened again.',
+    'menu.openAnyway': 'Open it anyway',
+    'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
+    'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
+    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
+    // Chest prompt (QuestSystem), world-gen splash (App), objective banner (HUD).
+    'world.generating': 'Waking the world',
+    // ErrorBoundary fallback (index.jsx — a CLASS component, so it uses the non-hook t()).
+    'error.title': 'Something went wrong',
+    'error.body': 'The game hit an unexpected error. Reload to get back to the frontier.',
+    'ui.reload': 'Reload',
+    // Icon-only controls: the aria-label IS the only name a screen reader gets.
+    'a11y.action': 'Action',
+    'a11y.cast': 'Cast',
+    'a11y.awaken': 'Awaken',
+    'a11y.jump': 'Jump',
+    'a11y.dodge': 'Dodge-roll',
+    'combat.wallHit': 'Wall slam!',
+    'combat.perfectDodge': 'Perfect!',
+    'combat.counter': 'Counter!',
+    'a11y.aspects': 'Aspect powers',
+    // A locked ring sector (Phase 0c): it opens the Talents panel, so its name says why it will not fire.
+    'a11y.aspectLocked': '{aspect} (locked, opens Talents)',
+    'a11y.selectSpell': 'Select spell',
+    'a11y.pause': 'Pause',
+    // Chest / storage transfer panel.
+    'chest.backpackEmpty': 'Your bag is empty.',
+    'chest.vaultEmpty': 'Nothing in here yet.',
+    // Talent / progression panel.
+    // The one Aspect meter (game/ember.js): its HUD bar, and the notice for a verb it cannot pay for.
+    'hud.ember': 'Ember', 'hud.frost': 'Frost',
+    'act.kindle': 'Light the Hearth',
+    'act.talk': 'Talk to {who}',
+    'act.chest': 'Open the chest',
+    'act.hold': 'Wake the shrine',
+    'act.mirror': 'Turn the mirror',
+    'act.glass': 'Turn the hourglass',
+    'act.hand': 'Hold out a hand',
+    'act.climb': 'Climb on',
+    'act.dismount': 'Climb down',
+    'act.pat': 'Pat the pup',
+    // What two bound creatures fuse into (game/hybrids.js).
+    'mob.dreadweaver.one': 'Dreadweaver', 'mob.bonehide_bulwark.one': 'Bonehide Bulwark', 'mob.grimhound.one': 'Grimhound', 'mob.marrowspinner.one': 'Marrowspinner',
+    'npc.guide': 'Old Pike',
+    'npc.smith': 'Mara',
+    'npc.healer': 'Sister Wren',
+    'npc.merchant': 'Bram',
+    'hud.health': 'Health',
+    'hud.mana': 'Mana',
+    'hud.day': 'Day',
+    'hud.night': 'Night',
+    'overlay.death': 'You fell',
+    'overlay.night': '{n} night survived', 'overlay.nights': '{n} nights survived',
+    'a11y.bag': 'Bag and menu',
+    'quest.do.kill': 'Defeat {count} monsters',
+    'quest.do.block_break': 'Break {count} blocks',
+    'quest.do.spell_hit': 'Land {count} spells on enemies',
+    'quest.do.reach_shrine': 'Reach a frontier shrine',
+    'quest.do.chest_open': 'Open {count} treasure chests',
+    'quest.do.survive_nights': 'Survive {count} nights',
+    'quest.hunter.title': 'Hunter',
+    'quest.miner.title': 'Miner',
+    'quest.spellcaster.title': 'Spellcaster',
+    'quest.pilgrim.title': 'Pilgrimage',
+    'quest.collector.title': 'Collector',
+    'quest.nightwatch.title': 'Nightwatch',
+    'quest.champion.title': 'Champion',
+    'quest.archmage.title': 'Archmage',
+    'quest.treasure_master.title': 'Treasure Master',
+    'quest.siege_veteran.title': 'Siege Veteran',
+    'hud.level': 'Lv {level}',
+    // The level-up banner at the screen's centre (SimpleExperienceSystem.jsx): a celebration, not a notice in the stack.
+    'hud.levelReached': 'Level {level}',
+    'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
+    'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
+    'notice.swim': 'The water holds you up. Look down and swim forward to dive; stop, and you float back to the air.',
+    'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
+    'kite.word.climb': 'Something glows at the top. Walk into the ladder to climb.',
+    'kite.word.leap': 'The Ember Kite is yours! Run off the end of the board.',
+    'kite.word.fly': 'Turn by looking. Look down to dive. Press Space to fold the kite.',
+    'kite.word.again': 'To fly again, jump from somewhere high and press Space in the air.',
+    'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press Space again to sail. Look down to dive, up to climb.',
+    'controls.dodge': 'Dodge-roll (at a lunge: perfect)',
+    'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast / place / interact', 'controls.cast': 'Cast spell',
+    'controls.forcePlace': 'Hold with RMB: place at a chest or a mob',
+    'controls.melee': 'Melee (hold: heavy)', 'controls.spell': 'Select spell', 'controls.wheel': 'Cycle block',
+    'controls.roar': 'WILDHEART: roar', 'controls.grab': 'VOIDHAND: grab and hurl', 'controls.snare': 'SOULBIND: snare and fuse',
+    'controls.imbue': 'ELEMANCER: imbue a cast',
+    'controls.character': 'Character: gear, spells, talents', 'controls.journal': 'Journal: quests, achievements', 'controls.build': 'Build',
+    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Treasure map', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
+    'controls.pause': 'Settings / pause',
+    'controls.group.move': 'Move', 'controls.group.combat': 'Combat', 'controls.group.aspects': 'Aspects', 'controls.group.panels': 'Panels',
+    'controls.short.attack': 'Attack', 'controls.short.use': 'Cast', 'controls.short.character': 'Character',
+    'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
+    'panel.tab.gear': 'Gear', 'panel.tab.spells': 'Spells', 'panel.tab.talents': 'Talents', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
+    // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
+    'deny.aspectLocked': '{aspect} not yet unlocked — open Talents (Tab)',
+    'deny.aspectLockedBare': 'Not yet unlocked — open Talents (Tab)',
+    'notice.talentsRespec.one': 'Your talents changed: {n} point to spend (Tab)',
+    'notice.talentsRespec.other': 'Your talents changed: {n} points to spend (Tab)',
+    'villager.greet.attack': 'Greetings traveler! Left-click attacks, right-click casts your active magic!',
+    'villager.greet.talents': 'A storm is brewing. Every level earns a talent point: spend it in Talents (Tab)!',
+    'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and press G to unlock!',
+    'villager.greet.ocean': 'The deep ocean hides many secrets... Sand beaches are safe!',
+    'villager.greet.dragon': 'I heard rumors of a Shadow Dragon... Train and prepare!',
+    'villager.greet.dodge': 'Keep practicing your dodge-rolls. Snapping up voxel blocks is easy now!',
+    'hud.distance': '{m}m',
+    'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
+    'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',
+    'compass.villager': 'Villager',
+    'deny.noEmber': 'Not enough ember', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody near enough to talk to',
+    'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
+    'deny.inTheWay': 'No room: you\'re standing there',
+    'deny.offWorld': 'No room: the world ends there',
+    'deny.occupied': 'No room: a block is already there',
+    'deny.deleteRule': 'Remove takes back only blocks you placed, never a chest',
+    'deny.alreadyFull': 'Already full: keep it for later',
+    'deny.noRoom': 'No room to change shape here',
+    'deny.oldStone': 'Old stone. No pick will mark it.',
+    'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
+    'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
+    'deny.towerSheds': 'Nothing set down in here would stay put.',
+    'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
+    // World manager.
+    'spell.fire': 'Flame Bolt',
+    'spell.ice': 'Frost',
+    'spell.lightning': 'Lightning',
+    'spell.arcane': 'Arcane Surge',
+    'credits.title': 'Credits',
+    'credits.button': 'Credits',
+    'credits.fonts_heading': 'Fonts',
+    'credits.font_xiaowei': 'ZCOOL XiaoWei / 站酷小薇体',
+    'credits.font_puhuiti': 'Alibaba PuHuiTi 3.0 / 阿里巴巴普惠体',
+    'credits.license_free_commercial': 'Free Commercial',
+    'credits.sounds_heading': 'Sound effects',
+    'credits.sounds_note': 'Mixed from earshot by Leon Lin, made from public-domain recordings. Some monster voices by soundgen. Powered by Klang.',
+    'credits.built_with': 'Built with React and Three.js.',
+};
+/** The boot's own lines. Every line there is, the chunks' too, is i18n/i18n.ts `Line`. */
+export type BootLine = keyof typeof EN;
+
+// zh-CN's lines are fetched on the flip to the locale (loadZhStrings, below), and a chunk merges its own into both.
+export const STRINGS: Readonly<Record<Locale, Record<string, string>>> = { en: EN, 'zh-CN': {} };
+
+let zhLoad: Promise<void> | null = null;
+/**
+ * Fetch the zh-CN table into STRINGS['zh-CN'] once, resolving when it holds it: its ~16 KB are read only by a player
+ * who picks Chinese, so they stay out of the boot. A key a chunk merged first (night/nightStrings.js mergeStrings) keeps
+ * its text.
+ */
+export function loadZhStrings() {
+  zhLoad ||= import('./zhStrings.ts').then(({ ZH_STRINGS }) => {
+    const table = STRINGS['zh-CN'];
+    for (const [k, v] of Object.entries(ZH_STRINGS)) if (!(k in table)) table[k] = v;
+    zhLoaded = true;
+  }, (err) => {
+    // A failed fetch (offline, a deploy that replaced the chunk) is forgotten, so the next pick of Chinese tries again.
+    zhLoad = null;
+    throw err;
+  });
+  return zhLoad;
+}
+let zhLoaded = false;
+/** True once loadZhStrings has filled the table: the flip can then be synchronous. */
+export const zhStringsLoaded = () => zhLoaded;

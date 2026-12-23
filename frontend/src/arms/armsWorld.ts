@@ -38,18 +38,30 @@ export const flights: Flight[] = [];
 /** Blows due later on the world clock. */
 const due: { at: number; id: EntityId; damage: number; type?: DamageKind; source?: DamageSource }[] = [];
 
-export type PictureKind = 'burst' | 'bolt' | 'nova' | 'quake' | 'whirl' | 'gust' | 'thrust' | 'flash';
-/** What a picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends, `wide` how thick it is. */
-interface Look extends Point { r?: number; dx?: number; dz?: number; tx?: number; ty?: number; tz?: number; wide?: number; color?: string; seed?: number }
-export interface Picture extends Look { kind: PictureKind; at: number; life: number }
+type Ring = { r: number; color: string };
+type Way = { dx: number; dz: number };
+/** What each picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends, `wide` how
+ *  thick it is, `seed` what its lumps and kinks are drawn by. */
+interface Looks {
+  burst: { seed: number };
+  bolt: { tx: number; ty: number; tz: number; seed: number; wide?: number };
+  nova: { r: number };
+  quake: Ring & { seed: number };
+  whirl: Ring;
+  flash: Ring;
+  gust: Ring & Way;
+  thrust: Ring & Way;
+}
+export type PictureKind = keyof Looks;
+export type Picture = { [K in PictureKind]: Point & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
 
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */
-export function show(kind: PictureKind, life: number, fields: Look) {
+export function show<K extends PictureKind>(kind: K, life: number, fields: Point & Looks[K]) {
   if (pictures.length >= PICTURE_CAP) pictures.shift();
-  const p: Picture = { kind, at: worldNow(), life, ...fields };
+  const p = { kind, at: worldNow(), life, ...fields } as Picture; // `fields` are the ones its kind needs
   pictures.push(p);
   return p;
 }
