@@ -5,7 +5,7 @@
 // never opens half of them — and the byte budget for that chunk had 0.7 KB left. They now share one import():
 // one request, one chunk. prefetchPanels() starts it once the game is idle, so the first panel a player opens is
 // normally already there; a panel opened before that renders nothing for the moment the chunk takes (Suspense).
-import { lazy, createElement, Component, useRef } from 'react';
+import { lazy, createElement, Component, Suspense, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { t } from '../../i18n/i18n.js';
 
@@ -37,9 +37,6 @@ export function onceRetrying(load) {
  * panel-open mode with nothing on screen, worst on touch. So it calls the panel's own onClose and tells the player.
  * Every error it sees is a LOAD failure: a panel that suspended on mount is re-mounted on the loaded path once the
  * chunk resolves, so a render bug never meets this boundary (pinned in lazy-panels-render-gates).
- *
- * Exported for the HUD's one other lazy chunk, the windup chevrons (HUD.jsx WindupChevronsSlot): there a failed fetch
- * drops the chevrons instead of the game, and the slot asks again a bounded number of times.
  */
 export class PanelBoundary extends Component {
   state = { failed: false };
@@ -50,6 +47,34 @@ export class PanelBoundary extends Component {
     this.props.onClose?.();
   }
   render() { return this.state.failed ? null : this.props.children; }
+}
+
+/** After a failed load a slot asks again this many times, SLOT_RETRY_MS after the failure and doubling. */
+export const SLOT_RETRIES = 4;
+export const SLOT_RETRY_MS = 4000;
+
+/**
+ * A piece of the world or the HUD that loads as its own chunk: `load` answers { default: Component }. While it loads, and
+ * after it failed, `fallback` stands in its place. One failed fetch at boot (flaky Wi-Fi) drops the piece for some seconds
+ * and never the game; the retries are bounded, so a tab left open across a deploy, whose hashed chunk now 404s, stops
+ * asking. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
+ */
+export function lazySlot(load, fallback = null) {
+  const loadOnce = onceRetrying(load);
+  let Lazy = null;
+  return function Slot(props) {
+    const [attempt, setAttempt] = useState(0);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!failed || attempt >= SLOT_RETRIES) return undefined;
+      const timer = setTimeout(() => { setFailed(false); setAttempt((a) => a + 1); }, SLOT_RETRY_MS * 2 ** attempt);
+      return () => clearTimeout(timer);
+    }, [failed, attempt]);
+    if (failed) return fallback;
+    const Piece = (Lazy ??= lazy(loadOnce));
+    return createElement(PanelBoundary, { onFail: () => { if (Lazy === Piece) Lazy = null; setFailed(true); } },
+      createElement(Suspense, { fallback }, createElement(Piece, props)));
+  };
 }
 
 /**

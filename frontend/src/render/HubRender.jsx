@@ -4,6 +4,7 @@ import { Static } from './Static.jsx';
 import { CaptureNullGlow } from './captureGlow.jsx';
 import { HUB_BUILDINGS } from '../world/hubLayout.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
+import { lazySlot } from '../ui/panels/lazyPanels.js';
 
 // The Hearth's outpost buildings (forge, stall, watchtower, cabin) ringing the raised plinth: authored, painted models
 // (render/HubModels.jsx), with voxelKit Cube stand-ins until they load. The forge fire and the lookout lantern are
@@ -57,10 +58,6 @@ const GLOWS = {
   forge: () => <CaptureNullGlow position={[0, 1.0, 0.8]} size={0.4} color="#FF7A1A" intensity={2.6} />,
   watchtower: () => <CaptureNullGlow position={[0, 8.55, 0]} size={0.4} color="#F5D76E" intensity={2.2} />,
 };
-// The authored models (scripts/art/build-building.py) and three's GLTFLoader load as one lazy chunk; the block
-// stand-ins show until then, and stay for any model that fails.
-const HubModels = React.lazy(() => import('./HubModels.jsx'));
-
 function Placed({ render }) {
   return HUB_BUILDINGS.map((b, i) => (
     <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>{render(b.kind)}</Static>
@@ -68,12 +65,14 @@ function Placed({ render }) {
 }
 const glow = (kind) => { const G = GLOWS[kind]; return G ? <G /> : null; };
 
+// The authored models (scripts/art/build-building.py) and three's GLTFLoader load as one lazy chunk; the block
+// stand-ins show until then, and stay for any model that fails.
+const HubModels = lazySlot(() => import('./HubModels.jsx'), <Placed render={blocks} />);
+
 export const HubRender = React.memo(() => {
   return (
     <group position={[0, HEARTH_TOP + 0.5, 0]}>
-      <React.Suspense fallback={<Placed render={blocks} />}>
-        <HubModels buildings={HUB_BUILDINGS} fallback={blocks} />
-      </React.Suspense>
+      <HubModels buildings={HUB_BUILDINGS} fallback={blocks} />
       <Placed render={glow} />
     </group>
   );
