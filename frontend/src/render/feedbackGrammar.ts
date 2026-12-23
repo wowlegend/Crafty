@@ -120,11 +120,15 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   return out;
 }
 
+/** An outline's hull, whichever renderer draws it. */
+type Hull = THREE.Material & { uniforms: { color: { value: THREE.Color } } };
+const isHull = (m: THREE.Material): m is Hull => 'uniforms' in m && !!(m.uniforms as { thickness?: unknown } | undefined)?.thickness;
+
 /** Write a look into one of a mob's materials: a drei <Outlines> hull takes the edge colour, a rim material the rim
  *  colour and the flash; anything else (the eyes, the cover aura) is left alone. Never the colour or the emissive, so
  *  every part keeps its authored tone and an authored glow. */
 export function applyMobLook(m: THREE.Material, look: MobLook) {
-  if (m.uniforms?.thickness) {
+  if (isHull(m)) {
     m.uniforms.color.value.copy(look.outline);
     m.visible = look.telegraph > 0 || look.phase === 'flash';
   }
