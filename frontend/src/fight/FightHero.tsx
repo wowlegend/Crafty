@@ -71,12 +71,12 @@ const weaponNow = () => useGameStore.getState().equipment?.weapon as string | un
 
 function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
-  const fx = useMemo(() => { const f = new Effects(); f.trailOf(playerFight.me); return f; }, []);
+  const fx = useMemo(() => new Effects(), []);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, holds: NaN as unknown as string | undefined });
   const [under] = useState(() => new Underfoot());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
@@ -127,7 +127,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
       if (!(e.health > 0) || e.remote || wnow - (e.slammedAt ?? -1e9) < 900) return;
       e.slammedAt = wnow;
       // As much as a good cut of the weapon in hand, and never much of a small one's life: a boss is no weaker for the wall behind it.
-      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade', false);
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade');
       e.staggerUntil = Math.max(e.staggerUntil ?? 0, wnow + 1100);
     };
     return () => { slams.hear = null; };
@@ -145,6 +145,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     if (!g || !rb || !rec) return;
     const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, dt = worldDelta(frameDelta), real = realDelta(frameDelta), w = was.current;
     const now = weaponNow(), m = weaponMoves(now);
+    if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
     const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && !st.missionShot && !st.isCaptureMode && !titleViewOn() && !GameMethods.ship?.seenFromOutside();

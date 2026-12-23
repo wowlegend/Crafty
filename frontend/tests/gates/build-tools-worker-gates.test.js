@@ -8,7 +8,8 @@ import { idForBlock, blockForId } from '../../src/world/blockIds.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
-import { debrisBursts, DEBRIS_BLOCKS_PER_EDIT } from '../../src/world/debrisBursts.js';
+import { breakUp } from '../../src/world/breakUp.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
 
 // THE BUILD TOOLS CHANGE ONLY WHAT THEY SAY, AND PAY FOR EXACTLY WHAT THEY CHANGE (DECISIONS 2026-10-31 items 230-232).
 // A multi-cell placement wrote every cell of its footprint whatever the cell held: ore, built blocks and a chest's wood
@@ -160,19 +161,23 @@ describe('a Delete Tool click is one batched edit, however many blocks it takes 
       targetedX: at.x, targetedY: at.y, targetedZ: at.z, targetCoords: key(at) }, { post: io.post, editCells: io.editCells, playBreak: () => {} });
     unsubscribe();
     const answers = io.received.filter((m) => m.type === 'cells_edited' || m.type === 'block_broken');
-    return { taken, writes, paid: delta(blocksBefore, blocksOf()), answers: answers.map((m) => m.type), debris: answers.flatMap(debrisBursts).length };
+    let seen = 0;
+    GameMethods.scatter = { breakUp: () => { seen++; } };
+    answers.forEach(breakUp);
+    delete GameMethods.scatter;
+    return { taken, writes, paid: delta(blocksBefore, blocksOf()), answers: answers.map((m) => m.type), seen };
   };
 
-  it('64 blocks: one answer and no block_broken, one inventory write per kind of block, debris for the first few only', async () => {
+  it('64 blocks: one answer and no block_broken, one inventory write per kind of block, only the first few seen to fall apart', async () => {
     const one = await removeAt(1);
-    expect({ taken: one.taken, answers: one.answers, debris: one.debris }, 'SETUP: a one-block removal was not one answer with its debris').toEqual({ taken: 1, answers: ['cells_edited'], debris: 1 });
+    expect({ taken: one.taken, answers: one.answers, seen: one.seen }, 'SETUP: a one-block removal was not one answer that breaks one block').toEqual({ taken: 1, answers: ['cells_edited'], seen: 1 });
     const all = await removeAt(4);
     expect(all.taken, 'SETUP: the size-4 removal did not take the 64').toBe(64);
     expect(all.paid, 'the 64 blocks were not paid back as themselves').toEqual({ stone: 32, glass: 32 });
     expect(all.answers, 'the removal was not answered in one message').toEqual(['cells_edited']);
     // The record, and one write per kind paid: the same few writes as one block's, not one per block.
     expect(all.writes, `a 64-block removal made ${all.writes} store writes where one block made ${one.writes}`).toBe(one.writes + 1);
-    expect(all.debris, 'a 64-block removal burst more blocks into debris than the cap').toBe(DEBRIS_BLOCKS_PER_EDIT);
+    expect(all.seen, 'a 64-block removal broke every block up').toBe(12);
   });
 });
 

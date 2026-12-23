@@ -32,7 +32,7 @@ const PICTURES = ['bolt', 'ring', 'flash', 'burst', 'steam', 'shards', 'splash',
 const FLIGHTS = ['ball', 'spear', 'star', 'crescent', 'rock', 'seed', 'beast'] as const satisfies readonly Flight['kind'][];
 const ACTS = ['stand', 'strike', 'cast', 'leap'] as const satisfies readonly Shade['act'][];
 const SKIES = ['burning', 'frozen', 'conductive', 'resonant'] as const satisfies readonly CataclysmKind[];
-const ARMS = ['burst', 'bolt', 'nova', 'quake', 'whirl', 'flash', 'gust', 'thrust'] as const satisfies readonly PictureKind[];
+const ARMS = ['burst', 'nova', 'quake', 'whirl', 'flash', 'gust', 'thrust'] as const satisfies readonly PictureKind[];
 /** An orb of stone, among those that circle a player. */
 const STONE = 9;
 
@@ -101,8 +101,8 @@ export function tells(): Told | null {
     : [s.kind === 'bolt' ? 40 : 4 * s.r, [NOTE.picture, PICTURES.indexOf(s.kind), tint(s.el), ...p(s), Math.round(s.life / 10), ten(s.r),
       ...(s.tx === undefined ? [] : s.kind === 'crescent' ? [ten(s.tx), ten(s.ty!), ten(s.tz!)] : [ten(s.tx - s.x), ten(s.ty! - s.y), ten(s.tz! - s.z)])]]));
   each(armsPictures, (s) => {
-    const [x, y, z] = s.kind === 'bolt' ? [ten(s.tx - s.x), ten(s.ty - s.y), ten(s.tz - s.z)] : s.kind === 'gust' || s.kind === 'thrust' ? [hundred(s.dx), 0, hundred(s.dz)] : [0, 0, 0];
-    return [30, [NOTE.arms, ARMS.indexOf(s.kind), ...p(s), Math.round(s.life / 10), 'r' in s ? ten(s.r) : 0, 'color' in s ? parseInt(s.color.slice(1), 16) || 0 : 0, x, y, z, 'wide' in s ? hundred(s.wide ?? 0.05) : 'bare' in s && s.bare ? (s.hot ? 2 : 1) : 0]];
+    const [x, y, z] = s.kind === 'gust' || s.kind === 'thrust' ? [hundred(s.dx), 0, hundred(s.dz)] : [0, 0, 0];
+    return [30, [NOTE.arms, ARMS.indexOf(s.kind), ...p(s), Math.round(s.life / 10), 'r' in s ? ten(s.r) : 0, 'color' in s ? parseInt(s.color.slice(1), 16) || 0 : 0, x, y, z, 'bare' in s && s.bare ? (s.hot ? 2 : 1) : 0]];
   });
   // What lies on the ground is told again when it was fed, as a stream of fire feeds it.
   for (const f of patches) if (f.theirs === undefined && f.until - (f.toldTill ?? -Infinity) > (f.toldTill ? 1500 : 0)) { f.toldTill = f.until; out.push([50, [NOTE.patch, tint(f.el), ...p(f), ten(f.r), ten((f.until - now) / 1000)]]); }
@@ -191,7 +191,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.arms: {
       if (armsPictures.length > 36) return;
       const kind = pick(ARMS, n[1]), at = p(2), r = num(6, 10, 0, REACH_M), color = `#${within(pick(n, 7), 0, 0xffffff).toString(16).padStart(6, '0')}`, way = { dx: num(8, 100, -1, 1), dz: num(10, 100, -1, 1) };
-      armsShow(kind, num(5, 0.1, 50, 3000), { ...at, seed: Math.random(), r, color, ...way, tx: at.x + off(8), ty: at.y + off(9), tz: at.z + off(10), wide: num(11, 100, 0.02, 0.4), bare: n[11] > 0 });
+      armsShow(kind, num(5, 0.1, 50, 3000), { ...at, seed: Math.random(), r, color, ...way, bare: n[11] > 0 });
       if (kind === 'quake' && n[11]) thud({ at, weight: 2, rolls: Math.min(9, r / 0.7), hot: n[11] === 2 });
       return;
     }

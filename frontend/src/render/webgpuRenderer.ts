@@ -12,8 +12,6 @@ import { setSkyDomeMaterialFactory } from './skyDome.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { setSkyLife } from './skyLifeSlot.ts';
 import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
-import { setSparkMaterialFactory } from '../world/GPUSparkSystem.tsx';
-import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.ts';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
 import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
 import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
@@ -75,7 +73,6 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setCoverMaterials({ grass: createGrassNodeMaterial, props: createCoverPropNodeMaterial });
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
   setSkyLife(SkyLife, createSunNodeMaterial);
-  setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
   setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);

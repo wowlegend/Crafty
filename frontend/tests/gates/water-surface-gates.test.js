@@ -3,7 +3,6 @@ import * as W from 'three/webgpu';
 import { createWaterMaterial } from '../../src/render/waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from '../../src/render/underwaterMaterial.js';
 import { createWakes } from '../../src/render/waterWakes.js';
-import { createSplash } from '../../src/render/waterSplash.js';
 import { SWELL_MAX } from '../../src/render/waterNodes.js';
 import { transparentTargets } from '../../src/render/nodePostFx.jsx';
 import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
@@ -30,7 +29,6 @@ describe('the water\'s materials build', () => {
     'surface, low': () => createWaterMaterial({ wakes, tier: 'low' }),
     'from beneath': createUndersideMaterial,
     'the depths': createDepthsMaterial,
-    splashes: () => createSplash().mesh.material,
   };
   for (const [name, build] of Object.entries(make)) {
     it.each([['GLSL', W.GLSLNodeBuilder, null], ['WGSL, four targets', W.WGSLNodeBuilder, TARGETS[0]], ['WGSL, two', W.WGSLNodeBuilder, TARGETS[1]]])(`${name}: %s`, async (_, Builder, names) => {

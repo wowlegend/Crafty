@@ -2,7 +2,7 @@
 import { byId } from '../page/hands.js';
 import { WATCHTOWER } from '../../../src/world/hubLayout.js';
 
-const HEARTH = { x: 2.4, z: 2.4 };
+export const HEARTH = { x: 2.4, z: 2.4 };
 const CRATE = 'Weapon Crate'; // game/crates.ts
 
 export const title = {
@@ -54,7 +54,9 @@ export const firstErrand = {
   name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
   async play(p, { S, foes, eyes, body, far }) {
     const coins = S().coins;
+    await p.turn('on open ground');
     await p.talkTo('guide', () => S().questSpine?.accepted || S().questSpine?.index > 0, 'being given the first errand');
+    await p.turn('while Old Pike talks');
     for (let i = 0; i < 8 && !(S().questSpine.done || S().questSpine.index > 0); i++) {
       const near = foes(200, 40)[0];
       if (!near) { await p.seconds(5); continue; }
@@ -94,6 +96,13 @@ export const mineAndForge = {
     if (!(await p.put(at))) p.fail(`placing ${S().selectedBlock} on open ground did nothing`);
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
+    if (p.hands.kind === 'touch') {
+      await p.tap('touch-bag');
+      await p.until(() => S().showInventory, 3, 'the bag to open');
+      await p.seconds(0.6);
+      await p.turn('with the bag open');
+      await p.close();
+    }
     await p.talkTo('smith', () => S().showForge, 'opening the Forge');
     // Each thing on the counter is looked at until one can be paid for.
     let buy = null;

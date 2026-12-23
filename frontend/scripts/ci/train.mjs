@@ -250,7 +250,7 @@ function arrive(i, labelled) {
   refused = 0;
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
-  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
+  for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
   // Whether it made the game slower (perf/speed.mjs), when it changed what a frame draws or does.
   try { if (!was || tryGit('diff', '--quiet', was, sha, '--', ...DRAWN) === null) dispatch('speed.yml', 'main'); } catch (e) { log(`speed.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {

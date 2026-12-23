@@ -3,6 +3,7 @@
 // run stops at the first thing a player could not get past, and names it.
 import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
 import { byId } from './hands.js';
+import { villageWay } from './village.js';
 
 export const STEP_MS = 33;
 const DT = STEP_MS / 1000;
@@ -33,6 +34,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
   let last = null, wasAlive = true;
+  const crumbs = []; // the way that was walked, for whoever has to go back by it
 
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
@@ -44,7 +46,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         const until = clock.realNow() + 8000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
         if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
-        if (last) { const d = far(p, last); if (d < 3) tally.metres += d; }
+        if (last) { const d = far(p, last); if (d < 3) tally.metres += d; else crumbs.length = 0; }
+        if (!crumbs.length || far(p, crumbs.at(-1)) > 0.8) { crumbs.push({ x: p.x, z: p.z }); if (crumbs.length > 60) crumbs.shift(); }
         last = { x: p.x, z: p.z };
       }
       const alive = S().isAlive;
@@ -103,20 +106,32 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Walk to a point; what is hostile on the way is met first (`fight: false` runs past). `y` asks for that height too. */
   async function walk(p, { within = 1.2, limit = 60, fight: fights = true, y = null, reach = 9, what = 'a place', jump = true } = {}) {
     const goal = typeof p === 'function' ? p : () => p;
-    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now();
+    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now(), back = null, way = null, look = 0, left = Infinity;
     for (let t = 0; t < limit; t += DT) {
       if (!S().isAlive) { hands.rest(); await rise(); from = null; }
       const b = body(), g = goal();
       const d = far(b, g);
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
       if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
-      if (via && (far(b, via) < 2 || now() > viaUntil)) { via = null; from = null; stallAt = now(); }
+      if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
+        via = back?.pop() ?? null; viaUntil = now() + 1500;
+        if (!via) back = null;
+        from = null; stallAt = now();
+      }
       // A cliff, a lake or a wall: some way round it, first one side and then the other, further each time.
-      if (!via && d > 8 && now() - stallAt > 6000) {
+      if (!via && now() - stallAt > (d > 8 ? 6000 : 9000) && (d <= 8 || detours % 3 === 1) && crumbs.length > 12) {
+        // Behind a counter or in a corner: out by the way it came in.
+        back = crumbs.slice(-45); via = back.pop(); viaUntil = now() + 1500; detours += 1;
+      } else if (!via && d > 8 && now() - stallAt > 6000) {
         const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
         via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
       }
-      const to = via ?? g;
+      if (!via && look-- <= 0) { // where to go between the houses, looked at three times a second
+        const next = villageWay(b, g);
+        if (next && (!way || far(next, way) > 0.8 || far(b, next) < left - 0.4)) { stallAt = bestAt = now(); left = far(b, next); }
+        way = next; look = 10;
+      }
+      const to = via ?? way ?? g;
       const off = aim({ x: to.x, y: eye().y - 0.25, z: to.z });
       const dodge = aside && now() < aside.until ? aside : null;
       hands.move({ f: off < 0.6 ? (dodge?.f ?? 1) : 0, s: dodge?.s ?? 0 });
@@ -208,7 +223,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** A click at a point of the ground or a block; whether the world changed. */
   async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
-  async function talk() { await hands.talk(step); await seconds(0.3); }
+  /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
+  async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); await hands.talk(step); await seconds(0.3); }
   /** Walk up to a villager and talk until `done()`: the first Talk reads the offer, the second takes it. */
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {
@@ -252,7 +268,30 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
   async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
 
+  // ---- the phone itself ----
+  /** The phone is turned upright and back in the middle of `name`, the thumb still on the stick, and looked at both ways (run.mjs
+   *  turn). A keyboard has nothing to turn. */
+  async function turn(name) {
+    if (!window.__robotTurn) return;
+    const running = !openPanel().length && !(S().shipState === 'wheel') && S().isAlive;
+    for (const way of ['upright', 'sideways']) {
+      if (running) { hands.move({ f: 1 }); await seconds(0.4); }
+      const faults = await window.__robotTurn(name, way);
+      if (running) {
+        // The finger's lift never came: nobody may be walking now.
+        hands.forget();
+        await seconds(0.7);
+        const a = body(); await seconds(1); const b = body(), d = far(a, b);
+        if (d > 2.5 && !foes(8).length && S().isAlive) faults.push(`running: the phone was turned with a thumb on the stick, and the hero ran on, ${d.toFixed(1)} m in a second`);
+      } else hands.forget();
+      if (faults.length) fail(`the phone was turned ${way} ${name}: ${faults.join('; ')}`);
+    }
+  }
+  /** A picture of this moment, while the leg goes on. */
+  const picture = async (name) => { await window.__robotPicture?.(name); };
+
   return {
+    turn, picture,
     hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };
