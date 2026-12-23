@@ -4,6 +4,7 @@
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { ShipDoor } from '../../ship/ship.ts';
 import { newHull, stepSail, headway, type HelmKeys, type Hull } from '../../ship/sail.ts';
+import { sailsHere } from '../../ship/crew.ts';
 import { shareVessel, type VesselPose } from '../../net/vessels.ts';
 import { leadsWorld } from '../../net/role.js';
 import { players } from '../../net/players.js';
@@ -14,6 +15,7 @@ import { BLOWS } from './rules.ts';
 import { FLIGHT_S, RING_M, SHIP_HIT_M, SWIM_HIT_M, broadside, nearestShot, shotsOf, steer, type Mark, type Spot, type Volley } from './helm.ts';
 import type { Flat, Vec } from './places.ts';
 
+const whole = Math.round;
 /** She sails while anyone is this near the reef, metres, and minds them from this near her. */
 const WAKE_M = 420, MINDS_M = 150;
 /** Between two volleys, seconds, and before the first; and how long a blow keeps the next from telling. */
@@ -88,7 +90,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
       if (mine) {
         sound('shipBump', mine, 0.8, 60);
         // She is rocked, and never holed.
-        if (leadsWorld()) { const h = mine as Hull; h.vy = Math.max(h.vy, 0) + 3.2; h.spin += (volley!.n % 2 ? 1 : -1) * 0.35; h.roll += (volley!.n % 2 ? 1 : -1) * 0.22; }
+        if (sailsHere()) { const h = mine as Hull; h.vy = Math.max(h.vy, 0) + 3.2; h.spin += (volley!.n % 2 ? 1 : -1) * 0.35; h.roll += (volley!.n % 2 ? 1 : -1) * 0.22; }
       }
     } else if (mine && nearestShot(shots, mine) < 16) s.triggerCameraShake?.(0.18);
   };
@@ -106,19 +108,19 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     return true;
   };
 
-  /** Two hulls do not pass through each other; one that comes in on a gust is a blow. */
+  /** Two hulls do not pass through each other; one that comes in on a gust is a blow. Each is moved only by the browser that sails her. */
   const collide = () => {
-    const door = ship();
-    if (!door || !leadsWorld()) return;
+    const door = ship(), mine = sailsHere(), hers = leadsWorld();
+    if (!door || !(mine || hers)) return;
     const h = door.hull() as Hull, dx = hull.x - h.x, dz = hull.z - h.z, d = Math.hypot(dx, dz) || 1;
     if (d > HULL_R || Math.abs(h.y - hull.y) > 5) return;
     const nx = dx / d, nz = dz / d, into = (h.vx - hull.vx) * nx + (h.vz - hull.vz) * nz, push = (HULL_R - d) * 0.5;
-    h.x -= nx * push * 0.4; h.z -= nz * push * 0.4;
-    hull.x += nx * push * 0.6; hull.z += nz * push * 0.6;
+    if (mine) { h.x -= nx * push * 0.4; h.z -= nz * push * 0.4; }
+    if (hers) { hull.x += nx * push * 0.6; hull.z += nz * push * 0.6; }
     if (into <= 0) return;
-    h.vx -= nx * into * 1.3; h.vz -= nz * into * 1.3;
-    hull.vx += nx * into * 0.7; hull.vz += nz * into * 0.7;
-    if (now() - ramAt < 900) return;
+    if (mine) { h.vx -= nx * into * 1.3; h.vz -= nz * into * 1.3; }
+    if (hers) { hull.vx += nx * into * 0.7; hull.vz += nz * into * 0.7; }
+    if (!mine || now() - ramAt < 900) return;
     ramAt = now();
     sound('shipBump', h, 0.7, 80);
     getState().triggerCameraShake?.(0.7);
@@ -147,27 +149,28 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     if (prey && rest <= 0 && now() - reelAt > REEL_S * 1000 && broadside(hull, prey)) {
       rest = REST_S - 0.25 * blows();
       count = (count + 1) % 1e6;
-      fire({ n: count, at: { ...prey }, from: { x: hull.x, z: hull.z }, shots: blows() >= 3 ? 5 : 3 });
+      fire({ n: count, at: { x: whole(prey.x), z: whole(prey.z), vx: whole(prey.vx), vz: whole(prey.vz) }, from: { x: whole(hull.x), z: whole(hull.z) }, shots: blows() >= 3 ? 5 : 3 });
     }
     if (now() > sungAt) { sungAt = now() + 11000 + 5000 * Math.random(); if (prey === null) sound('ghostSong', hull, 1, 200); }
   };
 
+  // A volley goes over in whole numbers: those step from one packet to the next, and anything finer would be drawn between two
+  // volleys (net/vessels.ts). A friend's rings start as the news comes in, so they have as long to sail out of them as anyone.
   shareVessel('ghost', {
     read(): VesselPose {
       if (!up) return null;
       const v = volley && !judged ? volley : null;
       return [hull.x, hull.y, hull.z, hull.yaw, hull.pitch, hull.roll, hull.vx, hull.vz, hull.set,
-        v?.n ?? -1, flown, v?.at.x ?? 0, v?.at.z ?? 0, v?.at.vx ?? 0, v?.at.vz ?? 0, v?.from.x ?? 0, v?.from.z ?? 0, v?.shots ?? 0];
+        ...(v ? [v.n, v.at.x, v.at.z, v.at.vx, v.at.vz, v.from.x, v.from.z, v.shots] : [-1, 0, 0, 0, 0, 0, 0, 0])];
     },
     put(pose, age) {
       if (leadsWorld()) return;
       up = !!pose;
       if (!pose) return;
-      const [x, y, z, yaw, pitch, roll, vx, vz, set, n, t, ax, az, avx, avz, fx, fz, many] = pose;
+      const [x, y, z, yaw, pitch, roll, vx, vz, set, n, ax, az, avx, avz, fx, fz, many] = pose;
       Object.assign(hull, { x: x + vx * age, y, z: z + vz * age, yaw, pitch, roll, vx, vz, set });
       if (n < 0 || n === volley?.n) return;
       fire({ n, at: { x: ax, z: az, vx: avx, vz: avz }, from: { x: fx, z: fz }, shots: Math.min(8, Math.max(1, many | 0)) });
-      flown = t + age;
     },
   });
 

@@ -35,6 +35,25 @@ export const PILES: readonly { x: number; z: number; up: number }[] = (() => {
 /** Where the dock's lamps hang. */
 export const LAMPS = Object.freeze([PILES[1], PILES[8], PILES[15]].filter(Boolean).map((p) => Object.freeze({ x: p.x - Math.sign(p.x) * 0.3, y: DECK_Y + p.up + 1.25, z: p.z })));
 
+/** The ship's bell on the dock's end, over the sea-side corner the berth leaves free: the pin it swings from. Rung, it brings
+ *  her home (ship/ship.ts). */
+export const BELL = Object.freeze({ x: PILES[0].x + 0.72, y: DECK_Y + 2.02, z: PILES[0].z });
+/** The bell itself, its mouth down, hung from the origin, and the rope from its clapper. */
+export function buildBell() {
+  const curve: [number, number][] = [[0.001, -0.06], [0.07, -0.07], [0.115, -0.12], [0.13, -0.2], [0.145, -0.3], [0.18, -0.39], [0.225, -0.44], [0.232, -0.465], [0.205, -0.462], [0.165, -0.4], [0.125, -0.28], [0.1, -0.14], [0.001, -0.11]];
+  const body = new THREE.LatheGeometry(curve.map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  const parts = [
+    placed(body, 0, 0, 0, 0, 0, 0, '#E2A33C', 1),
+    placed(new THREE.TorusGeometry(0.05, 0.016, 8, 16), 0, -0.03, 0, 0, 0, 0, '#D79A3C', 1),
+    placed(new THREE.TorusGeometry(0.2, 0.012, 8, 28), 0, -0.415, 0, Math.PI / 2, 0, 0, '#F0B850', 1),
+    placed(new THREE.SphereGeometry(0.05, 12, 8), 0, -0.47, 0, 0, 0, 0, '#8A6A3A', 1),
+  ];
+  const cord = [placed(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 7), 0, -0.74, 0, 0, 0, 0, '#E3C88E', 0.95), placed(new THREE.SphereGeometry(0.034, 10, 8), 0, -1, 0, 0, 0, 0, '#E3C88E', 1)];
+  const brass = mergeGeometries(parts), rope = mergeGeometries(cord);
+  for (const g of [body, ...parts, ...cord]) g.dispose();
+  return { brass, rope };
+}
+
 /** { wood, rope, iron }: each one geometry, coloured by the corner. */
 export function buildDock() {
   const wood: THREE.BufferGeometry[] = [], rope: THREE.BufferGeometry[] = [], iron: THREE.BufferGeometry[] = [];
@@ -71,6 +90,14 @@ export function buildDock() {
     for (const [dy, r, h] of [[0.2, 0.13, 0.05], [-0.17, 0.12, 0.05]]) iron.push(placed(new THREE.CylinderGeometry(r * (dy > 0 ? 0.6 : 1), r, h, 10), x, y + dy, z, 0, 0, 0, '#D79A3C', 1));
     iron.push(placed(new THREE.ConeGeometry(0.12, 0.12, 10), x, y + 0.27, z, 0, 0, 0, '#D79A3C', 1));
     for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; iron.push(placed(new THREE.CylinderGeometry(0.011, 0.011, 0.36, 5), x + Math.cos(a) * 0.1, y + 0.01, z + Math.sin(a) * 0.1, 0, 0, 0, '#D79A3C', 1)); }
+  }
+  // The bell's post, its arm out over the planks, and the brace under it.
+  {
+    const { x, y, z } = BELL, post = PILES[0].x, top = y + 0.16;
+    wood.push(placed(new RoundedBoxGeometry(0.15, top - DECK_Y - 0.4, 0.15, 1, 0.02), post, (top + DECK_Y + 0.4) / 2, z, 0, 0, 0, '#7E5A3A', 0.95));
+    wood.push(placed(new RoundedBoxGeometry(1.02, 0.12, 0.12, 1, 0.02), post + 0.42, y + 0.1, z, 0, 0, 0, '#7E5A3A', 1));
+    wood.push(placed(new RoundedBoxGeometry(0.56, 0.08, 0.08, 1, 0.015), post + 0.26, y - 0.12, z, 0, 0, 0.8, '#7E5A3A', 0.9));
+    iron.push(placed(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6), x, y + 0.02, z, 0, 0, 0, '#5B5148', 1));
   }
   const join = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list); for (const l of list) l.dispose(); return g; };
   return { wood: join(wood), rope: join(rope), iron: join(iron) };

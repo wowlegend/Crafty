@@ -9,6 +9,7 @@ import { missionRuns } from '../live.js';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import type { ShipDoor } from '../../ship/ship.ts';
 import type { Hull } from '../../ship/sail.ts';
+import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
@@ -154,11 +155,13 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
 
   const targets: Target[] = [];
   const duchess: Target = { x: 0, y: 0, z: 0, vx: 0, vz: 0, meets: (p) => ghost.meets(p) };
+  /** The leader's browser flies a friend's cannonballs too, wherever its own player is. */
+  const watched = () => kit.here() || (leadsWorld() && helm() > 0);
   /** What a ball may be wanted for from where the ship is now. */
   const aimAt = () => {
     const h = ship()?.hull(), r = record();
     targets.length = 0;
-    if (h && site() && kit.here()) {
+    if (h && site() && watched()) {
       const p = at();
       if (!r.wreck && by(h, p.kegs, 190)) targets.push({ ...p.kegs, y: p.kegs.y + 0.8, meets: (b) => Math.hypot(b.x - p.kegs.x, b.y - p.kegs.y - 0.8, b.z - p.kegs.z) < 2.4 });
       for (const i of [0, 1]) if (!(r.eyes & (1 << i)) && by(h, p.eyes[i], 190)) { const e = eyeMiddle(i); targets.push({ ...e, meets: (b) => Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z) < 2.2 }); }
@@ -168,7 +171,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
   };
   /** Something that burns or bursts came down at `p`, `r` metres about it. */
   const burst = (p: Vec, r: number) => {
-    if (!site() || !kit.here()) return false;
+    if (!site() || !watched()) return false;
     const rec = record(), w = at();
     let told = false;
     if (!rec.wreck && Math.hypot(p.x - w.kegs.x, p.y - w.kegs.y, p.z - w.kegs.z) < r + 1.2) told = ask('wreck') || told;
@@ -180,9 +183,10 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
-  onAct('missions.mapsShip', (where: unknown) => {
+  onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
-    if (!door || !s || door.steering()) return;
+    // Never out from under anybody else who is sailing her, or standing on her.
+    if (!door || !s || (helm() !== NOBODY && helm() !== by.id) || (door.aboard() && by.id !== me().id)) return;
     const isle = s.islands.find((i) => i.id === where);
     if (isle) door.moor({ x: isle.land.x, z: isle.land.z, yaw: isle.land.yaw });
     else if (where === 'cove') door.moor(s.cove.berth);
@@ -193,14 +197,15 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
   /** Until the map is whole the fog takes the wheel, kindly, and puts her head back to the open sea. */
   const fog = (dt: number) => {
     const door = ship(), s = at().isle('sleeper');
-    if (!door || joined(record()) || !leadsWorld()) return;
+    if (!door || joined(record())) return;
     const h = door.hull() as Hull, dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d > FOG_M) return;
     const nx = dx / d, nz = dz / d, into = h.vx * nx + h.vz * nz, deep = Math.min(1, (FOG_M - d) / 16);
-    const push = (into < 9 ? 26 : 0) * (0.35 + deep) * dt;
-    h.vx += nx * push; h.vz += nz * push;
-    const turn = Math.atan2(-nx, -nz) - h.yaw;
-    h.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 2.2 * dt);
+    if (sailsHere()) {
+      const push = (into < 9 ? 26 : 0) * (0.35 + deep) * dt, turn = Math.atan2(-nx, -nz) - h.yaw;
+      h.vx += nx * push; h.vz += nz * push;
+      h.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 2.2 * dt);
+    }
     if (door.aboard() && now() - foggedAt > 14000) { foggedAt = now(); kit.say('mission.maps.said.fog'); sound('fogBreath', { x: h.x, y: h.y, z: h.z }, 1, 60); }
   };
 

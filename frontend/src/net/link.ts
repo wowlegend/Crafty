@@ -60,7 +60,7 @@ export interface Link {
 /** The two pipes over already made channels. */
 export function makeLink({ safe, fast, end = () => {}, wired = () => false, now = () => performance.now() }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; now?: () => number }): Link {
   let heardAt = now();
-  let closed = false;
+  let closed = false, opened = false;
   let parts: string[] = [];
   let size = 0;
   fast.binaryType = 'arraybuffer';
@@ -79,6 +79,8 @@ export function makeLink({ safe, fast, end = () => {}, wired = () => false, now 
     try { safe.send(text); } catch { finish(); }
   };
   const beat = setInterval(() => {
+    // An offer waits at the door for as long as the host takes to open it: that is no silence.
+    if (!opened) return;
     if (now() - heardAt > (wired() ? BUSY_MS : SILENT_MS)) finish();
     else raw(`p${now()}`);
   }, BEAT_MS);
@@ -103,7 +105,7 @@ export function makeLink({ safe, fast, end = () => {}, wired = () => false, now 
     open: new Promise((done) => {
       let left = 2;
       for (const ch of [safe, fast]) {
-        const one = () => { if (--left === 0) { heardAt = now(); done(); } };
+        const one = () => { if (--left === 0) { heardAt = now(); opened = true; done(); } };
         if (ch.readyState === 'open') one();
         else ch.onopen = one;
       }

@@ -13,10 +13,10 @@ import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { gun } from '../../ship/gun.ts';
 import { me } from '../../net/players.js';
-import { preloadShip } from '../../ship/ShipBody.jsx';
-import { makeShip } from '../../ship/shipModel.js';
+import { ShipBody } from '../../ship/ShipBody.jsx';
+import { look as shipLook } from '../../ship/ship.ts';
 import { missionRuns } from '../live.js';
-import { Glow, Worn } from '../pieces.tsx';
+import { Worn } from '../pieces.tsx';
 import { GlowLamp } from '../props.jsx';
 import { DIGS, HOARDS, BLOWS, joined, sanitize } from './rules.ts';
 import { FLIGHT_S, SHIP_HIT_M } from './helm.ts';
@@ -75,17 +75,9 @@ function Face() {
   );
 }
 
-const GREEN = '#59F2A0', GOLD = '#FFC04A';
+/** In a socket: the art's own fire, which grows with the distance so it is read from the sea. */
 function Eye({ at, lit, both }: { at: Stand; lit: boolean; both: boolean }) {
-  const light = useRef<THREE.PointLight>(null), color = both ? GOLD : GREEN;
-  useFrame(() => { if (light.current) light.current.intensity = lit ? 26 + 5 * Math.sin(worldNow() / 130 + at.x) + 3 * Math.sin(worldNow() / 47) : 0; });
-  return (
-    <group position={[at.x, at.y, at.z]} rotation={[0, at.yaw, 0]}>
-      <Suspense fallback={null}><EyeFire lit={lit} /></Suspense>
-      {lit && <Glow position={[0, 2.6, 0]} size={1.5} color={color} intensity={3} />}
-      <PooledLight ref={light} position={[0, 3.4, 3.4]} intensity={0} distance={26} decay={1.4} color={color} />
-    </group>
-  );
+  return <group position={[at.x, at.y, at.z]} rotation={[0, at.yaw, 0]}><Suspense fallback={null}><EyeFire lit={lit} gold={both} /></Suspense></group>;
 }
 
 function Cave({ at, open, taken }: { at: Places; open: boolean; taken: boolean }) {
@@ -105,56 +97,28 @@ function Cave({ at, open, taken }: { at: Places; open: boolean; taken: boolean }
 
 // ---- The ghost ship ---------------------------------------------------------------------------------------------------------
 
-const PALE = new THREE.Color('#A9F5DC'), HOT = new THREE.Color('#F4FFE8');
-interface ShipMade { group: THREE.Group; pose(look: object, t: number): void; dispose(): void }
-interface ShipAssets { solid: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial; canvas: THREE.MeshStandardMaterial }
-/** The player's own ship in moonlight: her wood gone pale and thin, and what was gold burning green. */
-function haunt(a: ShipAssets) {
-  const solid = new THREE.MeshStandardMaterial({ map: a.solid.map, normalMap: a.solid.normalMap, vertexColors: true, color: '#C4F2E8', emissive: '#6CF0D2', emissiveMap: a.solid.map, emissiveIntensity: 0.5, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0.93 });
-  const lit = new THREE.MeshStandardMaterial({ color: '#CFFFE9', emissive: '#7CFFD0', emissiveIntensity: 2.4, toneMapped: false });
-  const canvas = new THREE.MeshStandardMaterial({ map: a.canvas.map, normalMap: a.canvas.normalMap, color: '#CFF7EC', emissive: '#7CF5D6', emissiveMap: a.canvas.map, emissiveIntensity: 0.4, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.84 });
-  return { solid, lit, canvas, dispose: () => [solid, lit, canvas].forEach((m) => m.dispose()) };
-}
-
 function GhostShip({ run }: RunProps) {
   const root = useRef<THREE.Group>(null), light = useRef<THREE.PointLight>(null), puffs = useRef<THREE.Group>(null);
   const soft = useMemo(softDot, []);
   useEffect(() => () => soft.dispose(), [soft]);
-  const [ship, setShip] = useState<(ShipMade & { skin: ReturnType<typeof haunt> }) | null>(null);
-  useEffect(() => {
-    let gone = false, made: (ShipMade & { skin: ReturnType<typeof haunt> }) | null = null;
-    (preloadShip() as Promise<ShipAssets>).then((a) => {
-      if (gone) return;
-      const skin = haunt(a);
-      made = Object.assign(makeShip({ ...a, ...skin } as never) as ShipMade, { skin });
-      setShip(made);
-    }).catch(() => {});
-    return () => { gone = true; made?.dispose(); made?.skin.dispose(); };
-  }, []);
-  const look = useMemo(() => ({ set: 1, fill: 0.8, side: 0.4, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.2, recoil: 0, night: 0 }), []);
-  useFrame(() => {
+  const look = useMemo(() => ({ set: 1, fill: 0.8, side: 0.4, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.2, recoil: 0, night: 0, ghost: 1, sink: 0 }), []);
+  useFrame((_, delta) => {
     const g = root.current, { ghost } = run;
     if (!g) return;
-    const shown = ghost.shown();
-    g.visible = shown;
-    if (light.current) light.current.intensity = shown ? 14 + 40 * ghost.reel() * (ghost.sink() > 0 ? 0.6 : 1) : 0;
-    if (!shown || !ship) return;
-    const h = ghost.hull, s = ghost.sink(), t = worldNow() / 1000, reel = ghost.reel();
+    const shown = g.visible = ghost.shown(), reel = shown ? ghost.reel() : 0;
+    if (light.current) light.current.intensity = 60 * reel * reel;
+    if (!shown) return;
+    const h = ghost.hull, s = ghost.sink(), t = worldNow() / 1000;
     const down = ease((s - 0.12) / 0.88);
     g.position.set(h.x, h.y - down * 21 + 0.25 * Math.sin(t * 0.8), h.z);
     g.rotation.set(h.pitch + down * 0.75, h.yaw + down * 0.7, h.roll + Math.sin(t * 34) * 0.05 * reel + down * 0.5, 'YXZ');
     look.side = h.spin > 0 ? 0.42 : -0.42;
     look.fill = 0.65 + 0.3 * Math.sin(t * 0.6);
     look.rudder = h.rudder * 0.55;
-    ship.pose(look, t);
-    // pose() sets the lamps as the player's ship has them; hers flare at a blow instead.
-    const flare = Math.max(reel * reel, s > 0 ? 0.5 + 0.5 * Math.sin(t * 9) : 0);
-    // She is her own moonlight: faint by day, and after dark the brightest thing on the sea.
-    const dark = useGameStore.getState().isDay === false ? 1 : 0;
-    ship.skin.solid.emissive.set('#6CF0D2').lerp(HOT, flare * 0.8);
-    ship.skin.solid.emissiveIntensity = 0.45 + 0.75 * dark + 0.12 * Math.sin(t * 1.7) + flare * 1.8;
-    ship.skin.canvas.emissive.set('#7CF5D6').lerp(PALE, flare);
-    ship.skin.canvas.emissiveIntensity = 0.3 + 0.3 * dark + flare * 0.9;
+    look.night += ((useGameStore.getState().isDay === false ? 1 : 0) - look.night) * (1 - Math.exp(-0.8 * worldDelta(delta)));
+    // A blow knocks her half out of this world, and she flickers back.
+    look.ghost = 1 - 0.6 * reel * (0.5 + 0.5 * Math.sin(t * 41));
+    look.sink = s;
     // Mist at her waterline, falling astern.
     puffs.current?.children.forEach((q, i) => {
       const u = (t * 0.11 + i / PUFFS) % 1, a = i * 2.4, wide = 2.6 + 1.4 * u;
@@ -162,11 +126,10 @@ function GhostShip({ run }: RunProps) {
       q.scale.setScalar(4.5 + 4 * u);
       (q as THREE.Sprite).material.opacity = 0.34 * Math.sin(Math.PI * u) * (1 - down);
     });
-    ship.skin.lit.emissiveIntensity = 2.4 + flare * 3;
   });
   return (
     <group ref={root} visible={false}>
-      {ship && <primitive object={ship.group} />}
+      <ShipBody ghost look={look} />
       <group ref={puffs}>{Array.from({ length: PUFFS }, (_, i) => <sprite key={i}><spriteMaterial map={soft} color="#BFFBEA" transparent opacity={0} depthWrite={false} /></sprite>)}</group>
       <PooledLight ref={light} position={[0, 5, 0]} intensity={0} distance={34} decay={1.3} color="#6CFFCB" />
     </group>
@@ -339,18 +302,6 @@ function Treasure({ run, open }: RunProps & { open: boolean }) {
   );
 }
 
-// ---- The ship's sails --------------------------------------------------------------------------------------------------------
-
-/** What each secret island's hoard dyes the ship's own sails, and the light through them. */
-const SAILS = ['#FFFFFF', '#FF7458', '#6FA8FF', '#FFD44A', '#6FDC8E', '#BE86FF'];
-function useSails(sail: number) {
-  useEffect(() => {
-    let gone = false;
-    (preloadShip() as Promise<ShipAssets>).then((a) => { if (gone) return; a.canvas.color.set(SAILS[sail]); a.canvas.emissive.set('#fff1d8').multiply(new THREE.Color(SAILS[sail])); }).catch(() => {});
-    return () => { gone = true; };
-  }, [sail]);
-}
-
 /** Smoke, planks and light, where the powder went up. */
 function Boom({ run, at }: RunProps & { at: Vec }) {
   const light = useRef<THREE.PointLight>(null), told = useRef(-Infinity), spark = useRef(0);
@@ -377,7 +328,8 @@ export function MapsScene({ run }: RunProps) {
   const whole = joined(r), both = r.eyes === 3;
   // Where the giant sleeps under it, what is left of the X is its story to tell.
   const giant = r.done && 'giant' in missionRuns();
-  useSails(r.sail);
+  // Each hoard's sails go straight up on the player's own ship.
+  useEffect(() => { shipLook.sails = r.sail; }, [r.sail]);
   useFrame((_, delta) => run.frame(worldDelta(delta)));
   // The wreck stands in her own shoal: the ship is kept off her as off the dock.
   useEffect(() => {

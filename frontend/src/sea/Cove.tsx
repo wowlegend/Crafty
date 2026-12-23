@@ -11,7 +11,8 @@ import { surface } from '../render/surface.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
 import { palmSpots, seaToWorld } from './pirateSea.js';
-import { buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
+import { BELL, buildBell, buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
+import { rung } from '../ship/ship.ts';
 import { buildPalm } from './palm.ts';
 
 /** Past this the haze has them. */
@@ -47,18 +48,21 @@ function Palms({ spots }: { spots: readonly Palm[] }) {
 }
 
 function Dock() {
-  const lamp = useRef<THREE.PointLight>(null);
+  const lamp = useRef<THREE.PointLight>(null), bell = useRef<THREE.Group>(null);
   const made = useMemo(() => {
-    const g = buildDock();
+    const g = buildDock(), { brass, rope: cord } = buildBell();
     return {
-      ...g, woodLook: surface('wood', { color: '#FFFFFF', shaded: true, tile: 1.3 }), ropeLook: surface('bark', { color: '#FFFFFF', shaded: true, tile: 0.22 }), ironLook: surface('metal', { color: '#FFFFFF', shaded: true }),
+      ...g, brass, cord, woodLook: surface('wood', { color: '#FFFFFF', shaded: true, tile: 1.3 }), ropeLook: surface('bark', { color: '#FFFFFF', shaded: true, tile: 0.22 }), ironLook: surface('metal', { color: '#FFFFFF', shaded: true }),
       glass: new THREE.MeshStandardMaterial({ color: '#FFD890', emissive: '#FFB648', emissiveIntensity: 0.7, roughness: 0.3 }), bulb: new THREE.CylinderGeometry(0.085, 0.085, 0.32, 10),
     };
   }, []);
-  useEffect(() => () => { for (const x of [made.wood, made.rope, made.iron, made.glass, made.bulb]) x.dispose(); }, [made]);
+  useEffect(() => () => { for (const x of [made.wood, made.rope, made.iron, made.brass, made.cord, made.glass, made.bulb]) x.dispose(); }, [made]);
   useFrame((_, delta) => {
     const night = useGameStore.getState().isDay === false ? 1 : 0, k = 1 - Math.exp(-0.8 * (realDelta(delta) as number));
     made.glass.emissiveIntensity += (0.7 + night * 2.6 - made.glass.emissiveIntensity) * k;
+    // Rung, it swings and settles; and the wind never lets it hang quite still.
+    const t = (performance.now() - rung.at) / 1000, b = bell.current;
+    if (b) b.rotation.z = 0.02 * Math.sin(worldNow() / 900) + (rung.bell && t < 6 ? 0.62 * Math.sin(t * 7.2) * Math.exp(-t * 0.8) : 0);
     if (lamp.current) lamp.current.intensity += (night * 14 - lamp.current.intensity) * k;
   });
   return (
@@ -66,6 +70,10 @@ function Dock() {
       <mesh geometry={made.wood} material={made.woodLook} castShadow receiveShadow dispose={null} />
       <mesh geometry={made.rope} material={made.ropeLook} castShadow receiveShadow dispose={null} />
       <mesh geometry={made.iron} material={made.ironLook} castShadow dispose={null} />
+      <group ref={bell} position={[BELL.x, BELL.y, BELL.z]}>
+        <mesh geometry={made.brass} material={made.ironLook} castShadow dispose={null} />
+        <mesh geometry={made.cord} material={made.ropeLook} dispose={null} />
+      </group>
       {LAMPS.map((p) => <mesh key={p.z} geometry={made.bulb} material={made.glass} position={[p.x, p.y, p.z]} dispose={null} />)}
       {LAMPS[0] && <PooledLight ref={lamp} position={[LAMPS[0].x - Math.sign(LAMPS[0].x) * 0.4, LAMPS[0].y, LAMPS[0].z]} color="#ffb258" intensity={0} distance={16} decay={1.7} />}
       <RigidBody type="fixed" colliders={false}>
@@ -85,7 +93,7 @@ export function Cove() {
   const { sea, palms } = useMemo(() => { const here = seaHere(); return { sea: here, palms: palmSpots(here) as Palm[] }; }, [world]);
   useEffect(() => {
     const stand = (s: { x: number; z: number; half: readonly [number, number] }) => ({ ...seaToWorld(sea, s.x, s.z), half: s.half, yaw: sea.yaw as number });
-    GameMethods.ship?.setStands([stand(dockStand), stand(dockEnd)]);
+    GameMethods.ship?.setStands([stand(dockStand), stand(dockEnd)], 'cove');
   }, [sea]);
   useFrame(() => {
     const here = Math.hypot(camera.position.x - sea.cove.x, camera.position.z - sea.cove.z) < NEAR_M;
