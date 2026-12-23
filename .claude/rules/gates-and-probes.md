@@ -12,8 +12,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Logic** (`*.test.ts`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
   module and step the real loop (`tests/gates/_r3f.jsx`, a stepped clock) rather than mocking it.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. `full.yml` runs them all on main on a real GPU. A
-  landing waits for the groups named in `ci.yml`: add a spec there only if the game is not playable when it fails, it is
-  steady, and its group stays under about 3 minutes.
+  landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the whole wait, so add none.
 
 - **The robot player** (`node tests/robot/run.mjs`, `robot.yml`): plays the build players get from the title on, by the keys
   or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one

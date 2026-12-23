@@ -1073,7 +1073,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
