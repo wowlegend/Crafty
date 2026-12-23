@@ -40,10 +40,12 @@ export function makeQuestSpine({ getState, setState, on, events, now }) {
   /** A Talk to the villager of `role` named `who`: 'took' when the story answered it (an offer, a take, a hand-in), 'wait'
    *  when the beat is theirs and still open (the card reminds; the villager's own action follows), else null. */
   const talk = (role, who) => {
-    const s = spine();
+    let s = spine();
     if (!s) return null;
-    const action = talkAction(s, role);
+    let action = talkAction(s, role);
     if (!action) return null;
+    // Already done when it is asked for: it is thanked for, not asked.
+    if (action === 'offer' && currentBeat(s).standing?.(getState())) { s = accept(s, getState()); action = 'handIn'; }
     const shown = getState().spineCard;
     if (action === 'offer') {
       const seen = shown && shown.mode === 'offer' && shown.index === s.index && now() - shown.at < OFFER_TAKE_MS;

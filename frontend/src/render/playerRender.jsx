@@ -16,7 +16,7 @@ import { OUTLINE } from './characterStyle';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
-import { worldDelta } from '../game/worldClock.js';
+import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
 import { GAUNTLET, HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
@@ -217,7 +217,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const leftHandRef = useRef();
   const wandRef = useRef();
   const swingLatch = useRef({ startS: -1, sweep: null, melee: false });
-  const slashRef = useRef(); // a bright crescent slash-arc on EVERY melee swing: the ribbon trail is weapon-only
+  const slashRef = useRef(); // a crescent for a swing with no blade in the hand, which leaves no trail of its own
 
   const currentSpellColor = SPELL_COLORS[activeSpell] || SPELL_COLORS.fireball;
   const orbColor = useMemo(() => new THREE.Color(currentSpellColor).multiplyScalar(ORB_GAIN), [currentSpellColor]);
@@ -267,6 +267,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const restR = HAND_REST_ROT.right;
   const restL = HAND_REST_ROT.left;
 
+  const bite = useRef({ start: 0, held: 0 });
+
   useFrame((state, delta) => {
     // Read transiently: the form changes the materials, never the render (Game-Loop Isolation). World time: a hitstop
     // holds the ease with the form it follows, as it holds the hands' key fade (render/ViewmodelLayer.jsx).
@@ -289,7 +291,10 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = stillSweep ? still.t * stillSweep.durationS
         : still?.kind === 'cast' ? still.t * CAST_S
-          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) : 0;
+          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) - bite.current.held : 0;
+      // The blade stops in what it hits: while the blow freezes the world the swing waits with it.
+      if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
+      else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);
 
       // THE LIGHT STRING reads in the hand (game/meleeString.js): step 1 sweeps right to left, step 2 comes back left to
       // right, the finisher sweeps wide and long. The swing in progress is a STRING swing only while the last light swing
@@ -429,7 +434,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.
       if (slashRef.current) {
-        if (isSwingingMelee) {
+        if (isSwingingMelee && !blade) { // a blade leaves its own trail
           const t = Math.min(1, swingElapsed / sw.durationS);
           slashRef.current.visible = true;
           slashRef.current.rotation.z = (-1.15 + t * 2.3) * sw.dir;      // diagonal sweep, mirrored with the hand

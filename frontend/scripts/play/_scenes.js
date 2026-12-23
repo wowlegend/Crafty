@@ -9,6 +9,7 @@ import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
+import { CRATE } from '../../src/game/crates.js';
 import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
 
 const clock = window.__clock;
@@ -118,14 +119,15 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
 
 const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
 
-/** A new profile's first minutes, played as the game asks: to the cold brazier, light it, meet what comes, then the
- *  story's first errand (Old Pike: slay one; back to him). It ends when that is handed in. */
+/** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
+ *  then Old Pike. It ends when his first errand is handed in. */
 async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   setSimSeed(seed);
   clock.seed(seed);
   const beats = [];
   const t0 = now();
   const beat = (name) => { if (!beats.some((b) => b.name === name)) beats.push({ name, t: since(t0) }); };
+  useGameStore.setState({ gameStarted: true }); // as the first pointer lock does
   const cold = S().hearthLit === false;
   const bot = makeBot({ skill, seed, tune });
   const off = on(EVENTS.kindle, () => { beat('kindled'); bot.mind.sight = 26; });
@@ -133,7 +135,7 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   // Until the fire is lit it makes for the brazier and fights only what is upon it; then the lent beast form is there to try.
   bot.mind.sight = 10;
   bot.mind.eager = true;
-  let nextPress = 0, handedIn = false;
+  let nextPress = 0, handedIn = false, first = cold;
   const talkAt = (x, z, reach) => {
     if (bot.walk(x, z, dt, reach) && now() > nextPress) { nextPress = now() + 900; pressTalk(); return true; }
     return false;
@@ -141,7 +143,10 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   const out = await run({
     bot, seconds, stepMs, until: () => handedIn,
     each: (doing, w) => {
+      // The first fight is over once its crate has been opened.
+      if (S().crates.opened > 0) first = false;
       if (w.kills.length) beat('first kill');
+      if (mobsQuery.entities.some((e) => e.type === 'moss_brute' && e.isAggro)) beat('brute');
       if (S().beastFormActive) beat('beast');
       if (S().level > 1) beat('level 2');
       if (!S().isAlive) beat('died');
@@ -150,7 +155,10 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
       if (spine?.done) beat('errand done');
       if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
       if (doing !== 'idle') return;
-      if (S().hearthLit === false) { if (talkAt(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 2.2)) beat('at the brazier'); return; }
+      if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
+      const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
+      if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
+      if (S().hearthLit === false || first) return;
       if (currentBeat(spine)?.giver && (!spine.accepted || spine.done)) {
         const who = mobsQuery.entities.find((e) => e.isNPC && e.role === currentBeat(spine).giver);
         if (who) talkAt(who.position.x, who.position.z, 2.5);

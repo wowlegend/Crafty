@@ -8,6 +8,8 @@
  *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night
  *            --set '{"frostCharge":1}' (store fields)  --look -8 (pitch, degrees)  --size 640x400  --cols 3  --out sheet.jpg
  *            --url http://... (a server already up)
+ *   node scripts/play/film.mjs --opening new --at 600,2500,8000,17000     a new profile's first minutes, played by the bot
+ *            of that skill (_bot.js), shot at these moments of play
  * `--do "js"` runs with { S, store, methods, mobs, clock } in scope. Times are from the press; a heavy's from its release.
  */
 import { chromium } from '@playwright/test';
@@ -34,7 +36,8 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
   await page.addInitScript(installSteppedClock);
-  await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); localStorage.setItem('crafty_onboarded', '1'); window.__e2eLean = 'blind'; });
+  await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); window.__e2eLean = 'blind'; });
+  if (!arg('opening')) await page.addInitScript(() => localStorage.setItem('crafty_onboarded', '1'));
   await page.goto(`${url}/?renderer=webgl&seed=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
@@ -43,7 +46,32 @@ try {
     const b = window.useGameStore.getState().playerRigidBodyRef?.current?.translation();
     return b && b.y < 100 && b.y > 20;
   }, null, { timeout: 60000, polling: 200 });
-  const shots = await page.evaluate(async (o) => {
+  const shots = arg('opening') ? await page.evaluate(async (o) => {
+    const [{ makeBot }, { useGameStore }, { loadNight }] = await Promise.all(['/scripts/play/_bot.js', '/src/store/useGameStore.jsx', '/src/night/nightLoader.js'].map((u) => import(u)));
+    const S = () => useGameStore.getState();
+    await loadNight();
+    const clock = window.__clock;
+    clock.take();
+    document.documentElement.style.display = '';
+    useGameStore.setState({ gameStarted: true });
+    const bot = makeBot({ skill: o.skill, seed: o.seed });
+    bot.mind.sight = 26;
+    bot.mind.eager = true;
+    const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const frames = [];
+    let t = 0;
+    for (const due of o.at) {
+      for (; t < due; t += 33) { if (t > 700) bot.tick(performance.now(), 0.033); await clock.step(33); }
+      window.__craftyTest.call('leanScene', { see: true });
+      const step = clock.step(17);
+      t += 17;
+      frames.push(canvas.toDataURL('image/jpeg', 0.86));
+      window.__craftyTest.call('leanScene', { blind: true });
+      await step;
+    }
+    bot.release();
+    return { frames, mobs: [], charge: 0, crates: S().inventory.blocks['Weapon Crate'] || 0 };
+  }, { skill: arg('opening'), seed: Number(arg('seed', 1)), at }) : await page.evaluate(async (o) => {
     const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
       ['/src/ecs/world.ts', '/src/store/useGameStore.jsx', '/src/ecs/world.ts', '/src/GameMethods.ts', '/src/input/inputState.ts'].map((u) => {
         // The copy the game runs: a server that saw an edit serves it under ?t=, and the bare path would load a second one.
