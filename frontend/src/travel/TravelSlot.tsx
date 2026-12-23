@@ -1,8 +1,8 @@
 // TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
-import { isCaptureMode } from '../devtest/captureMode';
-import { useGameStore } from '../store/useGameStore';
+import { isCaptureMode } from '../devtest/captureMode.js';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { t } from '../i18n/i18n.js';
 import { hasPower, type TravelPower } from './powers.ts';
 

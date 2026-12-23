@@ -7,7 +7,7 @@
 import type { Flat, Point } from '../types/place.ts';
 import type { Hold } from './ladder.ts';
 import { openGlide, stepGlide, glideVelocity, GLIDE, type Glide, type GlideKeys } from './glide.ts';
-import { takePress } from '../input/inputState.js';
+import { takePress } from '../input/inputState.ts';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf, type Anchor, type Hook } from './hook.ts';
 
 /** A way of travelling while it is on. */

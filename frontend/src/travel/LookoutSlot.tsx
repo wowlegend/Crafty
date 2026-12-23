@@ -2,9 +2,9 @@
 // over, and keeps the word on the screen (`travelHint`, drawn by ui/TravelHint.jsx) true. No frame loop: a clock.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
-import { isCaptureMode } from '../devtest/captureMode';
-import { useGameStore } from '../store/useGameStore';
-import { me } from '../net/players.js';
+import { isCaptureMode } from '../devtest/captureMode.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { me } from '../net/players.ts';
 import { hasPower } from './powers.ts';
 import { travelPose } from './travel.ts';
 import { lookoutWord, reachesKite, takeKite } from './lookout.ts';

@@ -1,7 +1,7 @@
 // lookout.ts: the kite on the watchtower, as rules: when it is taken, what the player is told on the way, and the first
 // leap, which opens the kite by itself so that nobody's first flight is a fall. Each player has their own (gear.ts).
 import type { Flat, Point } from '../types/place.ts';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { WATCHTOWER } from '../world/hubLayout.js';
 
 const TELL_WITHIN_M = 7, FLY_WORD_M = 90;
