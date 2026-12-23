@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.ts';
 import { fitCapsule, formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot, LOAD_FIT_SPAN } from '../../src/game/formFit.js';
 
 // A form swap places the new capsule where it fits (game/formFit.js), against real Rapier: the bull on open ground keeps

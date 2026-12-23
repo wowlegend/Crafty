@@ -11,7 +11,7 @@ import { isInputLive } from '../input/inputLive.js';
 import { worldNow } from '../game/worldClock.js';
 import { placeBody } from '../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { BASE_CAPSULE } from '../game/beasts.js';
+import { BASE_CAPSULE } from '../game/beasts.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';

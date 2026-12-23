@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { ecs, alliesQuery, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
-import { registerCreatureTypes } from '../game/creatures.js';
+import { registerCreatureTypes } from '../game/creatures.ts';
 import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
 
 // The skill runner over the real ECS queries: what game/creatureSkills.js decides lands on the foe it names, through

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BASE_CAPSULE, BEAST_FORMS, setColliderToForm, restoreBaseCollider } from '../../src/game/beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS, setColliderToForm, restoreBaseCollider } from '../../src/game/beasts.ts';
 
 // S2-B1-M2: REAL-Rapier integration for the beast-form collider hot-swap. M1's tests used a mock
 // collider; this drives the actual @dimforge/rapier3d-compat WASM (the same build the app ships) to

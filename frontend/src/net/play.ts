@@ -7,7 +7,7 @@
 import { travelPose } from '../travel/travel.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { deeds } from '../game/playerDeeds.js';
-import { BEAST_FORMS } from '../game/beasts.js';
+import { BEAST_FORMS } from '../game/beasts.ts';
 import { getItemSlot } from '../game/equipment.js';
 import type { Triple } from '../types/place.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';

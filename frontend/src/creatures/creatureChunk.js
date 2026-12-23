@@ -1,6 +1,6 @@
 // creatureChunk.js — the creature roster's chunk: its types, words and evolution rules, which the boot bundle does not
 // carry (scripts/ci/bundle-budget.mjs). creatures/creatureLoader.js fetches it once the world is built, as the night's.
-import { registerCreatureTypes, creatureForSpawn } from '../game/creatures.js';
+import { registerCreatureTypes, creatureForSpawn } from '../game/creatures.ts';
 import { CREATURE_STRINGS } from '../i18n/creatureStrings.js';
 import { mergeStrings } from '../night/nightStrings.js';
 import { installCreatureEvolution } from '../world/creatureEvolution.js';

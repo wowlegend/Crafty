@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { freshStorePerTest, TOL } from './chaosPlay/suite.js';
-import { BASE_CAPSULE } from '../../src/game/beasts.js';
+import { BASE_CAPSULE } from '../../src/game/beasts.ts';
 import {
   makeSession, tick, setCell, deepestSolid, eyeCell, solidAt, escape, rightClick, leftClick, buildRay, lookDir, mulberry32, STONE, AIR,
   LAND_TOP, checkEscape, writeSave, loadSave, LOAD_RELEASE_FRAMES, voidReset, groundUnder, DEEP_SEABED, clipInto, recovered,

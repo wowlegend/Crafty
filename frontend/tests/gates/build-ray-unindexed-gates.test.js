@@ -7,7 +7,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
-import { BASE_CAPSULE } from '../../src/game/beasts.js';
+import { BASE_CAPSULE } from '../../src/game/beasts.ts';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
 /**

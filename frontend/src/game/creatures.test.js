@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import {
   CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, STAGE_SIZE_M, BIOME_ELEMENT, isCreature, pickCreature,
   evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
-} from './creatures.js';
+} from './creatures.ts';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];

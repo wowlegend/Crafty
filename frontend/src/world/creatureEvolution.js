@@ -1,8 +1,8 @@
 import { ecs, alliesQuery } from '../ecs/world';
 import { subscribeMobKill } from '../game/mobKillBus.js';
 import { mobEntity } from '../game/mobTypes.js';
-import { rosterOf } from '../game/squadRoster.js';
-import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.js';
+import { rosterOf } from '../game/squadRoster.ts';
+import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
 import { t } from '../i18n/i18n.js';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).

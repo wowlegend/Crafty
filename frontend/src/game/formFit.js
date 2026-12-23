@@ -10,7 +10,7 @@
 // placed where it fits: its lower end where the old one's is, then the nearest spot within a few centimetres that clears
 // every collider. Where none does, a form is refused; the base shape is restored regardless (no form outlives its end).
 
-import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider } from './beasts.js';
+import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider } from './beasts.ts';
 import { placeBody } from './kinematicMove.js';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it

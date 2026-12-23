@@ -8,7 +8,14 @@
  * APPLIES (positions ground-snapped, damage via damageMob(...,'ally'), isAggro set).
  * Player dead -> empty orders (atomic disengage, the §4 edge contract).
  */
-import { bossTargets, ON_THE_GROUND } from './bossCombat.js';
+import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
+import { bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.js';
+
+/** What the squad fights: a mob, or the dragon's record (game/bossCombat.js), whose body reaches `bodyRadius` from its middle. */
+export interface Target { id: EntityId; position: Flat; health: number; passive?: boolean; maxHealth?: number; bodyRadius?: number }
+interface Step { id: EntityId; x: number; z: number }
+export interface SquadOrders { moves: Step[]; attacks: { id: EntityId; targetId: EntityId }[]; teleports: Step[] }
 
 export const FOLLOW_RING = { min: 3, max: 5 };
 export const ENGAGE_RADIUS = 18;   // hostiles must be near the PLAYER to be squad targets
@@ -18,10 +25,10 @@ export const LEASH_DIST = 40;
 export const ALLY_DPS_HIT = 12;    // per swing (Kevin-tunable; ~the design's DPS-assist stance)
 const STEP = 0.28;                 // per-tick move step at 15Hz ~= 4.2 u/s — brisk follow
 
-const d2 = (ax, az, bx, bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
+const d2 = (ax: number, az: number, bx: number, bz: number) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
 
-export function stepSquad(allies, hostiles, playerPos, now, playerAlive) {
-  const moves = [], attacks = [], teleports = [];
+export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean): SquadOrders {
+  const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: Step[] = [];
   if (!playerAlive) return { moves, attacks, teleports };
   for (const a of allies) {
     if (!a || !a.position) continue;
@@ -33,7 +40,7 @@ export function stepSquad(allies, hostiles, playerPos, now, playerAlive) {
       continue;
     }
     // nearest live hostile NEAR THE PLAYER
-    let target = null, tD2 = Infinity;
+    let target: Target | null = null, tD2 = Infinity;
     for (const h of hostiles) {
       if (!h || h.passive || h.health <= 0) continue;
       if (d2(h.position.x, h.position.z, playerPos.x, playerPos.z) > ENGAGE_RADIUS * ENGAGE_RADIUS) continue;
@@ -67,6 +74,6 @@ export function stepSquad(allies, hostiles, playerPos, now, playerAlive) {
 
 // Allies fight on foot, so the dragon is their target only when it is down where they can reach it (bossCombat).
 /** stepSquad over `mobs` and the dragon's record while it fights on the ground: what the bridge runs each tick. */
-export function squadOrders(allies, mobs, playerPos, now, playerAlive, rec) {
+export function squadOrders(allies: readonly Ally[], mobs: readonly Mob[], playerPos: Flat, now: number, playerAlive: boolean, rec?: ReturnType<typeof createBossCombat>): SquadOrders {
   return stepSquad(allies, bossTargets(mobs, rec, ON_THE_GROUND), playerPos, now, playerAlive);
 }

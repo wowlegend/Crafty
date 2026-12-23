@@ -6,7 +6,7 @@ import bullUrl from './models/form-bull.glb?url';
 import hawkUrl from './models/form-hawk.glb?url';
 import golemUrl from './models/form-golem.glb?url';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { BEAST_FORMS } from '../game/beasts.js';
+import { BEAST_FORMS } from '../game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import type { LayerPose } from './clipLayers.ts';
 

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { moveKinematic } from '../../src/game/kinematicMove.js';
 import { frameStep, MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
-import { BASE_CAPSULE } from '../../src/game/beasts.js';
+import { BASE_CAPSULE } from '../../src/game/beasts.ts';
 
 // THE PLAYER'S KINEMATIC WRITE AGAINST REAL RAPIER (the @dimforge/rapier3d-compat build the app ships).
 //

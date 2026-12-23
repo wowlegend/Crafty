@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
 import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS, spellOnDragon, SPELL_DRAGON_REACH } from '../../src/game/bossCombat.js';
 import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
-import { squadOrders } from '../../src/game/squadAI.js';
-import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.js';
+import { squadOrders } from '../../src/game/squadAI.ts';
+import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.ts';
 import { SPELL_TYPES } from '../../src/game/spells';
 
 /**

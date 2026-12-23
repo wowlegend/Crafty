@@ -6,8 +6,8 @@ import { GameMethods } from '../GameMethods';
 import { lootDropsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.js';
 import { groundForMover } from '../game/mobFloor.js';
-import { CREATURES } from '../game/creatures.js';
-import { creatureSkillCasts } from '../game/creatureSkills.js';
+import { CREATURES } from '../game/creatures.ts';
+import { creatureSkillCasts } from '../game/creatureSkills.ts';
 import { ELEMENT_SPARK } from '../world/creatureEvolution.js';
 
 // The damage type a creature's element deals (game/mobHitFx.js sparkFor colours its sparks by it).

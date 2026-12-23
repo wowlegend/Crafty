@@ -13,7 +13,7 @@ import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift } from '../../render/beastForms.ts';
 import { BeastBody } from '../../render/BeastBody.tsx';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
-import { BASE_CAPSULE } from '../../game/beasts.js';
+import { BASE_CAPSULE } from '../../game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
