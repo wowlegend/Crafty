@@ -1,0 +1,6 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+STOP first fight (0 s played in 0 s) {} {"steps":4}
+::error title=The robot stopped at "first fight" (touch)::no touch-cast on the screen
+       and could not go on: nothing was saved yet
+
+robot (touch): 1 of 5 legs, 0 min of play in 0.1 min; stopped at "first fight"
