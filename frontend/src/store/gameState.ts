@@ -200,6 +200,8 @@ interface Filled {
   missions: Record<string, Record<string, any> | undefined>;
   /** What this player has found or won to travel with, and the powers they hold in any world. */
   travelGear: Gear;
+  /** Where the great ring stands in this world (world/ringSpot.ts). */
+  ringAt: import('../world/ringSpot.ts').RingSpot;
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
