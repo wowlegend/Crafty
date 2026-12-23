@@ -6,7 +6,7 @@
 // (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
 // stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.js';
-import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
+import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
 import { sectionMasks } from './caveCull.js';
 import { columnSurface } from './columnSurface.js';
 import { groundBiomeId } from './biomeTable.js';
@@ -257,28 +257,4 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   const surfaceMesh = smoothMesh(s, type, columns.biome, height);
   return { mesh: { ...mergeMeshes(cavesLast(cubes), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
-}
-
-/** Whether in-chunk column (x, z) still holds its natural top cell as ground: not dug, not stamped over with stone. */
-export function topKept(columns, ground, x, z) {
-  return isGround(ground, voxelIndex(x, columns.topY[(z + APRON) * SPAN + (x + APRON)], z));
-}
-
-/** Whether in-chunk column (x, z) is as generation left it: its natural top cell is still ground and nothing stands on it. */
-function natural(columns, blocks, ground, x, z) {
-  const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
-  return topKept(columns, ground, x, z) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
-}
-
-/**
- * A column's ground height for the meadow's clumps (world/meadow.js blendedGround), by chunk-local column, apron included:
- * the height the smooth surface passes through at the column's centre. An edited column inside the chunk reads NaN, so a
- * clump that would stand on its hollow or hump is left out; an apron column is read as generated.
- */
-export function meadowGround({ columns, blocks, ground }) {
-  return (x, z) => {
-    if (x >= 0 && x < CHUNK_SIZE && z >= 0 && z < CHUNK_SIZE && !natural(columns, blocks, ground, x, z)) return NaN;
-    const c = (z + APRON) * SPAN + (x + APRON);
-    return groundHeight(columns.surface[c], columns.topY[c]);
-  };
 }

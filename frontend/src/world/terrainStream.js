@@ -4,15 +4,12 @@
 // arrived. Nothing here imports three.
 import TerrainWorker from './terrain.worker.js?worker';
 import { useGameStore } from '../store/useGameStore';
-import { TIERS, selectTier, readDeviceSignals } from '../render/quality';
+import { selectTier, readDeviceSignals } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { groundMode } from './groundMode.js';
 
 const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
-
-/** How many layers of the meadow a tier draws: the worker builds no more. */
-const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
 
 let started = null;
 
@@ -28,7 +25,6 @@ export function startTerrain() {
   let standing = {};
   let wiped = false; // a wipe no Terrain has been told of
   let landing = false; // landWaiting is at work
-  let meadowLayers = null;
 
   const streamer = createChunkStreamer({
     request: (cx, cz) => worker.postMessage({ type: 'generate', payload: { cx, cz } }),
@@ -66,11 +62,6 @@ export function startTerrain() {
     follow({ x: at.x, z: at.z, hx: 0, hz: -1 }, bootTier, signals.coarsePointer ? bootTier : null);
   };
   function follow(at, tier = state().qualityTier, pin = state().renderDistancePin) {
-    const layers = meadowLayersFor(tier);
-    if (layers !== meadowLayers) {
-      meadowLayers = layers;
-      worker.postMessage({ type: 'meadow_layers', payload: { layers } });
-    }
     const radius = renderDistanceFor(tier, pin);
     const lead = at.leadFor?.(radius); // how far ahead of a fast traveller the land is wanted (travel/travel.js)
     streamer.follow({ x: at.x + (lead?.x ?? 0), z: at.z + (lead?.z ?? 0), hx: at.hx, hz: at.hz, radius });
@@ -83,8 +74,6 @@ export function startTerrain() {
       const st = state();
       streamer.arrived(payload, { hold: !view || landing || (st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible') });
       markSpawnReady();
-    } else if (type === 'chunk_meadow') {
-      streamer.regrown(payload);
     } else if (type === 'load_modifications_done') {
       // Wipe the live world so the worker can re-stream it with the save's block edits applied.
       if (view) view.wiped();
@@ -95,8 +84,7 @@ export function startTerrain() {
   });
   worker.addEventListener('error', streamer.lost);
 
-  meadowLayers = meadowLayersFor(bootTier);
-  worker.postMessage({ type: 'init', payload: { seed: state().worldSeed, ground: groundMode(), meadowLayers } });
+  worker.postMessage({ type: 'init', payload: { seed: state().worldSeed, ground: groundMode() } });
   // The store sends a loaded save's block edits here; the first chunks are asked for once the worker has read them.
   const edits = state()._worldEditsPending;
   state().setTerrainWorker(worker);
