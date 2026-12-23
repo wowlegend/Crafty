@@ -34,6 +34,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
+const { useGameStore } = await import('../../src/store/useGameStore');
 const { hasPower } = await import('../../src/missions/powers.js');
 const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
@@ -225,7 +226,16 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(hasPower('hook')).toBe(true);
     expect(goal()).toBe('mission.tower.go.last');
     go(0, -7); go(5, -2.6);
-    turn('h1');
+    // With reduced motion on, the view never rolls: the picture dims and clears on the other floor.
+    useGameStore.setState({ juiceIntensity: 0 });
+    seconds(2);
+    expect(p.press(spot(glass('h1')))).toBe('attack');
+    let rolled = 0;
+    for (let i = 0; i < 60; i++) { p.frames(1); if (i === 2) p.lift(); rolled = Math.max(rolled, Math.abs(h.camera.rotation.z)); }
+    expect(rolled).toBeLessThan(0.05);
+    expect(feet().copy).toBe('up');
+    expect(Math.abs(feet().n - plan.ROOMS.hall.n[1]), 'on its feet').toBeLessThan(0.3);
+    useGameStore.setState({ juiceIntensity: 1 });
     expect(goal()).toBe('mission.tower.go.out');
     p.methods.hasPower = hasPower;
     go(0, 1);

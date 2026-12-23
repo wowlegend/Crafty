@@ -222,7 +222,7 @@ export function TowerScene({ run }: RunProps) {
     tortoise(t, dt);
     const w = run.wave();
     m.ring?.set(w ? { r: w.r, k: w.k } : { r: 0, k: 1 });
-    if (w && m.ring) m.ring.group.position.set(w.x, w.y, w.z);
+    if (w && m.ring) m.ring.group.position.set(w.x, w.y + 0.03, w.z);
   });
 
   return (
