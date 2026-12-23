@@ -65,8 +65,27 @@ const SCREENS = {
     await page.waitForTimeout(900);
   },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
-  victory: async (page) => { await store(page, { ...CLOSED, victoryPending: true }); await page.waitForTimeout(1500); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
+  // The ending as a player who finished everything reads it, once it has been told; `-opening` is a second in, `-ask` the
+  // question Play again asks, `-dragon` a world won before the giant was in the game.
+  ending: (page) => ending(page),
+  'ending-opening': (page) => ending(page, { wait: 1700 }),
+  'ending-ask': (page) => ending(page, { press: 'ending-again' }),
+  'ending-dragon': (page) => ending(page, { missions: { bell: { done: true } } }),
 };
+
+const TOLD = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
+async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
+  await store(page, { ...CLOSED, endingPending: false });
+  await page.waitForTimeout(700);
+  await page.evaluate((told) => {
+    const s = window.useGameStore.getState();
+    window.useGameStore.setState({ missions: told, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }],
+      questState: { ...(s.questState ?? {}), stats: { ...(s.questState?.stats ?? {}), kills: 1284 } }, endingPending: true });
+  }, missions);
+  await page.getByTestId('ending-screen').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(wait);
+  if (press) { await page.getByTestId(press).click(); await page.waitForTimeout(700); }
+}
 
 async function play(page) {
   for (let i = 0, held = 0; i < 24 && held < 2; i++) {

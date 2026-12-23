@@ -3,11 +3,11 @@ import { devices } from '@playwright/test';
 import { bootDev, startPlayActive } from './_boot.js';
 
 // A SURFACE OVER THE GAME TAKES THE INPUT, WHICHEVER WAY IT OPENED (lane L5 of the 2026-10-30 deep audit). Two surfaces
-// that dropped no input gate, in the running game: VICTORY on desktop, and a chest opened from the world on touch.
+// that dropped no input gate, in the running game: the ending on desktop, and a chest opened from the world on touch.
 // The jsdom gate tests/gates/input-live-gates.test.jsx holds every surface and opener; this is the click, the walk and
 // the clock in a browser.
 //
-// THE VICTORY SCREEN TAKES THE INPUT: the pointer comes back, the world holds, and a click is not a verb.
+// THE ENDING TAKES THE INPUT: the pointer comes back, the world holds, and a click is not a verb.
 //
 // At the first dragon kill (world/bossSystem.js 'victory'), VICTORY went up under a held pointer lock. Its only control,
 // Keep exploring, could not be clicked (under a lock every mouse event goes to the lock target), each click mined or
@@ -58,8 +58,8 @@ async function aimedClick(page, x, y) {
 const readState = (page) => page.evaluate(() => {
   const s = window.useGameStore.getState();
   return {
-    victoryPending: s.victoryPending,
-    overlay: !!document.querySelector('[data-testid="victory-overlay"]'),
+    endingPending: s.endingPending,
+    overlay: !!document.querySelector('[data-testid="ending-screen"]'),
     locked: !!document.pointerLockElement,
     exits: window.__lockStandIn.exits,
     requests: window.__lockStandIn.requests,
@@ -69,7 +69,7 @@ const readState = (page) => page.evaluate(() => {
   };
 });
 
-test.describe('the victory screen on desktop', () => {
+test.describe('the ending on desktop', () => {
   test('releases the held pointer, holds the world, opens no pause panel, and a click on the scrim edits nothing', async ({ page }) => {
     test.setTimeout(240000);
     await page.addInitScript(() => {
@@ -115,12 +115,12 @@ test.describe('the victory screen on desktop', () => {
       .toEqual({ pressed: true, verb: 'mine' });
     expect(control.cellAfter, `SETUP: the control mine did not edit its cell (${JSON.stringify(control)})`).not.toBe(control.cellBefore);
 
-    // The raise bossSystem makes at the tier-0 kill.
+    // The raise of ui/ending/ending.ts showEnding.
     const exitsBefore = (await readState(page)).exits;
-    await page.evaluate(() => window.useGameStore.setState({ victoryPending: true }));
+    await page.evaluate(() => window.useGameStore.setState({ endingPending: true }));
     let last = null;
     await expect.poll(async () => { last = await readState(page); return last.overlay; }, { timeout: 15000 }).toBe(true)
-      .catch(() => { throw new Error(`SETUP: the victory overlay never showed: ${JSON.stringify(last)}`); });
+      .catch(() => { throw new Error(`SETUP: the ending never showed: ${JSON.stringify(last)}`); });
     await expect.poll(async () => { last = await readState(page); return last.locked; }, { timeout: 5000 }).toBe(false)
       .catch(() => { throw new Error(`victory left the pointer locked, so Keep exploring cannot be clicked: ${JSON.stringify(last)}`); });
     expect(last.exits - exitsBefore, 'victory did not release the pointer').toBeGreaterThanOrEqual(1);
@@ -133,36 +133,37 @@ test.describe('the victory screen on desktop', () => {
     await page.waitForTimeout(600);
     const t1 = (await readState(page)).worldNow;
     console.log(`[victory-input] world clock under victory: ${t0} -> ${t1}`);
-    expect(t1 - t0, 'the world clock ran on behind the victory screen').toBe(0);
+    expect(t1 - t0, 'the world clock ran on behind the ending').toBe(0);
 
     // A click on the scrim, aimed at the ground, reaches the game and is no verb; the world is not edited.
     const under = await aimedClick(page, 60, 60);
     console.log(`[victory-input] click under victory: ${JSON.stringify(under)}`);
     expect(under.pressed, `SETUP: the click never reached the game's mouse listener (${JSON.stringify(under)})`).toBe(true);
-    expect(under.verb, `a click on the victory scrim was routed to a verb (${JSON.stringify(under)})`).toBeNull();
-    expect({ cell: under.cellAfter, size: under.sizeAfter }, `a click on the victory scrim edited the world (${JSON.stringify(under)})`)
+    expect(under.verb, `a click on the ending was routed to a verb (${JSON.stringify(under)})`).toBeNull();
+    expect({ cell: under.cellAfter, size: under.sizeAfter }, `a click on the ending edited the world (${JSON.stringify(under)})`)
       .toEqual({ cell: under.cellBefore, size: under.sizeBefore });
-    expect((await readState(page)).victoryPending, 'a click on the scrim dismissed the victory screen').toBe(true);
+    expect((await readState(page)).endingPending, 'a click on the scrim dismissed the ending').toBe(true);
 
-    // Keep exploring answers the click.
-    await page.getByTestId('victory-keep-exploring').click({ timeout: 15000 }).catch(async (e) => {
+    // Keep exploring answers the click, once the ending has been told (ui/ending/EndingScreen.tsx).
+    await page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 30000 });
+    await page.getByTestId('ending-stay').click({ timeout: 15000 }).catch(async (e) => {
       // Where the button is drawn, what the pointer would hit at its centre, and its panel's transform and opacity, read
       // twice half a second apart: a panel whose entrance never settles says so here.
       const look = () => page.evaluate(() => {
-        const b = document.querySelector('[data-testid="victory-keep-exploring"]');
+        const b = document.querySelector('[data-testid="ending-stay"]');
         const r = b.getBoundingClientRect();
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        const panel = b.closest('[data-testid="victory-overlay"]')?.firstElementChild;
+        const panel = b.closest('[data-testid="ending-screen"]')?.firstElementChild;
         const cs = panel ? getComputedStyle(panel) : null;
         return { box: [r.x, r.y, r.width, r.height].map(Math.round), hit: hit?.dataset?.testid || hit?.tagName,
-          transform: cs?.transform, opacity: cs?.opacity, overlayOpacity: getComputedStyle(b.closest('[data-testid="victory-overlay"]')).opacity };
+          transform: cs?.transform, opacity: cs?.opacity, overlayOpacity: getComputedStyle(b.closest('[data-testid="ending-screen"]')).opacity };
       });
       const first = await look();
       await page.waitForTimeout(500);
       throw new Error(`${e.message}\nthe button as drawn: ${JSON.stringify(first)}, then ${JSON.stringify(await look())}`);
     });
-    await expect.poll(async () => { last = await readState(page); return last.victoryPending; }, { timeout: 10000 }).toBe(false)
-      .catch(() => { throw new Error(`Keep exploring did not dismiss the victory screen: ${JSON.stringify(last)}`); });
+    await expect.poll(async () => { last = await readState(page); return last.endingPending; }, { timeout: 10000 }).toBe(false)
+      .catch(() => { throw new Error(`Keep exploring did not dismiss the ending: ${JSON.stringify(last)}`); });
   });
 });
 

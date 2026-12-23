@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { bootWorld } from './worldBoot.js';
+import { listWorlds, readWorld, writeWorld } from './worldSaves.js';
+import { buildSaveData } from './saveSchema.js';
+import { freshSeed, givenName, nextName, startWorld } from './newWorld.ts';
+
+const reload = vi.hoisted(() => vi.fn());
+vi.mock('./pageReload.js', () => ({ reloadPage: reload }));
+
+const S = () => useGameStore.getState();
+const boot = () => {
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  return bootWorld({ store: useGameStore as never, session: sessionStorage, saves: { listWorlds, readWorld } });
+};
+
+beforeEach(() => {
+  localStorage.clear(); sessionStorage.clear(); reload.mockClear();
+  // A finished world in play, in a slot of its own, on a land of its own.
+  useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, level: 17, coins: 900, worldSeed: 777, gameWon: true, _sessionWorldId: 'won' }, true);
+  writeWorld('won', { name: 'Skyhold', created_at: '2026-12-01T00:00:00Z', is_owner: true }, buildSaveData(S()));
+});
+afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); vi.restoreAllMocks(); });
+
+describe('a new world beside the one that was won', () => {
+  it('is day one in the land asked for, and the won world is saved and listed', () => {
+    useGameStore.setState({ coins: 950 }); // earned since the last autosave
+    expect(startWorld({ name: 'Skyhold', seed: 777 })).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(listWorlds().map((w) => w.name).sort()).toEqual(['Skyhold', 'Skyhold II']);
+    expect(readWorld('won').progression).toMatchObject({ level: 17, coins: 950 });
+
+    const id = listWorlds().find((w) => w.name === 'Skyhold II').id;
+    expect(boot()).toEqual({ kind: 'fresh', id });
+    expect({ seed: S().worldSeed, level: S().level, coins: S().coins, won: S().gameWon, night: S().nightCount, slot: S()._sessionWorldId })
+      .toEqual({ seed: 777, level: 1, coins: 0, won: false, night: 0, slot: id });
+  });
+
+  it('keeps its land through a refresh before it was ever played', () => {
+    startWorld({ name: 'A New Land', seed: 4001 });
+    boot();
+    const id = S()._sessionWorldId;
+    sessionStorage.setItem('crafty.boot', JSON.stringify({ world: id })); // the note a page leaves as it goes (leaveTabNote)
+    boot();
+    expect(S().worldSeed).toBe(4001);
+  });
+
+  it('is not made, and leaves no slot behind, when the browser will not store it', () => {
+    const set = Storage.prototype.setItem;
+    const refuse = (what: RegExp) => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (what.test(k)) throw new Error('full'); set.call(this, k, v); });
+    for (const what of [/crafty\.boot/, /crafty_world_save_local/, /crafty_world_save_won/]) {
+      const spy = refuse(what);
+      expect(startWorld({ name: 'A New Land', seed: 5 }), String(what)).toBe(false);
+      spy.mockRestore();
+      expect(listWorlds().map((w) => w.id), String(what)).toEqual(['won']);
+    }
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('takes the next numeral of a name that is taken', () => {
+    expect(nextName('Skyhold', [])).toBe('Skyhold');
+    expect(nextName('Skyhold', ['Skyhold'])).toBe('Skyhold II');
+    expect(nextName('Skyhold II', ['Skyhold', 'Skyhold II'])).toBe('Skyhold III');
+    expect(nextName('A', ['A', ...Array.from({ length: 9 }, (_, i) => `A ${['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i]}`)])).toBe('A 11');
+  });
+
+  it('knows a name the player gave from one an autosave did', () => {
+    expect(givenName()).toBe('Skyhold');
+    writeWorld('won', { name: 'Save_12/23/2026, 6:00:00 AM', is_owner: true }, buildSaveData(S()));
+    expect(givenName()).toBeNull();
+  });
+
+  it('a fresh seed is one a world may have, and another than the last', () => {
+    for (let i = 0; i < 50; i++) expect(Number.isInteger(freshSeed()) && freshSeed() >= 0 && freshSeed() <= 0xffffffff).toBe(true);
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => { (a as Uint32Array).set([777, 9]); return a; });
+    expect(freshSeed(777)).toBe(9);
+    expect(freshSeed(1)).toBe(777);
+  });
+});

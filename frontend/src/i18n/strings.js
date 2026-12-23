@@ -161,9 +161,9 @@ export const STRINGS = {
     'ui.off': 'OFF',
     // Death / victory overlays (GameSystems) and the quest log.
     'ui.respawn': 'Respawn',
-    'ui.keepExploring': 'Keep exploring',
     'overlay.deathLine': 'The frontier claims another wanderer.',
-    'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
+    // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
+    'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',
     'panel.controls': 'Controls',
     'quest.none': 'No active quests. Speak to the warden at the gate.',

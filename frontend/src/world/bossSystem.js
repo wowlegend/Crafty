@@ -20,6 +20,8 @@ import { EVENTS, emit, on } from '../game/eventBus.js';
 import { bossCombat, bossDamage, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
 import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
+import { giantEnds, treasureTaken } from '../missions/story.ts';
+import { preloadEnding, showEnding } from '../ui/ending/ending.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { readImpulses, clearImpulses } from '../devtest/impulseLog.js';
 import { requestZone } from '../game/elemancerChannel.js';
@@ -82,8 +84,15 @@ function slain(tier) {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // VICTORY for the FIRST dragon only, by the tier it had when it fell.
-        ['victory', () => { if (tier === 0) useGameStore.setState({ victoryPending: true }); }],
+        // The first dragon only, by the tier it had when it fell: a card and the sting while the game goes on, and what is
+        // left to do. Until the giant is in the game (missions/story.ts), its death is the ending.
+        ['victory', () => {
+            if (tier !== 0) return;
+            if (!giantEnds()) { showEnding(); return; }
+            emit(EVENTS.victory);
+            const id = treasureTaken(store.missions) ? 'mission.dragon.fell' : 'mission.dragon.fellFirst';
+            useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } });
+        }],
     ];
 }
 
@@ -182,12 +191,12 @@ export const useBossSystem = (playerLevel) => {
     // NOT re-fire as the player MOVES, so a poll is required to detect arrival. Transient store reads ->
     // Game-Loop-Isolation. The DEV forceBossSpawn (boss-closeup fixture) is a separate effect, untouched.
     //
-    // C3 TIERS. Tier 0 keeps that rule exactly (level 5, and a won game never re-arms it). A slain tier
-    // (defeated, tier >= 1) waits until bossCanReturn — RETURN_NIGHTS nights since the kill AND LEVEL_STEP
+    // C3 TIERS. Tier 0 keeps that rule exactly (level 5), in a won world too: the treasure can be taken before the dragon
+    // is met. A slain tier (defeated, tier >= 1) waits until bossCanReturn — RETURN_NIGHTS nights since the kill AND LEVEL_STEP
     // more levels — is announced ONCE when it becomes due, and wakes when the player walks back to the lair.
     useEffect(() => {
         if (bossSpawned.current) return;
-        if (bossTier === 0 && (playerLevel < BOSS_BASE_LEVEL || bossDefeated || useGameStore.getState().gameWon)) return;
+        if (bossTier === 0 && (playerLevel < BOSS_BASE_LEVEL || bossDefeated)) return;
         // The player qualifies for a fight, so its code downloads now, usually minutes before the arrival. A slain
         // tier waits for its return to be due, below; a disarmed lair waits for the player to walk out.
         if (!(bossTier > 0 && bossDefeated) && !lairDisarmed.current) preloadDragon();
@@ -233,6 +242,11 @@ export const useBossSystem = (playerLevel) => {
     useEffect(() => {
         if (shouldPreloadAtMount(useGameStore.getState())) preloadDragon();
     }, []);
+
+    // The fight that may end the game has the ending on its way.
+    useEffect(() => {
+        if (bossActive && bossTier === 0 && !giantEnds()) preloadEnding();
+    }, [bossActive, bossTier]);
 
     // On a friend's screen the dragon arrives, turns and goes as the leader's word on it does.
     const seen = useRef({ active: bossActive, phase: bossPhase });
@@ -282,8 +296,7 @@ export const useBossSystem = (playerLevel) => {
 
     // B2h: the boss-kill beat. Fires ONCE (bossKilledRef latch) when health reaches 0, AFTER the health
     // commit — never inside a setState updater. Each effect runs in ISOLATION and the WIN LATCH runs LAST,
-    // so a throwing reward (grantXP, loot) cannot prevent markGameWon. This is the game's win; it must not
-    // be strandable by a reward that throws.
+    // so a throwing reward (grantXP, loot) cannot strand it or the next tier.
     useEffect(() => {
         if (!bossActive || bossHealth > 0 || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
@@ -309,7 +322,8 @@ export const useBossSystem = (playerLevel) => {
                 bossSpawned.current = false;
             }],
             ['tell', () => emit(EVENTS.dragonSlain, bossTier)],
-            ['win', () => store.markGameWon && store.markGameWon()], // S9c: the persisted win — LAST + idempotent
+            // Until the giant is in the game this is the persisted win: LAST, and idempotent.
+            ['win', () => { if (!giantEnds()) store.markGameWon?.(); }],
         ]);
     }, [bossActive, bossHealth, stats, bossTier]);
 

@@ -46,7 +46,7 @@ export function isAnyPanelOpen(flags) {
  * (input/inputLive.js blockingSurfaceUp counts it in).
  */
 export function coveringSurfaceUp(state) {
-  return !!state && (isAnyPanelOpen(state) || !!state.victoryPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
+  return !!state && (isAnyPanelOpen(state) || !!state.endingPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
 }
 
 /**
@@ -90,7 +90,7 @@ export function shouldShowResumeOverlay(state) {
  * VICTORY's Keep exploring, the context-loss tap are the way back; VICTORY releases the lock itself, and that unlock
  * must not open Settings under it); touch has no lock to lose; the DeathScreen owns death; before Start an unlock is
  * the title's.
- * @param {object} state { isTouch, isAlive, gameStarted, victoryPending, isWebGLContextLost, ...panelFlags }
+ * @param {object} state { isTouch, isAlive, gameStarted, endingPending, isWebGLContextLost, ...panelFlags }
  */
 export function shouldOpenPauseOnUnlock(state) {
   if (!state || state.isTouch) return false;

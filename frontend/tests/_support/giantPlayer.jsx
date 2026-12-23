@@ -77,7 +77,7 @@ export function makeGiantPlayer(h) {
       GameMethods.checkMobsInMeleeCone = () => [];
       GameMethods.placedCells = { answered: () => true, unindexed: () => [] };
       useGameStore.setState({
-        ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), gameStarted: true, isAlive: true, victoryPending: false, isCaptureMode: false,
+        ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), gameStarted: true, isAlive: true, endingPending: false, isCaptureMode: false,
         resumeSpawn: { x: from.x, y: from.y + 0.95, z: from.z }, gameCamera: h.camera, worldBlocks: new Map(), missions: {}, missionHere: null,
         playerRigidBodyRef: { current: h.body }, getMobGroundLevel: () => GROUND, getMobFloor: () => GROUND, _spawnTime: 0,
         damagePlayer: (n, source) => hurts.push([n, source]), addNotification: (k) => said.push(k),

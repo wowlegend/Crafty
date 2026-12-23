@@ -6,7 +6,8 @@ import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { DamageOverlay, DeathScreen, VictoryOverlay } from '../../src/GameSystems.jsx';
+import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
+import { DamageOverlay, DeathScreen } from '../../src/GameSystems.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import { QuestTracker, NotificationStack, ChestIndicator, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { AchievementsPanel } from '../../src/ui/AchievementsPanel.jsx';
@@ -73,7 +74,7 @@ const ROWS = [
   { file: 'GameSystems.jsx', name: 'DamageOverlay', marker: () => document.querySelector('.fixed.inset-0.pointer-events-none.z-40'),
     ui: () => { useGameStore.setState({ damageFlash: true, screenShake: 1 }); return <DamageOverlay />; } },
   { file: 'GameSystems.jsx', name: 'DeathScreen', marker: () => screen.getByText('YOU DIED'), ui: () => <DeathScreen onRespawn={NOOP} /> },
-  { file: 'GameSystems.jsx', name: 'VictoryOverlay', marker: () => screen.getByText('VICTORY'), ui: () => <VictoryOverlay onDismiss={NOOP} /> },
+  { file: 'ui/ending/EndingScreen.tsx', name: 'the ending', marker: () => screen.getByTestId('ending-stay'), ui: () => <EndingScreen /> },
   { file: 'SimpleExperienceSystem.jsx', name: 'SimpleXPGainVisual', marker: () => screen.getByText('+7'),
     ui: () => <SimpleXPGainVisual xpGains={[{ id: 1, amount: 7 }]} /> },
   { file: 'SimpleExperienceSystem.jsx', name: 'SimpleLevelUpEffect', marker: () => screen.getByText('Level up', { exact: false }),
@@ -156,13 +157,13 @@ describe('every module that renders an animated element mounts under the strict 
     expect(row.marker(), `${row.file} ${row.name} mounted without its marker: SETUP, the mount proves nothing`).toBeTruthy();
   });
 
-  it('the table names thirteen modules and eighteen components, each mounted above', () => {
+  it('the table names fourteen modules and eighteen components, each mounted above', () => {
     const files = new Set(ROWS.map((r) => r.file));
     expect(ROWS.length, 'a row fell out of this table, or one was added here without this count').toBe(18);
-    expect([...files].sort(), 'this table\'s modules differ from the thirteen listed here: a row was removed, or a module was added to the table without this list (a module that is in src and not in the table is not seen by this case)').toEqual([
+    expect([...files].sort(), 'this table\'s modules differ from the fourteen listed here: a row was removed, or a module was added to the table without this list (a module that is in src and not in the table is not seen by this case)').toEqual([
       'GameSystems.jsx', 'MenuSystem.jsx', 'QuestSystem.jsx', 'SimpleExperienceSystem.jsx', 'WorldManager.jsx',
       'ui/AchievementsPanel.jsx', 'ui/ChestInventoryPanel.jsx', 'ui/DamageDirection.jsx', 'ui/GameHud.jsx',
-      'ui/LowHealthVignette.jsx', 'ui/SpellUpgradePanel.jsx', 'ui/TradingInterface.jsx', 'ui/panels/ForgePanel.jsx',
+      'ui/LowHealthVignette.jsx', 'ui/SpellUpgradePanel.jsx', 'ui/TradingInterface.jsx', 'ui/ending/EndingScreen.tsx', 'ui/panels/ForgePanel.jsx',
     ]);
   });
 });

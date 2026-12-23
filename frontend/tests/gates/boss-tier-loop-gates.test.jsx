@@ -28,11 +28,11 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
  *   B6 the reawakening announced every poll              B7 plausible-wrong: rewards read from tier 0
  *   B8 BossEntity reads BOSS_CONFIG.phases again (structural)
  *   B9 the return's entrance says "the Shadow Dragon" again   B10 = B4 re-proven on the refactored line
- *   (review #4, R5.5 — VICTORY is now an EVENT, victoryPending, raised by an isolated kill effect when the
+ *   (review #4, R5.5 — VICTORY is now an EVENT, endingPending, raised by an isolated kill effect when the
  *   dragon slain was tier 0; it replaced R4.5's showsVictory, which re-derived it from saved state:)
  *   V3 the victory effect raises it on every kill (a return kill announces the win again)
  *   V4 plausible-wrong: raised from the tier AFTER the kill (a throwing tier step strands it again)
- *   V5 victoryPending saved with the game (a reload resurrects VICTORY)
+ *   V5 endingPending saved with the game (a reload resurrects VICTORY)
  *   V6 loadWorldData leaves a pending VICTORY in place (it shows over another world — review #5, R6.5)
  *
  * BLIND SPOT: BossEntity's per-phase speed/damage come from bossTierStats(bossTier) by source shape only
@@ -61,7 +61,7 @@ const fightAndKill = (lvl) => {
 
 describe('C3 — a kill makes the next dragon a tier stronger, and the first is still the win', () => {
   let grantXP;
-  beforeEach(() => { vi.useFakeTimers(); arm({ victoryPending: false }); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
+  beforeEach(() => { vi.useFakeTimers(); arm({ endingPending: false }); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
 
   it('the tier-0 kill: the win, tier 1, and the night it happened on', () => {
@@ -72,7 +72,7 @@ describe('C3 — a kill makes the next dragon a tier stronger, and the first is 
     expect(s.bossKillNight).toBe(5);
     expect(s.bossDefeated).toBe(true);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
-    expect(s.victoryPending, 'the first kill raised no VICTORY').toBe(true);
+    expect(s.endingPending, 'the first kill raised no VICTORY').toBe(true);
   });
 
   it('the TIER step itself throwing still lands the win AND its VICTORY screen (review #3, R4.5)', () => {
@@ -86,7 +86,7 @@ describe('C3 — a kill makes the next dragon a tier stronger, and the first is 
       expect(useGameStore.getState().gameWon, 'the win itself was stranded').toBe(true);
       const r = hook.result.current;
       expect(r.bossTier, 'the tier step did not actually fail — this case tested nothing').toBe(0);
-      expect(useGameStore.getState().victoryPending, 'the player won the game and VICTORY stayed hidden').toBe(true);
+      expect(useGameStore.getState().endingPending, 'the player won the game and VICTORY stayed hidden').toBe(true);
     } finally {
       useGameStore.setState({ setBossEncounter });
     }
@@ -140,7 +140,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
-    act(() => useGameStore.setState({ victoryPending: false })); // the first kill's VICTORY, dismissed
+    act(() => useGameStore.setState({ endingPending: false })); // the first kill's VICTORY, dismissed
     act(() => useGameStore.setState({ nightCount: 8 }));
     hook.rerender({ l: due });
     poll();
@@ -150,7 +150,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward, `${bossTierStats(1).name} Defeated!`);
-    expect(useGameStore.getState().victoryPending, 'a RETURN kill announced the win again').toBe(false);
+    expect(useGameStore.getState().endingPending, 'a RETURN kill announced the win again').toBe(false);
   });
 
   it('a reload DURING a return fight keeps the dragon\'s HP (review 2026-09-22: it refilled)', () => {
@@ -177,21 +177,21 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
 describe('VICTORY is an EVENT of the first kill, not a state a reload can re-derive (review #4, R5.5)', () => {
   it('an undismissed VICTORY does not follow the player into ANOTHER world they load (review #5, R6.5)', async () => {
     const { buildSaveData } = await import('../../src/game/saveSchema');
-    useGameStore.setState({ victoryPending: false, gameWon: false, bossTier: 0, bossDefeated: false });
+    useGameStore.setState({ endingPending: false, gameWon: false, bossTier: 0, bossDefeated: false });
     const other = JSON.parse(JSON.stringify(buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } })));
-    useGameStore.setState({ victoryPending: true }); // the first dragon just died; the player did not dismiss it
+    useGameStore.setState({ endingPending: true }); // the first dragon just died; the player did not dismiss it
     useGameStore.getState().loadWorldData(other);
-    expect(useGameStore.getState().victoryPending, 'the win screen appeared over an unrelated world').toBe(false);
+    expect(useGameStore.getState().endingPending, 'the win screen appeared over an unrelated world').toBe(false);
   });
 
   it('a won game RELOADED does not raise VICTORY again — the flag is never saved', async () => {
     const { buildSaveData } = await import('../../src/game/saveSchema');
-    useGameStore.setState({ victoryPending: true, gameWon: true, bossTier: 1, bossDefeated: true, bossHealth: 0 });
+    useGameStore.setState({ endingPending: true, gameWon: true, bossTier: 1, bossDefeated: true, bossHealth: 0 });
     const save = JSON.parse(JSON.stringify(buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } })));
-    expect(JSON.stringify(save)).not.toMatch(/victoryPending/);
-    useGameStore.setState({ victoryPending: false });
+    expect(JSON.stringify(save)).not.toMatch(/endingPending/);
+    useGameStore.setState({ endingPending: false });
     useGameStore.getState().loadWorldData(save);
-    expect(useGameStore.getState().victoryPending).toBe(false);
+    expect(useGameStore.getState().endingPending).toBe(false);
     expect(useGameStore.getState().bossDefeated).toBe(true);
   });
 });

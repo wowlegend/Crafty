@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Panel } from '../ui/primitives/index.js';
+import { giantEnds, treasureTaken } from '../missions/story.ts';
 import { BEATS, currentBeat } from './questSpine.js';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
@@ -27,7 +28,9 @@ export function SpineCard() {
   }, [shown]);
   const beat = shown ? BEATS[shown.index] : null;
   if (!beat) return null;
-  const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
+  // The dragon's hand-in points on to the treasure, while that is still to take (missions/story.ts).
+  const on = beat.id === 'dragon' && giantEnds() && !treasureTaken(useGameStore.getState().missions);
+  const line = shown.mode === 'done' ? (on ? 'doneOn' : 'done') : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
     <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode}
       className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 128, width: 380, maxWidth: '92vw' }}>

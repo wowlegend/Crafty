@@ -28,6 +28,7 @@ import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
+import { treasureTaken, wonWorld } from '../missions/story.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
 import { seedClimate } from '../world/climate.js';
 import { BLOCK_ID } from '../world/blockIds.js';
@@ -1080,15 +1081,13 @@ export const useGameStore = create((set, get) => ({
     // player enters play (Components pointer-lock OR touch enterPlay) and never unset (pre-game vs mid-game).
     gameStarted: false,
     markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
-    // S9c WIN-STATE (persisted): set true the first time the Blight-Heart (Shadow Dragon) is slain,
-    // so the victory survives a reload (the VictoryOverlay's bossDefeated is transient useState) and
-    // the boss does not auto-respawn into a beaten game. One-way latch; serialized in game_state.
+    // The world is won: its treasure was taken (missions/story.ts wonWorld; until the giant is in the game, its first
+    // dragon was slain). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
     gameWon: false,
     markGameWon: () => set((state) => (state.gameWon ? {} : { gameWon: true })),
-    // VICTORY is an EVENT of the first dragon's death, not a state (review #4, R5.5): raised by that kill's own
-    // isolated effect and cleared when the overlay is dismissed. Never saved, so a reload cannot resurrect it —
-    // deriving it from saved state (defeated + tier) showed the win screen again on every load of a won game.
-    victoryPending: false,
+    // The ending is up (ui/ending/): raised by the moment that won the world (ui/ending/ending.ts showEnding), cleared by
+    // Keep exploring. An event, never saved: derived from saved state it came back on every load of a won world.
+    endingPending: false,
     damageFlash: false,
     screenShake: 0,
     lastHitDir: null, // {angle,t} of the most recent hit (combat-legibility cue); angle null for a hit with no source
@@ -1114,7 +1113,7 @@ export const useGameStore = create((set, get) => ({
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.endingPending) return; // a friendly battle costs nobody a real heart, and friends' world runs on behind the ending
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1251,7 +1250,9 @@ export const useGameStore = create((set, get) => ({
             // phase-consistent (the clock is authoritative). Fixes the edge where a save's stored isDay disagreed
             // with its gameTime and would not self-correct until the next half-cycle crossing.
             const isDay = isDayAtUnit(gameTime);
-            const gameWon = saveData.game_state?.gameWon ?? state.gameWon; // S9c: the win persists across reload
+            const missions = liveMissions(saveData.game_state?.missions);
+            const savedWin = saveData.game_state?.gameWon ?? state.gameWon;
+            const gameWon = wonWorld(savedWin, missions);
             // A-bis B2g: restore the ENCOUNTER, not just the win. Hydration is invariant-enforcing, not a
             // spread: a won game can never re-arm the dragon, a defeated one stays defeated, health is
             // clamped into [0, max], and a save with no boss block (written before this existed) reads as
@@ -1260,7 +1261,8 @@ export const useGameStore = create((set, get) => ({
             // return from the night it was loaded on. A save the context-loss resume wiped loads its slain dragon
             // (saveSchema.js BOSS_WIPE_REPAIR, DECISIONS 2026-10-31 item 250).
             const boss = hydrateBossState(owed.bossState || saveData.game_state?.bossState, {
-                gameWon, nightCount: saveData.progression?.nightCount ?? state.nightCount, level: saveData.progression?.level ?? state.level,
+                // A win that is not the treasure's was the dragon's.
+                gameWon: !!savedWin && !treasureTaken(missions), nightCount: saveData.progression?.nightCount ?? state.nightCount, level: saveData.progression?.level ?? state.level,
             });
 
             // Full progression slice — tolerate pre-A3 saves (no `progression`) by falling back to current state.
@@ -1298,7 +1300,6 @@ export const useGameStore = create((set, get) => ({
             const fieldGuide = liveGuide(prog?.fieldGuide);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
-            const missions = liveMissions(saveData.game_state?.missions);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1336,8 +1337,8 @@ export const useGameStore = create((set, get) => ({
                 isDay,
                 gameTime,
                 gameWon,
-                // A pending VICTORY belongs to the kill that raised it, never to the world loaded next (R6.5).
-                victoryPending: false,
+                // The ending belongs to the world that was won, never to the one loaded next.
+                endingPending: false,
                 bossHealth: boss.health,
                 bossActive: boss.active,
                 bossDefeated: boss.defeated,
@@ -1439,8 +1440,10 @@ export const useGameStore = create((set, get) => ({
     // the store's INITIAL state". Add a new persisted field to saveSchema and it resets here for free —
     // which is the only version of this I trust, given that the last hand-maintained list of fields is
     // what shipped this bug.
-    startNewWorld: (id) => {
-        const fresh = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
+    // `seed` is the land's (game/newWorld.ts): the slot's own, or the default for a world with no slot yet.
+    startNewWorld: (id, seed) => {
+        const initial = useGameStore.getInitialState();
+        const fresh = buildSaveData({ ...initial, worldSeed: seed ?? initial.worldSeed }, { position: { x: 0, y: 18, z: 0 } });
         get().loadWorldData(fresh);
         set({ resumeSpawn: null }); // a new world's player is not held at the placeholder position
         set({ _sessionWorldId: id || null, _slotSavedAt: id ? slotSavedAt(id) : null });

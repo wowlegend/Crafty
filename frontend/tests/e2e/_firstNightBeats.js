@@ -981,7 +981,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
       return {
         now: +performance.now().toFixed(1),
         captain: m ? { health: m.health, dist: b ? +Math.hypot(m.x - b.x, m.z - b.z).toFixed(2) : null, dy: b ? +(m.y - b.y).toFixed(2) : null } : 'gone',
-        alive: s.isAlive, panels, victoryPending: !!s.victoryPending, slotConflict: !!s.slotConflict,
+        alive: s.isAlive, panels, endingPending: !!s.endingPending, slotConflict: !!s.slotConflict,
         string: t.call('readString'), stance: t.call('readStance'),
       };
     }, captainId);
