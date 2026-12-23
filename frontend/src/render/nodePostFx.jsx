@@ -46,7 +46,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene, camera, viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
-    // How many times the hands have been drawn over the world: viewmodel.spec's count of the hands' draws per frame.
+    // How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all.
     this.handDraws = 0;
     // The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
     // ones (setTransparentMRT); null draws the whole world in one go.
@@ -498,7 +498,7 @@ function NodePostChain({ sun, budgetDpr }) {
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only: the post-fx e2e's reads (tests/e2e/post-fx-once, light-pool, composer-dpr), from this chain.
+    // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
     registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
     registerTestHook('readComposerSize', () => readNodeComposerSize(chain, get().gl, window));
   }, [chain, get]);

@@ -10,12 +10,12 @@
 //   - otherwise when the map's aim turned or moved (render/shadowAim.js: whole steps of both), or a dynamic caster is
 //     present — and never more often than SHADOW_MAX_HZ.
 //
-// F2, with the real arc: 0.3 deg steps of the sun (mood.js sunArcDirection) are about 1200 renders a cycle, whatever the
+// F2, with the real arc: 0.25 deg steps of the sun (mood.js sunArcDirection) are about 1450 renders a cycle, whatever the
 // day length; at the 480 s day (game/dayNight.js) that is about 1.5 a second. The loaded square's mobs and villagers
 // make a dynamic caster present most of the time in play, so the main saving there is the 30 Hz cap — half the shadow
 // renders at 60 fps; the static path pays off when no caster is loaded. The player's own hands cast no shadow (they draw
 // in the viewmodel scene, render/viewmodel.js), so turning the view is not a reason to render. A moving caster's shadow
-// updates at 30 Hz; a long shadow can step by up to 0.3 deg between sun steps.
+// updates at 30 Hz; a long shadow can step by up to 0.25 deg between sun steps.
 
 export const SHADOW_MAX_HZ = 30;
 // Half a millisecond of slack so a 60 fps frame landing a hair before the 33.3 ms mark is not pushed to the next one.
