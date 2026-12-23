@@ -27,6 +27,7 @@ import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
 import { Crowd } from './crowd.ts';
+import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { compileWorld, createWarmGate } from './warmWorld.ts';
 import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
@@ -457,10 +458,6 @@ export function buildNodePostChain(
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
-
-/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
-const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
-function pointsShare(): number | undefined { return window.__craftyShare ?? POINTS; }
 
 /** How much crisper for each part of the size that is rebuilt (crisp.ts). */
 const CRISP = 0.75;

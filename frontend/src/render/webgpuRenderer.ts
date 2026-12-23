@@ -37,6 +37,7 @@ import { setHeightFogNodeFactory } from './heightFog.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
+import { installSharpTextures } from './sharpTextures.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
@@ -68,6 +69,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
     quicken(renderer);
     drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
     installPictureLoader();
+    installSharpTextures(renderer);
   }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
