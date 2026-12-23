@@ -5,7 +5,7 @@ import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { bound, releaseOverCap } from '../game/allegiance.ts';
 import { isCaptureMode } from '../devtest/captureMode';
-import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
+import { squadOrders, natureOf } from '../game/squadAI.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
 import { besidePlayer, settledAt } from '../game/beside.ts';
@@ -15,8 +15,11 @@ import type { Ally, EntityId } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { playerBlow } from '../utils/combat.js';
+import { poiseOf } from '../game/poise.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 
+/** A heavy hand's blow makes anything lighter than a brute or a captain reel, this long. */
+const REELS_UNDER = 110, REEL_MS = 550;
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
 const facing = (from: Flat, to: Flat) => Math.atan2(to.x - from.x, to.z - from.z);
 
@@ -67,13 +70,15 @@ export function SquadAISystem() {
     }
     for (const at of attacks) {
       const a = ally(at.id);
-      if (a) {
-        a.lastAllyAttack = now; // the cooldown, on R3F's clock; its body strikes on the world's
-        a.lastAttackTime = worldNow();
-      }
-      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
+      if (!a) continue;
+      a.lastAllyAttack = now; // the cooldown, on R3F's clock; its body strikes on the world's
+      a.lastAttackTime = worldNow();
+      const { blow, heavy } = natureOf(a);
+      GameMethods.damageMob?.(at.targetId, Math.round(playerBlow(store) * blow), 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
-      if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
+      if (!victim) continue;
+      victim.isAggro = true; // the siege notices (persists through the worker)
+      if (heavy && victim.health > 0 && poiseOf(victim) < REELS_UNDER) { victim.staggerUntil = Math.max(victim.staggerUntil ?? 0, worldNow() + REEL_MS); victim.windupUntil = 0; }
     }
     // The squad creatures' own skills (creatures/creatureSkillRunner.js), once the creature chunk has set the step.
     store.creatureSkillStep?.();

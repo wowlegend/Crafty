@@ -1,25 +1,122 @@
-# Crafty
+<!-- The pictures are the running game, filmed by frontend/scripts/visual/media.mjs (what: _shots.mjs) and encoded by media-encode.mjs. -->
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark) and (max-width: 640px)" srcset="docs/media/opening-night-tall.jpg">
+      <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="docs/media/opening-day-tall.jpg">
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/opening-night.jpg">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/opening-day.jpg">
+      <source media="(prefers-color-scheme: dark) and (max-width: 640px)" type="image/avif" srcset="docs/media/opening-night-tall.avif">
+      <source media="(max-width: 640px)" type="image/avif" srcset="docs/media/opening-day-tall.avif">
+      <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="docs/media/opening-night.avif">
+      <source type="image/avif" srcset="docs/media/opening-day.avif">
+      <img src="docs/media/opening-day.jpg" width="100%" alt="Crafty. Keep the fire. Hold the night. A path runs up through grass and flowers to a village on a green hill, past a great golden tree; over the roofs floats an island with gold in its cracks. Where this page is dark, it is night there: the windows are lit, and something is coming up the path.">
+    </picture>
+  </a>
+</p>
 
-[![Crafty at golden hour, looking down on the Hearth: Bram the Trader at his market stall, a house and the brazier's fire on the stone pad, snow-dusted forested hills beyond and a low sun setting over the trees.](docs/media/hero.jpg)](https://crafty-game.vercel.app/)
+<p align="center">
+  <a href="https://crafty-game.vercel.app/"><img src="docs/media/play.webp" height="53" alt="Play in your browser"></a>
+  <br>
+  <sub>Free. Nothing to install, no account. On a computer, a tablet or a phone, with keys, a controller or your thumbs.</sub>
+</p>
 
-A voxel action-RPG that runs in the browser, on desktop and iPad. Four Aspects, one frontier, and a dragon waiting at its far edge.
+**Crafty is an action RPG that opens from a link.** The land was broken long ago, and you are the one who mends it. By day it
+is yours to wander, sail and fly over, with the creatures you have won at your side. By night, something comes up the path
+for your fire.
 
-**[Play it now](https://crafty-game.vercel.app/)**: nothing to install.
+Everything that moves on this page was filmed in the game, as it runs in a browser. The page keeps the game's hours: if your
+GitHub is dark, night has fallen on the village. And it mends as you read.
 
-## The game
+<img src="docs/media/crack-1.svg" width="100%" alt="">
 
-You set out from a hub into a generated frontier of forests, deserts, snowfields, swamps and coast. Night brings
-sieges that grow with each of the first few nights you survive, and the land turns more hostile the farther out you
-go. You fight with melee strikes, four elements (fire, frost, storm and void), the runes your levels
-bring to change them, a Heart that turns you into a beast when your fire is full, and a snare that binds a weakened
-monster to your side. At the frontier's far edge the Shadow Dragon waits at the Blight
-Heart.
+### Every crack, joined in gold
 
-Progress saves in your browser. There is no account and nothing to download.
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mend.jpg">
+      <source type="image/avif" srcset="docs/media/mend.avif">
+      <img src="docs/media/mend.jpg" width="100%" alt="A great stone lies in pieces beside a leafless tree. The pieces lift, close, and join along lines of gold, and the tree comes out in blossom.">
+    </picture>
+  </a>
+</p>
 
-## How to play
+Five missions wait out in the land: a drowned bell under the sand, a shrine of mirrors on a mountaintop, a lost pup in the snow, a tower
+that stands on its head, and a pirate with three maps. Finish one, and its stone pulls itself together.
 
-Click into the game to capture the mouse, then move the mouse to look. Esc releases it and opens the menu.
+<img src="docs/media/crack-2.svg" width="100%" alt="">
+
+### Fire, frost, storm and void
+
+What holds an element passes it on by touch, and a heavy blow bursts it out onto everything near. So a fight has a beat: light
+it, spread it, break it. Thirty-five runes change what a blow, a dodge or a guard does. None of them only makes a number bigger.
+
+<img src="docs/media/crack-3.svg" width="100%" alt="">
+
+### Twenty-eight who might come with you
+
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/family.jpg">
+      <source type="image/avif" srcset="docs/media/family.avif">
+      <img src="docs/media/family.jpg" width="100%" alt="Twenty-eight creatures stand in three rows on the snow behind the village for a group picture: newts, rams, storm clouds, a treasure chest with eyes, a stag with crystal antlers.">
+    </picture>
+  </a>
+</p>
+
+Wear a wild one down, hold out your hand, and it is yours. It fights at your side, grows, and changes shape. The pup is another
+matter: you name it, you raise it, and one day it carries you.
+
+<img src="docs/media/crack-4.svg" width="100%" alt="">
+
+### Then the sun goes down
+
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/blood-moon.jpg">
+      <source type="image/avif" srcset="docs/media/blood-moon.avif">
+      <img src="docs/media/blood-moon.jpg" width="100%" alt="A red moon over snowy firs. Out of the wood come violet hounds, a spider the size of a cart, burning husks, and a brute made of moss and rock.">
+    </picture>
+  </a>
+</p>
+
+Monsters come for the village fire every night, and every few nights the moon comes up red. Hold on until morning.
+
+<img src="docs/media/crack-5.svg" width="100%" alt="">
+
+### A ship, a kite, and no edge to the land
+
+The land is made as you walk, and it does not end. Cross it on foot, under the Ember Kite, on the end of the Ember Hook, or at
+the wheel of your own ship, with nine islands to find. There is a rod for the quiet days, and one fish that is not a fish.
+
+<img src="docs/media/crack-6.svg" width="100%" alt="">
+
+### The last island is asleep
+
+<p align="center">
+  <a href="https://crafty-game.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/giant.jpg">
+      <source type="image/avif" srcset="docs/media/giant.avif">
+      <img src="docs/media/giant.jpg" width="100%" alt="A round green island with palm trees shakes, rises out of the sand on six legs, and raises two red claws the size of houses: it is a crab, and the island is its shell.">
+    </picture>
+  </a>
+</p>
+
+The pirate's X marks a hill on a beach. Dig there, and the hill stands up. You win by climbing it.
+
+<img src="docs/media/crack-7.svg" width="100%" alt="">
+
+### Bring your friends
+
+Send a link, and up to four of you share one world: the same night, the same giant, everyone's own loot. No account, no
+strangers and no open chat.
+
+<details>
+<summary><b>Controls</b></summary>
 
 <!-- BEGIN CONTROLS (generated from frontend/src/game/keyMap.ts: node frontend/scripts/ci/controls-table.mjs --write) -->
 | | Key | What it does |
@@ -31,7 +128,9 @@ Click into the game to capture the mouse, then move the mouse to look. Esc relea
 |  | <kbd>Shift</kbd> | Dodge-roll (at a lunge: perfect) |
 | **Combat** | <kbd>Left click</kbd> | Attack (hold: heavy) / mine |
 |  | <kbd>Right click</kbd> | Cast / place / interact |
-|  | <kbd>C</kbd> | Hold with RMB: place at a chest or a mob |
+|  | <kbd>C</kbd> | Hold with right click: place at a chest or a mob |
+|  | <kbd>E</kbd> | Guard, held; raised just in time: parry |
+|  | <kbd>V</kbd> | Look from behind the hero, or through their eyes |
 |  | <kbd>T</kbd> | Melee (hold: heavy) |
 |  | <kbd>Mouse wheel</kbd> | Cycle block |
 | **Aspects** | <kbd>1</kbd> to <kbd>4</kbd> | Fire, frost, storm, void (hold: the great one) |
@@ -43,49 +142,45 @@ Click into the game to capture the mouse, then move the mouse to look. Esc relea
 |  | <kbd>J</kbd> | Journal: quests, achievements |
 |  | <kbd>B</kbd> | Build |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |
+|  | <kbd>M</kbd> | Treasure map |
 |  | <kbd>H</kbd> | Controls |
 |  | <kbd>F3</kbd> | Show stats |
 |  | <kbd>Esc</kbd> | Settings / pause |
 <!-- END CONTROLS -->
 
-On a touchscreen, drag on the left half of the screen to move and on the right half to look. The buttons on the right
-attack (hold for a heavy blow), cast, jump and dodge. One ring holds the four Aspects and another the four spells, and
-the button on the left edge opens the inventory, building and magic panels and talks to the villager beside you (Mara
-the Smith runs the Forge).
+Press a button on an Xbox, PlayStation or Nintendo controller, and every hint in the game changes to its buttons. On a
+touchscreen the left thumb runs, and the right one looks and fights.
 
-## How it is built
+</details>
 
-React draws the interface, three.js through React Three Fiber draws the world, and Rapier moves the player and
-resolves collisions. Terrain is generated and greedy-meshed with vertex ambient occlusion off the main thread, in
-`frontend/src/world/terrain.worker.js`; mob pathfinding runs in a second worker, `frontend/src/workers/ai.worker.js`.
-Mobs, loot and many effects are entities in a small miniplex ECS (`frontend/src/ecs/world.js`), and most of the game
-rules are plain modules under `frontend/src/game/` that run, and are unit-tested, without a browser.
+<img src="docs/media/crack-8.svg" width="100%" alt="">
 
-Every change passes the linter, the build, a boot of the production bundle, the unit suite and a set of real-input
-Playwright tests before it reaches main, which deploys. The whole browser suite then runs on main, on a real GPU.
+### How it is made
 
-## Run it locally
+- **It is a web page.** three.js draws the world, on WebGPU where the browser has it and on WebGL 2 where it does not. React
+  draws the panels, and Rapier says what is solid. The game is written in TypeScript.
+- **The land comes out of one number.** Worker threads shape it as you walk: smooth ground you can dig, forests, rivers, caves.
+- **The giant is a creature and a place at once.** You climb a shell that moves under your feet, and four browsers hold the
+  same giant with one small message for each thing it does.
+- **The models are sculpted by scripts** in [`frontend/scripts/art`](frontend/scripts/art). Change a line, run it again, and
+  the creature changes.
+- **A robot plays every change before it goes in.** It starts the game, fights, saves and loads. Then every test runs again on
+  a real graphics card, and a change that breaks the game is taken out by itself.
 
-You need npm and the Node version that `engines` in `frontend/package.json` declares.
+To run it yourself you need npm and the version of Node that [`frontend/package.json`](frontend/package.json) names:
 
 ```bash
-git clone https://github.com/wowlegend/Crafty.git
+git clone --depth 1 https://github.com/wowlegend/Crafty.git
 cd Crafty/frontend
 npm install
-npm run dev        # serves the game and opens it in your browser
-npm run test:unit  # the unit suite
+npm run dev        # the game, on your own machine
+npm run test:unit  # its rules, tested without a browser
 ```
 
-## Credits
+Found something broken, or have an idea? [Open an issue](https://github.com/wowlegend/Crafty/issues/new/choose).
 
-- Fonts: Grenze, Alegreya Sans and ZCOOL XiaoWei under the SIL Open Font License 1.1, and Alibaba PuHuiTi 3.0
-  under Alibaba's free font licence.
-- Music generated with ElevenLabs.
+### Credits and licence
 
-[NOTICE](NOTICE) carries the copyright lines, and [LICENSES](LICENSES) the licence texts.
-
-## Licence
-
-Crafty's code and its own assets are copyright 2025-2026 wowlegend, all rights reserved. Nothing in this repository
-grants a licence to copy, modify or redistribute them. The third-party fonts, icons and libraries keep their own
-licences, listed in [NOTICE](NOTICE).
+Crafty's code and its own assets are copyright 2025-2026 wowlegend, all rights reserved. The code is here to be
+read; nothing in this repository grants a licence to copy, change or redistribute it. Fonts, sounds, textures and motion by
+others keep their own licences: [NOTICE](NOTICE) names them all, and [LICENSES](LICENSES) holds the texts.

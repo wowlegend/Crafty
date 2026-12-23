@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createBossCombat } from './bossCombat.js';
 import { flyDragon, LANDED_Y } from './dragonFlight.js';
+import { perfectDodgeTargets } from './perfectDodge.js';
 import { barrageMarks, breathLands, CORE_MOVES, CRASH_MS, DRAGON_MOVES, dragonCtx, FALLEN_MS, lavaBurns, roarFalloff, stepDragon, windUp } from './dragonMoves.js';
 
 const T0 = 10000;
@@ -89,7 +90,7 @@ describe('the swoop', () => {
     let parried = 0;
     w.step(6000, () => {
       if (!parried && w.rec.move === 'swoop' && due() < 200) {
-        expect(Math.hypot(w.at.x - w.player.x, w.at.z - w.player.z), 'a perfect dodge reaches it').toBeLessThan(6.4);
+        expect(perfectDodgeTargets([{ ...w.rec, health: 100 }], w.player, w.now), 'a perfect dodge reaches it').toHaveLength(1);
         parried = w.now; w.rec.staggerUntil = w.now + 1400; w.rec.windupUntil = 0;
       }
       if (parried && w.now < parried + FALLEN_MS - 100) expect(w.rec.staggerUntil).toBeGreaterThan(w.now);
@@ -127,7 +128,7 @@ describe('on the ground', () => {
   it('breathes fire over a while: it burns who stays in it, not who gets round it', () => {
     const at = { x: 0, y: 0, z: 8 };
     const w = only(fight({ stance: 'ground', phase: 1, player: { ...at } }), 'breath').step(3200);
-    expect(w.hits('breath').length).toBeGreaterThan(3);
+    expect(w.hits('breath')).toHaveLength(7);
     const round = only(fight({ stance: 'ground', phase: 1, player: { ...at } }), 'breath');
     let a = 0;
     round.step(3200, () => { if (round.rec.strike || round.rec.move) a += (6.5 / 6) * DT; round.player.x = round.at.x + Math.sin(a) * 6; round.player.z = round.at.z + Math.cos(a) * 6; });
