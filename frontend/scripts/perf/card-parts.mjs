@@ -13,11 +13,15 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && proce
 const software = process.argv.includes('--software');
 /** Screens people play on: CSS size and pixel ratio. */
 const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 1032, 2], wide: [2560, 1600, 1] };
-const FIELD = { position: [52, 50.02, 88], lookAt: [70, 49, 60] };
+/** Places by the eye: a glade under trees, open grass with trees far off, a wood of the jungle, a lane into the village. */
+const POSES = {
+  field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
+  jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] },
+};
 /** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded, whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
-  'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass, points 0.67': { ...thick, share: 0.67 },
+  'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass and points 0.67': { ...thick, share: 0.67 },
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
@@ -94,7 +98,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: arg('--search', '&grass=thick&points=1') });
     for (const place of list('--places', 'field,night')) try {
-      if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {
@@ -103,7 +107,7 @@ try {
           try { await p.page.screenshot({ path: join(shots, `${arg('--label', '')}${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}${i || ''}.png`), timeout: 90000 }); } finally { await p.page.evaluate(() => { window.__pp.go(); }); }
           }
         }
-        if (place !== 'field') await SCENES[place].leave?.(p);
+        if (!POSES[place]) await SCENES[place].leave?.(p);
         continue;
       }
       const got = {}, whole = [];
@@ -114,7 +118,7 @@ try {
       }
       const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
       console.log('PARTS', JSON.stringify({ screen, canvas, tier, place, frame: +middle(whole).toFixed(2), ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, +middle(v).toFixed(2)])) }));
-      if (place !== 'field') await SCENES[place].leave?.(p);
+      if (!POSES[place]) await SCENES[place].leave?.(p);
     } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
     if (p.errors.length) console.log('errors', JSON.stringify(p.errors));
     await p.context.close();

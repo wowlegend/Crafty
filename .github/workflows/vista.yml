@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cost]
+        what: [cost, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,16 +113,13 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
+          places=field,open,jungle,lane; ways='thick grass,points 0.67,thick grass and points 0.67'
           if [ ${{ matrix.what }} = cost ]; then
-            what='without trees,without cover,without water,without far land,without land,without sky,without shadows,without everything,no ambient'
-            node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field --rounds 2 --cases "$what"
-            node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,night --rounds 2 --cases "$what"
-            node scripts/perf/play-perf.mjs --tier med --only walk,night --passes --size 956x440 --dpr 3 --label phone
-            node scripts/perf/play-perf.mjs --tier high --only walk,night --passes --size 1728x1117 --dpr 2 --label laptop
+            node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places --rounds 2 --cases "$ways"
+            node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places --rounds 2 --cases "$ways"
           else
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens laptop --tiers high --places fight,walk --search '&points=1' --frames 3
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens phone --tiers med --places fight --search '&points=1'
-            node scripts/perf/card-parts.mjs --shots ../vista-out --label thick- --cases 'thick grass' --screens laptop --tiers high --places walk --frames 2
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases "$ways" --screens laptop --tiers high --places $places
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases "$ways" --screens phone --tiers med --places $places
           fi
           uptime
       - name: Publish the pictures
