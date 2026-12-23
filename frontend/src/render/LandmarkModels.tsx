@@ -104,7 +104,7 @@ export default function LandmarkModels() {
   const group = useRef<THREE.Group>(null);
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
-    const solid = makePlaceMaterial();
+    const solid = makePlaceMaterial({ opens: true });
     const s = {
       solid: solid.material, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
