@@ -33,8 +33,8 @@ import {
 // wall-clock assumption on a frame-starved runner, the class f0c9618c fixed in phase A. Also found: the minute-window
 // loop (`for (let w = 20; w + 60 <= 75; ...)`) never ran an iteration, so only "no change after 60 s" was ever asserted.
 // The schedule, the verdict, phase C's frame budget and the caps' fit inside TEST_TIMEOUT_MS are now
-// tests/gates/governor-phases-gates, which also shows a governor that never settles (E1) FAILS phase B's verdict on
-// that schedule, on a page as stalled as CI's.
+// tests/e2e/_governorPhases.js; tests/gates/spec-verdicts.test.js shows phase B's verdict refusing a tier that keeps
+// switching (E1).
 //
 // Mutation-Proof: (2026-10-28, run on this spec as it stands: single-spec local runs through a throwaway config on a free
 // port, --retries=0, the software renderer on a loaded machine):
@@ -46,8 +46,7 @@ import {
 //       title" (its decline came at 41 frames). With the old flat 8 s wait this same mutant stayed GREEN.
 //   E0  identity (a comment edit in tierGovernor.js), twice                   -> SURVIVED (phase A declined at 36-46
 //       frames; phase C drew its 60 with no decline)
-//   Not run here: E1 (the settle removed) in a browser; tests/gates/governor-phases-gates drives E1 through phase B's
-//   schedule and verdict and it FAILS there. Phase B's new one-evaluate schedule has had no browser run on CI yet: the
+//   Not run here: E1 (the settle removed) in a browser. Phase B's new one-evaluate schedule has had no browser run on CI yet: the
 //   spec-to-helper seam is OWED to CI. The single-guard E2 cannot be killed by this spec since #22 landed: the title
 //   case has two mount guards (render/canvasPace.js `governor`, render/tierGovernor.js governorSamples), each with its
 //   own unit gate (canvas-pace-gates' title case went RED under its mutant in the #22 merge).

@@ -84,5 +84,7 @@ export function applyMobLook(m, look) {
   else if (m.userData?.rim) {
     m.userData.rim.uRimColor.value.copy(look.rim);
     m.userData.rim.uFlash.value = look.flash;
+    const told = m.userData.told; // a body with no hull says a coming blow with its edge alone
+    if (told) m.userData.rim.uRimStrength.value = told[0] + (told[1] - told[0]) * look.telegraph;
   }
 }

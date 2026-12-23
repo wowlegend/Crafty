@@ -1,6 +1,6 @@
 // WHAT THE PAGE'S MAIN THREAD DID IN ITS LONGEST BUSY STRETCH, from a V8 CPU profile (CDP Profiler), so a stall a spec
-// sees as frames that never came is named, not guessed at. Pure and kept out of the specs so a unit gate can drive it
-// (tests/gates/cpu-profile-gates.test.js): the profile's own shape is the one thing the browser decides.
+// sees as frames that never came is named, not guessed at. Pure: the profile's own shape is the one thing the
+// browser decides.
 //
 // THE READ. A sample whose node is "(idle)" is a main thread waiting for work; every other sample is busy, "(program)"
 // (native code, a GL call among it) and "(garbage collector)" included. The longest run of busy samples, by the time

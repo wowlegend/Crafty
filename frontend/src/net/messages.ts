@@ -5,6 +5,7 @@
  * What is sent is typed whole. What arrives is `Heard`: it came from another player's browser, so each part is unknown until
  * the handler has looked at it, and one that is used unlooked at does not compile.
  */
+import type { DamageKind } from '../GameMethods.ts';
 import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
@@ -60,12 +61,12 @@ export interface Messages {
   gone: { id: number };
   /** Run it from here on: its turn `r`, health, whether it is after someone, ms left of its windup. */
   give: { to: PlayerId; m: PackedMob; p: Triple; r: number; h: number; a: boolean; w: number };
-  /** The leader's word on what it is here for, and where it stands and its turn `r` when a mission has moved it. */
-  lead: { id: number; f: Record<string, unknown>; p?: Triple; r?: number };
+  /** The leader's word on what it is here for. */
+  lead: { id: number; f: Record<string, unknown> };
   retire: { id: number };
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
    *  `a` when it was made to turn on someone. */
-  hit: { id: number; d: number; y: string; o?: boolean; a?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */

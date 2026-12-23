@@ -4,6 +4,7 @@
 // A TURN is a request (.claude/rules/coop.md): the world's leader counts it in the record and carries the creatures over;
 // each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
 // they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
+import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Camera, Vector3 } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
 import {
@@ -37,7 +38,7 @@ interface TowerGame {
 export interface Keeper {
   id: number; mission?: string; keeper?: boolean; position: Vector3; rotation: number; health: number; maxHealth: number; dyingUntil?: number;
   crusted?: boolean; staggerUntil?: number; windupUntil?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
-  missionAsleep?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
+  missionAsleep?: boolean; remote?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
 }
 interface Body { translation(): Xyz }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
@@ -56,6 +57,8 @@ export const SLABBACK = Object.freeze({
 const SHELL = Object.freeze([3.4, 2.4, 3.4]);
 const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
+/** Before the way in, clear of the balcony over it. */
+export const RISE_Z = 19;
 export const SLIDE_MS = 380;
 const REACH_M = 40, USE_M = 3.2;
 const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
@@ -73,7 +76,7 @@ export type TowerRun = ReturnType<typeof makeTower>;
 export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; remove(mob: Keeper): void }) {
   const { getState, now, mobs, remove } = deps;
   const id = 'tower';
-  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: string, p: Local, rate?: number, reach?: number): void }
+  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
     = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'turn', 'works', 'hall', 'keeper'] }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site, near, world } = kit;
 
@@ -89,7 +92,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
   const mine = () => { const l = kit.me(), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
   const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
-  const sound = (name: string, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
+  const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
   const calm = () => (getState().juiceIntensity ?? 1) === 0;
   const keeper = (): Keeper | null => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
   /** The tortoise as it is drawn: the one that fights, or the one still falling dead. */
@@ -111,6 +114,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       sand = keeper() ? HALL_SAND_MS : SAND_MS;
       landed = false;
       pressAt = null;
+      throwOver(after.from);
       if (near(me(), REACH_M)) {
         const m = mine();
         sound('towerTurn', m.at, 1, 60);
@@ -142,8 +146,12 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     if (!near(by, REACH_M) || t - ledAt < sandMs() * 0.9) return;
     ledAt = t;
     ask('turn', from);
-    const e = keeper();
-    if (!e || !site()) return;
+  });
+
+  /** The tortoise is thrown on its back by a turn, in the browser that runs it: a friend's, when they are here alone. */
+  function throwOver(from: Copy) {
+    const e = keeper(), t = now();
+    if (!e || e.remote || !site()) return;
     const p = ownOf(e.position);
     if (p.copy !== from) return;
     const facing = turnVector({ x: Math.sin(e.rotation), y: 0, z: Math.cos(e.rotation) }, axis());
@@ -156,14 +164,15 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     overUntil = t + 500 + SLABBACK.overMs[third];
     stompAt = 0;
     e.staggerUntil = overUntil + SLABBACK.riseMs;
-  });
+  }
 
   /** Stand the tortoise on the hall's floor of `copy`. */
   function setDown(e: Keeper, copy: Copy, p: { x: number; z: number }, rotation: number) {
     const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
-    kit.stand(e, { x: w.x, y: w.y + 0.5, z: w.z }, rotation);
+    e.position.set(w.x, w.y + 0.5, w.z);
+    e.rotation = rotation;
+    e.snapSync = true;
   }
-  onAct('missions.tower.wake', (_, by) => { const e = keeper(); if (e && near(by, REACH_M)) e.missionAsleep = false; });
 
   /** The glass within `reach` of an eye at `p`, facing `dir` when given. */
   const glassBy = (p: Own, reach: number, dir: Own | null = null) => {
@@ -234,18 +243,22 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     const from = carry!.from, to = otherCopy(from), s = site();
     carry = null;
     if (!player || !s) return;
-    const eye = kit.local(camera.position.x, camera.position.y, camera.position.z);
-    const at = toOwn(from, eye);
+    // The body's own place: a beast's view stands well behind it.
+    const was = player.translation(), eye = kit.local(camera.position.x, camera.position.y, camera.position.z);
+    const at = toOwn(from, kit.local(was.x, was.y + EYE_HEIGHT_M, was.z)), eyeAt = toOwn(from, eye);
     // Under the works' stone is no place to come down.
     const stone = stoneAt(record().stone, to);
-    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < 1.5 && Math.abs(at.z - stone.z) < 1.5) { at.x -= Math.sign(stone.x || 1) * 1.9; at.z -= Math.sign(stone.z || 1) * 0.6; }
+    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < 1.5 && Math.abs(at.z - stone.z) < 1.5) {
+      const x = Math.sign(stone.x || 1) * 1.9, z = Math.sign(stone.z || 1) * 0.6;
+      at.x -= x; at.z -= z; eyeAt.x -= x; eyeAt.z -= z;
+    }
     const ground = toCopy(to, { x: at.x, z: at.z, n: floorUnder(to, at) }).h;
     const seen = toCopy(to, at);
     const h = calm() ? ground + 0.97 : Math.max(ground + 0.97, seen.h - EYE_HEIGHT_M);
     const w = world({ x: seen.x, h, z: seen.z });
     placeBody(physics, player, w);
     turnView(camera, axis());
-    const view = world(seen);
+    const view = world(toCopy(to, eyeAt));
     if (calm()) { camera.rotation.z = 0; camera.position.set(w.x, w.y + EYE_HEIGHT_M, w.z); }
     else { roll = { at: now(), side: rollSide(camera) }; camera.position.set(view.x, view.y, view.z); }
     camera.updateMatrixWorld();
@@ -261,6 +274,35 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     const top = stoneAt(record().stone, otherCopy(copy)).n, s = Math.max(0, (t - turnedAt - 120) / 1000), drop = 0.5 * FALL * s * s;
     if (drop >= Math.abs(top - rest.n)) return { ...rest, fallen: true };
     return { ...rest, n: top + Math.sign(rest.n - top) * drop, fallen: false };
+  }
+
+  type Here = { copy: Copy; at: Own; room: string | null };
+  /** The fight, in the browser that runs the tortoise. */
+  function fight(e: Keeper, inside: Here[], inHall: Here[]) {
+    const t = now();
+    if (!inside.length) { hurt = e.health; remove(e); return; }
+    if (!inHall.length) return;
+    // The hall it lies in is the hall they stand in, whichever way up they came.
+    const p = ownOf(e.position);
+    if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
+    if (e.missionAsleep) {
+      e.staggerUntil = t + 1200;
+      if (inHall.some((q) => Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z) < SLABBACK.wakeM && q.copy === p.copy && Math.abs(q.at.n - p.at.n) < 3)) {
+        e.missionAsleep = false;
+        e.staggerUntil = t + 1400;
+        getState().playSpatialSound?.('tortoiseWake', [e.position.x, e.position.y, e.position.z], 1, 50);
+      }
+      return;
+    }
+    if (!e.crusted && !overUntil) overUntil = t + 2500; // it lay on its back when its last browser let it go
+    if (overUntil && t > overUntil) { overUntil = 0; e.crusted = true; stompAt = t + SLABBACK.landsMs; e.staggerUntil = t + SLABBACK.riseMs; }
+    if (stompAt && t > stompAt) {
+      stompAt = 0;
+      Object.assign(e, { waveAt: t, waveX: e.position.x, waveZ: e.position.z });
+      getState().playSpatialSound?.('tortoiseStomp', [e.position.x, e.position.y, e.position.z], 1, 60);
+      getState().triggerCameraShake?.(1.6);
+    }
+    e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
 
   /** The tortoise is as solid as it looks: whoever its shell comes against is pushed out of its way. */
@@ -318,7 +360,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       const t = now();
       if (t - (mob.clangAt || 0) < 400) return;
       mob.clangAt = t;
-      if (mob.missionAsleep) request('missions.tower.wake');
+      if (mob.missionAsleep) mob.missionAsleep = false;
       getState().playSpatialSound?.('clang', [mob.position.x, mob.position.y, mob.position.z], 0.8, 24);
       kit.say('mission.tower.said.shell');
     },
@@ -341,53 +383,35 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     riseAt(fell: Xyz) {
       const s = site();
       if (!s || !record().seen || !near(fell, 22) || (ownOf(fell).copy === 'up' && !roomAt(ownOf(fell).at))) return null;
-      const w = world({ x: 0, h: 0, z: 13.5 });
+      const w = world({ x: 0, h: 0, z: RISE_Z });
       return { kind: 'mission', x: w.x, z: w.z, y: w.y };
     },
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.tower', hideWithin: 16 } : null; },
     killed(e: Keeper) { if (e?.mission === id && e.keeper) ask('keeper'); },
 
     tick() {
-      if (!site() || !leadsWorld()) return;
-      const r = record(), t = now();
-      kit.hearOfIt();
+      if (!site()) return;
+      const r = record(), t = now(), leads = leadsWorld();
+      if (leads) kit.hearOfIt();
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
-      if (!all.length) { if (e) { hurt = Infinity; kit.sweep(() => true); } return; }
+      if (!all.length) { if (e && leads) { hurt = Infinity; kit.sweep(() => true); } return; }
       const inside = all.filter((p) => near(p, REACH_M)).map((p) => ownOf(p)).map((p) => ({ ...p, room: roomAt(p.at) }));
+      const inHall = inside.filter((p) => p.room === 'hall');
+      if (e && !e.remote) fight(e, inside, inHall);
+      if (!leads) return;
       if (!r.seen && inside.some((p) => p.room === 'attic')) ask('seen');
       if (!r.works && stoneHome(r) && inside.some((p) => p.copy === 'down')) { pressAt ??= t; if (t - Math.max(pressAt, turnedAt) > 700) ask('works'); }
-      if (!r.works || r.keeper) return;
-      const inHall = inside.filter((p) => p.room === 'hall');
-      if (!inHall.length) { if (e && !inside.length) { hurt = e.health; remove(e); } return; }
+      // Whoever is in the hall came by its hatch, whatever a save says: nobody is to be shut in it.
+      if (!r.works && inHall.length) ask('works');
+      if (!record().works || r.keeper || !inHall.length) return;
       ask('hall');
       if (!e) {
         const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
         const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
         kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
         overUntil = 0;
-        return;
       }
-      // The hall it lies in is the hall they stand in, whichever way up they came.
-      const p = ownOf(e.position);
-      if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
-      if (e.missionAsleep) {
-        e.staggerUntil = t + 1200;
-        if (inHall.some((q) => Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z) < SLABBACK.wakeM && q.copy === p.copy && Math.abs(q.at.n - p.at.n) < 3)) {
-          e.missionAsleep = false;
-          e.staggerUntil = t + 1400;
-          getState().playSpatialSound?.('tortoiseWake', [e.position.x, e.position.y, e.position.z], 1, 50);
-        }
-        return;
-      }
-      if (overUntil && t > overUntil) { overUntil = 0; e.crusted = true; stompAt = t + SLABBACK.landsMs; e.staggerUntil = t + SLABBACK.riseMs; }
-      if (stompAt && t > stompAt) {
-        stompAt = 0;
-        Object.assign(e, { waveAt: t, waveX: e.position.x, waveZ: e.position.z });
-        getState().playSpatialSound?.('tortoiseStomp', [e.position.x, e.position.y, e.position.z], 1, 60);
-        getState().triggerCameraShake?.(1.6);
-      }
-      e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
     },
 
     /** The head of the frame, before the lights, the player and the picture: a turn heard of is made here. */

@@ -1,7 +1,7 @@
 // kit.js — what every mission's run is made of: its site's frame, its record kept safe, its asks to the world's leader
 // (.claude/rules/coop.md), its guardians, its words, sounds and pay. missions/mirror/run.js shows one built from it.
 import { toLocal, toWorld } from './sites.js';
-import { act as request, inSession, leadsWorld, net, onAct } from '../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.js';
 import { dueIn } from './story.ts';
@@ -88,19 +88,13 @@ export function missionKit(id, { sanitize, step, fresh, leads, reaches = null },
     },
     card(name) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     say(key) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
+    /** @param {import('../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
     sound(name, p, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
 
     mine: () => mobs().filter((e) => e.mission === id && e.health > 0 && !e.dyingUntil),
     sweep(which) {
       if (!leadsWorld()) return;
       for (const e of [...mobs()]) if (e.mission === id && which(e)) remove(e);
-    },
-    /** Stand a creature of its own at `w`, a place in the world, whichever friend's browser runs it. */
-    stand(e, w, rotation) {
-      e.position.set(w.x, w.y, w.z);
-      e.rotation = rotation;
-      e.snapSync = true;
-      if (e.remote) net.moved?.(e);
     },
     /** Each frame: the sound of its guardian `e`'s crust coming off, on every friend's screen. */
     hearCrack(e, name) {
