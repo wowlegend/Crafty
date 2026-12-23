@@ -8,6 +8,7 @@
 .friends-main .btn { min-width: 270px; }
 .friends-side { display: grid; gap: 12px; align-content: start; }
 .friends-problem { font-weight: 700; color: rgb(var(--ui-warn)) !important; }
+.friends-new { display: grid; justify-items: center; gap: 2px; font-size: 16px; color: rgb(var(--ui-text-muted)); text-wrap: balance; }
 .friends-code { padding: 8px 30px 10px; user-select: text; -webkit-user-select: text; font: 700 clamp(48px, 8vw, 88px)/1 theme('fontFamily.display'); letter-spacing: 0.09em; margin-right: -0.09em; color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 44px rgb(var(--ui-ember) / 0.9); font-variant-numeric: tabular-nums; }
 .friend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 58px; padding: 8px 12px 8px 18px; }
 .friend b { flex: 1; min-width: 0; font: 600 20px/1.15 theme('fontFamily.display'); } .friend small { font-size: 16px; color: rgb(var(--ui-text-muted)); }
@@ -23,6 +24,9 @@
 .me-colours button:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); }
 .title .me-card { justify-items: start; gap: 10px; } .title .me-gem { width: 30px; height: 30px; margin: 6px 4px 6px 8px; } .title .me-name { font-size: 28px; }
 .title .me-colours { margin-left: -10px; } .me-who { display: contents; } .title .me-who { display: flex; align-items: center; gap: 14px; }
+/* at a friend's door: longer than a low window, so it scrolls, and what scrolls also cuts what hangs over its edge */
+.title .join-list { gap: 14px; min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-width: none; } .join-list > .title-note { max-width: 34em; }
+@media (max-aspect-ratio: 1/1), (max-height: 460px) { .join-list .me-colours { margin-left: 0; } } @media (max-height: 460px) and (min-aspect-ratio: 1/1) { .title .join-list { gap: 6px; } }
 
 /* ── In play ── */
 .hud.coop { z-index: 40; }
@@ -33,6 +37,8 @@
 .hud.coop[data-hud='phone'] .party { top: calc(var(--t) + 200px); gap: 9px; } .hud.coop[data-hud='phone'] .mate { width: 114px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-name { font-size: 15px; gap: 7px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-line { height: 5px; margin-top: 4px; }
 /* a phone on its side has a band of about a hundred pixels there: the gem and the line say it */
 .hud.coop[data-hud='short'] .party { left: calc(var(--l) + 186px); right: auto; top: calc(var(--t) + 6px); grid-auto-flow: column; gap: 8px; } .hud.coop[data-hud='short'] .mate { width: 30px; } .hud.coop[data-hud='short'] .mate-name { justify-content: center; } .hud.coop[data-hud='short'] .mate-name > span:last-child { display: none; }
+/* two friends or more where the names would run into the thumb's own buttons (the hook, the spells): the same */
+@media (max-height: 770px) { .hud.coop:not([data-hud='keys']) .party:has(.mate + .mate) { grid-auto-flow: column; gap: 8px; } .hud.coop:not([data-hud='keys']) .party:has(.mate + .mate) .mate { width: 30px; } .hud.coop:not([data-hud='keys']) .party:has(.mate + .mate) .mate-name { justify-content: center; } .hud.coop:not([data-hud='keys']) .party:has(.mate + .mate) .mate-name > span:last-child { display: none; } }
 .coop-say { top: calc(var(--t) + 206px); right: var(--r); width: 46px; height: 46px; pointer-events: auto; cursor: pointer; } .hud.coop[data-hud='phone'] .coop-say { top: calc(var(--t) + 146px); right: calc(var(--r) + 13px); width: 44px; height: 44px; } .hud.coop[data-hud='short'] .coop-say { top: var(--t); right: calc(env(safe-area-inset-right) + 214px); width: 44px; height: 44px; }
 
 /* someone asks, and two answers: to come in, or for a battle */
@@ -47,8 +53,9 @@
 .emotes { position: absolute; left: 50%; bottom: calc(var(--b) + 104px); z-index: 45; transform: translateX(-50%); display: grid; grid-template-columns: repeat(9, 88px); gap: 6px; padding: 26px 34px; pointer-events: auto; animation: asks-in 180ms cubic-bezier(0.2, 0, 0, 1); background: radial-gradient(50% 50%, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.7) 64%, transparent); }
 .emote { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 13px 4px 11px; cursor: pointer; font: 600 16px/1.1 theme('fontFamily.display'); text-align: center; color: rgb(var(--ui-text)); --edge: rgb(var(--ui-line-raise) / 0.5); --fill: rgb(var(--ui-panel) / 0.92); --n: 7px; }
 .emote:hover, .emote:focus-visible { --edge: rgb(var(--ui-accent-raise)); --fill: radial-gradient(100% 90% at 50% 112%, rgb(var(--ui-ember) / 0.7), transparent), rgb(var(--ui-panel-raise)); outline: none; } .emote .keycap { position: absolute; left: 6px; top: 6px; font-size: 13px; } .emote-duel { color: rgb(var(--ui-accent-raise)); }
-@media (max-width: 980px) { .hud.coop[data-hud='keys'] .emotes, .hud.coop[data-hud='tall'] .emotes { grid-template-columns: repeat(9, 72px); gap: 4px; padding-inline: 18px; } }
-.hud.coop[data-hud='tall'] .emotes { bottom: 40%; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .emotes { padding: 14px; gap: 6px; } .hud.coop[data-hud='phone'] .emotes { bottom: auto; top: 28%; grid-template-columns: repeat(3, 98px); } .hud.coop[data-hud='short'] .emotes { bottom: auto; top: calc(var(--t) + 56px); grid-template-columns: repeat(5, 84px); } .hud.coop[data-hud='short'] .emote { padding-block: 9px 8px; } .hud.coop[data-hud='short'] .emote > svg { width: 34px; height: 34px; }
+@media (max-width: 980px) { .hud.coop[data-hud='keys'] .emotes { grid-template-columns: repeat(9, 72px); gap: 4px; padding-inline: 18px; } }
+/* under a thumb there are ten: a place pointed out has no key there */
+.hud.coop[data-hud='tall'] .emotes { bottom: 40%; grid-template-columns: repeat(5, 88px); } .hud.coop:is([data-hud='phone'], [data-hud='short']) .emotes { padding: 14px; gap: 6px; } .hud.coop[data-hud='phone'] .emotes { bottom: auto; top: 28%; grid-template-columns: repeat(4, 78px); } .hud.coop[data-hud='short'] .emotes { bottom: auto; top: calc(var(--t) + 56px); grid-template-columns: repeat(5, 84px); } .hud.coop[data-hud='short'] .emote { padding-block: 9px 8px; } .hud.coop[data-hud='short'] .emote > svg { width: 34px; height: 34px; }
 .emote-own { position: absolute; left: 50%; bottom: calc(var(--b) + 128px); width: 84px; height: 84px; margin-left: -42px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--ui-text)); box-shadow: 0 0 0 3px rgb(var(--ui-ink) / 0.8), 0 6px 26px rgb(var(--ui-ink) / 0.6); animation: emote-own 1.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .emote-own { width: 62px; height: 62px; margin-left: -31px; } .emote-own > svg { width: 62%; height: 62%; }
 @keyframes emote-own { 0% { scale: 0; } 16%, 82% { scale: 1; opacity: 1; } 100% { scale: 0.9; opacity: 0; } }
 

@@ -91,6 +91,8 @@ const GAME = [
   ['a lock on the body', 'document.body.requestPointerLock();', 'requestGameLock(useGameStore.getState());'],
   ['a raw frame delta', 'useFrame((_, dt) => { x += dt; });', 'useFrame((_, dt) => { x += worldDelta(dt); });'],
   ['a raw frame delta handed on', 'useFrame((_, d) => { move(d); });', 'useFrame((_, d) => { stepMob(d); });'],
+  ["a call that eats the next frame's delta", 'const t = state.clock.getElapsedTime();', 'const t = state.clock.elapsedTime;'],
+  ['the same on a clock taken from the frame', 'const dt = clock.getDelta();', 'const t = own.current.getElapsedTime();'],
   ['a bare kinematic move', 'body.setNextKinematicTranslation(p);', 'moveKinematic(body, p);'],
   ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],
   ['capture read at module scope', 'const still = isCaptureMode();', 'const still = () => isCaptureMode();'],

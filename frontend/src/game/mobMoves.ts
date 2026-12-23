@@ -130,5 +130,8 @@ const PLAIN: Kind = { ...HUSK, moves: { swing: { how: 'swing', from: 0, to: 2.2,
 
 export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
 
+/** The most any move multiplies a monster's own damage by. */
+export const HARDEST = Math.max(...[PLAIN, ...Object.values(KINDS)].flatMap((k) => Object.values(k.moves).map((m) => m.hurt ?? 1)));
+
 export const poolOf = (kind: Kind, move: Move): Pool | null => (
   move.how === 'hop' ? null : move.how === 'shoot' || move.how === 'lob' ? 'ranged' : kind.pool);

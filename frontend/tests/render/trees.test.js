@@ -5,7 +5,8 @@ import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
-import { plantChunk } from '../../src/world/treePlanting.js';
+import { plantChunk, greatTreesNear } from '../../src/world/treePlanting.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
@@ -185,6 +186,16 @@ it('a great tree seen from afar stands exactly where its chunk will plant it', (
   expect([planted.x + 0.5, planted.z + 0.5, planted.seed]).toEqual([home.x, home.z, home.seed]);
 });
 
+it('a great tree a shrine or an arch stands in is no more seen from afar than planted, and no other takes its place', () => {
+  const seed = 12345, { noise2D } = makeWorldNoise(seed), hash = (x, z, salt) => vegRandom(seed, x, z, salt);
+  const all = greatTreesNear(noise2D, hash, 0, 0, 6000);
+  const inStone = all.filter((t) => isLandmarkChunk(Math.floor(t.x / 16), Math.floor(t.z / 16)));
+  expect(inStone.length, 'SETUP: no great tree falls on a landmark').toBeGreaterThan(0);
+  const seen = new Set(greatTreesAround(seed, 0, 0, 6000).map((t) => `${t.x - 0.5},${t.z - 0.5}`));
+  for (const t of inStone) expect(seen.has(`${t.x},${t.z}`), `the one at (${t.x}, ${t.z})`).toBe(false);
+  expect([...seen].filter((k) => !all.some((t) => `${t.x},${t.z}` === k))).toEqual([]);
+});
+
 describe('the stage', () => {
   it('grows a shape once, when its first tree is seen, and mounts its draws under names the lean scene knows', () => {
     const asked = [], group = new THREE.Group();
@@ -205,5 +216,27 @@ describe('the stage', () => {
     expect(mesh.count).toBe(2);
     stage.dispose();
     expect(group.children).toEqual([]);
+  });
+
+  it('asks a second worker for what the first was lost with, and for nothing it had sent', () => {
+    let asked = [];
+    const stage = createTreeStage({ group: new THREE.Group(), webgpu: false, grow: (m) => asked.push(m) });
+    const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2]);
+    const frame = (now) => stage.frame({ camera: look(-10, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
+    frame(0);
+    frame(1);
+    const first = asked;
+    expect(first.map((m) => m.type), 'SETUP: the stage asked for no shape').toContain('shape');
+    asked = [];
+    stage.again();
+    frame(2);
+    expect(asked).toEqual(first.filter((m) => m.type === 'shape')); // the leaves' pictures come by another way
+    stage.told({ type: 'layers', layers: { detail: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }], relief: [] } });
+    for (const m of first) if (m.type === 'shape') stage.told({ type: 'shape', shape: `${m.kind}-${m.variant}`, grown: [0, 1, 2].map((l) => growTree(m.kind, m.variant, l)) });
+    asked = [];
+    stage.again();
+    frame(3);
+    expect(asked).toEqual([]);
+    stage.dispose();
   });
 });
