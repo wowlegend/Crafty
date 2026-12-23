@@ -110,7 +110,7 @@ export class PlayerFight {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = 0;
-    this.want = null; this.target = null; this.open = null;
+    this.want = null; this.target = me.target = this.looked = null; this.open = null;
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
