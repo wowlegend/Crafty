@@ -1,0 +1,111 @@
+import { MeshLambertNodeMaterial, PhongLightingModel } from 'three/webgpu';
+import {
+  Fn, uniform, vec2, vec3, vec4, float, ivec2, int, floor, fract, mix, clamp, dot, pow, max, normalize, smoothstep, texture, textureLoad,
+  diffuseColor, normalView, positionView, positionViewDirection, positionLocal, positionPrevious, varyingProperty, cameraViewMatrix,
+} from 'three/tsl';
+import * as THREE from 'three';
+import { aerialNode, cloudShadeNode, landGradeNode } from './landNodes.js';
+import { COVER_SIZE } from './coverMap.js';
+import { activeTerrainMaterial } from '../world/terrainMaterial.js';
+import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from './mood.js';
+
+// What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
+// WebGPU path only (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+
+/** Reads the loaded chunks' cover (render/coverMap.js) at a world (x, z), in the vertex stage. */
+export function coverReader(textures) {
+  const at = (xz) => xz.div(COVER_SIZE);
+  const load = (cell) => textureLoad(textures.height, ivec2(int(cell.x).bitAnd(COVER_SIZE - 1), int(cell.y).bitAnd(COVER_SIZE - 1)), int(0)).r;
+  return {
+    /** The ground's height, blended between column centres as the smooth land is. */
+    height: Fn(([xz]) => {
+      const p = xz.sub(0.5);
+      const cell = floor(p).toVar();
+      const f = fract(p).toVar();
+      return mix(mix(load(cell), load(cell.add(vec2(1, 0))), f.x), mix(load(cell.add(vec2(0, 1))), load(cell.add(vec2(1, 1))), f.x), f.y);
+    }),
+    /** (normal x, normal z, grass height over GRASS_MAX, density), the normal still packed. */
+    shape: (xz) => texture(textures.shape, at(xz)).level(0),
+    tip: (xz) => texture(textures.tip, at(xz)).level(0),
+    /** The land's own colour: what a blade's foot and a stone's base melt into. THE one place cover takes the ground's colour from. */
+    root: (xz) => texture(textures.root, at(xz)).level(0),
+  };
+}
+/** The ground's normal from a packed shape texel. */
+export const groundNormal = (shape) => {
+  const xz = shape.xy.mul(2).sub(1).toVar();
+  return vec3(xz.x, max(float(1).sub(dot(xz, xz)), 0.05).sqrt(), xz.y);
+};
+
+const live = (value, read) => uniform(value).onFrameUpdate(read);
+const sun = live(new THREE.Vector3(0, 1, 0), (_, self) => { self.value.copy(sunDirRef.current); });
+const cover = live(0, () => cloudCoverRef.current);
+// The land's own cloud clock, so a cloud's shadow crosses the grass and the ground under it as one.
+const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTime.value ?? 0);
+const mood = live(0, () => moodRef.current);
+const horizon = live(new THREE.Color(0.6, 0.75, 0.9), (_, self) => { self.value.copy(skyFrameRef.current.skyHorizon); });
+
+/** What a cover material's vertex stage hands its light, per fragment. */
+export const coverVaryings = {
+  albedo: varyingProperty('vec3', 'vCoverAlbedo'),
+  normal: varyingProperty('vec3', 'vCoverNormal'),
+  world: varyingProperty('vec3', 'vCoverWorld'),
+  // How much sun comes through from behind, how much the surface glints, how open it is to the sky, and its own light.
+  fx: varyingProperty('vec4', 'vCoverFx'),
+};
+
+/**
+ * Light on leaves and grass: the sun wraps a little past the edge of a thin thing, shines through it from behind in a
+ * warmer, yellower green, and glints off it at a low angle. Every term is of the light three hands over, its shadow
+ * and the clouds' already in it, so nothing glows in the shade.
+ */
+class CoverLighting extends PhongLightingModel {
+  constructor() { super(false); }
+
+  direct({ lightDirection, lightColor, reflectedLight }) {
+    const { fx } = coverVaryings;
+    const facing = dot(normalView, lightDirection);
+    const wrap = fx.x.mul(0.35);
+    const front = clamp(facing.add(wrap).div(wrap.add(1)), 0, 1);
+    const albedo = diffuseColor.rgb.div(Math.PI);
+    reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(front));
+    const against = pow(clamp(dot(positionViewDirection.negate(), lightDirection), 0, 1), 3);
+    const through = fx.x.mul(against.mul(1.5).add(0.16));
+    reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.18, 1.12, 0.55)).mul(through));
+    const half = normalize(lightDirection.add(positionViewDirection));
+    const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(fx.y);
+    reflectedLight.directSpecular.addAssign(lightColor.mul(glint).mul(0.12));
+  }
+}
+
+/** A lit material whose vertex stage places everything itself, from `place()`, and writes `coverVaryings`. */
+export class CoverNodeMaterial extends MeshLambertNodeMaterial {
+  constructor(name, place) {
+    super({ side: THREE.DoubleSide });
+    this.name = name;
+    const { albedo, normal, world, fx } = coverVaryings;
+    this.positionNode = place();
+    this.colorNode = vec4(landGradeNode(albedo, mood), 1);
+    this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
+    this.aoNode = fx.z;
+    this.emissiveNode = albedo.mul(fx.w);
+    const shade = cloudShadeNode(world, sun, time, cover);
+    this.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
+  }
+
+  setupLightingModel() { return new CoverLighting(); }
+
+  setupPosition(builder) {
+    const p = super.setupPosition(builder);
+    // The temporal filter needs to know that the plant stood here a frame ago, not at its model's origin.
+    if (builder.needsPreviousData()) positionPrevious.assign(positionLocal);
+    return p;
+  }
+
+  setupOutput(builder, outputNode) {
+    return super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, positionView.length(), horizon), outputNode.a));
+  }
+}
+
+/** The night's share, 0 by day to 1 once the sun is down. */
+export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
