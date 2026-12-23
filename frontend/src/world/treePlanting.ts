@@ -10,6 +10,7 @@ import { hearthDistance } from './homeAnchor.ts';
 import { treelessAt } from './treeless.ts';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 import type { Flora } from './biomeTable.ts';
+import type { PlantedKind } from './treeKinds.ts';
 import type { ColumnHash, Noise } from './worldNoise.ts';
 import type { Flat } from '../types/place.ts';
 
@@ -193,7 +194,7 @@ export function crowded(hash: ColumnHash, x: number, z: number, h: number, room:
 
 // THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
 // drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
-const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] } as const satisfies Record<string, readonly [least: number, span: number]>;
+const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
 export type TreeKind = keyof typeof TRUNK;
 const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], great: [0, 0] };
 

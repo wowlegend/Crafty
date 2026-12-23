@@ -25,11 +25,12 @@ args.add_argument('--table', type=Path)
 args = args.parse_args()
 for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('[!_]*.py')):
     m = importlib.import_module(name)
-    body, made = Body(str(APP / f'src/render/models/{m.BODY}.glb')), {}
-    for c in m.CUTS:
-        made[c.name] = Made(c, body, made)
-    print(name, 'packed:', *pack(str(args.out / f'{m.PACK}.bin'), body, made))
-    for k, d in made.items():
-        print(f'  {k:10s} {d.ms[-1]:5.0f} ms, {d.root[-1, 2]:5.2f} m ahead, soles slip {slide(d)[0]:.2f} m/s')
-    if args.table:
-        (args.table / f'{m.PACK}.moves.json').write_text(json.dumps(table(made, m.BLADE), separators=(',', ':')))
+    for model, out in getattr(m, 'BODIES', [(m.BODY, m.PACK)] if hasattr(m, 'BODY') else []):
+        body, made = Body(str(APP / f'src/render/models/{model}.glb')), {}
+        for c in m.CUTS:
+            made[c.name] = Made(c, body, made)
+        print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, made))
+        for k, d in made.items():
+            print(f'  {k:10s} {d.ms[-1]:5.0f} ms, {d.root[-1, 2]:5.2f} m ahead, soles slip {slide(d)[0]:.2f} m/s')
+        if args.table:
+            (args.table / f'{out}.moves.json').write_text(json.dumps(table(made, m.BLADE), separators=(',', ':')))
