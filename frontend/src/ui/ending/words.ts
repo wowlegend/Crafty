@@ -6,7 +6,7 @@ export const WORDS: Words = {
   en: {
     'ending.kicker': 'You beat Crafty',
     'ending.title': 'The Frontier Is Yours',
-    'ending.line.treasure': 'The giant sleeps again, the sea is calm, and tonight the Hearth tells your story.',
+    'ending.line.treasure': 'The giant sleeps again, the sea is calm, and the whole frontier is mended.',
     'ending.line.dragon': 'The Blight Heart is shattered, the night is quiet, and the Hearth tells your story.',
     'ending.journey': 'Your journey',
     'ending.fact.nights.one': 'night held',
@@ -47,7 +47,7 @@ export const WORDS: Words = {
   'zh-CN': {
     'ending.kicker': '你通关了 Crafty',
     'ending.title': '这片边境属于你',
-    'ending.line.treasure': '巨兽重新睡去，大海归于平静，今夜炉火讲述的是你的故事。',
+    'ending.line.treasure': '巨兽重新睡去，大海归于平静，整片边境重获完整。',
     'ending.line.dragon': '凋敝之心已被粉碎，夜晚重归宁静，炉火讲述的是你的故事。',
     'ending.journey': '你的旅程',
     'ending.fact.nights.one': '守住的夜晚',

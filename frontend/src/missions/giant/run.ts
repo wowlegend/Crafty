@@ -437,7 +437,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       kit.pay({ xp: reward.xp, coins: reward.coins });
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
-      if (won('done')) { for (const item of ['Star Fragment', 'Diamond', 'Diamond']) kit.pay({ item }); if (kit.here()) winAt = now() + 2600; } else kit.say('mission.giant.said.again');
+      feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
+      if (won('done')) { for (const item of ['Star Fragment', 'Diamond', 'Diamond']) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }
 
@@ -517,6 +518,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     /** The crystal that is next, in the shell's frame, and how far the stomp's wave has run. */
     target: () => crystalFoot(fight()?.crystal ?? record().broken),
     wave: () => { const f = fight(); return f ? waveAt(f, into(f, clock())) : null; },
+    /** Its crown stands open: the treasure lies in it, or whoever took it still stands there. */
+    hollow: () => hollow,
     /** 1 as this player's blow lands on it, gone in a third of a second. */
     jolt: () => Math.exp(-(now() - struckAt) / 110),
     awake: () => fight() !== null, beaten: () => record().beaten,
@@ -606,7 +609,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     tick() {
       if (!site()) return;
       kit.hearOfIt();
-      if (winAt && now() > winAt) { winAt = 0; onWin?.(); }
+      if (winAt && onWin && now() > winAt) { winAt = 0; onWin(); }
       if (!leadsWorld()) return;
       if (!record().seen && players().some((p) => p.alive && near(p, 95))) ask('seen');
       // The leader is somewhere else and a friend fights it: its scene is not up here, and it is directed all the same.

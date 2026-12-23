@@ -10,6 +10,7 @@ import { skyFrameRef } from '../../render/mood.js';
 import { stepCarriers } from '../../game/movingGround.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 import { Chest } from '../props.jsx';
+import { GILT, Post, type Look } from '../pieces.tsx';
 import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
 import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
@@ -93,24 +94,35 @@ function Body({ run }: RunProps) {
   );
 }
 
+// The treasure: a stone as big as a head, cut like a jewel, with the gold that mends the world inside it.
+const HEART: Look = { ...GILT, glow: '#FFC24A', glowing: 1.6 };
+const TREASURE = (
+  <group>
+    <Post r={0.02} r1={0.36} h={0.42} look={HEART} position={[0, 0, 0]} sides={8} />
+    <Post r={0.36} r1={0.2} h={0.16} look={HEART} position={[0, 0.29, 0]} sides={8} />
+  </group>
+);
 /** The chest on its crown while it sleeps, and in the hollow of its shell once it is won. */
 function Treasure({ run }: RunProps) {
   const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);
   const open = useGameStore((s) => (s.missions?.giant as { open?: boolean } | undefined)?.open === true);
+  // Lifted out while its crown is still open round whoever took it, and shut on top again once that has closed.
+  const [lifted, setLifted] = useState(false);
   const taken = useRef(0), stroke = useMemo(() => onCell(new THREE.PlaneGeometry(0.78, 4.3), CELL.paint), []);
   useFrame((_, delta) => {
     if (!group.current || !mark.current) return;
-    const f = run.fight(), dt = worldDelta(delta), won = open || (f?.crystal ?? 0) > 3, c = won ? { x: 0, y: 14.72, z: 0 } : run.chestAt();
+    const f = run.fight(), dt = worldDelta(delta), out = !open && run.hollow(), won = open || out || (f?.crystal ?? 0) > 3, c = won ? { x: 0, y: 14.72, z: 0 } : run.chestAt();
     // As the giant stirs its treasure sinks out of reach.
     const sink = f && !won ? Math.min(1, taken.current + dt * 0.55) : 0;
     taken.current = sink;
     group.current.position.set(c.x, c.y - sink * 2.2, c.z);
     group.current.visible = sink < 1;
-    mark.current.visible = !f && !open;
+    mark.current.visible = !f && !won;
+    if (out !== lifted) setLifted(out);
   });
   return (
     <>
-      <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={false} glow="#FFD36B" /></group>
+      <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={lifted} glow="#FFD36B" prize={TREASURE} /></group>
       <group ref={mark} position={[3.1, 16.25, 0]}>
         {[0.78, -0.72].map((a, i) => (
           <mesh key={a} geometry={stroke} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06 + i * 0.012, 0]} receiveShadow>
