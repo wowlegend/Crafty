@@ -11,6 +11,7 @@
 // which a failed load leaves set (world/climate.js seedClimate).
 import { savePosition } from './saveSchema.js';
 import { seedClimate } from '../world/climate.js';
+import { standRing } from '../world/ringSpot.ts';
 import { net } from '../net/role.js';
 
 /** The sessionStorage key of the note a world switch leaves for the reload. sessionStorage survives a reload of the tab
@@ -212,6 +213,7 @@ export function forgetLoad(store) {
   const { terrainWorker } = store.getState();
   store.setState(store.getInitialState(), true);
   seedClimate(store.getState().worldSeed);
+  standRing(store.getState().ringAt);
   if (!terrainWorker) return;
   store.setState({ _worldEditsPending: true });
   store.getState().setTerrainWorker(terrainWorker);
