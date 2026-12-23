@@ -46,6 +46,7 @@ import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
+import { fightHurts } from '../fight/hurts.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { climateNoise, seedClimate } from '../world/climate.js';
 import { landBeforeMissions } from '../world/heightAt.js';
@@ -1237,6 +1238,11 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         const lockouts = state.damageLockouts || {};
         if (now - (lockouts[key] || 0) < DAMAGE_LOCKOUT_MS) return;
 
+        // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
+        const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
+        if (through !== null) amount *= through;
+        if (through === 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
+
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
         const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
@@ -1256,11 +1262,11 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
         // armour never makes the screen stutter more as it absorbs more.
-        const stopMs = hurtStopMs(finalDamage, state.maxHealth);
+        const stopMs = through === null ? hurtStopMs(finalDamage, state.maxHealth) : 0;
         set({
             damageLockouts: { ...lockouts, [key]: now },
             damageFlash: true,
-            screenShake: finalDamage / 10,
+            screenShake: through === null ? finalDamage / 10 : 0,
             // `lastHitDir.t` is the HIT SIGNAL the per-frame camera controller edge-detects for its kick, so lastHitDir is
             // stamped on every accepted hit, not only when an attacker position was supplied. A hit with none (a
             // projectile, the dragon's fireball impact, lava) has no direction: its angle is null, so the kick goes
