@@ -279,25 +279,26 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     // Twice: what looks at the last frame has one to look at.
     for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
     const px = await read();
-    // Which of `parts` the picture holds: the share of its pixels that change when what bears that name is not drawn, beyond
-    // what changes by itself between two frames of the same moment.
+    // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
+    // aside), beyond what changes by itself between two frames of the same moment, and `light` is how bright those are.
     const frame = async () => { shoot(t); await wait(0); return read(); };
     const apart = (a, b) => {
-      let n = 0;
-      for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) n++;
-      return n / (width * height);
+      let n = 0, light = 0;
+      for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; }
+      return { share: n / (width * height), light: n ? light / n / 765 : 0 };
     };
     const seen = {};
     for (const part of parts) {
       const its = [];
-      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { its.push([c, c.layers.mask]); }); });
+      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
       // What answers with nothing is asked again: now and then a frame comes out as the one before it.
-      for (let k = 0; k < 3 && !(seen[part] > 0); k++) {
+      for (let k = 0; k < 3 && !(seen[part]?.share > 0); k++) {
         const before = await frame();
         for (const [o] of its) o.layers.mask = 0;
         const without = await frame();
         for (const [o, mask] of its) o.layers.mask = mask;
-        seen[part] = its.length ? Math.max(0, apart(before, without) - apart(before, await frame())) : 0;
+        const by = apart(before, without);
+        seen[part] = { share: its.length ? Math.max(0, by.share - apart(before, await frame()).share) : 0, light: by.light };
       }
     }
     const shaders = [];

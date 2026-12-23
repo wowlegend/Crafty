@@ -20,12 +20,12 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
 /**
  * Each picture (scenes.tsx): what it must hold, by the least share of the picture that changes when that is taken away: near
  * half of what it is today (`--measure` tells), so a tree more or less breaks nothing. `black` is the most of it that may be
- * black, where that is over a tenth. `plain` pictures go without the bloom and the grade, which is quicker.
+ * black, where that is over a tenth, and `dim` how dark a part may be. `plain` pictures go without the bloom and the grade, which is quicker.
  */
 const PICTURES = {
-  morning: { holds: { sky: 0.3, land: 0.02, grass: 0.03, forest: 0.12 } },
-  low: { holds: { sky: 0.28, land: 0.19, grass: 0.012, forest: 0.045 } },
-  night: { holds: { sky: 0.08, land: 0.14, grass: 0.02 }, black: 0.3 },
+  morning: { holds: { sky: 0.3, land: 0.02, grass: 0.03, forest: 0.06 } },
+  low: { holds: { sky: 0.28, land: 0.19, grass: 0.012, forest: 0.04 } },
+  night: { holds: { sky: 0.08, land: 0.14, grass: 0.02 }, black: 0.3, dim: 0.03 },
   shore: { holds: { sky: 0.25, land: 0.1, water: 0.085, 'far-land': 0.05 } },
   bell: { holds: { mission: 0.16 } },
   mirror: { holds: { mission: 0.2 } },
@@ -38,10 +38,14 @@ const PICTURES = {
 };
 
 /** What is wrong with a drawn picture, in words, and what was measured to say so. */
-function judge({ px, seen, broken }, { holds, black = 0.1 }) {
+function judge({ px, seen, broken }, { holds, black = 0.1, dim = 0.1 }) {
   const found = broken.map((b) => b.split('\n')[0].slice(0, 200));
   const percent = (x) => `${(x * 100).toFixed(x < 0.01 ? 2 : 0)}%`;
-  for (const [part, least] of Object.entries(holds)) if (seen[part] < least) found.push(`${part}: ${percent(seen[part])} of the picture, and it should be at least ${percent(least)}`);
+  for (const [part, least] of Object.entries(holds)) {
+    const { share, light } = seen[part];
+    if (share < least) found.push(`${part}: ${percent(share)} of the picture, and it should be at least ${percent(least)}`);
+    else if (light < dim || light > 0.96) found.push(`${part} is ${light < dim ? 'black' : 'white'} (${percent(light)} of full light)`);
+  }
   const n = px.length / 4, dark = { black: 0, white: 0 };
   for (let k = 0; k < px.length; k += 4) {
     const top = Math.max(px[k], px[k + 1], px[k + 2]);
@@ -50,7 +54,7 @@ function judge({ px, seen, broken }, { holds, black = 0.1 }) {
   }
   if (dark.black > black) found.push(`${percent(dark.black)} of it is black`);
   if (dark.white > 0.1) found.push(`${percent(dark.white)} of it is white`);
-  return { found, measured: { ...seen, ...dark } };
+  return { found, measured: { ...Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, `${v.share.toFixed(4)} at ${v.light.toFixed(2)}`])), black: dark.black.toFixed(4), white: dark.white.toFixed(4) } };
 }
 
 const args = process.argv.slice(2);
@@ -80,7 +84,7 @@ if (args[0] === '--one') {
         one.on('close', () => done(said ?? { found: [`it could not be drawn: ${told.trim().split('\n').slice(-12).join('\n')}`] }));
       });
       if (found.length) bad += 1;
-      console.log(`${found.length ? 'BROKEN' : 'ok    '} ${name} (${((Date.now() - began) / 1000).toFixed(0)} s)${found.map((f) => `\n       ${f}`).join('')}${measure && measured ? `\n       ${Object.entries(measured).map(([k, v]) => `${k} ${v.toFixed(4)}`).join(', ')}` : ''}`);
+      console.log(`${found.length ? 'BROKEN' : 'ok    '} ${name} (${((Date.now() - began) / 1000).toFixed(0)} s)${found.map((f) => `\n       ${f}`).join('')}${measure && measured ? `\n       ${Object.entries(measured).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}`);
     }
   }));
   console.log(bad ? `${bad} broken` : 'every picture holds what it should');
