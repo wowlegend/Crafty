@@ -5,7 +5,8 @@ tests' own doing, not the game's:
 
 - **A wait with a limit of its own.** `findBy` and `waitFor` give up after a second. What they waited for was an `import()`,
   and reading a file takes as long as the machine is busy. `whenLoaded` (`tests/_support/whenLoaded.js`) waits for the
-  imports, and the linter turns the others down in a logic test.
+  imports, and the linter turns the others down in a logic test. What is unzipped or compiled off the thread is no import:
+  such a file awaits the load itself before its first test (found by making both slow, which turned three files red).
 - **A fake clock moved while real work went on.** The invite service hashes on a thread; the test let five milliseconds of
   its clock pass for every turn that took, until the room had closed. The clock now goes on only while the service sleeps.
 - **The game compiled in a hook.** Two players' first page took three seconds alone, and a hook has ten. It is read when
