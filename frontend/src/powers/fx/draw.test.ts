@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { clearStage, flights } from '../stage.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { clearStage, flights, show } from '../stage.ts';
 import { makeFx } from './draw.ts';
 import type { Looks } from './looks.ts';
 
@@ -19,5 +20,20 @@ it('a ball of fire in the air while the clock stands grows no brighter, however 
   expect(flying).toBeGreaterThan(5);
   expect(drawn(0, 300)).toBe(flying);
   expect(drawn(0.016, 5)).toBeGreaterThan(flying);
+  fx.dispose();
+});
+
+it('a ring on a hillside lies on it, and one in the air or on the flat lies level', () => {
+  const was = useGameStore.getState(), hill = (x: number, z: number) => (x > 100 ? 0 : 0.2 * x - 0.1 * z);
+  useGameStore.setState({ getMobFloor: hill, getMobGroundLevel: hill } as never);
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), how = ((fx.group.children[2] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).getAttribute('aHow');
+  show('ring', 'fire', { x: 5, y: 1, z: 0 }, 500, 5);
+  show('ring', 'fire', { x: 5, y: 4, z: 0 }, 500, 5);
+  show('ring', 'fire', { x: 200, y: 0, z: 0 }, 500, 5);
+  fx.step(eye, 0.016, []);
+  // The shaders raise a corner at (x, z) by -(x * y + z * z) of these. The last shown is drawn first.
+  const lean = [2, 1, 0].map((i) => [how.getY(i), how.getZ(i)].map((v) => Math.round(v * 100) / 100 + 0));
+  expect(lean).toEqual([[-0.2, 0.1], [0, 0], [0, 0]]);
+  useGameStore.setState({ getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel });
   fx.dispose();
 });
