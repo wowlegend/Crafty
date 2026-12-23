@@ -1,0 +1,98 @@
+STOP title (0 s played in 1 s) {} {"steps":2}
+::error title=The robot stopped at "title" (phone)::the browser took the graphics away | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  page error: Instance dropped in popErrorScope
+
+  no picture: page.evaluate: Stuck: the browser took the graphics away | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (phone): 0 of 3 legs, 0 min of play in 0.0 min; stopped at "title"
