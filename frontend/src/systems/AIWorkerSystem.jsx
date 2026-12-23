@@ -27,6 +27,7 @@ import { spellSlowFactor } from '../game/freeze.js';
 // way; the copies were never necessary. See ai.worker.js's header.
 import AIWorker from '../workers/ai.worker.js?worker';
 import { drainKnockback } from '../game/captureRest.js';
+import { isSliding, stepSlides } from '../game/mobSlide.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
@@ -121,7 +122,10 @@ export const AIWorkerSystem = () => {
             // OLD aggro value. windupUntil drives the render's charge pose; wanderRoll and the charge
             // latch only work if they come back next tick, which is what the shared list guarantees.
             const windupBefore = entity.windupUntil;
+            const { x: slidX, z: slidZ } = entity.position;
             applyMobUpdate(entity, update);
+            // A blow is throwing it (game/mobSlide.js): this reply was computed from where it stood before.
+            if (isSliding(entity)) { entity.position.x = slidX; entity.position.z = slidZ; }
             holdStagger(entity, worldNow()); // a reply from before a perfect dodge must not relight its windup (R8.1)
 
             // The snap REFUSES a climb (review #4, R5.3/R5.6): every mover — the worker's chase or wander, a
@@ -216,7 +220,10 @@ export const AIWorkerSystem = () => {
     // full by whichever frame drains it — draining it at a frozen scale would spend it at zero length and
     // the hit would never shove. So a frozen frame HOLDS it, and it lands the frame the freeze ends: the
     // blow connects, the world holds its breath, then the mob flies.
-    if (delta > 0) drainKnockback(mobsQuery.entities, false, useGameStore.getState().getMobFloor);
+    if (delta > 0) {
+      drainKnockback(mobsQuery.entities, false, useGameStore.getState().getMobFloor);
+      stepSlides(mobsQuery.entities, delta, useGameStore.getState().getMobFloor);
+    }
 
     // S2-B2-pre-M2 perf (STATE-REVIEW-2026-06-10 #3): the AI bridge ticks at 15Hz, not render
     // rate. The mobsData rebuild (~20 fields × N mobs), the structured-clone postMessage, the

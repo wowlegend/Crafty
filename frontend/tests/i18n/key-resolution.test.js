@@ -6,6 +6,7 @@ import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import '../../src/ui/crates/armsStrings.js'; // merges its lines on import
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 
 // The night chunk's lines join STRINGS at run time (night/night.js installNight, through mergeStrings). They are merged

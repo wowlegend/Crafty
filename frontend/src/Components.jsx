@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
-import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
+import { worldTimeScale } from './game/hitstop.js';
 import { realDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
@@ -33,15 +33,16 @@ import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
-import { bossCombat, withBossTarget, bossHitByCone, registerBossHeavy } from './game/bossCombat.js';
+import { withBossTarget } from './game/bossCombat.js';
 import { logImpulse } from './devtest/impulseLog.js';
-import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal, HEAVY_MULT, HEAVY_STAGGER_MS, HEAVY_SHOVE_MULT } from './game/heavyAttack.js';
+import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
+import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
+import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
 import { isNewHit } from './game/hurtFeel.js';
-import { sparkFor } from './game/mobHitFx.js';
-import { shakeOffset, SHAKE_WEIGHT_MAX, HITSTOP } from './game/trauma.js';
+import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.js';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.js';
 import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
 import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.js';
@@ -93,7 +94,6 @@ import { HurlSystem } from './world/HurlSystem';
 import { SnareTetherSystem } from './world/SnareTetherSystem.jsx';
 import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
-import { isPointInCone } from './combat/cone.js';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
@@ -318,6 +318,22 @@ export const Player = ({ isWorldBuilt }) => {
     lastAliveRef.current = isAlive;
   }, [isAlive]);
 
+  // Blows on their way down: each lands when its weapon does, aimed where the player looks then.
+  const blowsRef = useRef([]);
+  const landBlow = useCallback((s) => {
+    const body = rigidBodyRef.current;
+    if (!body) return;
+    if (s.nova) { landNova(s, { body }); return; }
+    landStrike(s, {
+      camera, body,
+      wallAt: (dir, reach) => {
+        const o = body.translation();
+        const hit = world.castRay(new rapier.Ray({ x: o.x, y: o.y + 0.4, z: o.z }, dir), reach, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body);
+        return hit ? Math.max(1, hit.timeOfImpact - 0.4) : reach;
+      },
+    });
+  }, [camera, world, rapier]);
+
   const triggerMeleeAttack = useCallback((opts) => {
     const now = performance.now();
     const store = useGameStore.getState();
@@ -339,8 +355,10 @@ export const Player = ({ isWorldBuilt }) => {
     // cooldown; a thrown heavy or a form's swing ends the string and holds the next light swing 300 ms.
     // The gate is game/meleeString.js gateSwing: the string step of this swing (0 for a heavy or a beast form's swing),
     // or -1 for none.
+    const moves = beastEl ? SWORD_MOVES : weaponMoves(store.equipment?.weapon);
     const step = gateSwing(now, {
       heavy,
+      moves,
       form: !!beastEl,
       bufferedStep: opts?.bufferedStep || 0,
       heavyHeld: isHeavyHeld(),
@@ -348,7 +366,7 @@ export const Player = ({ isWorldBuilt }) => {
     });
     if (step < 0) return;
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
-    const shape = swingShape(step); // step 0 -> the light cone
+    const shape = swingShape(step, moves); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
     // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
@@ -356,13 +374,13 @@ export const Player = ({ isWorldBuilt }) => {
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
-    endAttackAfter(step ? slashSweep(step).durationS * 1000 : 200);
+    endAttackAfter(step ? slashSweep(step, moves).durationS * 1000 : 200);
 
     const effectiveStats = store.getEffectiveAttributes ? store.getEffectiveAttributes() : { strength: 10, agility: 10 };
     
     // Solve weapon base damage based on equipped weapon
     const equippedWeapon = store.equipment?.weapon;
-    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon);
+    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon, store.weaponTemper);
     
     const { damage, isCrit } = solveMeleeDamage(effectiveStats, baseWeaponDmg);
     // M5: resolveFormMelee applies the form damage mult on TOP of getEffectiveAttributes() (derive-
@@ -371,91 +389,15 @@ export const Player = ({ isWorldBuilt }) => {
     // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract). Apex Predator's
     // beastMeleeMult (game/verbMods.js) scales a form's swing only.
     const { dealt, sparkType } = resolveFormMelee(damage, beastEl, store.getVerbMods ? store.getVerbMods().beastMeleeMult : 1);
-    // The string's finisher hits for FINISHER_MULT; steps 1-2 and a beast form's swing deal `dealt` as today.
-    const swing = heavy ? Math.round(dealt * HEAVY_MULT) : shape.finisher ? Math.round(dealt * shape.damageMult) : dealt;
-
-    if (GameMethods.checkMobsInMeleeCone && GameMethods.damageMob && rigidBodyRef.current) {
-      const lookDir = new THREE.Vector3();
-      camera.getWorldDirection(lookDir);
-      
-      lookDir.y = 0;
-      lookDir.normalize();
-
-      const playerPos = swingOrigin(rigidBodyRef.current.translation(), new THREE.Vector3());
-
-      const range = 4.5;
-      const angleRad = shape.arcRad; // the full arc: 90 degrees, 140 for the string's finisher
-
-      const hitMobs = GameMethods.checkMobsInMeleeCone(playerPos, lookDir, range, angleRad);
-
-      let hitSomething = false;
-
-      if (hitMobs && hitMobs.length > 0) {
-        hitMobs.forEach(mob => {
-          GameMethods.damageMob(mob.id, swing, sparkType);
-          // A HEAVY staggers what it hits (the perfect dodge's stagger: the riposte then applies) and shoves it harder.
-          if (heavy && mob.health > 0) {
-            mob.staggerUntil = Math.max(mob.staggerUntil || 0, worldNow() + HEAVY_STAGGER_MS);
-            mob.windupUntil = 0;
-            if (mob.knockback) mob.knockback = [mob.knockback[0] * HEAVY_SHOVE_MULT, mob.knockback[1], mob.knockback[2] * HEAVY_SHOVE_MULT];
-          }
-          // The FINISHER shoves harder (no stagger: that is the heavy's).
-          if (shape.finisher && mob.knockback) mob.knockback = [mob.knockback[0] * shape.shoveMult, mob.knockback[1], mob.knockback[2] * shape.shoveMult];
-        });
-        hitSomething = true;
-      }
-
-      // Boss-cone branch: the boss is a SEPARATE entity (not in the ECS), so the
-      // mob loop above can never hit it. The SAME pure cone test, against the dragon's head, chest and hips
-      // (game/bossCombat.js bossHitByCone: its body is longer than the swing), or its centre before its record is up.
-      // A single swing can hit BOTH mobs (above) AND the boss (here).
-      if (store.bossActive && store.getBossPosition) {
-        const bp = store.getBossPosition();
-        if (bp) {
-          const bossPoint = { x: bp[0], y: bp[1], z: bp[2] };
-          const reached = bossCombat.active
-            ? bossHitByCone(bossCombat, playerPos, lookDir, range, angleRad)
-            : isPointInCone(playerPos, lookDir, bossPoint, range, angleRad);
-          if (reached && store.damageBoss) {
-            store.damageBoss(swing);
-            store.triggerHitstop?.(hitstopForHit(swing, store.juiceIntensity ?? 1)); // the boss's hits land too
-            // THE HEAVY CHAIN (game/bossCombat.js registerBossHeavy): a heavy on the staggered dragon refreshes the
-            // stagger, and the third knocks it down, landing with a crit's freeze and the slam's thump.
-            if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
-              store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
-              store.playSpatialSound?.('slam', bp, 0.8, 30);
-            }
-            // Mirror the melee mob-hit feedback at the player layer: a spatial 'hit'
-            // sound at the boss (damageBoss plays no SFX of its own, unlike the spell
-            // path) plus the same visceral crit camera-shake the mob path triggers.
-            if (store.playSpatialSound) {
-              store.playSpatialSound('hit:scale', bp, 1, 30);
-            }
-            // M6 #3: spark spray at the boss-hit point -- verb-consistency with the mob melee path (the
-            // mob loop sparks via damageMob; the boss is a separate entity so a melee hit on it sparked
-            // NOTHING). Reuses the GPU spark pool + the form sparkType; capture-inert (melee = real input).
-            if (store.triggerGPUSparks) {
-              const { color: sparkColor, count } = sparkFor(sparkType, isCrit);
-              store.triggerGPUSparks(new THREE.Vector3(bp[0], bp[1] + 0.8, bp[2]), sparkColor, count, sparkType, lookDir);
-            }
-            hitSomething = true;
-          }
-        }
-      }
-
-      // A mission's bells, and the Toll a heavy becomes once its power is won (missions/missions.js).
-      if (GameMethods.mission?.swing(playerPos, camera.getWorldDirection(new THREE.Vector3()), heavy)) hitSomething = true;
-
-      if (hitSomething && isCrit && store.triggerCameraShake) {
-        store.triggerCameraShake(1.6); // Visceral Crit camera shake
-      }
-      // A finisher that lands: a heavy-tier hitstop and the slam's thump at the player.
-      if (hitSomething && shape.finisher) {
-        store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
-        store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
-      }
+    const blow = { moves, shape, heavy: heavy ? moves.heavy : null, dealt, isCrit, sparkType, last: true };
+    // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
+    // once or when its weight comes down (arms/strike.js).
+    if (heavy && moves.art === 'freeze' && store.frostCharge >= 1) blow.nova = true;
+    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : blowsOf(blow)) {
+      if (at > 0) blowsRef.current.push({ s, at: now + at });
+      else landBlow(s);
     }
-  }, [camera]);
+  }, [camera, landBlow]);
 
   const triggerSpellCast = useCallback(() => {
     const now = performance.now();
@@ -1306,6 +1248,11 @@ export const Player = ({ isWorldBuilt }) => {
     // death have already ended the string above, so a press buffered before them fires nothing.
     const bufferedStep = takeBufferedSwing(performance.now());
     if (bufferedStep) triggerMeleeAttack({ bufferedStep });
+    const blows = blowsRef.current;
+    if (blows.length) {
+      if (!isLocked || dodge.isActive) blows.length = 0; // a roll, or input lost, drops the blow on its way down
+      else for (const b of blows.splice(0)) { if (performance.now() >= b.at) landBlow(b.s); else blows.push(b); }
+    }
 
     // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
     // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled

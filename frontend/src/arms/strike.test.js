@@ -1,0 +1,121 @@
+// The blows themselves, through the real store, the real mob list and a damage path that only takes health off.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { ecs, mobsQuery } from '../ecs/world';
+import { GameMethods } from '../GameMethods';
+import { useGameStore } from '../store/useGameStore';
+import { damageableInCone } from '../combat/targeting.js';
+import { resetWorldClock, worldNow } from '../game/worldClock.js';
+import { isFrozen, shatter } from '../game/frost.js';
+import { weaponMoves } from '../game/weapons.js';
+import { blowsOf, landNova, landStrike } from './strike.js';
+import { flights, resetArms, stepArms, throwShards } from './armsWorld.js';
+
+const camera = { getWorldDirection: (v) => v.set(0, 0, -1), position: new THREE.Vector3(0, 1, 0) };
+const body = { translation: () => ({ x: 0, y: 1, z: 0 }) };
+const env = (reach = 100) => ({ camera, body, wallAt: (_d, r) => Math.min(r, reach) });
+let id = 0;
+const stand = (x, z, extra) => ecs.add({ id: ++id, isMob: true, type: 'zombie', health: 100, maxHealth: 100, position: new THREE.Vector3(x, 1, z), ...extra });
+const swing = (name, { heavy = false, step = 1, dealt = 20 } = {}) => {
+  const moves = weaponMoves(name);
+  return { moves, shape: moves.shapes[heavy ? 1 : step], heavy: heavy ? moves.heavy : null, dealt, isCrit: false, sparkType: 'physical', last: true };
+};
+const hurt = () => mobsQuery.entities.filter((e) => e.health < e.maxHealth);
+
+beforeEach(() => {
+  resetWorldClock?.();
+  resetArms();
+  GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r, a);
+  GameMethods.damageMob = (mobId, damage) => {
+    const e = mobsQuery.entities.find((m) => m.id === mobId);
+    if (!e || e.health <= 0) return null;
+    if (isFrozen(e, worldNow())) { e.health -= shatter(e, damage); throwShards(e.position, e.maxHealth); } else e.health -= damage;
+    return e;
+  };
+  useGameStore.setState({ frostCharge: 0, bossActive: false });
+});
+afterEach(() => {
+  for (const e of [...mobsQuery.entities]) ecs.remove(e);
+  delete GameMethods.damageMob;
+  delete GameMethods.checkMobsInMeleeCone;
+});
+
+describe('each kind of weapon reaches its own way', () => {
+  it('a spear strikes past a sword, in a narrower line', () => {
+    const far = stand(0, -6.2);
+    const side = stand(1.9, -2.6);
+    landStrike(swing('Militia Sword'), env());
+    expect(hurt()).toEqual([side]);
+    side.health = 100;
+    landStrike(swing('Hunting Spear'), env());
+    expect(hurt()).toEqual([far]);
+  });
+
+  it('a great sword held spins through what stands behind', () => {
+    stand(0, -3); stand(0, 3); stand(-3, 0);
+    landStrike(swing('Gravecleaver', { heavy: true }), env());
+    expect(hurt()).toHaveLength(3);
+  });
+
+  it('a spear held goes through the whole line', () => {
+    stand(0, -2); stand(0.2, -6); stand(-0.2, -10); stand(4, -6);
+    landStrike(swing('Hunting Spear', { heavy: true }), env());
+    expect(hurt()).toHaveLength(3);
+  });
+
+  it('a hammer lands when its weight does, and staggers', () => {
+    const e = stand(0, -2.5);
+    expect(blowsOf(swing("Mason's Maul"))[0].at).toBeGreaterThan(100);
+    landStrike(swing("Mason's Maul"), env());
+    expect(e.staggerUntil).toBeGreaterThan(worldNow());
+  });
+
+  it('knives held are a flurry, the last blow the one that staggers', () => {
+    const blows = blowsOf(swing('Twin Knives', { heavy: true }));
+    expect(blows).toHaveLength(5);
+    expect(blows.map((b) => b.s.last)).toEqual([false, false, false, false, true]);
+  });
+
+  it('a thrown axe hits on the way out and again on the way back, and stops at a wall', () => {
+    const e = stand(0, -8, { health: 1000, maxHealth: 1000 });
+    const beyond = stand(0, -12.5);
+    landStrike(swing('Wood Axe', { heavy: true }), env(9));
+    expect(flights).toHaveLength(1);
+    for (let i = 0; i < 200 && flights.length; i++) stepArms(1 / 60, { x: 0, y: 1, z: 0 });
+    expect(flights).toHaveLength(0);
+    expect(1000 - e.health).toBe(2 * Math.round(20 * weaponMoves('Wood Axe').heavy.mult));
+    expect(beyond.health).toBe(100);
+  });
+});
+
+describe('Everfrost', () => {
+  it('gathers its charge from blows that land on monsters, not on air or a pig', () => {
+    landStrike(swing('Everfrost'), env());
+    stand(0, -2, { passive: true });
+    landStrike(swing('Everfrost'), env());
+    expect(useGameStore.getState().frostCharge).toBe(0);
+    stand(0, -2);
+    landStrike(swing('Everfrost'), env());
+    expect(useGameStore.getState().frostCharge).toBeGreaterThan(0.05);
+  });
+
+  it('freezes everything near, the giant twice as far, and spends the charge', () => {
+    useGameStore.setState({ frostCharge: 1 });
+    const near = stand(5, 5), far = stand(0, 20);
+    landNova(swing('Everfrost', { heavy: true }), env());
+    expect([near, far].map((e) => isFrozen(e, worldNow()))).toEqual([true, false]);
+    expect(useGameStore.getState().frostCharge).toBe(0);
+    landNova(swing('Giant Everfrost', { heavy: true }), env());
+    expect(isFrozen(far, worldNow())).toBe(true);
+  });
+
+  it('one hit then breaks the crowd, one after another', () => {
+    const crowd = [stand(0, -2), stand(0, -5), stand(0, -8), stand(0, -11)];
+    landNova(swing('Everfrost', { heavy: true }), env());
+    landStrike(swing('Everfrost'), env());
+    expect(crowd.filter((e) => e.health <= 0)).toHaveLength(1);
+    const t0 = worldNow();
+    while (worldNow() - t0 < 900) stepArms(1 / 60, { x: 0, y: 1, z: 0 });
+    expect(crowd.filter((e) => e.health <= 0)).toHaveLength(4);
+  });
+});

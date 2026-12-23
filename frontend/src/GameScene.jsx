@@ -26,6 +26,7 @@ import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
+import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
@@ -520,6 +521,7 @@ export const GameScene = React.memo(function GameSceneRender({
             <BootSettle />
 
             <EnhancedMagicSystem />
+            <ArmsSlot />
 
             <NPCSystem />
 
