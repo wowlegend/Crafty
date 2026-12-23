@@ -63,7 +63,14 @@ describe('the giant with two in the world', () => {
       expect(record(friend)).toEqual(record(host));
       expect(paid.friend.length - before, `the treasure paid ${paid.friend}`).toBe(1);
       if (both) expect(paid.host).toEqual(paid.friend); else expect(paid.friend.length).toBeGreaterThan(3);
-      if (!both) expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
+      if (!both) {
+        expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
+        let told = false;
+        giant(host).onWin(() => { told = true; });
+        await w.seconds(9);
+        expect(told, 'and its host is shown the ending').toBe(true);
+        giant(host).onWin(null);
+      }
       expect(friend.bag().Diamond, 'the friend\'s share').toBeGreaterThan(0);
     });
   }

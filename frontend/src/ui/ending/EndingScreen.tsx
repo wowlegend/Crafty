@@ -16,7 +16,7 @@ import { treasureTaken } from '../../missions/story.ts';
 import { inSession, net } from '../../net/role.ts';
 import { Icon, Modal } from '../primitives/index.ts';
 import { EndingPicture } from './EndingPicture.tsx';
-import { closeEnding } from './ending.ts';
+import { answered, closeEnding } from './ending.ts';
 import { journeyFacts, type Fact } from './facts.ts';
 import { WORDS } from './words.ts';
 import './ending.css';
@@ -116,6 +116,7 @@ export function EndingScreen() {
     // The line is drawn before the page is busy saving and gone.
     requestAnimationFrame(() => setTimeout(() => {
       if (way === 'home') { import('../../net/session.js').then((s) => s.goHome(), () => setState('failed')); return; }
+      answered(); // before the world is saved and left
       const made = way === 'again'
         ? startWorld({ name: givenName() ?? t('ending.name.again'), seed: useGameStore.getState().worldSeed, keep })
         : startWorld({ name: t('ending.name.new'), seed: mintWorldSeed(), keep });
