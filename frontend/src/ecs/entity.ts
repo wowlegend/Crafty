@@ -4,7 +4,7 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
-import type { Flat, Triple } from '../types/place.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
 
@@ -60,6 +60,8 @@ interface Body extends Marks {
   staggerUntil?: number;
   /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
   gripped?: boolean;
+  /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
+  fought?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
@@ -159,6 +161,10 @@ export interface Mob extends Body {
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
 export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 
+/** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
+export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
+export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
+
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
@@ -171,11 +177,23 @@ export type LootDrop = {
   spawnTime: number;
   age: number;
   magnetized?: boolean;
+  // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
+  crate?: boolean;
+  spin?: number;
+  /** Its age when it came down. */
+  landedAt?: number;
+  step?: DropStep;
+  landed?(drop: LootDrop, playerPos: Flat): void;
+  /** Puts it in the bag: by the player's own hand, or banked. */
+  taken?(drop: LootDrop, inHand: boolean): void;
 };
 
 export type XpOrb = {
   id: EntityId;
   isXPOrb: true;
+  /** It pays the purse, not the level (night/spoils.ts). */
+  coin?: boolean;
+  spin?: number;
   amount: number;
   position: Vector3;
   velocity: Vector3;

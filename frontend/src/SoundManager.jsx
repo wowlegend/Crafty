@@ -278,9 +278,20 @@ export const SoundProvider = ({ children }) => {
   );
 };
 
+// A purse of coins lands over half a second: the run climbs, and two in one frame are one clink.
+const coinRun = { at: -Infinity, n: 0 };
+const COIN_GAP_MS = 35, COIN_RUN_MS = 450;
+
 // Sound effect hooks for different actions
 export const useGameSounds = () => {
   const { playSound } = useSounds();
+  const playCoin = () => {
+    const now = performance.now(), since = now - coinRun.at;
+    if (since < COIN_GAP_MS) return;
+    coinRun.n = since < COIN_RUN_MS ? Math.min(coinRun.n + 1, 9) : 0;
+    coinRun.at = now;
+    playSound('coin', 2 ** (coinRun.n / 12));
+  };
   const spatialTrigger = useGameStore(state => state.playSpatialSound);
 
   return {
@@ -297,6 +308,8 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
+    playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
     playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),

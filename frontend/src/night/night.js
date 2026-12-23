@@ -4,7 +4,7 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
-import { NIGHT_VOICES, installNightVoices } from './voices.js';
+import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
@@ -19,6 +19,11 @@ import { getInput } from '../input/inputState.js';
 import { GameMethods } from '../GameMethods.js';
 import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
 import { startDawnPayoff } from './dawnPayoff.js';
+import { startBloodPay } from './bloodPay.ts';
+import { BloodTally } from './bloodViews.tsx';
+import { CoinField, CrateDropRender } from './spoilsViews.tsx';
+import { spillCoins, dropCrate } from './spoils.ts';
+import { fetchCrate } from '../render/CrateModel.tsx';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
@@ -39,6 +44,8 @@ const _spark = new Vector3();
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
+  const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000));
+  for (const [name, make] of Object.entries(BLOOD_VOICES)) idle(() => registerVoices({ [name]: make }));
   installNightVoices({
     on,
     play: (voice, at, distance, jitter) => useGameStore.getState().playSpatialSound?.(voice, at, 1, distance, jitter),
@@ -48,6 +55,18 @@ export function installNight() {
   startSiegeDirector();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
+  startBloodPay({
+    on,
+    added: (cb) => mobsQuery.onEntityAdded.subscribe(cb),
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    spill: spillCoins,
+    dropCrate,
+    crateComing: fetchCrate,
+    showCoins: (coins, at) => GameMethods.spawnCoinText?.(coins, at),
+    play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
+  });
+  useGameStore.setState({ bloodViews: { Tally: BloodTally, Coins: CoinField, Crate: CrateDropRender } });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.js act).

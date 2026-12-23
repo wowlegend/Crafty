@@ -42,6 +42,8 @@ interface Methods {
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
   spawnXPText(amount: number, position: Point): void;
+  /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
+  spawnCoinText(coins: number, at: Triple): void;
   spawnAnvilText(position: Point): void;
   spawnPerfectText(position: Point): void;
   spawnLootPop(position: Point, color: Tint): void;

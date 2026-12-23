@@ -11,6 +11,7 @@ import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { killXP } from '../game/killReward.js';
 import { killCoins } from '../game/killCoins.js';
+import { isBloodRank } from '../game/eliteRank.js';
 import { isFrozen, shatter } from '../game/frost.js';
 import { throwShards } from '../arms/armsWorld.js';
 import { provokeCreature } from '../game/mobTypes.js';
@@ -48,7 +49,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // (S2-B3-M1: ally kills would farm pickups). CAP the COUNT so a high-XP kill is a tasteful few
       // motes, not a confetti storm — and scale each mote's value to totalXP/count so no XP is lost.
       const totalXP = isPlayerSource(source) ? killXP(entity.type, entity.elite) : 0; // attribution: a burn kill is YOUR kill
-      const count = totalXP > 0 ? Math.min(6, Math.max(1, Math.round(totalXP / 8))) : 0;
+      // A blood monster's coins spill too (night/bloodPay.ts, off the kill event), so its XP comes in fewer, larger motes.
+      const blood = isBloodRank(entity.elite);
+      const count = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
       for (let i = 0; i < count; i++) {
         const angle = DROP_POP() * Math.PI * 2;
@@ -81,7 +84,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
-      const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
+      const purse = isPlayerSource(source) && !blood ? killCoins(entity.type, entity.elite) : 0;
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
@@ -111,6 +114,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
       if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+      if (isPlayerSource(source)) entity.fought = true; // this player had a hand in it, whoever ends it (night/bloodPay.ts)
 
       if (isPlayerSource(source)) damage = Math.round(damage * glassDealt(useGameStore.getState()));
 

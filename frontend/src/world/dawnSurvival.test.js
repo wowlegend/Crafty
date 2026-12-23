@@ -26,7 +26,7 @@ describe('resolveDawn — survive_nights credit is gated on the dawn grant (beha
     expect(grant).not.toHaveBeenCalled(); // the survived>0 gate
     expect(out.reward).toBeNull();
     expect(out.creditSurvivedNight).toBe(false);
-    expect(say(out.notice)).toBe('Dawn breaks! You survived the night!');
+    expect(say(out.notices[0])).toBe('Dawn breaks! You survived the night!');
   });
 
   it('a genuinely-survived night (grant returns a descriptor): credits the quest once + builds the reward message', () => {
@@ -36,8 +36,8 @@ describe('resolveDawn — survive_nights credit is gated on the dawn grant (beha
     expect(grant).toHaveBeenCalledWith(3); // grants for the night actually survived (== nightCount)
     expect(out.reward).toEqual({ xp: 120, coins: 20, lootItem: 'Emerald', lootRarity: 'epic' });
     expect(out.creditSurvivedNight).toBe(true); // fire onNightSurvived
-    expect(say(out.notice)).toBe('Dawn! +120 XP, +20 coins, Emerald!');
-    expect(say(out.notice, 'zh-CN')).toBe('黎明！+120 经验，+20 金币，绿宝石！');
+    expect(say(out.notices[0])).toBe('Dawn! +120 XP, +20 coins, Emerald!');
+    expect(say(out.notices[0], 'zh-CN')).toBe('黎明！+120 经验，+20 金币，绿宝石！');
   });
 
   it('a duplicate / re-fired dawn (grant returns null though nightCount>0): does NOT credit — the once-per-night guard', () => {
@@ -46,6 +46,20 @@ describe('resolveDawn — survive_nights credit is gated on the dawn grant (beha
     expect(grant).toHaveBeenCalledTimes(1);
     expect(out.reward).toBeNull();
     expect(out.creditSurvivedNight).toBe(false); // RED if credit keys on nightCount instead of the grant result
-    expect(say(out.notice)).toBe('Dawn breaks! You survived the night!'); // the fallback notice, no double-count
+    expect(say(out.notices[0])).toBe('Dawn breaks! You survived the night!'); // the fallback notice, no double-count
+  });
+
+  it('after a blood moon says the XP and the item first, then what the player themselves won, in both languages', () => {
+    const grant = () => ({ xp: 200, coins: 0, lootItem: 'Emerald', lootRarity: 'epic' });
+    const morning = (tally, locale) => resolveDawn(4, grant, tally).notices.map((n) => say(n, locale));
+    expect(morning({ felled: 11, coins: 140, crates: 3 })).toEqual(['Dawn! +200 XP, Emerald!', 'The blood moon sets. You felled 11, for 140 coins and 3 crates.']);
+    expect(morning({ felled: 4, coins: 40, crates: 1 })[1]).toBe('The blood moon sets. You felled 4, for 40 coins and 1 crate.');
+    expect(morning({ felled: 11, coins: 140, crates: 3 }, 'zh-CN')[1]).toBe('血月落下。你击倒了 11 只怪物，赢得 140 枚金币和 3 个武器箱。');
+    // Hid all night, or beat no lord: told kindly where the coins and the crates are.
+    expect(morning({ felled: 0, coins: 0, crates: 0 })[1]).toMatch(/monsters carry the coins and the crates/);
+    expect(morning({ felled: 2, coins: 14, crates: 0 })[1]).toMatch(/You felled 2, for 14 coins\. Its lords carry the crates/);
+    for (const t of [{ felled: 0, coins: 0, crates: 0 }, { felled: 2, coins: 14, crates: 0 }]) {
+      expect(morning(t, 'zh-CN').join(), 'a line left a placeholder or fell back to its key').not.toMatch(/[{}]|notice\./);
+    }
   });
 });
