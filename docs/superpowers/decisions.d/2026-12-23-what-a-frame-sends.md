@@ -30,5 +30,6 @@ Later the same day:
   object's shader inside its first draw, 40 to 90 ms for a new kind of thing. A frame spends 4 ms on such work, pipelines
   compile off the page, and the rest of the new things wait their turn, so one may appear a tenth of a second late. What has
   been drawn once is never held back.
-- **A mission's site mounts deferred** (`missions/scene.jsx`): its stone and coral took up to 280 ms in one go on the walk
-  towards it. The far land's rings get 1.5 ms a frame.
+- **The far land's rings get 1.5 ms a frame**, not ten rows whatever they cost.
+- **Tried and left out: `useDeferredValue` round a mission's site.** Every other update of the scene starts a deferred mount
+  again from nothing, geometry included, and in play there is always one: a site took seconds of work and never came.
