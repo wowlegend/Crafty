@@ -1,0 +1,35 @@
+// scene.tsx — the scene of the mission the player is at, mounted by the boot chunk's slot (world/Terrain.jsx MissionSlot).
+import React from 'react';
+import { useGameStore } from '../store/useGameStore';
+import { PetScene } from '../pets/PetScene.tsx';
+import { GameMethods } from '../GameMethods';
+import { SunFlash } from './SunFlash.tsx';
+import { CallStones } from './CallStones.tsx';
+import { Shot } from './Shot.tsx';
+import { missionRuns } from './live.ts';
+import { MISSIONS } from './list.ts';
+import type { MissionRun } from './types.ts';
+
+/** A mission's scenes are given its own run, whatever it holds past what every run has. */
+const runOf = (id: string) => missionRuns()[id] as MissionRun as never;
+
+export function MissionScene() {
+  const id = useGameStore((s) => s.missionHere);
+  const sun = useGameStore((s) => s.missions?.mirror?.done === true);
+  const won = useGameStore((s) => s.gameWon);
+  const at = MISSIONS.find((m) => m.id === id);
+  const site = at && missionRuns()[at.id]?.site();
+  return (
+    <>
+      {at && site ? <at.Scene key={`${id}:${site.x}:${site.z}`} run={runOf(at.id)} /> : null}
+      {MISSIONS.map((m) => {
+        const far = missionRuns()[m.id]?.site();
+        return m.Far && far ? <m.Far key={`${m.id}:${far.x}:${far.z}`} run={runOf(m.id)} /> : null;
+      })}
+      <PetScene />
+      <Shot />
+      {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
+      {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
+    </>
+  );
+}

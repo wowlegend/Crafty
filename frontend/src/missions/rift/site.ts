@@ -7,8 +7,8 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { isLandmarkChunk } from '../../world/landmarks.js';
 import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.js';
 import { seaAt } from '../../sea/seaColumn.js';
-import { missionSites, toLocal, toWorld } from '../sites.js';
-import { AIR, UNTOUCHED } from '../blueprint.js';
+import { missionSites, toLocal, toWorld } from '../sites.ts';
+import { AIR, UNTOUCHED } from '../blueprint.ts';
 
 type Noise2D = (x: number, y: number) => number;
 type LandAt = (x: number, z: number) => number;
