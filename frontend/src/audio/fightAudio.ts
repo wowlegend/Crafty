@@ -10,8 +10,8 @@ import { fightLine } from './fightLine.ts';
 import { trimLead } from './recordedVoices.js';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
-  contactSound, fallSound, finishSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
-  type BlowKind, type Force, type Grain, type Material, type Result, type Weapon, type Weight,
+  contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
+  type BlowKind, type Force, type Grain, type Material, type Result, type Voice, type Weapon, type Weight,
 } from './fightSound.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -38,17 +38,18 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
   // The swing in the player's own hand: what the next blow is struck with, and the air that stops on whom it meets.
   let own: { weapon: Weapon; weight: Weight; air: Playing } | null = null;
   const contact = (blow: { kind: BlowKind; force: Force }, material: Material, result: Result, at: At, size = 1) => {
-    // Unless swing and blow began together, and there has been no air to hear yet.
-    if (own && clock.currentTime - own.air.since > 0.06) own.air.hush();
+    // A swing and a blow that began together have had no air yet: it goes on, well under the hit.
+    own?.air.hush(12, clock.currentTime - own.air.since > 0.06 ? 0 : 0.3);
     mixer.play(contactSound(blow, material, result, size), at, { blow: true });
   };
   return {
     /**
      * A swing: somebody else's takes a place, the player's own is `at` null. Start it about 70 ms before the edge can hurt,
-     * when its air is loudest.
+     * when its air is loudest, and say in `landsIn` how many ms that is: the air drops out for the breath before the hit,
+     * which is what a hit is heard against.
      */
-    swing(weapon: Weapon, weight: Weight, at: At = null) {
-      const air = mixer.play(swingSound(weapon, weight), at);
+    swing(weapon: Weapon, weight: Weight, at: At = null, landsIn: number | null = null) {
+      const air = mixer.play(swingSound(weapon, weight), at, { gapAt: landsIn });
       if (!at) own = { weapon, weight, air };
     },
     /** A blow that met a body, a guard or a parry. */
@@ -61,9 +62,13 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
     hurt: (force: Force, guarded = false) => { mixer.play(hurtSound(force, guarded)); },
     stagger: (at: At) => { mixer.play(staggerSound(), at); },
     finish: (part: 'drive' | 'pull', material: Material, at: At = null) => { mixer.play(finishSound(part, material), at); },
-    fall: (force: Force, at: At, size = 1) => { mixer.play(fallSound(force, size), at); },
+    fall: (force: Force, at: At, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass') => { mixer.play(fallSound(force, size, ground), at); },
     wall: (force: Force, at: At, size = 1) => { mixer.play(wallSound(force, size), at); },
     tell: (kind: 'quick' | 'heavy' | 'unguardable', at: At) => { mixer.play(tellSound(kind), at); },
+    dodge: (at: At = null) => { mixer.play(dodgeSound(), at); },
+    /** A voice: the hero's effort, or a husk's. */
+    effort: (kind: 'light' | 'great' | 'hurt', voice: Voice = 'high', at: At = null) => { mixer.play(effortSound(kind, voice), at); },
+    husk: (kind: 'windup' | 'struck' | 'falls', at: At, size = 1) => { mixer.play(huskSound(kind, size), at); },
   };
 }
 export type HearFight = ReturnType<typeof createHearFight>;
