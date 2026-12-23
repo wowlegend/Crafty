@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, STAR, TAIL, type Tint } from '../drops/light.ts';
+import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { stuffOf } from './stuff.ts';
@@ -15,7 +15,7 @@ import { stuffOf } from './stuff.ts';
 export type Floor = (x: number, z: number, y: number) => number | null;
 export interface Sight { camera: THREE.Camera; /** How light the day is, 0 to 1. */ day: number; /** How much the hero is seen from behind, 0 through their own eyes. */ out: number }
 
-const STREAK = 0, EMBER = 1, SPLINTER = 2, ARC = 3, MOTE = 4, PUFF = 5, FLASH = 6, FLAME = 7;
+const STREAK = 0, EMBER = 1, SPLINTER = 2, ARC = 3, MOTE = 4, PUFF = 5, FLASH = 6, FLAME = 7, DROP = 8, RIPPLE = 9;
 interface Bit { kind: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; drag: number; fall: number; seed: number; /** Its colour, and for a puff how thick it is. */ c: [number, number, number]; k: number }
 
 /** Ground that burns, and the black it leaves. `alight` is the fire's own id while it burns. */
@@ -29,7 +29,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
-const FIRE = [1.3, 0.36, 0.05], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
+const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
 export class Scatter {
@@ -124,6 +124,21 @@ export class Scatter {
     }
   }
 
+  /** Something meets the water at (x, y, z), `y` its face: `force` 0.3 a hurried step, 1 a dive, 2 a fall from high up. */
+  splash(x: number, y: number, z: number, force: number) {
+    const R = this.random, n = Math.ceil((8 + force * 26) * this.much), high = Math.sqrt(force);
+    for (let i = 0; i < n; i++) {
+      // A crown that leans out, and a taller spout in the middle of it.
+      const a = R() * TAU, spout = i % 4 === 0, r = (spout ? 0.08 : 0.24) * (0.6 + force * 0.5), out = (spout ? 0.35 : 1.5) * high * (0.6 + R() * 0.8);
+      this.bit(DROP, x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * out, (spout ? 3.9 : 2.5) * high * (0.45 + R() * 0.75), Math.sin(a) * out, 0.55 + R() * 0.35 + force * 0.12, 0.011 + R() * 0.02 * (0.7 + force * 0.4), 0.5, 9.8, SPRAY, y);
+    }
+    for (let i = 0; i < 2 + force * 5; i++) {
+      const a = R() * TAU, v = 1.5 * high * R();
+      this.bit(PUFF, x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * v, (0.7 + R() * 1.1) * high, Math.sin(a) * v, 0.45 + R() * 0.3, (0.12 + R() * 0.1) * (0.7 + force * 0.6), 1.5, 3.2, SPRAY, 0.19);
+    }
+    for (let i = 0; i < (force > 0.6 ? 2 : 1); i++) this.bit(RIPPLE, x, y + 0.05, z, 0, 0, 0, 1 + force * 0.4 + i * 0.4, 0.7 + force * 0.8 - i * 0.3, 0, 0, SPRAY, 0.24);
+  }
+
   /** The block whose lowest corner is (x, y, z) comes apart. `share` under 1 for one of many. */
   breakUp(block: number, colour: string, x: number, y: number, z: number, share = 1) {
     const s = stuffOf(block, colour), R = this.random;
@@ -208,7 +223,7 @@ export class Scatter {
       camera.matrixWorld.extractBasis(_r, _u, _f);
       _eye.setFromMatrixPosition(camera.matrixWorld);
     }
-    const glow = 0.45 + 0.55 * clamp(day * 1.1), lit = Math.max(0.13, day);
+    const glow = 0.45 + 0.55 * clamp(day * 1.1), lit = Math.max(0.08, day * (0.5 + 0.42 * day));
     for (let i = this.scorched.length - 1; i >= 0; i--) {
       const s = this.scorched[i];
       if (!s.alight && (s.age += dt) > SCORCH_S) { this.scorched.splice(i, 1); continue; }
@@ -289,6 +304,22 @@ export class Scatter {
           const w = b.size * (1.1 - t * 0.55), h = b.size * (0.9 + Math.sin(t * Math.PI) * 1.1), lean = Math.sin(b.age * 11 + b.seed * 6) * 0.22 * h;
           _a.copy(_r).multiplyScalar(w * (b.seed > 5 ? 1 : -1));
           light.put(TONGUE, x + _r.x * lean, y + h, z + _r.z * lean, _a, _b.set(_r.x * lean, h, _r.z * lean), _hot, clear * (0.6 + 0.4 * glow) * Math.min(1, t * 8) * (1 - t) ** 0.7 * 1.15, 0.4);
+          break;
+        }
+        case DROP: {
+          if (y < b.k && b.vy < 0) { b.age = b.life; continue; } // back in the water
+          for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * lit * 1.15;
+          // Drawn out the way it goes, a bead as it hangs.
+          const v = Math.hypot(b.vx, b.vy, b.vz) || 1, wide = b.size * far * 2.6;
+          _b.set(b.vx / v, b.vy / v, b.vz / v);
+          _a.copy(_b).cross(_v.set(x, y, z).sub(_eye)).normalize().multiplyScalar(wide);
+          light.put(HEART, x, y, z, _a, _b.multiplyScalar(wide * (1 + v * 0.55)), _hot, clear * Math.min(1, (1 - t) * 3) * 1.15, 0.85);
+          break;
+        }
+        case RIPPLE: {
+          const wide = b.size * (0.2 + 0.8 * Math.sqrt(t));
+          for (let j = 0; j < 3; j++) _hot[j] = b.c[j] * lit;
+          light.put(RING, x, y, z, _a.set(wide, 0, 0), _b.set(0, 0, wide), _hot, clear * b.k * (1 - t) ** 1.5 * Math.min(1, t * 10), 1);
           break;
         }
         case PUFF: {

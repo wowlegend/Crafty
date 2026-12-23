@@ -24,6 +24,7 @@ const BeastAvatar = lazySlot(() => import('./render/BeastAvatar.tsx').then((m) =
 import { StableMagicHands } from './render/playerRender.tsx';
 import { ViewmodelLayer } from './render/ViewmodelLayer.tsx';
 import { footstepTypeAt } from './world/climate.ts';
+import { WEBGPU } from './render/rendererBackend.ts';
 import { kickUp } from './scatter/kickUp.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.ts';
@@ -1283,6 +1284,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       const wet = wetRef.current, play = useGameStore.getState().playSpatialSound;
       if (nowSec - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
         play?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
+        if (!WEBGPU) GameMethods.scatter?.splash(currentTrans.x, waterFace, currentTrans.z, Math.min(2, 0.5 - fallRef.current * 0.12)); // there the water throws it up itself (render/WaterSurface.tsx)
         wet.stroke = nowSec;
         if (dives && isLocked) sayHowToSwim();
       } else if (!diving && nowSec - wet.stroke > STROKE_S && Math.hypot(planarVelRef.current.x, planarVelRef.current.z) > 2) {
