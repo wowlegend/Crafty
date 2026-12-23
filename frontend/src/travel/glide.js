@@ -30,7 +30,6 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 export const wrapAngle = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
 /** Forward on the ground plane for a yaw, three's way: yaw 0 looks down -z. */
-export const yawForward = (yaw) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 
 /**
  * A kite opened at velocity (vx, vy, vz) while looking along `yaw`: { speed, path, heading, bank, rise, t }. A long fall
