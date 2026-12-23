@@ -127,7 +127,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
       if (!(e.health > 0) || e.remote || wnow - (e.slammedAt ?? -1e9) < 900) return;
       e.slammedAt = wnow;
       // As much as a good cut of the weapon in hand, and never much of a small one's life: a boss is no weaker for the wall behind it.
-      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade', false);
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade');
       e.staggerUntil = Math.max(e.staggerUntil ?? 0, wnow + 1100);
     };
     return () => { slams.hear = null; };

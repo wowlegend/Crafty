@@ -63,7 +63,7 @@ export function makeRiftPowers() {
       const hurt = Math.round(playerBlow(state()) * 0.8);
       for (const o of near) {
         show('bolt', 260, { x: e.position.x, y: e.position.y + 0.9, z: e.position.z, tx: o.position.x, ty: o.position.y + 0.9, tz: o.position.z, wide: 0.1, seed: Math.random() });
-        GameMethods.damageMob?.(o.id, hurt, 'lightning', 'player-dot', false);
+        GameMethods.damageMob?.(o.id, hurt, 'lightning', 'player-dot');
         if (o.health > 0) stagger(o, 350);
       }
       if (near.length) state().playSpatialSound?.('zap', [e.position.x, e.position.y, e.position.z], 1.2, 30);
