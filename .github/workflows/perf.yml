@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/project-thread-859p60']
+    branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [fight]
+        what: [card]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,17 +52,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: contains(fromJSON('["passes","profile","card","busy","begin","fight"]'), matrix.what)
+        if: contains(fromJSON('["passes","profile","card","busy","begin"]'), matrix.what)
         env:
-          CRAFTY_READABLE: '1'
+          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: npm run build
-      - name: A big fight, the blade alone and the powers in turn
-        if: matrix.what == 'fight'
-        shell: bash --noprofile --norc {0}
-        run: |
-          sleep 30; uptime
-          for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only fight --seconds 8 --label head; done
-          for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only fight --seconds 8 --scripts --profile --label head; done
       - name: The start, before and after in turn
         if: matrix.what == 'start'
         shell: bash --noprofile --norc {0}
