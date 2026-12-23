@@ -230,8 +230,8 @@ describe('the stage', () => {
     asked = [];
     stage.again();
     frame(2);
-    expect(asked).toEqual(first);
-    stage.told({ type: 'layers', levels: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }] });
+    expect(asked).toEqual(first.filter((m) => m.type === 'shape')); // the leaves' pictures come by another way
+    stage.told({ type: 'layers', layers: { detail: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }], relief: [] } });
     for (const m of first) if (m.type === 'shape') stage.told({ type: 'shape', shape: `${m.kind}-${m.variant}`, grown: [0, 1, 2].map((l) => growTree(m.kind, m.variant, l)) });
     asked = [];
     stage.again();

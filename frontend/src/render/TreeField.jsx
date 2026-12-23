@@ -102,12 +102,10 @@ export default function TreeField({ loaded = loadedTrees }) {
   const worker = useMemo(() => ({ current: null }), []);
   useEffect(() => {
     // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
-    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js), and
-    // so are the pictures of the leaves. An error in one that has answered is one shape's, and costs that shape alone.
+    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
+    // error in one that has answered is one shape's, and costs that shape alone.
     let lost = 0, timer = 0;
-    const later = (again) => { if (lost < SLOT_RETRIES) timer = window.setTimeout(again, SLOT_RETRY_MS * 2 ** lost); lost += 1; };
     const hear = (data) => { if (stage.current !== s) return; s.told(data); invalidate(); };
-    const layers = () => foliageLayers().then((l) => hear({ type: 'layers', layers: l }), () => { if (stage.current === s) later(layers); });
     const start = () => {
       let came = false;
       const w = (worker.current = new TreeModelsWorker());
@@ -115,11 +113,14 @@ export default function TreeField({ loaded = loadedTrees }) {
       w.onerror = () => {
         if (came) return;
         w.terminate();
-        later(() => { start(); stage.current?.again(); });
+        if (lost < SLOT_RETRIES) timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** lost);
+        lost += 1;
       };
     };
     start();
-    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => { if (m.type === 'layers') queueMicrotask(layers); else worker.current?.postMessage(m); } }));
+    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => {
+      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else worker.current?.postMessage(m);
+    } }));
     return () => { stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
   }, [worker, webgpu, invalidate]);
   useFrame(({ camera, clock }) => {
