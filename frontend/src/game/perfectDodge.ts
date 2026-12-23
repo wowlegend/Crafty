@@ -10,6 +10,7 @@
 // the one the worker stamps windupUntil in — so a hitstop holds the window and the stagger alike.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
+import { kindOf } from './mobMoves.ts';
 import { LEAP_RANGE } from './mobSenses.ts';
 import { HITSTOP } from './trauma.js';
 import { isDefeated } from '../combat/targeting.ts';
@@ -29,12 +30,22 @@ export const RIPOSTE_MULT = 1.5;
 /** The world freeze a perfect dodge lands with: the heavy tier, so the deflection has the weight of a hit. */
 export const PERFECT_HITSTOP_MS = HITSTOP.heavy;
 
+/** How long until a monster already flying at the player gets to them, ms; none where it is not, or has gone by. */
+function arrives(m: Mob, player: Point) {
+  if (!m.rushing || m.actPhase !== 'go' || m.actHit || !m.act) return NaN;
+  const move = kindOf(m.type).moves[m.act];
+  if (move?.how !== 'dash') return NaN;
+  const x = player.x - m.position.x, z = player.z - m.position.z;
+  if (x * (m.actX! - m.position.x) + z * (m.actZ! - m.position.z) <= 0) return NaN;
+  return Math.max(1, ((Math.hypot(x, z) - (move.reach ?? 1)) / (move.speed ?? 12)) * 1000);
+}
+
 /** The mobs a dodge pressed at `now` perfectly answers: their strike is due within the window, and they can reach. */
 export function perfectDodgeTargets(mobs: Iterable<Mob> | null | undefined, player: Point, now: number): Mob[] {
   const out: Mob[] = [];
   for (const m of mobs || []) {
-    if (!m || m.passive || !(m.health > 0) || !m.windupUntil || isStaggered(m, now)) continue;
-    const due = m.windupUntil - now;
+    if (!m || m.passive || !(m.health > 0) || isStaggered(m, now)) continue;
+    const due = m.windupUntil ? m.windupUntil - now : arrives(m, player);
     if (!(due > 0 && due <= PERFECT_WINDOW_MS)) continue;
     const dx = m.position.x - player.x, dz = m.position.z - player.z;
     if (Math.hypot(dx, dz) > PERFECT_RANGE) continue;

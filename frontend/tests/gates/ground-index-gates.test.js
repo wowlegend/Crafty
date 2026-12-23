@@ -4,7 +4,7 @@ import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
-import { mobGridsAt } from '../../src/game/localPath.js';
+import { heightGridAt } from '../../src/game/localPath.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.js';
 import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
@@ -232,18 +232,16 @@ describe('when the ground changes', () => {
     expect(compare(g, HOME, 6000, rnd).wrong).toEqual([]);
   });
 
-  it('an aggro mob\'s two grids are the ones the rays build', () => {
-    const top = raycastTop(RAPIER, g.world), floor = raycastFloor(RAPIER, g.world);
+  it('a mob\'s grid is the one the rays build', () => {
+    const floor = raycastFloor(RAPIER, g.world);
     let cells = 0;
     for (let i = 0; i < 60; i++) {
       const x = 2 + rnd() * 26 - 10, z = 2 + rnd() * 26 - 10, feet = g.index.topAt(x, z);
-      const ray = mobGridsAt(x, z, feet, floor, top), index = mobGridsAt(x, z, feet, g.index.floorAt, g.index.topAt);
-      for (const grid of ['heightGrid', 'sightGrid']) {
-        expect(index[grid] === null, `${grid} at (${x}, ${z})`).toBe(ray[grid] === null);
-        ray[grid]?.forEach((h, c) => { cells++; expect(same(h, index[grid][c]), `${grid}[${c}] at (${x}, ${z}): ray ${h}, index ${index[grid][c]}`).toBe(true); });
-      }
+      const ray = heightGridAt(x, z, feet, floor), index = heightGridAt(x, z, feet, g.index.floorAt);
+      expect(index === null, `at (${x}, ${z})`).toBe(ray === null);
+      ray?.forEach((h, c) => { cells++; expect(same(h, index[c]), `[${c}] at (${x}, ${z}): ray ${h}, index ${index[c]}`).toBe(true); });
     }
-    expect(cells, 'SETUP: some of the mobs carry a sight grid too').toBeGreaterThan(60 * 81);
+    expect(cells, 'SETUP: no mob had a grid').toBeGreaterThan(20 * 81);
   });
 });
 
