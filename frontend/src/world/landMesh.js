@@ -41,6 +41,13 @@ export function createSpace(capacity) {
   };
 }
 
+/** What a chunk takes on the whole, its room for edits included: of the land's chunks measured, 3,000 and 14,000. */
+const CHUNK_VERTICES = 3_400;
+const CHUNK_INDICES = 16_000;
+/** Buffers for a view of `radius` chunks each way and the ring it keeps behind the player: growing them later copies and
+ *  sends all of the land again, a tenth of a second in the middle of a walk. */
+export const roomForView = (radius) => { const n = (2 * radius + 3) ** 2; return { vertices: n * CHUNK_VERTICES, indices: n * CHUNK_INDICES }; };
+
 /** Room for an edit to add a few faces without moving the chunk. */
 const roomFor = (n) => Math.ceil((n + 96) / 64) * 64;
 

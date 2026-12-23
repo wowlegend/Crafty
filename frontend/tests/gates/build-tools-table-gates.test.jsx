@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { BuildingTools } from '../../src/ui/GamePanels.jsx';
+import { BuildingTools } from '../../src/ui/panels/panelBundle.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
@@ -111,11 +111,9 @@ afterEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
 });
 
-/** The panel's tool buttons: every button but the close button. */
-function toolButtons() {
-  const panel = screen.getByTestId('building-panel');
-  return within(panel).getAllByRole('button').filter((b) => b.getAttribute('aria-label') !== 'Close');
-}
+const toolButtons = () => [...screen.getByTestId('building-panel').querySelectorAll('[data-tool]')];
+/** The size slider, or null under a tool that builds one block and has no size. */
+const slider = () => within(screen.getByTestId('building-panel')).queryByRole('slider');
 const blocksOf = () => ({ ...S().inventory.blocks });
 const delta = (before, after) => {
   const out = {};
@@ -162,7 +160,7 @@ async function mine(aim = MINED, own = []) {
 describe('every Building Tools tool does what its label says (real panel, real store, real worker)', () => {
   it('the panel offers exactly the tools in this table, each picked by its button into the store', () => {
     render(<BuildingTools onClose={() => {}} />);
-    expect(toolButtons().map((b) => b.textContent).find((t) => /Wall Builder/.test(t)), 'a fresh profile\'s panel does not open at size 3').toMatch(/Build 3-high walls/);
+    expect(toolButtons().map((b) => b.textContent).find((t) => /^Wall/.test(t)), 'a fresh profile\'s panel does not open at size 3').toMatch(/3 high/);
     const reached = [];
     for (const b of toolButtons()) {
       fireEvent.click(b);
@@ -178,15 +176,15 @@ describe('every Building Tools tool does what its label says (real panel, real s
       render(<BuildingTools onClose={() => {}} />);
       const at = toolButtons().findIndex((b) => { fireEvent.click(b); return S().buildingMode === id; });
       expect(at, `SETUP: no button picks ${id}`).toBeGreaterThanOrEqual(0);
-      fireEvent.change(screen.getByRole('slider'), { target: { value: String(SIZE) } });
-      // The slider ends at the tool's largest size: Single's is 1.
-      const size = Math.min(SIZE, Number(screen.getByRole('slider').max));
+      if (slider()) fireEvent.change(slider(), { target: { value: String(SIZE) } });
+      // The slider ends at the tool's largest size; Single, whose only size is 1, has none.
+      const size = slider() ? Math.min(SIZE, Number(slider().max)) : 1;
       cleanup();
 
       // Reopened, the panel shows what the store holds and leaves it be.
       render(<BuildingTools onClose={() => {}} />);
       expect({ mode: S().buildingMode, size: S().buildSize }, `reopening the panel changed the ${id} tool the player picked`).toEqual({ mode: id, size });
-      expect(screen.getByRole('slider').value, 'the reopened panel\'s slider does not show the store\'s size').toBe(String(size));
+      if (slider()) expect(slider().value, 'the reopened panel\'s slider does not show the store\'s size').toBe(String(size));
       const pressed = toolButtons().flatMap((b, i) => (b.getAttribute('aria-pressed') === 'true' ? [i] : []));
       expect(pressed, `the reopened panel does not show the ${id} tool, and only it, as picked`).toEqual([at]);
       cleanup();
@@ -209,7 +207,7 @@ describe('every Building Tools tool does what its label says (real panel, real s
       for (const k of row.mine) expect(readVoxel(...k.split('_').map(Number)), `${id}: the worker still holds a block at ${k}`).toBe(0);
       if (!row.mine.length) expect(readVoxel(...MINED), `${id}: a left-click that took nothing took the ground`).toBe(GRASS);
       expect(taken.notes, `${id}: a left-click that took nothing was silent, or one that took a block raised a notice`)
-        .toEqual(row.mine.length ? [] : [{ text: 'The Delete Tool takes back only blocks you placed, never a chest', type: 'warn' }]);
+        .toEqual(row.mine.length ? [] : [{ text: 'Remove takes back only blocks you placed, never a chest', type: 'warn' }]);
 
       const ownTaken = await mine(OWN_TOP, OWN);
       expect(ownTaken.keys, `${id}: a left-click on the player's own blocks took the wrong ones`).toEqual(row.own);
@@ -249,10 +247,10 @@ describe('every tool\'s label says the size it builds at, at every size the slid
       expect(button(), `SETUP: no button picks ${id}`).toBeTruthy();
       const checked = [];
       for (let v = 1; v <= 10; v++) {
-        fireEvent.change(screen.getByRole('slider'), { target: { value: String(v) } });
+        if (slider()) fireEvent.change(slider(), { target: { value: String(v) } });
         const label = button().textContent;
         const numbers = (label.match(/\d+/g) || []).map(Number);
-        const shown = Number(screen.getByTestId('build-size').textContent);
+        const shown = slider() ? Number(screen.getByTestId('build-size').textContent) : 1;
         let keys;
         if (id === 'delete') {
           useGameStore.setState({ worldBlocks: new Map(OWN4.map(([x, y, z]) => [`${x}_${y}_${z}`, STONE])), chests: new Map() });
@@ -270,7 +268,7 @@ describe('every tool\'s label says the size it builds at, at every size the slid
         checked.push(n);
       }
       expect(checked.length, 'SETUP: a slider size was not checked').toBe(10);
-      expect(Math.max(...checked), `SETUP: the ${id} label never reached the tool's largest size`).toBe(Number(screen.getByRole('slider').max));
+      expect(Math.max(...checked), `SETUP: the ${id} label never reached the tool's largest size`).toBe(slider() ? Number(slider().max) : 1);
     }, 60000);
   }
 });

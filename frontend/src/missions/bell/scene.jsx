@@ -10,14 +10,15 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { mobsQuery } from '../../ecs/world';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
+import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
 import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
-import { bellPlan, LAND_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
-import { TOLL } from './run.js';
+import { Burst } from '../Burst.tsx';
+import { bellPlan, ARCH, LAND_H, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
+import { RISE, TOLL } from './run.js';
 import { WARDEN } from './warden.js';
 import { sanitize } from './rules.js';
 
@@ -45,6 +46,7 @@ function TideBell({ run, name, back }) {
           <Rock position={[0, 0, 0]} scale={0.14} look={IRON} />
         </group>
       </group>
+      <RigidBody type="fixed" colliders={false}><CylinderCollider args={[0.55, 0.42]} position={[0, 0.1, 0]} /></RigidBody>
     </group>
   );
 }
@@ -53,6 +55,24 @@ function TideBell({ run, name, back }) {
 const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
 
 
+/** The Toll, as it comes out of its chest: a bell's tongue, ringed with light. */
+const TONGUE = (
+  <group>
+    <Post r={0.07} r1={0.1} h={0.8} look={BRONZE} position={[0, 0.2, 0]} />
+    <Rock seed={2} scale={0.34} look={GILT} position={[0, -0.28, 0]} />
+    <Ring r={0.36} thick={0.03} look={{ ...GILT, glow: '#FFE2A0', glowing: 2 }} position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]} />
+  </group>
+);
+const STEEL = { kind: 'metal', color: '#DDE6F0', rough: 0.2 };
+const SWORD = (
+  <group rotation={[0, 0, Math.PI]}>
+    <Block size={[0.11, 0.95, 0.04]} look={STEEL} position={[0, -0.32, 0]} />
+    <Block size={[0.46, 0.08, 0.1]} look={GILT} position={[0, 0.2, 0]} />
+    <Post r={0.045} h={0.28} look={OAK} position={[0, 0.36, 0]} />
+    <Rock seed={1} scale={0.12} look={GILT} position={[0, 0.53, 0]} />
+  </group>
+);
+const SHED = { kind: 'rock', color: '#FF8A73' }, SILT = { kind: 'rock', color: '#6E6A52', rough: 1 };
 const RUNG = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }) {
   const swing = useRef(null);
@@ -208,6 +228,21 @@ const tideShade = ({ x, h, z, open, course, indoors, side }) => {
 };
 const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 }, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 };
 
+/** The way in, to be known from afar: a bell cut over its arch, sea lamps by the steps and light down the stair. */
+function WayIn({ shut }) {
+  return (
+    <>
+      <group position={[ARCH.x, ARCH.h - 0.75, ARCH.z + 0.06]} scale={[1, 1, 0.35]}><Bell height={1.3} radius={0.66} look={RUNG} /></group>
+      <Block position={[ARCH.x, ARCH.h - 1.02, ARCH.z + 0.06]} size={[3.6, 0.2, 0.3]} look={GILT} />
+      <GlowLamp at={[-2.9, BOWL_H, 3.4]} lamp={4} />
+      <GlowLamp at={[3.9, BOWL_H, 3.4]} />
+      {shut && <PooledLight position={[ARCH.x, BOWL_H + 0.6, ARCH.z + 0.9]} intensity={3.4} distance={7} color={SEA_GLOW} />}
+      <GlowLamp at={[1.5, BOWL_H - 6, -3.6]} lamp={5} />
+      <GlowLamp at={[-0.6, BOWL_H - 10, -7.6]} lamp={5} />
+    </>
+  );
+}
+
 export function BellScene({ run }) {
   const site = run.site();
   // The guardian's body, fetched before it rises.
@@ -237,11 +272,14 @@ export function BellScene({ run }) {
         <TideBell run={run} name="low" back={0} />
         <GreatBell run={run} tolled={r.tolled} />
         <TideMarks />
+        <WayIn shut={!r.seen} />
+        <Burst when={() => run.fx.shed} n={46} ring={2.4} up={7} out={5} size={0.62} secs={2.6} look={SHED} position={[GREAT_BELL.at.x, GREAT_BELL.at.h + 2, GREAT_BELL.at.z]} />
+        <Burst when={() => run.fx.rise} n={70} ring={1.5} up={9} out={4.6} size={0.62} secs={1.9} look={SILT} position={[RISE.x, 0, RISE.z]} />
         <Bars />
         <Gate open={r.warden} />
         {!r.done && <Grate />}
-        <Chest at={POWER_CHEST} yaw={-Math.PI / 2} open={r.power} glow="#FFE2A0" />
-        <Chest at={TREASURE} open={r.done} glow="#FFD98A" />
+        <Chest at={POWER_CHEST} yaw={-Math.PI / 2} open={r.power} glow="#FFE2A0" prize={TONGUE} />
+        <Chest at={TREASURE} open={r.done} glow="#FFD98A" prize={SWORD} />
         <Mural lit={r.done} />
         <GlowLamp at={[2.6, HIGH, HALL_Z + 8.2]} lamp={7} />
         <GlowLamp at={[-6.4, 0, HALL_Z + 2]} lamp={7} />

@@ -21,8 +21,8 @@ import { OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { mobLook, applyMobLook } from './feedbackGrammar.js';
 import { mobTones, HOSTILE_EYE } from './mobTones.js';
-import { drawnFeatures } from '../night/eliteLook.js';
-import { featureColor } from '../game/mobFeatures.js';
+import { rankStature } from '../night/eliteLook.js';
+import { featureColor, mobFeatures } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
@@ -62,10 +62,9 @@ const MobModel = React.memo(({ entity }) => {
 
   // Mob-distinctness T3: per-type silhouette feature boxes (pure game/mobFeatures), derived from the
   // body dims. Empty for unfeatured types (pig, spider) -> zero render change for them.
-  // An elite's crest and a captain's banner join them (src/night/eliteLook.js); `entity.elite` is set at spawn.
   const features = useMemo(
-    () => drawnFeatures(entity.type, entity.elite, { bodyW, bodyH, bodyD, headW, headH, headD }),
-    [entity.type, entity.elite, bodyW, bodyH, bodyD, headW, headH, headD],
+    () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
+    [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
   );
 
   // Two more tones on parts the mob already has (render/mobTones.js): a lighter head, darker legs.
@@ -99,6 +98,8 @@ const MobModel = React.memo(({ entity }) => {
   const markBodyReady = useCallback(() => setBodyReady(true), []);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
+  const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
+  recorded.current = bodyReady && !!bodyModel?.motion;
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -150,9 +151,9 @@ const MobModel = React.memo(({ entity }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.elapsedTime; } // a friend's
       if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
-        const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
+        const since = state.clock.elapsedTime - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
           const p = 1 + 0.18 * Math.sin(Math.PI * (since / 0.2));
           groupRef.current.scale.set(p, 2 - p, p); // squash-stretch (volume-ish preserving)
@@ -199,7 +200,10 @@ const MobModel = React.memo(({ entity }) => {
       }
       if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
-      if (hitElapsed < 250) {
+      if (recorded.current) {
+        modelRef.current.scale.set(1, 1, 1);
+        modelRef.current.rotation.set(0, 0, 0);
+      } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
         const wave = Math.sin(t * Math.PI) * (authored.current ? 0.45 : 1);
@@ -297,9 +301,9 @@ const MobModel = React.memo(({ entity }) => {
   });
 
   const featureMesh = (f, i) => (
-    <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
+    <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
       <boxGeometry args={f.box} />
-      <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
+      <MobToonMaterial color={featureColor(f.tone, entity.color)} />
       {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
     </mesh>
   );
@@ -307,7 +311,9 @@ const MobModel = React.memo(({ entity }) => {
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
-      <group ref={modelRef}>
+      {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
+      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : creature ? (
           <group ref={hopRef}>
@@ -315,10 +321,8 @@ const MobModel = React.memo(({ entity }) => {
           </group>
         ) : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
-          {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
-          {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
@@ -397,6 +401,7 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
+      </group></group>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
@@ -409,7 +414,7 @@ const MobModel = React.memo(({ entity }) => {
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
             <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-[10px] tracking-wider uppercase">
-              <Icon name="rune" size={12} /> {t('mob.villager.one')}
+              <Icon name="rune" size={12} /> {t('compass.villager')}
             </div>
             <div className="text-[11px] leading-snug">{t(dialogue)}</div>
           </Panel>

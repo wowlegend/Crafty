@@ -59,7 +59,7 @@ const TWO_COMPLETED = () => [
 
 const seedStore = (quests) => {
   useGameStore.setState({
-    coins: 0,
+    coins: 0, level: 1, currentXP: 0, totalXP: 0,
     questState: {
       quests,
       completedQuestIds: [],
@@ -71,7 +71,6 @@ const seedStore = (quests) => {
 
 describe('R1 — quest multi-claim (one Q press, two completed quests)', () => {
   beforeEach(() => {
-    GameMethods.grantXP = vi.fn();
     GameMethods.spawnLootDrop = vi.fn();
     seedStore(TWO_COMPLETED());
   });
@@ -91,12 +90,8 @@ describe('R1 — quest multi-claim (one Q press, two completed quests)', () => {
       });
     });
 
-    const xpCalls = GameMethods.grantXP.mock.calls.map((c) => c[0]);
-    expect(
-      xpCalls,
-      'both quests were completed and claimed in one press — both XP rewards must be granted',
-    ).toEqual(expect.arrayContaining([30, 120]));
-    expect(GameMethods.grantXP).toHaveBeenCalledTimes(2);
+    // Read off the store: what the hook called to pay it is its own business.
+    expect(useGameStore.getState().totalXP, 'both quests were completed and claimed in one press: each pays its XP once').toBe(150);
 
     // Coins are the second half of the reward bundle and go through the real store.
     const expectedCoins = questRewards({ xpReward: 30 }).coins + questRewards({ xpReward: 120 }).coins;

@@ -9,6 +9,10 @@ import { useGameStore } from '../store/useGameStore';
 import { titleViewOn } from './titleView.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { skipWhileHidden } from './matrixWalk.js';
+import { t } from '../i18n/i18n.js';
+import { entityName } from '../game/creatureName.ts';
+
+const INK = '#0B141C';
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
@@ -30,19 +34,24 @@ function Tag({ entity }) {
   const barMatRef = useRef();
   // [rank, height]: the tag's height over the mob (eliteLook.js nametagY), worked out again only if its rank changes.
   const lift = useRef(null);
+  // [locale, rank, name]: worked out again only if one of them changes.
+  const said = useRef(null);
   useFrame(({ camera }) => {
     const g = groupRef.current;
     if (!g) return;
-    if (titleViewOn() || isCaptureMode()) { g.visible = false; return; } // the title and a captured frame name no one
     const st = useGameStore.getState();
+    if (titleViewOn() || isCaptureMode() || st.missionShot) { g.visible = false; return; } // the title, a captured frame and a filmed moment name no one
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
-    const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac);
-    g.visible = tag.visible && entity.health > 0;
+    const locale = st.locale || 'en';
+    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
+    const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac, said.current[2]);
+    // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
+    g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
-    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity)];
+    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity) * (entity.missionSize || 1)];
     g.position.set(entity.position.x, entity.position.y + lift.current[1], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = tag.text; textRef.current.color = tag.color; }
@@ -55,21 +64,21 @@ function Tag({ entity }) {
       barRef.current.scale.x = Math.max(0.001, tag.hpFrac);
       barRef.current.position.x = (tag.hpFrac - 1) * 0.5;
     }
-    // bar color tracks the same danger ramp as the label (white -> amber -> red)
-    if (barMatRef.current) barMatRef.current.color.set(tag.color);
+    // The health is red, as on every other bar, and turns the snare's jade with the label.
+    if (barMatRef.current) barMatRef.current.color.set(tag.color === '#3DFFB0' ? tag.color : '#E0503F');
   });
   return (
     <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
-      <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.02} outlineColor="#1A1206" position={[0, 0.2, 0]}>
+      <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.028} outlineColor={INK} position={[0, 0.08, 0]}>
         {entity.type}
       </Text>
-      <mesh ref={bgRef} position={[0, 0, 0]} scale={[1, 0.12, 1]}>
+      <mesh ref={bgRef} position={[0, 0, 0]} scale={[1.03, 0.1, 1]}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color="#1A1206" />
+        <meshBasicMaterial color={INK} fog={false} toneMapped={false} />
       </mesh>
-      <mesh ref={barRef} position={[0, 0, 0.01]} scale={[1, 0.1, 1]}>
+      <mesh ref={barRef} position={[0, 0, 0.01]} scale={[1, 0.065, 1]}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial ref={barMatRef} color="#FF6B6B" />
+        <meshBasicMaterial ref={barMatRef} color="#E0503F" fog={false} toneMapped={false} />
       </mesh>
     </group>
   );

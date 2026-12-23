@@ -108,10 +108,10 @@ export function HurlSystem() {
         const element = store.activeSpell; // read at impact
         // M4 BASE-AS-ANVIL: a wall within ANVIL_RANGE along the hurl line past the impact -> 3x
         // total ("building MATTERS in combat" — the design-closure loop, spec §3e). Walls stay
-        // PRISTINE (Decision #3 rec). The gold "WALL HIT!" label is M7-T3.
+        // PRISTINE (Decision #3 rec). The wall slam's label is M7-T3.
         const anvil = GameMethods.castWorldRay ? resolveAnvil(GameMethods.castWorldRay, r.hit) : 1;
         fireFlash(r.hit.pos, anvil > 1 ? 2.2 : 1.6); // M7: the impact core (anvil hits flash bigger)
-        if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(r.hit.pos); // M7-T3: gold WALL HIT!
+        if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(r.hit.pos); // M7-T3: its label
         if (anvil > 1 && store.playSpatialSound) store.playSpatialSound('anvilHit', [r.hit.pos.x, r.hit.pos.y, r.hit.pos.z], 1, 35); // AUDIO: the gold ping
         const hurt = GameMethods.damageMob?.(r.hit.id, Math.round(Math.max(HURL_DAMAGE, playerBlow(store) * 1.6) * anvil), element);
         const entity = hurt !== null && mobsQuery.entities.find((e) => e.id === r.hit.id);

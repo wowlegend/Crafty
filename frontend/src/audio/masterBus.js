@@ -1,15 +1,22 @@
 // SFX overhaul: a single MASTER BUS so the whole mix (music pad/arp + every SFX) routes through ONE limiter
 // before the speakers, instead of each voice connecting straight to ctx.destination -- which lets peaks SUM
 // and clip when many sounds fire at once (no global headroom point today). Signature:
-//   input (GainNode) -> limiter (DynamicsCompressor, brickwall-ish) -> ctx.destination
+//   input (GainNode) -> air (lowpass, open but under water) -> limiter (DynamicsCompressor, brickwall-ish) -> ctx.destination
 // Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.js) -> unit-testable with a fake ctx.
 // Returns null for a nullish ctx. The caller (SoundManager) creates it once on the shared ctx and routes
 // every voice's final node into `input`.
+/** Where the mix is cut, Hz: with the head in the air nothing is, under water all but the low end. */
+export const AIR_HZ = 20000;
+export const UNDER_WATER_HZ = 620;
+
 export function createMasterBus(ctx) {
   if (!ctx) return null;
   const input = ctx.createGain();
+  const air = ctx.createBiquadFilter();
   const limiter = ctx.createDynamicsCompressor();
   const t = ctx.currentTime || 0;
+  air.type = 'lowpass';
+  air.frequency.setValueAtTime(AIR_HZ, t);
   // Brickwall-ish limiter: catch peaks just below 0 dBFS, hard knee, high ratio, fast attack, musical release.
   // Stops the summed mix from clipping while leaving normal levels untouched.
   limiter.threshold.setValueAtTime(-3, t);
@@ -17,7 +24,8 @@ export function createMasterBus(ctx) {
   limiter.ratio.setValueAtTime(20, t);
   limiter.attack.setValueAtTime(0.003, t);
   limiter.release.setValueAtTime(0.25, t);
-  input.connect(limiter);
+  input.connect(air);
+  air.connect(limiter);
   limiter.connect(ctx.destination);
-  return { input, limiter };
+  return { input, air, limiter };
 }

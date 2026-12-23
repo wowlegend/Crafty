@@ -40,7 +40,7 @@ export function SquadAISystem() {
     releaseOverCap(ecs, alliesQuery.entities, store.getVerbMods().squadCap);
     if (alliesQuery.entities.length === 0) return;
     const p = me();
-    const now = state.clock.getElapsedTime();
+    const now = state.clock.elapsedTime;
     const { getMobFloor } = store;
     const feet = { x: p.x, y: feetUnderEye(p.y), z: p.z };
     const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities, mobsQuery.entities, p, now, store.isAlive, undefined, {
