@@ -289,6 +289,7 @@ export const ZH_STRINGS = {
   'deny.crustedToll': '站在硬壳旁按住攻击，再松开：鸣震会把它震碎。',
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
+  'deny.riftSheds': '裂隙的石头上放不住东西。',
   'spell.fire': '烈焰术',
   'spell.ice': '霜冻术',
   'spell.lightning': '雷击术',
