@@ -4,13 +4,13 @@
 here=$(cd "$(dirname "$0")" && pwd)
 models="$here/../../../src/render/models"
 py=${BPY_PYTHON:-python3}
-all="siltwarden:mob-siltwarden:2048:26000 duskhound:mob-duskhound:1024:11000 ox:mob-ox boar:mob-boar spider:mob-spider
-skitterling:mob-skitterling husk:mob-husk bonepicker:mob-bonepicker emberhusk:mob-emberhusk mossbrute:mob-mossbrute
-settler_a:mob-settler-a settler_b:mob-settler-b smith:hub-smith guide:hub-guide merchant:hub-merchant healer:hub-healer
+all="siltwarden:mob-siltwarden:2048:26000 duskhound:mob-duskhound:1024:9500 ox:mob-ox:1024:9900 boar:mob-boar:1024:11000 spider:mob-spider:1024:11500
+skitterling:mob-skitterling:1024:11000 husk:mob-husk bonepicker:mob-bonepicker:1024:20000 emberhusk:mob-emberhusk:1024:17500 mossbrute:mob-mossbrute:1024:10300
+settler_a:mob-settler-a:1024:14000 settler_b:mob-settler-b:1024:14000 smith:hub-smith:1024:14000 guide:hub-guide:1024:14000 merchant:hub-merchant:1024:14000 healer:hub-healer:1024:14000
 storm_pup:pet-storm-pup:1024:15000 storm_youth:pet-storm-youth:1024:15000 storm_grown:pet-storm-grown:1024:15000
 dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:15000 storm_mother:pet-storm-mother:1024:15000 hero_warden:hero-warden:1536:32000 hero_wayfinder:hero-wayfinder:1536:30000 hero_spellblade:hero-spellblade:1536:30000
 form_comet:form-comet:1024:24000 form_bull:form-bull:1024:18000
-form_hawk:form-hawk:1024:26000 form_golem:form-golem:1024:20000 
+form_hawk:form-hawk:1024:24000 form_golem:form-golem:1024:20000 
 hand_r:hand-warden-right:1024:9000:warden hand_l:hand-warden-left:1024:9000:warden
 hand_r:hand-wayfinder-right:1024:9000:wayfinder hand_l:hand-wayfinder-left:1024:9000:wayfinder
 hand_r:hand-spellblade-right:1024:9000:spellblade hand_l:hand-spellblade-left:1024:9000:spellblade"

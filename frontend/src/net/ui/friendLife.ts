@@ -8,7 +8,7 @@ import { EMOTE_MS } from './emotes.ts';
 export interface FriendRecord {
   x: number; y: number; z: number; yaw: number; pitch: number;
   alive?: boolean; grounded?: boolean; dodging?: boolean; gliding?: boolean; away?: boolean;
-  swingAt?: number; swingStep?: number; heavy?: boolean; castAt?: number; spell?: string | null; hurtAt?: number;
+  swingAt?: number; swingStep?: number; guard?: number; heavy?: boolean; castAt?: number; spell?: string | null; hurtAt?: number;
   emote?: { kind: string; at: number } | null;
 }
 
@@ -25,6 +25,7 @@ export class FriendLife {
   private hurt = 0;
   private emote = 0;
   private rolling = false;
+  private guards = false;
   private down = false;
   private readonly told: Told = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
 
@@ -48,6 +49,8 @@ export class FriendLife {
       }
       this.emote = e?.at ?? this.emote;
     }
+    const guards = alive && !!f.guard && !f.away && !body.acting;
+    if (guards !== this.guards) { this.guards = guards; if (!body.acting) body.wear(guards ? 'guard' : null); }
     this.rolling = f.dodging === true;
     this.swing = f.swingAt ?? 0; this.cast = f.castAt ?? 0; this.hurt = f.hurtAt ?? 0;
     told.x = num(f.x); told.y = feet; told.z = num(f.z); told.floor = floor; told.face = face;
@@ -56,7 +59,7 @@ export class FriendLife {
     told.look = alive ? num(f.pitch) : 0;
     told.ground = f.grounded !== false || !alive;
     told.doing = !alive ? '' : f.gliding ? 'hang' : face ? 'swim' : f.away ? 'away' : '';
-    told.fight = alive && now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0;
+    told.fight = guards || alive && now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0;
     body.go(dt, told);
   }
 }

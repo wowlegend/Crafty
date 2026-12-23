@@ -65,6 +65,25 @@ describe('a guardian with the host at home', () => {
   });
 });
 
+describe('the kneeling knight, with the host at home', () => {
+  it('gets up for a friend who bows, and gives a rune to whoever beat him', async () => {
+    const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { fromStatue } = await import('../../src/missions/secrets/kind.ts');
+    const s = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0], at = fromStatue(s, { x: 0, z: 11 }), { secrets } = g.guest.GameMethods.mission;
+    g.host.store.setState({ getMobGroundLevel: () => null });
+    g.guest.stand(at.x, s.y + 1.6, at.z);
+    g.run(1500);
+    expect(secrets.use()).toBe(true);
+    g.run(1000);
+    const e = secrets.knight.foe(s);
+    expect(e).toMatchObject({ type: 'sworn', nameKey: 'mission.knight.name' });
+    expect(g.host.living('knight')).toHaveLength(1);
+    g.guest.GameMethods.damageMob(e.id, 5000, 'physical', 'player');
+    g.run(9000);
+    expect(g.host.store.getState().missions.secrets[s.key]).toBe(4);
+    expect(g.guest.store.getState().runeBook.owed).toHaveLength(1);
+  });
+});
+
 describe('a mission\'s story', () => {
   it('is the host\'s too when a friend ends it without them: paid once, wherever they are', () => {
     const won = { bell: { ...TOLLED.bell, warden: true } };
