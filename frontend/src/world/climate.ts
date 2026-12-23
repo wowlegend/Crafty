@@ -60,7 +60,7 @@ export const continentAt = (worldX: number, worldZ: number) => noise2D(worldX * 
 // What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.ts).
 const OPEN_WATER: Readonly<SurfaceHere> = { surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null };
 
-/** surfaceBlockAt for the far field's rings (world/FarFieldView.jsx). */
+/** surfaceBlockAt for the far field's rings (world/FarFieldView.tsx). */
 export function farSurfaceAt(worldX: number, worldZ: number): Readonly<SurfaceHere> {
   return onOpenSea(noise2D, worldX, worldZ, landBeforeMissions(noise2D)) ? OPEN_WATER : surfaceBlockAt(worldX, worldZ);
 }
