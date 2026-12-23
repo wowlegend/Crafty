@@ -45,6 +45,10 @@ export interface MissionRun {
   away?(): void;
   /** The next step's line, or null when there is none. */
   goal?(): string | null;
+  /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
+  flash?(on: (p: { x: number; y: number; z: number }, more?: number) => boolean): void;
+  /** It fell on this creature: true when it is the mission's own, and answered here. */
+  flashed?(mob: object): boolean;
 }
 
 /** What the game gives a mission to run on (missions.js installMissions); `Game` is the part of the store it reads. */
