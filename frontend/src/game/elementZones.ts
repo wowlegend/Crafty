@@ -18,7 +18,7 @@ export interface Zone { id: number; pos: Point; radius: number; expiresAt: numbe
 export interface ZoneRegistry { zones: Zone[]; nextId: number }
 /** What a zone acts on: a mob, or the dragon's record. */
 type Body = { id: EntityId; health: number; position: Point; bodyRadius?: number };
-type DamageFn = (id: EntityId, damage: number, type: DamageKind, source: DamageSource) => unknown;
+type DamageFn = (id: EntityId, damage: number, type: DamageKind, source: DamageSource, seeps?: boolean) => unknown;
 
 export function makeZoneRegistry(): ZoneRegistry {
   return { zones: [], nextId: 1 };
@@ -65,7 +65,7 @@ function inZone(e: Pick<Body, 'position' | 'bodyRadius'>, z: Zone) {
 export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], damageFn: DamageFn) {
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (zones.some((z) => inZone(e, z))) damageFn(e.id, BURN_TICK, 'fireball', 'hazard');
+    if (zones.some((z) => inZone(e, z))) damageFn(e.id, BURN_TICK, 'fireball', 'hazard', true);
   }
 }
 

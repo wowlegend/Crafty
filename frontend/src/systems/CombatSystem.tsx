@@ -181,7 +181,7 @@ export const CombatSystem = () => {
       // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
       if (entity.remote) {
         entity.health = Math.max(1, entity.health - damage);
-        net.hit?.(entity, damage, type, source);
+        net.hit?.(entity, damage, type, source, seeps);
       } else entity.health -= damage;
       const wall = performance.now();
       if (!seeps) entity.lastHit = wall;
