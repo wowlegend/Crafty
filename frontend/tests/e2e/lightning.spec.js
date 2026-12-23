@@ -96,8 +96,8 @@ test('a storm strike lights the sky and the ground, lets go, and thunders; under
   await page.evaluate((freezeMs) => {
     const s = window.useGameStore.getState();
     s.setTimeOfDay?.(0.0); // night: the flash is the brightest thing in the sky
-    // A STORM, HELD: the grade WeatherSystem declares for one (stormMoodBoost 0.85), and its 90 s interval no longer
-    // able to flip it back to clear through this setter mid-A/B — the driver's `storm` and the sky both read it.
+    // A STORM, HELD: the weather's own hold, which the driver reads, and the grade pinned beside it.
+    window.__craftyTest.call('holdWeather', 'storm');
     window.useGameStore.setState({ weatherMoodBoost: 0.85, setWeatherMoodBoost: () => {} });
     // FIXTURE: no clouds and no motes (the sky-studio switch, store captureStudio). The dome's clouds drift on their
     // own clock, and overhead they swung the sky view 10 <-> 56 between consecutive dark shots (2026-10-27).

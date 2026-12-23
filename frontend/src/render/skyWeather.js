@@ -12,6 +12,8 @@ export const skyWeather = {
   ...WEATHER.fair, kind: 'fair', snow: 0, dust: 0, wetness: 0, cold: 0, dry: 0,
   /** A kind held in place of the plan (the lookbook, a test), or null. */
   held: null,
+  /** Counts the times it changed at once rather than in its own time, so the sky can be drawn anew with it. */
+  leaps: 0,
 };
 
 /** The lightning of this moment (render/LightningDriver.jsx): where the last stroke came down, how bright it still is, and
@@ -33,6 +35,7 @@ export function advanceWeather({ gameTime, seed, delta, country, snap = false })
   const w = skyWeather;
   snap ||= w.held !== _held; // a kind asked for by name is there at once
   _held = w.held;
+  if (snap) w.leaps += 1;
   const plan = w.held ? Object.assign(_plan, WEATHER[w.held], { kind: w.held }) : weatherAt(gameTime, seed, _plan);
   const k = snap ? 1 : Math.min(1, delta / 4);
   w.cold = toward(w.cold, country.cold, k);
@@ -46,7 +49,7 @@ export function advanceWeather({ gameTime, seed, delta, country, snap = false })
   w.snow = toward(w.snow, Math.min(1, falls + (plan.deck > 0.5 ? 0.22 : 0)) * w.cold, e);
   w.dust = toward(w.dust, Math.max(0, plan.storm - 0.35) / 0.55 * w.dry, e);
   w.kind = plan.kind;
-  if (snap) w.wetness = w.rain;
+  if (snap) w.wetness = Math.max(w.wetness, w.rain);
   else if (w.rain > 0.05) w.wetness = Math.min(1, w.wetness + (w.rain * delta) / 30);
   else w.wetness = Math.max(0, w.wetness - delta / 170);
   return w;

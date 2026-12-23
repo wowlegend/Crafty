@@ -25,7 +25,7 @@ export const PLANS = Object.freeze({
   fair: { weight: 30, spells: [[0, 'fair'], [0.52, 'clear']] },
   breezy: { weight: 20, spells: [[0, 'fair'], [0.14, 'breezy'], [0.42, 'fair'], [0.6, 'clear']] },
   misty: { weight: 12, spells: [[0, 'fair'], [0.6, 'clear'], [0.86, 'fog']] },
-  thunder: { weight: 13, foul: true, spells: [[0, 'fair'], [0.06, 'breezy'], [0.19, 'storm'], [0.33, 'clearing'], [0.5, 'clear']] },
+  thunder: { weight: 13, foul: true, spells: [[0, 'fair'], [0.1, 'breezy'], [0.2, 'storm'], [0.33, 'clearing'], [0.5, 'clear']] },
   wetMorning: { weight: 10, foul: true, spells: [[0, 'overcast'], [0.1, 'rain'], [0.26, 'clearing'], [0.4, 'fair'], [0.6, 'clear']] },
   grey: { weight: 8, foul: true, spells: [[0, 'fair'], [0.12, 'overcast'], [0.38, 'breezy'], [0.56, 'clear']] },
   nightStorm: { weight: 7, foul: true, spells: [[0, 'fair'], [0.3, 'breezy'], [0.52, 'overcast'], [0.62, 'storm'], [0.84, 'fair']] },
@@ -33,8 +33,9 @@ export const PLANS = Object.freeze({
 const NAMES = Object.keys(PLANS);
 const TOTAL = NAMES.reduce((n, k) => n + PLANS[k].weight, 0);
 
-/** How long one spell takes to become the next, as a fraction of a day (about a minute). */
-export const EASE = 0.13;
+/** How long one spell takes to become the next, as a fraction of a day (the best part of a minute). No
+ *  spell in a plan is shorter, or the next would begin before it had come. */
+export const EASE = 0.1;
 
 const roll = (seed, day) => {
   let h = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(day + 1, 0x85ebca6b)) >>> 0;

@@ -1,4 +1,4 @@
-import { texture, fract } from 'three/tsl';
+import { texture, fract, floor, mix, vec2 } from 'three/tsl';
 import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 
@@ -54,3 +54,12 @@ export function readGround(groundAt, x, z, probes) {
 
 /** The height at a world (x, z) within GROUND_SPAN / 2 of the player, far below everything where it is not known. */
 export const groundNode = (xz) => texture(map, fract(xz.div(GROUND_SPAN))).level(0).r;
+
+/** The same, eased between the four nearest cells: for what hangs over the ground and must not hop from step to step. */
+export const groundEasedNode = (xz) => {
+  const p = xz.sub(0.5);
+  const i = floor(p).add(0.5);
+  const f = p.sub(floor(p));
+  const at = (x, z) => groundNode(i.add(vec2(x, z)));
+  return mix(mix(at(0, 0), at(1, 0), f.x), mix(at(0, 1), at(1, 1), f.x), f.y);
+};

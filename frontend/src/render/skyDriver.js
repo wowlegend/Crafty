@@ -23,8 +23,7 @@ export class SkyDriver {
     };
     this.lastCycle = null;
     this.lastEye = new THREE.Vector3(Infinity, 0, 0);
-    this.lastHeld = null;
-    this.lastMoon = null;
+    this.lastLeap = -1;
     this.meteor = { at: 14, life: 0, span: 1, gain: 0 };
   }
 
@@ -47,9 +46,9 @@ export class SkyDriver {
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
 
     const turned = this.lastCycle === null ? 1 : Math.abs(cycle - this.lastCycle);
-    const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastHeld !== w.held
+    const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastLeap !== w.leaps
       || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
-    this.lastCycle = cycle; this.lastEye.copy(eye); this.lastHeld = w.held; this.lastBoss = boss;
+    this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
     cloudMap.setTier(tier);
     cloudMap.update(renderer, st, jump);
 

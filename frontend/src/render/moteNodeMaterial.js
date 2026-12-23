@@ -1,11 +1,11 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, mod, mix, length, distance, smoothstep,
+  uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, floor, mix, length, distance, smoothstep,
   positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MOTE_NEAR } from './motePresence.js';
-import { groundNode } from './groundMapNode.js';
+import { groundEasedNode } from './groundMapNode.js';
 import { MOTE_SWAY_AMP, moteUniformValues } from './moteMaterial.js';
 
 // The light motes' material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -24,6 +24,9 @@ class MoteNodeMaterial extends MeshBasicNodeMaterial {
   }
 }
 
+/** The side of the square round the camera they fill, metres. */
+const FIELD = 34;
+
 /**
  * The motes' node material, the twin of moteMaterial.js's classic one. Its uniforms are `material.uniforms` under the
  * classic names, as nodes whose `.value` LightMotes writes each frame as it writes the classic ones.
@@ -36,17 +39,19 @@ export function createMoteNodeMaterial() {
   const swayFreq = aPhase.y;
   const swayPhase = aPhase.z;
 
-  // Vertical rise, wrapped within the box height; the operand is never negative, so GLSL's and WGSL's mod agree.
-  const y = mod(aSeed.y.add(u.uTime.mul(rise)).add(u.uBox.y), u.uBox.y.mul(2)).sub(u.uBox.y);
-  const sway = sin(u.uTime.mul(swayFreq).add(swayPhase)).mul(MOTE_SWAY_AMP);
-  const swayZ = cos(u.uTime.mul(swayFreq).mul(0.7).add(swayPhase)).mul(MOTE_SWAY_AMP * 0.6);
-  const worldCenter = u.uOrigin.add(vec3(aSeed.x.add(sway), y, aSeed.z.add(swayZ)));
+  // They live in the world, not on the camera: a square round it, which each leaves on one side to come in on the other,
+  // and hang over the grass there, rising and sinking a little. Where the ground is not known none is lit.
+  const sway = vec2(sin(u.uTime.mul(swayFreq).add(swayPhase)), cos(u.uTime.mul(swayFreq).mul(0.7).add(swayPhase)).mul(0.6)).mul(MOTE_SWAY_AMP);
+  const place = aSeed.xz.div(u.uBox.xz).mul(0.5).add(0.5).mul(FIELD).sub(u.uOrigin.xz);
+  const xz = place.sub(floor(place.div(FIELD)).mul(FIELD)).sub(FIELD / 2).add(u.uOrigin.xz).add(sway).toVar();
+  const ground = groundEasedNode(xz).toVar();
+  const hang = aSeed.y.div(u.uBox.y).mul(0.5).add(0.5);
+  const y = ground.add(hang.mul(hang).mul(3.4)).add(sin(u.uTime.mul(rise).add(swayPhase.mul(3))).mul(0.45)).add(0.55);
+  const worldCenter = vec3(xz.x, y, xz.y);
   // Each blinks in its own time: a slow swell of light, then dark.
   const pulse = sin(u.uTime.mul(aPhase.w.mul(0.9).add(0.7)).add(aPhase.w.mul(37)));
-  // They keep to the grass and the low boughs; one adrift over a valley, or in the sky, is not lit.
-  const over = worldCenter.y.sub(groundNode(worldCenter.xz));
-  const low = smoothstep(-0.2, 0.25, over).mul(float(1).sub(smoothstep(2.4, 4.6, over)));
-  const vTwinkle = varying(smoothstep(-0.35, 0.9, pulse).mul(low), 'vTwinkle');
+  const known = smoothstep(-100, 0, ground).mul(float(1).sub(smoothstep(FIELD * 0.36, FIELD * 0.5, distance(xz, u.uOrigin.xz))));
+  const vTwinkle = varying(smoothstep(-0.35, 0.9, pulse).mul(known), 'vTwinkle');
 
   const sizeVar = aPhase.w.mul(0.1).add(0.13);
   const mv = modelViewMatrix.mul(vec4(worldCenter, 1));
