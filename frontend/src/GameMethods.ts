@@ -50,6 +50,17 @@ interface Methods {
   // missions/missions.js
   mission: MissionDoor;
   hasPower(name: Power): boolean;
+
+  // fishing/fishing.js
+  fishing: {
+    press(): boolean;
+    release(): void;
+    /** The use key's or the prompt's: false when there was nothing to do with a rod here. */
+    use(): boolean;
+    /** The line is in the water, and has the hands. */
+    out(): boolean;
+    step(dt: number): void;
+  };
 }
 
 export const GameMethods: Partial<Methods> = {};

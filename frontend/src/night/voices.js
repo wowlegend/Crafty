@@ -2,6 +2,7 @@
 // moment its windup starts, plus the kindle, the wave call and the dawn swell. The buffers are synth, registered into the
 // sound bank when the night chunk installs (night.js); the mix by ear is Kevin's.
 import { limitPeak } from '../audio/headroom.js';
+import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 
@@ -22,17 +23,18 @@ export const WINDUP_VOICE_OF_TYPE = Object.freeze({
 });
 
 const TAU = 2 * Math.PI;
-const saw = (ph) => 2 * (ph - Math.floor(ph + 0.5));
 const noise = () => Math.random() * 2 - 1;
 
-// One mono buffer of `seconds`, each sample `fn(t, k)` (k runs 0..1 over the voice), guarded to `peak`.
+// One mono buffer of `seconds`, each sample `fn(t, k, turn)` (k runs 0..1 over the voice; `turn(f)` is the phase of a pitch
+// that moves, once a sample), guarded to `peak`.
 function synth(ctx, seconds, fn, peak = 0.9) {
   if (!ctx) return null;
   const rate = ctx.sampleRate;
   const n = Math.floor(rate * seconds);
   const buffer = ctx.createBuffer(1, n, rate);
   const d = buffer.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = fn(i / rate, i / n);
+  const turn = makePhaseAccumulator(rate);
+  for (let i = 0; i < n; i++) d[i] = fn(i / rate, i / n, turn);
   limitPeak(d, peak);
   return buffer;
 }
@@ -46,24 +48,23 @@ const SECONDS = Object.freeze({
 /** The night's voices, `(ctx) => AudioBuffer`, by name. */
 export const NIGHT_VOICES = Object.freeze({
   // A throat-deep groan that rises into the swing: a saw climbing a third, breath over it.
-  windupHusk: (ctx) => synth(ctx, SECONDS.windupHusk, (t, k) => {
-    const f = 105 + 45 * k;
+  windupHusk: (ctx) => synth(ctx, SECONDS.windupHusk, (t, k, turn) => {
+    const ph = turn(105 + 45 * k);
     const env = Math.min(t * 14, 1) * (1 - k * k);
-    return (saw(f * t) * 0.6 + saw(f * 1.5 * t) * 0.2 + noise() * 0.25) * env * 0.5;
+    return (saw(ph) * 0.6 + saw(ph * 1.5) * 0.2 + noise() * 0.25) * env * 0.5;
   }),
   // A dry chitter: high clicks at 28 a second, quickening.
-  windupSkitterling: (ctx) => synth(ctx, SECONDS.windupSkitterling, (t, k) => {
-    const rate = 28 + 20 * k;
-    const ph = (t * rate) % 1;
+  windupSkitterling: (ctx) => synth(ctx, SECONDS.windupSkitterling, (t, k, turn) => {
+    const ph = (turn(28 + 20 * k) / TAU) % 1;
     const click = ph < 0.18 ? Math.exp(-ph * 40) : 0;
     return (noise() * 0.6 + Math.sin(TAU * 2400 * t) * 0.4) * click * 0.55;
   }),
   // A snarl: a mid saw shaken by a fast growl, swelling to the lunge.
-  windupDuskhound: (ctx) => synth(ctx, SECONDS.windupDuskhound, (t, k) => {
-    const f = 170 + 60 * k;
+  windupDuskhound: (ctx) => synth(ctx, SECONDS.windupDuskhound, (t, k, turn) => {
+    const ph = turn(170 + 60 * k);
     const growl = 0.6 + 0.4 * Math.sin(TAU * 32 * t);
     const env = Math.min(t * 10, 1) * (k < 0.85 ? 1 : (1 - k) / 0.15);
-    return (saw(f * t) * 0.55 + noise() * 0.3) * growl * env * 0.5;
+    return (saw(ph) * 0.55 + noise() * 0.3) * growl * env * 0.5;
   }),
   // A hiss that sharpens: noise with its low end taken off by differencing, rising.
   windupSpider: (ctx) => {
@@ -76,17 +77,17 @@ export const NIGHT_VOICES = Object.freeze({
     });
   },
   // A heave from the ground: a sub that lifts, a rumble under it, a stony grind on top.
-  windupMossBrute: (ctx) => synth(ctx, SECONDS.windupMossBrute, (t, k) => {
-    const f = 52 + 22 * k;
+  windupMossBrute: (ctx) => synth(ctx, SECONDS.windupMossBrute, (t, k, turn) => {
+    const ph = turn(52 + 22 * k);
     const env = Math.min(t * 6, 1) * (1 - k * k);
-    return (Math.sin(TAU * f * t) * 0.7 + saw(f * 2 * t) * 0.2 + noise() * 0.2 * k) * env * 0.6;
+    return (Math.sin(ph) * 0.7 + saw(ph * 2) * 0.2 + noise() * 0.2 * k) * env * 0.6;
   }),
   // A bowstring drawn: a creaking tone that rises as the string tightens, friction ticking under it.
-  windupBowDraw: (ctx) => synth(ctx, SECONDS.windupBowDraw, (t, k) => {
-    const f = 300 + 240 * k * k;
+  windupBowDraw: (ctx) => synth(ctx, SECONDS.windupBowDraw, (t, k, turn) => {
+    const ph = turn(300 + 240 * k * k);
     const creak = (t * 60) % 1 < 0.3 ? 1 : 0.4;
     const env = Math.min(t * 20, 1) * (k < 0.9 ? 1 : (1 - k) / 0.1);
-    return (Math.sin(TAU * f * t) * 0.35 + noise() * 0.15 * creak) * env * 0.6;
+    return (Math.sin(ph) * 0.35 + noise() * 0.15 * creak) * env * 0.6;
   }),
   // The cold Hearth catching: a rush of air, then a warm fifth glowing up, crackles through it.
   kindleFlare: (ctx) => synth(ctx, SECONDS.kindleFlare, (t, k) => {
@@ -96,13 +97,13 @@ export const NIGHT_VOICES = Object.freeze({
     return rush + glow + crackle;
   }),
   // A wave rising: two short blasts on a low horn, the second a fourth higher.
-  waveCall: (ctx) => synth(ctx, SECONDS.waveCall, (t) => {
+  waveCall: (ctx) => synth(ctx, SECONDS.waveCall, (t, _k, turn) => {
     const second = t >= 0.5;
     const tn = second ? t - 0.5 : t;
     const f = second ? 110 : 82.4;
     const env = Math.min(tn * 12, 1) * Math.exp(-Math.max(tn - 0.25, 0) * 6);
-    const vib = 1 + 0.03 * Math.sin(TAU * 6 * t);
-    return (saw(f * vib * t) * 0.5 + saw(f * 1.005 * t) * 0.3 + Math.sin(TAU * f * 0.5 * t) * 0.3) * env * 0.4;
+    const ph = turn(f * (1 + 0.03 * Math.sin(TAU * 6 * t)));
+    return (saw(ph) * 0.5 + saw(ph * 1.005) * 0.3 + Math.sin(ph * 0.5) * 0.3) * env * 0.4;
   }),
   // The night breaking: a major chord that swells from nothing and settles, the bright fifth arriving last.
   dawnSwell: (ctx) => synth(ctx, SECONDS.dawnSwell, (t, k) => {

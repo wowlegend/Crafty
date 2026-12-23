@@ -1,7 +1,7 @@
 // Flat dotted-key string tables. en is the source/fallback; zh-CN (i18n/zhStrings.js, loaded by loadZhStrings) must
 // cover every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable — user-facing copy goes through t(key),
 // never hardcoded.
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
@@ -250,6 +250,7 @@ export const STRINGS = {
     'a11y.dodge': 'Dodge-roll',
     'combat.perfectDodge': 'PERFECT!',
     'combat.counter': 'COUNTER!',
+    'combat.wallHit': 'WALL HIT!',
     'a11y.panels': 'Panels',
     'a11y.aspects': 'Aspect powers',
     // A locked ring sector (Phase 0c): it opens the Talents panel, so its name says why it will not fire.
@@ -337,6 +338,7 @@ export const STRINGS = {
     'deny.noRoom': 'No room to change shape here',
     'deny.oldStone': 'Old stone. No pick will mark it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
+    'deny.towerSheds': 'Nothing set down in here would stay put.',
     'talent.points': 'Talent Points',
     'talent.respec': 'Respec',
     'talent.respecHint': 'Refund every talent point you have spent and start the build again.',

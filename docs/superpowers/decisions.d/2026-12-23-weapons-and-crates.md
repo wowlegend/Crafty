@@ -3,7 +3,7 @@
 2026-12-23. Asked for by the player who plays it: more swords, a crate bought with coins that spins, a mythic sword that
 freezes everything, and two of a kind forged into a giant.
 
-- **Six ways to fight, not sixteen skins** (`src/game/weapons.js`). Sword, knives, spear, axe, great sword and hammer each
+- **Six ways to fight, not sixteen skins** (`src/game/weapons.ts`). Sword, knives, spear, axe, great sword and hammer each
   have their own reach, arc, pace and held blow: a flurry, a line through everything, a thrown axe that comes back, a full
   spin, a quake. A weapon's rarity sets its numbers and its own art sets what it adds to that.
 - **A blow lands when the weapon does.** Heavy styles land after the arm has come down (`landMs`), so dodging out of a

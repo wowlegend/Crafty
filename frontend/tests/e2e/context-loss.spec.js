@@ -184,7 +184,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
     const bus = await import(busUrl);
     bus.emit(bus.EVENTS.mobKill, 'zombie', [0, 60, 0], 'player');
     window.useGameStore.getState().setBossEncounter({ health: 0, active: false, defeated: true, tier: 1, killNight: 2 });
-  }, '/src/game/eventBus.js');
+  }, '/src/game/eventBus.ts');
   const killsBefore = await page.waitForFunction(() => {
     const q = window.useGameStore.getState().questState;
     return q?.stats?.kills >= 1 ? q.stats.kills : null;

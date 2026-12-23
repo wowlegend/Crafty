@@ -1,4 +1,4 @@
-// noise.js: a decaying noise buffer, for the wind under the music (SoundManager.jsx) and the synth voices.
+// noise.js: noise that dies away, for the synth voices, and noise that does not, for what loops (the wind, the storm).
 export const makeNoise = (ctx, duration) => {
     if (!ctx) return null;
 
@@ -14,3 +14,12 @@ export const makeNoise = (ctx, duration) => {
 
     return buffer;
 };
+
+/** White noise as loud at its end as at its start: a buffer that fades pulses when it loops. */
+export function steadyNoise(ctx, seconds) {
+  const rate = ctx.sampleRate || 48000;
+  const buffer = ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
