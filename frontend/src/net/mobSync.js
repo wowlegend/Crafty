@@ -49,12 +49,12 @@ const isTime = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo, hi) => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
-  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isPlace, marchZ: isPlace,
+  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isPlace, marchZ: isPlace,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
   warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isPlace, waveZ: isPlace,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
-const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'];
+const LED = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'];
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt'];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
