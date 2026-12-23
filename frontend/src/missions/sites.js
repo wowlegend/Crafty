@@ -10,12 +10,13 @@ import { isLandmarkChunk } from '../world/landmarks.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
+import { TOWER_SITE } from './tower/site.ts';
 import { GIANT_SITE } from './giant/site.ts';
 import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
 
 /** Every mission built into the land (types.ts SitePlan says what each field is). Append a new one: a world places them in
  *  this order, each clear of the ones before, so an earlier one never moves. */
-export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE, GIANT_SITE]);
+export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE, TOWER_SITE, GIANT_SITE]);
 
 
 const smooth01 = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
