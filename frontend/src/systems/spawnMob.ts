@@ -27,6 +27,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { weightedPick } from '../game/spawnWeights.ts';
 import { seaCalm } from '../sea/seaHere.js';
+import { riftCalmHere } from '../missions/rift/here.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { net } from '../net/role.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
@@ -137,6 +138,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const store = getState();
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
+    if (NATURAL.has(source) && riftCalmHere(x, z)) return null; // the island's top is the top of its columns
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;

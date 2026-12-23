@@ -5,6 +5,13 @@
 
 export const TOUCH_STRINGS = {
   en: {
+    'gear.hint': 'Tap anything to look at it.',
+    'aspect.voidhand.how': 'Look at a monster and tap Voidhand to lift it, then throw it or slam it down.',
+    'aspect.wildheart.how': 'Hold Wildheart with a full fire to become a beast.',
+    'aspect.soulbind.how': 'Tap Soulbind at a weakened creature and it joins you.',
+    'aspect.elemancer.how': 'Tap Elemancer, then cast: the spell comes down huge.',
+    'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
+    'ui.resume_hint': 'Tap to go on.',
     // The roar is held on its ring sector, the other three are tapped (ui/TouchControls.jsx).
     'notice.aspect.roar': 'New power! With a full fire, hold it on the Aspect ring to become a beast.',
     'notice.aspect.grab': 'New power! Look at a monster and tap it on the Aspect ring to lift it. Attack throws it, cast slams it down.',
@@ -31,6 +38,13 @@ export const TOUCH_STRINGS = {
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   },
   'zh-CN': {
+    'gear.hint': '轻点物品即可查看。',
+    'aspect.voidhand.how': '看着怪物点“虚空之手”把它举起，再掷出或砸下。',
+    'aspect.wildheart.how': '余烬满时按住“狂野之心”，化身野兽。',
+    'aspect.soulbind.how': '对虚弱的生灵点“灵缚”，它会加入你。',
+    'aspect.elemancer.how': '点“元素使”后施法，法术威力惊人。',
+    'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
+    'ui.resume_hint': '点一下画面继续。',
     'notice.aspect.roar': '新能力！火焰满时，在化身之力轮盘上按住它，化身野兽。',
     'notice.aspect.grab': '新能力！看着怪物，在化身之力轮盘上点它，把怪物举起来。攻击把它扔出去，施法把它砸下来。',
     'notice.aspect.snare': '新能力！先削弱怪物，再在化身之力轮盘上点它，怪物就会为你而战。',

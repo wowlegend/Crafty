@@ -13,6 +13,7 @@ import * as worldSaves from '../../src/game/worldSaves.js';
 import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { tIn } from '../../src/i18n/i18n.js';
+import { setNetRole } from '../../src/net/role.js';
 
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
 vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { mintWorldSeed: () => DEFAULT_WORLD_SEED }; });
@@ -199,6 +200,19 @@ describe('a save from before the shrine record whose Pilgrimage is done (REVIEW:
 });
 
 describe('Pilgrimage is credited from the shrines this world has reached, whenever it is offered', () => {
+  it('in a friend\'s world it is for the shrine this player walks to, not the ones the friend had reached', () => {
+    writePilgrimWorld([KEY]);
+    setNetRole('guest');
+    try {
+      page(AWAY);
+      poll();
+      expect(pilgrim()).toMatchObject({ progress: 0, claimed: false });
+      act(() => useGameStore.setState({ playerPosition: AT_SHRINE }));
+      poll();
+      expect(useGameStore.getState().questState.completedQuestIds).toContain('pilgrim');
+    } finally { setNetRole('solo'); }
+  });
+
   it('control: offered in a world that has reached none, away from every shrine, it stays at 0', () => {
     writePilgrimWorld([]);
     page(AWAY);

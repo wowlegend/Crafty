@@ -62,7 +62,7 @@ import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
-import { loadMissionsSurely } from './missions/missionLoader.js';
+import { loadMissionsSurely } from './missions/missionLoader.ts';
 import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.js';
 import { loadCreatures } from './creatures/creatureLoader.js';

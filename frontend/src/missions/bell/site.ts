@@ -9,6 +9,7 @@ export const BELL_SITE: SitePlan = {
   rise: 0, blend: 18, bare: -Infinity,
   /** The bowl over the buried stair: flat to `flat` metres, back at the land's height by `rim`. */
   bowl: { depth: 3, flat: 6, rim: 14 },
+  seal: { x: -17.5, z: -3 },
   /** Round these local points no tree stands: the well's mouth. */
   clear: [{ x: 0.5, z: -41.5, r: 6 }],
   /** The rooms' floor lies this far under the land, and the sea's level must stay under it. */

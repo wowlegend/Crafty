@@ -74,9 +74,13 @@ export const cutXPOrbs = (entities, playerPos) => cutOverBound(entities, MAX_XP_
 /** The loot drops to cut past MAX_LOOT_DROPS, with what the cut does to each (see cutOverBound). */
 export const cutLootDrops = (entities, playerPos) => cutOverBound(entities, MAX_LOOT_DROPS, playerPos, DROP_PARAMS.magnetRange);
 
+/** How fast a pickup that was called flies in, m/s. */
+const CALLED_PULL = 22;
+
 // Shared magnet-pickup step. params = { magnetRange, pullBase, pullFloor }.
 function _stepMagnet(orb, delta, ctx, { magnetRange, pullBase, pullFloor }) {
   const p = orb.position, v = orb.velocity;
+  if (orb.called) { magnetRange = Infinity; pullFloor = CALLED_PULL; } // it comes from wherever it lies
   orb.age += delta;
   if (orb.age < 0.8) {
     // explosion phase: gravity + ground bounce (identical for both pickups)

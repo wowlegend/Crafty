@@ -139,7 +139,7 @@ describe('every entry surface goes through the SAME helper', () => {
     // way no whitespace can disturb — and would catch a tenth surface added with its own raw copy.
     isTouchDevice.mockReturnValue(true);
     const props = titleProps({ gameState: { gameStarted: true } });
-    useGameStore.setState({ gameStarted: true });
+    useGameStore.setState({ gameStarted: true, isSpawnChunkLoaded: true });
     render(createElement(MenuSystem, props));
 
     fireEvent.click(screen.getByTestId('resume-button'));

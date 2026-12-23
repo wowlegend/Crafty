@@ -149,7 +149,7 @@ test('a returning player continues from the title, and stands where they saved, 
     const t = s.playerRigidBodyRef.current.translation();
     s.saveActiveWorld({ x: t.x, y: t.y, z: t.z });
     const index = JSON.parse(localStorage.getItem('crafty_world_saves') || '[]');
-    return { at: { x: t.x, y: t.y, z: t.z }, id: index[0]?.id, name: index[0]?.name, level: s.level, worlds: index.length, savedAt: index[0]?.saved_at };
+    return { at: { x: t.x, y: t.y, z: t.z }, id: index[0]?.id, level: s.level, worlds: index.length, savedAt: index[0]?.saved_at };
   }, MARK);
   console.log(`continue: stood and saved ${JSON.stringify({ stood, saved })}`);
   expect(saved.id, 'SETUP: the save wrote no world').toBeTruthy();
@@ -198,7 +198,7 @@ test('a returning player continues from the title, and stands where they saved, 
   const cont = page.getByTestId('title-continue');
   await expect(cont, `the title offers no Continue after the reload: ${JSON.stringify(await page.evaluate(gates))}`).toBeVisible({ timeout: 30000 });
   const meta = await page.getByTestId('title-continue-meta').textContent();
-  expect(meta, 'the Continue caption does not name the world').toContain(saved.name);
+  expect(meta, 'the Continue caption does not name the world, which nobody named').toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+ · /);
   expect(meta, 'the Continue caption does not say its level').toContain(`Level ${saved.level}`);
   await expect(page.getByTestId('title-new-world'), 'no New World beside Continue').toBeVisible();
   expect(await page.evaluate(() => window.useGameStore.getState().coins), 'the reload did not load the saved world').toBe(MARK);

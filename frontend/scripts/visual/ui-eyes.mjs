@@ -52,7 +52,10 @@ const PANELS = {
   crates: { showCrates: true },
   chest: { showChestInterface: true, activeChestCoords: '0,0,0' },
 };
-const CLOSED = Object.fromEntries(Object.values(PANELS).flatMap((p) => Object.keys(p)).map((k) => [k, k.startsWith('show') ? false : null]));
+const CLOSED = { showFriends: false, ...Object.fromEntries(Object.values(PANELS).flatMap((p) => Object.keys(p)).map((k) => [k, k.startsWith('show') ? false : null])) };
+
+const MATES = [{ id: 1, name: [3, 5], colour: 2, level: 9, here: true }, { id: 2, name: [11, 2], colour: 3, level: 4, here: true }];
+const coop = (page, patch) => page.evaluate(async (p) => { (await import('/src/net/session.ts')).useCoop.setState(p); }, patch);
 
 const SCREENS = {
   title: async (page) => { await page.waitForTimeout(1500); },
@@ -120,6 +123,7 @@ const SCREENS = {
       window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
         unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
         clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
+      import('/src/GameMethods.ts').then((g) => { g.GameMethods.mission.mended = () => [{ x: -16, z: -22 }]; }); // a mission's place, near enough for the map
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
     });
@@ -156,6 +160,16 @@ const SCREENS = {
     await page.waitForTimeout(250);
   },
   // The crate's reel at rest and turning, then what stops under the needle: a mythic one, then a common one.
+  // A controller in hand: every hint shows its button. One of each maker, in turn.
+  pad: async (page) => {
+    for (const maker of ['xbox', 'playstation', 'nintendo']) {
+      await page.evaluate(async (m) => { (await import('/src/input/pad.ts')).setPadHeld(m); }, maker);
+      await store(page, { ...CLOSED, showControls: true }); await page.waitForTimeout(900);
+      await shot(page, `pad-${maker}`);
+    }
+    await page.evaluate(async () => { (await import('/src/input/pad.ts')).setPadHeld(null); });
+    return true;
+  },
   crate: async (page) => {
     for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
       await store(page, { ...CLOSED, showCrates: false });
@@ -179,6 +193,40 @@ const SCREENS = {
   resume: async (page) => { await store(page, { ...CLOSED, gameStarted: true, isAlive: true }); await page.waitForTimeout(900); },
   'context-loss': async (page) => { await store(page, { ...CLOSED, isWebGLContextLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { isWebGLContextLost: false }); return true; },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
+  // Friends who are not there: the session's own store, set by hand. The page as a player opens it and as a host has it.
+  friends: async (page) => {
+    await store(page, { ...CLOSED, showFriends: true });
+    await page.waitForSelector('[data-testid="coop-open"]');
+    await page.waitForTimeout(700); await shot(page, 'friends');
+    await coop(page, { role: 'host', status: 'open', code: 'HEARTH', link: 'x', requests: [{ id: 'k', name: [7, 9], colour: 1 }], friends: MATES });
+    await page.waitForTimeout(500); await shot(page, 'friends-host');
+    return true;
+  },
+  together: async (page) => {
+    await store(page, { ...CLOSED, withFriends: true }); await play(page);
+    await coop(page, { role: 'host', status: 'open', code: 'HEARTH', requests: [{ id: 'k', name: [7, 9], colour: 1 }], friends: MATES });
+    await page.waitForSelector('[data-testid="coop-knock"]', { timeout: 60000 });
+    await page.waitForTimeout(700); await shot(page, 'coop-knock');
+    await coop(page, { requests: [] });
+    if (await page.locator('.coop-say').count()) await page.locator('.coop-say').dispatchEvent('click'); else await page.keyboard.press('KeyY');
+    await page.waitForSelector('[data-testid="coop-emotes"]'); await page.waitForTimeout(500); await shot(page, 'coop-emotes');
+    const duel = { in: [0, 1], at: [0, 0, 0], wins: { 0: 1, 1: 0 }, hearts: { 0: 74, 1: 38 }, n: 2, won: null, hit: null };
+    await store(page, { duel: { ...duel, phase: 'over', won: 0 } });
+    await page.waitForTimeout(500); await shot(page, 'coop-duel');
+    await store(page, { duel: null });
+    return true;
+  },
+  'guide-fish': async (page) => {
+    await store(page, { ...CLOSED, showFieldGuide: true, fishBook: { rosefin: { n: 3, best: 44 }, coppertail: { n: 6, best: 31 }, sunscale: { n: 1, best: 88 }, mossback: { n: 2, best: 52 } } });
+    await page.waitForSelector('[data-testid="field-guide-fish"]', { timeout: 60000 }); await page.getByTestId('field-guide-fish').dispatchEvent('click'); await page.waitForTimeout(600);
+    await shot(page, 'guide-fish'); return true;
+  },
+  'hud-fish': async (page) => {
+    await store(page, CLOSED); await play(page);
+    await page.waitForFunction(() => window.useGameStore.getState().fishViews, null, { timeout: 60000 });
+    await store(page, { fishCard: { id: 'sunscale', rarity: 'legendary', cm: 88, coins: 64, first: true, record: false } });
+    await page.waitForTimeout(700); await shot(page, 'hud-fish'); await store(page, { fishCard: null }); return true;
+  },
   victory: async (page) => { await store(page, { ...CLOSED, level: 14, nightCount: 11 }); await page.waitForTimeout(1200); await store(page, { victoryPending: true, questState: { stats: { kills: 243 } } }); await page.waitForFunction(() => { const v = document.querySelector('.victory'); return v && v.getAnimations({ subtree: true }).every((a) => a.playState === 'finished' || a.effect.getTiming().iterations === Infinity); }); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
 };
 

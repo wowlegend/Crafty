@@ -1,0 +1,25 @@
+/* The right thumb's buttons in a fight (ui/touch/FightPad.tsx): dark glass, a picture, and one colour that says what is live */
+.fight-pad { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+.fp { --tone: rgb(var(--ui-text)); position: absolute; display: grid; place-items: center; border-radius: 50%; color: var(--tone); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-text) / 0.32), 0 2px 10px rgb(var(--ui-ink) / 0.45);
+  background: radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.58) 72%); transition: transform 90ms ease-out, box-shadow 160ms; }
+.fp svg { position: relative; filter: drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.9)); }
+.fp[data-held] { transform: scale(0.93); }
+.fp-main { --tone: rgb(var(--ui-accent-raise)); box-shadow: inset 0 0 0 2px rgb(var(--ui-accent) / 0.85), 0 3px 14px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 118%, rgb(var(--ui-ember) / 0.55), transparent 66%), radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.62) 72%); }
+.fp-finish { --tone: #fff; box-shadow: inset 0 0 0 3px #fff, 0 0 26px rgb(255 255 255 / 0.55); animation: fp-call 620ms ease-in-out infinite alternate; }
+.fp-guard { --tone: #CFE8FF; box-shadow: inset 0 0 0 2px rgb(207 232 255 / 0.7), 0 2px 10px rgb(var(--ui-ink) / 0.45); }
+.fp-guard[data-held] { background: radial-gradient(circle, rgb(207 232 255 / 0.42), rgb(var(--ui-ink) / 0.6) 74%); box-shadow: inset 0 0 0 3px #CFE8FF, 0 0 20px rgb(207 232 255 / 0.5); }
+.fp-power { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 80%, transparent), 0 2px 12px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 116%, color-mix(in srgb, var(--tone) 48%, transparent), transparent 68%), radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.62) 72%); }
+.fp-dry { filter: saturate(0.25) brightness(0.75); }
+.fp-awaken { --tone: #FFE9D2; background: radial-gradient(circle at 50% 74%, #FFC079, #F0702F 46%, #7A2410 92%); box-shadow: inset 0 0 0 2px #FFD9AE, 0 0 34px rgb(var(--ui-ember) / 0.9); animation: fp-in 380ms cubic-bezier(0.2, 1.4, 0.4, 1), fp-burn 1.5s ease-in-out 380ms infinite; }
+.fp-charge { position: absolute; inset: -7px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--charge, 0) * 1turn), rgb(var(--ui-ink) / 0.35) 0); -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+/* The four elements round the thumb. Where the button is near the screen's foot the whole rose stands higher, and the button with it, so none is cut off. */
+.fp-rose { position: absolute; } .fp-rose, .fight-pad[data-picking] .fp-power { translate: 0 calc(-1 * max(0px, 94px - 11vh)); }
+.fp-rose::before { content: ''; position: absolute; left: 50%; top: 50%; width: 236px; height: 236px; margin: -118px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.78) 62%, transparent); animation: fp-open 130ms ease-out; }
+.fp-petal { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 58px; height: 58px; margin: -29px; border-radius: 50%; color: var(--tone); background: rgb(var(--ui-ink) / 0.82); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 60%, transparent); transform: translate(calc(var(--x) * 72px), calc(var(--y) * 72px)); animation: fp-open 130ms ease-out; }
+.fp-petal[data-lit='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 62%, transparent), rgb(var(--ui-ink) / 0.8) 82%); box-shadow: inset 0 0 0 3px var(--tone), 0 0 22px color-mix(in srgb, var(--tone) 60%, transparent); color: #fff; transform: translate(calc(var(--x) * 78px), calc(var(--y) * 78px)) scale(1.14); }
+.fp-petal[data-open='false'] { color: rgb(var(--ui-text-muted)); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-line)); opacity: 0.8; }
+@keyframes fp-open { from { opacity: 0; transform: scale(0.5); } }
+@keyframes fp-in { from { opacity: 0; transform: scale(0.2); } }
+@keyframes fp-burn { 50% { box-shadow: inset 0 0 0 2px #FFD9AE, 0 0 50px rgb(var(--ui-ember)); } }
+@keyframes fp-call { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .fp, .fp-petal, .fp-rose::before { animation: none !important; } }
