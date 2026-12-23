@@ -22,7 +22,8 @@ import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
 import { createPlay, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
-import { inSession, setNetRole } from './role.ts';
+import { heartbeat, whileAway } from './heartbeat.ts';
+import { inSession, leadsWorld, setNetRole } from './role.ts';
 import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -136,16 +137,33 @@ const changed = (friends: Friend[]) => set({
   friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen })), version: get().version + 1,
 });
 
-/** The page draws nothing while it is hidden, so a timer keeps the world and its clock going between friends. */
+/** The page draws nothing while it is hidden, so a beat of its own keeps the world and its clock going between friends. */
 function keepGoing(p: Play) {
-  const seen = () => p.away(document.visibilityState === 'hidden');
+  let stop: (() => void) | null = null, beatAt = 0;
+  /** Out of sight no frame is drawn, and the world goes on by this. */
+  const beat = () => {
+    const now = performance.now(), dt = (now - beatAt) / 1000;
+    beatAt = now;
+    if (play !== p) { stop?.(); stop = null; return; }
+    if (inSession()) {
+      tickWorldClock();
+      if (leadsWorld()) for (const f of whileAway) try { f(dt); } catch (err) { console.warn('coop: a step out of sight failed', err); }
+    }
+    p.tick();
+  };
+  const seen = () => {
+    const hidden = document.visibilityState === 'hidden';
+    p.away(hidden);
+    if (hidden === !!stop) return;
+    stop?.();
+    beatAt = performance.now();
+    stop = hidden ? heartbeat(beat) : null;
+  };
   document.addEventListener('visibilitychange', seen);
   const timer = setInterval(() => {
-    if (play !== p) { clearInterval(timer); document.removeEventListener('visibilitychange', seen); return; }
-    if (document.visibilityState === 'hidden') {
-      if (inSession()) tickWorldClock();
-      p.tick();
-    }
+    if (play !== p) { clearInterval(timer); stop?.(); stop = null; document.removeEventListener('visibilitychange', seen); return; }
+    seen();
+    if (stop && performance.now() - beatAt > 400) beat(); // where the worker's beat does not come
     if (get().role === 'host') footing();
   }, 250);
 }
