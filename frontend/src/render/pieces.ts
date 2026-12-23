@@ -3,14 +3,17 @@
 // one material lie end to end in one set of buffers, everything placed lies in one list, sent once, and a mesh holds which
 // runs of it to draw. The card still draws each shape by itself; the page says so in one go (quickDraws.ts reads `pieces`).
 //
+// A shape's index names its vertices by their place in the pool, not from the shape's own first one: with a `baseVertex`
+// Metal on GitHub's Macs draws every shape but the first with another shape's vertices (leaves pulled into straws).
+//
 // Only quickDraws draws these: three itself would draw the buffers from end to end, so `instanceCount` stays 0 for it.
 import * as THREE from 'three';
 
 /** One run of vertices for each vertex buffer: `stride` numbers a vertex, and what is in them. */
 export interface VertexRun { of: Float32ArrayConstructor | Uint8ArrayConstructor; stride: number; parts: [name: string, size: number, offset: number][] }
 /** Where a shape lies in the pool. */
-export interface Shape { first: number; count: number; base: number }
-/** What a mesh draws: five whole numbers a piece, as drawIndexed takes them. */
+export interface Shape { first: number; count: number }
+/** What a mesh draws: four whole numbers a piece: how many indices, how many placed things, the first of each. */
 export interface Pieces { count: number; list: Uint32Array }
 export type PiecedMesh = THREE.Mesh<THREE.InstancedBufferGeometry> & { pieces: Pieces; /** There for its shadow alone. */ castsOnly?: boolean };
 
@@ -63,11 +66,12 @@ export class PiecePool {
       wider.set(at.array);
       this.geometry.setIndex(at = new THREE.BufferAttribute(wider, 1));
     } else at.addUpdateRange(first, index.length);
-    (at.array as Uint32Array).set(index, first);
+    const to = at.array as Uint32Array;
+    for (let i = 0; i < index.length; i++) to[first + i] = index[i]! + base;
     at.needsUpdate = true;
     this.vertices += n;
     this.indices += index.length;
-    return { first, count: index.length, base };
+    return { first, count: index.length };
   }
 
   /** Room for `n` placed things. */
@@ -90,7 +94,7 @@ export class PiecePool {
 
   mesh(material: THREE.Material): PiecedMesh {
     const mesh = new THREE.Mesh(this.geometry, material) as PiecedMesh;
-    mesh.pieces = { count: 0, list: new Uint32Array(5 * 32) };
+    mesh.pieces = { count: 0, list: new Uint32Array(4 * 32) };
     mesh.frustumCulled = false; // what is listed is in view
     mesh.matrixAutoUpdate = false;
     return mesh;
@@ -99,9 +103,9 @@ export class PiecePool {
 
 /** Adds to what `pieces` draws: `n` of `shape`, from the placed thing `from` on. */
 export function drawPiece(pieces: Pieces, shape: Shape, from: number, n: number) {
-  const o = pieces.count * 5;
-  if (o + 5 > pieces.list.length) { const wider = new Uint32Array(pieces.list.length * 2); wider.set(pieces.list); pieces.list = wider; }
+  const o = pieces.count * 4;
+  if (o + 4 > pieces.list.length) { const wider = new Uint32Array(pieces.list.length * 2); wider.set(pieces.list); pieces.list = wider; }
   const { list } = pieces;
-  list[o] = shape.count; list[o + 1] = n; list[o + 2] = shape.first; list[o + 3] = shape.base; list[o + 4] = from;
+  list[o] = shape.count; list[o + 1] = n; list[o + 2] = shape.first; list[o + 3] = from;
   pieces.count += 1;
 }

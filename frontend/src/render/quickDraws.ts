@@ -483,8 +483,8 @@ export function installQuickDraws(renderer: QuickRenderer) {
     }
     if (pieces) {
       const { list } = pieces;
-      for (let i = 0, end = pieces.count * 5; i < end; i += 5) {
-        gpu.drawIndexed(list[i]!, list[i + 1]!, list[i + 2]!, list[i + 3]!, list[i + 4]!);
+      for (let i = 0, end = pieces.count * 4; i < end; i += 4) {
+        gpu.drawIndexed(list[i]!, list[i + 1]!, list[i + 2]!, 0, list[i + 3]!);
         renderer.info.update(object, list[i]!, list[i + 1]!);
       }
       return;

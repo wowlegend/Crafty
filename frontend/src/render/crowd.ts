@@ -60,7 +60,7 @@ export class Crowd {
     const near = ranges?.near ?? [0, geometry.index!.count], far = ranges?.far ?? near;
     kind = {
       seen: piece(shape, worn), cast: piece(shape, worn), placed: [], first: 0,
-      near: { first: near[0], count: near[1], base: 0 }, far: { first: far[0], count: far[1], base: 0 },
+      near: { first: near[0], count: near[1] }, far: { first: far[0], count: far[1] },
     };
     kind.seen.name = `crowd ${mesh.name}`;
     kind.cast.name = `crowd shadow ${mesh.name}`;

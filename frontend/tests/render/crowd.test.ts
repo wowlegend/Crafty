@@ -60,7 +60,7 @@ describe('a crowd', () => {
     expect(stands(0, 2)[0]).toBeCloseTo(before[0]! + 0.3, 4);
     expect(stands(0, 2, 1)[0]).toBeCloseTo(before[0]!, 4);
     expect(a.mesh.layers.mask).toBe(0);
-    expect([...drawn(scene).pieces.list.slice(0, 5)]).toEqual([6, 2, 0, 0, 0]);
+    expect([...drawn(scene).pieces.list.slice(0, 4)]).toEqual([6, 2, 0, 0]);
     expect(drawn(scene).pieces.count).toBe(1);
   });
 
@@ -71,8 +71,8 @@ describe('a crowd', () => {
     crowd.gather(camera, 400);
     const { pieces } = drawn(scene);
     expect(pieces.count).toBe(2);
-    expect([...pieces.list.slice(0, 5)]).toEqual([6, 1, 0, 0, 0]);
-    expect([...pieces.list.slice(5, 9)]).toEqual([3, 1, 6, 0]);
+    expect([...pieces.list.slice(0, 4)]).toEqual([6, 1, 0, 0]);
+    expect([...pieces.list.slice(4, 7)]).toEqual([3, 1, 6]);
     expect(far.seen).toHaveBeenCalled();
     expect(behind.seen).not.toHaveBeenCalled();
   });

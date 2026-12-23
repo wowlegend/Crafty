@@ -95,9 +95,9 @@ describe('a draw that was worked out once', () => {
   });
 
   it('draws the pieces a mesh lists, each with its own places', () => {
-    const { draw, log } = fake(), mesh = Object.assign(thing(), { pieces: { count: 2, list: new Uint32Array([6, 3, 0, 0, 0, 12, 1, 6, 40, 3]) } });
+    const { draw, log } = fake(), mesh = Object.assign(thing(), { pieces: { count: 2, list: new Uint32Array([6, 3, 0, 0, 12, 1, 6, 3]) } });
     draw(mesh);
     expect(draw(mesh).three).toBe(0);
-    expect(log.drawn).toEqual([[6, 3, 0, 0, 0], [12, 1, 6, 40, 3]]);
+    expect(log.drawn).toEqual([[6, 3, 0, 0, 0], [12, 1, 6, 0, 3]]);
   });
 });

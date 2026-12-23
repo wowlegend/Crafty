@@ -11,8 +11,8 @@ function drawn(p: PiecePool, mesh: PiecedMesh) {
   const at = p.geometry.getAttribute('position'), index = p.geometry.index!.array, out = [];
   const { list, count } = mesh.pieces;
   for (let i = 0; i < count; i++) {
-    const [n, times, first, base, from] = list.subarray(i * 5, i * 5 + 5) as unknown as [number, number, number, number, number];
-    out.push({ x: Array.from({ length: n }, (_, k) => at.getX(index[first + k]! + base)), placed: Array.from({ length: times }, (_, k) => p.placed[(from + k) * p.stride]) });
+    const [n, times, first, from] = list.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number];
+    out.push({ x: Array.from({ length: n }, (_, k) => at.getX(index[first + k]!)), placed: Array.from({ length: times }, (_, k) => p.placed[(from + k) * p.stride]) });
   }
   return out;
 }
@@ -38,7 +38,7 @@ describe('many shapes drawn as one thing', () => {
     const draw = (shape: string, level: number, shadow: boolean, ...x: number[]) => ({ shape, level, shadow, trees: x.map(tree), shares: x.map(() => 1), count: x.length });
     const fresh = painter.all([draw('oak-0', 2, false, 5), draw('oak-0', 0, false, 1, 2), draw('oak-0', 1, true, 1), draw('pine-1', 0, false, 3)], (s: string) => shapes[s]);
     const [stand, cast] = painter.meshes as PiecedMesh[];
-    const first = (m: PiecedMesh) => Array.from({ length: m.pieces.count }, (_, i) => { const [, n, at, base, from] = m.pieces.list.subarray(i * 5, i * 5 + 5) as unknown as number[]; const g = m.geometry; return [g.getAttribute('position').getX(g.index!.array[at!]! + base!), Array.from({ length: n! }, (_, k) => g.getAttribute('treeAt').getX(from! + k))]; });
+    const first = (m: PiecedMesh) => Array.from({ length: m.pieces.count }, (_, i) => { const [, n, at, from] = m.pieces.list.subarray(i * 4, i * 4 + 4) as unknown as number[]; const g = m.geometry; return [g.getAttribute('position').getX(g.index!.array[at!]!), Array.from({ length: n! }, (_, k) => g.getAttribute('treeAt').getX(from! + k))]; });
     expect(fresh).toBe(true);
     expect(first(stand!)).toEqual([[10, [1, 2]], [12, [5]]]);
     expect(first(cast!)).toEqual([[11, [1]]]);
