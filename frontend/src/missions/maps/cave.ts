@@ -13,6 +13,7 @@ export const CAVE_FLOOR = 12;
 export const CHAMBER = Object.freeze({ u: 0, v: -5, across: 8.2, deep: 8.6, high: 7 });
 export const MOUTH = Object.freeze({ half: 2.6, high: 5, v: 12.5 });
 const REACH = 16;
+const STONE = 3, COAL = 10, DIAMOND = 13;
 
 /** Whether the cell whose middle is (u, h, v) is hollow. */
 export function hollow(u: number, h: number, v: number): boolean {
@@ -33,9 +34,13 @@ export function carveCave(blocks: Uint8Array, cx: number, cz: number, terrainPas
   for (let lz = 0; lz < CHUNK_SIZE; lz++) for (let lx = 0; lx < CHUNK_SIZE; lx++) {
     const p = toLocal(sea, x0 + lx + 0.5, z0 + lz + 0.5), u = p.x - ROCK.x, v = p.z - ROCK.z;
     if (Math.abs(u) > REACH || Math.abs(v) > REACH) continue;
-    for (let y = SEA_LEVEL + CAVE_FLOOR; y < SEA_LEVEL + CAVE_FLOOR + CHAMBER.high + 2; y++) {
-      if (!hollow(u, y + 0.5 - SEA_LEVEL, v)) continue;
+    for (let y = SEA_LEVEL + CAVE_FLOOR - 2; y < SEA_LEVEL + CAVE_FLOOR + CHAMBER.high + 3; y++) {
       const i = voxelIndex(lx, y, lz);
+      if (!hollow(u, y + 0.5 - SEA_LEVEL, v)) {
+        // A seam of ore cut through would show in the wall as squares.
+        if (blocks[i] >= COAL && blocks[i] <= DIAMOND) { blocks[i] = STONE; if (terrainPass?.[i]) terrainPass[i] = STONE; }
+        continue;
+      }
       blocks[i] = 0;
       if (terrainPass) terrainPass[i] = 0;
     }
