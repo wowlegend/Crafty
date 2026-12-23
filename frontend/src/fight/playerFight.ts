@@ -10,6 +10,8 @@ import { materialOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { thud } from './thuds.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Style } from '../game/weapons.ts';
@@ -53,6 +55,8 @@ const DODGE_MS = 400;
 
 /** What is no blow: it seeps in, and no guard keeps it out. */
 const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Thorns', 'rift']);
+/** The dragon's own body, which a parry can turn (game/dragonMoves.ts `parryable`): not its fire. */
+const DRAGONS = new Set(['Shadow Dragon Bite', 'Shadow Dragon Tail', 'Shadow Dragon Dive', 'Shadow Dragon Charge']);
 /** What a raised guard turns or stops: all else that is no monster's own arm is too great for it. */
 const LIGHT = new Set(['projectile', 'lob']);
 
@@ -199,7 +203,13 @@ export class PlayerFight {
     // What bursts where they stand comes from ahead of them.
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
     if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
-    return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy');
+    // A stamp that shakes an island, or fire: a guard breaks some of it, and no blade ever turns it.
+    this.raise();
+    if (!LIGHT.has(source) && !DRAGONS.has(source)) this.me.guard.since = Math.max(this.me.guard.since, PARRY_MS + 1);
+    const through = this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy');
+    // The dragon's jaws, tail or rush turned aside: it is thrown off its balance, as by a dodge at the last moment.
+    if (this.turned && DRAGONS.has(source) && worldNow() >= bossCombat.immuneUntil) { bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil, worldNow() + STAGGER_MS); bossCombat.windupUntil = 0; }
+    return through;
   };
   private readonly stranger = makeFighter('stranger', 1);
   private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy'): number {
@@ -214,11 +224,14 @@ export class PlayerFight {
     const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: force > 3 ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
     let through = 1;
     f.move = move;
+    // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
+    this.raise();
     const steady = this.clock < this.steady;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
     const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : undefined }, kit.moves.parry);
     this.busy = this.fought = this.clock;
     if (me.reaction && me.reaction.kind !== 'flinch' && !steady) this.steady = this.clock + 2.4;
+    this.turned = l.answer === 'parried';
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {
       through = 0;
@@ -243,6 +256,8 @@ export class PlayerFight {
     return through;
   }
   private blows = 0;
+  /** The last blow at the hero was turned aside. */
+  private turned = false;
 
   /** One frame. (x, y, z) is where the soles are, `yaw` the way the view looks, (vx, vz) how the player walks; it answers how far the fight takes them. */
   step(dt: number, at: { x: number; y: number; z: number }, yaw: number, pitch: number, vx: number, vz: number, slow = 1) {
@@ -260,9 +275,9 @@ export class PlayerFight {
     if (!kit) return out;
     this.gather(at);
     this.decide(kit);
-    // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's.
+    // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's. A guard turns to whoever strikes next.
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
-    const t = this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    const t = this.guardHeld && this.comer() || this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
@@ -301,13 +316,32 @@ export class PlayerFight {
     return out;
   }
 
+  /** Not out on their feet from a blow, or no longer. */
+  private get free() { const r = this.me.reaction; return !r || r.ms > (r.kind === 'flinch' ? 160 : r.kind === 'stagger' || r.kind === 'reel' ? 620 : 1e9); }
+  /** The guard that is held goes up, if nothing the hero is about keeps it down. */
+  private raise() {
+    const { me } = this, m = me.move;
+    if (!this.guardHeld || me.guard.up || this.dodging || !this.free || m?.clip === 'parry') return;
+    if (m?.live.length && !(me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt) && me.ms < m.out) return;
+    me.guard.up = true; me.guard.since = (this.clock - this.guardAsked) * 1000; me.reaction = null;
+    if (m?.live.length || m?.clip === 'charge') me.move = null;
+  }
+  /** Whose blow is on its way and comes first, for a guard to turn to. */
+  private comer(): Fighter | null {
+    const { me } = this, now = worldNow();
+    let first: Fighter | null = null, least = Infinity;
+    for (const { f, e, harm } of this.foes.values()) {
+      const at = e.windupUntil ?? 0;
+      if (harm && !f.dead && at > now && at < least && Math.hypot(f.x - me.x, f.z - me.z) < 5) { least = at; first = f; }
+    }
+    return first;
+  }
+
   /** What comes next, of what was asked. */
   private decide(kit: Kit) {
-    const { me, clock } = this, m = me.move;
-    const r = me.reaction, free = !r || r.ms > (r.kind === 'flinch' ? 160 : r.kind === 'stagger' || r.kind === 'reel' ? 620 : 1e9);
+    const { me, clock, free } = this, m = me.move;
     // A guard goes up the moment it may, and drops for a blow.
-    const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt || me.ms >= m.out);
-    if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = (clock - this.guardAsked) * 1000; me.reaction = null; if (m?.live.length || m?.clip === 'charge') me.move = null; }
+    this.raise();
     if (!this.guardHeld) me.guard.up = false;
     if (this.want && clock - this.want.at > KEEP_MS / 1000) this.want = null;
     const { want } = this;

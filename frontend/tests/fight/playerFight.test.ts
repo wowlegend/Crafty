@@ -6,6 +6,7 @@ import { ecs } from '../../src/ecs/world.ts';
 import { PlayerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
+import { bossCombat } from '../../src/game/bossCombat.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { onThud } from '../../src/fight/thuds.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -56,6 +57,25 @@ describe('a guard', () => {
     expect(blow(guarding(0.05).f, 'melee', `mob:${e.id}`)).toBe(0);
     expect(e.staggerUntil).toBeGreaterThan(worldNow() + 1000);
     expect(blow(guarding(0.05).f, 'projectile', 'mob:7')).toBe(0);
+  });
+  it('pressed in the very frame a blow lands turns it away', () => {
+    const e = husk(1.8), { f } = fighter();
+    f.guard(true);
+    expect(blow(f, 'melee', `mob:${e.id}`)).toBe(0);
+  });
+  it('turns to whoever strikes next, seen from behind the hero', () => {
+    husk(1.2);
+    const e = husk(-2, { windupUntil: worldNow() + 400 }), { f, run } = fighter();
+    f.behind = true;
+    f.guard(true);
+    run(0.5);
+    expect(blow(f, 'melee', `mob:${e.id}`, { x: 0, y: 1, z: -2 })).toBeCloseTo(0.15);
+  });
+  it('turns the dragon\'s jaws, which throws it off its balance, and never a stamp or its fire', () => {
+    bossCombat.staggerUntil = bossCombat.immuneUntil = 0;
+    expect(blow(guarding(0.05).f, 'Shadow Dragon Bite', 'dragon', undefined, 20)).toBe(0);
+    expect(bossCombat.staggerUntil).toBeGreaterThan(worldNow() + 1000);
+    for (const from of ['Isleback', 'Shadow Dragon Fire']) expect(blow(guarding(0.05).f, from, from, undefined, 30), from).toBe(0.5);
   });
   it('breaks under what is too great for it, and has no say in what seeps', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
