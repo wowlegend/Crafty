@@ -81,6 +81,8 @@ export interface Travel {
 let toss: (Point & { hard: boolean }) | null = null;
 /** Throw this browser's player: `v` in m/s, theirs until they land or catch hold of something. A `hard` throw is one no leaning turns. */
 export function tossPlayer(v: Readonly<Point>, hard = false) { toss = { x: v.x, y: v.y, z: v.z, hard }; }
+/** A throw that found the player's hands full comes to nothing. */
+export function dropToss() { toss = null; }
 export const tossDue = () => toss !== null;
 const NO_LEAN = Object.freeze({ wish: false, wx: 0, wz: 0 });
 

@@ -35,7 +35,7 @@ import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
 
 interface Xyz { x: number; y: number; z: number }
-type GiantGame = Partial<Pick<GameState, 'giantFight' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
+type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
   | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
@@ -69,7 +69,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const puffs: Puff[] = [], marks: Mark[] = [];
   const pace = new Map<unknown, { x: number; z: number; t: number; vx: number; vz: number }>();
   let onWin: (() => void) | null = null;
-  let hollow = false;
+  let hollow = false, here = 1;
   let gripped = -1, struckAt = -Infinity;
   let asked = -1, holder = -1; // the slam this browser's pup went for, and may hold
 
@@ -229,9 +229,10 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (!m.on && m.feet.y < 4 && Math.hypot(m.feet.x - p.x, m.feet.z - p.z) < r) { hurt(share, kind, p); knock(m, p, 10, 7); }
   }
 
-  /** Bucking under a climber, its shell can come through them, and a shell has no way out from inside: they are set on top of it. */
-  function swallowed(m: Mine) {
-    if (m.r > 26 || m.top - m.q.y < 0.5 || m.q.y < 0.5 || !physics || !getState().playerRigidBodyRef?.current) return false;
+  /** Its shell can come round a player: under a climber as it bucks, or where a world opens on one who was left standing on
+   *  the hill. A shell has no way out from inside, so they are set on top of it. */
+  function swallowed(m: Mine, asleep = false) {
+    if (m.r > 26 || m.top - m.q.y < 0.5 || (!asleep && m.q.y < 0.5) || !physics || !getState().playerRigidBodyRef?.current) return false;
     const p = offBody({ x: m.q.x, y: m.top + 0.15, z: m.q.z });
     placeBody(physics, getState().playerRigidBodyRef!.current!, toWorld({ ...p, y: p.y + 0.9 }));
     return true;
@@ -363,7 +364,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   function direct() {
     const f = fight();
     if (!f || !leadsWorld()) return;
-    const t = now(), c = crowd(), s = into(f, t);
+    const t = now(), c = crowd(), s = into(f, t), many = players().length;
+    // Whoever has just come in took the fight as it was last written: they are told what time it is.
+    if (many !== here) { here = many; write(f); return; }
     if (c.near) aloneSince = t; else aloneSince ||= t;
     if (c.all.length || !c.near) deadSince = 0; else deadSince ||= t;
     if (deadSince && t - deadSince > HEAL_MS && (f.hp < f.full || f.crust < CRUST) && f.crystal < 4) write({ ...f, hp: f.full, crust: CRUST });
@@ -438,7 +441,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
-      if (won('done')) { for (const item of ['Star Fragment', 'Diamond', 'Diamond']) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
+      if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond']) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }
 
@@ -456,7 +459,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     rig.step(pose, dt);
     const down = !!f && clawDown(f, s) && s > BEAT.slam.hit + 0.12;
     phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: f ? f.crystal : record().open ? 4 : record().broken, crowned: pose.crown > 0.5 });
-    if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; return; }
+    if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; if (phys && near(me(), 34)) swallowed(mine(), true); return; }
     if (f.held && f.act === 'slam' && gripped !== f.n) { gripped = f.n; grip(f); }
     if (f.n !== begun) { begun = f.n; beats = beatsOf(f); beat = 0; while (beat < beats.length && s - beats[beat]![0] > 0.8) beat++; }
     while (beat < beats.length && s >= beats[beat]![0]) beats[beat++]![1]();

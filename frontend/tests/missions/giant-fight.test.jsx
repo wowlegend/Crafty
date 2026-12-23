@@ -86,6 +86,17 @@ describe('the giant', () => {
     expect(p.said.at(-1)).toBe('giant.again.asleep');
     expect(won).toBe(1);
   }, 60000);
+  it('never closes round someone a world opens on, who was left standing on its back', () => {
+    for (const [missions, x] of [[{}, 9], [{ giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, 1], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 24]]) {
+      p.rest();
+      p.place({ x, y: GROUND, z: 1 }); // they fell to the sand before the hill had come
+      p.seconds(0.3);
+      p.giant({ missions });
+      p.seconds(1);
+      const q = p.where();
+      expect(q.y, `at ${x}: ${JSON.stringify(q)}`).toBeGreaterThan(q.r < 3 ? 14 : 1.5);
+    }
+  });
   it('is lost by someone who stands about on the sand', () => {
     p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 2 } } });
     p.place({ x: 0, y: GROUND, z: 38 });

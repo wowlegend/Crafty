@@ -41,13 +41,13 @@ export function GiantFar({ run }: RunProps) {
 }
 
 function Body({ run }: RunProps) {
-  const [giant, setGiant] = useState<GiantBody | null>(null);
+  const [giant, setGiant] = useState<GiantBody | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
-    let on = true;
+    let on = true, again = 0;
     body ??= loadGiantBody().catch((e: unknown) => { body = null; throw e; });
-    body.then((g) => { if (on) setGiant(g); }, () => { if (on) setTimeout(() => { if (on) setGiant(null); }, 4000); });
-    return () => { on = false; };
-  }, []);
+    body.then((g) => { if (on) setGiant(g); }, () => { if (on) again = window.setTimeout(() => setTries((n) => n + 1), 4000); });
+    return () => { on = false; clearTimeout(again); };
+  }, [tries]);
   const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), fresh: true }), []);
   const limbs = useMemo(() => (giant ? (Object.keys(giant.limbs) as LimbName[]).map((n) => [n, giant.limbs[n]] as const) : []), [giant]);
   const top = useRef<THREE.Group>(null);

@@ -18,7 +18,7 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue, tossDue, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
 import { carrierOf, dirFromBody, dirToBody, fromBody, toBody, type V3 } from '../game/movingGround.ts';
@@ -201,6 +201,7 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
   noteHook(tr, input.hook, takePress('hook'));
   tr.pressed = tr.hookPressed = false;
   tr.next = null;
+  dropToss();
   travelPose.line = 0;
   hookCue.on = false;
   return null;
