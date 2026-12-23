@@ -29,7 +29,7 @@ defaults:
 
 jobs:
   play:
-    name: robot · ${{ matrix.hands }}
+    name: robot · ${{ matrix.hands }} ${{ matrix.seed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -38,6 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         hands: [keys, touch]
+        seed: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,7 +53,7 @@ jobs:
       #   git fetch origin refs/robot/<sha>-<hands> && git show FETCH_HEAD:log.txt    (also while it plays)
       - name: Play, and publish the log and the pictures
         env:
-          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.hands }}
+          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.hands }}-${{ matrix.seed }}
           LEGS: ${{ github.event_name == 'pull_request' && 'title,first fight,first errand,mine and forge,watchtower' || '' }}
         run: |
           mkdir -p robot-out
@@ -63,7 +64,7 @@ jobs:
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > robot-out/log.txt 2>&1 & robot=$!
+          node tests/robot/run.mjs --hands ${{ matrix.hands }} --seed ${{ matrix.seed }} --keep-going ${LEGS:+--legs "$LEGS"} > robot-out/log.txt 2>&1 & robot=$!
           tail -n +1 -f --pid=$robot robot-out/log.txt &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?
