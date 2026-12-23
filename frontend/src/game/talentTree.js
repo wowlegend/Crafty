@@ -10,8 +10,8 @@
  * capstones behind one of those that exclude each other.
  */
 import { GRAB_COST } from './ember.js';
-import { ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
-import { SNARE_ARC } from './soulbind.js';
+import { ENDURANCE_SEC_PER_RANK } from './beastTransform.ts';
+import { SNARE_ARC } from './soulbind.ts';
 
 export const ASPECT_TREES = [
   {

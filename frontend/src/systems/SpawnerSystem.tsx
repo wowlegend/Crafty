@@ -12,7 +12,7 @@ import { HEARTH_Y } from '../world/homeAnchor.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
-import { sightings } from '../game/fieldGuide.js';
+import { sightings } from '../game/fieldGuide.ts';
 import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.ts';

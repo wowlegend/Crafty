@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { World } from 'miniplex';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { BASE_SQUAD_CAP } from '../../src/game/soulbind.js';
+import { BASE_SQUAD_CAP } from '../../src/game/soulbind.ts';
 import { foldVerbMods } from '../../src/game/verbMods.js';
 import { releaseOverCap } from '../../src/game/allegiance.js';
 import { makeImbueState, decideImbue } from '../../src/game/elemancer.js';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
-  BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
-import { cutTransformCam } from './formRefusal.js';
+  BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.ts';
+import { cutTransformCam } from './formRefusal.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BEAST_FORMS, BASE_CAPSULE } from './beasts.ts';
 

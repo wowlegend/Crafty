@@ -1,4 +1,4 @@
-// creatureRoster.js — wave one of Crafty's own creature roster: every creature's look as voxel boxes, with its palette
+// creatureRoster.ts — wave one of Crafty's own creature roster: every creature's look as voxel boxes, with its palette
 // and its Field Guide text. Pure data, shared by the renderer (render/creatureGeometry.js) and the rules
 // (game/creatures.js). Designed fresh for Crafty: no creature copies another game's characters or names.
 //

@@ -17,7 +17,7 @@ const { BeastAvatar } = await import('../../src/render/BeastAvatar.tsx');
 const { BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { CONTROLLER_OFFSET } = await import('../../src/game/kinematicMove.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
-const { BOOM_AIM_Y, BOOM_DIST_M } = await import('../../src/game/transformCam.js');
+const { BOOM_AIM_Y, BOOM_DIST_M } = await import('../../src/game/transformCam.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { markFollowView } = await import('../../src/render/followView.js');
 

@@ -1,4 +1,4 @@
-// creatureIds.js — the creature roster's type ids, in roster order: all the boot chunk knows of the roster. The roster
+// creatureIds.ts — the creature roster's type ids, in roster order: all the boot chunk knows of the roster. The roster
 // itself (game/creatureRoster.js, game/creatures.js) rides the creature chunk (creatures/creatureChunk.js), which the
 // boot chunk's byte ceiling has no room for; a save's squad and Field Guide name creatures before that chunk arrives,
 // and are kept by these ids. game/creatures.test.js holds this list to the roster.

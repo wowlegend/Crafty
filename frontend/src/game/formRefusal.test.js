@@ -2,8 +2,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { ROAR_COST, EMBER_MAX } from './ember.js';
-import { TRANSFORM_CAM_SEC } from './transformCam.js';
-import { refuseFormSwap, cutTransformCam } from './formRefusal.js';
+import { TRANSFORM_CAM_SEC } from './transformCam.ts';
+import { refuseFormSwap, cutTransformCam } from './formRefusal.ts';
 
 // A form the frame's swap refuses (game/formFit.js enterFormFitted: a block placed since the roar's commit took the room)
 // costs nothing and ends its reveal: the roar's price is given back, the transform camera jumps to its return, and the

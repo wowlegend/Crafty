@@ -28,7 +28,7 @@ import { Inventory, MagicSystem, BuildingTools, SettingsPanel } from '../../src/
 import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { deniedReason } from '../../src/game/deniedReason.js';
-import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
+import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.ts';
 import { ASPECT_GUIDE } from '../../src/game/aspectGuide.js';
 import { ASPECT_TREES } from '../../src/game/talentTree.js';
 

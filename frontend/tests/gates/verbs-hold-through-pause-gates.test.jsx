@@ -54,7 +54,7 @@ const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
-const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.js');
+const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.ts');
 const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.js');
 
 beforeAll(async () => {

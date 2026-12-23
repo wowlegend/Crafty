@@ -1,4 +1,4 @@
-// creatureShape.js — a creature's boxes (game/creatureRoster.js) as flat vertex arrays, one set for its toon-shaded
+// creatureShape.ts — a creature's boxes (game/creatureRoster.js) as flat vertex arrays, one set for its toon-shaded
 // body and one for its glowing parts, so the renderer draws each creature in two meshes however many boxes it has
 // (P4: a box per mesh would cost 20 to 40 draw calls a creature). A group with `spin` gets its own pair, since it turns.
 // Pure: no Three, so the bounds that size a creature's body (game/creatures.js) and the geometry share one walk.
