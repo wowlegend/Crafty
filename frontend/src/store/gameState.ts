@@ -202,5 +202,9 @@ type OnlyIn<All, Part extends keyof All> = Part;
 /** A line of `Filled` that names no field of the store is a mistake, and stops here. */
 type Named = OnlyIn<First, keyof Filled>;
 
-export interface GameState extends Omit<{ [K in keyof First]: First[K] }, Named>, Filled {}
+/** A first value that is frozen (`Object.freeze({ opened: 0 })`) is read as holding 0 for ever: this gives it back its kind. */
+type Widened<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean
+  : T extends ((...args: never[]) => unknown) | readonly unknown[] | Map<unknown, unknown> | Set<unknown> ? T : T extends object ? { -readonly [K in keyof T]: Widened<T[K]> } : T;
+
+export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named>, Filled {}
 export type GameStore = UseBoundStore<StoreApi<GameState>>;
