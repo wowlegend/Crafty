@@ -19,13 +19,14 @@ import { worldNow } from '../game/worldClock.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
 import { retireMob } from '../game/retireMob.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { noticeCry, painVoice } from '../audio/voicePick.js';
 import { M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './messages.ts';
 import { me } from './players.ts';
 import type { Player } from './players.ts';
-import { net } from './role.ts';
+import { leaderAhead, net, setLeaderAhead } from './role.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -81,8 +82,6 @@ const fact = (k: string, v: unknown) => (Object.hasOwn(FACTS, k) ? FACTS[k as ke
 const facts = (e: Mob) => e as unknown as Facts;
 const ledFacts = (e: Mob): Facts => Object.fromEntries(Object.entries(e).filter(([k, v]) => isLed(k) && fact(k, v)));
 
-/** How far the leader's world clock stands ahead of this browser's, ms; 0 on the leader's own. */
-let ahead = 0;
 const shift = (f: Facts, by: number) => {
   if (by) for (const k of TIMES) { const t = f[k]; if (typeof t === 'number' && t > 0) f[k] = t + by; }
   return f;
@@ -92,7 +91,7 @@ const shift = (f: Facts, by: number) => {
 export function packMob(e: Mob): PackedMob {
   const f: Facts = {};
   for (const [k, v] of Object.entries(e)) if (fact(k, v)) f[k] = v;
-  shift(f, ahead);
+  shift(f, leaderAhead());
   return { id: e.id, y: e.type, f };
 }
 
@@ -109,7 +108,7 @@ export function unpackMob(m: PackedMob, x: number, y: number, z: number): Mob | 
 
 /** Put the facts `f` on `e`, and take off those of `was`, its record before, that are no longer true; of `these` alone when given. */
 function applyFacts(e: Mob, f: unknown, was: Facts | null = null, these: ((k: string) => boolean) | null = null) {
-  const now = shift(isObject(f) ? { ...f } : {}, -ahead);
+  const now = shift(isObject(f) ? { ...f } : {}, -leaderAhead());
   const own = facts(e);
   for (const [k, v] of Object.entries(was ?? {})) if (fact(k, v) && !Object.hasOwn(now, k) && these?.(k) !== false) delete own[k];
   for (const [k, v] of Object.entries(now).slice(0, 60)) if (fact(k, v) && these?.(k) !== false) own[k] = v;
@@ -153,15 +152,16 @@ interface Known extends MobState {
   /** The leader's facts as its runner was last told them. */
   led: string | null;
   entity: Mob | null;
-  /** The stagger and the slow already told, so each is told once. */
+  /** The stagger and the slow already told, so each is told once; and when it was last said to have turned on someone. */
   seenStagger?: number;
   seenSlow?: number;
+  roused?: number;
 }
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
-const readHit = ({ id, d, y, o, k, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
-  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: typeof y === 'string' ? y.slice(0, 20) : 'physical', o: o === true,
+const readHit = ({ id, d, y, o, a, k, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
+  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: typeof y === 'string' ? y.slice(0, 20) : 'physical', o: o === true, a: a === true,
   k: isShove(k) ? k : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
 } : null);
 
@@ -188,7 +188,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const budgets = new Map<PlayerId, { at: number; n: number }>();
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
-  let blows: { e: Mob; d: number; y: string; own: boolean }[] = [];
+  const blows: { e: Mob; d: number; y: string; own: boolean }[] = [];
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
@@ -304,7 +304,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     e.remote = true;
     const rec = record(e.id, to, m, pos);
     rec.entity = e;
-    Object.assign(rec, { rotation: e.rotation, health: e.health, led: null });
+    Object.assign(rec, { rotation: e.rotation, health: e.health, flags: e.isAggro ? M.aggro : 0, led: null });
     shownTo(to).delete(e.id);
   }
 
@@ -376,6 +376,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!r || (host && r.owner !== from)) continue;
       const hurt = r.at && m.health < r.health;
       const wound = r.windup > 0;
+      const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
       Object.assign(r, m, { at: wall });
       const e = drawn(r);
       if (!e || e.dyingUntil) continue;
@@ -389,6 +390,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (hurt && wall - r.blowAt > 500) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
+      const cry = notices && !e.passive ? noticeCry(e.type, wall) : null;
+      if (cry) useGameStore.getState().playSpatialSound?.(cry, [m.x, m.y, m.z], 0.9, 22);
       if (m.windup > 0 && !wound) emit(EVENTS.windupStart, e.type, [m.x, m.y, m.z], e);
       if (m.stagger > 0 && now + m.stagger > (e.staggerUntil || 0) + 60) {
         e.staggerUntil = now + m.stagger;
@@ -420,7 +423,6 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** The record of the mob a message names. */
   const named = (id: unknown) => (isInt(id) ? known.get(id) : undefined);
 
-  ahead = 0;
   const handlers: Handlers = {
     mob(from, { o, m, p }) {
       if (!packed(m) || !isPlace(p)) return;
@@ -485,6 +487,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const now = worldNow();
       if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w) e.windupUntil = 0;
+      if (blow.a) e.isAggro = true;
       if (l) {
         e.spellSlowMult = l[0];
         e.spellSlowUntil = performance.now() + l[1];
@@ -512,6 +515,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!e || e.dyingUntil) return;
       e.position.set(at[0], at[1], at[2]);
       e.health = 0;
+      const cry = painVoice(e, performance.now());
+      if (cry) useGameStore.getState().playSpatialSound?.(cry, [at[0], at[1] + 1, at[2]]);
       GameMethods.killMob?.(e, whose(e, by));
     },
     strike(from, { id, to, y, d, p }) {
@@ -555,6 +560,18 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (isMine(e) && (!host || near(from, e))) retireMob(e);
     },
   };
+
+  /** What this browser's verbs left on the copy of a mob that its runner has not heard of. */
+  function untold(r: Known, e: Mob, now: number, wall: number) {
+    const { spellSlowUntil = 0, spellSlowMult = 1, staggerUntil = 0 } = e;
+    const l: [number, number] | null = spellSlowUntil > wall && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - wall] : null;
+    if (l) r.seenSlow = spellSlowUntil;
+    const s = staggerUntil > now && staggerUntil !== r.seenStagger ? staggerUntil - now : 0;
+    if (s) r.seenStagger = staggerUntil;
+    const a = e.isAggro && !(r.flags & M.aggro) && wall - (r.roused ?? -Infinity) > 500;
+    if (a) r.roused = wall;
+    return { s, w: s > 0, l, a };
+  }
 
   /** Tell every peer who was shown mob `id`, but `from`, and count it as gone from their screens. */
   function pass(from: PlayerId, id: number, msg: Message) {
@@ -608,34 +625,23 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     snapshot,
     onState,
     /** The leader's world clock as its last packet had it. Followed in steps, so what was told of a moment stays told. */
-    leaderClock(t: number) { const d = Math.round(t - worldNow()); if (Math.abs(d - ahead) > 60) ahead = d; },
+    leaderClock(t: number) { const d = Math.round(t - worldNow()); if (Math.abs(d - leaderAhead()) > 60) setLeaderAhead(d); },
     /** Every frame, before the mobs' own systems: send the blows landed since, with what the verb that struck them left on the mob. */
     flush() {
-      if (blows.length) {
-        const now = worldNow();
-        const wall = performance.now();
-        for (const { e, d, y, own } of blows) {
-          const r = known.get(e.id);
-          if (!r) continue;
-          const k = e.knockback;
-          const { spellSlowUntil = 0, spellSlowMult = 1, staggerUntil = 0 } = e;
-          const slow: [number, number] | null = spellSlowUntil > wall && spellSlowUntil !== r.seenSlow ? [spellSlowMult, spellSlowUntil - wall] : null;
-          if (slow) r.seenSlow = spellSlowUntil;
-          const stagger = staggerUntil > now && staggerUntil !== r.seenStagger ? staggerUntil - now : 0;
-          if (stagger) r.seenStagger = staggerUntil;
-          send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, s: stagger, w: stagger > 0, l: slow });
-          e.knockback = null;
-        }
-        blows = [];
+      const now = worldNow(), wall = performance.now();
+      for (const { e, d, y, own } of blows) {
+        const r = known.get(e.id);
+        if (!r) continue;
+        const k = e.knockback;
+        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, ...untold(r, e, now, wall) });
+        e.knockback = null;
       }
-      // A perfect dodge staggers a mob with no blow: that is told too.
-      const now = worldNow();
+      blows.length = 0;
+      // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
       for (const r of known.values()) {
         const e = drawn(r);
-        const until = e?.staggerUntil ?? 0;
-        if (!(until > now) || until === r.seenStagger) continue;
-        r.seenStagger = until;
-        send(r.owner, { t: 'hit', id: r.id, d: 0, y: '', k: null, s: until - now, w: true, l: null });
+        const mark = e && untold(r, e, now, wall);
+        if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: '', k: null, ...mark });
       }
       show();
     },

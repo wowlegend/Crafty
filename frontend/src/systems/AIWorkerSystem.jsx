@@ -29,12 +29,12 @@ import { spellSlowFactor } from '../game/freeze.js';
 import AIWorker from '../workers/ai.worker.js?worker';
 import { drainKnockback } from '../game/captureRest.js';
 import { isSliding, stepSlides } from '../game/mobSlide.js';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { leaderNow, worldDelta, worldNow } from '../game/worldClock.js';
 import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
 import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
 import { EVENTS, emit } from '../game/eventBus.js';
-import { noticeVoice } from '../audio/voicePick.js';
+import { noticeCry } from '../audio/voicePick.js';
 import { simSeed } from '../game/simRandom.js';
 import { net } from '../net/role.js';
 import { players } from '../net/players.js';
@@ -46,10 +46,6 @@ import { players } from '../net/players.js';
 
 // S2-B2-pre-M2 perf: the AI worker bridge ticks at this rate, not render rate (see AIWorkerSystem).
 const AI_TICK_SEC = 1 / 15;
-
-// Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
-const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
-let _lastAggroGrowl = -Infinity;
 
 export const AIWorkerSystem = () => {
   const tickAccumRef = useRef(0);
@@ -116,13 +112,10 @@ export const AIWorkerSystem = () => {
           const entity = entityMap.get(update.id);
           if (entity && entity.health > 0) {
             // AUDIO (enemy-presence split): the false->true aggro edge SNARLS spatially — you HEAR a
-            // hostile notice you before it reaches you (global cooldown so a siege turn isn't a wall of growls).
+            // hostile notice you before it reaches you.
             if (!entity.passive && !entity.isAggro && update.isAggro && store.playSpatialSound) {
-              const nowS = performance.now() / 1000;
-              if (nowS - _lastAggroGrowl > AGGRO_GROWL_COOLDOWN_SEC) {
-                _lastAggroGrowl = nowS;
-                store.playSpatialSound(noticeVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
-              }
+              const cry = noticeCry(entity.type, performance.now());
+              if (cry) store.playSpatialSound(cry, [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
             }
             // Position, heading, aggro and EVERY worker-owned state field, from the one list the payload
             // below also reads (game/mobStateSync.js). The growl above runs first because it needs the
@@ -164,7 +157,7 @@ export const AIWorkerSystem = () => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
-    const seconds = worldNow() / 1000;
+    const seconds = leaderNow() / 1000; // one round, on every friend's screen
     const capture = isCaptureMode();
     // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
     // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the

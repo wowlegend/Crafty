@@ -95,6 +95,7 @@ export function makeMissions(deps) {
     const was = getState().missionHere;
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
+    for (const e of deps.mobs()) if ((e.keeper || e.warden) && !e.npcName) e.npcName = missionRuns()[e.mission]?.guardian;
   };
   return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
 }

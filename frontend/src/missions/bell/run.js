@@ -10,6 +10,8 @@ import {
   BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan,
 } from './plan.js';
 import { planCell } from '../blueprint.js';
+import { hasPower } from '../powers.js';
+import { missionKit } from '../kit.js';
 import { toLocal, toWorld } from '../sites.js';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.js';
@@ -34,9 +36,11 @@ export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, t
 
 const inBox = (v, p, pad = 0) => p.x >= v.x[0] - pad && p.x < v.x[1] + pad && p.z >= v.z[0] - pad && p.z < v.z[1] + pad;
 
-export function makeBell({ getState, setState, methods, sites, mobs, remove, now, deny = () => {} }) {
+export function makeBell(deps) {
+  const { getState, methods, mobs, now, deny = () => {} } = deps;
   const id = 'bell';
-  let seen = null, seenRaw = null; // the record made safe, kept while the store's own is the same object
+  const kit = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'warden'] }, deps, changedTo);
+  const { record, ask, site, near, local, world, sound, mine, pay, card, say } = kit;
   let face = null; // the water's face now, metres over the floor: on its way to the tide's mark
   let guarded = false;
   let wardenAt = 0;
@@ -46,30 +50,9 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
   const rungAt = { mid: -Infinity, high: -Infinity, low: -Infinity, great: -Infinity };
   // What the scene draws and this page alone sees: the Toll's ring, a bell's swing, the crust's burst.
   const fx = { toll: null };
-  let shown = null; // the record this browser has told its player of
   let waveHit = null; // the wave that has already hit this browser's player
 
-  const site = () => sites()[id] ?? null;
-  const record = () => {
-    const raw = getState().missions?.[id];
-    if (!seen || raw !== seenRaw) { seenRaw = raw; seen = sanitize(raw ?? FRESH); }
-    return seen;
-  };
-  const local = (x, y, z) => {
-    const s = site();
-    const p = toLocal(s, x, z);
-    return { x: p.x, h: y - s.floor, z: p.z };
-  };
-  const world = (p) => {
-    const s = site();
-    const w = toWorld(s, p.x, p.z);
-    return { x: w.x, y: s.floor + p.h, z: w.z };
-  };
   const target = () => (record().tolled ? DRY : TIDES[record().tide]);
-  const sound = (name, p, rate = 1, reach = 40) => {
-    const w = world(p);
-    getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach);
-  };
 
   /** The water's face on its way to the tide's mark, `dt` seconds on. */
   const flow = (dt) => {
@@ -98,44 +81,18 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     return dugIs;
   };
 
-  /** Ask for the story to move: everything that moves it comes through here, a friend's press too. */
-  const ask = (event, arg = null) => {
-    if (step(record(), event, arg) === record()) return false;
-    return request('missions.bell', { event, arg });
-  };
-  onAct('missions.bell', (args) => {
-    if (typeof args?.event !== 'string') return;
-    const before = record();
-    const after = step(before, args.event, args.arg);
-    if (after === before) return;
-    setState({ missions: { ...getState().missions, [id]: after } });
-    changed();
-  });
-
   /** The record moved, here or on the leader: show it, and pay this browser's own player for what they were there for. */
-  const changed = () => {
-    const after = record();
-    const before = shown ?? after;
-    shown = after;
-    if (before === after) return;
+  function changedTo(before, after) {
     if (after.heard && !before.heard && !after.seen) distantToll();
     for (const event of ['seen', 'power', 'tolled', 'warden', 'done']) if (after[event] && !before[event]) happened(event);
     if (after.tide !== before.tide && !after.tolled) {
       sound('tideTurn', { x: 0, h: 4, z: HALL_Z }, 1, 60);
       say(['mission.bell.said.low', 'mission.bell.said.mid', 'mission.bell.said.high'][after.tide]);
-      if (after.tide > before.tide) sweep(false);
+      // The water takes the hall's guard away.
+      if (after.tide > before.tide) kit.sweep((e) => !e.warden);
     }
-  };
+  }
 
-  const pay = ({ xp, coins, item }) => {
-    const s = getState();
-    if (s.missionHere !== id) return;
-    if (xp) s.grantXP?.(xp, 'Quest');
-    if (coins) s.addCoins?.(coins);
-    if (item) s.addToInventory?.(item, 1);
-  };
-  const card = (name) => { if (getState().missionHere === id) setState({ missionCard: { id: name, at: now() } }); };
-  const say = (key) => { if (getState().missionHere === id) getState().addNotification?.(key, 'quest'); };
   const distantToll = () => {
     const s = getState(), c = site(), p = me();
     s.addNotification?.('mission.bell.heard', 'quest');
@@ -158,18 +115,8 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); }
   }
 
-  /** The living guardians of this mission. */
-  const mine = () => mobs().filter((e) => e.mission === id && e.health > 0 && !e.dyingUntil);
-  /** The water, or an ending, takes the hall's guard away; `all` takes the Warden too. */
-  const sweep = (all) => {
-    if (!leadsWorld()) return;
-    for (const e of [...mobs()]) if (e.mission === id && (all || !e.warden)) remove(e);
-  };
-
-  const place = (type, x, z, tag) => {
-    const w = world({ x: x + 0.5, h: 0, z: z + 0.5 });
-    return getState().spawnMob?.(w.x, w.z, type, w.y, { source: 'mission', group: id, tag: { mission: id, ...tag } }) ?? null;
-  };
+  const warden = () => { for (const e of mobs()) if (e.mission === id && e.warden && e.health > 0 && !e.dyingUntil) return e; return null; };
+  const place = (type, x, z, tag) => kit.place(type, { x: x + 0.5, z: z + 0.5 }, tag);
 
   /** Ring the tide bell `key`, struck now. */
   const ring = (key) => {
@@ -190,7 +137,14 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     const s = getState();
     s.playSpatialSound?.('toll', [at.x, at.y, at.z], 1, 40);
     s.triggerCameraShake?.(1.2);
-    request('missions.toll', { x: at.x, y: at.y, z: at.z });
+    for (const e of [...mobs()]) {
+      if (!(e.health > 0) || e.passive || e.isAlly || e.type === 'villager') continue;
+      if (Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z) > TOLL.reach) continue;
+      if (e.crusted) { if (e.mission === id) request('missions.bell.crack'); continue; } // another mission's keeper only its own trick opens
+      methods.damageMob?.(e.id, TOLL.damage, 'arcane', 'player');
+      e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
+      e.windupUntil = 0;
+    }
     if (!site() || !near(at, 60)) return true;
     const p = local(at.x, at.y, at.z);
     const reach = (b, more = 0) => Math.hypot(b.x - p.x, b.h - p.h, b.z - p.z) <= TOLL.reach + more;
@@ -203,19 +157,13 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     return true;
   };
 
-  /** What a Toll does to the creatures round it, on the world's leader. */
-  onAct('missions.toll', (at) => {
-    if (![at?.x, at?.y, at?.z].every(Number.isFinite)) return;
-    const t = now(), s = getState();
-    for (const e of [...mobs()]) {
-      if (!(e.health > 0) || e.passive || e.isAlly || e.type === 'villager') continue;
-      if (Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z) > TOLL.reach) continue;
-      if (e.crusted && !e.warden) continue; // another mission's keeper, which only its own trick opens
-      if (e.crusted) { crackCrust(e, t); s.playSpatialSound?.('crustCrack', [e.position.x, e.position.y, e.position.z], 1, 40); }
-      else methods.damageMob?.(e.id, TOLL.damage, 'arcane', 'player');
-      e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
-      e.windupUntil = 0;
-    }
+  /** A Toll rang by the Warden: its crust is the leader's to crack, and to grow back. */
+  onAct('missions.bell.crack', (_, by) => {
+    const e = warden(), t = now();
+    // The ring reached it on the screen of whoever rang it; here either may stand a stride from where they did.
+    if (!e || Math.hypot(e.position.x - by.x, e.position.z - by.z) > TOLL.reach + 4 || !crackCrust(e, t)) return;
+    e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
+    e.windupUntil = 0;
   });
 
   /** Break the crusted stone round a local point, by the same edit a pick makes, so the save holds the hole. */
@@ -245,8 +193,6 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       getState().playSpatialSound?.('crustCrack', [cells[0].x, cells[0].y, cells[0].z], 0.8, 30);
     });
   };
-
-  const near = (p, m) => { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; };
 
   /** The tide bell a swing from `at` along `dir` would strike, by name, or null. */
   const bellAhead = (at, dir) => {
@@ -288,7 +234,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
   };
 
   return {
-    id, fx, ask, changed, site, world, local, record, dug, toll,
+    id, fx, guardian: 'Silt Warden', ask, changed: kit.changed, site, world, local, record, dug, toll,
     face: () => face ?? target(),
     rungAt: (key) => rungAt[key],
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
@@ -320,7 +266,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     bellAhead,
 
     swing(at, dir, heavy) {
-      if (heavy && record().power && toll(at)) return true;
+      if (heavy && hasPower('toll', getState()) && toll(at)) return true;
       if (!near(at, 60)) return false;
       const key = bellAhead(at, dir);
       if (key) return ring(key);
@@ -390,7 +336,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       }
       if (!all.some((p) => near(p, 105))) {
         // Nothing of the mission walks while nobody is there; the Warden waits, whole again.
-        if (mine().length) sweep(true);
+        if (mine().length) kit.sweep(() => true);
         guarded = false;
         return;
       }
@@ -402,11 +348,11 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
         guarded = true;
         for (const [type, x, z] of GUARD) place(type, x, z, {});
       }
-      const warden = mine().find((e) => e.warden);
-      if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !warden) {
+      const e = warden();
+      if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !e) {
         place('moss_brute', 5, HALL_Z - 3, wardenTag(s.level || 1, now()));
       }
-      if (warden) wardenFrame(warden, { now: now(), targets: all });
+      if (e) wardenFrame(e, { now: now(), targets: all });
     },
 
     /** The water's own frame, `dt` world seconds; and the Warden's wave, which this browser's player must be off the ground
@@ -414,6 +360,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     frame(dt, feet = null) {
       framedAt = now();
       flow(dt);
+      kit.hearCrack(warden(), 'crustCrack');
       const w = feet && this.wave();
       if (!w || waveHit === w.t || Math.abs(feet.y - w.y) > 1.2) return;
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
@@ -434,11 +381,10 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     },
 
     reset() {
-      seen = null; seenRaw = null; face = null; shown = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; quietFrom = null;
+      face = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; quietFrom = null;
       fx.toll = null;
       for (const k of Object.keys(rungAt)) rungAt[k] = -Infinity;
-      sweep(true);
-      shown = record();
+      kit.reset();
     },
   };
 }

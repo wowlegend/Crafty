@@ -8,6 +8,7 @@ import {
 import { aimFrom, traceBeam } from './beam.js';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
 import { missionKit } from '../kit.js';
+import { hasPower } from '../powers.js';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -33,7 +34,7 @@ const REACH_M = 75;
 export function makeMirror(deps) {
   const { getState, now, mobs, remove } = deps;
   const id = 'mirror';
-  const kit = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  const kit = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'keeper'] }, deps, changedTo);
   const { record, ask, site, near, local, world } = kit;
   const turnedAt = Object.fromEntries(MIRROR_KEYS.map((k) => [k, -Infinity]));
   let beams = []; // [{ segments, held }] as last traced here
@@ -77,10 +78,11 @@ export function makeMirror(deps) {
     if (!inside && tracedFor === r) return;
     tracedFor = r;
     const e = keeper();
+    kit.hearCrack(e, 'shadeTear');
     const body = e ? local(e.position.x, e.position.y, e.position.z) : null;
     const bodies = body ? [{ id: 'keeper', at: { x: body.x, h: body.h + 0.6, z: body.z }, r: 1.1 }] : [];
     let holder = null;
-    if (r.power && getState().isAlive !== false && !getState().beastFormActive) {
+    if (hasPower('mirror', getState()) && getState().isAlive !== false && !getState().beastFormActive) {
       const at = { x: p.x, h: p.h - 0.35, z: p.z };
       holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: 0.75 };
     }
@@ -101,14 +103,13 @@ export function makeMirror(deps) {
     else if (now() - litSince > KEEP.tearMs) { litSince = now(); request('missions.mirror.light'); }
   };
 
-  onAct('missions.mirror.light', () => { const e = keeper(); if (e) tear(e); });
+  onAct('missions.mirror.light', (_, by) => { const e = keeper(); if (e && near(by, REACH_M)) tear(e); });
   /** Light on the keeper: its dark comes off, for a while. */
   function tear(e) {
     if (e.crusted) {
       e.crusted = false;
       e.staggerUntil = Math.max(e.staggerUntil || 0, now() + 1600);
       e.windupUntil = 0;
-      getState().playSpatialSound?.('shadeTear', [e.position.x, e.position.y, e.position.z], 1, 40);
     }
     e.bareUntil = now() + KEEP.bareMs;
   }
@@ -137,7 +138,7 @@ export function makeMirror(deps) {
   const ahead = (at, dir) => (near(at, REACH_M) ? mirrorBy(local(at.x, at.y, at.z), 4.2, kit.localDir(dir)) : null);
 
   return {
-    id, site, world, local, record, ask, changed: kit.changed, shine, keeper, spotOf,
+    id, guardian: 'The Gloam', site, world, local, record, ask, changed: kit.changed, shine, keeper, spotOf,
     beams: () => beams,
     turnedAt: (k) => turnedAt[k],
     middle: () => (site() ? world({ x: 3, h: 0, z: -10 }) : null),
@@ -176,7 +177,7 @@ export function makeMirror(deps) {
     },
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
-    flashed(e) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
+    flashed(e) { if (e.mission !== id || !e.keeper) return false; request('missions.mirror.light'); return true; },
     killed(e) { if (e?.mission === id && e.keeper) ask('keeper'); },
 
     tick() {
@@ -195,7 +196,7 @@ export function makeMirror(deps) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
           const maxHealth = KEEP.health + KEEP.perLevel * Math.max(1, s.level || 1);
-          kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Gloam' });
+          kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, health: Math.min(hurt, maxHealth), maxHealth });
           kit.sound('shadeWake', KEEPER, 1, 50);
           keeperAt = 0;
         }

@@ -3,8 +3,10 @@
 export const MISSION_STRINGS = {
   en: {
     'mission.open': 'open the chest: Talk (G)',
+    'mission.byFriend': 'A friend won this for your world, and the reward is yours too.',
   },
   'zh-CN': {
     'mission.open': '打开宝箱：对话（G）',
+    'mission.byFriend': '朋友替你的世界赢下了这一关，奖励也有你一份。',
   },
 };

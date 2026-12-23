@@ -7,6 +7,7 @@
 // touches. Pure.
 import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
+import { liveGear, withPrizes } from '../travel/gear.js';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
@@ -64,7 +65,7 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point) {
     game_state: { ...world.game_state, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
-    progression: { ...obj(home.progression), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
+    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
   };
 }
 
