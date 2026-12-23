@@ -3,7 +3,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.js';
 import { colourHex, nameText } from '../names.js';
-import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
+import { closeWorld, goHome, letIn, newCode, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
 import { normalizeCode } from '../signal.js';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -30,7 +30,11 @@ function Invite({ code, link }) {
       <div className="text-sm text-text-muted">{t('coop.code')}</div>
       <div className="select-text font-mono text-4xl font-bold tracking-[0.2em] text-accent" data-testid="coop-code">{code}</div>
       <Button onClick={send} data-testid="coop-copy">{copied && t('coop.copied')}{!copied && (share ? t('coop.share') : t('coop.copy'))}</Button>
-      <p className="max-w-sm text-center text-sm text-text-muted">{t('coop.howto')}</p>
+      <p className="max-w-sm text-center text-sm text-text-muted">{t('coop.howto')} {t('coop.direct')}</p>
+      <div className="flex items-center gap-3">
+        <Button size="sm" variant="secondary" className="flex-none" onClick={() => newCode()} data-testid="coop-new-code">{t('coop.newCode')}</Button>
+        <span className="max-w-xs text-sm text-text-muted">{t('coop.newCode.about')}</span>
+      </div>
     </div>
   );
 }
@@ -82,7 +86,7 @@ export function CoopPanel({ onClose }) {
               <Gem colour={r.colour} />
               <span className="flex-1 text-text">{t('coop.wants', { name: nameText(r.name, locale) })}</span>
               <Button size="sm" onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
-              <Button size="sm" variant="secondary" onClick={() => turnAway(r.id)}>{t('coop.notNow')}</Button>
+              <Button size="sm" variant="secondary" onClick={() => turnAway(r.id)}>{r.again ? t('coop.block') : t('coop.notNow')}</Button>
             </div>
           ))}
           {role !== 'solo' && (
