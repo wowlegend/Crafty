@@ -1,5 +1,5 @@
 import { RARITY_ORDER } from '../../theme/tokens.js';
-import { cn } from './cn.js';
+import { cn } from './cn.ts';
 
 /** The cubes that count an item's rarity, so it reads without its colour: one for common, one more for each step up. */
 export function RarityPips({ rarity, className }) {

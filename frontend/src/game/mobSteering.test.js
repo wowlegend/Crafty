@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { steerGoalCell } from './mobSteering.js';
+import { steerGoalCell } from './mobSteering.ts';
 
 // Guards the ai.worker.ts:302 archer-kite bug: the A* steer goal must be resolved from the mob's TACTICAL
 // target, so a retreating archer (target set AWAY from the player) steers AWAY, not back into melee.

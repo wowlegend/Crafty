@@ -18,7 +18,7 @@
 // that, go on until the verdict's denominator exists (MIN_UNDER post-reply samples over the roofed patch), the mob is
 // gone, or CAP_MS has passed. At the cap the spec's own assertions say which piece of evidence is missing. This is the
 // shape world-hitstop.spec.js's installHoldFreeze already uses: `need` frames AND `minMs`, under a cap.
-import { cellOf } from '../../src/game/localPath.js';
+import { cellOf } from '../../src/game/localPath.ts';
 
 /** The least the spec samples, whatever it has seen: the old flat window. */
 export const WINDOW_MS = 10000;

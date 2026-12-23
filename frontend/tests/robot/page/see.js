@@ -2,7 +2,7 @@
 // window, and window.__craftyEyes (src/robotEyes.ts), which only reads.
 import { nearestLandmark } from '../../../src/world/shrines.js';
 import { seedClimate } from '../../../src/world/climate.js';
-import { isHostile } from '../../../src/combat/targeting.js';
+import { isHostile } from '../../../src/combat/targeting.ts';
 
 export const S = () => window.useGameStore.getState();
 export const eyes = () => window.__craftyEyes;

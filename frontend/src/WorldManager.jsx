@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useGameStore } from './store/useGameStore';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import { mintWorldSeed } from './world/worldMint.ts';
-import { buildSaveData, savePosition } from './game/saveSchema.js';
+import { buildSaveData, savePosition } from './game/saveSchema.ts';
 import { listWorlds, readWorld, writeWorld, renameWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
 import { goToWorld } from './game/worldSwitch.js';
 import { reloadPage } from './game/pageReload.js';
-import { lastPlayedText } from './ui/lastPlayed.js';
+import { lastPlayedText } from './ui/lastPlayed.ts';
 import { MenuPage, Heading } from './ui/menu/MenuPage.jsx';
-import { Button, Icon } from './ui/primitives/index.js';
+import { Button, Icon } from './ui/primitives/index.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. A name an autosave made (`Save_<time>`) is no name. */

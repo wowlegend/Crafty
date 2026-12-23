@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dissolvePose, DEATH_DISSOLVE_MS, DEATH_FALL_MS } from './deathFx.js';
+import { dissolvePose, DEATH_DISSOLVE_MS, DEATH_FALL_MS } from './deathFx.ts';
 
 describe('a corpse', () => {
   it('stands whole as it is struck, lies whole once it has fallen, and is gone at the end', () => {

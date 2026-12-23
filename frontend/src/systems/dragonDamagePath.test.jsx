@@ -6,15 +6,15 @@ import { render, renderHook, cleanup, act } from '@testing-library/react';
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useBossSystem } from '../world/bossSystem.js';
-import { CombatSystem } from './CombatSystem.jsx';
+import { CombatSystem } from './CombatSystem.tsx';
 import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
 import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.js';
 import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
 import { makeBurnManager } from '../game/burnManager.js';
-import { STAGGER_MS } from '../game/perfectDodge.js';
-import { worldNow, tickWorldClock } from '../game/worldClock.js';
+import { STAGGER_MS } from '../game/perfectDodge.ts';
+import { worldNow, tickWorldClock } from '../game/worldClock.ts';
 
 // THE DRAGON ON THE ONE DAMAGE PATH, A SEEDED STORE PROBE (reset plan row 25; DECISIONS 2026-10-30 item 126). The real
 // boss hook (damageBoss) and the real CombatSystem (damageMob, which routes the dragon's id to damageBoss) are mounted

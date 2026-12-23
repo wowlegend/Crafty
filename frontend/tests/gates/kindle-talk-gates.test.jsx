@@ -2,10 +2,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { ecs } from '../../src/ecs/world.js';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { ecs } from '../../src/ecs/world.ts';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
-import { worldNow } from '../../src/game/worldClock.js';
+import { worldNow } from '../../src/game/worldClock.ts';
 import { CALM_REGEN_MS } from '../../src/game/vitality.js';
 
 // THE TALK VERB AT A COLD HEARTH, AND THE HEALER WHEN CALM (W3-A D2). G or Talk within KINDLE_RANGE of the cold brazier
@@ -15,7 +15,7 @@ import { CALM_REGEN_MS } from '../../src/game/vitality.js';
 // The night chunk, as a promise the test resolves when it chooses: a press before it arrives must wait for it.
 let arrive;
 const loadNight = vi.fn(() => new Promise((resolve) => { arrive = resolve; }));
-vi.mock('../../src/night/nightLoader.js', () => ({ loadNight: () => loadNight() }));
+vi.mock('../../src/night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
 const { talkToNearest, KINDLE_RANGE } = await import('../../src/input/talk.js');
 
 const S = () => useGameStore.getState();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
-import { INTENT_KEYS } from '../../src/input/inputState.js';
+import { INTENT_KEYS } from '../../src/input/inputState.ts';
 
 describe('KEY_MAP — the binding single-source-of-truth (anti-drift)', () => {
   it('every row has a non-empty {key, label} in a known group', () => {

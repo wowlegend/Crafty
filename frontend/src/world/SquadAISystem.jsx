@@ -3,12 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
-import { releaseOverCap } from '../game/allegiance.js';
+import { releaseOverCap } from '../game/allegiance.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI';
 import { playerBlow } from '../utils/combat.js';
-import { worldDelta } from '../game/worldClock.js';
-import { groundForMover } from '../game/mobFloor.js';
+import { worldDelta } from '../game/worldClock.ts';
+import { groundForMover } from '../game/mobFloor.ts';
 
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
 

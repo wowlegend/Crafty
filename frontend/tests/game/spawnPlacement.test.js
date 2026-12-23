@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveSpawnGround, spawnTargetY, isVoidFall, SPAWN_FALLBACK_Y, SPAWN_EYE_OFFSET, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
+import { resolveSpawnGround, spawnTargetY, isVoidFall, SPAWN_FALLBACK_Y, SPAWN_EYE_OFFSET, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.ts';
 
 describe('spawnPlacement (S3-M5 p2) — the spawn-ground decision (pinned to the old inline logic)', () => {
   it('placed-block ground wins immediately (no probe)', () => {

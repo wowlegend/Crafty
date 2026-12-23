@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
-import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.js';
+import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.ts';
 import { bossTierStats, wardedDamage, WARD_STRIPS } from '../../src/game/bossTier.js';
 import { dragonCtx, CORE_MOVES } from '../../src/game/dragonMoves.js';
 import { useBossSystem } from '../../src/world/bossSystem';

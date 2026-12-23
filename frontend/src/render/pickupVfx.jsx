@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { getItemRarity } from '../data/items.js';
 import { rarityBeam } from '../game/lootJuice.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 
 export const XPOrbRender = React.memo(({ entity }) => {
   const meshRef = useRef();

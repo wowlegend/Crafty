@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sweepExpiredCorpses } from './corpseSweep.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { sweepExpiredCorpses } from './corpseSweep.ts';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 
 // A 320ms DISSOLVE THAT LASTED UP TO 1320ms.
 //

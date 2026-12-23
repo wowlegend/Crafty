@@ -6,7 +6,7 @@ import { mobsQuery } from '../ecs/world';
 import { isCaptureMode } from '../devtest/captureMode';
 import { makeZoneRegistry, castZone, stepZones, clearZones, tickZoneEffects } from '../game/elementZones';
 import { consumeZoneRequest } from '../game/elemancerChannel';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { isHostile } from '../combat/targeting';
 
 // A chain leaps only to a live hostile, never to a bound ally.

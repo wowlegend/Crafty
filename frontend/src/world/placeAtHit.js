@@ -8,11 +8,11 @@ import { BLOCK_TYPES } from './Blocks';
 import { idForBlock } from './blockIds';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.js';
-import { GOODS } from '../game/forge.js';
-import { notifyDenied } from '../ui/denyToast.js';
+import { GOODS } from '../game/forge.ts';
+import { notifyDenied } from '../ui/denyToast.ts';
 import { recordPlaced } from './blockRecord.js';
 import { placeTarget } from './buildTarget.js';
-import { GameMethods } from '../GameMethods.js';
+import { GameMethods } from '../GameMethods.ts';
 
 // The blocks only Mara's Forge makes: their refusal says where more come from.
 const FORGED = new Set(GOODS.map((g) => g.give));

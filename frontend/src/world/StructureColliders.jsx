@@ -1,7 +1,7 @@
 // StructureColliders.jsx: keeps the landmarks round the player and the Hearth's buildings solid (structureColliders.js).
 import { useEffect } from 'react';
 import { useRapier } from '@react-three/rapier';
-import { me } from '../net/players.js';
+import { me } from '../net/players.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { getClimateSeed } from './climate.js';
 import { HUB_BUILDINGS } from './hubLayout.js';

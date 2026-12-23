@@ -63,11 +63,11 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { buildSaveData } = await import('../../src/game/saveSchema.js');
+const { buildSaveData } = await import('../../src/game/saveSchema.ts');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
-const { spawnTargetY, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, SPAWN_FALLBACK_Y, RESUME_PROBE_MAX_SEC } = await import('../../src/game/spawnPlacement.js');
-const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
-const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
+const { spawnTargetY, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, SPAWN_FALLBACK_Y, RESUME_PROBE_MAX_SEC } = await import('../../src/game/spawnPlacement.ts');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
+const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
 const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../integration/chaosPlay/harness.js');

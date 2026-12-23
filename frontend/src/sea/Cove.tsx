@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { realDelta, worldNow } from '../game/worldClock.js';
+import { realDelta, worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { surface } from '../render/surface.ts';
 import { GameMethods } from '../GameMethods';

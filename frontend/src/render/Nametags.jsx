@@ -3,13 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import { CanvasTextComponent as Text } from './canvasText.jsx';
 import { mobsQuery, alliesQuery, companionsQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
-import { nametagY } from '../night/eliteLook.js';
+import { nametagY } from '../night/eliteLook.ts';
 import { useEntities } from '../systems/_npcShared';
 import { useGameStore } from '../store/useGameStore';
 import { titleViewOn } from './titleView.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { skipWhileHidden } from './matrixWalk.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
 
 const INK = '#0B141C';

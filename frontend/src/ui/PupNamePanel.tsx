@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Panel, Button, Icon } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { Modal, Panel, Button, Icon } from './primitives/index.ts';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { checkName, NAME_IDEAS, NAME_MAX } from '../pets/names.ts';
 

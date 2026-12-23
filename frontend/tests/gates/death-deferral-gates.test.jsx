@@ -6,10 +6,10 @@ import { ecs, mobsQuery } from '../../src/ecs/world';
 import { CombatSystem } from '../../src/systems/CombatSystem';
 import { GameMethods } from '../../src/GameMethods';
 import { MOB_TYPES } from '../../src/game/mobTypes';
-import { DEATH_DISSOLVE_MS } from '../../src/game/deathFx.js';
-import { sweepExpiredCorpses, isRenderableMob } from '../../src/systems/corpseSweep.js';
-import { subscribeMobKill } from '../../src/game/mobKillBus.js';
-import { canPlayerDamage } from '../../src/combat/targeting.js';
+import { DEATH_DISSOLVE_MS } from '../../src/game/deathFx.ts';
+import { sweepExpiredCorpses, isRenderableMob } from '../../src/systems/corpseSweep.ts';
+import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
+import { canPlayerDamage } from '../../src/combat/targeting.ts';
 
 // THE DEATH-DEFERRAL LIFECYCLE, DRIVEN THROUGH THE REAL SYSTEM.
 //

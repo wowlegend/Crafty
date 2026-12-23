@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.js';
+import { setActive } from '../../src/input/inputState.ts';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { SPELL_ORDER } from '../../src/input/spellPicker.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { GameMethods } from '../../src/GameMethods.js';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { vp, VIEWPORTS } from './_touchViewports.js';
 
 GameMethods.hasPower = () => true; // the hook's button too

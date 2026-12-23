@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
-import { EMPTY_CRATES, ODDS } from '../../src/game/crates.js';
+import { EMPTY_CRATES, ODDS } from '../../src/game/crates.ts';
 import { VictoryScreen } from '../../src/ui/VictoryScreen.jsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

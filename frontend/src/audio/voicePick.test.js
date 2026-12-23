@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
-import { MOB_TYPES } from '../game/mobTypes.js';
-import { pickVoice, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { pickVoice, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.ts';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {

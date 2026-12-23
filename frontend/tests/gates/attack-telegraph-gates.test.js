@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attackPhase } from '../../src/game/attackTelegraph.js';
+import { attackPhase } from '../../src/game/attackTelegraph.ts';
 
 // SOTA M2 #4 (attack telegraphs): enemy strikes are deferred behind a readable windup. The pure machine
 // lives in game/attackTelegraph.js (unit-tested in its own file); the AI worker is a CLASSIC Worker so it

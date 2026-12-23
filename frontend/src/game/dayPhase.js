@@ -2,7 +2,7 @@
 // Builds on dayNight.js: each half-cycle (one day half OR one night half) spans HALF_CYCLE_UNITS
 // gameTime units. Used by the dusk pre-warning (and, later, a day-phase dial) so the player can read
 // "how much day is left" — the actionable half of the onboarding promise "build by day, survive the night".
-import { HALF_CYCLE_UNITS, CYCLE_UNITS } from './dayNight.js';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS } from './dayNight.ts';
 
 // Fraction [0,1) through the CURRENT half-cycle for a gameTime value. Handles negative / nullish / NaN
 // (clamps to a real fraction so a resumed or uninitialized clock never throws).

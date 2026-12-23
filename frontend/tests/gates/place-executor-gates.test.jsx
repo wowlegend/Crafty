@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
-import { GOODS, forgeOffers } from '../../src/game/forge.js';
+import { GOODS, forgeOffers } from '../../src/game/forge.ts';
 import { blockForId } from '../../src/world/blockIds.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.js';
-import { PLACE_GAIN } from '../../src/game/ember.js';
+import { PLACE_GAIN } from '../../src/game/ember.ts';
 
 // THE PLACE VERB, THROUGH THE FUNCTION THE VERB ROUTER CALLS (DECISIONS 2026-10-28 W1-H item 4: every placement spends
 // a block). Terrain.jsx's place() is placeAtHit with the worker's batched edit (world/cellEdits.js), so these drive the

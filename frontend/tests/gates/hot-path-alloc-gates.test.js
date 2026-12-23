@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { youngBytesPerCall, NO_ALLOCATION_BYTES } from './_youngGrowth.js';
 import { chargePose, swingPose, castPose } from '../../src/render/handPose.js';
-import { playerSensePoint } from '../../src/systems/playerSensePoint.js';
+import { playerSensePoint } from '../../src/systems/playerSensePoint.ts';
 import { stanceFrame } from '../../src/game/combatStance.js';
 import { stance } from '../../src/game/stanceState.js';
 import { useGameStore } from '../../src/store/useGameStore';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
 import { createBossCombat } from '../../src/game/bossCombat.js';
 

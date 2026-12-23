@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import WindupChevrons from '../../src/ui/WindupChevrons.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { ecs } from '../../src/ecs/world';
-import { worldNow } from '../../src/game/worldClock.js';
-import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { worldNow } from '../../src/game/worldClock.ts';
+import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 
 /**

@@ -33,9 +33,9 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
-const plan = await import('../../src/missions/bell/plan.js');
-const { WARDEN } = await import('../../src/missions/bell/warden.js');
-const { buildSaveData } = await import('../../src/game/saveSchema.js');
+const plan = await import('../../src/missions/bell/plan.ts');
+const { WARDEN } = await import('../../src/missions/bell/warden.ts');
+const { buildSaveData } = await import('../../src/game/saveSchema.ts');
 
 const mid = (v) => (v[0] + v[1]) / 2;
 const G = plan.GREAT_BELL;

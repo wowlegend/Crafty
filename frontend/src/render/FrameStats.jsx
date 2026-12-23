@@ -17,7 +17,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { trackedRenderer, contextLossCount, diagnosticsLines } from './glDiagnostics.js';
 
 /** PURE: the readout for frames drawn at `times` (ms, ascending) inside a window ending at `now`. */

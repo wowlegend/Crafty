@@ -22,7 +22,7 @@ import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

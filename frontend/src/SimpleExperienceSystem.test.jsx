@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { MotionProvider } from './ui/MotionProvider.jsx';
+import { MotionProvider } from './ui/MotionProvider.tsx';
 import { useGameStore } from './store/useGameStore.jsx';
 import { useSimpleExperience, SimpleLevelUpEffect } from './SimpleExperienceSystem.jsx';
 

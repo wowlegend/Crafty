@@ -1,11 +1,11 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { floorUnderPoint } from './game/mobFloor.js';
+import { floorUnderPoint } from './game/mobFloor.ts';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
 import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
-import { hitstopForHit } from './game/hitstop.js';
+import { hitstopForHit } from './game/hitstop.ts';
 import { useGameSounds } from './SoundManager';
 import { SPELL_MANA_COSTS } from './GameSystems';
 import { solveSpellDamage } from './utils/combat';
@@ -14,7 +14,7 @@ import { projectileGravity, projectileGrounded, advanceProjectile } from './game
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
 import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
-import { net } from './net/role.js';
+import { net } from './net/role.ts';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
 import { isCaptureMode } from './devtest/captureMode';
@@ -23,11 +23,11 @@ import * as THREE from 'three';
 import { onceRetrying } from './ui/panels/lazyPanels.js';
 import { chainArcPoints } from './game/chainArc';
 import { makeBurnManager } from './game/burnManager';
-import { worldDelta } from './game/worldClock.js';
-import { registerTestHook } from './devtest/testBridge.js';
+import { worldDelta } from './game/worldClock.ts';
+import { registerTestHook } from './devtest/testBridge.ts';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
-import { simStream } from './game/simRandom.js';
+import { simStream } from './game/simRandom.ts';
 
 const _boss = new THREE.Vector3();
 

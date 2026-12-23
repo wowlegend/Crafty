@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { isPlayPaused, tickWorldClock, worldDelta, isWorldFrozen, isWorldFrozenNow, worldNow } from './worldClock.js';
+import { isPlayPaused, tickWorldClock, worldDelta, isWorldFrozen, isWorldFrozenNow, worldNow } from './worldClock.ts';
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState';
 import { enterCaptureMode, exitCaptureMode } from '../devtest/captureMode';

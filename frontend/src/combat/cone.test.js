@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { isPointInCone } from './cone.js';
+import { isPointInCone } from './cone.ts';
 
 // Cone semantics MIRROR SimplifiedNPCSystem.jsx checkMobsInMeleeCone:
 //   - 2D (xz-plane) angle test via dot-product against the look direction

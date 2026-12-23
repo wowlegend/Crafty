@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { swingOrigin, steadyEye, EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.js';
-import { isPointInCone } from './cone.js';
+import { swingOrigin, steadyEye, EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.ts';
+import { isPointInCone } from './cone.ts';
 import { FINISHER_ARC_RAD } from '../game/meleeString.js';
 
 describe('swingOrigin: a swing is aimed from the body, whatever the camera is doing', () => {

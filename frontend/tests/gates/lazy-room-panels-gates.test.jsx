@@ -5,7 +5,7 @@ import { render, screen, cleanup, act } from '@testing-library/react';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { selectHudState } from '../../src/store/hudState.js';
+import { selectHudState } from '../../src/store/hudState.ts';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 
 /**

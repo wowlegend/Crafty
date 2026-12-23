@@ -3,8 +3,8 @@
 // boot chunk's slots (HUD.jsx, ui/hud/Way.jsx) once the night chunk installs.
 import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
-import { BEATS, currentBeat } from './questSpine.js';
+import { useT } from '../i18n/i18n.ts';
+import { BEATS, currentBeat } from './questSpine.ts';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
 export const CARD_MS = 12000;

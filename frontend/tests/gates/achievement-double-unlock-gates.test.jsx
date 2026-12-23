@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/QuestSystem.jsx';
-import { emitMobKill } from '../../src/game/mobKillBus.js';
+import { emitMobKill } from '../../src/game/mobKillBus.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { notificationText } from '../../src/ui/notifications.js';
 

@@ -4,12 +4,12 @@
 import React, { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice';
-import { Button, Icon, Key, Panel } from './primitives/index.js';
+import { Button, Icon, Key, Panel } from './primitives/index.ts';
 import { MenuPage } from './menu/MenuPage.jsx';
 import { ASPECT_TREES, canUnlockTalent, talentBlockedBy } from '../game/talentTree.js';
-import { GRAB_COST, IMBUE_COST, ROAR_COST, SNARE_COST } from '../game/ember.js';
+import { GRAB_COST, IMBUE_COST, ROAR_COST, SNARE_COST } from '../game/ember.ts';
 import { KEY_MAP } from '../game/keyMap.js';
 
 /** How long a first respec press stays armed before it quietly disarms. */

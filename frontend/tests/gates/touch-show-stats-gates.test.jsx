@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
-import { getInput } from '../../src/input/inputState.js';
+import { getInput } from '../../src/input/inputState.ts';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 
 // SHOW STATS ON TOUCH LEAVES THE ACTION BUTTON AND THE ROAR WORKING.

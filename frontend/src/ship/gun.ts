@@ -2,7 +2,7 @@
 // each frame. Where a ball lands is told to whoever asked (onBlast), beside the mobs it hurts.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods';
-import { mobsQuery } from '../ecs/world.js';
+import { mobsQuery } from '../ecs/world.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';

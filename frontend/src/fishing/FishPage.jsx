@@ -2,10 +2,10 @@
 // is, a shadow until it is caught, and then its longest and how many. The shadow says where to look. Two parts, for the page's
 // two columns: every fish, and the one looked at.
 import React from 'react';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mergeStrings } from '../night/nightStrings.js';
-import { Panel, RarityPips, Slot } from '../ui/primitives/index.js';
+import { Panel, RarityPips, Slot } from '../ui/primitives/index.ts';
 import { FISH, TIDEWYRM } from './fish.js';
 import { fullness } from './fishModel.js';
 import { FISHING_STRINGS } from './strings.js';

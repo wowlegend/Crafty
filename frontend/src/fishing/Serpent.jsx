@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.js';

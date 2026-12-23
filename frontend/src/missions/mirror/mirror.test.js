@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { aimFrom, traceBeam } from './beam.js';
-import { DOORS, LENS, MIRRORS, MIRROR_KEYS, mirrorPlan } from './plan.js';
-import { FRESH, sanitize, step } from './rules.js';
-import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
+import { aimFrom, traceBeam } from './beam.ts';
+import { DOORS, LENS, MIRRORS, MIRROR_KEYS, mirrorPlan } from './plan.ts';
+import { FRESH, sanitize, step } from './rules.ts';
+import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
 
 const cell = (x, h, z) => planCell(mirrorPlan(), x, h, z);
 const wall = (x, h, z) => { const c = cell(x, h, z); return c !== AIR && c !== UNTOUCHED; };

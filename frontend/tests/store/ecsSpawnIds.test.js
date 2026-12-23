@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { GameMethods } from '../../src/GameMethods.js';
-import { ecs } from '../../src/ecs/world.js';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { ecs } from '../../src/ecs/world.ts';
 // Side-effect import: SimplifiedNPCSystem transitively loads src/systems/_npcShared.js (v6 A1.5),
 // which assigns GameMethods.spawnLootDrop at module-eval time (the test seam). Without it, GameMethods
 // is the bare {} export.

@@ -7,7 +7,7 @@ import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { dragonEdge } from './characterStyle';
 import { skyLevel } from './skyLight.js';
 import { drawAs, foldFar } from './characterInstance.js';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { bossCombat } from '../game/bossCombat.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.js';

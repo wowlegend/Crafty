@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { savePosition, liveShrines } from './saveSchema.js';
+import { savePosition, liveShrines } from './saveSchema.ts';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
 
 // What a save holds and gives back is tests/saves; here are the two parts that read something odd.

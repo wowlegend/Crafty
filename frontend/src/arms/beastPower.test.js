@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.js';
-import { isFrozen } from '../game/frost.js';
-import { stepSlides } from '../game/mobSlide.js';
+import { worldNow } from '../game/worldClock.ts';
+import { isFrozen } from '../game/frost.ts';
+import { stepSlides } from '../game/mobSlide.ts';
 import { POWER_REST_MS, POWERS, resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 
 const camera = { getWorldDirection: (v) => v.set(0, 0, -1) };

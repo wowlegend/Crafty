@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { ROAR_COST, EMBER_MAX } from './ember.js';
+import { ROAR_COST, EMBER_MAX } from './ember.ts';
 import { TRANSFORM_CAM_SEC } from './transformCam.js';
 import { refuseFormSwap, cutTransformCam } from './formRefusal.js';
 

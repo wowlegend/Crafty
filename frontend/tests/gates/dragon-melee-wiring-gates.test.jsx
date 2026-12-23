@@ -52,13 +52,13 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
-const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { bossCombat, resetBossCombat, KNOCKDOWN_HEAVIES } = await import('../../src/game/bossCombat.js');
 const { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, cancelHeavy } = await import('../../src/game/heavyAttack.js');
-const { SWING_APEX_OVER_BODY_M } = await import('../../src/combat/swingOrigin.js');
+const { SWING_APEX_OVER_BODY_M } = await import('../../src/combat/swingOrigin.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

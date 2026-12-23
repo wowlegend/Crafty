@@ -11,7 +11,7 @@ import React from 'react';
  */
 export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground, eye, storeState = {} }) {
   const { createRoot, advance, act, extend } = await import('@react-three/fiber');
-  const { tickWorldClock } = await import('../../src/game/worldClock.js');
+  const { tickWorldClock } = await import('../../src/game/worldClock.ts');
   const { bossCombat, resetBossCombat } = await import('../../src/game/bossCombat.js');
   const { useGameStore } = await import('../../src/store/useGameStore.jsx');
   const { BossEntity } = await import('../../src/render/BossEntity.jsx');

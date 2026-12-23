@@ -4,7 +4,7 @@ import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
 import { isPlayableSeed } from '../../src/world/worldMint.ts';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 
 // A WORLD RECORDS ITS SEED, AND EVERY SAVE WRITTEN BEFORE THAT LOADS THE TERRAIN IT WAS PLAYED ON (reset plan row 27).

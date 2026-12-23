@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { siegeParams, DAY_MAX_MOBS, DAY_HOSTILE_CHANCE } from '../../src/game/dayNight.js';
+import { siegeParams, DAY_MAX_MOBS, DAY_HOSTILE_CHANCE } from '../../src/game/dayNight.ts';
 
 // M3b-T2: night siege intensity is a PURE function of nightCount (nights survived).
 // It ramps the hostile-spawn bias + the max-mob cap each night, then plateaus at a

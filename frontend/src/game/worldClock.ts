@@ -17,8 +17,8 @@ import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
 import { gameIsUp } from '../input/inputLive.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { worldTimeScale } from './hitstop.js';
-import { frameStep } from './frameStep.js';
+import { worldTimeScale } from './hitstop.ts';
+import { frameStep } from './frameStep.ts';
 import { slowMoScale, slowMoLost } from './slowMo.js';
 import { inSession } from '../net/role.ts';
 

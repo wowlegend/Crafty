@@ -5,10 +5,10 @@ import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';
-import DuskWarning from '../../src/ui/DuskWarning.jsx';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import DuskWarning from '../../src/ui/DuskWarning.tsx';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
 import { useSurvivalMode } from '../../src/world/survivalSystem.js';
-import { EVENTS, emit } from '../../src/game/eventBus.js';
+import { EVENTS, emit } from '../../src/game/eventBus.ts';
 
 // ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
 // task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the

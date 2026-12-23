@@ -10,7 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.js';
 import { getToonGradient } from '../render/characterStyle.js';
 import { WATCHTOWER } from '../world/hubLayout.js';

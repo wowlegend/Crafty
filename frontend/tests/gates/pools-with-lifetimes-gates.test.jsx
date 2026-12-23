@@ -57,23 +57,23 @@ vi.mock('../../src/SoundManager', () => ({
 let clock = 1000;
 vi.spyOn(performance, 'now').mockImplementation(() => clock);
 
-import { CombatSystem } from '../../src/systems/CombatSystem.jsx';
+import { CombatSystem } from '../../src/systems/CombatSystem.tsx';
 import { XPOrbSystem } from '../../src/systems/XPOrbSystem.jsx';
 import { LootSystem } from '../../src/systems/LootSystem.jsx';
 import { xpOrbsQuery, lootDropsQuery } from '../../src/ecs/world.ts';
-import { ecs } from '../../src/ecs/world.js';
-import { GameMethods } from '../../src/GameMethods.js';
+import { ecs } from '../../src/ecs/world.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { useTreasureChests } from '../../src/QuestSystem.jsx';
-import { subscribeMobKill } from '../../src/game/mobKillBus.js';
+import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZones.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+vi.mock('../../src/game/simRandom.ts', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // ---- the contract: the bounds, as the lane states them ----
 const ORB_BOUND = 64;      // XP orbs alive at once

@@ -1,11 +1,14 @@
-import { Icon, Modal, Coin } from '../primitives/index.js';
+import { Icon, Modal, Coin } from '../primitives/index.ts';
 import { ItemIcon } from '../panels/itemUi';
-import { useT } from '../../i18n/i18n.js';
-import { cn } from '../primitives/cn.js';
+import { useT } from '../../i18n/i18n.ts';
+import { cn } from '../primitives/cn.ts';
 import { itemName } from './names.js';
 
 /** A counter: two sides over the darkened world, whoever stands behind it named along the top. The Forge, a trade and a
- *  chest are each one. `coins` draws the purse; `said` is the last thing that happened, in words. */
+ *  chest are each one. `coins` draws the purse; `said` is the last thing that happened, in words.
+ *  @param {{ label: string, testId?: string, icon: import("../primitives/Icon.tsx").IconName, title: React.ReactNode, who?: React.ReactNode, coins?: number, coinsTestId?: string,
+ *    said?: { n: number, ok: boolean, text: string } | null, saidTestId?: string, closeTestId?: string, onClose: () => void, className?: string,
+ *    children?: React.ReactNode }} props */
 export function Counter({ label, testId, icon, title, who, coins, coinsTestId, said, saidTestId, closeTestId, onClose, className, children }) {
   const t = useT();
   return (

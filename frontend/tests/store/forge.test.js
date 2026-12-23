@@ -4,16 +4,16 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.js';
-import { forgeOffers } from '../../src/game/forge.js';
-import { getWeaponBaseDamage } from '../../src/game/equipment.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { forgeOffers } from '../../src/game/forge.ts';
+import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
 import { solveMeleeDamage } from '../../src/utils/combat.js';
-import { RELICS } from '../../src/game/relics.js';
+import { RELICS } from '../../src/game/relics.ts';
 import { VERB_BASE } from '../../src/game/verbMods.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+vi.mock('../../src/game/simRandom.ts', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // THE FORGE IN THE STORE (DECISIONS 2026-10-29 items 60-62, 66): buyForgeOffer spends through game/forge.js's buy, the
 // derived caps follow a new blade as equipItem's do, a tempered relic counts its tier in getVerbMods, the tiers ride

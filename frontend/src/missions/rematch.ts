@@ -3,8 +3,8 @@
 // records as `rematch`.
 import { blightHeartSite } from '../world/blightHeart.js';
 import { bossNameKey } from '../game/bossTier.js';
-import { act, leadsWorld, onAct } from '../net/role.js';
-import { me } from '../net/players.js';
+import { act, leadsWorld, onAct } from '../net/role.ts';
+import { me } from '../net/players.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { MissionDeps, MissionRun, Rematch } from './types.ts';

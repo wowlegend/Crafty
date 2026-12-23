@@ -10,7 +10,7 @@ import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel';
 import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS } from '../game/hurl';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { playerBlow } from '../utils/combat.js';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 import { skipWhileHidden } from '../render/matrixWalk.js';
 
 /**

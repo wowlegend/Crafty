@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.js';
+import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.ts';
 import { installAutosave } from '../../src/game/autosave.js';
 import { useGameStore } from '../../src/store/useGameStore';
 

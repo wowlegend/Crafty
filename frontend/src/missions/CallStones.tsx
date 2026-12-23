@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { GILT, Glow, Ring, Rock, type Look } from './pieces.tsx';
 import type { makeRematches } from './rematch.ts';

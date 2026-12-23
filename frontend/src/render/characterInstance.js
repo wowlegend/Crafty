@@ -2,8 +2,8 @@
 // play by the body's ground speed. Lazy with the body (render/characterModels.js loads both with the first model).
 import * as THREE from 'three';
 import { cloneSkinned } from './cloneSkinned.js';
-import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
-import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
+import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps

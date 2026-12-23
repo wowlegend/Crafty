@@ -16,11 +16,11 @@ import React from 'react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
 const { Nametags } = await import('../../src/render/Nametags.jsx');
-const { ecs } = await import('../../src/ecs/world.js');
+const { ecs } = await import('../../src/ecs/world.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { mobEntity } = await import('../../src/game/mobTypes.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
-const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
+const { mobEntity } = await import('../../src/game/mobTypes.ts');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
+const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.ts');
 
 const added = [];
 const addMob = (type, x, elite) => {

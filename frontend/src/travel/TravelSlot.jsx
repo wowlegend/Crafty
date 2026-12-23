@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { hasPower } from './powers.js';
 
 const load = () => import('./TravelRig.jsx');

@@ -3,7 +3,7 @@ import {
   CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, STAGE_SIZE_M, BIOME_ELEMENT, isCreature, pickCreature,
   evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
 } from './creatures.js';
-import { MOB_TYPES, provokeCreature } from './mobTypes.js';
+import { MOB_TYPES, provokeCreature } from './mobTypes.ts';
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 

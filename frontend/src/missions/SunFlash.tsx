@@ -3,7 +3,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { FLASH, type Sunstone } from './sunstone.ts';
 

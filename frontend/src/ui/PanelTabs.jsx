@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice';
-import { Icon, Key } from './primitives/index.js';
+import { Icon, Key } from './primitives/index.ts';
 import { MENU_TABS, openTab } from './panelGroups.js';
 
 // The head of the menu: its tabs, the keys that step along them, and the way out. It stays up from one tab to the next, so

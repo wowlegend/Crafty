@@ -1,5 +1,5 @@
 import { BLOCK_TYPES } from '../../world/Blocks';
-import { BlockIcon, Icon } from '../primitives/index.js';
+import { BlockIcon, Icon } from '../primitives/index.ts';
 import { getItemIcon } from '../../data/items.js';
 import { itemPicture } from './itemPictures.ts';
 

@@ -54,11 +54,11 @@ const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
-const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
+const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
-const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step

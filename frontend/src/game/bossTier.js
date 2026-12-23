@@ -7,7 +7,7 @@
 //
 // Pure: no React, no store. bossSystem, BossEntity, BossHealthBar and the persistence read it.
 import { BOSS_CONFIG, BOSS_LOOT } from './bossConfig.js';
-import { shrineWard, SHRINE_WARD_HP } from './frontier.js';
+import { shrineWard, SHRINE_WARD_HP } from './frontier.ts';
 
 /** Nights after a kill before the next tier can wake. */
 export const RETURN_NIGHTS = 3;

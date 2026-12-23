@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { mobLook, DANGER } from '../../src/render/feedbackGrammar.js';
 import { OUTLINE, RIM } from '../../src/render/characterStyle.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
 import { neutralToneMap, toneMappedSrgb } from './_toneMap.js';
 
 // DANGER READS AT THE EDGE (feedback-grammar plan M1; W3-A PR A F1). A windup used to flood the whole body's emissive

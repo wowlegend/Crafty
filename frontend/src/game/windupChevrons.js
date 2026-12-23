@@ -10,11 +10,11 @@
 // only the chevron's PLACEMENT uses the planar bearing (game/damageDirection.js, 0 = ahead/top, +-pi = behind), the
 // same convention as the damage-direction glow.
 import { hitDirection } from './damageDirection.js';
-import { windupRamp, WINDUP_MS } from './attackTelegraph.js';
-import { isStaggered } from './perfectDodge.js';
-import { isHostile } from '../combat/targeting.js';
+import { windupRamp, WINDUP_MS } from './attackTelegraph.ts';
+import { isStaggered } from './perfectDodge.ts';
+import { isHostile } from '../combat/targeting.ts';
 import { ENGAGE_RADIUS_M } from './combatStance.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES } from './mobTypes.ts';
 
 /** At most this many chevrons at once (the DOM pool's size). */
 export const CHEVRON_MAX = 4;

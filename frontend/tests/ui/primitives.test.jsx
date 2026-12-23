@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { Panel } from '../../src/ui/primitives/Panel.jsx';
+import { Panel } from '../../src/ui/primitives/Panel.tsx';
 
 afterEach(cleanup);
 
@@ -22,7 +22,7 @@ describe('Panel', () => {
   });
 });
 
-import { Button } from '../../src/ui/primitives/Button.jsx';
+import { Button } from '../../src/ui/primitives/Button.tsx';
 
 describe('Button', () => {
   it('renders a real <button>, primary by default', () => {
@@ -47,7 +47,7 @@ describe('Button', () => {
   });
 });
 
-import { Slot } from '../../src/ui/primitives/Slot.jsx';
+import { Slot } from '../../src/ui/primitives/Slot.tsx';
 import { RARITY_FILL } from '../../src/theme/tokens.js';
 
 describe('Slot', () => {
@@ -70,7 +70,7 @@ describe('Slot', () => {
   });
 });
 
-import { SpellRing } from '../../src/ui/primitives/SpellRing.jsx';
+import { SpellRing } from '../../src/ui/primitives/SpellRing.tsx';
 
 describe('SpellRing', () => {
   it('renders a circular ring; active adds the spell glow', () => {
@@ -82,8 +82,8 @@ describe('SpellRing', () => {
   });
 });
 
-import { Icon } from '../../src/ui/primitives/Icon.jsx';
-import { GLYPHS, ALIAS } from '../../src/ui/primitives/glyphs.js';
+import { Icon } from '../../src/ui/primitives/Icon.tsx';
+import { GLYPHS, ALIAS } from '../../src/ui/primitives/glyphs.ts';
 
 describe('Icon', () => {
   it('draws a glyph at its size, and an alias draws the glyph it names', () => {
@@ -105,7 +105,7 @@ describe('Icon', () => {
   });
 });
 
-import { Toast } from '../../src/ui/primitives/Toast.jsx';
+import { Toast } from '../../src/ui/primitives/Toast.tsx';
 
 describe('Toast', () => {
   it('says its message in the colour of its status', () => {
@@ -127,7 +127,7 @@ describe('Toast', () => {
     expect(cls.filter((c) => /^p[xy]-/.test(c))).toEqual(['px-6', 'py-3']);
   });
 });
-import { LocaleToggle } from '../../src/ui/LocaleToggle.jsx';
+import { LocaleToggle } from '../../src/ui/LocaleToggle.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 describe('LocaleToggle', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mobFeatures, FEATURED_TYPES } from '../../src/game/mobFeatures.js';
+import { mobFeatures, FEATURED_TYPES } from '../../src/game/mobFeatures.ts';
 
 // T1 of the mob-distinctness milestone: invariants on the pure per-type silhouette-feature specs.
 // Tests assert STRUCTURE + scaling invariants (not exact coords — those get tuned in-world at T3).

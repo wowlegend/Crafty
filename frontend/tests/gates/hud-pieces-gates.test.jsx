@@ -18,7 +18,7 @@ import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
 import { BossHealthBar } from '../../src/ui/BossHealthBar.jsx';
 import { leadQuest } from '../../src/QuestSystem.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
-import { EMBER_MAX, GRAB_COST, IMBUE_COST, SNARE_COST, ROAR_COST } from '../../src/game/ember.js';
+import { EMBER_MAX, GRAB_COST, IMBUE_COST, SNARE_COST, ROAR_COST } from '../../src/game/ember.ts';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 

@@ -12,7 +12,7 @@
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
-import { reportIsolatedFailure } from './isolatedEffects.js';
+import { reportIsolatedFailure } from './isolatedEffects.ts';
 
 export interface Events {
   /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */

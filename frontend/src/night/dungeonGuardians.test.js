@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { guardiansDue, guardianSpots, makeDungeonGuardians, GUARD_RADIUS_M, GUARD_BELOW_Y } from './dungeonGuardians.js';
+import { guardiansDue, guardianSpots, makeDungeonGuardians, GUARD_RADIUS_M, GUARD_BELOW_Y } from './dungeonGuardians.ts';
 import { dungeonSiteNear, isDungeonChunk, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';
-import { ENCOUNTERS } from './encounters.js';
+import { ENCOUNTERS } from './encounters.ts';
 
 // The first room near the origin: the watch finds rooms by the worker's own function, so the tests do too.
 function firstSite() {

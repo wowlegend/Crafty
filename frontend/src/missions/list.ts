@@ -7,11 +7,11 @@
 //               a mission that stands on the land as it is answers for its own place in missions/ward.js sitesHere
 import type { Mission } from './types.ts';
 import { makeBell } from './bell/run.ts';
-import { BellScene } from './bell/scene.jsx';
+import { BellScene } from './bell/scene.tsx';
 import { WORDS as bellWords } from './bell/words.ts';
 import { VOICES as bellVoices } from './bell/voices.ts';
 import { makeMirror } from './mirror/run.ts';
-import { MirrorScene } from './mirror/scene.jsx';
+import { MirrorScene } from './mirror/scene.tsx';
 import { WORDS as mirrorWords } from './mirror/words.ts';
 import { VOICES as mirrorVoices } from './mirror/voices.ts';
 import { makePup } from './pup/run.ts';

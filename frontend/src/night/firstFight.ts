@@ -10,7 +10,7 @@ import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { CRATE } from '../game/crates.ts';
-import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+import { ONBOARDING_TIPS } from '../game/onboardingTips.ts';
 
 /** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
 export const PACK = Object.freeze(['zombie', 'skitterling', 'skitterling', 'zombie', 'skitterling', 'emberhusk', 'zombie', 'skitterling']);

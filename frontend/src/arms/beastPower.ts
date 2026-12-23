@@ -16,9 +16,9 @@ import { worldNow } from '../game/worldClock.ts';
 import { requestZone } from '../game/elemancerChannel.js';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { HITSTOP } from '../game/trauma.js';
+import { HITSTOP } from '../game/trauma.ts';
 import { bossCombat } from '../game/bossCombat.js';
-import { sparkFor } from '../game/mobHitFx.js';
+import { sparkFor } from '../game/mobHitFx.ts';
 import { reached, dragonOnLine, show } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 

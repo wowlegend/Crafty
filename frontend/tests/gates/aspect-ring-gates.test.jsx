@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
+import { setActive, getInput, setIntent } from '../../src/input/inputState.ts';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { SPELL_ORDER } from '../../src/input/spellPicker.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';

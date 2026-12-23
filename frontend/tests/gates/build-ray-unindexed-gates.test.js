@@ -8,7 +8,7 @@ import { createPlacedCellColliders, createEditSeq } from '../../src/world/placed
 import { generateMesh } from '../../src/world/mesher.js';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 
 /**
  * THE BUILD RAY SEES WHAT WAS MADE SINCE THE LAST WORLD STEP (src/world/buildRay.js, which Terrain.jsx hands the verbs as

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { motion, m } from 'framer-motion';
-import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
@@ -11,7 +11,7 @@ import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import DamageDirection, { DamageFlash } from '../../src/ui/DamageDirection.jsx';
 import LowHealthVignette from '../../src/ui/LowHealthVignette.jsx';
-import { setActive } from '../../src/input/inputState.js';
+import { setActive } from '../../src/input/inputState.ts';
 
 // EVERY ANIMATED PANEL RENDERS `m`, UNDER THE APP'S OWN STRICT LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30).
 //

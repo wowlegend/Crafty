@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { worldTimeScale, stackHitstop, hitstopForHit, HITSTOP_BURST_CAP_MS } from '../../src/game/hitstop.js';
-import { HITSTOP } from '../../src/game/trauma.js';
+import { worldTimeScale, stackHitstop, hitstopForHit, HITSTOP_BURST_CAP_MS } from '../../src/game/hitstop.ts';
+import { HITSTOP } from '../../src/game/trauma.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 /**

@@ -4,8 +4,8 @@
 // at any distance, hour and tier; the old whole-body emissive flood hid the bands exactly when the mob had to be read.
 // PURE: no React, no store. MobModel writes what mobLook returns into its materials' uniforms.
 import * as THREE from 'three';
-import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
-import { isStaggered } from '../game/perfectDodge.js';
+import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
+import { isStaggered } from '../game/perfectDodge.ts';
 import { OUTLINE, RIM } from './characterStyle.js';
 
 /** The danger colour an edge heats to. Unlit, it reaches the screen as about sRGB (0.95, 0.25, 0.13) through the

@@ -5,7 +5,7 @@ import {
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
 import { resetShadowForConfig } from '../../src/render/shadowReset.js';
 import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
-import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
+import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.ts';
 
 /**
  * THE SUN'S SHADOW RE-RENDERS ON DEMAND, NEVER ABOVE 30 Hz (plan 2026-10-27-crafty-steady-cool, item h; refute F2).

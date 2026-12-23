@@ -16,8 +16,8 @@
 // it). RETREAT_FLOOR (tests/gates/stance-roster-gates.test.js has it) and the strafe cap, which nothing here measures
 // (src/game/combatStance.test.js has it).
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 import { STANCE_CAPS, MIN_CLOSING_RATE, pursuers } from '../../src/game/combatStance.js';
 
 const PLAYER = [0, 50.5, 0];

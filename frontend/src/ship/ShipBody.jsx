@@ -7,7 +7,7 @@
 //   gunYaw, gunPitch  radians (+ to port, + up)          recoil  0..1    night  0..1 how bright her lamps burn
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { loadShip, makeShip } from './shipModel.js';
 import glb from './models/ship.glb?url';

@@ -6,9 +6,9 @@ import {
   EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP,
   clampEmber, canAfford, emberForKill, emberForPlace, dailyCap, accrueBuild, readBuildDay, migrateBanks, emberFromSave,
   emberMarks, duskNotice,
-} from '../../src/game/ember.js';
+} from '../../src/game/ember.ts';
 import { KEY_MAP } from '../../src/game/keyMap.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 
 // EMBER (DECISIONS 2026-10-28 W1-H item 5; plan docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar
 // replaces the four Aspect banks: day kills and building fill it, the four verbs spend it at their old prices, and an

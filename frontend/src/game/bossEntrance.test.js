@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { bossEntranceBeat, ENTRANCE } from './bossEntrance.js';
-import { runIsolatedEffects } from './isolatedEffects.js';
-import { HITSTOP } from './trauma.js';
+import { bossEntranceBeat, ENTRANCE } from './bossEntrance.ts';
+import { runIsolatedEffects } from './isolatedEffects.ts';
+import { HITSTOP } from './trauma.ts';
 
 // E-ter/E4 — the dragon's ARRIVAL is the climax of the run and had a text notification and nothing else,
 // while the KILL fires eight isolated effects including hitstop and a bloom spike. The end of the fight had

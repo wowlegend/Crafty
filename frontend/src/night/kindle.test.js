@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { create } from 'zustand';
-import { kindleBeat, runKindle, KINDLE_SWELL_MS, EMBER_SLEEPS_NOTICE } from './kindle.js';
-import { EMBER_MAX } from '../game/ember.js';
-import { LEND_NOTICE } from './hearthLend.js';
-import { on, EVENTS } from '../game/eventBus.js';
+import { kindleBeat, runKindle, KINDLE_SWELL_MS, EMBER_SLEEPS_NOTICE } from './kindle.ts';
+import { EMBER_MAX } from '../game/ember.ts';
+import { LEND_NOTICE } from './hearthLend.ts';
+import { on, EVENTS } from '../game/eventBus.ts';
 import { canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
 

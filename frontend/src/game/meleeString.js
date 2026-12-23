@@ -13,7 +13,7 @@
 //
 // The weapon in hand sets the numbers (game/weapons.js weaponMoves): how many steps, how long each waits, how wide it
 // sweeps. gateSwing takes them with the press; the exported constants are the plain sword's.
-import { SWORD_MOVES } from './weapons.js';
+import { SWORD_MOVES } from './weapons.ts';
 
 /** The string's length: the third swing is the finisher. */
 export const STRING_STEPS = SWORD_MOVES.steps;

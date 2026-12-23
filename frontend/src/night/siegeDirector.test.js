@@ -3,19 +3,19 @@ import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
   unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance, hornSweep,
   marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits, NIGHT_ONE_MARCHER_SCALE,
-} from './siegeDirector.js';
-import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
+} from './siegeDirector.ts';
+import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
-import { getWeaponBaseDamage } from '../game/equipment.js';
+import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { BEAST_FORMS, resolveFormMelee, formMeleeCooldownMult } from '../game/beasts.js';
 import { SWING_COOLDOWN_MS } from '../game/meleeString.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+vi.mock('../game/simRandom.ts', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // THE SIEGE DIRECTOR'S RULES (W3-A task script, unit N4; DECISIONS 2026-11-01 (W3-A PR C) item 520). Pure: the waves on
 // the night's clock, their sizes, the bearings, the captain, the horn's room among the day's mobs, the launch rule and a

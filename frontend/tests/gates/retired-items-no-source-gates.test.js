@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
 import { ITEMS } from '../../src/data/items.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
-import { GOODS, WEAPON_LINE } from '../../src/game/forge.js';
-import { RETIRED_INVENTORY_KEYS, RETIRED_QUESTS } from '../../src/game/saveSchema.js';
+import { GOODS, WEAPON_LINE } from '../../src/game/forge.ts';
+import { RETIRED_INVENTORY_KEYS, RETIRED_QUESTS } from '../../src/game/saveSchema.ts';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 

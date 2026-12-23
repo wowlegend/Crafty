@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { PERFECT_WINDOW_MS, STAGGER_MS, RIPOSTE_MULT } from '../../src/game/perfectDodge.js';
+import { PERFECT_WINDOW_MS, STAGGER_MS, RIPOSTE_MULT } from '../../src/game/perfectDodge.ts';
 
 // THE PERFECT DODGE, THROUGH A REAL SHIFT PRESS (plan 2026-09-23-crafty-perfect-dodge, Task 4).
 //

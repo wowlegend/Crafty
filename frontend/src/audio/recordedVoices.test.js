@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
-import { loadRecordedVoices, trimLead } from './recordedVoices.js';
+import { loadRecordedVoices, trimLead } from './recordedVoices.ts';
 
 const BANK = new URL('../../public/sfx/bank.bin', import.meta.url);
 const buffer = (samples, sampleRate = 48000) => ({ sampleRate, length: samples.length, getChannelData: () => samples });

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { toNotification, admits, notificationText, TOAST_MS } from './notifications.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { loadZhStrings } from '../i18n/strings.js';
-import { tIn } from '../i18n/i18n.js';
+import { tIn } from '../i18n/i18n.ts';
 
 afterEach(() => useGameStore.setState({ locale: 'en' }));
 

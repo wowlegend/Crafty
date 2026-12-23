@@ -1,5 +1,5 @@
-import { Button, Icon, Key } from '../../ui/primitives/index.js';
-import { Gem } from './CardPicker.jsx';
+import { Button, Icon, Key } from '../../ui/primitives/index.ts';
+import { Gem } from './CardPicker.tsx';
 
 /** Someone asks something of this player: who, what, and the two answers, by key or by thumb. */
 export function Asks({ testId, colour, icon, line, about, yes, no, onYes, onNo, keys }) {

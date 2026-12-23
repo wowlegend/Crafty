@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { drawnFeatures } from './eliteLook.js';
-import { featureColor, mobFeatures } from '../game/mobFeatures.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { drawnFeatures } from './eliteLook.ts';
+import { featureColor, mobFeatures } from '../game/mobFeatures.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 
 // ELITES YOU CAN SEE ON EVERY TIER (encounters-siege plan Move E; W3-A PR A F5). An ember-touched elite wears a
 // three-box ember crest above its head; the siege captain adds a two-box banner on its back. The boxes are mobFeatures'

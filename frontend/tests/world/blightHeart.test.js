@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { blightHeartSite, BLIGHT_RADIUS } from '../../src/world/blightHeart.js';
-import { zoneTier, MAX_TIER } from '../../src/world/zoneTier.js';
+import { zoneTier, MAX_TIER } from '../../src/world/zoneTier.ts';
 
 // S9a: the Blight Heart — a FIXED, foreshadowed far-frontier lair (not a random ambush). The compass
 // marker (S9b) + the boss spawn (S9b) both consume this one source. Deterministic + far -> capture-safe.

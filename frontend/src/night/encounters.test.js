@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   ENCOUNTERS, ELITE_ALIVE_CAP, pickEncounter, eligibleRows, memberShare, scaledStats,
-} from './encounters.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
-import { siegeParams } from '../game/dayNight.js';
+} from './encounters.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { siegeParams } from '../game/dayNight.ts';
 
 // A seeded stream, so a sampled share is the same on every run.
 function seeded(seed) {

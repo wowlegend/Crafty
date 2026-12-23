@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
-import { CRATE } from '../game/crates.js';
+import { makeFirstFight, PACK, SPARK_MS } from './firstFight.ts';
+import { CRATE } from '../game/crates.ts';
 
 let t, state, mobs, fight, drops, id;
 const player = { x: 0, y: 51, z: 0, dx: 0.7, dz: 0.7 };

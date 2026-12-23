@@ -11,7 +11,7 @@
  * knob: a deliberate lob-arc (fireball as an over-cover grenade) is a taste choice — bump the value here
  * and add upward aim-compensation — and is queued in KEVIN-REVIEW-BATCH rather than guessed at.
  */
-import { floorUnderPoint } from './mobFloor.js';
+import { floorUnderPoint } from './mobFloor.ts';
 
 export const PROJECTILE_GRAVITY = { fireball: 0, iceball: 0 };
 

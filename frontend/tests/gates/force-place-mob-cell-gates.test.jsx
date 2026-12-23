@@ -8,7 +8,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { generateMesh } from '../../src/world/mesher.js';
-import { snapMob } from '../../src/game/localPath.js';
+import { snapMob } from '../../src/game/localPath.ts';
 
 /**
  * A FORCED BLOCK AIMED AT A MOB'S FEET IS PLACED, AND THE MOB STANDS ON IT (registry QUEUE:Q26/b; DECISIONS 2026-11-01

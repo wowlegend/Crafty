@@ -2,16 +2,16 @@
 // and who won.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
-import { Icon } from '../../ui/primitives/index.js';
-import { Gem } from './CardPicker.jsx';
+import { useT } from '../../i18n/i18n.ts';
+import { Icon } from '../../ui/primitives/index.ts';
+import { Gem } from './CardPicker.tsx';
 import { Asks } from './Asks.jsx';
-import { colourHex, nameText } from '../names.js';
-import { act } from '../role.js';
-import { me } from '../players.js';
-import { currentPlay, useCoop } from '../session.js';
-import { mayDuel, nearby } from '../duelRun.js';
-import { COUNT_MS, RING_M, WINS } from '../duel.js';
+import { colourHex, nameText } from '../names.ts';
+import { act } from '../role.ts';
+import { me } from '../players.ts';
+import { currentPlay, useCoop } from '../session.ts';
+import { mayDuel, nearby } from '../duelRun.ts';
+import { COUNT_MS, RING_M, WINS } from '../duel.ts';
 
 /** Ask the friends beside this player for a battle, or say why not. */
 export function askForDuel() {

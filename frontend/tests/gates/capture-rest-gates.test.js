@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drainKnockback, resolveChestHeights } from '../../src/game/captureRest.js';
+import { drainKnockback, resolveChestHeights } from '../../src/game/captureRest.ts';
 
 describe('a blow shoves what it hits', () => {
   const mob = (more = {}) => ({ health: 10, isStatic: false, knockback: [10, 0, 4], position: { x: 0, y: 0, z: 0 }, ...more });

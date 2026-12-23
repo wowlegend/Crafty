@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BEATS, currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill } from './questSpine.js';
+import { BEATS, currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill } from './questSpine.ts';
 
 // THE QUEST SPINE'S RULES (W3-B; plans/2026-10-28-crafty-brief-quest-spine.md). Six beats in one order, each offered and
 // handed in only by its giver; an ask is met only once taken on, by its own event, or by the world for the two beats

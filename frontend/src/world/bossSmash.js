@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { recordingAtClick } from './cellEdits.js';
 import { groundCellUnder } from './smoothHit.js';
-import { simStream } from '../game/simRandom.js';
+import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');
 

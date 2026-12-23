@@ -19,8 +19,8 @@ import { toWorld } from '../sites.ts';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { act as request, leadsWorld, onAct } from '../../net/role.ts';
+import { me, players } from '../../net/players.ts';
 
 /** The Toll: how far its ring reaches, metres, what it does to what stands in it, and how long before a heavy rings again
  *  (a ring at every heavy would hold a whole siege still). */

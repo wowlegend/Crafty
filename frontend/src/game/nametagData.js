@@ -1,4 +1,4 @@
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES } from './mobTypes.ts';
 import { SNARE_HP_FRAC } from './soulbind.js';
 
 // Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard

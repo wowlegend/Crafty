@@ -11,7 +11,7 @@ import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, chunkOf } from '../../src/world/c
 import { moveKinematic } from '../../src/game/kinematicMove.js';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
 import { BASE_MOVE_SPEED, JUMP_VELOCITY, GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
 // A RIGHT-CLICK MUST NOT PUT A BLOCK INSIDE THE PLAYER (Kevin, 2026-10-30: "stuck in an invisible box ... near the oceans

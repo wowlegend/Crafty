@@ -6,11 +6,11 @@
 // two saves of that is here, a module record read every frame.
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { getInput, setIntent } from '../input/inputState.js';
+import { getInput, setIntent } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.js';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { placeBody } from '../game/kinematicMove.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { BASE_CAPSULE } from '../game/beasts.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';

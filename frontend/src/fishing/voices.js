@@ -1,5 +1,5 @@
 // voices.js: fishing's own sounds, synth, added to the bank with its chunk. The mix by ear is Kevin's.
-import { limitPeak } from '../audio/headroom.js';
+import { limitPeak } from '../audio/headroom.ts';
 
 const TAU = 2 * Math.PI;
 function synth(ctx, seconds, fn, peak = 0.85) {

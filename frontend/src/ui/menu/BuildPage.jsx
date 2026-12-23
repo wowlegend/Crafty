@@ -1,8 +1,8 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
-import { BlockIcon, Icon, Slider, Slot } from '../primitives/index.js';
+import { useT } from '../../i18n/i18n.ts';
+import { BlockIcon, Icon, Slider, Slot } from '../primitives/index.ts';
 import { HOTBAR_BLOCKS } from '../../world/Blocks';
 import { MAX_SIZE } from '../../game/buildFootprint.js';
 import { MenuPage, Heading } from './MenuPage.jsx';

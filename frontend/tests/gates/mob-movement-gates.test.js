@@ -3,8 +3,8 @@ import {
   movementGoal, flankSide, IDLE_CHARGE,
   FLANK_WIDTH, FLANK_COMMIT_DIST, FLANK_FULL_DIST, SHOULDER_OVERSHOOT, SHOULDER_CHARGE_DIST,
   SHOULDER_BRACE_MS, SHOULDER_RECOVER_MS,
-} from '../../src/game/mobMovement.js';
-import { archetypeFor } from '../../src/game/mobArchetypes.js';
+} from '../../src/game/mobMovement.ts';
+import { archetypeFor } from '../../src/game/mobArchetypes.ts';
 
 const dist = (g, px, pz) => Math.hypot(g.targetX - px, g.targetZ - pz);
 

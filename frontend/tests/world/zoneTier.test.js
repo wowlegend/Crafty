@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zoneTier, TIER_RING, MAX_TIER } from '../../src/world/zoneTier.js';
+import { zoneTier, TIER_RING, MAX_TIER } from '../../src/world/zoneTier.ts';
 
 // Distance zone-tier (Ember Frontier): radial distance from spawn (origin 0,0) -> integer tier 0..MAX_TIER
 // in concentric rings, so the outward journey gains stakes (danger + reward ramp). Named zoneTier (NOT

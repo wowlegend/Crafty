@@ -24,9 +24,9 @@ const {
   buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
   DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
-const { callTestHook } = await import('../../src/devtest/testBridge.js');
+const { callTestHook } = await import('../../src/devtest/testBridge.ts');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/bloomIntensity.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');

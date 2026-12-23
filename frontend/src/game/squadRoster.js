@@ -6,9 +6,9 @@
  * convertMobToAlly) and a fusion (hybridAlly) derive it, so the save holds no second copy of a stat; the bodies are rebuilt
  * from it by world/squadPersistence.js. Pure.
  */
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES } from './mobTypes.ts';
 import { HYBRIDS } from './hybrids.js';
-import { isBindable } from './allegiance.js';
+import { isBindable } from './allegiance.ts';
 import { isCreatureType } from './creatureIds.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

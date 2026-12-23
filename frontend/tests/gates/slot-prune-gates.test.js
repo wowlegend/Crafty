@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
 import { bootWorld, saveWorldInPlay, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 
 /**
  * EMPTY WORLDS DO NOT PILE UP (AUDIT:lane:L8-save-slot-lifecycle; the orphan half of

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countLiveHostiles } from './hostileCount.js';
+import { countLiveHostiles } from './hostileCount.ts';
 
 describe('countLiveHostiles', () => {
   it('counts live mobs that are not passive: not livestock, not a hub NPC, not a corpse at zero health', () => {

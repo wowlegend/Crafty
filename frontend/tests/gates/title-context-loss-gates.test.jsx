@@ -8,8 +8,8 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 const reload = vi.fn();
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
 import { useGameStore } from '../../src/store/useGameStore';
-import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
-import { TitleScreen } from '../../src/ui/title/TitleScreen.jsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
+import { TitleScreen } from '../../src/ui/title/TitleScreen.tsx';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
 
 const paint = () => Number(document.querySelector('.title-paint').style.opacity);

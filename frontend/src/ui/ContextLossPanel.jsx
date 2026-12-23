@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { Standstill } from './Standstill.jsx';
 import { recoverFromContextLoss } from '../game/contextRecovery.js';
 import { sessionStore } from '../game/worldSwitch.js';

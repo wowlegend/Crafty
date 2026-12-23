@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useAfterPhysicsStep, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { realDelta } from '../game/worldClock.js';
+import { realDelta } from '../game/worldClock.ts';
 import { makeWarmUp } from '../render/warmUp.js';
 import { debrisBursts } from './debrisBursts.js';
 import { createDebrisPool, DEBRIS_CAP, DEBRIS_SIZE } from './debrisPool.js';

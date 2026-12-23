@@ -16,7 +16,7 @@
 //
 // Pure of React. damageMob is read through a getter on EVERY tick (not captured at start) so a burn
 // stops the instant the global damage method disappears — mirroring the original inline behaviour.
-import { worldNow, isWorldFrozen } from './worldClock.js';
+import { worldNow, isWorldFrozen } from './worldClock.ts';
 
 const TICK_MS = 1000;
 

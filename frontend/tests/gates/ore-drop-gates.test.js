@@ -16,7 +16,7 @@
 // still fails if an ore ever stops dropping its item.
 import { describe, it, expect } from 'vitest';
 import { blockForId, idForBlock } from '../../src/world/blockIds.js';
-import { forgeOffers } from '../../src/game/forge.js';
+import { forgeOffers } from '../../src/game/forge.ts';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 
 describe('S6 Slice 3 — mined ore drops its item', () => {

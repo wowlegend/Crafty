@@ -7,8 +7,8 @@ import { SoundProvider, useSounds } from '../../src/SoundManager';
 import MusicPlayer from '../../src/ui/MusicPlayer';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
-import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
-import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.ts';
+import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.ts';
 
 // The title's 3D backdrop is an R3F canvas that MenuSystem loads lazily; jsdom has no WebGL or ResizeObserver, and
 // whether its chunk resolved inside a case depended on the machine's load (one full-suite run rendered it and threw).

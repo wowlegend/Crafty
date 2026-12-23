@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { VERB_BASE, foldVerbMods } from './verbMods.js';
 import { ASPECT_TREES } from './talentTree.js';
-import { RELICS } from './relics.js';
+import { RELICS } from './relics.ts';
 import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
 import { MAX_HOLD_SEC } from './voidhand.js';
 import { SLAM_RADIUS } from './hurl.js';

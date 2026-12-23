@@ -1,5 +1,5 @@
-import { PERSISTED_KEYS } from './saveSchema.js';
-import { inSession } from '../net/role.js';
+import { PERSISTED_KEYS } from './saveSchema.ts';
+import { inSession } from '../net/role.ts';
 
 /**
  * The autosave scheduler (pure; the save is injected). schedule() arms one save `delayMs` after the first change since

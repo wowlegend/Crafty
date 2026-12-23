@@ -1,11 +1,11 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { getItemRarity } from '../data/items.js';
-import { getItemSlot } from '../game/equipment.js';
+import { getItemSlot } from '../game/equipment.ts';
 import { idForBlock } from '../world/blockIds.js';
 import { RARITY_ORDER } from '../theme/tokens.js';
-import { Button, Icon, RarityPips, Slot } from './primitives/index.js';
+import { Button, Icon, RarityPips, Slot } from './primitives/index.ts';
 import { Counter } from './menu/Counter.jsx';
 import { Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.js';

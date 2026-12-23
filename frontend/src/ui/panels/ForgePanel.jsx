@@ -2,19 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { useGameSounds } from '../../SoundManager';
-import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.js';
-import { useT } from '../../i18n/i18n.js';
+import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
+import { useT } from '../../i18n/i18n.ts';
 import { getItemRarity } from '../../data/items.js';
-import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
-import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
-import { relicEffectText, TIER_NUMERAL } from '../relicText.js';
+import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.ts';
+import { relicTier, RELIC_MAX_TIER } from '../../game/relics.ts';
+import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 import { Counter, PriceChip, PricePart } from '../menu/Counter.jsx';
 import { Heading } from '../menu/MenuPage.jsx';
 import { ItemLook } from '../menu/ItemLook.jsx';
 import { itemName } from '../menu/names.js';
-import { forgeable } from '../../game/crates.js';
-import { TEMPER_MAX, weaponByName } from '../../game/weapons.js';
-import { WeaponLines } from '../crates/weaponText.jsx';
+import { forgeable } from '../../game/crates.ts';
+import { TEMPER_MAX, weaponByName } from '../../game/weapons.ts';
+import { WeaponLines } from '../crates/weaponText.tsx';
 import { ItemIcon } from './itemUi';
 
 // Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): what she can make now down the left, and at the

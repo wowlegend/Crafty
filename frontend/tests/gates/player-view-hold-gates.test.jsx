@@ -51,19 +51,19 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
-const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { followHoldsView } = await import('../../src/render/followView.js');
 const { FIRST_PERSON_M } = await import('../../src/render/beastForms.ts');
-const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
 const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await import('../../src/game/transformCam.js');
-const { playerPoint } = await import('../../src/game/playerPoint.js');
+const { playerPoint } = await import('../../src/game/playerPoint.ts');
 const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
-const { ROAR_COST } = await import('../../src/game/ember.js');
+const { ROAR_COST } = await import('../../src/game/ember.ts');
 const seamMod = await import('../../src/render/lookbookSeam.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

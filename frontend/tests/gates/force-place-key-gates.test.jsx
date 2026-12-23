@@ -49,7 +49,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { getInput, setActive, resetInput } = await import('../../src/input/inputState');
 
 beforeAll(async () => {

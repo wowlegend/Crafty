@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { MOB_TYPES, mobEntity } from '../../src/game/mobTypes.js';
-import { makeSpawnMob } from '../../src/systems/spawnMob.js';
+import { MOB_TYPES, mobEntity } from '../../src/game/mobTypes.ts';
+import { makeSpawnMob } from '../../src/systems/spawnMob.ts';
 
 // S3-M3: MOB_TYPES lives in its own pure module, so the registry contract asserts LIVE. The wiring is driven through the
 // spawn door (systems/spawnMob.js): the mob it adds carries its type's legs, and its pick is weighted, so a 220 hp brute

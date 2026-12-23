@@ -105,7 +105,7 @@ describe('B4 — which ledges are refuge, from the eye the game measures', () =>
   const BODY_OVER_FLOOR_M = 0.95;
   const MOB_OVER_FLOOR_M = 0.5;
   let steadyEye;
-  beforeAll(async () => { ({ steadyEye } = await import('../../src/combat/swingOrigin.js')); });
+  beforeAll(async () => { ({ steadyEye } = await import('../../src/combat/swingOrigin.ts')); });
   /** Does a `type` mob standing on floor 0 land a blow on a player standing on floor `floor`, 1.5 m across? */
   const lands = (floor, type) => {
     const eye = steadyEye({ x: 1.5, y: floor + BODY_OVER_FLOOR_M, z: 0 }, {});

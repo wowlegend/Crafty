@@ -2,13 +2,13 @@
 // beside a bar only when it says something: the bar is not full, or it has just moved.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
-import { EMBER_MAX, emberMarks } from '../../game/ember.js';
+import { useT } from '../../i18n/i18n.ts';
+import { EMBER_MAX, emberMarks } from '../../game/ember.ts';
 import { KEY_MAP } from '../../game/keyMap.js';
-import { weaponMoves } from '../../game/weapons.js';
+import { weaponMoves } from '../../game/weapons.ts';
 import { cooldownFraction } from '../../input/aspectWheel.js';
-import { Icon } from '../primitives/index.js';
-import { Flame } from '../title/Flame.jsx';
+import { Icon } from '../primitives/index.ts';
+import { Flame } from '../title/Flame.tsx';
 import { subscribeHudTick } from '../hudTicker.js';
 import { useHudMode } from '../hudLayout.js';
 

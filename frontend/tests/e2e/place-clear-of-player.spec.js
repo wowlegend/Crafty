@@ -4,7 +4,7 @@ import { installWorldHold } from './_worldHold.js';
 import { installVoidResetCount } from './_voidReset.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.ts';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });

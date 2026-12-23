@@ -5,8 +5,8 @@
 import { mobsQuery } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
-import { worldNow } from '../../src/game/worldClock.js';
-import { isHostile } from '../../src/combat/targeting.js';
+import { worldNow } from '../../src/game/worldClock.ts';
+import { isHostile } from '../../src/combat/targeting.ts';
 import { bossCombat } from '../../src/game/bossCombat.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 

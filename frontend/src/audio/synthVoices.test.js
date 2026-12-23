@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import * as voices from './synthVoices.js';
+import * as voices from './synthVoices.ts';
 
 // THE FRAME COUNT WAS UNFLOORED IN 21 OF 26 VOICES.
 //

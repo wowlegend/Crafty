@@ -1,19 +1,19 @@
 // talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
 // tablet reaches every villager a keyboard does.
-import { mobsQuery } from '../ecs/world.js';
-import { GameMethods } from '../GameMethods.js';
-import { notifyDenied } from '../ui/denyToast.js';
+import { mobsQuery } from '../ecs/world.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { notifyDenied } from '../ui/denyToast.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { loadNight } from '../night/nightLoader.js';
+import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.js';
 import { getStance } from '../game/combatStance.js';
-import { worldNow } from '../game/worldClock.js';
-import { playerPoint } from '../game/playerPoint.js';
+import { worldNow } from '../game/worldClock.ts';
+import { playerPoint } from '../game/playerPoint.ts';
 import { npcName } from '../ui/npcName.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
-import { SHRINE_START_M } from '../game/frontier.js';
+import { SHRINE_START_M } from '../game/frontier.ts';
 import { chunkOf } from '../world/chunkLayout.js';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */

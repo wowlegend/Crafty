@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import {
   PERFECT_WINDOW_MS, PERFECT_RANGE, STAGGER_MS, RIPOSTE_MULT, perfectDodgeTargets, isStaggered, riposteDamage,
   strikesToApply, applyPerfectDodge, staggerPose, PERFECT_HITSTOP_MS, holdStagger,
-} from '../../src/game/perfectDodge.js';
-import { LEAP_RANGE } from '../../src/game/mobSenses.js';
-import { VOICES } from '../../src/audio/synthVoices.js';
-import { HITSTOP } from '../../src/game/trauma.js';
-import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
+} from '../../src/game/perfectDodge.ts';
+import { LEAP_RANGE } from '../../src/game/mobSenses.ts';
+import { VOICES } from '../../src/audio/synthVoices.ts';
+import { HITSTOP } from '../../src/game/trauma.ts';
+import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
 
 /**
  * THE PERFECT DODGE — the parry role, on the dodge verb (spec 2026-09-23-crafty-perfect-dodge-design, plan Task 1).

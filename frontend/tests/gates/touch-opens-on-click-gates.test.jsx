@@ -4,7 +4,7 @@ vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isT
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.js';
+import { setActive } from '../../src/input/inputState.ts';
 
 /**
  * A TOUCH CONTROL THAT OPENS A PANEL OPENS IT ON THE TAP'S CLICK, NOT ITS LIFT.

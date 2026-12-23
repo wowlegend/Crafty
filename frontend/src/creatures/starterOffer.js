@@ -4,7 +4,7 @@
 // when the offer means something, and because a capture's world spawns none (systems/SpawnerSystem.jsx), so its frames
 // never carry the toast.
 import { starterOffered } from '../game/fieldGuide.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 
 /**
  * Watch `store` until the player is in play (started, alive) with the creature roster loaded and at least one creature

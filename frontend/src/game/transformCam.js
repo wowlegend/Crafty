@@ -11,7 +11,7 @@
  * All numbers are Kevin-tunable (the in-world dial is M7d). FPV combat aim/hit-reg is untouched — this
  * is a transient camera OVERRIDE during the roar window only.
  */
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 
 export const TRANSFORM_CAM_SEC = 1.2;  // total window: anticipation pull-back -> reveal hold -> return
 
