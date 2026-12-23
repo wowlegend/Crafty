@@ -65,6 +65,7 @@ for (const { name, touch, sizes } of HANDS) {
           chests: new Map([['0_0_0', { inventory: bag, name: 'Wooden Chest' }]]) });
       }, { items: Object.values(ITEMS).map((i) => i.name), blocks: HOTBAR_BLOCKS });
 
+      await page.addStyleTag({ content: '[data-dev-only] { display: none !important }' }); // no player's build has it
       const faults = new Map(); // what is wrong -> the sizes it shows at
       const read = async (screen, lang) => {
         for (const [width, height] of sizes) {
