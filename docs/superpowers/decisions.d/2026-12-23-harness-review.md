@@ -17,6 +17,10 @@ bug rules (none had a hit in the code; four crashes shipped from one of that kin
 job was to list the rules), the old cursor and status files, and 844 registry rows: 657 closed, and 187 open about gates, flakes of
 the retired software-rendered suite, and records. What is left is what a player would notice.
 
+**ESLint 10, without a React plugin.** Version 9 stopped being maintained in August, and 10 reads JSX by itself, which was all
+`eslint-plugin-react` was here for. With it and two unused Babel packages gone an install brings 418 packages, not 552.
+`npm install` now turns the commit hook on, where no hooks path is set: cloud sessions had been committing without it.
+
 **Tried and not taken:** `eslint-plugin-react-hooks` 7 (no broken hook order; 85 compiler findings that fight how R3F works), a ban
 on React state inside `useFrame` (26 hits, all harmless: R3F always calls the newest callback, so the old rule overclaimed), a
 ban on swallowed waits in specs (29 hits to sort first).

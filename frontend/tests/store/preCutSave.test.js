@@ -100,7 +100,7 @@ describe('the tombstone pass-through', () => {
     expect(saved.progression, 'the pre-cut progression slice did not round-trip unchanged')
       .toEqual({ ...f.progression, ember: 75, emberBuildDay: { night: 0, built: 0 }, relicTiers: {}, squad: [], fieldGuide: { seen: [], bound: [] }, talentPoints: 8, unlockedTalents: {} });
     expect(saved.game_state, 'the pre-cut game_state slice did not round-trip unchanged')
-      .toEqual({ ...f.game_state, worldSeed: 12345, shrines: { reached: [], rewarded: [], lit: [] }, hearthLit: true });
+      .toEqual({ ...f.game_state, worldSeed: 12345, shrines: { reached: [], rewarded: [], lit: [] }, hearthLit: true, missions: {} });
   });
 
   it('keeps carrying the keys across a second load and save (the bag is re-read, not spent)', () => {

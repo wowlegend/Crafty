@@ -576,7 +576,11 @@ export const QuestTracker = React.memo(({ quests }) => {
     const lead = leadQuest(quests);
     // The quest spine's objective (night/questSpineViews.jsx) leads the line while the story is not told; the counter
     // quests are the bounties below it.
-    const Objective = useGameStore((s) => (s.spineViews?.open(s.questSpine) ? s.spineViews.Objective : null));
+    // On a mission's own ground its next step leads instead (missions/hud.jsx).
+    const Objective = useGameStore((s) => {
+        if (s.missionHere && s.missionViews?.open(s)) return s.missionViews.Objective;
+        return s.spineViews?.open(s.questSpine) ? s.spineViews.Objective : null;
+    });
 
     return (
         <div data-testid="quest-tracker" data-hud-interactive className="absolute top-4 left-4 z-20 pointer-events-auto" style={{ maxWidth: touch ? 236 : 280 }}>

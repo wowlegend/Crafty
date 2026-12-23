@@ -57,13 +57,16 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }) {
   }
 
   const hit = methods.castBuildRay ? methods.castBuildRay() : null;
+  // A mission's own stone, bells and doors are nothing to dig or build on, so a click at one swings or casts, as at the
+  // air: the bells and the crust answer to a blow (missions/missions.js). The place key still builds there.
+  const past = !forcePlace && !!methods.mission?.aimsPast(playerPos, aimDir, hit, store.worldBlocks);
   return {
     hit,
     ctx: {
       held: store.voidhandHeld,
       meleeHit,
       aimedMobDist,
-      terrainDist: hit ? hit.toi : Infinity,
+      terrainDist: hit && !past ? hit.toi : Infinity,
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
       forcePlace,

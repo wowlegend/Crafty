@@ -8,7 +8,7 @@
 
 export const SHARED_STATE = Object.freeze([
   'hearthLit', 'hearthFlame', 'siege', 'shrineHold', 'dawnRush', 'nightCount',
-  'reachedShrines', 'litShrines', 'questSpine', 'gameWon',
+  'reachedShrines', 'litShrines', 'questSpine', 'gameWon', 'missions',
 ]);
 
 export const SHARED_MOMENTS = Object.freeze(['siegeWave', 'siegeBroken', 'kindle']);
