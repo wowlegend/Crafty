@@ -7,15 +7,16 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
-import { Cube, Emissive } from '../../render/mascots/voxelKit.jsx';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
+import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
 import { siteYaw } from '../sites.js';
-import { DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
+import { Stonework } from '../Stonework.tsx';
+import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
 import { sanitize } from './rules.js';
 
-const BRONZE = '#B9823C', STONE = '#8FB0A4', SLAB = '#6E8E84';
+const STONE = { kind: 'marble', color: '#F4ECDC' }, SLAB = { kind: 'marble', color: '#4FA6C4' };
 const LIGHT = '#FFF0B8', GOLD = '#FFD98A';
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);
@@ -71,24 +72,20 @@ function StandingMirror({ run, name }) {
   });
   return (
     <group position={[at.x, 0, at.z]}>
-      <Cube position={[0, 0.16, 0]} size={[0.95, 0.32, 0.95]} color={STONE} />
-      <Cube position={[0, 0.55, 0]} size={[0.42, 0.5, 0.42]} color={STONE} />
+      <Post r={0.5} r1={0.56} h={0.24} sides={8} look={STONE} position={[0, 0.12, 0]} />
+      <Post r={0.17} r1={0.27} h={0.62} look={STONE} position={[0, 0.54, 0]} />
+      <Ring r={0.2} thick={0.05} look={GILT} position={[0, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]} />
       <group ref={head} position={[0, at.h, 0]}>
-        <mesh rotation={[0, Math.PI / 2, 0]} castShadow>
-          <torusGeometry args={[0.6, 0.1, 6, 20]} />
-          <meshStandardMaterial color={BRONZE} roughness={0.4} metalness={0.6} />
-        </mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.56, 0.56, 0.05, 20]} />
-          <meshStandardMaterial color="#CFEFF2" emissive="#7FC8D8" emissiveIntensity={0.45} roughness={0.08} metalness={0.7} />
-        </mesh>
-        <Emissive position={[0, 0.76, 0]} size={0.12} color={GOLD} intensity={1.6} />
+        <Ring r={0.62} thick={0.085} look={BRONZE} rotation={[0, Math.PI / 2, 0]} />
+        <Post r={0.58} h={0.05} sides={48} look={GLASS} rotation={[0, 0, Math.PI / 2]} />
+        <Glow position={[0, 0.78, 0]} size={0.15} color={GOLD} intensity={1.6} />
       </group>
       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[1, 0.42]} position={[0, 1, 0]} /></RigidBody>
     </group>
   );
 }
 
+const SUN_GLASS = { ...GLASS, glow: '#FFE3A0', glowing: 0.35 };
 /** The great mirror over the roof, turning slowly with the day. */
 function SunMirror() {
   const glass = useRef(null);
@@ -96,10 +93,10 @@ function SunMirror() {
   const { at, radius } = SUN_MIRROR;
   return (
     <group ref={glass} position={[at.x, at.h, at.z]}>
-      <mesh castShadow><torusGeometry args={[radius, 0.28, 8, 36]} /><meshStandardMaterial color={BRONZE} roughness={0.4} metalness={0.6} /></mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[radius - 0.1, radius - 0.1, 0.12, 36]} /><meshStandardMaterial color="#CFEFF2" emissive="#FFE3A0" emissiveIntensity={0.6} roughness={0.08} metalness={0.7} /></mesh>
+      <Ring r={radius} thick={0.26} look={GILT} />
+      <Post r={radius - 0.1} h={0.12} sides={64} look={SUN_GLASS} rotation={[Math.PI / 2, 0, 0]} />
       {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
-        <group key={k} rotation={[0, 0, (k * Math.PI) / 4]}><Cube position={[0, radius + 0.42, 0]} size={[0.34, 0.6, 0.24]} color={GOLD} outline={0} /></group>
+        <group key={k} rotation={[0, 0, (k * Math.PI) / 4]}><Post r={0.04} r1={0.24} h={0.75} sides={4} look={GILT} position={[0, radius + 0.55, 0]} /></group>
       ))}
     </group>
   );
@@ -115,7 +112,8 @@ function Eye({ at, yaw, awake }) {
   });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, yaw, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.62, 0.7, 0.16, 16]} /><meshStandardMaterial color={STONE} roughness={0.8} /></mesh>
+      <Post r={0.62} r1={0.7} h={0.16} sides={32} look={STONE} rotation={[Math.PI / 2, 0, 0]} />
+      <Ring r={0.6} thick={0.05} look={GILT} position={[0, 0, 0.08]} />
       <group ref={lid} position={[0, 0, 0.1]} scale={[1, 0.12, 1]}>
         <mesh><circleGeometry args={[0.46, 20]} /><meshStandardMaterial color={GOLD} emissive="#FFB347" emissiveIntensity={awake ? 2.2 : 0.8} toneMapped={false} /></mesh>
         <mesh position={[0, 0, 0.02]}><circleGeometry args={[0.17, 14]} /><meshBasicMaterial color="#2A1C12" /></mesh>
@@ -136,14 +134,23 @@ function Door({ door, open }) {
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, across === 'z' ? Math.PI / 2 : 0, 0]}>
       <group ref={slab}>
-        <Cube position={[0, height / 2, 0]} size={[width + 0.1, height, 0.5]} color={SLAB} />
-        <Cube position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} color={BRONZE} outline={0} castShadow={false} />
-        <Cube position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} color={BRONZE} outline={0} castShadow={false} />
+        <Block position={[0, height / 2, 0]} size={[width + 0.1, height, 0.5]} look={SLAB} />
+        <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
+        <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
       </group>
       {!open && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[width / 2 + 0.05, height / 2, 0.25]} position={[0, height / 2, 0]} /></RigidBody>}
     </group>
   );
 }
+
+const IVORY = new THREE.Color('#FFE0A8'), LAPIS = new THREE.Color('#3E8FE8'), ROSE = new THREE.Color('#F5A878');
+const tone = new THREE.Color();
+/** Ivory stone, a rose foot and a course of lapis round every room. */
+const dayShade = ({ open, course, indoors, side }) => {
+  tone.copy(side && indoors && course === 4 ? LAPIS : side && indoors && course === 0 ? ROSE : IVORY);
+  return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray();
+};
+const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF' }, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 };
 
 export function MirrorScene({ run }) {
   const site = run.site();
@@ -156,10 +163,11 @@ export function MirrorScene({ run }) {
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
+        <Stonework plan={mirrorPlan()} ground={-1} shade={dayShade} wall={SUN_WALL} floor={SUN_FLOOR} />
         <Beams run={run} />
         <SunMirror />
         <group position={[LENS.at.x - 0.05, LENS.at.h, LENS.at.z]} rotation={[0, 0, -Math.PI / 2]}>
-          <mesh><cylinderGeometry args={[0.62, 0.8, 0.22, 18]} /><meshStandardMaterial color={BRONZE} roughness={0.4} metalness={0.6} /></mesh>
+          <Post r={0.62} r1={0.8} h={0.22} sides={36} look={BRONZE} />
           <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.44, 0.44, 0.06, 18]} /><meshStandardMaterial color={LIGHT} emissive={LIGHT} emissiveIntensity={3} toneMapped={false} /></mesh>
         </group>
         <PooledLight position={[LENS.at.x + 1.2, LENS.at.h + 0.6, LENS.at.z]} intensity={6} distance={16} color={GOLD} />

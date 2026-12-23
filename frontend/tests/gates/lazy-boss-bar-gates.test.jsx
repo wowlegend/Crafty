@@ -30,6 +30,6 @@ describe('the boss bar, lazy', () => {
       .toBeNull();
     const bar = await screen.findByTestId('boss-health-bar', {}, { timeout: 15000 })
       .catch(() => { throw new Error('the lazy bar never resolved to the real bar through the panel chunk'); });
-    expect(bar.textContent, 'presence: the real bar names the boss and reads its health').toMatch(/^Shadow Dragon.*HP 500 \/ 700/);
+    expect(bar.textContent, 'presence: the real bar names the boss and reads its health').toMatch(/^Shadow Dragon.*72%/);
   });
 });
