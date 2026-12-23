@@ -63,3 +63,9 @@ describe('on what moves under them', () => {
     expect(await stride(walk)).toBeGreaterThan(0.3);
   });
 });
+
+it('on a screen faster than the world steps, the body stands where the picture is taken from, not a step behind', async () => {
+  next = new THREE.Vector3(0, 0.95, -0.2); // the move this frame gave, which the next step will take
+  await step(0.05);
+  expect(scene.getObjectByName('fight-hero').position.z).toBeCloseTo(-0.2);
+});
