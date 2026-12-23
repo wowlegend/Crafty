@@ -1,0 +1,434 @@
+// MobHazardSystem.jsx: steps the monsters' hazards (the rules are game/mobHazards.js), hands their hits to the store and
+// draws them: the marks draped on the ground (one mesh), their fire, smoke and dust (one instanced quad), the stones a
+// slam throws, and the light a fire lays on the land. Everything is pooled, nothing re-renders, and an idle world draws none of it.
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
+import * as THREE from 'three';
+import { useGameStore } from '../store/useGameStore';
+import { GameMethods } from '../GameMethods';
+import { mobsQuery } from '../ecs/world';
+import { worldDelta, worldNow } from '../game/worldClock.js';
+import { stance } from '../game/stanceState.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.js';
+import { makeSegmentProbe } from '../world/segmentProbe.js';
+import { footstepTypeAt } from '../world/climate.js';
+import { SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.js';
+import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.js';
+import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.js';
+import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
+import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
+import { skyFrameRef } from '../render/mood.js';
+
+/** The body's centre rides this far over the ground under it (combat/swingOrigin.js). */
+const FEET_M = 0.95;
+/** Past this from the player a strike is neither heard nor felt. */
+const FAR_M = 70;
+const FLASH_MS = 360;
+const FADE_MS = 220;
+const FIRE_FADE_MS = 800;
+
+// The puffs' pool: each fire's tongues have their own places, so has each lob's ball, and the rest go round in a ring.
+const TONGUES = 18;
+const BALLS_AT = FIRE_CAP * TONGUES;
+const RING_AT = BALLS_AT + MARK_CAP;
+const PUFFS = RING_AT + 340;
+const CHIPS = 56;
+
+const FREE = 0, LIVE = 1, FLASH = 2, FADE = 3;
+
+/** Dust, and the stones in it, by what the ground is made of (world/climate.js). */
+const GROUND = Object.freeze({
+  grass: { dust: [0.42, 0.34, 0.22], stones: ['#6e6450', '#8b8474', '#5a4a33'] },
+  dirt: { dust: [0.42, 0.31, 0.2], stones: ['#6b5239', '#857257', '#544331'] },
+  sand: { dust: [0.78, 0.65, 0.42], stones: ['#cdb27c', '#b09566', '#dcc797'] },
+  snow: { dust: [0.86, 0.9, 0.96], stones: ['#e8eef6', '#c3cfdd', '#8f98a3'] },
+  stone: { dust: [0.46, 0.45, 0.43], stones: ['#8a8781', '#6d6a66', '#a5a29b'] },
+});
+
+// A cheap stream for where a puff goes: nothing here has to match on two screens.
+let seed = 1;
+const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+
+const _p = { x: 0, y: 0, z: 0 };
+const _pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 0 };
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _at = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _c = new THREE.Color();
+const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/** The mob of an id, walked and not searched with a closure: this runs each frame a slam is up. */
+function mobById(id) {
+  const list = mobsQuery.entities;
+  for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
+/** Everything the system draws with, and the numbers it writes. One of it lives as long as the system is mounted. */
+function makeStage() {
+  const marks = new THREE.BufferGeometry();
+  const place = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const cell = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  for (let v = 0; v < MARK_SLOTS * SHEET_VERTS; v++) cell.array[v * 4 + 3] = Math.floor(v / SHEET_VERTS);
+  marks.setAttribute('position', place);
+  marks.setAttribute('aCell', cell);
+  marks.setIndex(new THREE.BufferAttribute(sheetIndex(MARK_SLOTS), 1));
+
+  const puffs = new THREE.PlaneGeometry(1, 1);
+  const attr = {};
+  for (const name of ['aFrom', 'aMove', 'aLook', 'aTone']) {
+    attr[name] = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    puffs.setAttribute(name, attr[name]);
+  }
+  return {
+    marks, place, cell, puffs, attr, attrs: Object.values(attr),
+    markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
+    chip: new THREE.DodecahedronGeometry(0.62, 0), chipMat: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+    slots: Array.from({ length: MARK_SLOTS }, () => ({ state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0, lit: 0 })),
+    lights: Array.from({ length: MARK_SLOTS }, () => Object.assign(makeLightRequest(), { anchor: new THREE.Object3D() })),
+    chips: Array.from({ length: CHIPS }, () => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
+    clock: 0, puffsUntil: 0, chipsUntil: 0, nextPuff: 0, nextChip: 0, dirty: false,
+  };
+}
+
+function writePuff(g, i, what, x, y, z, vx, vy, vz, pull, from, to, r, gr, b, life, born = g.clock) {
+  const { aFrom, aMove, aLook, aTone } = g.attr;
+  const o = i * 4;
+  aFrom.array[o] = x; aFrom.array[o + 1] = y; aFrom.array[o + 2] = z; aFrom.array[o + 3] = born;
+  aMove.array[o] = vx; aMove.array[o + 1] = vy; aMove.array[o + 2] = vz; aMove.array[o + 3] = pull;
+  aLook.array[o] = what; aLook.array[o + 1] = rnd() * 0.999; aLook.array[o + 2] = from; aLook.array[o + 3] = to;
+  aTone.array[o] = r; aTone.array[o + 1] = gr; aTone.array[o + 2] = b; aTone.array[o + 3] = life;
+  g.puffsUntil = Math.max(g.puffsUntil, born + life);
+  g.dirty = true;
+}
+
+/** The next place in the ring, the oldest puff's. */
+function next(g) {
+  const i = RING_AT + g.nextPuff;
+  g.nextPuff = (g.nextPuff + 1) % (PUFFS - RING_AT);
+  return i;
+}
+const thick = (k) => PUFF.matter + k * 0.9;
+const cut = (g, i, in_) => { const o = i * 4 + 3; g.attr.aTone.array[o] = Math.min(g.attr.aTone.array[o], Math.max(0.01, g.clock - g.attr.aFrom.array[o] + in_)); g.dirty = true; };
+
+/** Give `h` a sheet on the ground, and what stands on it. Its `y` is settled by the rules' first step. */
+function take(g, h, floorAt) {
+  const lo = h.kind === 'fire' ? MARK_CAP : 0, hi = h.kind === 'fire' ? MARK_SLOTS : MARK_CAP;
+  let slot = -1;
+  for (let i = lo; i < hi; i++) {
+    if (g.slots[i].state === FREE) { slot = i; break; }
+    if (g.slots[i].state !== LIVE && (slot < 0 || g.slots[i].t > g.slots[slot].t)) slot = i; // one on its way out makes room
+  }
+  if (slot < 0) return;
+  h.slot = slot;
+  const s = g.slots[slot];
+  Object.assign(s, { state: LIVE, h, t: 0, fill: 0, length: 0, seed: rnd(), lit: 0 });
+  if (h.kind === 'line') s.length = layLane(g.place.array, g.cell.array, slot, h, floorAt);
+  else layDisc(g.place.array, g.cell.array, slot, h, floorAt);
+  g.place.addUpdateRange(slot * SHEET_VERTS * 3, SHEET_VERTS * 3);
+  g.cell.addUpdateRange(slot * SHEET_VERTS * 4, SHEET_VERTS * 4);
+  g.place.needsUpdate = g.cell.needsUpdate = true;
+  const born = g.clock - h.age / 1000;
+  if (h.kind === 'lob') {
+    // The ball flies the rules' own arc: a parabola is a start, a speed and a pull.
+    const T = h.warnMs / 1000;
+    writePuff(g, BALLS_AT + slot, PUFF.ball, h.fx, h.fy, h.fz, (h.x - h.fx) / T, (h.y - h.fy + 4 * h.height) / T, (h.z - h.fz) / T,
+      (-8 * h.height) / (T * T), 0.95, 1.15, 1, 1, 1, T, born);
+    play('ignite', [h.fx, h.fy, h.fz], 0.8, 14);
+  } else if (h.kind === 'fire') {
+    const n = Math.min(TONGUES, Math.round(5 + h.r * 5));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + s.seed * 6, d = h.r * 0.8 * Math.sqrt((i + 0.3) / n);
+      const x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d;
+      writePuff(g, (slot - MARK_CAP) * TONGUES + i, PUFF.tongue, x, floorOr(floorAt, x, z, h.y) - 0.06, z, 0, 0, 0, 0,
+        (0.8 + rnd() * 0.75) * (1.2 - 0.55 * (d / h.r)), 0, 1, 1, 1, h.ttlMs / 1000, born);
+    }
+  }
+}
+
+const floorOr = (floorAt, x, z, y) => {
+  const f = floorAt ? floorAt(x, z, y + 0.3) : null;
+  return typeof f === 'number' && Math.abs(f - y) < 2.5 ? f : y;
+};
+
+function play(name, at, rate, reach) {
+  const p = world.feet;
+  if (Math.hypot(at[0] - p.x, at[2] - p.z) < FAR_M) useGameStore.getState().playSpatialSound?.(name, at, rate, reach);
+}
+
+/** The camera's kick from a blow at `h`, whole inside its ring and gone 18 m past it. */
+function kick(h, weight) {
+  const p = world.feet;
+  const d = Math.hypot(h.x - p.x, h.z - p.z), near = 1 - Math.max(0, d - h.r) / 18;
+  if (near > 0) useGameStore.getState().triggerCameraShake?.(weight * near * near, d > 0.1 ? (p.x - h.x) / d : 0, d > 0.1 ? (p.z - h.z) / d : 0);
+}
+
+/** The share of the dust and smoke a slow machine draws: they are the wide, see-through part. */
+const air = () => (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1);
+
+/** The blow into the ground: a ring of dust running out over it, stones thrown up, and the thump. */
+function strikeLooks(g, h, floorAt) {
+  const ground = GROUND[footstepTypeAt(h.x, h.z)] ?? GROUND.stone;
+  const [r, gr, b] = ground.dust;
+  const n = Math.round(Math.min(56, 20 + h.r * 7) * air());
+  for (let i = 0; i < n; i++) {
+    const a = ((i + rnd() * 0.8) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), d = h.r * (0.4 + rnd() * 0.3);
+    const x = h.x + c * d, z = h.z + s * d, tone = 0.8 + rnd() * 0.35, v = h.r * (1.9 + rnd() * 1.1);
+    writePuff(g, next(g), thick(0.75 + rnd() * 0.24), x, floorOr(floorAt, x, z, h.y) + 0.3, z, c * v, 0.7 + rnd() * 1.9, s * v, -0.3,
+      0.8 + h.r * 0.1, 1.9 + h.r * 0.35, r * tone, gr * tone, b * tone, 0.7 + rnd() * 0.6);
+  }
+  for (let i = 0; i < 12 * air(); i++) {
+    const a = rnd() * 6.283, v = rnd() * h.r * 0.7;
+    writePuff(g, next(g), thick(0.85), h.x + Math.cos(a) * 0.4, h.y + 0.3, h.z + Math.sin(a) * 0.4, Math.cos(a) * v, 3 + rnd() * 4.5, Math.sin(a) * v, -2.5,
+      0.9, 2 + h.r * 0.35, r * 0.85, gr * 0.85, b * 0.85, 0.9 + rnd() * 0.6);
+  }
+  throwChips(g, h, Math.min(26, Math.round(8 + h.r * 3)), ground.stones, floorAt);
+  play('slam', [h.x, h.y + 0.5, h.z], Math.max(0.6, 0.95 - h.r * 0.06), 16 + h.r * 3);
+  kick(h, Math.min(1.7, 0.75 + h.r * 0.16));
+}
+
+function throwChips(g, h, count, colors, floorAt) {
+  const launch = debrisLaunch(rnd, { count, colors, size: [0.09, 0.26], speed: [4, 7 + h.r * 0.7], ms: 1500 });
+  for (const d of launch) {
+    const i = g.nextChip;
+    g.nextChip = (i + 1) % CHIPS;
+    const a = Math.atan2(d.vz, d.vx), out = h.r * (0.2 + rnd() * 0.6);
+    const x = h.x + Math.cos(a) * out, z = h.z + Math.sin(a) * out, floor = floorOr(floorAt, x, z, h.y);
+    Object.assign(g.chips[i], { d, born: g.clock, life: d.ms / 1000, x, y: floor + 0.1, z, floor });
+    g.chipMesh?.setColorAt(i, _c.set(colors[d.color]));
+    g.chipsUntil = Math.max(g.chipsUntil, g.clock + d.ms / 1000);
+  }
+  if (g.chipMesh?.instanceColor) g.chipMesh.instanceColor.needsUpdate = true;
+}
+
+/** The burst of a lob at (x, y, z): flame thrown out, embers, a gulp of smoke. */
+function burstLooks(g, h, x, y, z) {
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 6.283 + rnd() * 0.4, v = h.r * (1.2 + rnd() * 1.5);
+    writePuff(g, next(g), PUFF.burst, x, y + 0.35, z, Math.cos(a) * v, 0.8 + rnd() * 3.2, Math.sin(a) * v, 1.2, 0.7, 1.3 + h.r * 0.25, 1, 1, 1, 0.5 + rnd() * 0.35);
+  }
+  for (let i = 0; i < 5 * air(); i++) writePuff(g, next(g), thick(0.5), x, y + 0.6, z, (rnd() - 0.5) * 2.5, 1.5 + rnd() * 2, (rnd() - 0.5) * 2.5, 0.8, 0.8, 2.4, 0.1, 0.09, 0.085, 1.2 + rnd() * 0.7);
+  embers(g, x, y + 0.4, z, 18, 5.5);
+  play('magicExplosion', [x, y + 0.5, z], 0.85, 20);
+  kick(h, 0.9);
+}
+
+function embers(g, x, y, z, n, v) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * 6.283, flat = rnd() * v;
+    writePuff(g, next(g), PUFF.ember, x, y, z, Math.cos(a) * flat, 1.5 + rnd() * v, Math.sin(a) * flat, -6, 0.07 + rnd() * 0.07, 0.03, 1, 0.42, 0.1, 0.6 + rnd() * 0.7);
+  }
+}
+
+/** What a hazard gives off while it lives: a lob its trail, a fire its smoke and sparks, each at its own pace in world time. */
+function breathe(g, h) {
+  if (h.kind === 'lob') {
+    for (; h.trail <= Math.min(h.age, h.warnMs); h.trail += 20) {
+      const born = g.clock - (h.age - h.trail) / 1000;
+      lobAt(h, h.trail / h.warnMs, _p);
+      writePuff(g, next(g), PUFF.burst, _p.x, _p.y, _p.z, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, 0.6, 1.05, 0.5, 1, 1, 1, 0.42 + rnd() * 0.18, born);
+      if (rnd() < 0.3) writePuff(g, next(g), PUFF.ember, _p.x, _p.y, _p.z, (rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2, -4, 0.09, 0.03, 1, 0.42, 0.1, 0.6, born);
+    }
+  } else if (h.kind === 'fire') {
+    for (; h.trail <= Math.min(h.age, h.ttlMs - 500); h.trail += 150) {
+      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * h.r * 0.7, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d;
+      if (rnd() < air()) writePuff(g, next(g), thick(0.36), x, h.y + 0.9, z, (rnd() - 0.5) * 0.6, 1.8 + rnd() * 1.2, (rnd() - 0.5) * 0.6, 1, 0.5, 1.9, 0.12, 0.105, 0.1, 1.5 + rnd() * 0.7);
+      writePuff(g, next(g), PUFF.ember, x, h.y + 0.3, z, (rnd() - 0.5) * 1.2, 1.8 + rnd() * 1.8, (rnd() - 0.5) * 1.2, -0.6, 0.075, 0.03, 1, 0.42, 0.1, 0.9 + rnd() * 0.6);
+    }
+  }
+}
+
+function letGo(g, h, state) {
+  const s = g.slots[h.slot];
+  if (!s || s.h !== h) return;
+  s.state = state;
+  s.t = 0;
+  s.h = null;
+  h.slot = -1;
+}
+
+/** What the rules read: filled in place each frame. @type {import('../game/mobHazards.js').HazardWorld} */
+const world = { feet: { x: 0, y: 0, z: 0 }, now: 0, wall: 0, mob: mobById, floorAt: null, blocked: null };
+
+function readWorld(camera) {
+  if (stance.bodySeen) {
+    world.feet.x = stance.bodyX; world.feet.y = stance.bodyY - FEET_M; world.feet.z = stance.bodyZ;
+  } else {
+    world.feet.x = camera.position.x; world.feet.y = camera.position.y - EYE_HEIGHT_M - FEET_M; world.feet.z = camera.position.z;
+  }
+  world.now = worldNow();
+  world.wall = performance.now();
+  world.floorAt = useGameStore.getState().getMobFloor;
+}
+
+/** What the rules tell: the hits go to the store, the rest to the looks. */
+function makeSink(g) {
+  const seenTo = (h) => { if (h.slot < 0) take(g, h, world.floorAt); }; // struck in the very step it was born in
+  return {
+    hurt(h) {
+      const by = h.owner === null ? null : mobById(h.owner);
+      const at = h.kind === 'slam' && by ? [by.position.x, by.position.y, by.position.z] : h.kind === 'lob' ? [h.fx, h.fy, h.fz] : [h.x, h.y, h.z];
+      useGameStore.getState().damagePlayer?.(h.damage, h.kind, at, hazardKey(h));
+    },
+    struck(h) { seenTo(h); letGo(g, h, FLASH); strikeLooks(g, h, world.floorAt); },
+    landed(h, short) {
+      seenTo(h);
+      if (short) lobAt(h, Math.min(1, h.age / h.warnMs), _p); else { _p.x = h.x; _p.y = h.y; _p.z = h.z; }
+      if (h.slot >= 0) cut(g, BALLS_AT + h.slot, 0);
+      letGo(g, h, short ? FADE : FLASH);
+      burstLooks(g, h, _p.x, _p.y, _p.z);
+    },
+    ended(h, calledOff) { letGo(g, h, calledOff || h.kind === 'line' ? FADE : FREE); },
+  };
+}
+
+/** One step of `ms` world time: the rules, then what each hazard and each mark on its way out does by itself. */
+function step(g, ms, sink) {
+  g.clock += ms / 1000;
+  stepHazards(ms, world, sink);
+  for (const h of hazards) {
+    if (h.age === 0) continue; // born since the step: it has no ground yet
+    if (h.slot < 0) take(g, h, world.floorAt);
+    if (h.slot >= 0) breathe(g, h);
+  }
+  for (let i = 0; i < MARK_SLOTS; i++) {
+    const s = g.slots[i];
+    if (s.state === FREE) continue;
+    s.t += ms;
+    if (s.state !== LIVE) { if (s.t >= (s.state === FLASH ? FLASH_MS : FADE_MS)) s.state = FREE; continue; }
+    if (hazards.includes(s.h)) continue;
+    // Taken out of the world without a word (clearHazards): so is everything of its own.
+    if (i >= MARK_CAP) for (let k = 0; k < TONGUES; k++) cut(g, (i - MARK_CAP) * TONGUES + k, 0.3);
+    else cut(g, BALLS_AT + i, 0);
+    s.state = FADE; s.t = 0; s.h = null;
+  }
+}
+
+/** Write this frame's marks and lights; whether any mark is up. */
+function writeMarks(g) {
+  const { uMark, uMore, uTime } = g.markMat.uniforms;
+  uTime.value = g.clock;
+  let any = false;
+  for (let i = 0; i < MARK_SLOTS; i++) {
+    const s = g.slots[i], mark = uMark.value[i], more = uMore.value[i], light = g.lights[i], h = s.h;
+    light.intensity = 0;
+    if (s.state === FREE) { mark.w = 0; continue; }
+    any = true;
+    let alpha = 1, flash = 0;
+    if (s.state === FLASH) { flash = 1 - s.t / FLASH_MS; s.fill = 1; more.w = 0.5 * flash * flash; }
+    else if (s.state === FADE) alpha = 1 - s.t / FADE_MS;
+    else {
+      s.fill = h.kind === 'fire' ? 1 : Math.min(1, h.age / h.warnMs);
+      if (h.kind === 'fire') alpha = Math.max(0, Math.min(1, h.age / 200, (h.ttlMs - h.age) / FIRE_FADE_MS));
+      mark.x = h.kind === 'fire' ? MARK_LOOK.fire : h.kind === 'line' ? MARK_LOOK.lane : MARK_LOOK.ring;
+      mark.y = h.r;
+      more.w = h.kind === 'fire' ? 0.12 : 0.22 + 0.4 * s.fill;
+      if (h.kind === 'fire') {
+        const t = g.clock * 9 + s.seed * 60;
+        light.intensity = alpha * (5 + h.r * 1.6) * (0.84 + 0.1 * Math.sin(t) + 0.07 * Math.sin(t * 2.3));
+        light.distance = 7 + h.r * 2.5;
+        light.anchor.position.set(h.x, h.y + 1.1, h.z);
+      } else if (h.kind === 'lob') {
+        lobAt(h, Math.min(1, h.age / h.warnMs), _p);
+        light.intensity = 5;
+        light.distance = 9;
+        light.anchor.position.set(_p.x, _p.y, _p.z);
+      }
+    }
+    mark.z = s.fill;
+    mark.w = alpha;
+    more.x = s.length; more.y = flash; more.z = s.seed;
+  }
+  return any;
+}
+
+/** What falls on a puff of dust: the sky's light and the key's, as a matte thing turned every way takes them. */
+function writeLight(out) {
+  const f = skyFrameRef.current;
+  const key = f.keyIntensity * 0.55;
+  out.set(
+    f.ambient.r * f.ambientIntensity + f.hemiSky.r * f.hemiIntensity * 0.7 + f.keyColor.r * key,
+    f.ambient.g * f.ambientIntensity + f.hemiSky.g * f.hemiIntensity * 0.7 + f.keyColor.g * key,
+    f.ambient.b * f.ambientIntensity + f.hemiSky.b * f.hemiIntensity * 0.7 + f.keyColor.b * key,
+  ).multiplyScalar(1 / Math.PI);
+}
+
+function writeChips(g) {
+  const mesh = g.chipMesh;
+  if (!mesh) return;
+  mesh.visible = g.clock < g.chipsUntil;
+  if (!mesh.visible) return;
+  for (let i = 0; i < CHIPS; i++) {
+    const c = g.chips[i], age = g.clock - c.born;
+    if (!c.d || age >= c.life) { mesh.setMatrixAt(i, NOTHING); continue; }
+    debrisPose(c.d, c.x, c.y, c.z, c.floor, age, c.life, _pose);
+    mesh.setMatrixAt(i, _m.compose(_at.set(_pose.x, _pose.y, _pose.z), _q.setFromEuler(_e.set(_pose.rx, _pose.ry, 0)), _s.set(1, 0.7, 0.85).multiplyScalar(_pose.scale)));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+/**
+ * `blocked(a, b)` says whether solid ground lies between two points: a wall or a roof stops a lob. Without it (a scene with
+ * no physics world) a lob flies through everything.
+ */
+export function MobHazardSystem({ blocked = null }) {
+  const { camera } = useThree();
+  const g = useMemo(makeStage, []);
+  const sink = useMemo(() => makeSink(g), [g]);
+  const markRef = useRef(null), puffRef = useRef(null), chipRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const chips = chipRef.current;
+    g.chipMesh = chips;
+    for (let i = 0; i < CHIPS; i++) { chips.setMatrixAt(i, NOTHING); chips.setColorAt(i, _c.set('#ffffff')); }
+    for (const l of g.lights) l.color.set('#ff7a2c');
+    const offs = g.lights.map(registerPooledLight);
+    return () => { for (const off of offs) off(); };
+  }, [g]);
+  useEffect(() => {
+    // The lookbook plays a staged hazard on to a moment while it holds the world (render/lookbookSeam.js).
+    GameMethods.runHazards = (ms) => { readWorld(camera); for (let t = 0; t < ms; t += 16) step(g, Math.min(16, ms - t), sink); };
+    return () => { GameMethods.runHazards = null; };
+  }, [g, sink, camera]);
+  useEffect(() => () => {
+    clearHazards();
+    for (const part of [g.marks, g.puffs, g.markMat, g.puffMat, g.chip, g.chipMat]) part.dispose();
+  }, [g]);
+
+  useFrame((_, frameDelta) => {
+    const ms = worldDelta(frameDelta) * 1000; // nothing fills, flies or burns through a hitstop
+    const marks = markRef.current, puffs = puffRef.current;
+    if (!marks || !puffs) return;
+    if (hazards.length === 0 && !marks.visible && g.clock >= g.puffsUntil && g.clock >= g.chipsUntil) { puffs.visible = false; return; }
+    readWorld(camera);
+    world.blocked = blocked;
+    if (ms > 0) step(g, ms, sink);
+    marks.visible = writeMarks(g);
+    puffs.visible = g.clock < g.puffsUntil;
+    if (puffs.visible) {
+      g.puffMat.uniforms.uTime.value = g.clock;
+      writeLight(g.puffMat.uniforms.uLight.value);
+    }
+    if (g.dirty) { for (const a of g.attrs) a.needsUpdate = true; g.dirty = false; }
+    writeChips(g);
+  });
+
+  return (
+    <group>
+      <mesh ref={markRef} args={[g.marks, g.markMat]} frustumCulled={false} renderOrder={2} visible={false} />
+      <instancedMesh ref={chipRef} args={[g.chip, g.chipMat, CHIPS]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={puffRef} args={[g.puffs, g.puffMat, PUFFS]} frustumCulled={false} renderOrder={3} visible={false} />
+    </group>
+  );
+}
+
+/** In the physics world: terrain and placed cells stop a lob, so a roof is shelter from it. */
+export function MobHazardSystemInWorld() {
+  const { rapier, world: physics } = useRapier();
+  const blocked = useMemo(() => makeSegmentProbe(rapier, physics), [rapier, physics]);
+  return <MobHazardSystem blocked={blocked} />;
+}
