@@ -5,7 +5,7 @@ import { TIER_WORDS } from './tierWords.ts';
 const WORDS_EN = {
   'compass.giant': 'SLEEPING ISLAND {m}m',
   'mission.giant.title': 'The Sleeping Island',
-  'mission.giant.heard': 'Every old map ends at one island, and none of them says why its sand is warm. Follow SLEEPING ISLAND on the compass.',
+  'mission.giant.heard': 'Every old map ends at one island, and none of them says why its sand is warm. Follow the scroll on the compass.',
   'mission.giant.go.hill': 'climb the hill in the middle of the island. Vines hang where it is steep',
   'mission.giant.go.top': 'the treasure is at the very top',
   'mission.giant.go.open': 'open the chest: Talk (G)',
@@ -20,6 +20,7 @@ const WORDS_EN = {
   'mission.giant.go.heart': 'the great crystal is bare. Break it',
   'mission.giant.go.back': 'its shell stands open. Climb up to the treasure',
   'mission.giant.go.treasure': 'take the treasure: Talk (G)',
+  'mission.giant.treasure': 'The treasure of the three maps',
   'mission.giant.card.seen': 'The Sleeping Island',
   'mission.giant.card.seen.text': 'One green hill in a ring of sand, and the end of every treasure map.',
   'mission.giant.card.wake': 'The island is awake',
@@ -41,7 +42,7 @@ const WORDS_EN = {
 const WORDS_ZH = {
   'compass.giant': '沉睡之岛 {m}米',
   'mission.giant.title': '沉睡之岛',
-  'mission.giant.heard': '每张老地图都画到同一座岛为止，却没有一张说明那里的沙子为什么是暖的。跟着罗盘上的“沉睡之岛”走。',
+  'mission.giant.heard': '每张老地图都画到同一座岛为止，却没有一张说明那里的沙子为什么是暖的。跟着罗盘上的卷轴走。',
   'mission.giant.go.hill': '爬上岛中央的山丘。陡的地方挂着藤蔓',
   'mission.giant.go.top': '宝藏就在最高处',
   'mission.giant.go.open': '打开宝箱：对话（G）',
@@ -56,6 +57,7 @@ const WORDS_ZH = {
   'mission.giant.go.heart': '巨大的水晶露出来了，打碎它',
   'mission.giant.go.back': '它的壳打开了。爬上去拿宝藏',
   'mission.giant.go.treasure': '拿走宝藏：对话（G）',
+  'mission.giant.treasure': '三张藏宝图的宝藏',
   'mission.giant.card.seen': '沉睡之岛',
   'mission.giant.card.seen.text': '一圈沙滩围着一座绿色的山丘，所有的藏宝图都指向这里。',
   'mission.giant.card.wake': '岛醒了',

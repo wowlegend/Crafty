@@ -36,6 +36,7 @@ import { makeSecrets } from './secrets/secrets.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
 import { VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
+import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
@@ -90,8 +91,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       return null;
     },
     struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
-    swing(at, dir, heavy, wallAt) {
-      const landed = all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean);
+    /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
+    swing(at, dir, heavy, wallAt, turned) {
+      const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
+      const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
     flashFx: sunstone.fx,
@@ -124,7 +127,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     cast: secrets.cast,
     air: secrets.air,
     mend, ring, secrets,
-    stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
+    deck: () => missionRuns().giant?.deck ?? null,
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
@@ -194,7 +198,7 @@ export const findSites = () => findPupSite(climateNoise());
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
-  makeShapesAhead([...ringShapes, ...sealShapes]);
+  makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   mergeStrings(secretWords);

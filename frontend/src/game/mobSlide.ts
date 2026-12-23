@@ -8,7 +8,6 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import { shoveAgainstWalls } from './captureRest.ts';
 import type { FloorAt } from './mobFloor.ts';
-import { CLIMBERS } from './localPath.ts';
 import { isFrozen } from './frost.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 
@@ -39,6 +38,8 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   if (d < 1e-3) return;
   const m = metres * heft(e);
   throwMob(e, (dx / d) * m, (dz / d) * m);
+  // Thrown, not drawn along: a hole that pulls at a body every frame does not beat it against the wall between them.
+  if (toss > 0 && e.slide) e.slide.hard = true;
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
 }
 
@@ -75,11 +76,11 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     const tx = e.position.x + mx, tz = e.position.z + mz;
-    if (floorAt && !CLIMBERS.has(e.type)) {
+    if (floorAt) { // a spider too: who is thrown does not climb
       const { x, z } = e.position;
       shoveAgainstWalls(e.position, tx, tz, floorAt);
       const asked = Math.hypot(mx, mz), left = Math.hypot(s.x, s.z), went = ((e.position.x - x) * mx + (e.position.z - z) * mz) / (asked || 1);
-      if (left > SLAM_M && asked > 0.02 && went < asked * 0.35) { e.slide = null; e.snapSync = true; slams.hear?.(e, left, { x: s.x / left, z: s.z / left }); continue; }
+      if (s.hard && left > SLAM_M && asked > 0.02 && went < asked * 0.35) { e.slide = null; e.snapSync = true; slams.hear?.(e, left, { x: s.x / left, z: s.z / left }); continue; }
     }
     else { e.position.x = tx; e.position.z = tz; }
     e.snapSync = true;

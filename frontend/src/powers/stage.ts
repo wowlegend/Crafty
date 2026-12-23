@@ -41,6 +41,10 @@ export interface Flight extends Point {
   r: number;
   hit: Set<EntityId>;
   dragon?: boolean;
+  /** A mission's own thing has taken its blow. */
+  rang?: boolean;
+  /** It has met the other player of a friendly battle, and counts once. */
+  rival?: boolean;
   /** What it is worth, on the caster's light blow; 0 for a friend's, which only shows. */
   worth: number;
   by: By;

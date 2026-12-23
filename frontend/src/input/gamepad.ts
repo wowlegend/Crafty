@@ -195,24 +195,30 @@ export function startPads(): () => void {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return () => {};
   const reader = new PadReader();
   let raf = 0, last = 0;
-  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.buttons.length >= 10); return all.find((p) => p.buttons.some((b) => b.pressed)) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
+  // A wheel or a flight stick lays its axes out its own way, and one that rests at its end would spin the view.
+  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find((p) => p.buttons.some((b) => b.pressed)) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
   const frame = (at: number) => {
     held = pick();
-    if (!held) { raf = 0; reader.letGo(); setPadHeld(null); return; }
+    if (!held) { raf = 0; reader.letGo(); rest(); setPadHeld(null); return; }
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (at - last) / 1000);
     last = at;
     reader.read(held, performance.now(), dt, useGameStore.getState());
   };
+  // Nobody holds it, or nobody looks: play stops, as it does when the pointer is let go.
+  const rest = () => { if (padHeld() && getInput().active && !document.pointerLockElement) setActive(false); };
   const begin = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   // A real key, click or finger takes the game back. Under a mouse the pointer has to be locked for the look to turn.
+  let loose = false;
   const other = (e: Event) => {
-    if (!e.isTrusted || !padHeld()) return;
-    setPadHeld(null);
-    if (e instanceof PointerEvent && e.pointerType === 'mouse' && getInput().active && !document.pointerLockElement) requestGameLock(useGameStore.getState());
+    if (!e.isTrusted) return;
+    if (padHeld()) { setPadHeld(null); loose = true; }
+    if (!loose || e instanceof PointerEvent && e.pointerType !== 'mouse') { loose = false; return; }
+    if (!getInput().active || document.pointerLockElement) loose = false; else requestGameLock(useGameStore.getState());
   };
   const opts = { capture: true, passive: true };
   window.addEventListener('gamepadconnected', begin);
+  window.addEventListener('blur', rest);
   window.addEventListener('keydown', other, opts);
   window.addEventListener('pointerdown', other, opts);
   playerFight.shake.felt = rumble;
@@ -221,6 +227,7 @@ export function startPads(): () => void {
     cancelAnimationFrame(raf);
     reader.letGo();
     window.removeEventListener('gamepadconnected', begin);
+    window.removeEventListener('blur', rest);
     window.removeEventListener('keydown', other, opts);
     window.removeEventListener('pointerdown', other, opts);
     playerFight.shake.felt = null;
