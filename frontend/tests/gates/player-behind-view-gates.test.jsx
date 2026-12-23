@@ -41,6 +41,8 @@ const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { placeBody } = await import('../../src/game/kinematicMove.js');
+const { WATCHTOWER } = await import('../../src/world/hubLayout.ts');
 const { fightLook, skipFight } = await import('../../src/fight/fightView.ts');
 
 beforeAll(async () => { await RAPIER.init(); });
@@ -97,4 +99,16 @@ describe('beside a foe, where the picture stands round the hero', () => {
     const roll = goes(0.1);
     expect([walk, roll].map((w) => Math.abs(w - round) < 0.06), `walked ${walk.toFixed(2)}, rolled ${roll.toFixed(2)}, the picture stands ${round.toFixed(2)} round`).toEqual([true, true]);
   });
+});
+
+it('the hero climbs a ladder, and does not hang from it as from the kite', () => {
+  const { ladder: l } = WATCHTOWER;
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(6, 0.5, 6).setTranslation(l.x, l.y - 0.5, l.z));
+  placeBody(h.world, h.body, { x: l.x + l.ox * 0.9, y: l.y + 0.95, z: l.z + l.oz * 0.9 });
+  h.camera.rotation.set(0, Math.atan2(l.ox, l.oz), 0, 'YXZ');
+  run(0.2);
+  setIntent('moveF', true);
+  run(0.8);
+  expect(at().y - l.y, 'SETUP: the ladder was not climbed').toBeGreaterThan(2.5);
+  expect(playerFight.doing).toBe('climb');
 });

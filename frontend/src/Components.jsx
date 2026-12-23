@@ -1653,7 +1653,7 @@ export const Player = ({ isWorldBuilt }) => {
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
-    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
+    playerFight.doing = swimming ? 'swim' : travelRef.current.ladder?.on ? 'climb' : trip?.on ? 'hang' : mounted ? 'ride' : '';
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
