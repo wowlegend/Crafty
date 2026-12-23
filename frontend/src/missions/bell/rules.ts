@@ -1,17 +1,21 @@
-// rules.js — the Sunken Bell's story as a record and what changes it, pure. Every event may come at any time and in any
+// rules.ts — the Sunken Bell's story as a record and what changes it, pure. Every event may come at any time and in any
 // order (a player who builds a stair to the chest has simply been clever), so nothing here asks what stage it is: each
 // event sets what it proves, and the objective is read from the record.
-//
-// The record: { tide: 0 | 1 | 2, heard, seen, low, power, tolled, warden, done }.
-import { BELLS } from './plan.js';
+import type { Unread } from '../types.ts';
+import { BELLS, type BellKey, type Tide } from './plan.ts';
 
-export const FRESH = Object.freeze({ tide: 2, heard: false, seen: false, low: false, power: false, tolled: false, warden: false, done: false });
-const FLAGS = ['heard', 'seen', 'low', 'power', 'tolled', 'warden', 'done'];
+const FLAGS = ['heard', 'seen', 'low', 'power', 'tolled', 'warden', 'done'] as const;
+type Flag = typeof FLAGS[number];
+export type BellStory = Readonly<Record<Flag, boolean> & { tide: Tide }>;
+export type BellEvent = 'heard' | 'seen' | 'ring' | 'power' | 'toll' | 'warden' | 'treasure';
+export const FRESH: BellStory = Object.freeze({ tide: 2, heard: false, seen: false, low: false, power: false, tolled: false, warden: false, done: false });
+const isBell = (k: unknown): k is BellKey => k === 'low' || k === 'mid' || k === 'high';
+const isTide = (n: unknown): n is Tide => n === 0 || n === 1 || n === 2;
 
 /** A saved record made safe. What a flag proves is kept proven: the treasure was not reached past a living Warden. */
-export function sanitize(raw) {
+export function sanitize(raw: Unread<BellStory>): BellStory {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
-  const s = { tide: [0, 1, 2].includes(raw.tide) ? raw.tide : FRESH.tide };
+  const s = { tide: isTide(raw.tide) ? raw.tide : FRESH.tide } as { -readonly [K in keyof BellStory]: BellStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
   if (s.done) s.warden = true;
   if (s.warden) s.tolled = true;
@@ -19,17 +23,18 @@ export function sanitize(raw) {
   return s;
 }
 
-/** What an event does to the record: the same object when it does nothing. */
-export function step(s, event, arg) {
+/** What an event does to the record: the same object when it does nothing. `arg` is the bell that was rung. */
+export function step(s: BellStory, event: BellEvent, arg?: unknown): BellStory {
   switch (event) {
     case 'heard':
       return s.heard ? s : { ...s, heard: true };
     case 'seen':
       return s.seen ? s : { ...s, heard: true, seen: true };
     case 'ring': {
+      if (!isBell(arg)) return s;
       const bell = BELLS[arg];
       // Once the great bell has called the water out there is none left to call.
-      if (!bell || s.tolled || (s.tide === bell.tide && (arg !== 'low' || s.low))) return s;
+      if (s.tolled || (s.tide === bell.tide && (arg !== 'low' || s.low))) return s;
       return { ...s, seen: true, tide: bell.tide, low: s.low || arg === 'low' };
     }
     case 'power':
@@ -45,9 +50,9 @@ export function step(s, event, arg) {
   }
 }
 
-/** The one thing to do next, as a line key (missions/strings.js), or null once the mission is done. `dug` says whether the
+/** The one thing to do next, as a line key (missions/bell/words.ts), or null once the mission is done. `dug` says whether the
  *  sand plug has been opened. */
-export function objective(s, dug = false) {
+export function objective(s: BellStory, dug = false): string | null {
   if (s.done) return null;
   if (!s.seen) return 'mission.bell.go.dig';
   if (s.warden) return 'mission.bell.go.treasure';
