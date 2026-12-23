@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HUB_BUILDINGS, HUB_PROPS, HUB_WALLS } from '../../src/world/hubLayout.js';
+import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
+import { HUB_PROPS, HUB_WALLS } from '../../src/world/hubDressing.js';
 import { HUB_PAD } from '../../src/world/homeAnchor.js';
 import { loadPlace, placeLoader } from '../../src/render/placeModels.js';
 import { buildVillage } from '../../src/render/villageGeometry.js';

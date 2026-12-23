@@ -4,7 +4,7 @@
 // One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
 //
 // COST near: 2 draws (about 150,000 triangles), 5 with the fire and the smoke; the houses again into the sun's shadow.
-// Past FAR_M: one draw of 9,000 triangles.
+// Past FAR_M: one draw of about 5,600 triangles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';

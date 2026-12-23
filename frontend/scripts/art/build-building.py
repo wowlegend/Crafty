@@ -33,7 +33,7 @@ PLASTER = Mat('#F0E6CF', '#CDBFA4', '#F2DDB4', drift=0.2, patch=(1.1, 0.7))
 STONE = Mat('#B4AB9C', '#6F6A66', '#C4AE8C', drift=0.95, patch=(0.5, 0.6), stone=0.55)
 FLAG = Mat('#D9CDB6', '#A69A88', '#E0C9A0', drift=0.9, patch=(0.7, 0.6), stone=0.16)
 BED = Mat('#B5A585', '#8A7D62', '#9FA268', drift=0.0, patch=(0.8, 0.9), stone=0.6)
-THATCH = Mat('#D8B568', '#94713A', '#E4C983', drift=0.65, patch=(0.3, 0.9))
+THATCH = Mat('#CDB07A', '#856940', '#DDC792', drift=0.75, patch=(0.3, 0.9))
 CLAY = Mat('#CB6B47', '#873B30', '#DD8A58', drift=0.95, patch=(0.6, 0.5))
 TEAL = Mat('#4F8A8C', '#2B5360', '#6FA59B', drift=0.95, patch=(0.6, 0.5))
 SLATE = Mat('#6F7F8E', '#3F4C5E', '#8C9AA0', drift=0.95, patch=(0.6, 0.5))
@@ -961,12 +961,12 @@ def p_flowers(k):
 
 
 def p_step(k):
-    k.lathe([(0.46, -0.3), (0.45, 0.05), (0.36, 0.085)], FLAG, seg=8, squash=(1.2, 0.85), wonk=0.1)
+    k.lathe([(0.52, -0.3), (0.47, 0.0), (0.44, 0.03), (0.34, 0.05)], FLAG, seg=8, squash=(1.2, 0.85), wonk=0.1)
 
 
 def p_step2(k):
     k.count = 40
-    k.lathe([(0.40, -0.3), (0.39, 0.05), (0.31, 0.08)], FLAG, seg=7, squash=(1.0, 0.95), wonk=0.13)
+    k.lathe([(0.46, -0.3), (0.41, 0.0), (0.38, 0.028), (0.29, 0.046)], FLAG, seg=7, squash=(1.0, 0.95), wonk=0.13)
 
 
 def p_sign(k):
