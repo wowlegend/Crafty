@@ -1,4 +1,4 @@
-// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts). No
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
@@ -14,6 +14,7 @@ import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { foundOf, OPEN, type Kind, type Shared } from './kind.ts';
 import { makeKing } from './king.ts';
 import { makeOwl } from './owl.ts';
+import { airAt, makeSleeper } from './sleeper.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
 
 /** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
@@ -45,8 +46,8 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
     night: () => { const s = getState(); return s.isDay === false || isDuskApproaching(s.gameTime, true); },
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared);
-  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king };
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared);
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
   onAct('missions.secrets', (args, by) => {
@@ -63,13 +64,15 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
   };
 
   return {
-    owl, king, found, since: shared.since, night: shared.night,
+    owl, king, head, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)),
     offer: (): Line | null => { for (const s of near) { const line = of(s).offer?.(s); if (line) return line; } return null; },
     /** The player cast a spell. */
     cast(el: Cast, at: Point, dir: Point) { for (const s of near) of(s).cast?.(s, el, at, dir); },
+    /** How fast the air rises at `p` over a sleeping head, m/s. */
+    air(p: Point) { let best = 0; for (const s of near) if (s.kind === 'head') best = Math.max(best, airAt(s, p, now())); return best; },
     /** Four times a second. */
     tick() {
       const p = me();

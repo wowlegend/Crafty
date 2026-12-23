@@ -164,6 +164,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   secrets: Secrets;
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
+  /** How fast the air rises at a point, m/s, where something of the missions breathes. */
+  air: Secrets['air'];
   /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
   stepsAt(x: number, z: number): number | null;
   mark(): CompassMark | null;

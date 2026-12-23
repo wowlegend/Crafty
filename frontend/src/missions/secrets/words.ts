@@ -21,6 +21,13 @@ export const WORDS = {
     'secret.king.won.text': 'The last one to try said "soup", every time. The stone is back in the king\'s crown.',
     'secret.king.rune': 'The king gives you a rune.',
     'secret.king.coins': 'The king gives you {coins} coins.',
+    'secret.head.breath': 'The stone head is fast asleep. Its breath goes straight up: open your kite in it.',
+    'secret.head.kite': 'The stone head is fast asleep. Its breath could carry a kite. There is one on the watchtower.',
+    'secret.head.fade': 'Its dreams drift back up. Catch all five in one flight.',
+    'secret.head.won': '"Mmm. Five more minutes."',
+    'secret.head.won.text': 'You caught every dream, and it did not even wake up.',
+    'secret.head.rune': 'One of the dreams was a rune. It is yours now.',
+    'secret.head.coins': 'It was dreaming of {coins} coins. They are yours now.',
   },
   'zh-CN': {
     'secret.owl.asleep': '石头猫头鹰睡着了。猫头鹰在夜里捕猎。',
@@ -41,6 +48,13 @@ export const WORDS = {
     'secret.king.won.text': '上一个来试的人，三次都答“汤”。宝石回到了国王的王冠上。',
     'secret.king.rune': '国王送给你一枚符文。',
     'secret.king.coins': '国王送给你 {coins} 枚金币。',
+    'secret.head.breath': '石头巨首睡得正香。它的呼吸直往上升：在里面张开你的风筝。',
+    'secret.head.kite': '石头巨首睡得正香。它的呼吸能托起一只风筝。瞭望塔上就有一只。',
+    'secret.head.fade': '它的梦又飘回去了。要一口气飞着接住全部五个。',
+    'secret.head.won': '“嗯……再睡五分钟。”',
+    'secret.head.won.text': '你接住了每一个梦，它连醒都没醒。',
+    'secret.head.rune': '其中一个梦是一枚符文，现在它是你的了。',
+    'secret.head.coins': '它梦见了 {coins} 枚金币，现在都是你的了。',
   },
 };
 export type SecretLine = LinesOf<typeof WORDS>;
