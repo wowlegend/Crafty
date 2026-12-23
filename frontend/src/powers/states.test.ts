@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { pressPoise } from '../game/poise.ts';
-import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
+import { burning, burst, charged, hanging, iced, lit, sizeOf, smoulder, struck, touch, wet, type World } from './states.ts';
 
 let now = 0;
 let due: { at: number; act: () => void }[] = [];
@@ -150,4 +150,22 @@ it('a mighty one cracked by ice reels at the next heavy, though nothing had stru
   pass(3000);
   burst(boss, world, { x: 1, z: 0 });
   expect(pressPoise(boss, 40, now)).toBe('broke');
+});
+
+it('an Emberhusk does not burn its own pack to death, and a body on fire lights whom it brushes', () => {
+  const ember = husk(0, 0, { type: 'emberhusk' }), mate = husk(1), lit = husk(30), near = husk(31);
+  touch(lit, 'fire', world);
+  for (let i = 0; i < 20; i++) { smoulder(ember, world, 0.2); smoulder(lit, world, 0.2); pass(200); }
+  expect([burning(mate, now), mate.health]).toEqual([false, 100]);
+  expect(burning(near, now)).toBe(true);
+});
+
+it('the player\'s fire on one the world had lit makes it theirs, so the kill is too', () => {
+  const by: string[] = [], told: World = { ...world, hurt: (_e, _d, how) => { by.push(how.by); } };
+  const e = husk(0);
+  touch(e, 'fire', told, 'world');
+  smoulder(e, told, 0.2);
+  touch(e, 'fire', told, 'player');
+  smoulder(e, told, 0.2);
+  expect(by).toEqual(['world', 'player']);
 });
