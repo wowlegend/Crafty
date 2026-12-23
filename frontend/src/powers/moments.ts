@@ -10,7 +10,7 @@ import { dropCarry } from './carry.ts';
 import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
-import { PLACES, familyOf, placeOf, type Family, type Place } from './runes.ts';
+import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
 import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
@@ -35,6 +35,14 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
   if (r && build.worn[placeOf(r[0])] !== familyOf(r[0])) { const f = DEEDS[familyOf(r[0])][placeOf(r[0])][k]; if (f) call(f as NonNullable<Deed[K]>, r[1]); }
   const h = woken() ? HEARTS_DO[awake.heart!]?.[k] : undefined;
   if (h) call(h as NonNullable<Deed[K]>, 3);
+}
+
+const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relic?.[0] === r;
+/** `change` what is worn: a rune taken off ends what it has under way, the Riser's flight or the orbs, for nothing else will. */
+export function dress(change: () => void) {
+  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers);
+  change();
+  for (const r of was) if (!answers(r)) DEEDS[familyOf(r)][placeOf(r)].clear?.();
 }
 
 let now_: Blow | null = null;

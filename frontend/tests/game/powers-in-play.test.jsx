@@ -29,8 +29,9 @@ const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
-const { gain } = await import('../../src/powers/book.ts');
+const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, hand, held } = await import('../../src/powers/spells.ts');
+const { orbs } = await import('../../src/powers/fields.ts');
 const { flights } = await import('../../src/powers/stage.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
@@ -207,5 +208,27 @@ describe('Riser', () => {
     GameMethods.loft.mockClear();
     for (let i = 0; i < 5; i++) { swing(false); run(300); }
     expect(GameMethods.loft).not.toHaveBeenCalled();
+  });
+});
+
+describe('a rune taken off ends what it had under way', () => {
+  it('the Riser\'s flight: the player has their whole weight again', () => {
+    wear('steel-heavy');
+    GameMethods.loft = vi.fn();
+    mob('zombie', 0, -2);
+    look(0, 1, -2);
+    swing(true);
+    expect(GameMethods.powers.floats()).toBe(true);
+    act(() => useGameStore.setState((s) => ({ runeBook: wearRune(gain(s.runeBook, 'pull-heavy', 9), 'heavy', 'pull-heavy') })));
+    expect(GameMethods.powers.floats()).toBe(false);
+    delete GameMethods.loft;
+  });
+
+  it('Orbit\'s orbs are gone, and Debris\'s stones stay', () => {
+    wear('pull-spell', 'pull-kill');
+    for (let i = 0; i < 3; i++) { press(FIRE); release(FIRE); run(400); }
+    orbs.push({ ...orbs[0], rock: true });
+    act(() => useGameStore.setState((s) => ({ runeBook: wearRune(s.runeBook, 'spell', null) })));
+    expect(orbs.map((o) => !!o.rock)).toEqual([true]);
   });
 });

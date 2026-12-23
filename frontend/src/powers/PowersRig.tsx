@@ -19,7 +19,7 @@ import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
-import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
+import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
 import { build, putOn } from './build.ts';
@@ -102,12 +102,12 @@ export function PowersRig({ looks }: { looks: Looks }) {
 
   // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
   useEffect(() => {
-    const dress = (s: GameState, p?: GameState) => {
-      if (!powersAsked && s.runeBook !== p?.runeBook) putOn(s.runeBook);
-      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) build.relic = wornRune(s);
+    const change = (s: GameState, p?: GameState) => {
+      if (!powersAsked && s.runeBook !== p?.runeBook) dress(() => putOn(s.runeBook));
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) dress(() => { build.relic = wornRune(s); });
     };
-    dress(useGameStore.getState());
-    return useGameStore.subscribe(dress);
+    change(useGameStore.getState());
+    return useGameStore.subscribe(change);
   }, []);
 
   useFrame((_, delta) => {
