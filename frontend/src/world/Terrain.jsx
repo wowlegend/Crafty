@@ -15,10 +15,6 @@ import { registerTestHook } from '../devtest/testBridge.js';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
-import { PooledLight } from '../render/lightPool.jsx';
-import { blightHeartSite } from './blightHeart.js';
-import { beaconFade } from './beaconFade.js';
-import { nearestLandmark } from './shrines.js';
 import { HubRender } from '../render/HubRender';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
@@ -38,7 +34,8 @@ import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { loadedCover } from './loadedCover.js';
 
-const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
+const Chests = React.lazy(() => import('../render/Chests.tsx'));
+const LandmarkModels = React.lazy(() => import('../render/LandmarkModels.jsx'));
 // The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
@@ -239,57 +236,6 @@ const TargetOutline = () => {
     );
 };
 
-// --- 3D TREASURE CHEST RENDERER ---
-export const TreasureChestsRender = () => {
-    // Fallback OUTSIDE the selector: inside it, `|| []` allocates a fresh array on every evaluation and
-    // the reference-equality check can never hold. The key is declared in the store, so this is belt only.
-    const chests = useGameStore(state => state.treasureChestsList) || [];
-    // A chest casts the sun's shadow and is none of the dynamic casters Atmosphere watches, so the shadow map renders on
-    // demand (render/shadowSchedule.js) when one comes or goes, as it does for a chunk's mesh.
-    const chestKey = chests.map((c) => c.id).join('|');
-    React.useLayoutEffect(() => {
-        markShadowWorldChanged();
-        return () => markShadowWorldChanged();
-    }, [chestKey]);
-
-    return (
-        <group>
-            {chests.map(chest => (
-                <group key={chest.id} position={chest.position}>
-                    {/* Visual chest box */}
-                    <mesh castShadow receiveShadow>
-                        <boxGeometry args={[1.0, 0.8, 0.8]} />
-                        <meshStandardMaterial
-                            color="#d4af37" // Premium Gold
-                            roughness={0.15}
-                            metalness={0.85}
-                            emissive="#b8860b" // Goldenrod pulse
-                            emissiveIntensity={0.2}
-                        />
-                    </mesh>
-                    {/* Locked clasp (silver latch) */}
-                    <mesh position={[0, 0, 0.41]}>
-                        <boxGeometry args={[0.15, 0.25, 0.05]} />
-                        <meshStandardMaterial color="#c0c0c0" roughness={0.1} metalness={0.9} />
-                    </mesh>
-                    {/* Floating beacon orb — suppressed in capture so the studio
-                        character-closeup card reads clean (orb + its pointLight are
-                        gameplay affordances, not part of the prop's render language). */}
-                    {!isCaptureMode() && (
-                        <>
-                            <mesh position={[0, 1.1, 0]}>
-                                <sphereGeometry args={[0.12, 8, 8]} />
-                                <meshBasicMaterial color="#ffd700" />
-                            </mesh>
-                            <PooledLight position={[0, 1.1, 0]} intensity={1.5} distance={6} color="#ffd700" />
-                        </>
-                    )}
-                </group>
-            ))}
-        </group>
-    );
-};
-
 // The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
@@ -306,77 +252,6 @@ const ShipSlot = () => {
     const Scene = useGameStore((s) => s.shipViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
-// W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
-// where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
-// light-shafts — cyan toward the NEAREST shrine, violet toward the Blight-Heart — DECOUPLED from chunk
-// load. Positioned by a transient per-frame read of the player position (Game-Loop-Isolation-safe: no
-// reactive subscription). Capture-SUPPRESSED (renders null + the useFrame early-returns) so the
-// deterministic baselines are byte-identical — zero gate impact.
-//
-// Spawn-legibility design note (M-HUD.10 tuning, controller live-look): the literal landmark coords are
-// FAR — the Blight-Heart sits at ~1025 blocks (≈99% fogged out; a thin world-space cylinder there is
-// sub-pixel) and the nearest shrine up to ~256. So each beacon is a CLAMPED GUIDING BEAM: placed along
-// the true bearing at min(trueDist, BEACON_CLAMP) from the player, keeping it inside fog-light view so it
-// ALWAYS reads from spawn and points the way. Once the player is within BEACON_CLAMP of a real shrine the
-// beam sits on it. A bright core + soft halo, toneMapped
-// false so the beams stay vivid + catch the scene bloom (glow as distant light-shafts, not ACES-muted).
-const BEACON_CLAMP = 150;
-const FarBeacon = () => {
-    const shrine = useRef();
-    const shrineHalo = useRef();
-    const blight = useRef();
-    const blightHalo = useRef();
-    useFrame(() => {
-        if (isCaptureMode()) return;
-        const pp = useGameStore.getState().playerPosition;
-        if (!pp) return;
-        const place = (core, halo, tx, tz, baseY) => {
-            const dx = tx - pp.x, dz = tz - pp.z;
-            const dist = Math.hypot(dx, dz);
-            // A beam steps aside once the player has arrived (world/beaconFade.js): beside the camera it is a wall.
-            const fade = beaconFade(dist);
-            const vis = fade > 0;
-            const f = vis ? Math.min(dist, BEACON_CLAMP) / dist : 0;
-            const x = pp.x + dx * f, z = pp.z + dz * f;
-            for (const r of [core, halo]) {
-                if (!r.current) continue;
-                r.current.visible = vis;
-                r.current.position.set(x, baseY, z);
-                r.current.userData.opacity ??= r.current.material.opacity; // the opacity the material was made with
-                r.current.material.opacity = r.current.userData.opacity * fade;
-            }
-        };
-        // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
-        const lit = useGameStore.getState().litShrines;
-        const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
-        if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
-        else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
-        const bh = blightHeartSite();
-        place(blight, blightHalo, bh.x, bh.z, 110);
-    });
-    if (isCaptureMode()) return null;
-    return (
-        <group>
-            <mesh ref={shrineHalo} visible={false}>
-                <cylinderGeometry args={[7, 5, 190, 12, 1, true]} />
-                <meshBasicMaterial color="#46E0FF" transparent opacity={0.10} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-            </mesh>
-            <mesh ref={shrine} visible={false}>
-                <cylinderGeometry args={[3, 2, 200, 12, 1, true]} />
-                <meshBasicMaterial color="#9CF3FF" transparent opacity={0.55} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-            </mesh>
-            <mesh ref={blightHalo} visible={false}>
-                <cylinderGeometry args={[8, 6, 220, 12, 1, true]} />
-                <meshBasicMaterial color="#A24BFF" transparent opacity={0.13} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-            </mesh>
-            <mesh ref={blight} visible={false}>
-                <cylinderGeometry args={[3.4, 2.2, 230, 12, 1, true]} />
-                <meshBasicMaterial color="#D9A0FF" transparent opacity={0.62} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-            </mesh>
-        </group>
-    );
-};
-
 export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     const { camera } = useThree();
     const { rapier, world } = useRapier();
@@ -654,14 +529,13 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             </React.Suspense>
             <TargetOutline />
             <BlockParticleSystem worker={worker} />
-            <TreasureChestsRender />
+            <PanelBoundary><React.Suspense fallback={null}><Chests /></React.Suspense></PanelBoundary>
             <HubRender />
-            <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
+            <PanelBoundary><React.Suspense fallback={null}><LandmarkModels /></React.Suspense></PanelBoundary>
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
             <ShipSlot />
-            <FarBeacon />
         </group>
     );
 });

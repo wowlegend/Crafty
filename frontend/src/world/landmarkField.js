@@ -98,9 +98,10 @@ function shrineBeside(site) {
 
 /**
  * The landmarks in sight of a player at (px, pz): [{ key, kind, x, z, y, yaw, biome, lit, fade }], each once, fade > 0.
- * `lit` lists relit shrines by chunk key `${cx}_${cz}`.
+ * `lit` lists relit shrines by chunk key `${cx}_${cz}`; `guide` is the one the player is being led to, which carries to
+ * the horizon too.
  */
-export function landmarksInSight(px, pz, lit = []) {
+export function landmarksInSight(px, pz, lit = [], guide = null) {
   const out = [];
   const seen = new Set();
   const add = (site, far) => {
@@ -122,7 +123,7 @@ export function landmarksInSight(px, pz, lit = []) {
       if (g) add(g, true);
     }
   }
-  for (const key of lit) {
+  for (const key of guide ? [guide, ...lit] : lit) {
     const m = /^(-?\d+)_(-?\d+)$/.exec(key);
     const site = m ? landmarkAt(Number(m[1]), Number(m[2])) : null;
     if (site) add(site, true);

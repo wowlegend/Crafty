@@ -115,7 +115,7 @@ def roof(k, L, half, z0, z1, mat, rows=9, tile=0.42, over=0.55, sag=0.16, lift=0
                         for j in range(3):
                             F.append((i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j))
                     m0 = len(k.parts)
-                    k.add(V, F, mat, 0.32 + 0.4 * (r % 2) + 0.2 * rnd(r, s), crease=42, loc=[(j * 0.32, i * 0.36, 0) for i in range(n + 1) for j in range(4)])
+                    k.add(V, F, mat, 0.32 + 0.4 * (r % 2) + 0.2 * rnd(r, s), crease=42, loc=[(j * 0.4, i * 0.8, 0) for i in range(n + 1) for j in range(4)])
                 continue
             for r in range(rows):
                 v0, v1 = r / rows, (r + 1.35) / rows
@@ -1082,9 +1082,53 @@ def p_washing(k):
             k.sheet(lambda u, v: (x + (0.5 - u if back else u - 0.5) * w, 0.012 * back, 1.77 - h * (1 - v)), 3, 4, m, tint=0.6, crease=80, wind=lambda p, h=h: 0.4 * min(1, max(0, (1.77 - p[2]) / h)), solid=False)
 
 
+def chest(k):
+    """A traveller's chest: oak staves bound in iron, a domed lid, a brass lock that catches the light."""
+    w, d, h = 1.08, 0.7, 0.46
+    k.box((0, 0, 0.06), (w - 0.04, d - 0.04, 0.12), DARK, bevel=0.02)
+    for i in range(4):
+        z = 0.1 + (i + 0.5) * (h - 0.1) / 4
+        for s in (-1, 1):
+            k.box((0, s * (d / 2 - 0.03), z), (w - 0.03, 0.07, (h - 0.1) / 4 * 0.97), PLANK, bevel=0.012, wonk=0.004)
+            k.box((s * (w / 2 - 0.05), 0, z), (0.07, d - 0.06, (h - 0.1) / 4 * 0.97), PLANK, bevel=0.012, wonk=0.004)
+    n = 7
+    r = d / 2 + 0.01
+    arc = lambda q, a: (q * math.cos(a), h + 0.02 + q * 0.86 * math.sin(a))
+    for i in range(n):  # the lid's staves
+        a0, a1 = math.pi * (i + 0.03) / n, math.pi * (i + 0.97) / n
+        P = [arc(r, a0), arc(r, a1), arc(r - 0.06, a1), arc(r - 0.06, a0)]
+        V = [(x, y, z) for x in (-w / 2 + 0.01, w / 2 - 0.01) for y, z in P]
+        k.add(V, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)], PLANK, crease=20, grain=(1, 0, 0))
+    for s in (-1, 1):  # its ends
+        V = [(s * (w / 2 - 0.05), *arc(r - 0.02, math.pi * i / 10)) for i in range(11)] + [(s * (w / 2 - 0.1), *arc(r - 0.02, math.pi * i / 10)) for i in range(11)]
+        F = [tuple(range(11)), tuple(range(11, 22))[::-1]]
+        k.add(V, F if s > 0 else [f[::-1] for f in F], DARK, grain=(0, 1, 0))
+    for x in (-0.4, 0, 0.4):  # iron over it all
+        b = 0.075 if x else 0.11
+        V, F = [], []
+        for i in range(13):
+            y, z = arc(r + 0.018, math.pi * i / 12)
+            V += [(x - b / 2, y, z), (x + b / 2, y, z)]
+        for i in range(12):
+            F.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+        k.add(V, F, IRON, crease=50, grain=(1, 0, 0))
+        for s in (-1, 1):
+            k.box((x, s * (d / 2 + 0.012), h / 2 + 0.03), (b, 0.022, h - 0.02), IRON, bevel=0.006)
+            for z in (0.12, 0.36):
+                k.ball((x, s * (d / 2 + 0.026), z), 0.018, IRON, sub=1)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            k.box((s * (w / 2 - 0.02), t * (d / 2 - 0.02), h / 2 + 0.01), (0.12, 0.12, h + 0.02), IRON, bevel=0.012)
+        k.tube([(s * (w / 2 + 0.01), 0.12 * math.cos(a), 0.3 - 0.07 * math.sin(a)) for a in [math.pi * i / 8 for i in range(9)]], 0.016, IRON, seg=6)
+        k.box((0, s * (d / 2 + 0.012), h + 0.0), (w + 0.02, 0.026, 0.05), IRON, bevel=0.006)
+    k.box((0, -d / 2 - 0.035, h + 0.0), (0.2, 0.05, 0.22), GOLD, bevel=0.022)
+    k.lathe([(0.032, 0), (0.032, 0.012)], SOOT, at=(0, -d / 2 - 0.058, h + 0.01), r=rot(x=90), seg=8)
+    k.box((0, -d / 2 - 0.062, h - 0.03), (0.018, 0.012, 0.06), SOOT, bevel=0)
+
+
 PROPS = {n[2:]: f for n, f in list(globals().items()) if n.startswith('p_')}
 KINDS = {'lodge': lodge, 'forge': forge, 'stall': stall, 'watchtower': watchtower, 'cabin': healer, 'house': house, 'farmhouse': farmhouse,
-         'hearth': hearth, 'plaza': plaza, 'terrace': terrace}
+         'hearth': hearth, 'plaza': plaza, 'terrace': terrace, 'chest': chest}
 
 
 # Triangles of the simple version drawn from a way off.
@@ -1118,7 +1162,7 @@ def main():
     flat = kind in ('plaza', 'terrace')
     near = k.arrays(**{**shade, **({'reach': 0.5, 'seat': 0.0001} if flat else {})})
     models = [('near', *near)]
-    if not flat:  # from a way off only the big things show: the small ones go, then the rest is thinned
+    if not flat and kind != 'chest':  # from a way off only the big things show: the small ones go, then the rest is thinned
         k.parts = [p for p in k.parts if np.ptp(p.V, axis=0).max() > FAR_PART]
         models.append(('far', *pk.decimated(k.arrays(**shade), FAR.get(kind, 900))))
     pk.write_glb(out, models, tower_solid() if kind == 'watchtower' else None)

@@ -8,8 +8,7 @@ import { skyFrameRef, sunDirRef } from './mood.js';
 import { windAt } from './windNode.js';
 import { hearthGlowRef } from './hearthGlow.js';
 
-// The Hearth's fire (WebGPU only; render/webgpuRenderer.js installs it): a flame that is a painted shape, not a spray of
-// sprites, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
+// The Hearth's fire (WebGPU only; render/webgpuRenderer.js installs it): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
 // far off, and the landmarks' lights on the skyline (render/LandmarkModels.jsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
@@ -24,45 +23,6 @@ const n2 = Fn(([p]) => {
   return mix(mix(h2(i), h2(i.add(vec2(1, 0))), w.x), mix(h2(i.add(vec2(0, 1))), h2(i.add(vec2(1, 1))), w.x), w.y);
 });
 
-/** The flame's material, for HubModels flameGeometry: tongues, each a teardrop 1 high and about 0.5 across, with where
- *  it stands, how big it is and its own time in `tongue`. `shell` 0 is the outer flame and 1 the hot heart inside it. */
-function flameMaterial(shell = 0) {
-  const p = positionGeometry;
-  const tongue = attribute('tongue', 'vec4'); // x, z, size, time
-  const t = time.mul(1.35).add(shell * 3.1).add(tongue.w);
-  const y = p.y;
-  const place = modelWorldMatrix.element(3).xz;
-  const w = windAt(place);
-  // It licks: bends more toward its tip, in two swings of different length, and leans down the wind.
-  const bendX = sin(t.mul(2.3).sub(y.mul(5.5))).mul(0.10).add(sin(t.mul(4.1).sub(y.mul(9))).mul(0.05));
-  const bendZ = cos(t.mul(1.9).sub(y.mul(4.7)).add(1.3)).mul(0.10).add(sin(t.mul(3.7).sub(y.mul(8)).add(2)).mul(0.05));
-  const around = attribute('uv', 'vec2').x.mul(Math.PI * 2);
-  const lobes = sin(around.mul(3).add(t.mul(1.7)).add(y.mul(3))).mul(0.13).add(sin(around.mul(5).sub(t.mul(2.6)).add(y.mul(6))).mul(0.08)).mul(smoothstep(0.02, 0.5, y));
-  const tall = sin(t.mul(3.1)).mul(0.05).add(sin(t.mul(5.3)).mul(0.03)).add(1);
-  const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: true });
-  const size = tongue.z;
-  // The small tongues lean in to the tall one, and each leaps in its own time.
-  const leap = sin(t.mul(2.7)).mul(0.16).add(sin(t.mul(4.9)).mul(0.08)).mul(float(1.15).sub(size)).mul(1.6).add(1);
-  m.positionNode = vec3(
-    p.x.mul(lobes.add(1)).add(bendX.add(w.x.mul(w.z).mul(0.35)).mul(y)).mul(size).add(tongue.x.mul(float(1).sub(y.mul(0.55)))),
-    y.mul(tall).mul(leap).mul(size).mul(mix(float(0.35), float(1), flame)),
-    p.z.mul(lobes.add(1)).add(bendZ.add(w.y.mul(w.z).mul(0.35)).mul(y)).mul(size).add(tongue.y.mul(float(1).sub(y.mul(0.55)))),
-  );
-  const vUv = varying(uv(), 'vFlameUv');
-  const seed = varying(tongue.w, 'vTongue');
-  const lick = n2(vec2(vUv.x.mul(7).add(seed), vUv.y.mul(2.6).sub(t.mul(1.9)))).mul(0.6).add(n2(vec2(vUv.x.mul(15), vUv.y.mul(5).sub(t.mul(3.1)))).mul(0.38));
-  const facing = abs(dot(normalize(normalView), positionViewDirection));
-  const heat = facing.mul(0.75).add(0.25).mul(float(1.12).sub(vUv.y)).add(lick.sub(0.5).mul(0.85)).add(shell ? 0.28 : 0);
-  const red = vec3(1.15, 0.16, 0.03), orange = vec3(1.5, 0.42, 0.05), gold = vec3(1.85, 0.95, 0.16), white = vec3(2.2, 1.65, 0.62);
-  const col = mix(mix(mix(red, orange, smoothstep(0.2, 0.34, heat)), gold, smoothstep(0.46, 0.6, heat)), white, smoothstep(0.92, 1.1, heat));
-  const alive = smoothstep(0.02, 0.1, flame);
-  m.colorNode = vec4(col, 1);
-  m.opacityNode = heat.sub(vUv.y.mul(lick).mul(0.62)).sub(0.13).mul(14).clamp(0, 1).mul(alive);
-  m.alphaTest = 0.5;
-  m.name = 'hearth flame (node)';
-  return m;
-}
-
 class Billboard extends MeshBasicNodeMaterial {
   setupPosition() { return positionLocal; }
 }
@@ -74,6 +34,52 @@ const billboard = (centre, size, spin) => {
   const mv = cameraViewMatrix.mul(vec4(centre, 1));
   return cameraProjectionMatrix.mul(vec4(mv.xy.add(corner), mv.zw));
 };
+
+/**
+ * The fire: `count` sheets of flame standing on their feet and turned to the eye, each from `aBase` (world, its foot) and
+ * `aPuff` (its own time, metres across, metres high, how bright). Burning gas has no surface: what is seen is noise climbing
+ * through a teardrop, torn from its top, white where it is thickest and gone at its edge. It is laid over what is behind it
+ * as light, so the coals and the logs show through its foot.
+ */
+function flameMaterial() {
+  const base = attribute('aBase', 'vec3');
+  const puff = attribute('aPuff', 'vec4');
+  const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const w = windAt(base.xz);
+  const q = positionGeometry.xy; // -0.5 to 0.5
+  const up = q.y.add(0.5);
+  const toEye = normalize(cameraPosition.xz.sub(base.xz));
+  const side = vec2(toEye.y, toEye.x.negate());
+  const high = puff.z.mul(mix(float(0.3), float(1), flame));
+  const at = base.add(vec3(side.x.mul(q.x).mul(puff.y), up.mul(high), side.y.mul(q.x).mul(puff.y)))
+    .add(vec3(w.x, 0, w.y).mul(w.z).mul(up.mul(up)).mul(0.55));
+  m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(at, 1)));
+  const own = varying(puff.x, 'vFlameTime'), bright = varying(puff.w, 'vFlameBright');
+  const burn = Fn(() => {
+    const p = uv().toVar();
+    const t = time.mul(1.15).add(own.mul(17)).toVar();
+    const x = p.x.sub(0.5).mul(2).toVar(), y = p.y.toVar();
+    // It sways as a whole, and swirls more the higher it has climbed.
+    const swirl = n2(vec2(x.mul(1.3).add(own.mul(9)), y.mul(1.7).sub(t.mul(1.25)))).sub(0.5).toVar();
+    const curl = n2(vec2(x.mul(3.1).add(own.mul(5)), y.mul(3.4).sub(t.mul(2.3)))).sub(0.5).toVar();
+    x.addAssign(swirl.mul(y).mul(1.15).add(curl.mul(y).mul(0.55)));
+    const belly = mix(float(0.62), float(0.08), smoothstep(0.08, 1.0, y)).mul(smoothstep(-0.12, 0.12, y));
+    const body = float(1).sub(abs(x).div(belly.add(0.02)));
+    // Tongues torn upward.
+    const tear = n2(vec2(x.mul(4.2).add(own.mul(3)), y.mul(2.6).sub(t.mul(2.7)))).mul(0.62).add(n2(vec2(x.mul(9), y.mul(6).sub(t.mul(4.4)))).mul(0.38)).toVar();
+    const heat = body.add(tear.sub(0.55).mul(mix(float(0.7), float(2.3), y))).sub(y.mul(0.5)).toVar();
+    const a = smoothstep(0.0, 0.42, heat).mul(smoothstep(0, 0.08, y)).mul(float(1).sub(smoothstep(0.86, 1, y))).toVar();
+    const ember = vec3(1.0, 0.13, 0.015), orange = vec3(2.1, 0.62, 0.07), gold = vec3(3.0, 1.55, 0.32), white = vec3(3.6, 2.7, 1.15);
+    const c = mix(mix(mix(ember, orange, smoothstep(0.05, 0.4, heat)), gold, smoothstep(0.35, 0.78, heat)), white, smoothstep(0.75, 1.25, heat).mul(float(1).sub(y)));
+    // The blue-violet hush at its very foot, where the gas has not caught yet.
+    const foot = float(1).sub(smoothstep(0.02, 0.16, y)).mul(0.5);
+    return vec4(mix(c, vec3(0.9, 0.35, 0.5), foot).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
+  })();
+  m.colorNode = vec4(burn.rgb, 1);
+  m.opacityNode = burn.a;
+  m.name = 'hearth flame (node)';
+  return m;
+}
 
 /** Chimney smoke: `aBase` (world, vec3) the mouth, `aPuff` (phase, size, turn, 0). One instanced draw for the village. */
 function smokeMaterial() {

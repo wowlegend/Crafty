@@ -7,17 +7,16 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
  * The shadow map renders on demand: at once when the world's meshes change, otherwise when the sun steps, the frustum
  * centre moves or a dynamic caster (a mob, ally, pickup, the boss, the beast form, a held phantom block) is present.
  * A chest casts a shadow and is none of those, so with no mob loaded a chest that spawned cast nothing and one that left
- * kept its shadow until the next sun step. This mounts world/Terrain.jsx's chest renderer through R3F
+ * kept its shadow until the next sun step. This mounts render/Chests.tsx through R3F
  * (tests/gates/_r3f.jsx) and reads the world epoch the schedule compares as the store's chest list changes.
  * BLIND SPOT: that Atmosphere then sets needsUpdate is shadowDue's, gated in shadow-schedule-gates.
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei's own build reaches a second copy of R3F, whose hooks see no Canvas; the ink outline draws nothing here anyway.
-vi.mock('@react-three/drei', () => ({ Outlines: () => null }));
-// world/Terrain.jsx starts its terrain worker at import, and jsdom has no Worker; nothing here talks to it.
-vi.stubGlobal('Worker', class { postMessage() {} addEventListener() {} removeEventListener() {} terminate() {} });
 const { mountR3F } = await import('./_r3f.jsx');
-const { TreasureChestsRender } = await import('../../src/world/Terrain.jsx');
+const { BoxGeometry } = await import('three');
+vi.mock('../../src/render/placeModels.js', async (own) => ({ ...await own(), loadPlace: async () => ({ near: new BoxGeometry(1, 0.8, 0.7) }) }));
+vi.mock('../../src/render/placeMaterial.js', async () => { const { MeshBasicMaterial } = await import('three'); return { makePlaceMaterial: () => ({ material: new MeshBasicMaterial(), prepare: (g) => g }) }; });
+const { default: Chests } = await import('../../src/render/Chests.tsx');
 const { shadowWorldEpoch } = await import('../../src/render/shadowSchedule.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
@@ -31,7 +30,7 @@ afterEach(async () => {
 describe('the chest renderer marks the shadow world changed', () => {
   it('when a chest spawns and when it is taken, and not on a frame where the list is the same', async () => {
     useGameStore.setState({ treasureChestsList: [] });
-    r = await mountR3F(<TreasureChestsRender />);
+    r = await mountR3F(<Chests />);
     await r.step(1);
     const quiet = shadowWorldEpoch();
     await r.step(3);

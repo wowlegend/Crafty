@@ -60,7 +60,7 @@ const ownColour = (name, fallback) => uniform(new THREE.Color(fallback)).onObjec
  * material), `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
-export function createPlaceNodeMaterial({ fading = false, lamps = false, side = THREE.FrontSide } = {}) {
+export function createPlaceNodeMaterial({ fading = false, lamps = false, loose = false, side = THREE.FrontSide } = {}) {
   const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
@@ -172,7 +172,8 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
     const glow = fx.y;
     const broad = noise3(p.mul(0.33)).toVar();
     const brush = noise3(p.mul(vec3(1.5, 0.9, 1.5)).add(broad.mul(1.5))).mul(mid).toVar();
-    const col = paint.rgb.mul(paint.rgb).mul(look.element(0)).toVar();
+    // The baked shade is half taken back: the sky's own light and the ambient pass find the corners too.
+    const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
     // Weather: broad patches lean warm or cool, and rain has drawn dark down the old stone.
     col.mulAssign(broad.mul(0.1).add(brush.mul(0.05)).add(1));
     col.mulAssign(mix(vec3(1), vec3(1.05, 1.0, 0.92), clamp(broad, 0, 1)));
@@ -214,7 +215,7 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
     e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.22).add(0.05)));
-    if (lamps) {
+    if (lamps && !loose) {
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
       const dark = night.mul(0.94).add(0.06);
