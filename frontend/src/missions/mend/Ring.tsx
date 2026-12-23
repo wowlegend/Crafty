@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { HOME_RING } from '../../world/hubLayout.js';
+import { HOME_RING } from '../../world/hubLayout.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';

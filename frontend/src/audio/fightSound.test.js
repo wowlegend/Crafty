@@ -3,17 +3,19 @@ import { describe, expect, it } from 'vitest';
 import manifest from './fightManifest.json';
 import { createHearFight, loadGrains, materialOf, sizeOf } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
-import { contactSound } from './fightSound.ts';
+import { contactSound, HOLD_MS } from './fightSound.ts';
 
 const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url));
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {
-  const started = [], gains = [];
+  const started = [], gains = [], rooms = [];
   const param = (value = 0) => ({ value, told: [], cancelScheduledValues() {}, setTargetAtTime(v, t) { this.told.push(['to', v, t]); } });
   const node = () => ({ connect() {}, disconnect() {} });
   const ctx = {
-    currentTime: 0,
+    currentTime: 0, sampleRate: 1000,
+    createConvolver: () => { rooms.push(1); return { ...node(), buffer: null }; },
+    createBuffer: (_channels, length) => { const wave = new Float32Array(length); return { getChannelData: () => wave }; },
     createGain: () => { const g = { ...node(), gain: param(1) }; gains.push(g.gain); return g; },
     createWaveShaper: () => ({ ...node() }),
     createBiquadFilter: () => ({ ...node(), type: '', frequency: param() }),
@@ -26,7 +28,7 @@ function bench() {
   const grains = Object.fromEntries(Object.entries(manifest.voices).map(([grain, takes]) => [grain, { takes: takes.map((_, take) => ({ grain, take })) }]));
   const music = param(1), world = param(1);
   const mixer = createFightMixer({ ctx, out: node(), music, world, grains }, { ear: () => [0, 0, 0] });
-  return { ctx, mixer, started, gains, music, world, hear: createHearFight(mixer, ctx) };
+  return { ctx, mixer, started, gains, rooms, music, world, hear: createHearFight(mixer, ctx) };
 }
 
 describe('the sound of a fight', () => {
@@ -104,8 +106,29 @@ describe('the sound of a fight', () => {
 
   it('plays one low end for one swing through many', () => {
     const { ctx, hear, started } = bench();
-    for (let i = 0; i < 5; i++) { ctx.currentTime += 0.005; hear.contact({ kind: 'edge', force: 4 }, 'hide', 'hit', [i, 0, -2]); }
+    for (let i = 0; i < 5; i++) { ctx.currentTime += 0.005; hear.contact({ kind: 'edge', force: 3 }, 'hide', 'hit', [i, 0, -2]); }
     expect(started.filter((s) => s.buffer.grain === 'low')).toHaveLength(1);
+    expect(started.filter((s) => s.buffer.grain === 'crack:edge')).toHaveLength(4);
+  });
+
+  it('keeps a long fight clear: light blows make smaller holes as it goes on, a heavy one still empties the room, a breath resets it', () => {
+    const { ctx, hear, music, rooms } = bench();
+    const hole = (force) => { hear.contact({ kind: 'edge', force }, 'hide', 'hit', [0, 0, -2]); return music.told.at(-2)[1]; };
+    const holes = Array.from({ length: 12 }, () => { ctx.currentTime += 0.4; return hole(2); });
+    expect(holes.at(-1)).toBeGreaterThan(holes[0] + 0.2);
+    expect(rooms).toHaveLength(0);
+    ctx.currentTime += 0.4;
+    expect(hole(5)).toBeLessThan(0.01);
+    expect(rooms).toHaveLength(1);
+    ctx.currentTime += 8;
+    expect(hole(2)).toBeCloseTo(holes[0]);
+  });
+
+  it('lands a great blow twice, the second time as the hold ends', () => {
+    const thumps = (force) => contactSound({ kind: 'edge', force }, 'hide', 'hit').layers.filter((l) => l.grain === 'knock:heavy').map((l) => l.at);
+    expect(thumps(3)).toHaveLength(1);
+    expect(thumps(4)).toEqual([1, HOLD_MS[4]]);
+    expect(thumps(5)).toEqual([1, HOLD_MS[5]]);
   });
 
   it('knows what a mob is made of and how big it is', () => {

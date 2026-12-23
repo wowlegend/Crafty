@@ -1,12 +1,12 @@
 // Where the great broken ring stands in this world (missions/mend/ring.ts). It is straight ahead of where a player starts,
 // unless they had built there before it came: then on the nearest clear, level ground round the Hearth. The save keeps the
 // place, so what is built beside the ring later never moves it. The terrain worker and the far land's are each told it.
-import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.js';
-import { hearthDistance, RING_BLEND } from './homeAnchor.js';
-import { hearthGrade } from './heightAt.js';
-import { isLandmarkChunk } from './landmarks.js';
+import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.ts';
+import { hearthDistance, RING_BLEND } from './homeAnchor.ts';
+import { hearthGrade } from './heightAt.ts';
+import { isLandmarkChunk } from './landmarks.ts';
 import { LANDMARK_PAD } from './landmarkGrade.js';
-import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 
 /** The ring's middle, and the height of the level ground it stands on. */
 export type RingSpot = readonly [x: number, y: number, z: number];

@@ -27,7 +27,7 @@ export function setMobToonMaterialClass(Impl) {
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const mobToonMaterialClass = () => twin;
 
-/** @param {{ color: import('three').ColorRepresentation, rimStrength?: number, rimColor?: import('three').ColorRepresentation, moonlit?: boolean, [prop: string]: any }} props */
+/** @param {{ color?: import('three').ColorRepresentation, rimStrength?: number, rimColor?: import('three').ColorRepresentation, moonlit?: boolean, [prop: string]: any }} props */
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, moonlit = false, ...props }) {
   const Material = useWebGPUCanvas() ? 'mobToonTwinMaterialImpl' : 'mobToonMaterialImpl';
   return (

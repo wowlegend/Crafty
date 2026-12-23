@@ -1,11 +1,11 @@
 // The great ring never stands in what a player built: a save from before it finds it other ground at home.
 import { afterEach, expect, it } from 'vitest';
-import { columnSurface } from './columnSurface.js';
-import { landBeforeMissions } from './heightAt.js';
-import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.js';
+import { columnSurface } from './columnSurface.ts';
+import { landBeforeMissions } from './heightAt.ts';
+import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.ts';
 import { findRing, liveRing, ringSpot, standRing } from './ringSpot.ts';
-import { outpostDistance } from './homeAnchor.js';
-import { makeWorldNoise } from './worldNoise.js';
+import { outpostDistance } from './homeAnchor.ts';
+import { makeWorldNoise } from './worldNoise.ts';
 
 const AHEAD = [RING_AHEAD.x, RING_AHEAD.y, RING_AHEAD.z] as const;
 afterEach(() => standRing(AHEAD));

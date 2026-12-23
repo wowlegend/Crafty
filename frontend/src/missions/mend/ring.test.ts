@@ -1,6 +1,6 @@
 // The great ring as play sees it: it joins a piece for each part of the story that is done, once, and leads to those places.
 import { beforeEach, expect, it, vi } from 'vitest';
-import { HOME_RING, RING_AHEAD } from '../../world/hubLayout.js';
+import { HOME_RING, RING_AHEAD } from '../../world/hubLayout.ts';
 import { standRing } from '../../world/ringSpot.ts';
 import { JOIN, makeRing, PARTS, wayAt } from './ring.ts';
 
