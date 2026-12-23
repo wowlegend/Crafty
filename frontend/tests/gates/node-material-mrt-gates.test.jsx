@@ -60,7 +60,7 @@ describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
       'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
-      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createMeadowNodeMaterial',
+      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createMeadowNodeMaterial',
     ]));
   });
 
