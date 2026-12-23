@@ -2,20 +2,19 @@
 import { readdirSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
 import { CRATE_WEAPONS } from '../../src/game/weapons.js';
 import { heldParts, makeHeldSky, stirHeld } from '../../src/render/heldLook.js';
 import { sampleMood } from '../../src/render/mood.js';
-import { makeHand } from '../../src/render/handModel.jsx';
+import { loadHeldModel, makeHand } from '../../src/render/handModel.jsx';
 import { makeSway, stepSway } from '../../src/render/handSway.js';
 import { itemPicture } from '../../src/ui/panels/itemPictures.ts';
 import { WebGLEnvironments } from 'three/src/renderers/webgl/WebGLEnvironments.js';
 import { PMREMGenerator } from 'three/src/extras/PMREMGenerator.js';
 
 modelsFromDisk();
-const load = (url) => new GLTFLoader().loadAsync(url);
+const load = loadHeldModel;
 const box = (gltf) => {
   const b = new THREE.Box3();
   gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); } });

@@ -4,14 +4,14 @@
 
 export type Stage = 1 | 2 | 3;
 export interface Pup { name: string | null; stage: Stage; wins: number }
-interface Biter { scale: number; speed: number; bite: number; everyMs: number; reach: number; howlMs?: undefined }
+interface Biter { speed: number; bite: number; everyMs: number; reach: number; howlMs?: undefined }
 export interface Howler extends Omit<Biter, 'howlMs'> { howlMs: number; howlReach: number; howlHit: number; howlMost: number }
 
-/** The three stages: how big it is, how fast, how hard it bites and how often, and what it learned. */
+/** The three stages: how fast it is, how hard it bites and how often, and what it learned. */
 export const STAGES: Readonly<Record<Stage, Readonly<Biter | Howler>>> = Object.freeze({
-  1: Object.freeze({ scale: 0.5, speed: 10, bite: 10, everyMs: 1500, reach: 1.7 }),
-  2: Object.freeze({ scale: 0.95, speed: 13, bite: 24, everyMs: 1200, reach: 2.2 }),
-  3: Object.freeze({ scale: 1.7, speed: 17, bite: 46, everyMs: 1000, reach: 3, howlMs: 9000, howlReach: 10, howlHit: 34, howlMost: 5 }),
+  1: Object.freeze({ speed: 10, bite: 10, everyMs: 1500, reach: 1.7 }),
+  2: Object.freeze({ speed: 13, bite: 24, everyMs: 1200, reach: 2.2 }),
+  3: Object.freeze({ speed: 17, bite: 46, everyMs: 1000, reach: 3, howlMs: 9000, howlReach: 10, howlHit: 34, howlMost: 5 }),
 });
 /** Fights won at its side that each growth asks for, and no more than that once its mission is done. */
 export const GROW_WINS = Object.freeze({ 2: 12, 3: 40 });

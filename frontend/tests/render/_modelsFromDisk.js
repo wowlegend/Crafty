@@ -1,25 +1,25 @@
 // jsdom cannot fetch a model's URL, so a mounted hand would stay empty: here three's own loader parses the file from disk.
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-/** The same GLB without its pictures: jsdom never finishes loading one, and no test reads a texel. */
-function unpictured(bytes) {
-  const n = bytes.readUInt32LE(12);
-  const doc = JSON.parse(bytes.toString('utf8', 20, 20 + n));
-  if (!doc.images) return bytes;
-  for (const key of ['images', 'textures', 'samplers']) delete doc[key];
-  for (const m of doc.materials) {
-    for (const key of ['normalTexture', 'occlusionTexture', 'emissiveTexture']) delete m[key];
-    if (m.pbrMetallicRoughness) for (const key of ['baseColorTexture', 'metallicRoughnessTexture']) delete m.pbrMetallicRoughness[key];
-  }
-  for (const key of ['extensionsUsed', 'extensionsRequired']) doc[key] = (doc[key] ?? []).filter((x) => !x.startsWith('EXT_texture'));
-  let js = JSON.stringify(doc);
-  js += ' '.repeat((4 - (Buffer.byteLength(js) % 4)) % 4);
+/** The file without its pictures, which neither node nor jsdom can decode; what each material wears is still `json.materials`. */
+export function withoutPictures(bytes) {
+  const length = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + length).toString('utf8'));
+  const bin = bytes.subarray(20 + length);
+  const bare = { ...json, extensionsRequired: json.extensionsRequired?.filter((e) => e !== 'EXT_texture_webp') };
+  for (const key of ['materials', 'textures', 'images', 'samplers']) delete bare[key];
+  bare.meshes = json.meshes.map((m) => ({ ...m, primitives: m.primitives.map((p) => { const q = { ...p }; delete q.material; return q; }) }));
+  let text = JSON.stringify(bare);
+  while (Buffer.byteLength(text) % 4) text += ' ';
   const head = Buffer.alloc(20);
-  bytes.copy(head, 0, 0, 20);
-  head.writeUInt32LE(20 + Buffer.byteLength(js) + bytes.length - 20 - n, 8);
-  head.writeUInt32LE(Buffer.byteLength(js), 12);
-  return Buffer.concat([head, Buffer.from(js), bytes.subarray(20 + n)]);
+  head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + Buffer.byteLength(text) + bin.length, 8);
+  head.writeUInt32LE(Buffer.byteLength(text), 12); head.write('JSON', 16);
+  const out = Buffer.concat([head, Buffer.from(text), bin]);
+  const ab = new ArrayBuffer(out.length); // jsdom's own, which is what the loader looks for
+  new Uint8Array(ab).set(out);
+  return { json, ab };
 }
 
 const parsed = new Map();
@@ -27,10 +27,16 @@ export function modelsFromDisk() {
   GLTFLoader.prototype.loadAsync = function loadFromDisk(url) {
     const name = url.split('/').pop().split('?')[0];
     if (!parsed.has(name)) {
-      const bytes = unpictured(readFileSync(`src/render/models/${name}`));
-      const ab = new ArrayBuffer(bytes.length); // jsdom's own, which is what the loader looks for
-      new Uint8Array(ab).set(bytes);
-      parsed.set(name, new Promise((resolve, reject) => { this.parse(ab, '', resolve, reject); }));
+      const { json, ab } = withoutPictures(readFileSync(`src/render/models/${name}`));
+      parsed.set(name, new Promise((resolve, reject) => { this.parse(ab, '', resolve, reject); }).then((gltf) => {
+        // A baked body still says it is one: blank maps where its pictures were.
+        if (json.materials?.length) {
+          const blank = () => new THREE.Texture();
+          const like = new THREE.MeshStandardMaterial({ map: blank(), normalMap: blank(), aoMap: blank(), roughnessMap: blank(), metalnessMap: blank() });
+          gltf.scene.traverse((o) => { if (o.isMesh && !/-glow$/.test(o.name)) o.material = like; });
+        }
+        return gltf;
+      }));
     }
     return parsed.get(name);
   };
