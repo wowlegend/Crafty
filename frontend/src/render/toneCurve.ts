@@ -1,5 +1,5 @@
 // How the frame's light becomes the screen's, for the WebGPU chain (render/nodePostFx.jsx). One curve for everything.
-import { Fn, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
+import { Fn, clamp, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's Fn arguments have no useful type */
 type N = any;
@@ -30,9 +30,20 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
   return mix(mix(held, own, BURN), vec3(bent), white);
 });
 
-/** The grade's light touch, before the curve: `saturation` about the colour's own light, `contrast` about middle grey. */
+/** What the grade turns about: a night's middle grey, and by day as bright as sunlit grass, so its contrast is spent on
+ *  deeper shade and not on brighter light. */
+const PIVOT_NIGHT = 0.18, PIVOT_DAY = 0.42, CONTRAST_DAY = 0.45;
+
+/**
+ * The finish, before the curve: `saturation` about the colour's own light; `contrast` mostly of the light alone, so a leaf
+ * keeps its hue from deep shade to full sun; then cool shade and warm light, a few hundredths of each.
+ */
 export const gradeNode: N = Fn(([color, saturation, contrast]: [N, N, N]) => {
-  const grey = vec3(dot(color, LUMA));
-  const c = max(mix(grey, color, float(saturation).add(1)), 0);
-  return pow(c.div(0.18), vec3(float(contrast).add(1))).mul(0.18);
+  const c: N = max(mix(vec3(dot(color, LUMA)), color, float(saturation).add(1)), 0).toVar();
+  const k: N = float(contrast).toVar(), day: N = clamp(k.div(CONTRAST_DAY), 0, 1);
+  const pivot: N = mix(float(PIVOT_NIGHT), float(PIVOT_DAY), day.mul(day)).toVar();
+  const light: N = max(dot(c, LUMA), 1e-5).toVar();
+  const even = c.mul(pow(light.div(pivot), k)), each = pow(c.div(pivot), vec3(k.add(1))).mul(pivot);
+  const out: N = mix(each, even, 0.8).toVar();
+  return out.mul(mix(vec3(1), mix(vec3(0.93, 0.99, 1.09), vec3(1.03, 1, 0.95), clamp(light.div(0.35), 0, 1)), day));
 });

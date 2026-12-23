@@ -38,7 +38,7 @@ export function coverReader(textures) {
  */
 export const landUnderGrass = (land, tip, shape, d) => {
   const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z));
-  return mix(land.mul(float(1).sub(thick.mul(0.34))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
+  return mix(land.mul(float(1).sub(thick.mul(0.52))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
 };
 
 /** The ground's normal from a packed shape texel. */
