@@ -14,3 +14,12 @@ export const THUMB_CLUSTER = Object.freeze({
   dodge: Object.freeze({ right: fromRight(124), bottom: 'calc(9% + 86px)', width: 60, height: 60 }),
   jump: Object.freeze({ right: fromRight(40), bottom: 'calc(11% + 96px)', width: 60, height: 60 }),
 });
+
+/** The hook's button, for a player who owns one: beside the cast where the screen is wide enough to leave the joystick
+ *  clear, above the spell row on a phone held upright. */
+export const HOOK_BUTTON = Object.freeze({
+  wide: Object.freeze({ right: fromRight(200), bottom: 'calc(9% + 34px)', width: 60, height: 60 }),
+  tall: Object.freeze({ right: fromRight(26), bottom: 'calc(13% + 274px)', width: 56, height: 56 }),
+});
+const HOOK_WIDE_W = 500;
+export const hookButtonAt = (viewportW) => (viewportW >= HOOK_WIDE_W ? HOOK_BUTTON.wide : HOOK_BUTTON.tall);
