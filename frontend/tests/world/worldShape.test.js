@@ -3,11 +3,11 @@ import { createNoise2D } from 'simplex-noise';
 import {
   computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP, wildness, wildRelief,
   HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_SITE, landBeforeMissions,
-} from '../../src/world/heightAt.js';
+} from '../../src/world/heightAt.ts';
 import { missionSites } from '../../src/missions/sites.ts';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { OCEAN_CONTINENT_THRESHOLD, oceanBlend, SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { HEARTH_Y } from '../../src/world/homeAnchor.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
+import { OCEAN_CONTINENT_THRESHOLD, oceanBlend, SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { HEARTH_Y } from '../../src/world/homeAnchor.ts';
 
 // S4 (world-purpose plan): tame the world Kevin called "very mountainous". Measured BEFORE
 // (consts 0.45 / 120): highland fired on 14.9% of columns, max relief +36 (steep dark walls).

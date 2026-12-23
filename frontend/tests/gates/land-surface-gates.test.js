@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.js';
+import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
 import { stoneFaceUnder, indirectOnUpFace } from './_lightModel.js';
 import { sampleMood } from '../../src/render/mood.js';
 

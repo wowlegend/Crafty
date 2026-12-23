@@ -28,7 +28,7 @@ import { chromium } from '@playwright/test';
 import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.js';
+import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
 import { OCEAN_SURFACE } from '../../src/render/oceanLook.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

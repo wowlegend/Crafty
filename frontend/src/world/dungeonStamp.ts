@@ -1,5 +1,5 @@
 /**
- * dungeonStamp.js — which neighbouring chunks a structure stamp actually has to visit.
+ * dungeonStamp.ts — which neighbouring chunks a structure stamp actually has to visit.
  *
  * THE DEFECT. `stampStructures` swept `dcx-1 .. dcx+1` × `dcz-1 .. dcz+1` — nine candidate dungeon
  * chunks per generated chunk — and then discarded any block whose local coordinate fell outside 0..15.
@@ -18,20 +18,21 @@
  * imported at all, which is why nobody had ever run this.
  */
 
-import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
-import { HUB_BUILDINGS } from './hubLayout.js';
+import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.ts';
+import { HUB_BUILDINGS } from './hubLayout.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
+import type { Flat } from '../types/place.ts';
+
+/** A room as cells from its middle, with the block each is made of. */
+type Room = readonly (readonly [dx: number, dy: number, dz: number, block: number])[];
+/** A room's middle in the world (the middle of the altar block), and its chunk. */
+export interface DungeonSite extends Flat { cx: number; cz: number }
 
 /**
  * PURE: the half-extent, in chunks, that a stamp of `halfExtent` blocks centred at `centreOffset`
- * inside a `chunkSize` chunk can reach.
- *
- * @param {number} halfExtent   the blueprint's largest |dx| or |dz|
- * @param {number} chunkSize    blocks per chunk edge
- * @param {number} centreOffset where inside the chunk the structure is centred
- * @returns {number} 0 if the footprint fits inside its own chunk, else how many chunks out it reaches
+ * inside a `chunkSize` chunk can reach: 0 if the footprint fits inside its own chunk, else how many chunks out it reaches.
  */
-export function stampChunkRadius(halfExtent, chunkSize, centreOffset) {
+export function stampChunkRadius(halfExtent: number, chunkSize: number, centreOffset: number) {
   const lo = centreOffset - halfExtent;              // most negative local coord
   const hi = centreOffset + halfExtent;              // most positive local coord
   const under = lo < 0 ? Math.ceil(-lo / chunkSize) : 0;
@@ -39,8 +40,8 @@ export function stampChunkRadius(halfExtent, chunkSize, centreOffset) {
   return Math.max(under, over);
 }
 
-/** PURE: the largest |dx| / |dz| in a blueprint of `[dx, dy, dz, blockType]` entries. */
-export function blueprintHalfExtent(blueprint) {
+/** PURE: the largest |dx| / |dz| in a blueprint. */
+export function blueprintHalfExtent(blueprint: Room | null | undefined) {
   let m = 0;
   for (const [dx, , dz] of blueprint || []) {
     const a = Math.abs(dx), b = Math.abs(dz);
@@ -62,30 +63,27 @@ export const DUNGEON_HALF_EXTENT = 6;
  *  stamped after the dungeons and fill every air block below HEARTH_Y with stone, so a room there is solid rock: no
  *  floor for a guardian and nothing to find. The hash puts a room at the origin chunk (sin 0 is 0). Today every pad
  *  lies in the four chunks the plinth already rules out; the pads are counted so a wider outpost keeps its rooms clear. */
-export function roomOverlapsHome(dcx, dcz, buildings = HUB_BUILDINGS) {
+export function roomOverlapsHome(dcx: number, dcz: number, buildings: readonly { pos: readonly number[] }[] = HUB_BUILDINGS) {
   const x = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
   const z = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
   const r = DUNGEON_HALF_EXTENT;
-  const overlaps = (cx, cz, half) => Math.abs(x - cx) <= r + half && Math.abs(z - cz) <= r + half;
+  const overlaps = (cx: number, cz: number, half: number) => Math.abs(x - cx) <= r + half && Math.abs(z - cz) <= r + half;
   if (overlaps(0, 0, HEARTH_RADIUS)) return true;
   return buildings.some((b) => overlaps(b.pos[0], b.pos[1], HUB_PAD));
 }
 
 /** PURE: whether chunk (dcx, dcz) holds a dungeon (2.5% of chunks, none under home). The worker stamps by it and the
  *  main thread finds rooms by it, so the two cannot disagree about where a room is. */
-export function isDungeonChunk(dcx, dcz) {
+export function isDungeonChunk(dcx: number, dcz: number) {
   const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
   return (hash - Math.floor(hash)) < 0.025 && !roomOverlapsHome(dcx, dcz);
 }
 
-/**
- * PURE: the dungeon room nearest (x, z) among its own chunk and the eight round it, or null. `x` and `z` are the room's
- * centre in world units (the middle of the altar block); `cx` and `cz` its chunk.
- */
-export function dungeonSiteNear(x, z, chunkSize = 16) {
+/** PURE: the dungeon room nearest (x, z) among its own chunk and the eight round it, or null. */
+export function dungeonSiteNear(x: number, z: number, chunkSize = 16): DungeonSite | null {
   const pcx = Math.floor(x / chunkSize);
   const pcz = Math.floor(z / chunkSize);
-  let best = null;
+  let best: DungeonSite | null = null;
   let bestD = Infinity;
   for (let cx = pcx - 1; cx <= pcx + 1; cx++) {
     for (let cz = pcz - 1; cz <= pcz + 1; cz++) {

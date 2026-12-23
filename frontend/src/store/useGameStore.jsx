@@ -35,7 +35,7 @@ import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { seedClimate } from '../world/climate.js';
+import { seedClimate } from '../world/climate.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';

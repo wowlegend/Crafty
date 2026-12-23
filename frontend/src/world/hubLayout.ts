@@ -6,10 +6,13 @@
 // world/homeAnchor.js flattens each footprint so they sit flush (no floating buildings).
 /** The height every building's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
 export const HUB_FOOT_Y = 51.5;
-export const HUB_BUILDINGS = [
+interface Building { kind: 'forge' | 'stall' | 'watchtower' | 'cabin'; pos: readonly [x: number, z: number]; rot: number }
+export type BuildingKind = Building['kind'];
+const TOWER = { kind: 'watchtower', pos: [-9, 12], rot: 0 } as const satisfies Building; // the guide's watchtower over the frontier (SW)
+export const HUB_BUILDINGS: readonly Building[] = [
   { kind: 'forge', pos: [10, -8], rot: 0.4 },        // the smith's forge (NE)
   { kind: 'stall', pos: [-11, -6], rot: -0.5 },      // the merchant's market stall (NW)
-  { kind: 'watchtower', pos: [-9, 12], rot: 0 },     // the guide's watchtower over the frontier (SW)
+  TOWER,
   { kind: 'cabin', pos: [12, 9], rot: -0.3 },        // the healer's herb cabin (SE)
 ];
 /**
@@ -18,15 +21,17 @@ export const HUB_BUILDINGS = [
  * drop to the west, `tip` its end.
  */
 export const WATCHTOWER = (() => {
-  const { pos: [x, z] } = HUB_BUILDINGS.find((b) => b.kind === 'watchtower');
+  const [x, z] = TOWER.pos;
   const y = HUB_FOOT_Y, floor = 6.2;
-  return Object.freeze({
+  return {
     x, y, z, floor, half: 1.65,
-    ladder: Object.freeze({ x, y, z: z - 1.74, ox: 0, oz: -1, top: floor }),
-    tip: Object.freeze({ x: x - 3.97, z }),
-  });
+    ladder: { x, y, z: z - 1.74, ox: 0, oz: -1, top: floor },
+    tip: { x: x - 3.97, z },
+  } as const;
 })();
-export const HUB_NPC_ANCHORS = [
+/** Who keeps the outpost, and where each stands. */
+export type NeighbourRole = 'merchant' | 'smith' | 'guide' | 'healer';
+export const HUB_NPC_ANCHORS: readonly { role: NeighbourRole; pos: readonly [x: number, z: number]; facing: number }[] = [
   { role: 'merchant', pos: [-9, -5], facing: -0.5 }, // by the stall
   { role: 'smith', pos: [8, -7], facing: 0.4 },      // by the forge
   { role: 'guide', pos: [-7, 10], facing: 0.2 },     // by the watchtower

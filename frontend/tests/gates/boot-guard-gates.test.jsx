@@ -96,7 +96,7 @@ async function pageLoad() {
   const { useGameStore: store } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
-  const climate = await import('../../src/world/climate.js');
+  const climate = await import('../../src/world/climate.ts');
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__pageStore = store;
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, store.getState()._bootAttempt);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blightHeartSite, BLIGHT_RADIUS } from '../../src/world/blightHeart.js';
+import { blightHeartSite, BLIGHT_RADIUS } from '../../src/world/blightHeart.ts';
 import { zoneTier, MAX_TIER } from '../../src/world/zoneTier.js';
 
 // S9a: the Blight Heart — a FIXED, foreshadowed far-frontier lair (not a random ambush). The compass

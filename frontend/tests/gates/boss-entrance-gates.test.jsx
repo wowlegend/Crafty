@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem, bossCall } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
-import { blightHeartSite } from '../../src/world/blightHeart';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { ENTRANCE } from '../../src/game/bossEntrance';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText, toNotification } from '../../src/ui/notifications.js';

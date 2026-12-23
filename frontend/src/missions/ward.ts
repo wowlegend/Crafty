@@ -1,7 +1,7 @@
 // ward.ts — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.ts wardAt holds
 // the rule).
-import { climateNoise } from '../world/climate.js';
-import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
+import { climateNoise } from '../world/climate.ts';
+import { computeHeight, landBeforeMissions } from '../world/heightAt.ts';
 import { madeAt, wardAt } from './stamp.ts';
 import { missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';

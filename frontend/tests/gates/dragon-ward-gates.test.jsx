@@ -8,7 +8,7 @@ import { dragonCtx, CORE_MOVES } from '../../src/game/dragonMoves.js';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
-import { blightHeartSite } from '../../src/world/blightHeart';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { Encounter } from '../../src/HUD.jsx';
 
 /**

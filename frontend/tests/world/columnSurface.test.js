@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import {
   columnSurface, aboveTreeLine, wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE, LINE_WANDER,
-} from '../../src/world/columnSurface.js';
-import { computeHeight } from '../../src/world/heightAt.js';
-import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
+} from '../../src/world/columnSurface.ts';
+import { computeHeight } from '../../src/world/heightAt.ts';
+import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.ts';
 import { farColumn, layerMeanLinear, FAR_CANOPY_HEIGHT } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';

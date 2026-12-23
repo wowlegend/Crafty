@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createNoise2D } from 'simplex-noise';
-import { computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP } from '../../src/world/heightAt.js';
-import { surfaceBlockAt } from '../../src/world/climate.js';
-import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
+import { computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP } from '../../src/world/heightAt.ts';
+import { surfaceBlockAt } from '../../src/world/climate.ts';
+import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.ts';
 
 // climate.js + terrain.worker.js seed simplex with this exact lcg(12345); a fresh instance
 // produces an IDENTICAL noise function, so we can recompute the canonical surface here.

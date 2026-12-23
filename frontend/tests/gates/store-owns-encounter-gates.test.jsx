@@ -6,7 +6,7 @@ import { useBossSystem } from '../../src/world/bossSystem';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
-import { blightHeartSite } from '../../src/world/blightHeart';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 

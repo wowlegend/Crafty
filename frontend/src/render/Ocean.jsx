@@ -9,7 +9,7 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
+import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.ts';
 import { sea, CALM_WAVES, SHOAL_WAVES, SHOAL_TO } from '../world/seaFace.ts';
 import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 
@@ -21,7 +21,7 @@ import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 const GERSTNER_GLSL = gerstnerGlsl(undefined, undefined, { cell: true });
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
-import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
+import { surfaceBlockAt, riverWaterWithin } from '../world/climate.ts';
 import { skyFrameRef } from './mood.js';
 import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment } from './oceanLook.js';
 

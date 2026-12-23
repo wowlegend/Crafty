@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { computeHeight } from '../../src/world/heightAt.js';
+import { computeHeight } from '../../src/world/heightAt.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.ts';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.ts';
 import { isPlayableSeed } from '../../src/world/worldMint.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { useGameStore } from '../../src/store/useGameStore';

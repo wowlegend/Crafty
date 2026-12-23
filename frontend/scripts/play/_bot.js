@@ -8,7 +8,7 @@ import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
 import { worldNow } from '../../src/game/worldClock.js';
 import { isHostile } from '../../src/combat/targeting.js';
 import { bossCombat } from '../../src/game/bossCombat.js';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
 
 /** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;
  *  `clickMs` between presses; `dodge` the share of windups it answers; `heavy` the share of openings it charges for;

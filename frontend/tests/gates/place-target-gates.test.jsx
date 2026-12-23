@@ -5,7 +5,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { placeTarget } from '../../src/world/buildTarget.js';
 import { setSmoothGround } from '../../src/world/smoothHit.js';
-import { surfaceBlockAt } from '../../src/world/climate.js';
+import { surfaceBlockAt } from '../../src/world/climate.ts';
 
 // ONE PLACE CELL. The cell a right click fills is world/buildTarget.js placeTarget, and the build ray hands the same cell
 // out (world/buildRay.js placeCell) for the e2e specs to read. Before, each spec stepped 0.01 m out along the normal

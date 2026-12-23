@@ -10,8 +10,9 @@
 // Re-measured under the W2-T7 enlarged continent (seed 12345): the footprint[-7..7] base grade is
 // min 45 / max 53 / avg 49 — so 51 caps ~1.5 above the average and ~2 BELOW the footprint max: a
 // gently-raised pad flush with the land, still well above the water fill (y<=28) so it never floods.
-import { HUB_BUILDINGS } from './hubLayout.js';
+import { HUB_BUILDINGS } from './hubLayout.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.ts';
+import type { Flat } from '../types/place.ts';
 
 export const HEARTH_Y = 51;       // a flush pad nestled in the ≈y45-53 origin grade; >> the water fill (y<=28)
 export const HEARTH_RADIUS = 7;   // world [-7,7] in x/z -> a 15x15 standable platform
@@ -36,19 +37,19 @@ export const HEARTH_APRON = HEARTH_Y - 45;
  * while amber's mix stays near grey. On screen the pad by the brazier still reads maroon at midnight under amber (registry
  * REVIEW:light:midnight-brazier-maroon).
  */
-export const HEARTH_FIRE = Object.freeze({ color: '#FFB050', intensity: 1.6, distance: 9, height: 1.6 });
+export const HEARTH_FIRE = { color: '#FFB050', intensity: 1.6, distance: 9, height: 1.6 } as const;
 
 /**
  * Where the brazier stands on the pad, world x and z (world/Terrain.jsx HomeAnchorRender's brazier group): the Hearth as
  * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
  */
-export const HEARTH_BRAZIER = Object.freeze({ x: 2.4, z: 2.4 });
+export const HEARTH_BRAZIER: Readonly<Flat> = { x: 2.4, z: 2.4 };
 
 /** Metres from (x, z) to the square of half-width `half` centred on (cx, cz), 0 on it. */
-const squareDistance = (x, z, cx, cz, half) => Math.hypot(Math.max(Math.abs(x - cx) - half, 0), Math.max(Math.abs(z - cz) - half, 0));
+const squareDistance = (x: number, z: number, cx: number, cz: number, half: number) => Math.hypot(Math.max(Math.abs(x - cx) - half, 0), Math.max(Math.abs(z - cz) - half, 0));
 
 /** Metres from (x, z) to the pad's square footprint, 0 on it. */
-export function hearthDistance(x, z) {
+export function hearthDistance(x: number, z: number) {
   return squareDistance(x, z, 0, 0, HEARTH_RADIUS);
 }
 
@@ -64,7 +65,7 @@ export const HEARTH_BLEND = 12;
  * eased from all of them, because a terrace is cut to the pad's height and natural ground a metre over it beside the
  * terrace is a step too, and the smooth surface sags a quarter metre where it meets the cut.
  */
-export function outpostDistance(x, z) {
+export function outpostDistance(x: number, z: number) {
   if (Math.abs(x) > OUTPOST_REACH || Math.abs(z) > OUTPOST_REACH) return Infinity;
   let d = hearthDistance(x, z);
   for (const b of HUB_BUILDINGS) d = Math.min(d, squareDistance(x, z, b.pos[0], b.pos[1], HUB_PAD));
@@ -75,7 +76,7 @@ export function outpostDistance(x, z) {
 export const HEARTH_CLEAR = 6;
 
 // The 4 origin chunks the plinth touches: cx,cz in {-1,0} (world [-16,16) spans the corner quad).
-export function isHearthChunk(cx, cz) {
+export function isHearthChunk(cx: number, cz: number) {
   return (cx === -1 || cx === 0) && (cz === -1 || cz === 0);
 }
 
@@ -96,7 +97,7 @@ const PLINTH_DEPTH = 5;
 // everything above (natural hills / trees / overhang). Must run AFTER the main gen + foliage
 // (so it removes any tree that spawned in its footprint) and BEFORE the player-mod replay
 // (so player edits still win). No-op on every chunk but the four origin chunks.
-export function stampHomeAnchor(blocks, cx, cz) {
+export function stampHomeAnchor(blocks: Uint8Array, cx: number, cz: number) {
   if (!isHearthChunk(cx, cz)) return;
   const baseX = cx * CHUNK_SIZE;
   const baseZ = cz * CHUNK_SIZE;
@@ -123,7 +124,7 @@ export function stampHomeAnchor(blocks, cx, cz) {
 
 /** Raise the column (lx, lz) to a top at `top` where its ground is lower, filling only air and water: the column's own
  *  surface block on top, dirt under grass, its own block otherwise. A tree's wood and leaves are not ground. */
-function raiseTo(blocks, lx, lz, top) {
+function raiseTo(blocks: Uint8Array, lx: number, lz: number, top: number) {
   let ground = -1;
   for (let y = top; y >= 0; y--) {
     const b = blocks[idx(lx, y, lz)];
@@ -154,7 +155,7 @@ const OUTPOST_REACH = Math.max(HEARTH_RADIUS, ...HUB_BUILDINGS.map((b) => Math.m
 // so without this they float ~several blocks over the lower natural grass. Runs on the hearth chunks
 // only, AFTER stampHomeAnchor + foliage, BEFORE the player-mod replay. NO-RE-MESH (baked into the
 // chunk array, meshed once like all gen output).
-export function stampHub(blocks, cx, cz) {
+export function stampHub(blocks: Uint8Array, cx: number, cz: number) {
   if (!isHearthChunk(cx, cz)) return;
   const baseX = cx * CHUNK_SIZE;
   const baseZ = cz * CHUNK_SIZE;

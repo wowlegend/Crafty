@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { useBossSystem } from '../../src/world/bossSystem.js';
 import { BOSS_CONFIG } from '../../src/game/bossConfig.js';
 import { tIn } from '../../src/i18n/i18n.js';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { notificationText } from '../../src/ui/notifications.js';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';
 import { RETURN_NIGHTS } from '../../src/game/bossTier.js';

@@ -12,9 +12,9 @@
 // - every other landmark carries to NEAR_REACH, which is still well past the loaded chunks.
 // Each fades over the last stretch of its reach (`fade` 1 to 0), so none appears whole at the edge of it.
 import { landmarkAt } from './shrines.js';
-import { isLandmarkChunk } from './landmarks.js';
-import { getClimateSeed, surfaceBlockAt } from './climate.js';
-import { blightHeartSite } from './blightHeart.js';
+import { isLandmarkChunk } from './landmarks.ts';
+import { getClimateSeed, surfaceBlockAt } from './climate.ts';
+import { blightHeartSite } from './blightHeart.ts';
 import { landmarkBoxes } from './landmarkShapes.js';
 
 const CHUNK = 16;

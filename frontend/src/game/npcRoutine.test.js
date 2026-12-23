@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HUB_NPC_ANCHORS } from '../world/hubLayout.js';
+import { HUB_NPC_ANCHORS } from '../world/hubLayout.ts';
 import { routinePositionInto, npcFollowT, turnToward } from './npcRoutine.js';
 
 const at = (x, z, t, isDay = true) => ({ ...routinePositionInto({ x: 0, z: 0 }, x, z, t, isDay) });

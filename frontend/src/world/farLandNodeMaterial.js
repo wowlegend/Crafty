@@ -9,7 +9,7 @@ import { FAR_LEVELS } from './farLevels.js';
 import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.js';
 import { heightAtTexel, readLand, crownsOver } from './farLandMaps.js';
 import { paintLand } from './farGround.js';
-import { TERRAIN_SURFACE } from './terrainSurface.js';
+import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import { moodRef, sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
 import { windTime } from '../render/windNode.js';

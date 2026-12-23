@@ -4,7 +4,7 @@
 // night term on its water. Its water is every vertex at FAR_WATER_Y (world/farField.js farColumn), so the term is
 // weighted by how close a fragment lies to that height: full on the water, gone a metre up the shore, and gone on the
 // skirt that hangs far below it, which is land.
-import { SEA_LEVEL } from './oceanProfile.js';
+import { SEA_LEVEL } from './oceanProfile.ts';
 import { FAR_WATER_SINK } from './farField.js';
 import { NIGHT_DESAT, NIGHT_SUN_Y } from '../render/oceanLook.js';
 

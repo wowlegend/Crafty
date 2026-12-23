@@ -9,10 +9,10 @@ import {
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
-import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
+import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.ts';
 import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
-import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
-import { columnSurface } from '../../src/world/columnSurface.js';
+import { seedClimate, surfaceBlockAt } from '../../src/world/climate.ts';
+import { columnSurface } from '../../src/world/columnSurface.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 
 /**

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { oceanVisibleNear, OCEAN_SAMPLE_RADIUS } from './oceanVisibility.js';
-import { SEA_LEVEL } from './oceanProfile.js';
+import { SEA_LEVEL } from './oceanProfile.ts';
 
 // B8 (18-domain review): the ocean plane (render/Ocean.jsx) follows the camera at SEA_LEVEL and covers a
 // ~110m radius, but it renders (and CPU-recomputes ~9.4k Gerstner vertices) EVERY frame regardless of where

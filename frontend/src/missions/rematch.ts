@@ -1,7 +1,7 @@
 // rematch.ts — the bosses, called back. Once the game is won a stone stands in each fallen boss's own place; Talk at it and
 // the boss rises again, stronger every time it falls. How often each has fallen again is the world's, kept in the missions'
 // records as `rematch`.
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { bossNameKey } from '../game/bossTier.js';
 import { act, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';

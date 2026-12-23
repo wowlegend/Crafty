@@ -18,14 +18,14 @@ import { siegeParams } from '../game/dayNight.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
-import { surfaceBlockAt } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint,
   type HornRow, type March, type Member, type NightPlan, type Sector, type Wave } from './siegeDirector.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { nearestPlayer } from '../net/players.ts';

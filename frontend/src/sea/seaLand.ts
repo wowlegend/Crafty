@@ -1,37 +1,39 @@
-// seaLand.js — the shapes that stand in the pirate sea: its islands and its cove, each a height over the still water in the
+// seaLand.ts — the shapes that stand in the pirate sea: its islands and its cove, each a height over the still water in the
 // sea's own frame (+z home, metres). Pure. One noise shapes them in every world, so what was looked at once is what
 // every player lands on; the shore round them and the land behind the cove are the world's own (pirateSea.js).
 //
 // A height here is `up`: metres of the ground a foot stands on over the sea's level, negative under water.
 import { makeWorldNoise } from '../world/worldNoise.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
+import type { Flat } from '../types/place.ts';
 
 const { sand: SAND, stone: STONE, dirt: DIRT } = BLOCK_ID;
 const shape = makeWorldNoise(417).noise2D;
 
 /** The noise at (u, v), one bend every `metres`; `salt` picks another field. */
-const lump = (u, v, metres, salt) => shape(u / metres + salt, v / metres - salt * 1.7);
-export const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-export const mix = (a, b, t) => a + (b - a) * t;
+const lump = (u: number, v: number, metres: number, salt: number) => shape(u / metres + salt, v / metres - salt * 1.7);
+export const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The lower (upper) of two heights, rounded over where they come within `k` of each other. */
-export const smin = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
-export const smax = (a, b, k) => -smin(-a, -b, k);
+export const smin = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
+export const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
 
 /** The seabed `out` metres off a shore: a wade, then a fall, twenty metres down by forty. */
-export const seabedOff = (out) => -(0.16 * out + 17 * Math.pow(out / 40, 1.8));
+export const seabedOff = (out: number) => -(0.16 * out + 17 * Math.pow(out / 40, 1.8));
 /** Sand `q` metres inland of the waterline: it climbs to two metres and a bit and lies down. */
-const sands = (q) => 2.3 * (1 - Math.exp(-q / 9));
+const sands = (q: number) => 2.3 * (1 - Math.exp(-q / 9));
 
 /** Metres from (u, v) to the segment a-b, and how far along it (0..1) in `along`. */
 let along = 0;
-function toSegment(u, v, ax, az, bx, bz) {
+function toSegment(u: number, v: number, ax: number, az: number, bx: number, bz: number) {
   const dx = bx - ax, dz = bz - az;
   along = Math.min(1, Math.max(0, ((u - ax) * dx + (v - az) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(u - ax - dx * along, v - az - dz * along);
 }
 
-/** The ground with a path trodden into it along `points` ([u, v, up] each), `half` metres to each side. */
-function trodden(up, u, v, points, half, soft) {
+type PathPoint = readonly [u: number, v: number, up: number];
+/** The ground with a path trodden into it along `points`, `half` metres to each side. */
+function trodden(up: number, u: number, v: number, points: readonly PathPoint[], half: number, soft: number) {
   let best = Infinity, at = 0;
   u += 1.3 * lump(u, v, 9, 127); // feet wander
   for (let i = 1; i < points.length; i++) {
@@ -45,15 +47,17 @@ function trodden(up, u, v, points, half, soft) {
 }
 
 /** A level place `r` metres round (cu, cv), easing back to the ground over `soft`. */
-const level = (up, d, r, soft, at) => (d >= r + soft ? up : mix(at, up, ease((d - r) / soft)));
+const level = (up: number, d: number, r: number, soft: number, at: number) => (d >= r + soft ? up : mix(at, up, ease((d - r) / soft)));
 
-// What the last shape made of its column: its height, the block it asks for (0: what the climate grows there), and
-// whether trees may stand. One object, rewritten: the terrain worker asks this of every column of the sea.
-const made = { up: 0, paint: 0, grove: false };
+/** What a shape makes of a column: its height, the block it asks for (0: what the climate grows there), and whether trees
+ *  may stand. */
+export interface IsleColumn { up: number; paint: 0 | typeof SAND | typeof STONE | typeof DIRT; grove: boolean }
+// The last one's. One object, rewritten: the terrain worker asks this of every column of the sea.
+const made: IsleColumn = { up: 0, paint: 0, grove: false };
 
 // ---- The islands ----------------------------------------------------------------------------------------------------------
 
-function wreck(u, v) {
+function wreck(u: number, v: number) {
   const wu = u + 3.5 * lump(u, v, 21, 11), wv = v + 3.5 * lump(u, v, 21, 37);
   let q = 43 + 5 * lump(u, v, 50, 5) - Math.hypot(wu / 1.14, wv / 0.94);
   q = smin(q, Math.hypot(wu - 6, wv - 47) - 21, 7); // the bay
@@ -63,11 +67,11 @@ function wreck(u, v) {
   return up;
 }
 
-const SKULL_PATH = [[13, 32, 2.2], [20, 22, 5], [15.5, 16.5, 9], [5, 15.5, 11.5]];
-const SKULL_CLIMB = [[-5, 15.5, 11.5], [-15, 11.5, 15], [-20.5, 2, 19.5], [-17.5, -10, 24], [-8, -16, 27.6], [0, -10, 30]];
+const SKULL_PATH: readonly PathPoint[] = [[13, 32, 2.2], [20, 22, 5], [15.5, 16.5, 9], [5, 15.5, 11.5]];
+const SKULL_CLIMB: readonly PathPoint[] = [[-5, 15.5, 11.5], [-15, 11.5, 15], [-20.5, 2, 19.5], [-17.5, -10, 24], [-8, -16, 27.6], [0, -10, 30]];
 /** The face, cut into the rock over the ledge that is its mouth: [u, half width, back wall's v, floor] of two eyes and a nose. */
 const SKULL_FACE = [[-8, 3.4, 3.2, 17], [8, 3.4, 3.2, 17], [0, 1.5, 8.4, 14.5]];
-function skull(u, v) {
+function skull(u: number, v: number) {
   const rho = Math.hypot(u / 1.04, v > 0 ? v : v / 0.84);
   const q = 37 + 3.5 * lump(u, v, 44, 23) + 2.6 * lump(u, v, 21, 24) + 1.1 * lump(u, v, 8, 25) - rho;
   // The rock: straight out of the sea on the far side, over a beach on the near one. Round-crowned, sheer below, and
@@ -90,9 +94,9 @@ function skull(u, v) {
 }
 
 /** The ways into the lagoon: unit vectors from its middle, and half the width a keel has under it all the way through. */
-export const REEF_GAPS = Object.freeze([Object.freeze([0.39, 0.92]), Object.freeze([0.93, -0.37])]);
+export const REEF_GAPS: readonly (readonly [u: number, v: number])[] = [[0.39, 0.92], [0.93, -0.37]];
 const GAP_HALF = 15;
-function reef(u, v) {
+function reef(u: number, v: number) {
   const r = Math.hypot(u, v);
   const bar = 6 + 6.5 * lump(u, v, 33, 71);
   const q = bar - Math.abs(r + 3.5 * lump(u, v, 27, 83) - 52);
@@ -116,8 +120,8 @@ function reef(u, v) {
 export const SLEEPER_TOP = 15;
 export const SLEEPER_R = 46;
 export const SLEEPER_SHELF = 74;
-const SLEEPER_WAY = [[0, 41, 1.9], [0, 33, 3.4], [0, 12, 13.2], [0, 6, 15]];
-function sleeper(u, v) {
+const SLEEPER_WAY: readonly PathPoint[] = [[0, 41, 1.9], [0, 33, 3.4], [0, 12, 13.2], [0, 6, 15]];
+function sleeper(u: number, v: number) {
   const out = Math.hypot(u / 1.06, v / 0.99) + 3.6 * lump(u, v, 34, 7) + 1.2 * lump(u, v, 12, 8) - SLEEPER_R;
   let up;
   if (out > 0) {
@@ -138,7 +142,7 @@ function sleeper(u, v) {
 }
 
 // Five small secrets.
-function horseshoe(u, v) {
+function horseshoe(u: number, v: number) {
   const r = Math.hypot(u, v) + 1.6 * lump(u, v, 15, 19);
   const open = u / Math.max(1, r); // it opens to the +x side
   let q = 6.2 - Math.abs(r - 14.5);
@@ -146,7 +150,7 @@ function horseshoe(u, v) {
   if (q < 0) return r < 14 ? Math.max(seabedOff(-q), -3.6) : seabedOff(-q);
   return sands(q) + 4.2 * ease((q - 2.5) / 3.5) * ease((-open + 0.45) / 0.9);
 }
-function pillar(u, v) {
+function pillar(u: number, v: number) {
   const r = Math.hypot(u, v);
   const q = 13.5 + 2.4 * lump(u, v, 12, 29) + 2.5 * ease(v / 14) - r;
   const up = q < 0 ? seabedOff(-q) : sands(q);
@@ -155,19 +159,19 @@ function pillar(u, v) {
   // A step of fallen rock, then the sheer stack.
   return Math.min(24, up + 5 * ease(t / 1.8) + 21 * ease((t - 1.7) / 2));
 }
-function sandbank(u, v) {
+function sandbank(u: number, v: number) {
   const q = 11 + 2 * lump(u, v, 22, 43) - Math.hypot(Math.max(0, Math.abs(u + 3 * Math.sin(v / 7)) - 10), v);
   if (q < 0) return seabedOff(-q);
   return sands(q) * 0.72 + 3.1 * ease(1 - Math.hypot(u - 9, v + 1) / 8.5);
 }
-function twins(u, v) {
+function twins(u: number, v: number) {
   const bend = 1.6 * lump(u, v, 11, 49);
   const a = 12.5 + bend - Math.hypot(u + 8.5, (v - 1) * 1.1), b = 10.5 - bend - Math.hypot((u - 9) * 1.08, v + 2);
   const q = smax(a, b, 9) + 1.4 * lump(u, v, 13, 47);
   if (q < 0) return seabedOff(-q);
   return sands(q) + 7.2 * ease((a - 1) / 10) + 4.4 * ease((b - 1) / 8.5);
 }
-function crater(u, v) {
+function crater(u: number, v: number) {
   const r = Math.hypot(u, v) + 1.3 * lump(u, v, 13, 53);
   const q = 21 + 1.4 * lump(u, v, 7, 54) - r;
   if (q < 0) return seabedOff(-q);
@@ -178,12 +182,26 @@ function crater(u, v) {
   return mix(sands(q), Math.max(rim, 1.6), side);
 }
 
-/**
- * The islands, in the sea's frame: middle, shore radius, the highest ground on it (over the water), how far their land and its seabed reach, the shape, where a ship
- * comes in (`land`: how far out from the middle toward home her bow meets the sand), and the ground worth naming.
- * `steep`: bare rock shows wherever the ground is steeper than a climb. `bare`: how much of it no tree stands on (-1 none, 1 all).
- */
-export const ISLANDS = Object.freeze([
+/** An island in the sea's frame: (x, z) its middle, every other place from there. */
+interface IslandRow extends Flat {
+  id: string;
+  /** The shore's radius. */
+  r: number;
+  /** The highest ground on it, over the water. */
+  top: number;
+  /** How far its land and its seabed reach. */
+  reach: number;
+  shape(u: number, v: number): number;
+  /** Bare rock shows wherever the ground is steeper than a climb. */
+  steep: boolean;
+  /** How much of it no tree stands on (-1 none, 1 all). */
+  bare: number;
+  /** Where a ship comes in: how far out from the middle toward home her bow meets the sand. */
+  land: Readonly<{ u: number; v: number }>;
+  /** The ground worth naming. */
+  spots: Readonly<Record<string, readonly [u: number, v: number]>>;
+}
+const ROWS = [
   { id: 'wreck', x: -210, z: 215, r: 42, top: 11.3, reach: 100, shape: wreck, steep: true, bare: -0.15, land: { u: 6, v: 27 }, spots: { beach: [4, 21], hull: [-15, 27], clearing: [-19, 4], top: [2, -10] } },
   { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], eye1: [-7.9, 5.4], eye2: [7.9, 5.4], top: [0, -10] } },
   { id: 'reef', x: -255, z: -115, r: 60, top: 8.4, reach: 111, shape: reef, steep: false, bare: 1, land: { u: 0, v: 8.6 }, spots: { hump: [0, 0] } },
@@ -193,10 +211,16 @@ export const ISLANDS = Object.freeze([
   { id: 'secret3', x: 200, z: -305, r: 20, top: 4.3, reach: 64, shape: sandbank, steep: false, bare: 1, land: { u: 0, v: 11 }, spots: { hoard: [9, -1] } },
   { id: 'secret4', x: -350, z: 60, r: 19, top: 8.9, reach: 68, shape: twins, steep: true, bare: -1, land: { u: -6, v: 13 }, spots: { hoard: [9, -2], top: [-8.5, 1] } },
   { id: 'secret5', x: 90, z: 60, r: 21, top: 10.2, reach: 66, shape: crater, steep: true, bare: 0, land: { u: 0, v: 21 }, spots: { hoard: [0, 0], sill: [0, 13] } },
-].map((it) => Object.freeze(it)));
+] as const satisfies readonly IslandRow[];
+export type IslandId = (typeof ROWS)[number]['id'];
+type SpotsOf<Row> = Row extends { spots: infer Spots } ? keyof Spots : never;
+/** The names of the ground worth naming, whichever island it is on. */
+export type SpotName = SpotsOf<(typeof ROWS)[number]>;
+export type Island = Readonly<IslandRow> & { readonly id: IslandId };
+export const ISLANDS: readonly Island[] = ROWS;
 
 /** Whether a tree's crown over (u, v) keeps clear of an island's named spots. */
-function roomFor(spots, u, v) {
+function roomFor(spots: Island['spots'], u: number, v: number) {
   for (const name in spots) { const s = spots[name]; if ((u - s[0]) * (u - s[0]) + (v - s[1]) * (v - s[1]) < 49) return false; }
   return true;
 }
@@ -208,7 +232,7 @@ const ROCK_SLOPE = 0.95;
  * The island whose land or seabed a column of the sea's frame belongs to: `made` for it (see above), or null where only the
  * open sea's own bed lies. The islands' reaches never overlap.
  */
-export function islandAt(lx, lz) {
+export function islandAt(lx: number, lz: number): IsleColumn | null {
   for (let i = 0; i < ISLANDS.length; i++) {
     const it = ISLANDS[i];
     const u = lx - it.x, v = lz - it.z;
@@ -231,17 +255,17 @@ export function islandAt(lx, lz) {
 // ---- The cove --------------------------------------------------------------------------------------------------------------
 
 /** The dock's line along the sea's z, shore end to sea end; its deck's height; and the ship's berth at its side. */
-export const DOCK = Object.freeze({ x: 0, z0: 429, z1: 394, y: 30.6 });
-export const BERTH = Object.freeze({ x: 4.2, z: 402.8 });
-export const TAVERN = Object.freeze({ x: -29, z: 457, half: 6 });
-export const OLD_MAN = Object.freeze({ x: 6.5, z: 438 });
+export const DOCK = { x: 0, z0: 429, z1: 394, y: 30.6 } as const;
+export const BERTH = { x: 4.2, z: 402.8 } as const;
+export const TAVERN = { x: -29, z: 457, half: 6 } as const;
+export const OLD_MAN = { x: 6.5, z: 438 } as const;
 /** The waterline under the dock. */
 const FRONT = 422;
 /** Rocky arms either side, that keep the swell out: a segment and its half width. */
 const ARMS = [[-84, 474, -67, 385, 21], [80, 472, 65, 392, 19]];
 
 /** Metres inland of the cove's own shore: a flat-fronted tongue of land out from the sea's edge. */
-export function coveShore(lx, lz) {
+export function coveShore(lx: number, lz: number) {
   const x = lx * 1.18, z = lz - (FRONT + 104);
   const ax = x * x, az = z * z;
   const calm = ease((Math.abs(lx) - 10) / 16);
@@ -249,13 +273,13 @@ export function coveShore(lx, lz) {
 }
 
 /** How much of the ground at a column is the cove's own beach, 0..1. */
-export function coveHold(lx, lz) {
+export function coveHold(lx: number, lz: number) {
   const stray = 5 * lump(lx, lz, 23, 139);
   return (1 - ease((Math.abs(lx) - 41 + stray) / 24)) * (1 - ease((lz - 478 + stray) / 42));
 }
 
 /** The cove's beach `q` metres inland of its shore: a slope up from the water, then the level sand. */
-export function coveBeach(lx, lz, q) {
+export function coveBeach(lx: number, lz: number, q: number) {
   if (q < 0) return seabedOff(-q);
   const run = 9 + 7 * ease((Math.abs(lx - DOCK.x) - 5) / 15);
   let up = 3 * (1 - Math.pow(1 - Math.min(1, q / run), 1.6)) + 0.02 * Math.max(0, q - run);
@@ -264,10 +288,10 @@ export function coveBeach(lx, lz, q) {
   return level(up, d, TAVERN.half + 1, 4, 3.6);
 }
 /** Whether the cove's ground is sand at a column. */
-export const coveSand = (lx, lz, hold) => hold > 0.62 + 0.3 * lump(lx, lz, 12, 103);
+export const coveSand = (lx: number, lz: number, hold: number) => hold > 0.62 + 0.3 * lump(lx, lz, 12, 103);
 
 /** The rocky arms round the cove: their height, or -Infinity past them. */
-export function coveArms(lx, lz) {
+export function coveArms(lx: number, lz: number) {
   let up = -Infinity;
   for (const [ax, az, bx, bz, half] of ARMS) {
     const d = toSegment(lx, lz, ax, az, bx, bz);
@@ -278,11 +302,11 @@ export function coveArms(lx, lz) {
   return up;
 }
 /** Bare rock on the arms: wherever they are steep, and in patches low down; grass on their backs. */
-export const armRock = (lx, lz, up) => up > 1.4 && (lump(lx, lz, 9, 113) + (6 - up) * 0.11 > 0.1
+export const armRock = (lx: number, lz: number, up: number) => up > 1.4 && (lump(lx, lz, 9, 113) + (6 - up) * 0.11 > 0.1
   || Math.hypot(coveArms(lx + 1, lz) - up, coveArms(lx, lz + 1) - up) > ROCK_SLOPE);
 
 /** The seabed is dug no shallower than this along the way out: a ship at the dock is afloat, and so is the way to open sea. */
-export function dredged(lx, lz) {
+export function dredged(lx: number, lz: number) {
   if (lz > 440 || lz < 270 || lx > 46 || lx < -46) return Infinity;
   const d = toSegment(lx, lz, DOCK.x, DOCK.z1 - 3, DOCK.x, 300);
   return -7.4 + 0.75 * Math.max(0, d - 22);

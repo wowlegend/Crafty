@@ -6,8 +6,8 @@
 // A site has its own frame: local (x, z) with +z facing the Hearth, turned by quarter turns so its stone stays on the
 // grid. `y` is the height of the land laid flat round it, and `floor` the height its rooms' own h = 0 stands at.
 
-import { isLandmarkChunk } from '../world/landmarks.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { isLandmarkChunk } from '../world/landmarks.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
 import { TOWER_SITE } from './tower/site.ts';
