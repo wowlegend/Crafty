@@ -19,7 +19,6 @@ The world steps at a fixed 60 Hz, so on a faster screen some frames take no step
   spot and push the player into rock (`player-placement-gates`).
 - **"On the ground" is `supportedGround`** (`game/grounding.js`; lint). Rapier's own flag counts a wall, so a held jump
   climbs any cliff (`player-wall-ground-gates`).
-- **A `useFrame` that takes its delta names it `frameDelta` and passes it only through `worldDelta`** (stops for pauses and
-  hitstops) **or `realDelta`** (does not), from `game/worldClock.js` (lint). Both cap a long frame, so nobody outruns a mob
-  by stalling.
+- **A `useFrame` passes its delta only to `worldDelta`** (stops for pauses and hitstops) **or `realDelta`** (does not), from
+  `game/worldClock.js` (lint). Both cap a long frame, so nobody outruns a mob by stalling.
 - The player's gravity is `GRAVITY` in `game/locomotion.js`. The one on `<Physics>` moves only loose debris.

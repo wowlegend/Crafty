@@ -14,7 +14,7 @@ async function lint(code, rel) {
   const [r] = await eslint.lintText(code, { filePath: join(APP, rel) });
   const fatal = r.messages.filter((m) => m.fatal);
   expect(fatal, `the fixture did not parse: ${fatal.map((m) => m.message)}`).toEqual([]);
-  return r.messages.filter((m) => m.ruleId === 'no-restricted-syntax');
+  return r.messages.filter((m) => /^(no-restricted-syntax|crafty\/)/.test(m.ruleId));
 }
 const stubs = async (code, rel = 'scripts/visual/x-probe.mjs') => (await lint(code, rel)).filter((m) => STUB.test(m.message)).length;
 
@@ -68,9 +68,8 @@ describe('ESLint bans a no-op stub in a harness that drives a real browser', () 
 const GAME = [
   ['a bare exitPointerLock', 'document.exitPointerLock();', 'releasePointerLock();'],
   ['a lock on the body', 'document.body.requestPointerLock();', 'requestGameLock(useGameStore.getState());'],
-  ['a raw frame delta', 'useFrame((_, frameDelta) => { x += frameDelta; });', 'useFrame((_, frameDelta) => { x += worldDelta(frameDelta); });'],
-  ['a raw delta handed on', 'useFrame((_, frameDelta) => { move(frameDelta); });', 'useFrame((_, frameDelta) => { stepMob(frameDelta); });'],
-  ['a frame delta by another name', 'useFrame((_, dt) => { x += dt; });', 'useFrame(() => { x += 1; });'],
+  ['a raw frame delta', 'useFrame((_, dt) => { x += dt; });', 'useFrame((_, dt) => { x += worldDelta(dt); });'],
+  ['a raw frame delta handed on', 'useFrame((_, d) => { move(d); });', 'useFrame((_, d) => { stepMob(d); });'],
   ['a bare kinematic move', 'body.setNextKinematicTranslation(p);', 'moveKinematic(body, p);'],
   ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],
   ['capture read at module scope', 'const still = isCaptureMode();', 'const still = () => isCaptureMode();'],

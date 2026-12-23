@@ -285,11 +285,11 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const restR = HAND_REST_ROT.right;
   const restL = HAND_REST_ROT.left;
 
-  useFrame((state, frameDelta) => {
+  useFrame((state, delta) => {
     // Read transiently: the form changes the materials, never the render (Game-Loop Isolation). World time: a hitstop
     // holds the ease with the form it follows, as it holds the hands' key fade (render/ViewmodelLayer.jsx).
     const form = useGameStore.getState();
-    stepFormTint(formTint, form.beastFormActive ? form.activeBeastForm : null, worldDelta(frameDelta), mats, rims.current);
+    stepFormTint(formTint, form.beastFormActive ? form.activeBeastForm : null, worldDelta(delta), mats, rims.current);
     if (rightHandRef.current && leftHandRef.current) {
       const aspect = state.size.height > 0 ? state.size.width / state.size.height : 1;
       if (aspect !== anchors.aspect) {

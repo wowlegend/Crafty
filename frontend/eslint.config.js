@@ -26,6 +26,21 @@ const language = (extra = {}) => ({
   globals: { ...globals.browser, ...globals.worker, ...globals.node, ...extra },
 });
 
+// Raw, a frame's delta runs through pauses and hitstops, and a long frame lets one mover outrun the rest. Follows the
+// callback's second parameter, whatever it is called; a callback passed by name is not seen.
+const FRAME_DELTA = {
+  create: (context) => ({
+    'CallExpression[callee.name="useFrame"] > :function.arguments'(fn) {
+      const delta = fn.params[1];
+      if (delta?.type !== 'Identifier') return;
+      for (const { identifier: id } of context.sourceCode.getDeclaredVariables(fn).find((v) => v.name === delta.name).references) {
+        if (id.parent.type === 'CallExpression' && /^(worldDelta|realDelta|step[A-Z]\w*)$/.test(id.parent.callee.name)) continue;
+        context.report({ node: id, message: 'pass the frame delta only to worldDelta() or realDelta() (src/game/worldClock.js), or to a step function that does' });
+      }
+    },
+  }),
+};
+
 // How the game's own code must be written. One array, because a later block's options replace an earlier one's.
 const GAME = [
   // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
@@ -36,11 +51,6 @@ const GAME = [
   {
     selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
     message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
-  },
-  // Raw, a frame's delta runs through pauses and hitstops, and a long frame lets one mover outrun the rest.
-  {
-    selector: "CallExpression[callee.name='useFrame'] > :function[params.1.type='Identifier']:not([params.1.name='frameDelta']), Identifier[name='frameDelta']:not(CallExpression[callee.name=/^(worldDelta|realDelta|step[A-Z]\\w*)$/] > Identifier):not(:function > Identifier.params)",
-    message: 'name it frameDelta and pass it only to worldDelta() or realDelta() (src/game/worldClock.js), or to a step function that does',
   },
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
@@ -120,7 +130,12 @@ export default [
       'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
-  { files: ['src/**/*.{js,jsx}'], ignores: ['src/**/*.test.{js,jsx}'], rules: { 'no-restricted-syntax': ['error', ...GAME] } },
+  {
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/**/*.test.{js,jsx}'],
+    plugins: { crafty: { rules: { 'frame-delta': FRAME_DELTA } } },
+    rules: { 'no-restricted-syntax': ['error', ...GAME], 'crafty/frame-delta': 'error' },
+  },
   // A crash in a probe or a CI script gives a false green as readily as one in the game.
   {
     files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
