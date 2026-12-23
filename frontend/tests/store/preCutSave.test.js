@@ -280,7 +280,7 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     const s = useGameStore.getState();
     expect(s.level, 'SETUP: the Builder XP did not level the player').toBe(6);
     expect(s.runeBook.owed, 'eight points, and the level the Builder brought').toHaveLength(8 + 1);
-    expect(cutNotes()).toEqual(['Magic is new! 9 runes are yours to choose: press K']);
+    expect(cutNotes()).toEqual(['Magic is new! Runes for you to choose: 9. Press K']);
     notes.length = 0;
     const again = onDisk();
     useGameStore.getState().loadWorldData(again);
