@@ -3,13 +3,13 @@
 // The worker stamps a room in 2.5% of chunks (world/dungeonStamp.js isDungeonChunk), sealed stone with an altar, and
 // nothing was ever in one. Once a second the watch asks for the room round the player; within GUARD_RADIUS_M of its
 // centre and below GUARD_BELOW_Y it draws the `dungeon` context's group (night/encounters.js) and stands it on the
-// room's floor, so the guardians are in place while the player is still digging toward the room. A room is guarded
-// once per session.
+// room's floor, so the guardians are in place while the player is still digging toward the room. A guardian slain is slain
+// for the session; one the world has dropped (its players went 100 m off) stands at its post again when somebody comes back.
 //
 // Guardians spawn out of sight, past the [28, 85] m visible-safe band the open-air spawns keep: the room is sealed
 // stone, so they cannot be seen arriving. They go through the spawn door (systems/spawnMob.js) as source 'dungeon', so
 // they spend the shared budget and stand at most one room's group past the cap (the refill may have filled it while the
-// player dug down): a member the door refuses waits, in order, for a later second.
+// player dug down): one the door refuses is asked for again, in order, each second somebody is near.
 // No march anchor holds them: the walls do, and an anchor would cost each a floor grid on every AI tick.
 import { pickEncounter, scaledStats } from './encounters.js';
 import { dungeonSiteNear, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';
@@ -26,10 +26,9 @@ const SPOTS = Object.freeze([[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3],
 
 const keyOf = (site) => `${site.cx},${site.cz}`;
 
-/** Whether `site`'s guardians are due for a player at `at`: near enough, deep enough, and not placed before. */
-export function guardiansDue(at, site, cleared) {
-  if (!site || !at || cleared.has(keyOf(site))) return false;
-  return at.y < GUARD_BELOW_Y && Math.hypot(at.x - site.x, at.z - site.z) <= GUARD_RADIUS_M;
+/** Whether `site`'s guardians are due for a player at `at`: near enough, and deep enough. */
+export function guardiansDue(at, site) {
+  return !!site && !!at && at.y < GUARD_BELOW_Y && Math.hypot(at.x - site.x, at.z - site.z) <= GUARD_RADIUS_M;
 }
 
 /** Where `n` guardians stand in `site`'s room, in world units, the leader first. */
@@ -44,52 +43,44 @@ export function guardianSpots(site, n) {
 
 /**
  * The watch, over `deps`: { player() -> {x, y, z}, spawn(x, z, type, y, opts) -> id | null (the door), mobs() -> live
- * mobs, rng, chunkSize }. `tick()` runs once a second; it returns how many guardians stood this tick.
+ * mobs, rng, chunkSize }. `tick()` runs once a second; it returns how many guardians stood this tick. `kill(mob)` hears
+ * every mob that is slain.
  */
 export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, chunkSize = 16 }) {
-  const cleared = new Set();
-  let queue = []; // { x, z, member, tier, group }, leader first, room by room
-  let serial = 0;
+  /** Each room's posts, leader first: { x, z, member, tier, group, id: who stands there, slain }. */
+  const rooms = new Map();
 
-  const elitesAlive = () => {
-    let n = 0;
-    for (const e of mobs()) if (e.health > 0 && e.elite) n++;
-    return n;
-  };
-
-  const guard = (site) => {
-    cleared.add(keyOf(site));
+  const draw = (site) => {
+    let elitesAlive = 0;
+    for (const e of mobs()) if (e.health > 0 && e.elite) elitesAlive++;
     const tier = zoneTier(site.x, site.z);
-    const group = pickEncounter({ context: 'dungeon', zoneTier: tier, rng, elitesAlive: elitesAlive() });
-    if (!group) return;
-    serial += 1;
-    const tag = `${group.id}#d${serial}`;
-    const spots = guardianSpots(site, group.members.length);
-    group.members.forEach((member, i) => queue.push({ ...spots[i], member, tier, group: tag }));
+    const group = pickEncounter({ context: 'dungeon', zoneTier: tier, rng, elitesAlive });
+    const members = group?.members ?? [];
+    const spots = guardianSpots(site, members.length);
+    const posts = members.map((member, i) => ({ ...spots[i], member, tier, group: `${group.id}#d${rooms.size + 1}`, id: null, slain: false }));
+    rooms.set(keyOf(site), posts);
+    return posts;
   };
 
   function tick() {
     const at = player();
-    if (at) {
-      const site = dungeonSiteNear(at.x, at.z, chunkSize);
-      if (guardiansDue(at, site, cleared)) guard(site);
-    }
+    const site = at && dungeonSiteNear(at.x, at.z, chunkSize);
+    if (!guardiansDue(at, site)) return 0;
+    const posts = rooms.get(keyOf(site)) ?? draw(site);
+    const standing = new Set();
+    for (const e of mobs()) if (e.health > 0) standing.add(e.id);
     let stood = 0;
-    while (queue.length) {
-      const { x, z, member, tier, group } = queue[0];
-      let added = null;
+    for (const post of posts) {
+      if (post.slain || standing.has(post.id)) continue;
+      const { x, z, member, tier, group } = post;
+      const stats = scaledStats(member.type, tier, member.elite);
       const id = spawn(x, z, member.type, DUNGEON_FLOOR_Y, {
-        source: 'dungeon', group, tag: member.elite ? { elite: member.elite } : undefined, onAdd: (m) => { added = m; },
+        source: 'dungeon', group, tag: member.elite ? { elite: member.elite } : undefined,
+        onAdd: (m) => { m.health = stats.health; m.maxHealth = stats.health; m.damage = stats.damage; },
       });
-      // The door refused: the budget or the cap. The rest wait their turn, in order, for a later second.
+      // The door refused: the budget or the cap.
       if (id == null) break;
-      queue.shift();
-      if (added) {
-        const stats = scaledStats(member.type, tier, member.elite);
-        added.health = stats.health;
-        added.maxHealth = stats.health;
-        added.damage = stats.damage;
-      }
+      post.id = id;
       stood += 1;
     }
     return stood;
@@ -97,7 +88,8 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, c
 
   return {
     tick,
-    /** @internal how many guardians wait for the door, for tests. */
-    get waiting() { return queue.length; },
+    kill(mob) {
+      for (const posts of rooms.values()) for (const post of posts) if (mob && post.id === mob.id) post.slain = true;
+    },
   };
 }
