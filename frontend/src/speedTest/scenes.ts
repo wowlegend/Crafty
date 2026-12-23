@@ -2,6 +2,8 @@
 // phone's numbers and the Mac runner's are of the same scenes. Every press goes in where a key's or a thumb's does.
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import { setIntent } from '../input/inputState.ts';
+import { newBook } from '../powers/book.ts';
+import { CAST } from '../powers/elements.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { SceneId } from './result.ts';
 
@@ -115,10 +117,9 @@ export const PLAY: Record<SceneId, () => Promise<() => void>> = {
   again: () => PLAY.walk(),
 };
 
-/** The player stays whole and never runs out of mana. */
+/** The player stays whole, never runs out of mana, and has every element in hand. */
 export function keepUp() {
-  const nothing = () => {};
-  useGameStore.setState({ takeDamage: nothing, damagePlayer: nothing } as Partial<ReturnType<typeof store>>);
+  useGameStore.setState({ runeBook: { ...newBook(), open: [...CAST] } });
   const beat = setInterval(() => { const s = store(); useGameStore.setState({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana }); }, 100);
   return () => clearInterval(beat);
 }

@@ -4,10 +4,11 @@
 import { createRoot } from 'react-dom/client';
 import { mergeStrings } from '../night/nightStrings.js';
 import { setActive } from '../input/inputState.ts';
+import { loadSettings } from '../game/settingsPersist.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
-import type { SpeedResult } from './result.ts';
+import { asText, type SpeedResult } from './result.ts';
 import { run } from './run.ts';
 import { settled } from './scenes.ts';
 import { SpeedTest, type At } from './SpeedTest.tsx';
@@ -37,12 +38,14 @@ export function openSpeedTest(boot: () => void) {
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
 
   mergeStrings(SPEED_WORDS);
+  const { locale } = loadSettings(localStorage);
+  if (locale) useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it
   const root = createRoot(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'speed' })));
   const left = new AbortController();
   const stop = (why: string) => left.abort(new Error(why));
   let begun = false, last: SpeedResult | null = null, step = 'the start';
   const show = (at: At) => {
-    window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result } : { done: false, at };
+    window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result, text: at.result && asText(at.result) } : { done: false, at };
     root.render(<SpeedTest at={at} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => location.assign('/')} onAgain={() => location.reload()} />);
   };
 
@@ -72,7 +75,8 @@ export function openSpeedTest(boot: () => void) {
   forget();
   if (before) { show({ is: 'done', result: before, whole: false }); return; }
   document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
-  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) stop('the browser took the graphics away'); });
+  // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.
+  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop('the browser took the graphics away'); }, 50); });
   show({ is: 'asked' });
   boot();
   // Where the screen stays on without a press, none is needed.

@@ -118,7 +118,7 @@ async function bootLookbookPage() {
 if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)) {
   bootLookbookPage();
 } else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
-  import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null)), () => boot(null));
+  import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null))).catch(() => boot(null));
 } else {
   boot(null);
   loadNightWhenBuilt(useGameStore, registerServiceWorker);

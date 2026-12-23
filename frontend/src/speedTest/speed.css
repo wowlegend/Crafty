@@ -25,13 +25,14 @@
 .speed-scene small { grid-column: 1 / -1; font-size: 15px; color: rgb(var(--ui-text-muted)); }
 .speed-bar { display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
 .speed-bar b, .speed-parts b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.speed-page i { display: block; height: 6px; background: rgb(var(--ui-ink)); overflow: hidden; }
-.speed-page i > i { height: 100%; background: rgb(var(--ui-accent)); transform-origin: left; }
+.speed-page i { position: relative; display: block; height: 6px; background: rgb(var(--ui-ink)); overflow: hidden; }
+.speed-page i > i { position: absolute; inset: 0; height: 100%; background: rgb(var(--ui-accent)); transform-origin: left; }
+.speed-page i > [data-most] { opacity: 0.42; } .speed-parts [data-guess] { opacity: 0.55; }
 .speed-bar[data-full] i > i { background: rgb(var(--ui-danger)); }
 .speed-parts { display: grid; gap: 7px; align-content: start; }
 .speed-parts h2 { font: 600 19px/1.15 theme('fontFamily.display'); } .speed-parts h2 small { margin-left: 9px; font: 500 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text-muted)); }
 .speed-parts ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 22px; font-size: 15px; }
-.speed-parts li { display: grid; grid-template-columns: minmax(0, 1fr) 52px 30px; align-items: center; gap: 8px; white-space: nowrap; } .speed-parts li b { text-align: right; }
+.speed-parts li { display: grid; grid-template-columns: minmax(0, 1fr) clamp(26px, 6.5vw, 52px) 26px; align-items: center; gap: 8px; white-space: nowrap; } .speed-parts li b { text-align: right; }
 .speed-tiers { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 15px; color: rgb(var(--ui-text-muted)); } .speed-tiers [data-now] { color: rgb(var(--ui-text)); }
 .speed-device { font-size: 14px; color: rgb(var(--ui-text-muted)); }
 .speed-page textarea { grid-column: 1 / -1; height: 96px; padding: 8px; font: 12px/1.4 ui-monospace, monospace; color: rgb(var(--ui-text)); background: rgb(var(--ui-ink)); -webkit-user-select: text; user-select: text; }
@@ -40,6 +41,7 @@
   .speed-page { grid-template-columns: minmax(0, 520px) minmax(0, 440px); }
   .speed-page header, .speed-page footer { grid-column: 1 / -1; }
 }
+@media (min-width: 1000px) and (min-height: 700px) { .speed-page { zoom: 1.25; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .speed-page { gap: 8px 32px; padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .speed-page h1 { font-size: 21px; } .speed-page header p { font-size: 15px; margin: 0; }

@@ -1,6 +1,6 @@
 // card.ts: how long the graphics chip works on one frame, and on which part of it. No browser says it: Safari has no clock on
-// the chip. So a few frames are written with nothing sent, then sent at once, and the time runs from there until the browser
-// says that the chip is done; the same for twice as many, and what the second lot took more is what those frames cost, the
+// the chip. So a frame is written with nothing sent, then sent, and the time runs from there until the browser says that
+// the chip is done; the same with twelve more behind it, and what the second lot took more is what those twelve cost, the
 // trip there and back left out. scripts/perf/card.mjs times the Mac runner's card the same way.
 //
 // It is the chip at its fastest. In play it slows itself down when it has time over, so a frame takes it longer there.
@@ -48,60 +48,86 @@ function without(scene: Object3D, part: Part | 'all'): () => void {
 }
 
 export type Card = NonNullable<ReturnType<typeof openCard>>;
+/** The lowest and the highest a number came out at. */
+export type Range = readonly [lo: number, hi: number];
+export interface Whole { card: number; range: Range; /** The game's code for one frame, at its quickest. */ code: number }
 
-/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. */
-export function openCard(root: RootState, frames: Frames) {
-  const gl = root.gl as unknown as Gpu;
+/** Shadows are drawn by turns that come round every twelve frames (render/shadowSchedule.ts), so a frame is timed as one of twelve. */
+const ROUND = 12;
+/** What the game asks of the queue while its frames are held back: it hears at once that the chip is done, as it would by the next frame. */
+const doneAtOnce = (() => ({ then: (done: () => void) => { done(); } })) as unknown as GPUQueue['onSubmittedWorkDone'];
+
+/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `quick` is a rough answer. */
+export function openCard(root: RootState, frames: Frames, quick = false) {
+  const gl = root.gl as unknown as Gpu, round = quick ? 3 : ROUND;
   if (!gl.backend?.isWebGPUBackend) return null;
-  const { queue } = gl.backend.device;
+  // Asked for each time: a lost device is a new one after (render/graphicsBack.ts).
+  const device = () => gl.backend.device;
+  const done = async () => {
+    const { queue, lost } = device();
+    await Promise.race([queue.onSubmittedWorkDone(), lost.then(() => { throw new Error('the graphics were lost'); })]);
+  };
   /** `n` frames written, then sent and waited for. */
   const lot = async (n: number) => {
-    const sent: GPUCommandBuffer[] = [], { submit } = queue; // render/uniformArena.ts has put its own there
+    const { queue } = device(), sent: GPUCommandBuffer[] = [], bin: (() => void)[] = [];
+    const { submit, onSubmittedWorkDone } = queue; // render/uniformArena.ts has put its own submit there
+    // What the game throws away between two frames is still in the ones not sent yet.
+    const keep = [GPUBuffer.prototype, GPUTexture.prototype].map((of: { destroy(): void }) => {
+      const { destroy } = of;
+      of.destroy = function (this: object) { bin.push(() => { destroy.call(this); }); };
+      return () => { of.destroy = destroy; };
+    });
     queue.submit = (list) => { sent.push(...list); };
+    queue.onSubmittedWorkDone = doneAtOnce;
     let script: number;
-    try { script = frames.step(n, (at) => { gl._nodes.nodeFrame.update(); root.advance(at); }); } finally { queue.submit = submit; }
+    try { script = frames.step(n, (at) => { gl._nodes.nodeFrame.update(); root.advance(at); }); } finally {
+      queue.submit = submit;
+      queue.onSubmittedWorkDone = onSubmittedWorkDone;
+      for (const back of keep) back();
+    }
     if (sent.length < n) throw new Error('no frame was written');
     const from = frames.clock();
     submit.call(queue, sent);
-    await queue.onSubmittedWorkDone();
+    for (const away of bin) away();
+    await done();
     return { card: frames.clock() - from, script };
   };
-  const submitNothing = () => { queue.submit([gl.backend.device.createCommandEncoder().finish()]); };
-  const breathe = () => new Promise((done) => { setTimeout(done, 20); });
+  const breathe = () => new Promise((then) => { setTimeout(then, 20); });
   /** The game held still while the chip is asked. */
-  const alone = async <T>(ask: () => Promise<T>) => { frames.hold(); try { await queue.onSubmittedWorkDone(); return await ask(); } finally { frames.go(); } };
+  const alone = async <T>(ask: () => Promise<T>) => { frames.hold(); try { await done(); return await ask(); } finally { frames.go(); } };
 
   return {
-    /** One frame where the player stands and looks: what it keeps the chip and the script busy for, ms. */
-    frame: (rounds = 4) => alone(async () => {
+    /** One frame where the player stands and looks: what it keeps the chip and the code busy for, ms. */
+    frame: (rounds = 4): Promise<Whole> => alone(async () => {
       const few: number[] = [], many: number[] = [], script: number[] = [];
-      let n = 3;
-      if ((await lot(n)).card < 20) n = 6; // a page's clock may count in whole milliseconds
+      await lot(1);
       for (let i = 0; i < rounds; i++) {
-        few.push((await lot(n)).card);
-        const twice = await lot(n * 2);
-        many.push(twice.card); script.push(twice.script);
+        few.push((await lot(1)).card);
+        const more = await lot(1 + round);
+        many.push(more.card); script.push(more.script);
         await breathe();
       }
-      return { card: Math.max(0, (Math.min(...many) - Math.min(...few)) / n), script: Math.min(...script) };
+      const each = many.map((m, i) => Math.max(0, m - few[i]) / round);
+      return { card: Math.max(0, Math.min(...many) - Math.min(...few)) / round, range: [Math.min(...each), Math.max(...each)], code: Math.min(...script) };
     }),
-    /** What a frame gains without each part, dearest first, and what is left of it with nothing in the world drawn. */
+    /** What a frame gains without each part, dearest first, what is left of it with nothing in the world drawn, and between
+     *  what the same whole frame came out at each time: a part that costs less than that differs is a guess. */
     parts: (rounds = 3) => alone(async () => {
-      const trips: number[] = [];
-      for (let i = 0; i < 5; i++) { const from = frames.clock(); submitNothing(); await queue.onSubmittedWorkDone(); trips.push(frames.clock() - from); }
-      const n = 6, trip = middle(trips), costs: { part: Part | 'finish'; ms: number }[] = [];
+      const trips: number[] = [], whole: number[] = [], costs: { part: Part | 'finish'; ms: number }[] = [];
+      for (let i = 0; i < 5; i++) { const from = frames.clock(); device().queue.submit([device().createCommandEncoder().finish()]); await done(); trips.push(frames.clock() - from); }
+      const trip = middle(trips), a = (ms: number) => Math.max(0, ms - trip) / round;
       for (const part of [...Object.keys(PARTS) as Part[], 'all' as const]) {
-        const gains: number[] = [], rest: number[] = [];
+        const on: number[] = [], off: number[] = [];
         for (let i = 0; i < rounds; i++) {
-          const on = await lot(n), put = without(root.scene, part);
-          let off;
-          try { off = await lot(n); } finally { put(); }
-          gains.push((on.card - off.card) / n); rest.push(Math.max(0, off.card - trip) / n);
+          on.push((await lot(round)).card);
+          const put = without(root.scene, part);
+          try { off.push((await lot(round)).card); } finally { put(); }
           await breathe();
         }
-        costs.push(part === 'all' ? { part: 'finish', ms: Math.min(...rest) } : { part, ms: middle(gains) });
+        whole.push(a(Math.min(...on)));
+        costs.push(part === 'all' ? { part: 'finish', ms: a(Math.min(...off)) } : { part, ms: (Math.min(...on) - Math.min(...off)) / round });
       }
-      return costs.toSorted((a, b) => b.ms - a.ms);
+      return { parts: costs.toSorted((x, y) => y.ms - x.ms), whole: [Math.min(...whole), Math.max(...whole)] as Range };
     }),
   };
 }

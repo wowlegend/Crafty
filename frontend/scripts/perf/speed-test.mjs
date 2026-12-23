@@ -52,9 +52,8 @@ try {
     }
     await delay(800);
     await shoot('result');
-    const text = await page.evaluate(async () => { document.querySelector('[data-testid=speed-copy]')?.click(); await new Promise((r) => { setTimeout(r, 400); }); return document.querySelector('#speed textarea')?.value ?? navigator.clipboard.readText().catch(() => null); });
-    const { result } = await page.evaluate(() => window.__craftySpeed);
-    console.log(`\n${text ?? JSON.stringify(result)}\n${name}  ${Math.round((Date.now() - from) / 1000)} s in all; went wrong: ${errors.length ? JSON.stringify([...new Set(errors)].slice(0, 6)) : 'nothing'}\n`);
+    const { result, text } = await page.evaluate(() => window.__craftySpeed);
+    console.log(`\n${text}\n${name}  ${Math.round((Date.now() - from) / 1000)} s in all; went wrong: ${errors.length ? JSON.stringify([...new Set(errors)].slice(0, 6)) : 'nothing'}\n`);
     failed ||= !result || !!result.stoppedAt || result.scenes.length < 4;
     await context.close();
   }
