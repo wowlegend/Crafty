@@ -29,6 +29,7 @@ import stormGrownUrl from './models/pet-storm-grown.glb?url';
 import stormMotherUrl from './models/pet-storm-mother.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
+import { askAgain } from '../utils/askAgain.ts';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
 export const HUB_NPC_MODEL_URLS: Readonly<Record<Neighbour['role'], string>> = {
@@ -78,10 +79,7 @@ export interface CharacterModel { gltf: GLTF; motion?: Motion | null; /** It goe
 interface Load { model: CharacterModel | null; promise: Promise<CharacterModel | null> }
 const cache = new Map<string, Load>();
 
-async function fetchModel(url: string): Promise<CharacterModel> {
-  const { loadCharacter } = await import('./CharacterBody.jsx');
-  return loadCharacter(url);
-}
+const fetchModel = (url: string): Promise<CharacterModel> => askAgain(async () => (await import('./CharacterBody.tsx')).loadCharacter(url));
 
 /** The loaded model at `url`, or null while it loads or after it failed. */
 export function characterModel(url: string): CharacterModel | null {
@@ -90,7 +88,7 @@ export function characterModel(url: string): CharacterModel | null {
 
 /**
  * Load the model at `url` once for the session; every character drawing it shares the load. Resolves to the model,
- * or to null if it failed (a warning, and the box body stays: the failure is not retried, so it cannot fetch every frame).
+ * or to null if it would not come (a warning, and the box body stays); the next body that wants it asks anew.
  */
 export function loadCharacterModel(url: string, load = fetchModel): Promise<CharacterModel | null> {
   let entry = cache.get(url);
@@ -100,6 +98,7 @@ export function loadCharacterModel(url: string, load = fetchModel): Promise<Char
       .then((model) => (started.model = model))
       .catch((err) => {
         console.warn(`[character] ${url} did not load; the box body stays`, err);
+        cache.delete(url);
         return null;
       }) };
     entry = started;

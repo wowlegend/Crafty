@@ -1,11 +1,14 @@
 // Cuts the ground's two pictures (scripts/art/bake-ground.py) into the layers of two texture arrays off the main thread:
 // decoding them and reading them back is a tenth of a second.
 import { GROUND_LAYERS, GROUND_TEXELS as N } from './groundLayers.ts';
+import { askAgain } from '../utils/askAgain.ts';
 
 async function rows(url: string, tiles: number, take: (pixels: Uint8ClampedArray, layer: number) => void) {
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
-  const sheet = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const sheet = await askAgain(async () => {
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+    return createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  });
   const g = new OffscreenCanvas(N * tiles, N).getContext('2d', { willReadFrequently: true })!;
   for (let layer = 0; layer < GROUND_LAYERS; layer++) {
     g.drawImage(sheet, 0, layer * N, N * tiles, N, 0, 0, N * tiles, N);

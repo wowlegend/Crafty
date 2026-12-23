@@ -24,6 +24,7 @@ const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -33,7 +34,8 @@ import { castHazard } from '../game/mobHazards.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { makeChaseWays } from '../game/chaseWays.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
-import type { Prey } from '../game/mobPrey.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
@@ -77,16 +79,18 @@ function withPace(p: Prey, dt: number): Prey {
 
 /** Past this nobody asks whether a wall stands between: no blow and no body thrown lands from there. */
 const NEAR_M = 8;
+/** Who it goes for, or the likeness that has its eye. */
+const markOf = (e: Mob, prey: readonly Prey[]) => (e.prey === DECOY && e.lureAt) || (prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0]);
 /** Whether something solid keeps this mob's blows from the player it goes for. */
 function walledOff(e: Mob, prey: readonly Prey[], floorAt: GameState['getMobFloor']) {
-  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0];
+  const p = markOf(e, prey);
   return Math.hypot(p.x - e.position.x, p.z - e.position.z) <= NEAR_M && !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
 }
 
 /** An archer about to draw at a player its arrow would not reach comes round for a moment first. */
 function lookFirst(e: Mob, prey: readonly Prey[], now: number, arrowFlies: GameState['arrowFlies']) {
   if (!arrowFlies || e.act || (e.readyAt || 0) > now || kindOf(e.type).pool !== 'ranged') return;
-  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0], { x, y, z } = e.position;
+  const p = markOf(e, prey), { x, y, z } = e.position;
   if (Math.hypot(p.x - x, p.z - z) <= kindOf(e.type).moves.shoot.to && !arrowFlies([x, y, z], [p.x, p.y, p.z])) e.blindUntil = now + LOOK_MS;
 }
 
@@ -102,7 +106,8 @@ function strike(attack: MobAttack, mob: Mob, camera: Camera): boolean {
   const friend = friendPrey(attack);
   const { id, damage, position, at, r, warnMs, ttlMs } = attack;
   if (attack.type === 'melee') {
-    if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
+    if (attack.prey === DECOY) GameMethods.powers?.fooled(position);
+    else if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
     else {
       store.damagePlayer?.(...damageArgsForAttack(attack));
       store.playSpatialSound?.('attack', position, 1.1, 15);
@@ -139,7 +144,7 @@ export const AIWorkerSystem = () => {
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
-    const worker = workerRef.current = new AIWorker();
+    const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
       const { type, updates, attacks } = e.data;
@@ -296,7 +301,7 @@ export const AIWorkerSystem = () => {
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
-    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z }, tickDelta));
+    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
