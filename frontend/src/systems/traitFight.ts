@@ -1,16 +1,16 @@
 // traitFight.ts: what a trait or a mark (game/traits.ts) does in the fight, on the page that runs the monster or strikes it: what gets through a shield or
 // a plate, a mender's mending, thorns, a storm's answer, and the two that one splits into.
-import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import { isPlayersBlow, isPlayerSource } from '../combat/damageSource.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { castHazard } from '../game/mobHazards.ts';
-import { AFFIX_TINT, facesBlow, GREAT_BLOWS, plateOpen, TRAIT } from '../game/traits.ts';
+import { facesBlow, GREAT_BLOWS, plateOpen, pounceOf, TRAIT } from '../game/traits.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { me, players } from '../net/players.ts';
 import { leadsWorld } from '../net/role.ts';
-import { show } from '../powers/stage.ts';
+import { later, show } from '../powers/stage.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Line } from '../i18n/i18n.ts';
 
@@ -81,7 +81,7 @@ export function answersStorm(e: Mob, source: DamageSource) {
   if (!near) return;
   const spot = { x: near.x, y: near.y - 1.6, z: near.z };
   castHazard({ kind: 'slam', ...spot, r: TRAIT.stormM, warnMs: TRAIT.stormWarnMs, damage: Math.round(e.damage * 1.3), owner: e.id });
-  setTimeout(() => { if (e.dyingUntil || !(e.health > 0)) return; show('bolt', 'storm', { x: spot.x, y: spot.y + 9, z: spot.z }, 260, 1, spot); S().playSpatialSound?.('thunder', [spot.x, spot.y, spot.z], 1.5, 40); }, TRAIT.stormWarnMs - 60);
+  later(TRAIT.stormWarnMs - 60, () => { if (e.dyingUntil || !(e.health > 0)) return; show('bolt', 'storm', { x: spot.x, y: spot.y + 9, z: spot.z }, 260, 1, spot); S().playSpatialSound?.('thunder', [spot.x, spot.y, spot.z], 1.5, 40); });
 }
 
 /** One that splits has fallen: two small ones stand up out of it. */
@@ -100,12 +100,13 @@ export function splits(e: Mob) {
 }
 
 let mendAt = 0;
-/** A few times a second on whoever runs them: the menders mend. */
+/** A few times a second on whoever runs them: the menders mend, and a leap that answered a held blow is told of once. */
 export function stepMenders() {
   const now = worldNow();
   if (now < mendAt && mendAt - now < 5000) return;
   mendAt = now + 200;
   for (const e of mobsQuery.entities) {
+    if (e.trait === 'pounce' && (e.windupUntil ?? 0) > now && playerFight.me.move?.clip === 'charge' && e.act === pounceOf(e.type)) teach('pounce');
     if (e.trait !== 'mend' || e.remote || !e.isAggro || !(e.health > 0) || e.dyingUntil || (e.staggerUntil ?? 0) > now || now < (e.mendsAt ?? 0)) continue;
     let worst: Mob | null = null, share = 0.92;
     for (const o of mobsQuery.entities) {
@@ -123,8 +124,3 @@ export function stepMenders() {
     if (Math.hypot(p.x - e.position.x, p.z - e.position.z) < 22) teach('mend');
   }
 }
-/** A blow held for too long was answered. */
-export const pounced = () => teach('pounce');
-
-/** The sparks a marked one falls in. */
-export const markOf = (e: Mob) => (e.affix ? new THREE.Color(AFFIX_TINT[e.affix]) : null);

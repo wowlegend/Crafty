@@ -37,7 +37,7 @@ const TURN: Readonly<Record<Affix, number>> = { quick: 5.5, thorns: 0.6, split: 
 /** Its mane, from the neck to the tail: how far along its length, and how tall. */
 const SPINES = [[0.3, 1.1], [0.12, 1.3], [-0.06, 1.15], [-0.24, 0.9], [-0.4, 0.65]] as const;
 
-function Worn({ entity, trait, w, h, d }: { entity: Mob | Ally; trait: Trait; w: number; h: number; d: number }) {
+function Worn({ entity, trait, h, d }: { entity: Mob | Ally; trait: Trait; h: number; d: number }) {
   const move = useRef<THREE.Group>(null), white = useRef<THREE.Mesh>(null);
   useFrame(() => {
     const g = move.current, now = worldNow();
@@ -96,7 +96,7 @@ export function TraitLook({ entity }: { entity: Mob | Ally }) {
   return (
     <group ref={all} name="trait">
       {affix && <mesh ref={ring} geometry={ringShape()} material={stuff.ring[affix]()} position={[0, -0.42, 0]} />}
-      {trait && <group position={[0, -0.45, 0]}><Worn entity={entity} trait={trait} w={w} h={up} d={d} /></group>}
+      {trait && <group position={[0, -0.45, 0]}><Worn entity={entity} trait={trait} h={up} d={d} /></group>}
     </group>
   );
 }
