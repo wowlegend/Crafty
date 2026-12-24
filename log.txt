@@ -1,0 +1,9 @@
+ok   title (6 s played in 23 s) {} {"steps":182,"films":1}
+ok   first fight (31 s played in 15 s) {"weapon":"Hunting Spear","dug":0} {"steps":943,"swings":20,"casts":9,"dodges":7,"roars":1,"metres":179}
+  ... anything goes, 45 s: 6497 steps, {"at":[-33.7,47.4,165.8],"health":"230/230","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (257 s played in 70 s) {"where":"home","acts":393,"buttons":72,"panels":"Settings Inventory QuestLog BuildingTools FieldGuide WorldManager Achievements Powers Controls","falls":1} {"steps":7781,"falls":1,"metres":1418}
+       54s presses anything at home
+       299s fell: {"at":[-43.9,56.2,234.1],"health":"0/230","alive":false,"level":4,"coins":81,"day":false,"night":1,"story":{"index":1},"missionHere":null,"foes":["zombie 1.4 m","zombie 3.8 m","emberhusk 3.9 m","zombie 4.1 m"],"panel":[]}
+ok   save and reload (21 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 1199): 4 of 4 legs, 5 min of play in 2.1 min

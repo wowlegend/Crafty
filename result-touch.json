@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1199,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 22.960800000000045,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 31.119,
+   "real": 15.252699999999953,
+   "did": {
+    "steps": 943,
+    "swings": 20,
+    "casts": 9,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 179
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 393,
+    "buttons": 72,
+    "panels": "Settings Inventory QuestLog BuildingTools FieldGuide WorldManager Achievements Powers Controls",
+    "falls": 1
+   },
+   "game": 256.773,
+   "real": 69.9901000000001,
+   "did": {
+    "steps": 7781,
+    "falls": 1,
+    "metres": 1418
+   },
+   "said": [
+    "54s presses anything at home",
+    "299s fell: {\"at\":[-43.9,56.2,234.1],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":81,\"day\":false,\"night\":1,\"story\":{\"index\":1},\"missionHere\":null,\"foes\":[\"zombie 1.4 m\",\"zombie 3.8 m\",\"emberhusk 3.9 m\",\"zombie 4.1 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 16.326,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
