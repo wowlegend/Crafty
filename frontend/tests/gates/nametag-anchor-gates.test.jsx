@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import React from 'react';
+import React, { act } from 'react';
 
 // THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS (W3-A PR A round 2). tests/render/rankWear.test.tsx proves
 // nametagY clears every hostile's silhouette, crest and banner; this proves render/Nametags.jsx PLACES the tag there: it
@@ -19,6 +19,8 @@ const { Nametags } = await import('../../src/render/Nametags.jsx');
 const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
+const { convertMobToAlly } = await import('../../src/game/allegiance.js');
+const { applyFusion } = await import('../../src/game/hybrids.js');
 const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
 
 const added = [];
@@ -57,6 +59,19 @@ describe('the mounted nametag faces the camera', () => {
     }
     await h.unmount();
   });
+});
+
+it('two bound monsters braided into one: the name over it is what they became', async () => {
+  useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+  const mine = [['duskhound', -1], ['skeleton', 1]].map(([type, x]) => convertMobToAlly(ecs, addMob(type, x)));
+  const h = await mountR3F(<Nametags />);
+  const said = () => { const out = []; h.three().scene.traverse((o) => { if (typeof o.text === 'string') out.push(o.text); }); return out; };
+  await h.step(1);
+  expect(said()).toEqual(expect.arrayContaining(['Duskhound', 'Bonepicker']));
+  await act(async () => { added.push(applyFusion(ecs, mine[0], mine[1])); });
+  await h.step(1);
+  expect(said()).toEqual(['Grimhound']);
+  await h.unmount();
 });
 
 describe('the mounted nametag stands at nametagY', () => {

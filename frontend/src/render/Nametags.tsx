@@ -112,7 +112,7 @@ export const Nametags = React.memo(function NametagsRender() {
     <group>
       <Board bars={bars} />
       {mobs.map((e) => (e && e.id != null ? <Tag key={'mob-' + e.id} entity={e} bars={bars} /> : null))}
-      {allies.map((e) => (e && e.id != null ? <Tag key={'ally-' + e.id} entity={e} bars={bars} /> : null))}
+      {allies.map((e) => (e && e.id != null ? <Tag key={`ally-${e.id}-${e.type}`} entity={e} bars={bars} /> : null))}
     </group>
   );
 });
