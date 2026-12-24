@@ -132,7 +132,14 @@ async function main() {
     server.kill('SIGKILL');
   }
   console.log(`${bad} pieces failed here, in ${Math.round((Date.now() - began) / 1000)} s`);
-  process.exit(bad ? 1 : 0);
+  // Out of time, with pieces that nobody has taken: main is not good by a suite that left them out. The guard counts them.
+  let left = [];
+  if (Date.now() - began >= LAST_S * 1000) {
+    const taken = new Set(refs());
+    left = work.filter((_, i) => !taken.has(`${mine}/${i}`) && !played.has(i));
+    if (left.length) console.log(`::error::out of time, and nobody has played ${left.flat().join(' ')}`);
+  }
+  process.exit(bad || left.length ? 1 : 0);
 }
 
 if (import.meta.main) await main();

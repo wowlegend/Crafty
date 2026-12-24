@@ -86,7 +86,7 @@ async function pageLoad() {
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // nothing moves before it is seen
   const S = () => useGameStore.getState();
   return {
     S, saves, bus, input, useGameStore,
