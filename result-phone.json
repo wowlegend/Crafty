@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.125,
+   "real": 9.162899999999906,
+   "did": {
+    "steps": 125,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 60.324,
+   "real": 40.10370000000019,
+   "did": {
+    "steps": 1828,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 181
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 9,
+      "crowd": 9,
+      "run": {
+       "page": 421,
+       "card": 876,
+       "cardMost": 876,
+       "models": 66
+      },
+      "dawn": {
+       "page": 419,
+       "card": 888,
+       "cardMost": 888,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 427,
+       "card": 920,
+       "cardMost": 920,
+       "models": 70
+      },
+      "dawn": {
+       "page": 430,
+       "card": 919,
+       "cardMost": 920,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 10,
+      "run": {
+       "page": 450,
+       "card": 968,
+       "cardMost": 969,
+       "models": 75
+      },
+      "dawn": {
+       "page": 444,
+       "card": 963,
+       "cardMost": 969,
+       "models": 75
+      }
+     }
+    ],
+    "most": 969,
+    "mobs": 16
+   },
+   "game": 1585.353,
+   "real": 569.7990999999998,
+   "did": {
+    "steps": 48041,
+    "swings": 834,
+    "casts": 129,
+    "dodges": 155,
+    "heavies": 9,
+    "roars": 15,
+    "jumps": 224,
+    "falls": 1,
+    "films": 1,
+    "metres": 8710
+   },
+   "said": [
+    "458s walking to corner 6 (117, -197) took over 150 s | {\"at\":[44.5,44.6,-202],\"health\":\"270/270\",\"alive\":true,\"level\":6,\"coin",
+    "1065s a blow dug the ground, at a spider 3.4 m off, -1.3 m up, with 60 left",
+    "1289s fell: {\"at\":[46.6,43.5,-203.9],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":793,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"skeleton 0.1 m\",\"zombie 1.1 m\",\"zombie 3.6 m\",\"duskhound 5.6 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
