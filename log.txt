@@ -1,0 +1,23 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (31 s played in 25 s) {"weapon":"Wood Axe","dug":0} {"steps":941,"swings":18,"casts":15,"dodges":5,"roars":2,"jumps":2,"metres":177}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 1736 steps, {"at":[-7.9,53,10.2],"health":"230/230","alive":true,"level":4,"coins":89,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (77 s played in 67 s) {"level":4,"coins":89,"at":"13","left":16} {"steps":513,"metres":22}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (13 s played in 8 s) {} {"steps":405,"swings":2,"casts":1,"dodges":1,"roars":1,"metres":66}
+::warning title=The robot stopped at "mine and forge" the first time (phone)::placing stone on open ground, on any side, did nothing | {"at":[17.9,53.1,-4.2],"health":"230/230","alive":true,"level":4,"coins":96,"day":true,"night":0,"story":{"index":1,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (16 s played in 32 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":476,"jumps":1,"metres":59}
+  ... powers, 45 s: 4919 steps, {"at":[3.9,53,0.9],"health":"235/235","alive":true,"level":4,"coins":89,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 90 s: 5735 steps, {"at":[2.3,52.9,4.9],"health":"173/235","alive":true,"level":4,"coins":89,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.1 m","zombie 3.3 m","zombie 3.4 m","zombie 10.5 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1373 s played in 106 s) {"casts":3,"lit":1,"blows":1,"grown":2,"greats":0,"burst":1,"felled":1} {"steps":5252,"casts":3,"metres":36}
+       1405s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 314 files, and 2 never came: /icon-192.png, /assets/iron-shield-D3srxS8h.webp
+
+robot (phone, dice 770): 5 of 5 legs, 25 min of play in 3.9 min, "mine and forge" at the second try
