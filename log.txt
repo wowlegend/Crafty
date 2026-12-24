@@ -1,0 +1,20 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (31 s played in 10 s) {"weapon":"Wood Axe"} {"steps":943,"swings":13,"casts":10,"dodges":5,"roars":1,"jumps":2,"metres":168}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (78 s played in 25 s) {"level":3,"coins":67,"at":"18","left":16} {"steps":545,"metres":39}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 12 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":429,"metres":61}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 8210 steps, {"at":[2.7,52.9,8.3],"health":"52/235","alive":true,"level":4,"coins":90,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.4 m","zombie 3.6 m","zombie 12.3 m"],"panel":[]}
+ok   powers (1378 s played in 48 s) {"casts":6,"lit":4,"blows":1,"grown":2,"greats":1,"burst":1,"felled":2} {"steps":5380,"casts":6,"metres":49}
+       1538s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 306 files, and 62 never came: /assets/block-texels-BHengDrc.bin, /brand/wordmark-stone.webp, /fonts/alegreya-sans-500.woff2, /brand/wordmark-fire.webp, /fonts/puhuiti-core.woff2, /fonts/puhuiti-rest.woff2, /surfaces/rock.color.webp, /surfaces/rock.normal.webp, /surfaces/bark.color.webp, /surfaces/bark.normal.webp, /music/boss.mp3, /music/temple.ogg, /music/pirate.ogg, /fonts/alegreya-sans-700.woff2, /rift/cracks.webp, /rift/tear.webp, /surfaces/worn.color.webp, /surfaces/worn.normal.webp, /surfaces/metal.color.webp, /surfaces/metal.normal.webp, /assets/crackWorker-CvkG7Ef7.js, /assets/clay.worker-BeCypZyf.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /assets/voice.worker-77DvcJzM.js, /assets/hunting-spear-DnhfYvqj.webp, /assets/gravecleaver-CTAYa4Q9.webp, /assets/bramble-blade-BeSPX2Rn.webp, /assets/tidepiercer-DzN5pZ_s.webp, /assets/twin-knives-u2ftRP3G.webp, /assets/galewing-knives-rqriEQc5.webp, /assets/emberbrand-arKACkOw.webp, /assets/militia-sword-DqRBk3ox.webp, /assets/masons-maul-CcH83Qof.webp, /assets/watchmans-pike-C7Uie6Oo.webp, /assets/reaver-CrI1REII.webp, /assets/stormcaller-o3Vr3Iqd.webp, /assets/sword-iron-C4_tHFIt.webp, /assets/sword-stone-DMc4GFCj.webp, /assets/health-potion-CwJEputQ.webp, /assets/mana-potion-BRX1TcGN.webp, /assets/ender-pearl-Dh-ahz0G.webp, /assets/bone-5tOV5-If.webp, /assets/spider-eye-BajnhE1Y.webp, /assets/sword-diamond-C0BCa0JQ.webp, /assets/leather-helmet-i3HUATFi.webp, /assets/leather-CusFZLRH.webp, /assets/string-DrOecpzK.webp, /assets/leather-chestplate-DzANQ1OZ.webp, /assets/leather-boots-DWMMWSIb.webp, /assets/iron-shield-D3srxS8h.webp
+STOP the game never asked again for /assets/crackWorker-CvkG7Ef7.js, /assets/clay.worker-BeCypZyf.js, /assets/voice.worker-77DvcJzM.js
+
+robot (phone): 5 of 5 legs, 25 min of play in 1.6 min
