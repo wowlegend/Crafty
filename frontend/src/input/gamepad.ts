@@ -54,6 +54,8 @@ export class PadReader {
   private playing = false;
   private since: number[] = Array<number>(COUNT).fill(0);
   private cast = false;
+  /** Its own stick walks: only then is the walk this reader's, or one lying on the table would hold a thumb's still. */
+  private walks = false;
   private bound = false;
   private full = 0;
   private stepAt = 0;
@@ -72,7 +74,8 @@ export class PadReader {
       if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); }
     }
     if (live) {
-      setStick(walk.x, -walk.y);
+      if (walk.far > 0.05 || this.walks) setStick(walk.x, -walk.y);
+      this.walks = walk.far > 0.05;
       this.full = look.far > 0.97 ? this.full + dt : 0;
       const spin = 1 + SPIN * Math.min(1, Math.max(0, this.full - 0.12) / SPIN_S);
       if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
@@ -87,7 +90,8 @@ export class PadReader {
     for (const end of this.ends.values()) end();
     this.ends.clear();
     this.cast = this.bound = false;
-    if (getInput().stick) setStick(0, 0);
+    if (this.walks) setStick(0, 0);
+    this.walks = false;
   }
 
   private hold(i: number, code: string) { key('keydown', code); this.ends.set(i, () => key('keyup', code)); }
