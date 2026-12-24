@@ -78,7 +78,7 @@ const EN = {
     'notice.weather.rain': 'Rain begins to fall.',
     'notice.weather.clear': 'The sky clears.',
     'notice.healed': '{who} mends your wounds.',
-    'notice.guideHint': '{who}: mend the ring, keeper. Your Journal shows the way.',
+    'notice.guideHint': '{who}: mend the ring, keeper. It is all under Quests, in your bag.',
     'loot.dawn.rare': 'Health Potion',
     'loot.dawn.epic': 'Emerald',
     'loot.dawn.legendary': 'Diamond',

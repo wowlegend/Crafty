@@ -5,6 +5,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { mended, PIECES } from '../../game/story.ts';
 import { HUB_FIRE } from '../../world/hubLayout.ts';
+import { Icon } from '../primitives/index.ts';
 import { goalOf, settled, type Traveller } from '../../game/road.ts';
 
 /** How near the fire is by it, metres. */
@@ -26,7 +27,7 @@ const arc = (k: number) => {
   const a = Math.PI / 2 - k * (Math.PI / 3) - 0.13, b = a - Math.PI / 3 + 0.26, at = (r: number, w: number) => `${(16 + Math.cos(w) * r).toFixed(2)} ${(16 + Math.sin(w) * r).toFixed(2)}`;
   return `M${at(14, a)}A14 14 0 0 0 ${at(14, b)}L${at(9, b)}A9 9 0 0 1 ${at(9, a)}Z`;
 };
-const ARCS = PIECES.map((id) => ({ id, d: arc(TURN[id]) }));
+export const ARCS = PIECES.map((id) => ({ id, d: arc(TURN[id]) }));
 
 export function RingGlyph({ size = 22 }: { size?: number }) {
   const t = useT();
@@ -48,6 +49,17 @@ export function useRoadLine(): Line | null {
     return () => clearInterval(id);
   }, []);
   return line;
+}
+
+/** The Hearth's fire while the dark is at it, a coal for each quarter it still has (night/hearthFlame.ts). */
+export function FireLeft() {
+  const t = useT();
+  const left = useGameStore((s) => (s.siege && s.hearthLit !== false ? Math.round((s.hearthFlame ?? 1) * 4) : null));
+  return left === null ? null : (
+    <div className="fire-left" data-testid="fire-left" data-left={left} role="img" aria-label={t('road.fire', { n: left })}>
+      <Icon name="fire" size={16} />{[0, 1, 2, 3].map((i) => <i key={i} data-on={i < left || undefined} />)}
+    </div>
+  );
 }
 
 export function RoadLine({ line }: { line: Line }) {

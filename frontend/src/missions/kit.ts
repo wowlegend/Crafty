@@ -35,7 +35,7 @@ interface Rules<Story, Event extends string> {
   reaches?(by: Actor, event: Event): boolean;
 }
 /** What it reads of the store and asks of it. */
-type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
+type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shot.ts) with its places in the site's frame. */
 export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: ItemName }
@@ -75,7 +75,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     /** Asked each tick: once this mission is `due` and `ms` have passed, its record hears of it, in a quiet moment. The first night
      *  comes before them all, and the piece just won is seen rising first, or left waiting LONG_MS. */
     hearOfIt(ms = 7000, due?: () => boolean): void {
-      if (told().heard || !leadsWorld() || !settled(getState())) return;
+      const s = getState();
+      if (told().heard || !leadsWorld() || !settled(s) || s.missionCard || s.spineCard) return; // one thing told at a time
       if (!pieceWaits(getState().missions)) unseen = null; else if (kit.due() && now() - (unseen ??= now()) < LONG_MS) return;
       if (ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
     },

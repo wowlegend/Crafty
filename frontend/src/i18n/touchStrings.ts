@@ -21,7 +21,7 @@ export const TOUCH_STRINGS = {
     'notice.heart.won.dragon': 'The Dragon\'s Heart is yours. Wear it on the powers page, and become the dragon',
     'notice.heart.won.giant': 'The Giant\'s Heart is yours. Wear it on the powers page, and grow as tall as the trees',
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Tap the glowing rune',
-    'coach.roar': 'Tap the glowing flame and become a dragon',
+    'coach.roar': 'Tap the glowing flame: become the fire’s own dragon',
     'notice.tip.dodge': 'Tap dodge just as a foe lunges: it staggers, and your next hits land harder.',
     // A mission's own lines (missions/tower/words.ts).
     'mission.giant.go.open': 'open the chest', 'mission.giant.go.again': 'open the chest to wake it for a rematch', 'mission.giant.go.treasure': 'take the treasure',
@@ -51,7 +51,7 @@ export const TOUCH_STRINGS = {
     'notice.heart.dragon': '你就是巨龙！按住跳跃升空，按住攻击喷火',
     'notice.heart.won.dragon': '龙之心归你了。在力量页戴上它，化身巨龙',
     'notice.heart.won.giant': '巨人之心归你了。在力量页戴上它，长得和大树一样高',
-    'coach.roar': '点发光的火焰，化身巨龙',
+    'coach.roar': '点发光的火焰：化身炉火之龙',
     'notice.tip.dodge': '在敌人扑来的瞬间点闪避按钮：完美闪避会让它踉跄，你接下来的几击更重。',
     'mission.giant.go.open': '打开宝箱', 'mission.giant.go.again': '打开宝箱叫醒它，再战一场', 'mission.giant.go.treasure': '拿走宝藏',
     'mission.open': '打开宝箱：点提示',

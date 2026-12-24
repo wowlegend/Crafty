@@ -49,7 +49,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.weather.rain': '开始下雨了。',
   'notice.weather.clear': '天放晴了。',
   'notice.healed': '{who}为你疗伤。',
-  'notice.guideHint': '{who}：去修复巨环吧，守火人。日志会告诉你该往哪走。',
+  'notice.guideHint': '{who}：去修复巨环吧，守火人。都写在背包里的“任务”页上。',
   'loot.dawn.rare': '生命药水',
   'loot.dawn.epic': '绿宝石',
   'loot.dawn.legendary': '钻石',

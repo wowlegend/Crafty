@@ -28,9 +28,15 @@ import { chunkOf } from '../world/chunkLayout.ts';
 export const TALK_RANGE = 4;
 /** How near the cold brazier the talk verb kindles it instead, metres on the ground plane (W3-A D2). */
 export const KINDLE_RANGE = 3;
+const BESIDE_M = 2.2;
 /** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
-const waitsForNight = (store: GameState, p: Flat | null | undefined): boolean => !!p && goalOf(store) === 'night' && !!store.isDay && !store.dawnRush && leadsWorld() && !inSession()
-  && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE + 1;
+function waitsForNight(store: GameState, p: Flat | null | undefined): boolean {
+  if (!p || goalOf(store) !== 'night' || !store.isDay || store.dawnRush || !leadsWorld() || inSession()) return false;
+  const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = fire <= KINDLE_RANGE + 1 ? nearestVillager(p.x, p.z) : null;
+  return fire <= KINDLE_RANGE + 1 && !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
+}
+/** A new player's first husk is on its way, and its fire is what lights the Hearth (night/firstFight.ts). */
+const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' || store.coach === 'coach.light';
 
 let kindling = false;
 
@@ -44,7 +50,7 @@ export function kindleIfNear(store: GameState): boolean {
   const cold = store.hearthLit === false;
   // A doused Hearth (W3-A H1) relights the same way, but only when calm: not with the siege still on the brazier.
   const doused = store.hearthLit === true && !(store.hearthFlame > 0);
-  if (!cold && !doused) return false;
+  if ((!cold && !doused) || huskFirst(store)) return false;
   const p = playerPoint(store.gameCamera?.position);
   if (!p || Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) > KINDLE_RANGE) return false;
   if (doused && !isCalm(getStance(), store.lastHurtAt, worldNow())) return false;
@@ -158,7 +164,7 @@ interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; 
 export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
-  const out = store.hearthLit === false || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
+  const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
   if (waitsForNight(store, p)) return { act: 'night' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
