@@ -1,0 +1,12 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (3 s played in 4 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":4} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 21 s) {"metres":28,"level":7} {"steps":1568,"swings":3,"casts":3,"dodges":1,"roars":1,"metres":116}
+  ... bell, 45 s: 5119 steps, {"at":[152.9,41,60.5],"health":"325/325","alive":true,"level":7,"coins":1482,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.toll","local":[3.5,10.1,-13.9],"record":{"tide":2,"heard":true,"seen":true,"low":true,"power":true,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1313 s played in 58 s) {"walked":184,"level":8,"picks":3,"falls":1} {"steps":3432,"swings":5,"casts":3,"jumps":10,"metres":436}
+       104s walked 184 m to the bell
+       1342s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (56 s played in 28 s) {"walked":168,"level":8,"falls":1} {"steps":1687,"swings":3,"casts":3,"jumps":10,"metres":343}
+       1437s walked 168 m to the mirror
+  ... pup, 45 s: 10954 steps, {"at":[78.3,48.2,380.5],"health":"99/365","alive":true,"level":9,"coins":2008,"day":false,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":true,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["emberhusk 7.3 m","emberhusk 7.9 m"],"panel":[]}
+ok   pup (164 s played in 80 s) {"metres":372,"rode":456,"rodeFor":28} {"steps":4962,"swings":110,"casts":18,"dodges":29,"heavies":3,"roars":1,"jumps":10,"metres":1345}
