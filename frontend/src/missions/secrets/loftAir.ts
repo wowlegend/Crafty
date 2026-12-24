@@ -4,6 +4,14 @@ import type { Statue } from './statues.ts';
 
 /** By scripts/art/build-landmark.py `loft`: how high its turf lies, how wide the well through it is, how far out its rock goes, metres. */
 export const LOFT = Object.freeze({ top: 40, well: 5.2, out: 21 });
+/** How far off its grass is drawn, metres. */
+const GRASS_M = 75;
+/** Whether an eye at `p` sees any of what grows on it: near enough, and not from the ground beneath, where the rock's edge hides the turf, a mound of three
+ *  metres. Who rides up the well sees the blades round its rim before they are through. */
+export function seesTurf(s: Statue, p: Readonly<Point>): boolean {
+  const flat = Math.hypot(p.x - s.x, p.z - s.z), under = s.y + LOFT.top - p.y;
+  return Math.hypot(flat, under) < GRASS_M && under < Math.max(14, (flat - LOFT.out) * 0.6);
+}
 /** What its keepers left, on their round stone at the back, in the statue's frame. */
 export const LEFT = Object.freeze({ x: 0, up: 41.2, z: -12.2 });
 /** The well's lift: m/s, and how far over the turf it holds a body up. */

@@ -18,7 +18,7 @@ import { Block, GILT } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
 import { GOLD } from './glows.ts';
 import { OPEN } from './kind.ts';
-import { LEFT, LOFT } from './loftAir.ts';
+import { LEFT, LOFT, seesTurf } from './loftAir.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
 
@@ -88,8 +88,8 @@ function fall() {
   }
   return g;
 }
-/** How much grass there is on it, and flowers in it; how far off they are drawn, metres. */
-const BLADES = 17000, BLOOMS = 260, GRASS_M = 75;
+/** How much grass there is on it, and flowers in it. */
+const BLADES = 17000, BLOOMS = 260;
 /** Places on the turf, `n` of them: x, up, z and a throw of the dice, in the statue's frame, found on the model's own face. */
 function turfSpots(g: THREE.BufferGeometry, n: number, name: string) {
   const p = g.getAttribute('position'), index = g.index!.array, r = makeSeededRandom(name), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3();
@@ -170,7 +170,7 @@ export function LoftAir({ at: loft }: { at: Statue }) {
     return () => { live = false; };
   }, [turf]);
   useFrame(({ camera }) => {
-    if (field.current) field.current.visible = Math.hypot(camera.position.x - loft.x, camera.position.y - loft.y - LOFT.top, camera.position.z - loft.z) < GRASS_M;
+    if (field.current) field.current.visible = seesTurf(loft, camera.position);
     const f = skyFrameRef.current;
     time.value = worldNow() / 1000;
     place.value.set(loft.x, loft.y, loft.z);
