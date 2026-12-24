@@ -322,7 +322,7 @@ async function main() {
   writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results, turned }, null, 1));
   const again = results.filter((r) => r?.ok && r.first).map((r) => `"${r.name}"`);
   const game = results.reduce((a, r) => a + (r?.game ?? 0), 0), real = results.reduce((a, r) => a + (r?.real ?? 0), 0);
-  console.log(`\nrobot (${hands}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
+  console.log(`\nrobot (${hands}, dice ${seed}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
   process.exit(process.exitCode || (names.length && reached === names.length ? 0 : 1));
 }
 
