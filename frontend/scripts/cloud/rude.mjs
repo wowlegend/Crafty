@@ -45,6 +45,21 @@ await turn([ann, bob], 10);
 expect('what somebody built stands, whoever strikes it', ann.S().worldBlocks.get(cell) === 3 && bob.S().worldBlocks.get(cell) === 3);
 expect('and those who play go on', bob.friends().some((f) => f.seen) && ann.friends().some((f) => f.seen));
 
+/* One whom somebody does not want to see. */
+const M = 2000 + Math.floor(Math.random() * 1e6), dan = await player(AT, M), dans = await dan.enter();
+dans.stand(X + 5, 52);
+await turn([ann, dans], 20);
+ann.play.about(dans.id, 'hide');
+dan.ws.close();
+await turn([ann], 20);
+const back = await (await player(AT, M)).enter();
+back.stand(X + 5, 52);
+await turn([ann, bob, back], 20);
+expect('who is hidden stays hidden when they go and come back, for the one who hid them', back.id !== dans.id && ann.hides(back.id) && !bob.hides(back.id));
+back.play.about(ann.id, 'hide');
+await turn([ann, back], 5);
+expect('and hiding is told to nobody', !ann.hides(ann.id));
+
 /* One who spoils it for others: three say so. */
 const N = 1000 + Math.floor(Math.random() * 1e6), eve = await player(AT, N), eves = await eve.enter(), cat = await (await player(AT, N + 1)).enter();
 eves.stand(X + 3, 48);

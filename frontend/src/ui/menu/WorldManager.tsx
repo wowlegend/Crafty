@@ -158,6 +158,13 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
     else setWorlds(readWorlds(playingId));
   };
 
+  /** Worlds of a kept hero came: the one the title behind this page holds may be among them, and is opened again as it is now. */
+  const heroCame = (ids: string[]) => {
+    const { gameStarted, _sessionWorldId } = useGameStore.getState();
+    if (!gameStarted && _sessionWorldId && ids.includes(_sessionWorldId)) goToWorld({ world: readWorld(_sessionWorldId) ? _sessionWorldId : readWorlds(null)[0]?.id }, true);
+    else landed({ ids, had: 0, full: 0 });
+  };
+
   const doing = (w: World) => (open && typeof open === 'object' && open.id === w.id ? open.doing : null);
   const nameOf = (w: World) => worldName({ id: w.id, name: w.named }, locale);
   const visitedAgo = (w: World) => lastPlayedText(w.visited, Date.now(), locale) ?? '';
@@ -180,7 +187,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
         {open === 'bring'
           ? <div className="cut lit-row world"><BringWorlds say={say} onLanded={landed} onDone={() => setOpen(null)} /></div>
           : <button type="button" className="cut lit-row world world-new" data-testid="world-bring" onClick={() => setOpen('bring')}><Icon name="to-home" size={26} className="text-accent" />{t('worlds.bring')}</button>}
-        <KeepHero say={say} onCame={(ids) => landed({ ids, had: 0, full: 0 })} />
+        <KeepHero say={say} onCame={heroCame} />
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />

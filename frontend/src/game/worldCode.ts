@@ -27,9 +27,12 @@ const carried = (): Record<string, string> => { try { const v: unknown = JSON.pa
 function remember(worlds: readonly (readonly [was: string, id: string])[]) {
   try { localStorage.setItem(CARRIED_KEY, JSON.stringify(Object.fromEntries([...Object.entries(carried()).filter(([was]) => !worlds.some(([w]) => w === was)), ...worlds].slice(-CARRIED_MOST)))); } catch { /* full: a link opened again may bring a copy */ }
 }
+/** Whether a world just written can go on being saved as it grows. */
+export const roomBeside = (save: WorldSave) => roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE);
 const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.repeat(n)); return true; } catch { return false; } finally { try { localStorage.removeItem('crafty_room'); } catch { /* blocked */ } } };
 
-export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string> }
+/** `gone`: worlds deleted on some device, each with when it was last saved before that. Only a hero kept on the server says so (net/keptHero.ts). */
+export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string> }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -47,12 +50,12 @@ export const linkOf = (code: string, address = `${location.origin}/`) => `${addr
 /** The worlds worth taking: what a plain visit would continue first, and none that nobody named or earned anything in. */
 export const worldsWorthTaking = () => listWorlds().filter((w) => { const save = readWorld(w.id); return !!save && !emptyPlaceholder(w, save); }).map((w) => w.id);
 
-/** The worlds `ids` as a code, or null when none of them reads. */
-export async function packWorlds(ids: readonly string[]): Promise<string | null> {
-  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; });
+/** The worlds `ids` as a code, or null when none of them reads. With `kept`, as the server keeps them: with worlds that are not here, and those deleted. */
+export async function packWorlds(ids: readonly string[], byServer?: { more: Parcel['worlds']; gone: Record<string, string> }): Promise<string | null> {
+  const mine = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; }), worlds = [...mine, ...(byServer?.more ?? [])];
   if (!worlds.length) return null;
-  remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
-  const parcel: Parcel = { worlds, habits: Object.fromEntries(HABITS.flatMap((key) => { const v = kept(key); return v === null ? [] : [[key, v]]; })) };
+  if (!byServer) remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
+  const parcel: Parcel = { worlds, habits: Object.fromEntries(HABITS.flatMap((key) => { const v = kept(key); return v === null ? [] : [[key, v]]; })), ...(byServer && { gone: byServer.gone }) };
   const bytes = await through(JSON.stringify(parcel), new CompressionStream('deflate-raw')).arrayBuffer();
   return HEAD + toText(new Uint8Array(bytes));
 }
@@ -83,7 +86,7 @@ async function unfold(code: string): Promise<Parcel | null> {
       const saved_at = line(w.save.saved_at, 40) ?? line(w.entry.saved_at, 40), name = line(w.entry.name, 80) ?? null, created_at = line(w.entry.created_at, 40) ?? saved_at;
       return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave }];
     });
-    return worlds.length ? { worlds, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {} } : null;
+    return worlds.length ? { worlds, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {} } : null;
   } catch { return null; }
 }
 
@@ -119,12 +122,16 @@ export async function landWorlds(text: string, { asItWas = false, again = false 
   }
   for (const { id, entry: { id: _, ...meta }, save } of got.toReversed()) writeWorld(id, meta, { ...save, id }, how);
   remember(got.map(({ id, entry, save }) => [asIt(entry.id, save.saved_at), id]));
-  if (fresh && got.length) for (const key of HABITS) {
-    const v = parcel.habits[key];
+  if (fresh && got.length) takeHabits(parcel);
+  return landed;
+}
+/** What was set where the worlds came from, for a browser where nothing was. */
+export function takeHabits({ habits }: Parcel) {
+  for (const key of HABITS) {
+    const v = habits[key];
     if (typeof v !== 'string' || v.length > 4000 || kept(key) !== null) continue;
     try { localStorage.setItem(key, v); } catch { /* full: the worlds matter more */ }
   }
-  return landed;
 }
 
 /** The code as a file, handed to the phone's share sheet where a finger is at work, or saved. Call it inside a press. */
