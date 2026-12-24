@@ -73,6 +73,25 @@ it.each([
   expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 1]);
 });
 
+it('a card that went while the player looked at another app is told from one that went in front of them, however late anybody asks', async () => {
+  const look = (at) => { sight.mockReturnValue(at); document.dispatchEvent(new Event('visibilitychange')); };
+  const clock = vi.spyOn(performance, 'now'), from = performance.now();
+  const gl = await renderer();
+  look('hidden');
+  lose();
+  await tick();
+  look('visible');
+  clock.mockReturnValue(from + 60_000);
+  const heard = vi.fn(), again = () => { gl.onDeviceLost({ api: 'WebGPU', message: 'gone' }); };
+  watchDeviceLoss(gl, heard);
+  look('hidden');
+  look('visible');
+  again(); // it went meanwhile, and a page hears of it once it runs again
+  clock.mockReturnValue(from + 70_000);
+  again();
+  expect(heard.mock.calls).toEqual([[true], [true], [false]]);
+});
+
 it('the programs a lost card was building are asked of the one in its place, and nothing waits for the old', async () => {
   const program = ['createRenderPipelineAsync', { vertex: { module: { $: ['createShaderModule', { code: [0, 1] }] } } }];
   const list = { lines: ['land'], programs: [program], at: { low: [0], med: [0], high: [0] } };

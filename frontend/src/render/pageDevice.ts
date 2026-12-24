@@ -15,6 +15,13 @@ export const seen = () => new Promise<void>((done) => {
   document.addEventListener('visibilitychange', look);
 });
 
+/** A page that was put away hears what became of its card only once it runs again. */
+const TOLD_MS = 3000;
+let shownAt = -Infinity;
+globalThis.document?.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') shownAt = performance.now(); });
+/** Whether the player has the page in front of them, and has had for a moment. A card taken from one out of sight says nothing of what the game asks of it. */
+export const inSight = () => document.visibilityState !== 'hidden' && performance.now() - shownAt > TOLD_MS;
+
 /** For a page whose graphics were taken away: what `ask` gives once the browser has some for it again, or nothing after a few tries. */
 export async function whenGraphicsAreBack<T>(ask: () => Promise<T>): Promise<T | undefined> {
   for (const ms of TRIES_MS) {
