@@ -1,26 +1,7 @@
-/**
- * chestBoard.ts — which quest chests hold a slot on the board, and which are let go (pure).
- *
- * The periodic spawner keeps the board to CHEST_CAP unopened chests so the loot and XP loop is paced, not farmed. It used to
- * count every unopened chest wherever it stood, so five the player had walked away from held every slot for the session and
- * no periodic chest spawned again (AUDIT:leaks:chest-board-slots-never-reclaimed: 0 in 30 minutes at 600 m). Now a chest
- * holds a slot only while it is within reach, and one far behind is retired:
- *   - CHEST_COUNT_RADIUS (120 m): the chests the cap counts. The compass shows chests to 80 m; the spawner places a new one
- *     20-60 m from the player, so a board of five in reach is a board the player can see.
- *   - CHEST_RETIRE_RADIUS (240 m, twice the count radius): an unopened periodic chest past it leaves the board. Between the
- *     two a chest no longer holds a slot but the player can still turn back to it, so one at the edge does not vanish as they
- *     step toward it.
- *   - CHEST_BOARD_MAX (10): the most unopened periodic chests the board holds, wherever they stand. The count radius lets a
- *     player who loops through the ring between 120 m and 240 m keep adding chests where they no longer count and the retire
- *     radius does not yet reach, so without a maximum the board creeps (measured 17 chests within the first hour on a 125 m
- *     circle and 21 by the sixth hour on a 140 m one, still rising). Past the maximum the farthest give way. Five in reach
- *     and five the player can still turn back to.
- * A SHRINE chest is never retired: it is the once-per-shrine reward, and the shrine's own record would not respawn it. It
- * still counts toward the cap while in reach, as it always has, and not toward the maximum. An OPENED chest is not touched:
- * its own 5 s timer owns it.
- *
- * Distances are along the ground (x, z): a chest's height is its column's, and the cap is a question of where the player is.
- */
+// chestBoard.ts: which of the chests out in the world hold a slot on the board, and which are let go. A new one comes only while fewer than CHEST_CAP
+// unopened ones are within CHEST_COUNT_RADIUS, so that loot is paced and not farmed. One the player has left CHEST_RETIRE_RADIUS behind goes: twice as
+// far, so that none vanishes as they turn back to it. CHEST_BOARD_MAX is for who walks round and round between the two; past it the farthest go.
+// A shrine's chest is never let go, since its shrine gives it once, and an opened one has a timer of its own. Distances are across the ground.
 import type { Flat, Point } from '../types/place.ts';
 
 export const CHEST_CAP = 5;

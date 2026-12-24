@@ -4,17 +4,9 @@ import React, { Suspense, lazy, useLayoutEffect, useState, useEffect } from 'rea
 import { render, cleanup, act } from '@testing-library/react';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from './loader.ts';
 
-// THE LAZY DRAGON INSIDE THE WORLD'S BOUNDARY (DECISIONS 2026-10-30 item 121). GameScene mounts it inside the one
-// <Suspense> that also wraps <Physics>, the world, the Player and the post passes. A lazy child that suspends in an
-// already-revealed boundary on a non-transition update (the arrival poll's encounter write runs in a setInterval) hides
-// its siblings (display: none) and runs their layout-effect cleanups, and R3F's useFrame subscribes in a layout effect:
-// the whole world would vanish and stop while the chunk loads. Each case renders a sibling that logs its layout effect
-// beside the dragon, and turns the dragon on from a setTimeout, as the poll does.
-//
-// Mutation-Proof: each observed RED, with an identity mutant (a comment edit) GREEN:
-//   L5 the inner <Suspense> removed from the lazy dragon -> "a pending dragon hides no sibling"
-//   L6 DragonBoundary never calls onGiveUp -> "after the last retry it gives up, once"
-//   L7 the remount reuses the failed lazy -> "a retry after a failure renders the dragon"
+// The dragon is mounted inside the one <Suspense> that also wraps the world and the player: a lazy child that suspends there hides its siblings and ends
+// their useFrame, so the world would vanish and stop while the chunk loads. Each case draws a sibling that logs its layout effect beside the dragon,
+// and turns the dragon on from a timer, as the arrival does.
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const Dragon = () => <span data-testid="dragon">dragon</span>;

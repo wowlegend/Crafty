@@ -180,9 +180,7 @@ export const useQuestSystem = () => {
         if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
     }, [addNotification, commitQuests]);
 
-    // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button
-    // any more. claimQuest reduces from the live refs and reduceClaim is still the only payer, so two quests completing
-    // in one tick each pay once, and a quest already claimed is a no-op.
+    // A quest claims itself when it is done. Two in one tick each pay once: claimQuest works from the live refs.
     useEffect(() => {
         for (const q of quests) if (q.completed && !q.claimed) claimQuest(q.id);
     }, [quests, claimQuest]);

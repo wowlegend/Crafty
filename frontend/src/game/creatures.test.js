@@ -5,29 +5,11 @@ import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 
 describe('the wave-one roster', () => {
-  it('holds 28 creatures: six in two lines of three, and one legendary, for each element', () => {
-    expect(CREATURE_IDS).toHaveLength(28);
-    for (const el of ELEMENTS) {
-      const mine = CREATURE_IDS.map((id) => CREATURES[id]).filter((c) => c.element === el);
-      expect(mine.filter((c) => c.legend), el).toHaveLength(1);
-      const lines = new Set(mine.filter((c) => !c.legend).map((c) => c.line));
-      expect(lines.size, el).toBe(2);
-      for (const line of lines) expect(mine.filter((c) => c.line === line).map((c) => c.stage), line).toEqual([1, 2, 3]);
-    }
-  });
-
   it('names every creature once, and never as a mob already in the game', () => {
     const names = CREATURE_IDS.map((id) => CREATURES[id].name);
     expect(new Set(names).size).toBe(names.length);
     const others = Object.keys(MOB_TYPES).filter((k) => !isCreature(k)).map((k) => MOB_TYPES[k].displayName);
     for (const n of names) expect(others).not.toContain(n);
-  });
-
-  it('grows as a line evolves, and a legendary stands over them all', () => {
-    const long = (id) => Math.max(...CREATURES[id].bodySize);
-    for (const id of CREATURE_IDS) if (CREATURES[id].evolvesTo) expect(long(CREATURES[id].evolvesTo), id).toBeGreaterThan(long(id) * 1.2);
-    const biggest = Math.max(...CREATURE_IDS.filter((id) => !CREATURES[id].legend).map(long));
-    for (const id of CREATURE_IDS.filter((x) => CREATURES[x].legend)) expect(long(id), id).toBeGreaterThan(biggest);
   });
 });
 

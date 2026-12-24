@@ -1,10 +1,6 @@
-// bossCombat.ts — the Shadow Dragon's one combat record, in the boot chunk (DECISIONS 2026-10-30 items 123-125).
-//
-// The dragon's code is a lazy chunk (dragon/loader.ts), but the dodge start (player/dodge.ts), the melee cone,
-// damageBoss (dragon/encounter.ts) and the systems that hit mobs must read the dragon before that chunk has ever
-// loaded. So the record lives here, duck-typed like a mob (id, passive, health, position, windupUntil, staggerUntil),
-// and the move machine (game/dragonMoves.js) MUTATES it, as applyPerfectDodge mutates mobs: one source of truth, so a
-// perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
+// bossCombat.ts: the Shadow Dragon's one combat record. The dragon's own code comes later (dragon/loader.ts), but the dodge, the melee cone and whatever
+// hits mobs must read it before that; so it is here, shaped like a mob, and the move machine (game/dragonMoves.ts) changes it in place: a perfect
+// dodge that zeroes windupUntil between frames is the cancel. Read it in a frame, never subscribe.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';

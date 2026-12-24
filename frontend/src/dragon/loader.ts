@@ -1,6 +1,5 @@
-// loader.ts: the Shadow Dragon's code is its own chunk, downloaded when a fight is due (DECISIONS 2026-10-30
-// item 121). dragon/encounter.ts preloads it once the player qualifies for a fight, so the chunk is normally in long
-// before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
+// loader.ts: the Shadow Dragon's code is its own chunk. dragon/encounter.ts asks for it once the player qualifies for a fight, long before the
+// arrival; GameScene mounts <LazyDragon> only while the fight is on.
 import { lazy, createElement, Component, Suspense, useRef, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { onceRetrying, surely } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';
