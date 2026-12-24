@@ -92,7 +92,7 @@ export function installKeys(p: Self): () => void {
     if (GameMethods.ship?.verb()) return 'ship'; // her wheel in hand: a click is her gun's
 
     // The aim and the build ray's hit, by the same function the crosshair's state is.
-    const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: playerFight.fights() });
+    const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.fights(floor) });
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
     // Neither a giant nor a dragon digs.
     if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
