@@ -1,0 +1,5 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+  ... first fight, 45 s: 363 steps, {"at":[21.4,54.3,3.1],"health":"170/170","alive":true,"level":1,"coins":5,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.9 m","zombie 10 m","emberhusk 12.1 m","skitterling 19.8 m"],"panel":[]}
+ok   first fight (38 s played in 75 s) {"weapon":"Twin Knives","dug":0} {"steps":1162,"swings":16,"casts":12,"dodges":6,"roars":1,"jumps":1,"metres":205}
+
+robot (keys, dice 608): 2 of 2 legs, 1 min of play in 1.4 min

@@ -1,0 +1,5 @@
+ok   title (1 s played in 6 s) {} {"steps":18}
+  ... first fight, 45 s: 346 steps, {"at":[5.7,52.4,15.9],"health":"190/190","alive":true,"level":2,"coins":7,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.6 m","emberhusk 12.6 m","skitterling 19.5 m"],"panel":[]}
+ok   first fight (32 s played in 77 s) {"weapon":"Sunsplitter","dug":0} {"steps":962,"swings":17,"casts":8,"dodges":4,"roars":1,"metres":170}
+
+robot (touch, dice 609): 2 of 2 legs, 1 min of play in 1.4 min

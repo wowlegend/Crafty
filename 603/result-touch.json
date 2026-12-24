@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 603,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.594,
+   "real": 6.0955,
+   "did": {
+    "steps": 18
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 32.967,
+   "real": 71.79329999999993,
+   "did": {
+    "steps": 999,
+    "swings": 15,
+    "casts": 14,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 170
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

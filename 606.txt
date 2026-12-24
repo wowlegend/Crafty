@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+  ... first fight, 45 s: 264 steps, {"at":[3.2,52.5,10.5],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 14.7 m"],"panel":[]}
+ok   first fight (31 s played in 79 s) {"weapon":"Wood Axe","dug":0} {"steps":928,"swings":22,"casts":11,"dodges":2,"roars":1,"jumps":2,"metres":134}
+
+robot (keys, dice 606): 2 of 2 legs, 1 min of play in 1.4 min
