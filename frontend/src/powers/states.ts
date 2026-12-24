@@ -157,6 +157,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
         // The ice goes at once, as a break would burst it, and all that is left is water.
         burst(e, w, { x: 0, z: 0 }, by, 'thaw');
         soak(e, w);
+        w.show('thaw', e, { r: 2.4, by });
         e.thawedAt = now;
         return 'thaw';
       }
@@ -185,7 +186,12 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
         return 'steam';
       }
       if (holds(e.steadyUntil, now)) return null;
-      if (wet(e, now)) { e.wetUntil = 0; return freeze(e, w, now) ? 'ice' : null; }
+      if (wet(e, now)) {
+        e.wetUntil = 0;
+        if (!freeze(e, w, now)) return null;
+        w.show('ice', e, { by });
+        return 'ice';
+      }
       e.chill = Math.min(1, (now - (e.chillAt ?? 0) > 5000 ? 0 : e.chill ?? 0) + amount * yields(e));
       e.chillAt = now;
       e.spellSlowMult = 1 - 0.6 * e.chill;

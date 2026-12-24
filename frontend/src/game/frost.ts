@@ -9,9 +9,8 @@ import { isMighty } from './eliteRank.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
 const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
-/** And of a mission's guardian or a body with a boss's health, which carry no rank: one blow used to end their fight. */
+/** And of a mission's guardian, which carries no rank: one blow used to end their fight. */
 const GUARDIAN_SHARE = 0.12;
-const GUARDIAN_HEALTH = 600;
 /** How far the shards of a shattered monster fly, and the share of its health they deal to one that is not frozen. */
 export const SHARD_RADIUS = 4.2;
 export const SHARD_SHARE = 0.25;
@@ -45,7 +44,7 @@ export function freezeMob(e: Mob, now: number, ms: number, deep = false): boolea
 }
 
 /** The share of its health that breaking the ice on `e` takes, whoever froze it. What else a mission places is a monster like any other (powers/elements.ts). */
-export const iceShareOf = (e: Mob): number => (e.missionBoss || e.keeper || e.warden ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : e.iceShare ?? 1);
+export const iceShareOf = (e: Mob): number => (e.missionBoss || e.keeper || e.warden ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : e.iceShare ?? 1);
 
 /** The blow of `damage` that breaks frozen `e`, which is no longer frozen after it. */
 export function shatter(e: Mob, damage: number): number {

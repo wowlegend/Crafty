@@ -47,8 +47,9 @@ export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
 export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
 
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
+// A thaw is the ice bursting as well, which fills it by itself.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
-const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
+const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 2, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
 /** Two elements in one body, which the Journal asks for once; a chain of them is told as one. */
 function fillHeart(what: Meeting) {
   const n = FILL[what];
