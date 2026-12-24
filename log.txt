@@ -1,0 +1,6 @@
+ok   title (8 s played in 15 s) {} {"steps":256,"films":1}
+ok   first fight (45 s played in 24 s) {"weapon":"Stormcaller","dug":0} {"steps":1378,"swings":38,"casts":10,"dodges":7,"roars":3,"jumps":9,"metres":71}
+ok   death (3 s played in 1 s) {"fellAt":[-2,14],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":106,"jumps":1,"falls":1}
+       80s fell: {"at":[-2.5,52.5,14.1],"health":"0/275","alive":false,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1390): 3 of 3 legs, 1 min of play in 0.7 min
