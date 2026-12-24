@@ -12,11 +12,11 @@ import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
 const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }) => {
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, body: boolean): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, body) => {
   const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
   for (let x = 0; x < width; x += wide) {
-    if (x) await turn();
+    if (x) await turn(body); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
     queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
   }
 } });
@@ -76,7 +76,7 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
         size: [size.width, size.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
-      await lay(plain, device);
+      await lay(plain, device, body);
       const work = go.beginComputePass();
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {

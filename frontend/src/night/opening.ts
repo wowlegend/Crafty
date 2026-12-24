@@ -48,7 +48,10 @@ function cuts(): Cut[] {
 const whole = () => { const t = worldNow() - began - RING_MS - DRAGON_MS * BREAK; return t < 0 ? JOIN.over + 1 : t < FALL_MS ? JOIN.rise * (1 - (t / FALL_MS) ** 1.6) : -1; };
 
 /** Whether the film can be shown as it is meant: the words, the ring and the dragon are here. */
-const ready = (waited: number) => { const s = useGameStore.getState(); return !!s.spineViews && ringShown.yet && (dragon || waited > MODEL_MS); };
+const ready = (waited: number) => [has('its words', !!useGameStore.getState().spineViews), has('the ring', ringShown.yet), has('the dragon', dragon) || waited > MODEL_MS].every(Boolean);
+const here = new Set<string>();
+/** tests/phone/first-visit.mjs says what the curtain waited for. */
+const has = (what: string, yes: boolean) => { if (yes && !here.has(what)) { here.add(what); performance.mark(`the film has ${what}`); } return yes; };
 
 export const opening = {
   /** This visit begins at a cold Hearth. */
