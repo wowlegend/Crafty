@@ -6,6 +6,8 @@ import { LAYER } from '../trees/leafLayers.ts';
 export const LEAFY: readonly number[] = [LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia, LAYER.spray, LAYER.clump];
 /** After those: a fir's shoots with snow on them. */
 export const LADEN = LEAFY.length;
+/** And what hangs in strands: a vine's leaves, and a willow's; and a length of a palm's frond, a comb of long leaves. */
+export const STRANDS: Readonly<Record<number, number>> = { [LAYER.vine]: LADEN + 1, [LAYER.willow]: LADEN + 2, [LAYER.frond]: LADEN + 3 };
 export const TWIG_WORDS = 9;
 
 type V3 = readonly number[];
@@ -34,5 +36,5 @@ const root = (v: number) => Math.sqrt(Math.max(v, 0));
 export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through, laden }: Twig) {
   const [u, v] = oct(crown);
   out.push(f32(at[0]), f32(at[1]), f32(at[2]), (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(root(col[0]), root(col[1]), root(col[2]), ao),
-    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, (laden ? LADEN : LEAFY.indexOf(layer)) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
+    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, (laden ? LADEN : STRANDS[layer] ?? LEAFY.indexOf(layer)) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
 }
