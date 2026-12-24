@@ -120,9 +120,9 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   function heardOf(k: string, v: number | null, back: Record<string, number>) {
     const [asked, ...rest] = owedCells.get(k) ?? [];
     if (rest.length) owedCells.set(k, rest); else owedCells.delete(k);
-    if (asked === undefined || rest.length) return false;
-    for (const { item, n } of wordOn(k, asked !== v, asked === 0)) back[item] = (back[item] ?? 0) + n;
-    return asked !== v;
+    if (asked === undefined) return false;
+    for (const { item, n } of wordOn(k, asked !== v, asked === 0, !rest.length)) back[item] = (back[item] ?? 0) + n;
+    return asked !== v && !rest.length;
   }
 
   /** Every way the store writes its blocks replaces the Map and leaves the old one as it was, so the two can be compared. */
