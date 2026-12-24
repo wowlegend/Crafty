@@ -423,6 +423,30 @@ describe('the world is one', () => {
     }
   });
 
+  it('a friend whose first game this is reads what to do, one line at a time and while a monster is near, until they have done it', async () => {
+    const { host, friend } = w, { deeds } = friend.game.deeds, line = () => friend.S().coach;
+    expect([line(), host.S().coach]).toEqual([null, null]);
+    const foe = host.spawn('zombie', 9, 0);
+    expect(await w.until(() => line() === 'coach.strike', 3)).toBe(true);
+    deeds.swings += 1;
+    expect(await w.until(() => line() === 'coach.cast', 5)).toBe(true);
+    friend.hit(foe, 9999);
+    expect(await w.until(() => line() === null, 3), 'nothing to throw it at').toBe(true);
+    host.spawn('zombie', 9, 0);
+    expect(await w.until(() => line() === 'coach.cast', 3)).toBe(true);
+    deeds.casts += 1;
+    await w.seconds(4);
+    expect([line(), host.S().coach], 'and nothing of it for the host').toEqual([null, null]);
+  });
+
+  it('a tree, a boulder and an ore take the blows of both, and none that a friend claims from afar', async () => {
+    const { host, friend } = w, at = { x: 3, y: 60, z: 3 }, blows = await Promise.all([host, friend].map((p) => p.page.load('/src/world/blows.ts')));
+    const strike = async (i, what, cell) => { const n = blows[i].strikes(what, cell); await w.seconds(0.3); return n; };
+    for (const what of ['tree', 'lying', 'ore']) expect([await strike(0, what, at), await strike(1, what, at), await strike(0, what, at)], what).toEqual([1, 2, 3]);
+    await strike(1, 'tree', { x: 90, y: 60, z: 3 });
+    expect(await strike(0, 'tree', { x: 90, y: 60, z: 3 })).toBe(1);
+  });
+
   it('a hole and a block are in the other\'s ground at once, and not only in their record', async () => {
     for (const [me, z] of [[w.host, 20], [w.friend, 24]]) {
       const other = me.other, y = me.page.ground.top(20, z);
@@ -876,6 +900,22 @@ describe('one crowd of monsters', () => {
     expect(friend.mob(id).gripped).toBeFalsy();
   });
 
+  it.each([['host', 14], ['friend', 70]])('one the %s\'s browser runs, bound by both in the same moment, is in the squad of whoever runs it, and the other is told', async (runs, x) => {
+    const { host, friend } = w, first = w[runs], late = first.other;
+    host.go({ x: x - 4, z: 0 }); friend.go({ x: x + 4, z: 0 });
+    if (runs === 'friend') host.go({ x: 0, z: 0 });
+    const id = host.spawn('zombie', x, 0), squad = (p) => p.game.ecs.alliesQuery.entities.filter((e) => e.id === id).length;
+    expect(await w.until(() => first.mob(id) && !first.mob(id).remote && late.mob(id)?.remote, 6), 'SETUP').toBe(true);
+    const said = [];
+    late.store.setState({ addNotification: (key) => said.push(key) });
+    for (const p of w.both) p.game.methods.GameMethods.captureMob(id);
+    expect([squad(host), squad(friend)]).toEqual([1, 1]);
+    await w.seconds(1);
+    expect([squad(first), squad(late), said]).toEqual([1, 0, ['coop.bindLost']]);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+    for (const e of [...first.game.ecs.alliesQuery.entities]) first.game.ecs.ecs.remove(e);
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
@@ -898,7 +938,7 @@ describe('one crowd of monsters', () => {
 describe('what the leader\'s world does, the friend\'s does', () => {
   it('nightfall, the siege and the moments they share', async () => {
     const { host, friend } = w;
-    const heard = [], moments = [['siegeWave', 1, 2, [3, 4]], ['siegeBroken', 1, 7], ['kindle'], ['dragonSlain', 0]];
+    const heard = [], moments = [['siegeWave', 1, 2, [3, 4]], ['siegeBroken', 1, 7], ['hearthLends', 1], ['kindle'], ['dragonSlain', 0]];
     const offs = moments.map(([name]) => friend.game.bus.on(name, (...a) => heard.push([name, ...a.filter((v) => v !== undefined)])));
     const night = host.S().nightCount;
     host.S().setGameTime(599);

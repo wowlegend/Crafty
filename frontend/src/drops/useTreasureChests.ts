@@ -1,4 +1,7 @@
 // useTreasureChests.ts: the chests that lie about: where they come up, and what opening one gives.
+//
+// With friends a chest lies in one place for everyone near it, and each opens it for themselves, as a shrine's: nobody kneels to nothing, and
+// nobody comes too late. The browser that fills the land with monsters (net/mobSync.ts spawnsHere) puts them down there.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
 import { resolveChestHeights } from './chestHeights.ts';
@@ -8,11 +11,21 @@ import { isWorldFrozenNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { EVENTS, emit, on } from '../game/eventBus.ts';
+import { act, inSession, isNumber, net, onAct } from '../net/role.ts';
+import { me } from '../net/players.ts';
 import type { Triple } from '../types/place.ts';
 import { outpostDistance } from '../world/homeAnchor.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
 import { zoneTier } from '../world/zoneTier.ts';
+
+/** Which chests are told of, and heard of, m. */
+const TOLD_M = 90;
+onAct('drops.chest', (a, by) => {
+    const { x, z } = a ?? {};
+    if (isNumber(x) && isNumber(z) && Number.isInteger(x) && Number.isInteger(z) && Math.hypot(x - by.x, z - by.z) < TOLD_M * 2) emit(EVENTS.chestLies, x, z, by.id);
+});
 
 type Chest = GameState['treasureChestsList'][number];
 
@@ -34,12 +47,26 @@ export const useTreasureChests = () => {
     const chestsRef = useRef(chests); chestsRef.current = chests;
     const openedRef = useRef(openedChestIds); openedRef.current = openedChestIds;
 
+    // The chests that friends' browsers tell of, each by its place and once: one this player has opened does not come back.
+    const known = useRef(new Set<string>());
+    useEffect(() => on(EVENTS.chestLies, (x, z, by) => {
+        const p = useGameStore.getState().playerPosition, key = `${x}_${z}`;
+        if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2) return;
+        known.current.add(key);
+        const { y, resolved } = standsAt(x, z);
+        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
+    }), []);
+
     // Generate chest near player periodically
     useEffect(() => {
         const interval = setInterval(() => {
             if (isWorldFrozenNow()) return;
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
+            // A friend may have come since they were put down: said again, and heard once.
+            const tell = ([x, , z]: Triple) => { if (inSession() && Number.isInteger(x) && Number.isInteger(z)) act('drops.chest', { x, z }, me()); };
+            for (const c of chestsRef.current) if (!c.shrine && !openedRef.current.has(c.id) && Math.hypot(c.position[0] - playerPos.x, c.position[2] - playerPos.z) < TOLD_M) tell(c.position);
+            if (net.spawnsHere?.() === false) return; // a friend beside this player puts them down for both
 
             // Max CHEST_CAP chests at a time IN REACH: one the player walked away from does not hold a slot (game/chestBoard.js)
             if (countNearChests(chestsRef.current, openedRef.current, playerPos) >= CHEST_CAP) return;
@@ -47,8 +74,8 @@ export const useTreasureChests = () => {
             // Random position 20-60 blocks from player.
             const angle = CHEST_PLACE() * Math.PI * 2;
             const dist = 20 + CHEST_PLACE() * 40;
-            const x = playerPos.x + Math.cos(angle) * dist;
-            const z = playerPos.z + Math.sin(angle) * dist;
+            const x = Math.round(playerPos.x + Math.cos(angle) * dist);
+            const z = Math.round(playerPos.z + Math.sin(angle) * dist);
             if (outpostDistance(x, z) < 2.5) return; // none in a house or on the square: the next comes in its turn
 
             const { y, resolved } = standsAt(x, z);
@@ -60,7 +87,9 @@ export const useTreasureChests = () => {
                 resolved,
             };
 
+            known.current.add(`${x}_${z}`);
             setChests(prev => [...prev, newChest]);
+            tell(newChest.position);
         }, 30000); // New chest every 30 seconds
 
         return () => clearInterval(interval);
@@ -75,6 +104,7 @@ export const useTreasureChests = () => {
             const x = home ? FIRST_CHEST.x : playerPos.x + Math.cos(angle) * 15;
             const z = home ? FIRST_CHEST.z : playerPos.z + Math.sin(angle) * 15;
 
+            known.current.add(`${x}_${z}`);
             const { y, resolved } = standsAt(x, z);
 
             setChests([{ id: chestId.current++, position: [x, y, z], opened: false, resolved }]);

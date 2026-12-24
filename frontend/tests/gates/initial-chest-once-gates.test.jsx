@@ -17,6 +17,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { EVENTS, emit, on } from '../../src/game/eventBus.ts';
+import { net, setNetRole } from '../../src/net/role.ts';
+import { setFriends } from '../../src/net/players.ts';
 
 describe('the initial chest spawns ONCE per session, not once per empty board', () => {
   beforeEach(() => {
@@ -76,5 +79,38 @@ describe('the initial chest spawns ONCE per session, not once per empty board', 
     act(() => { vi.advanceTimersByTime(5001); });
     act(() => { vi.advanceTimersByTime(20000); });
     expect(result.current.chests.length).toBe(0);
+  });
+});
+
+describe('with a friend beside the player', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useGameStore.setState({ playerPosition: { x: 0, y: 65, z: 0 }, getMobGroundLevel: () => 64, addNotification: () => {}, treasureChestsList: [] });
+    setFriends([{ id: 1, self: false, x: 3, y: 65, z: 0, alive: true }]);
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); setFriends([]); setNetRole('solo'); net.spawnsHere = null; });
+  const placesOf = (r) => r.current.chests.map((c) => `${c.position[0]} ${c.position[2]}`);
+
+  it('the host\'s chests are told of, again for whoever comes later', () => {
+    setNetRole('host');
+    useGameStore.setState({ playerPosition: { x: 500, y: 65, z: 500 } }); // out of the village, where one in a house is not put down
+    const told = [], off = on(EVENTS.chestLies, (x, z) => told.push(`${x} ${z}`)), { result } = renderHook(() => useTreasureChests());
+    for (let i = 0; i < 2; i++) act(() => { vi.advanceTimersByTime(30_100); });
+    const [, first, second] = placesOf(result);
+    expect(told).toEqual([first, first, second]);
+    off();
+  });
+
+  it('one told of lies here too, once, and is opened here once; a guest beside the host puts down none', () => {
+    setNetRole('guest', () => true);
+    setFriends([{ id: 0, self: false, x: 3, y: 65, z: 0, alive: true }], 4);
+    net.spawnsHere = () => false;
+    const { result } = renderHook(() => useTreasureChests()), hear = () => act(() => { emit(EVENTS.chestLies, 20, -9, 0); });
+    hear(); hear();
+    expect(placesOf(result).filter((p) => p === '20 -9')).toHaveLength(1);
+    act(() => { result.current.openChest(result.current.chests.find((c) => c.position[0] === 20).id); });
+    act(() => { vi.advanceTimersByTime(65_000); });
+    hear();
+    expect(result.current.chests).toHaveLength(1);
   });
 });
