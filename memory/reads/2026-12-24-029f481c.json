@@ -1,0 +1,20 @@
+{
+  "to": "029f481cd1272e3d975b3d6c7d47b6aab9a734cd",
+  "readers": 7,
+  "minutes": 20,
+  "found": 60,
+  "real": 56,
+  "fixed": 22,
+  "left": [
+    "four finds were made by two readers each: 56 separate ones",
+    "the open worlds' thirty (seven serious, all behind doors that are shut but for two about the bill) are with the session that builds them: the doors stay shut until fresh readers have looked again",
+    "four in fight/playerFight.ts and FightHero.tsx are with the session that splits those files: a longer hold that hits softer, blows out of a held pose, afterimages that stay, the last-kill moment while the dragon lives",
+    "a page closed in the seconds after the first dawn loses the lessons that waited for it"
+  ],
+  "notRead": [
+    "src/missions/tower/{parts,glass,hazards,tortoise} and some eight files of src/render whole: as a diff only"
+  ],
+  "from": "1735f3a8f515e402ba99ef42516453bc4345e20e",
+  "tree": "7ae33a030787b498a7db86010d2d076be5aefac8",
+  "at": "2026-12-24T12:25:31.149Z"
+}
