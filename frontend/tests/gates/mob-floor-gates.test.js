@@ -6,7 +6,7 @@ import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARA
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
 import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { drainKnockback } from '../../src/game/captureRest.js';
+import { drainKnockback } from '../../src/game/shove.ts';
 
 /**
  * A MOB STANDS ON ITS FLOOR, NOT ON THE TOP OF ITS COLUMN (review #6, QUEUE R7.1).

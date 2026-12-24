@@ -30,7 +30,7 @@ vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
 const { Player } = await import('../../src/player/Player.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { held } = await import('../../src/powers/spells.ts');
-const { useInputManager } = await import('../../src/InputManager.tsx');
+const { useInputManager } = await import('../../src/input/InputManager.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');

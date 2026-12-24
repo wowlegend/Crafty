@@ -11,7 +11,7 @@ import { getInput } from '../../input/inputState.ts';
 import { applyLook } from '../../input/touchMath.ts';
 import { ELEMENT_AT } from '../../powers/book.ts';
 import { build } from '../../powers/build.ts';
-import { notifyDenied } from '../denyToast.ts';
+import { notifyDenied } from '../../store/denyToast.ts';
 import { Icon } from '../primitives/index.ts';
 import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.js';

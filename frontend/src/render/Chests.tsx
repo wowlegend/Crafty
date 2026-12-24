@@ -16,7 +16,7 @@ import url from './models/building-chest.glb?url';
 
 type Chest = GameState['treasureChestsList'][number];
 
-/** Its foot and its turn. A chest's own position is a metre over the ground it was set on (game/captureRest.ts). */
+/** Its foot and its turn. A chest's own position is a metre over the ground it was set on (drops/chestHeights.ts). */
 function standing({ id, position: [x, y, z], shrineKey }: Chest) {
   const [cx, cz] = shrineKey ? shrineKey.split('_').map(Number) : [];
   const site = shrineKey ? landmarkAt(cx, cz) : null;

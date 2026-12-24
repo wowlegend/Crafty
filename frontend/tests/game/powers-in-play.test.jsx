@@ -16,7 +16,7 @@ vi.mock('@react-three/fiber', async (orig) => {
     useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
   };
 });
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ step() {}, send() {}, dispose() {}, group: {} }) }));
 vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
 vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
@@ -35,7 +35,7 @@ const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { MANA } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
 const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
-const { playerBlow } = await import('../../src/utils/combat.ts');
+const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');

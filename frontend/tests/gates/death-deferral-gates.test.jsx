@@ -27,7 +27,7 @@ import { canPlayerDamage } from '../../src/combat/targeting.js';
 //
 // CombatSystem renders in jsdom and publishes `damageMob` onto GameMethods (the sibling arcane-pierce
 // suite already does this), so the sequence can simply be run.
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 
 const clearWorld = () => { for (const e of [...ecs.entities]) ecs.remove(e); };
 

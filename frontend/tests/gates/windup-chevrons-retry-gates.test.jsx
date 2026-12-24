@@ -36,7 +36,7 @@ describe('the windup chevrons\' chunk after a failed load', () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.loads = 0; h.failFirst = Infinity;
-    const { WindupChevronsSlot } = await import('../../src/HUD.jsx');
+    const { WindupChevronsSlot } = await import('../../src/ui/HUD.jsx');
     const { getByTestId } = render(<div data-testid="slot"><WindupChevronsSlot /></div>);
     await settle(0);
     for (let i = 0; i < 20; i++) await settle(60000);

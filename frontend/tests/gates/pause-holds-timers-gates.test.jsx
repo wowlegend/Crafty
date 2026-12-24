@@ -62,7 +62,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
 
     it('the periodic chest spawner adds none while held, and adds again on release', async () => {
       useGameStore.setState({ playerPosition: { x: shrine.worldX + 200, y: 60, z: shrine.worldZ + 200 } });
-      const { useTreasureChests } = await import('../../src/QuestSystem.jsx');
+      const { useTreasureChests } = await import('../../src/drops/useTreasureChests.js');
       const { result } = renderHook(() => useTreasureChests());
       const start = result.current.chests.length;
       advance(31000);
@@ -78,7 +78,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
 
     it('the shrine reward chest waits for the release', async () => {
       useGameStore.setState({ playerPosition: { x: shrine.worldX, y: 60, z: shrine.worldZ } });
-      const { useTreasureChests } = await import('../../src/QuestSystem.jsx');
+      const { useTreasureChests } = await import('../../src/drops/useTreasureChests.js');
       const { result } = renderHook(() => useTreasureChests());
       hold();
       advance(9100);
@@ -91,7 +91,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
 
     it('reaching a shrine does not count while held, and counts on release', async () => {
       useGameStore.setState({ playerPosition: { x: shrine.worldX, y: 60, z: shrine.worldZ } });
-      const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
+      const { useQuestSystem } = await import('../../src/quests/useQuestSystem.js');
       renderHook(() => useQuestSystem());
       hold();
       advance(9100);
@@ -202,7 +202,7 @@ describe.each([
 });
 
 const mountStatsProvider = async () => {
-  const { GameSystemsProvider } = await import('../../src/GameSystems.jsx');
+  const { GameSystemsProvider } = await import('../../src/systems/GameSystems.jsx');
   render(<GameSystemsProvider><div /></GameSystemsProvider>);
 };
 

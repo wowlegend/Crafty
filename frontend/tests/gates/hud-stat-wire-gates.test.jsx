@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
+import { GameSystemsProvider, useGameSystems } from '../../src/systems/GameSystems.jsx';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 
 /** Render the REAL provider and capture the context object it hands its children. */

@@ -4,7 +4,7 @@ import type { ChaseField } from './chaseField.ts';
 import { floorInColumn } from './mobFloor.ts';
 import type { FloorAt, TopAt } from './mobFloor.ts';
 import { snapMob } from './localPath.ts';
-import { shoveAgainstWalls } from './captureRest.ts';
+import { shoveAgainstWalls } from './shove.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { createGroundIndex } from '../world/groundIndex.js';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../../tests/_support/terrainWorker.js';
@@ -13,7 +13,7 @@ import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../../tests/_supp
  * A monster after a player finds its way however far round it is, walks only where a monster can, and comes to the wall
  * of a player nobody can reach.
  *
- * The walks are the game's own: the step is asked of the field, taken against the walls (captureRest.ts), and snapped to
+ * The walks are the game's own: the step is asked of the field, taken against the walls (shove.ts), and snapped to
  * the ground (localPath.ts), so a way the field gives and the mover refuses shows as a monster that never arrives.
  */
 
