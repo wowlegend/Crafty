@@ -179,16 +179,17 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (bodiless) return friends.filter((f) => f.seen);
     return [{ id: m.id, self: true, x: m.x, y: m.y, z: m.z, alive: m.alive, away: self.away }, ...friends.filter((f) => f.seen)];
   };
-  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, led: !!led });
+  /** Whether what `fid` says may come late and all at once: a guest hears everybody by the host's line. */
+  const mends = (fid: PlayerId) => !!links.get(host ? fid : 0)?.link.mends;
+  const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone, mends, led: !!led });
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
-  const mends = (fid: PlayerId) => !!links.get(fid)?.link.mends;
   /** Where this player stands, said with what they do to the world where the host may hear of it only when they are far away. */
   const stands = (): { p?: Triple } => { if (!mends(0)) return {}; const m = me(); return { p: [tenth(m.x), tenth(m.y), tenth(m.z)] }; };
   const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
