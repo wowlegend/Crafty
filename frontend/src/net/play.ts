@@ -193,7 +193,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const world = createWorldSync({ host, send, friends: linked, mends, stands, hands: led?.hands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
-  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  // Strangers are not shown each other's squads: a server that leads the world drops that word, and would count it.
+  const party = createPartySync({ host, mends, tell: (msg, but) => { if (!host) { if (!led || msg.t !== 'pack') send(0, msg); } else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
