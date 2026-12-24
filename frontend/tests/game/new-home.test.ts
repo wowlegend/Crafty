@@ -26,7 +26,7 @@ async function visit(address: string, open: unknown = { open: true }, byIcon = f
   G.window = Object.assign(G.window ?? {}, { sessionStorage: browser(), __home: Promise.resolve(open as { open?: unknown } | null) });
   if (note) (G.window.sessionStorage as Storage).setItem('crafty.boot', note);
   let said: string | null = null;
-  if (atHome) { const next = nextTrip(); if (url.hash) said = await arriveWithWorlds(); to = next; } else await moveHome(byIcon);
+  if (atHome) { const next = nextTrip(); if (url.hash) said = await arriveWithWorlds(); to = next; } else if (await moveHome(byIcon) === 'tooBig') said = 'too big';
   return { to: to as string | null, said };
 }
 let shown = '';
@@ -78,6 +78,10 @@ it('more than one link holds goes in several trips, and a world too long for any
   expect(listWorlds().map((w) => w.id).sort()).toEqual(['local_1', 'local_2', 'local_3', 'local_4', 'local_5', 'local_6', 'local_7']);
   G.localStorage = old;
   expect(await inLinks(worldsWorthTaking(), 1000)).toBe(null);
+  old = browser();
+  G.localStorage = old;
+  put('local_1', 3, '2026-06-02T10:00:00Z', 0, 2_200_000);
+  expect(await visit('https://crafty-game.vercel.app/?move'), 'and says so').toEqual({ to: null, said: 'too big' });
 });
 
 it('on a line that carries nothing, who has been there waits six seconds for it before the game is played here', async () => {
