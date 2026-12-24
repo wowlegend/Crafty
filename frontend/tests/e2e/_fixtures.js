@@ -154,6 +154,12 @@ export const test = base.extend({
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
+    // Nor is the page painted, though it is laid out and takes a press where it always did.
+    if (lean === 'blind' && process.env.E2E_TRY !== 'plain') {
+      await page.addInitScript(() => {
+        new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.style.opacity = '0'; o.disconnect(); } }).observe(document, { childList: true });
+      });
+    }
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
@@ -163,7 +169,7 @@ export const test = base.extend({
     page.on('request', (request) => isolated.onRequest(request.url()));
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
-    const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
 
     await use(page);
 
