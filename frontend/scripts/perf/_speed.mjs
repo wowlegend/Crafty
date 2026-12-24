@@ -94,8 +94,9 @@ export function tell(slow, limit = 138) {
 }
 
 /** What a run says: the status, and whether its build is the last good one from now on. `held`: the runs just before it that
- *  left the old one standing because something had crept. */
-export function verdict({ slow, crept = [], missing = [], held = 0 }) {
+ *  left the old one standing because something had crept; `threw`: what the new build's page threw and the old one's did not. */
+export function verdict({ slow, crept = [], missing = [], threw = [], held = 0 }) {
+  if (threw.length) return { state: 'error', good: false, text: `the page threw: ${threw[0]}${slow.length ? `; ${tell(slow)}` : ''}`.slice(0, 138) };
   if (slow.length) return { state: 'failure', good: false, text: tell(slow) };
   if (missing.length) return { state: 'error', good: false, text: `could not time ${missing.join(', ')}; nothing else is slower`.slice(0, 138) };
   if (crept.length) return { state: 'success', good: held + 1 >= HELD, text: `a little slower, not enough to be sure: ${words([...crept].sort((a, b) => b.ratio - a.ratio)[0])}`.slice(0, 138) };
