@@ -4,7 +4,7 @@
  * given every save the game ever wrote (tests/saves), one with a field nobody knows, one with a great house, and plays on in the newest at the
  * old address. Then the old address is opened, and what the new one holds is compared with what was there, field for field of each save. It goes a
  * second time, and looks at the old address again: nothing twice, nothing gone.
- *   node scripts/visual/move-there.mjs [--from https://crafty-game.vercel.app] [--only chrome,firefox,mac,iphone] [--open] [--out dir]
+ *   node scripts/visual/move-there.mjs [--from https://crafty-game.vercel.app] [--only chrome,firefox,webkit,mac,iphone] [--open] [--out dir]
  * Without --open it asks for the move with `?move`, as before the new address takes players; with it, it opens the plain address.
  * Exit 0 all came over, 1 not, 3 this machine could not try.
  */
@@ -31,9 +31,11 @@ const byAge = (kept) => Object.fromEntries(Object.entries(kept).filter(([k]) => 
 
 /** One browser: `to` an address, `js` asked of its page. */
 async function open(name, say) {
-  if (name === 'chrome' || name === 'firefox') {
-    const { chromium, firefox } = await import('@playwright/test');
-    const browser = name === 'firefox' ? await firefox.launch({ headless: false }) : await chromium.launch({ headless: false }), page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  if (['chrome', 'firefox', 'webkit'].includes(name)) { // webkit: Safari's own engine, as an iPhone shows it, on a machine that is no Mac
+    const by = await import('@playwright/test'), { softCard, takeSoftCard } = await import('../../tests/_support/softCard.js');
+    const soft = process.platform === 'linux' && name === 'chrome' ? softCard() : null, engine = { chrome: by.chromium, firefox: by.firefox, webkit: by.webkit }[name];
+    const browser = await engine.launch(soft ?? { headless: process.platform === 'linux' }), page = await (await browser.newContext(name === 'webkit' ? by.devices['iPhone 15 Pro Max'] : { viewport: { width: 1200, height: 760 } })).newPage();
+    if (soft) await page.addInitScript(takeSoftCard);
     page.on('pageerror', (e) => say(`the page threw: ${reason(e)}`));
     return {
       system: `${name} ${browser.version()}`, to: (url) => page.goto(url, { waitUntil: 'commit' }).catch((e) => { if (!/interrupted|aborted/i.test(e.message)) throw e; }),
@@ -83,7 +85,7 @@ async function move(name) {
     await shoot('1-came');
     if (!b.phone && await b.js('return !!navigator.gpu')) {
       await b.press('[data-testid="title-continue"]');
-      await until(`!!document.querySelector('.hud, [data-touch-layer], [data-testid="resume-button"]')`, 'world to go on in', 150);
+      await until(`!!document.querySelector('.hud, [data-touch-layer], [data-testid="resume-button"]')`, 'world to go on in', 200);
       await delay(6000);
       await shoot('2-plays');
       say('the world goes on there');
