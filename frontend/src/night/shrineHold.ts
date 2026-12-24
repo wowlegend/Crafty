@@ -58,7 +58,7 @@ export const keeperOf = (key: ShrineKey, tier: number): Keeper => { const row = 
 /** How long it lasts, in light blows of whoever is here, and what its plainest blow costs them of their health. */
 export const keeperStrength = (tier: number) => ({ blows: 34 + 6 * tierAt(tier), share: 0.11 + 0.01 * tierAt(tier) });
 /** And the others: times their kind's own health and damage, before players this strong (night/might.ts metBy). */
-export const waveStrength = (tier: number) => ({ tough: 1.15 + 0.2 * tierAt(tier), fierce: 1.25 + 0.1 * tierAt(tier) });
+export const waveStrength = (tier: number) => ({ tough: 1.15 + 0.2 * tierAt(tier), fierce: 1.05 + 0.1 * tierAt(tier) });
 
 // A 32-bit hash of a string, so a shrine's arrival points are the same on every hold of it (never Math.random).
 function hash(s: string) {

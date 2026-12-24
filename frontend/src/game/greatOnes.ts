@@ -10,8 +10,8 @@ import type { Mob } from '../ecs/entity.ts';
 export const PLATES = 10;
 /** The moment one plate stands for: a plate's worth of room comes back over so long. */
 export const MOMENT_MS = 2000;
-/** What is past a plate still scratches the next: this share of it. */
-const SCRATCH = 0.08;
+/** What is past a plate still scratches the next: this share of it, and no deeper in one moment than that much of a plate. */
+const SCRATCH = 0.08, DEEPEST = 0.3;
 
 /** What of the moment is on the record of a great one: how much has come off in it, as a share of its whole health, and when that was reckoned. */
 export interface Plated { took?: number; tookAt?: number }
@@ -25,9 +25,9 @@ export function throughPlate(e: Plated, share: number, left: number, now: number
   if (left <= plate * 0.5) { e.took = took; return { through: share, rang: 0, cracked: false }; }
   const room = Math.max(0, plate - took);
   if (share <= room) { e.took = took + share; return { through: share, rang: 0, cracked: false }; }
-  const rang = share - room;
-  e.took = plate;
-  return { through: room + rang * SCRATCH, rang, cracked: room > plate * 0.15 };
+  const rang = share - room, scratch = Math.min(rang * SCRATCH, Math.max(0, plate * (1 + DEEPEST) - took - room));
+  e.took = took + room + scratch;
+  return { through: room + scratch, rang, cracked: room > plate * 0.15 };
 }
 
 /** Its balance, in light blows of whoever strikes: what fills it, how fast it steadies, how long it is down and how long it then stands firm. */
