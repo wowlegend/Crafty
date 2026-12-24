@@ -42,6 +42,30 @@ it('one that has WebGPU and no card now is not sent to look for a newer browser'
   expect(note.textContent).not.toMatch(/newer/);
 });
 
+it('once the browser has a card again the page opens anew by itself, and not again and again', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  try {
+    let card: object | null = null;
+    Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => card }, configurable: true });
+    const { NoCard } = await import('./NoCard.tsx'), { useGameStore } = await import('../store/useGameStore.tsx');
+    const first = render(<NoCard />);
+    await pass(20_000);
+    expect(page.loads, 'there is none yet').toBe(0);
+    card = { info: {} };
+    act(() => { useGameStore.getState().setShowWorldManager(true); });
+    await pass(20_000);
+    expect(page.loads, 'not while the player takes their worlds along').toBe(0);
+    act(() => { useGameStore.getState().setShowWorldManager(false); });
+    await pass(9000);
+    expect(page.loads).toBe(1);
+    first.unmount();
+    render(<NoCard />);
+    await pass(20_000);
+    expect(page.loads).toBe(1);
+  } finally { vi.useRealTimers(); }
+});
+
 it('somebody who played here reaches the worlds of this browser, and goes on with theirs once there is a card again', async () => {
   localStorage.setItem('crafty_world_save_local_1', JSON.stringify(save));
   localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: 'local_1', name: 'Foxholm', saved_at: save.saved_at, created_at: save.saved_at, is_owner: true }]));
