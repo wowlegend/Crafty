@@ -1,0 +1,22 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1005,
+ "reached": 0,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "the page threw: Failed to execute 'linearRampToValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.0100231",
+   "game": 0.495,
+   "real": 2.86,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  }
+ ],
+ "turned": []
+}

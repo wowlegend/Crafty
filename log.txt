@@ -1,0 +1,10 @@
+  page error: Failed to execute 'linearRampToValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.0100231
+    at md.updateMatrixWorld (http://127.0.0.1:33139/assets/three-VjopcHy6.js:5:82039)
+    at Tu.updateMatrixWorld (http://127.0.0.1:33139/assets/three-VjopcHy6.js:1:73682)
+    at Tu.updateMatrixWorld (http://127.0.0.1:33139/assets/three-VjopcHy6.js:5:44713)
+    at Dr.updateMatrixWorld (http://127.0.0.1:33139/assets/three-VjopcHy6.js:1:73682)
+STOP title (0 s played in 3 s) {} {"steps":15}
+::error title=The robot stopped at "title" (keys)::the page threw: Failed to execute 'linearRampToValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.0100231
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1005): 0 of 3 legs, 0 min of play in 0.0 min; stopped at "title"
