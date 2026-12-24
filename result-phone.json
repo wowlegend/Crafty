@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.709,
+   "real": 11.536699999999998,
+   "did": {
+    "steps": 173,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 1
+   },
+   "game": 28.083,
+   "real": 19.854200000000013,
+   "did": {
+    "steps": 851,
+    "swings": 16,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 140
+   },
+   "said": [
+    "17s a blow dug the ground, at a zombie 3.9 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 340,
+       "card": 763,
+       "cardMost": 764,
+       "models": 60
+      },
+      "dawn": {
+       "page": 300,
+       "card": 754,
+       "cardMost": 764,
+       "models": 60
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 9,
+      "run": {
+       "page": 352,
+       "card": 830,
+       "cardMost": 831,
+       "models": 65
+      },
+      "dawn": {
+       "page": 330,
+       "card": 840,
+       "cardMost": 840,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 4,
+      "run": {
+       "page": 336,
+       "card": 892,
+       "cardMost": 895,
+       "models": 69
+      },
+      "dawn": {
+       "page": 364,
+       "card": 922,
+       "cardMost": 922,
+       "models": 70
+      }
+     }
+    ],
+    "most": 922,
+    "mobs": 15
+   },
+   "game": 1250.733,
+   "real": 568.5563999999999,
+   "did": {
+    "steps": 37901,
+    "swings": 457,
+    "casts": 98,
+    "dodges": 80,
+    "heavies": 7,
+    "roars": 11,
+    "jumps": 155,
+    "falls": 1,
+    "films": 1,
+    "metres": 7021
+   },
+   "said": [
+    "587s a blow dug the ground, at a zombie 3.9 m off, 0.4 m up, with 398 left",
+    "620s walking to corner 6 (117, -197) took over 150 s | {\"at\":[46.3,44.2,-201.6],\"health\":\"310/310\",\"alive\":true,\"level\":8,\"co",
+    "1241s fell: {\"at\":[16.7,53.1,3.6],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":824,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2.2 m\"],\"panel\":[]}"
+   ],
+   "first": "the page's own memory holds 397 MB after the last round and held 366 after the one before, with 0 new models | {\"at\":[2.6,53,0.8],\"health\":\"290/310\",\"alive\":true,\"level\":8,\"coins\":577,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
