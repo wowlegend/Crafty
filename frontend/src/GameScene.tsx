@@ -144,7 +144,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, worldDrawn: drawn, panelCovering, unfocused: !focused && !withFriends });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
   // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.

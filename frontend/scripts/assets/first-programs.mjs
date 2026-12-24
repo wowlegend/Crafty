@@ -17,13 +17,13 @@ import { gzipSync } from 'node:zlib';
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), HERE = fileURLToPath(import.meta.url);
 /** Each tier, and how fast a phone's card is that opens on it (src/render/deviceTier.ts). */
 const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
-/** What has to be on the second list: a village's houses, its people, and what grows round it. */
-const AWAITED = [/^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover/];
+/** What has to be on the second list: the hero, a village's houses, its people, and what grows round it. */
+const AWAITED = [/^hero/, /^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover/];
 /** How long the game runs on after its first picture, ms: until those came and nothing new was asked for in `quiet`, `most` at most. A host's builder is
  *  slow: by the clock alone the list ended there before the first house, and a player waited for each of these on the spot. */
 const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 150_000 }; // a landing does not wait for the second list
 /** What a player misses most once the world shows, first to last; the rest follow. */
-const MISSED = [/picture$/, /^place/, /^far land/, /^surface-/, /^crowd/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
+const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^surface-/, /^crowd/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
