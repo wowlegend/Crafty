@@ -25,6 +25,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
+import { drink } from './useUp.ts';
 
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
@@ -49,6 +50,7 @@ export function installKeys(p: Self): () => void {
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
       else if (code === 'KeyV' && playerFight.able) turnView();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
+      else if (code === 'KeyZ' && !e.metaKey && !e.ctrlKey) drink();
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
     if (code === 'KeyX') setIntent('snare', true);

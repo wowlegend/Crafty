@@ -1,6 +1,5 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
@@ -14,7 +13,8 @@ import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
 import { spellLabelKey } from '../../input/spellPicker.js';
 import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.ts';
-import { isConsumable, consumeEffect } from '../../game/consumables.ts';
+import { isConsumable } from '../../game/consumables.ts';
+import { useUp, wasted } from '../../player/useUp.ts';
 import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
@@ -31,24 +31,6 @@ interface Act { label: string; run: () => void; off?: boolean }
 const shelfOf = (name: string): Shelf => (getItemSlot(name) ? 'gear' : name === CRATE ? 'use' : isConsumable(name) ? 'use' : idForBlock(name) !== null ? 'block' : 'part');
 const SHELVES = ['gear', 'use', 'part', 'block'] as const;
 type Shelf = (typeof SHELVES)[number];
-
-/** A potion whose every effect the cap would clamp away now: it is kept, not spent for nothing. */
-const wasted = (item: string) => {
-  const fx = consumeEffect(item);
-  const s = useGameStore.getState();
-  return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
-};
-
-/** Drink, eat or cash in one of `item`. */
-function consume(item: BagKey) {
-  const fx = consumeEffect(item);
-  if (!fx || wasted(item)) return;
-  const s = useGameStore.getState();
-  if (fx.heal) s.healPlayer?.(fx.heal);
-  if (fx.mana) s.restoreMana?.(fx.mana);
-  if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
-  s.removeFromInventory(item, 1);
-}
 
 const openCrates = () => { const s = useGameStore.getState(); s.setShowInventory(false); s.setShowCrates(true); };
 
@@ -95,7 +77,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     const slot = getItemSlot(name);
     if (slot) return { label: t('gear.wear'), run: () => useGameStore.getState().equipItem?.(slot, name as ItemName) };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
-    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
+    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => { useUp(name); }, off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
     return null;
   };
@@ -106,7 +88,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const shown = look && (worn(look) || blocks[look]) ? look : null;
   const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well.
-  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => consume(shown) } : null;
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => { useUp(shown); } } : null;
 
   return (
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
