@@ -8,6 +8,9 @@ const PAGE = 5; // pushes to a page of GitHub's list, which holds a hundred
 const text = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 const lines = (file) => text(file).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
+/** Every push to a ref of origin, the oldest first. */
+const moves = (top, ref) => text(join(top, 'origin.git/logs', ref)).split('\n').filter(Boolean).map((l) => ({ before: l.slice(0, 40), after: l.slice(41, 81), timestamp: new Date(/> (\d+)/.exec(l)[1] * 1000).toISOString() }));
+
 /** What Playwright would report of these spec files in the game that stands in `app`. `once`: { spec: error } for one that ends otherwise. */
 function played(app, specs, once = {}) {
   const thrown = readdirSync(join(app, 'src')).some((f) => text(join(app, 'src', f)) === 'throws');
@@ -43,14 +46,16 @@ const tools = {
     else if (is('check-runs/7/annotations')) out([{ annotation_level: 'failure', title: '', message: 'The job has exceeded the maximum execution time of 30m0s' }]);
     else if (is('actions/artifacts/')) process.stdout.write(text(join(top, `run-${is('actions/artifacts/(\\d+)')[1]}/results-mac 1/0/results.json`)));
     else if (is('activity')) {
-      const pushes = text(join(top, 'origin.git/logs/refs/heads/main')).split('\n').filter(Boolean).map((l) => ({ before: l.slice(0, 40), after: l.slice(41, 81) })).reverse();
+      const pushes = moves(top, /ref=([\w/]+)/.exec(path)[1]).reverse();
       out(args.includes('--slurp') ? [pushes.slice(0, PAGE), pushes.slice(PAGE)] : pushes.slice(0, PAGE));
     } else if (is('issues/\\d+/comments')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t.body));
     else if (is('issues/\\d+/labels')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t['labels[]']).map((t) => ({ name: t['labels[]'] })));
     else if (is('commits/\\w+/status')) out({ statuses: lines(join(top, 'statuses')).filter((s) => s.sha === path.split('/')[1]).reverse() });
+    // Vercel takes what it is asked for.
+    else if (is('deployments')) out(moves(top, 'refs/live/asked').map((m) => ({ sha: m.after, created_at: m.timestamp })).reverse());
     else out([]);
   },
 };
 
-module.exports = { lines, played, text, tools };
+module.exports = { lines, moves, played, text, tools };
 if (require.main === module) tools[process.argv[2]](process.argv[3], process.argv.slice(4));
