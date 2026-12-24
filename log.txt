@@ -1,0 +1,12 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (26 s played in 12 s) {"weapon":"Reaver"} {"steps":785,"swings":18,"casts":6,"dodges":1,"roars":1,"metres":105}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: covered: "Done: The first horror. +40 XP" (spine-card) by "I" (crosshair)
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (78 s played in 36 s) {"level":3,"coins":66,"at":"13","left":16} {"steps":531,"metres":18}
+       136s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 13 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":424,"metres":57}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
