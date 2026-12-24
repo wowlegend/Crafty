@@ -6,7 +6,7 @@ import { Vector3 } from 'three';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { Icon, Key } from '../../ui/primitives/index.ts';
+import { Button, Icon, Key } from '../../ui/primitives/index.ts';
 import '../../theme/fightPad.css'; // the round button's look
 import { Standstill } from '../../ui/Standstill.tsx';
 import { useHudMode } from '../../ui/hudLayout.ts';
@@ -16,7 +16,7 @@ import { useActiveInput } from '../../input/useActiveInput.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
@@ -150,7 +150,14 @@ export function CoopLayer() {
   }, [together, picking, knock]);
 
   if (status === 'ended') {
-    return <Standstill solid role="alertdialog" testId="coop-ended" actionTestId="coop-home" title={t('coop.ended')} text={`${problem ? t(`coop.why.${problem}`) : ''} ${t('coop.ended.body')}`} action={t('coop.leave')} onAction={goHome} />;
+    // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
+    const again = problem === 'lost';
+    return (
+      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? t(`coop.why.${problem}`) : ''} ${t('coop.ended.body')}`}
+        action={t(again ? 'coop.again' : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
+        {again && <Button size="lg" variant="secondary" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>}
+      </Standstill>
+    );
   }
   if (!together || !active) return null;
   const keys = mode === 'keys';
