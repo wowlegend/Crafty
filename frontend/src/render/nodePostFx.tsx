@@ -28,6 +28,7 @@ import { Crowd } from './crowd.ts';
 import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -257,7 +258,7 @@ const SHAFT_SCALE = 0.5;
 const SHAFT_BLUR_SIGMA = 0.5;
 
 interface Draws { updateBefore(frame: NodeFrame): boolean | undefined }
-/** A node whose render work runs only while `gate` is above 0: no shafts at night. */
+/** A node whose render work runs only while `gate` is above 0: no shafts at night, nor while the sun is out of the picture. */
 const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extends Base {
   gate!: Gate;
   override updateBefore(frame: NodeFrame): boolean | undefined {
@@ -342,7 +343,7 @@ export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, ca
   blur.gate = u.on;
   const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   rays.gate = u.on;
-  return { sunPass, light, blur, rays, uniforms: u };
+  return { sunPass, light, blur, rays, uniforms: u, /** This tier casts them at this hour, whichever way the eye looks. */ casts: false };
 }
 
 const _sunAt = new THREE.Vector3();
@@ -356,11 +357,25 @@ export function sunScreenUv(sun: THREE.Mesh, camera: THREE.Camera, out: THREE.Ve
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
 }
 
-/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
- *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
-export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1) {
+const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _face = new THREE.Sphere();
+/** The sun's face is taken this much larger than it is, so that the passes run from before the first of its points is in the picture. */
+const FACE = 1.15;
+function inPicture(sun: THREE.Mesh, camera: THREE.Camera) {
+  if (sun.geometry.boundingSphere === null) sun.geometry.computeBoundingSphere();
+  sun.updateWorldMatrix(true, false);
+  _face.copy(sun.geometry.boundingSphere!).applyMatrix4(sun.matrixWorld).radius *= FACE;
+  return _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth).intersectsSphere(_face);
+}
+
+/** One frame of the shafts: on when the tier casts them, the sun is up and its face is in the picture, at the tier's samples, blending at `strength`
+ *  (sunShafts.ts shaftStrength). They are cast from the face as the camera draws it: out of the picture it is black, and five passes with sixty reads a point laid
+ *  black over the frame in two ways of three that a player can turn. Nothing steps as it comes in: its first points are next to no light. `anyway` draws them
+ *  wherever it is, for their programs to be built. */
+export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1, anyway = false) {
   const u = shafts.uniforms;
-  u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
+  shafts.casts = q.godRays && sunAboveHorizon && strength > 0;
+  camera.updateWorldMatrix(true, false); // three does it as it draws the world, which is too late to say what is in its view
+  u.on.value = shafts.casts && (anyway || inPicture(shafts.sunPass.sun, camera)) ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
   shafts.sunPass.camera = camera;
   if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
@@ -471,7 +486,7 @@ export function readNodePostFx(chain: PostChain | null, gl: { info: { memory: { 
   const mem = gl?.info?.memory;
   return {
     builds: { ...builds },
-    godRays: chain?.shafts ? chain.shafts.uniforms.on.value > 0 : null,
+    godRays: chain?.shafts ? chain.shafts.casts : null,
     bloomThreshold: chain ? chain.bloom.threshold.value : null,
     handDraws: chain?.world ? chain.world.handDraws : null,
     textures: mem ? mem.textures : null,
@@ -534,7 +549,7 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** Frames in which it still draws all it has, in sight or not. */ young: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -571,6 +586,9 @@ function showGlow(chain: StagedChain, delta: number) {
   if (!materials.some((m) => waiting.has(m))) shown.value = Math.min(1, shown.value + delta / GLOW_IN);
 }
 
+/** A chain that takes over in play, or draws on a card that came back, builds its programs in its first frames, those of the shafts with the sun behind it too: built when
+ *  the player first turned to it, they would hold that frame up. */
+const YOUNG = 2;
 /** The chain, built once per mount; it renders the frame (priority 1). */
 function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
@@ -593,7 +611,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, young: YOUNG };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
@@ -601,6 +619,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.built = chain.stage && untilBuilt(chain.stage.waiting);
     if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
   }, [chain, tier]);
+  useEffect(() => onGraphicsBack(() => { chain.young = YOUNG; }), [chain]);
   useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -625,7 +644,9 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()));
+      const unseen = !st.worldDrawn || st.titleCovering;
+      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
+      if (!unseen && chain.shafts.casts && chain.young > 0) chain.young -= 1;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
