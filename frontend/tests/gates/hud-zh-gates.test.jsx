@@ -10,7 +10,7 @@ import * as THREE from 'three';
  * English in every locale. NOT SCANNED: an item and an achievement keep the names they were authored with, so their toasts
  * here carry a Chinese one in those places. No call site passes an English literal (notice-literal-gates.test.js).
  */
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';

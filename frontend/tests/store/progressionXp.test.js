@@ -47,12 +47,6 @@ describe('store grantXP / level-up', () => {
     expect(eff.strength).toBe(levelAttributes(3).strength + 8);
     expect(eff.agility).toBe(levelAttributes(3).agility + 4);
   });
-  it('getPlayerLevel()/getPlayerXP() reflect the store fields', () => {
-    useGameStore.getState().grantXP(120, 'x');
-    expect(useGameStore.getState().getPlayerLevel()).toBe(2);
-    const xp = useGameStore.getState().getPlayerXP();
-    expect(xp.level).toBe(2); expect(xp.current).toBe(20); expect(xp.total).toBe(120);
-  });
 });
 
 describe('a save from before the powers', () => {

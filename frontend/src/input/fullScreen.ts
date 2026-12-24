@@ -10,13 +10,12 @@ import { isTouchDevice } from './touchDevice.ts';
 import { isTextEntry } from './textEntry.ts';
 
 const KEY = 'crafty_full_screen';
-const page = () => (typeof document === 'undefined' ? null : document);
 
 /** Whether this browser can give a page the whole screen. */
-export const canFill = () => !!page()?.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function';
-export const isFull = () => !!page()?.fullscreenElement;
+export const canFill = () => !!document.fullscreenEnabled;
+export const isFull = () => !!document.fullscreenElement;
 /** Opened from the home screen or the dock. Never read off `display-mode: fullscreen`: a browser window that fills a Mac's space says that too. */
-export const fromIcon = () => typeof window !== 'undefined' && ((navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches);
+export const fromIcon = () => (navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
 /** A phone or a tablet that shows its bars over the game and offers no way to put them away but the icon. */
 export const needsIcon = () => isTouchDevice() && !canFill() && !fromIcon();
 

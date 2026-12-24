@@ -1,26 +1,14 @@
-// What the crosshair says a left click will do (QUEUE:Q26/a). The router already decides it; the crosshair shows that
-// decision, so a player aiming past a mob at a wall sees the click will strike the mob, not mine the wall behind it,
-// and one aiming at a chest that holds things sees the click opens it.
-//
-// Written by the Player loop's throttled mirror (player/mirror.ts) and read by the HUD's Crosshair through a listener
-// that sets the DOM directly: the verb changes a few times a second at most, and React never re-renders for it
-// (Game-Loop Isolation).
+// reticle.ts: the sight, which shows what a left click will do: the router's own answer (verbRouter.ts). The player's loop writes it a few times a second
+// (player/mirror.ts), and the HUD hears it without drawing anew.
 import { routeMouseVerb, type ClickAim } from './verbRouter.ts';
 
 export type Reticle = 'none' | 'strike' | 'open' | 'mine';
 
-/**
- * PURE. The crosshair's state for the router's ctx (input/aimContext.js): 'strike' a mob or the dragon the click
- * reaches, 'open' a loaded chest, 'mine' the block outlined, 'none' when the click would only swing at the air.
- * The router answers 'attack' for a click at nothing too (a whiff), so 'attack' is a strike only when a mob or the dragon
- * is in the melee cone or the aim cone.
- */
+/** 'strike' a monster in reach, 'open' a chest with something in it, 'mine' the block outlined; 'none' where the click would only swing at the air. */
 export function reticleState(ctx: Readonly<ClickAim>): Reticle {
   const verb = routeMouseVerb(0, ctx);
   if (verb === 'attack') return ctx.meleeHit || ctx.fighting || Number.isFinite(ctx.aimedMobDist) ? 'strike' : 'none';
-  if (verb === 'interact') return 'open';
-  if (verb === 'mine') return 'mine';
-  return 'none';
+  return verb === 'interact' ? 'open' : 'mine';
 }
 
 /** Moves the sight off the middle, in half-screens right and up: from behind the hero, what they aim at is not quite there. */
@@ -44,9 +32,7 @@ export function setReticle(state: Reticle) {
   for (const fn of listeners) fn(state);
 }
 
-export function readReticle() {
-  return current;
-}
+export const readReticle = () => current;
 
 /** Returns the unsubscribe. */
 export function subscribeReticle(fn: (state: Reticle) => void): () => void {

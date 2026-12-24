@@ -18,20 +18,14 @@ import { TEMPER_MAX, weaponByName } from '../../game/weapons.ts';
 import { WeaponLines } from '../crates/weaponText.tsx';
 import { ItemIcon } from './itemUi.tsx';
 
-// Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): what she can make now down the left, and at the
-// right the one looked at: what it changes, what it costs beside what the player holds, and the hammer. A thing the player
-// cannot pay for is still pressable, so the press says what is short; game/forge.js decides what is listed and spent.
+// Mara's Forge: what she can make now down the left, and at the right the one looked at: what it changes, what it costs beside what the player
+// holds, and the hammer. A thing the player cannot pay for can still be pressed, and the press says what is short.
 
-/**
- * How long a row's Buy rests, disabled where the player sees it, after a purchase on that row. A bought blade or
- * relic tier is replaced on the spot by the line's next offer, so the second click of a double press would buy that
- * too; the two clicks of a double press fall inside the system's double-click time, which defaults to 500 ms on
- * Windows (SetDoubleClickTime), and a rest no longer than that leaves deliberate repeat purchases of goods unhurried.
- */
+/** How long a row's Buy rests after a purchase, ms: what was bought gives its place to the line's next offer at once, and the second click of a
+ *  double press would buy that too. */
 const BUY_REPEAT_MS = 500;
 
-// A row as the rest counts it: the weapon and relic lines are one row each whatever they offer, each armour slot one
-// row, each good its own.
+// The weapon and the relic lines are one row each whatever they offer, each armour slot one, each good its own.
 const rowOf = (offer: Offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
 
 function offerLine(t: Say, offer: Offer) {
@@ -52,8 +46,7 @@ function priceParts(state: Buyer, offer: Offer) {
   return parts;
 }
 
-// A pointer press does not focus Buy, so Space or Enter pressed for the game cannot fire the last Buy clicked. Keyboard
-// focus does not reach a Buy in the game (InputManager closes the Forge on Tab); a Buy focused some other way keeps its keys.
+// A press does not focus Buy, so that Space or Enter pressed for the game cannot fire the last one clicked.
 const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 function OfferRow({ offer, state, on, onLook }: { offer: Offer; state: Buyer; on: boolean; onLook: (row: string) => void }) {
@@ -75,7 +68,7 @@ function OfferLook({ offer, state, resting, onBuy }: { offer: Offer; state: Buye
   const t = useT();
   const parts = priceParts(state, offer);
   const pays = parts.every((p) => p.have >= p.need);
-    const rarity = getItemRarity(offer.give);
+  const rarity = getItemRarity(offer.give);
   const foot = <>
     <p className="look-text text-text-muted">{offerLine(t, offer)}</p>
     <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>

@@ -4,13 +4,12 @@ import { shallow } from 'zustand/shallow';
 import { getBeastForm } from '../game/beasts.ts';
 import { accrueBuild, canAfford, clampEmber } from '../game/ember.ts';
 import type { SpellId } from '../game/spells.ts';
-import { choose, gain, newBook, offered, type Book as RuneBook, wearHeart, wearRune } from '../powers/book.ts';
+import { choose, newBook, offered, type Book as RuneBook, wearHeart, wearRune } from '../powers/book.ts';
 import type { Heart, Place as RunePlace, Rune } from '../powers/runes.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 import type { AbilityCooldown, Element, GetState, SetState, Slice } from './gameState.ts';
 
 export interface PowersFields {
-  /** Whether they can bind monsters (arms/verbGifts.ts). */
   /** Creatures that may be bound at once; 0 before the binding is learned. */
   binds: number;
   runeBook: RuneBook;
@@ -18,7 +17,6 @@ export interface PowersFields {
   wearHeart?: (heart: Heart) => void;
   offerRunes?: () => void;
   takeRune?: (rune: Rune) => void;
-  gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
   abilityCooldowns: { snare: AbilityCooldown | null };
   /** Rounds beside the vitals (ui/hud/Vitals.tsx). */
@@ -28,7 +26,6 @@ export interface PowersFields {
 export interface PowersTakes {
   gainEmber: [ember: number];
   spendEmber: [ember: number];
-  setBeastFormActive: [on: boolean, form?: Element | null];
   setBeastCharging: [on: boolean];
   enterBeastForm: [element: Element];
   setAbilityCooldowns: [cooldowns: PowersFields['abilityCooldowns']];
@@ -43,7 +40,6 @@ export const powers = (set: SetState, get: GetState) => ({
   // The first choice that is owed shows its three runes, the same three until one is taken.
   offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
   takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
-  gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
   // The rounds beside the vitals for what is earned (ui/hud/Vitals.tsx).
   powers: [],
   activeSpell: 'fireball',
@@ -77,18 +73,13 @@ export const powers = (set: SetState, get: GetState) => ({
   // shape; every way out goes through exitBeastForm.
   beastFormActive: false,
   activeBeastForm: null,
-  setBeastFormActive: (active, form = null) => set({ beastFormActive: !!active, activeBeastForm: active ? (form ?? null) : null }),
-  isBeastFormActive: () => get().beastFormActive,
   // The roar is held and the change is on its way.
   beastCharging: false,
   setBeastCharging: (v) => set({ beastCharging: !!v }),
   enterBeastForm: (element) => {
     if (!getBeastForm(element) || !get().isAlive || get().beastFormActive) return false;
-    get().setBeastFormActive(true, element);
-    return true; // the caller spends the roar's ember only on a real transform, never on a rejected enter
+    set({ beastFormActive: true, activeBeastForm: element });
+    return true; // the caller spends the roar's ember only where they did turn
   },
-  exitBeastForm: () => {
-    if (!get().beastFormActive && get().activeBeastForm == null) return;
-    get().setBeastFormActive(false, null);
-  },
+  exitBeastForm: () => { if (get().beastFormActive) set({ beastFormActive: false, activeBeastForm: null }); },
 }) satisfies Slice;

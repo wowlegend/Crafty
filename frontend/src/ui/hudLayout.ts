@@ -6,7 +6,7 @@
 //   phone  an upright phone: as tall, smaller, the compass one row down.
 //   short  a phone on its side: everything rides the top band, since the thumb buttons climb to within 73 px of it.
 import { useSyncExternalStore } from 'react';
-import { isTouchUIMode } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 
 const PHONE_BELOW_W = 700;
 const SHORT_BELOW_H = 560;
@@ -26,7 +26,7 @@ export const subscribeResize = (onChange: () => void) => {
   return () => window.removeEventListener('resize', onChange);
 };
 /** The layout for this window now. */
-export const hudModeNow = () => hudMode(window.innerWidth, window.innerHeight, isTouchUIMode());
+export const hudModeNow = () => hudMode(window.innerWidth, window.innerHeight, isTouchDevice());
 
 /** The layout for this window, re-rendering only when it changes (a rotation or a resize: a rare event, never a frame). */
 export function useHudMode() {

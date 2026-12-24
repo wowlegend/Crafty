@@ -98,54 +98,6 @@ describe('useWindowFocused — the unfocused input, from the window, desktop onl
   });
 });
 
-/**
- * SHOW STATS DOES NOT PACE THE GAME IT MEASURES (review 2026-10-27, steady-cool HIGH 1). F3 draws the frame-time readout
- * inside the canvas, with no scrim. While it was a panel flag MenuSystem published it as covering: the game dropped to 30
- * fps, the readout reported the pace instead of the game, and the tier governor's monitor unmounted (governorSamples).
- * Show Stats is no longer a panel at all (ui/panelState.js), so covering is simply "a panel is open" — one list. This
- * renders the REAL MenuSystem against the real store, reads what it publishes, and feeds that to the real pace and
- * governor decisions.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit (the earlier COVERING_FLAGS receipts C1-C3 are void:
- * that list is deleted). Re-adding 'showStats' to PANEL_FLAGS alone cannot reach this gate — no caller passes the readout
- * to the panel check any more — so the regression shape here is a caller counting it again:
- *   K1 MenuSystem: panelCovering = isAnyPanelOpen(...) || showStats (the shipped defect)  -> RED expected
- *   K2 MenuSystem publishes a constant false (pacing behind panels lost)                  -> RED expected
- *   K0 identity (a comment edit in panelState.js)                                        -> must SURVIVE
- */
-describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts the governor', () => {
-  it('MenuSystem publishes panelCovering = a panel is open, React-local panels included; F3 keeps the play pace', async () => {
-    const React = (await import('react')).default;
-    const { render, cleanup } = await import('@testing-library/react');
-    const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
-    const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-    const { governorSamples } = await import('../../src/render/tierGovernor.js');
-    const NOOP = () => {};
-    const props = (o) => ({
-      gameState: { gameStarted: true, isAlive: true, requestPointerLock: NOOP },
-      showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
-      showStats: false, setShowStats: NOOP, isPointerLocked: true, setIsPointerLocked: NOOP, ...o,
-    });
-    const published = (o) => {
-      useGameStore.setState({ panelCovering: 'unset' });
-      render(React.createElement(MenuSystem, props(o)));
-      const v = useGameStore.getState().panelCovering;
-      cleanup();
-      return v;
-    };
-    // Presence first: the instrument must see a covering panel before its silence about Show Stats means anything.
-    expect(published({ showAchievements: true }), 'the achievements scrim (React-local) did not pace the canvas').toBe(true);
-    expect(published({}), 'nothing open, yet the canvas is paced').toBe(false);
-    expect(published({ showStats: true }), 'Show Stats paced the canvas it is measuring').toBe(false);
-    expect(published({ showStats: true, showAchievements: true }), 'Show Stats masked the achievements scrim').toBe(true);
-    // The pace and the governor, fed what MenuSystem published with the readout up: the 60 cap holds and the monitor stays.
-    const withStats = published({ showStats: true });
-    const pace = paceFor({ frameCap: 60, titleCovering: false, panelCovering: withStats, unfocused: false });
-    expect(pace, 'Show Stats paced the canvas it is measuring').toEqual({ loop: 'demand', fps: 60, governor: true });
-    expect(governorSamples(pace, 60), 'Show Stats unmounted the tier governor\'s monitor').toBe(true);
-  });
-});
-
 describe('the tier governor judges only a rate the machine set', () => {
   // All four combinations, each with its own answer: the governor runs exactly in play.
   it('off behind the title; on in play, capped or Unlimited', () => {

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@react-three/fiber', async (real) => ({ ...await real(), useFrame: () => {} }));
-vi.mock('../../src/input/touchDevice', async (real) => ({ ...await real(), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice', async (real) => ({ ...await real(), isTouchDevice: () => true }));
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { Shot } from '../../src/missions/ShotView.tsx';
 import { HOLD_MS } from '../../src/missions/shot.ts';

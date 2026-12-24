@@ -1,76 +1,50 @@
-import { useRef, useEffect, useCallback } from 'react';
-import type { ComponentProps, CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { useEffect, useRef, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useIsPresent } from 'framer-motion';
 
-// #52: a paint-NOTHING a11y + focus wrapper for the bold-flat panel modals. It renders the SINGLE backdrop
-// div -- ALL visual classes come from the caller's `className` (byte-identical to the old hand-rolled
-// backdrop -> zero-pixel migration; the inner Panel is still the bold-flat surface). It adds the invisible
-// a11y wins (role=dialog / aria-modal / aria-label / tabIndex) + manages focus: an initial container focus
-// + a Tab focus-trap + focus restore on unmount. Esc-to-close is handled globally by InputManager (capture-phase) -- NOT duplicated here.
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-
-/**
- * The props that make a modal surface a surface while it is up, and nothing once it is leaving. A panel inside
- * AnimatePresence stays in the DOM through its exit animation. Leaving, it must not declare aria-modal, which the touch
- * layer reads as a control that owns its touches (input/touchOwnership.js), nor take the pointer, or the first touch on
- * the world after a close goes to the fading panel. Leaving, it takes no pointer and claims nothing.
- */
-export function useSurfaceProps(style?: CSSProperties): { 'aria-modal'?: 'true'; style?: CSSProperties } {
-  const present = useIsPresent();
-  return present ? { 'aria-modal': 'true', style } : { style: { ...style, pointerEvents: 'none' } };
-}
 
 type ModalProps = ComponentProps<'div'> & { onClose?: () => void; label: string; testId?: string; dismissOnBackdrop?: boolean };
 
-export function Modal({ onClose, label, className, testId, dismissOnBackdrop = true, children, style, onPointerDown, ref, ...props }: ModalProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const prevFocus = useRef<HTMLElement>(null);
-  const surface = useSurfaceProps(style);
-  // Where the pointer went down. A backdrop click closes only when its press began on the backdrop: a tap that opened
-  // this panel (a touch tray row, which unmounts under the finger) lands its click on the new backdrop, and a drag that
-  // began inside the card ends on it; neither is a press on the backdrop.
-  const downOnBackdrop = useRef(false);
+/** A dialog and nothing to see: the look is the caller's. It takes the focus and keeps Tab inside, and gives the focus back as it goes. Esc is
+ *  input/InputManager.tsx's. */
+export function Modal({ onClose, label, testId, dismissOnBackdrop = true, children, style, onPointerDown, ref, ...props }: ModalProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  // A panel stays in the page while it fades. By then it is no surface: the first touch on the world after a close is the world's.
+  const present = useIsPresent();
+  // Only a press that began on the backdrop closes: a tap that opened this panel ends over it, and so may a drag that began inside the card.
+  const onBackdrop = useRef(false);
 
   useEffect(() => {
-    prevFocus.current = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
-    return () => { try { prevFocus.current?.focus?.(); } catch { /* element gone */ } };
+    const before = document.activeElement as HTMLElement | null;
+    dialog.current?.focus();
+    return () => before?.focus?.();
   }, []);
 
-  const onKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
-    const root = dialogRef.current;
-    if (!root) return;
-    const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (items.length === 0) { e.preventDefault(); return; }
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey && (active === first || active === root)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
-  }, []);
-
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    downOnBackdrop.current = e.target === e.currentTarget;
-    onPointerDown?.(e);
+  const onKeyDown = (e: KeyboardEvent) => {
+    const root = dialog.current;
+    if (e.key !== 'Tab' || !root) return;
+    const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)], at = document.activeElement;
+    if (!items.length) e.preventDefault();
+    else if (e.shiftKey && (at === items[0] || at === root)) { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && at === items[items.length - 1]) { e.preventDefault(); items[0].focus(); }
   };
-  const handleClick = (e: MouseEvent) => {
-    const began = downOnBackdrop.current;
-    downOnBackdrop.current = false;
+  const onClick = (e: MouseEvent) => {
+    const began = onBackdrop.current;
+    onBackdrop.current = false;
     if (began && e.target === e.currentTarget) onClose?.();
   };
 
   return (
     <div
-      ref={(node) => { dialogRef.current = node; if (typeof ref === 'function') ref(node); else if (ref) ref.current = node; }}
+      ref={(node) => { dialog.current = node; if (typeof ref === 'function') ref(node); else if (ref) ref.current = node; }}
       role="dialog"
-      {...surface}
+      aria-modal={present ? 'true' : undefined}
+      style={present ? style : { ...style, pointerEvents: 'none' }}
       aria-label={label}
       tabIndex={-1}
       data-testid={testId}
-      className={className}
-      onPointerDown={handlePointerDown}
-      onClick={dismissOnBackdrop ? handleClick : undefined}
+      onPointerDown={(e: PointerEvent<HTMLDivElement>) => { onBackdrop.current = e.target === e.currentTarget; onPointerDown?.(e); }}
+      onClick={dismissOnBackdrop ? onClick : undefined}
       onKeyDown={onKeyDown}
       {...props}
     >

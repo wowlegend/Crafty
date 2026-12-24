@@ -27,7 +27,7 @@ function carryInAddress(code: string) {
   return () => history.replaceState(history.state, '', was);
 }
 
-export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
+export function HomeScreenPage({ onClose }: { onClose: () => void }) {
   const t = useT();
   // Made before the press: the clipboard is given only inside one, and the code takes a moment.
   const [code, setCode] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   const copy = () => { if (code) void navigator.clipboard?.writeText(linkOf(code)).then(() => setCopied(true), () => {}); };
   const first = byHand ? 1 : 0;
   return (
-    <MenuPage testId="home-screen-panel" label={t('home.title')} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="home-screen-panel" label={t('home.title')} onClose={onClose} fromSettings>
       <Heading>{t('home.title')}</Heading>
       <p className="menu-key">{t('home.lead')}</p>
       <ol className="menu-scroll home-steps">

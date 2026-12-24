@@ -15,7 +15,7 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 // (ui/DuskWarning.jsx); this reads the words the toast shows, in both languages.
 
 const h = vi.hoisted(() => ({ touch: false }));
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: () => h.touch }));
 
 let raised;
 beforeEach(() => {

@@ -1,10 +1,10 @@
 /**
  * What the player is asking for this moment, whatever they ask with: the keys and the mouse (player/keys.ts) and the touch pads
- * (ui/TouchControls.jsx) write the same intents, and what acts on them cannot tell which.
+ * (ui/TouchControls.tsx) write the same intents, and what acts on them cannot tell which.
  *
  * Read it with getInput() inside the frame loop, never from React state: it is one object for the life of the page and
  * changes many times a second. `active` is whether input is live at all (the pointer is locked, or the touch layer has it);
- * that one changes seldom, so React may subscribe to it (useActiveInput.js).
+ * that one changes seldom, so React may subscribe to it (useActiveInput.ts).
  */
 
 import { padHeld } from './pad.ts';
@@ -13,7 +13,7 @@ import { joystickToMove } from './touchMath.ts';
 /**
  * Every intent. What is not plain from its name:
  *  - `roar`, `snare`: turning into the beast and binding a monster, read each frame by their own machines in the player's loop.
- *  - `forcePlace`: held while C is down; the click's router reads it (input/verbRouter.js).
+ *  - `forcePlace`: held while C is down; the click's router reads it (input/verbRouter.ts).
  *  - `kite`: the jump key as the finger has it. `jump` is spent by a jump and raised again by the key's repeat; this is down at
  *    a real press alone, and the kite opens and folds on it (travel/).
  *  - `hook`: the grappling hook's key or button, down while it is held.
@@ -102,7 +102,7 @@ export function clearHeldIntents() {
   _pressed.clear();
 }
 
-/** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.jsx), so that a digit chooses there and picks no spell. A controller goes over them by
+/** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.tsx), so that a digit chooses there and picks no spell. A controller goes over them by
  *  its D-pad, and its digits are the elements still (gamepad.ts). */
 let digits = false;
 export const takeDigits = (taken: boolean) => { digits = taken; };

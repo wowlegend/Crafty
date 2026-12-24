@@ -24,7 +24,7 @@ export const PupNamePanel = React.memo(({ onClose }: { onClose: () => void }) =>
   };
   return (
     <Modal testId="pup-name-panel" label={t('pup.name.title')} className="fixed inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
-      <Panel variant="raise" shadow="shadow-elev-xl" className="w-[480px] max-w-[94vw] p-6 flex flex-col gap-4" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+      <Panel variant="raise" className="w-[480px] max-w-[94vw] p-6 flex flex-col gap-4" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="font-display text-xxl leading-none text-text">{t('pup.name.title')}</div>

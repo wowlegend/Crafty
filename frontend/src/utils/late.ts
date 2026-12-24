@@ -31,16 +31,9 @@ export function surely<M>(load: () => Promise<M>, wait = 4000): () => Promise<un
 }
 
 /**
- * One panel's failure stays in that panel (QUEUE R9.1). A rejected React.lazy rethrows its error on every render,
- * and the nearest boundary used to be the app-wide one: a panel opened while its chunk failed — offline, or a tab
- * left open across a deploy, whose old hashed chunk now 404s — replaced the whole game with the reload screen. This
- * renders nothing instead, and tells the panel to drop its failed lazy so the next open builds a fresh one.
- *
- * And it GIVES THE GAME BACK (review #8 #1, ultrareview U2, 2026-10-27): rendering null left the panel's open flag set,
- * and the onClose that clears it (and re-enters play) lives in the panel UI that never rendered — the player sat in
- * panel-open mode with nothing on screen, worst on touch. So it calls the panel's own onClose and tells the player.
- * Every error it sees is a LOAD failure: a panel that suspended on mount is re-mounted on the loaded path once the
- * chunk resolves, so a render bug never meets this boundary (pinned in lazy-panels-render-gates).
+ * A part whose download failed stays the only thing that failed: a rejected React.lazy throws at every render, and the next boundary up is the
+ * whole game's. Nothing is drawn in its place, `onFail` drops the failed lazy so that the next open asks afresh, `onChunkFail` tells the player,
+ * and `onClose` clears the flag that opened it, or they would sit in a panel with nothing on the screen.
  */
 interface BoundaryProps { onFail?: () => void; onChunkFail?: (() => void) | undefined; onClose?: (() => void) | undefined; children?: ReactNode }
 

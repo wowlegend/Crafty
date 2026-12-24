@@ -22,7 +22,7 @@ export function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], 
     const wy = parseInt(wyStr);
     const wz = parseInt(wzStr);
 
-    const cx = chunkOf(wx); // the ONE chunk index (world/loadedChunks.js, review #5 R6.7)
+    const cx = chunkOf(wx);
     const cz = chunkOf(wz);
     const lx = wx - cx * CHUNK_SIZE;
     const lz = wz - cz * CHUNK_SIZE;

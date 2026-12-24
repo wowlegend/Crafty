@@ -27,14 +27,14 @@ import { STRINGS } from '../../src/i18n/strings.js';
  *   C5 App does not mount the conflict panel                                    -> RED expected
  *   C6 the panel's Reload leaves no note naming the world                       -> RED expected
  *   C7 the manual Save writes its own name and dates again                      -> RED expected
- *   C8 the conflict panel is not a covering surface (input stays live)          -> RED expected (input-live-gates)
+ *   C8 the conflict panel is not a covering surface (input stays live)          -> RED expected (keys-and-pages)
  *   C10 the autosave does not listen for another tab's write (lane L8)          -> RED expected
  *   C11 plausible-wrong: any storage event raises the conflict                  -> RED expected
  *   C0 identity (a comment edit)                                                -> must SURVIVE
  */
 
 // jsdom has touch events, so it reads as a touch device; two tabs side by side are a desktop's.
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false }));
 vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));

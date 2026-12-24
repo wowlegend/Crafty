@@ -1,16 +1,13 @@
-// denyToast.ts — the throttled denial notifier (UX-legibility interleave, 2026-06-13).
-// Wraps deniedReason's lines + the store's addNotification toast pipe. A single ~1s throttle
-// prevents per-frame spam from the F-held cast path (player/keys.ts casts every frame F is held).
+// denyToast.ts: tells the player why something was refused, once a second at most: a key held asks every frame.
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
 import { useGameStore } from './useGameStore.jsx';
 
-let _lastDeniedAt = 0;
+let lastAt = 0;
 
 /** `ctx`: the block or the Aspect the line names. */
 export function notifyDenied(kind: DenyKind, ctx?: string) {
-  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  if (now - _lastDeniedAt < 1000) return;
-  _lastDeniedAt = now;
-  const add = useGameStore.getState().addNotification;
-  if (add) add(deniedReason(kind, ctx), 'warn');
+  const now = performance.now();
+  if (now - lastAt < 1000) return;
+  lastAt = now;
+  useGameStore.getState().addNotification?.(deniedReason(kind, ctx), 'warn');
 }

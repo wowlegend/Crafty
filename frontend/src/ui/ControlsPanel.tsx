@@ -21,11 +21,11 @@ const touchRows = (view: View): readonly (readonly [Line, readonly (readonly [Ic
   ['controls.group.panels', [['backpack', 'touch.tray'], ['talk', 'controls.talk'], ['pause', 'controls.pause']]],
 ];
 
-export const ControlsPanel = ({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) => {
+export const ControlsPanel = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const pad = usePad(), view = useView();
   return (
-    <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} fromSettings>
       <div className="menu-scroll controls" data-testid="controls-list">
         {isTouchDevice() && !pad
           ? touchRows(view).map(([group, rows]) => (

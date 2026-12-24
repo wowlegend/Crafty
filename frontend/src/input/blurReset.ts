@@ -1,28 +1,13 @@
-/**
- * blurReset.ts — clear held input intents when the window loses focus (B8, 18-domain review).
- *
- * The keyboard listeners (player/keys.ts) set movement intents on keydown and clear them on keyup. But
- * when the window loses focus — alt-tab, cmd-tab, clicking another window — the browser delivers the
- * KEYDOWN while focused and then DROPS the KEYUP (it fires while another window owns focus). So a held
- * movement intent sticks ON and the player keeps running after you return to the game. Clearing held
- * intents on `blur` and `visibilitychange`->hidden fixes it. Pure wiring around `clearHeldIntents` (so it
- * stays node/jsdom-testable); it does NOT touch the `active` gate — pointer-lock owns that.
- */
+// blurReset.ts: whoever has the focus gets a held key's release, so on alt-tab the player would run on until the key was pressed again.
 import { clearHeldIntents } from './inputState.ts';
 
-/**
- * Wire focus-loss -> clearHeldIntents on `win` (defaults to the global window). Returns a cleanup fn that
- * removes the listeners. No-op when there is no window (SSR / node without jsdom).
- */
-export function installBlurReset(win: Window | undefined = typeof window !== 'undefined' ? window : undefined): () => void {
-  if (!win || typeof win.addEventListener !== 'function') return () => {};
-  const doc = win.document;
-  const onBlur = () => clearHeldIntents();
-  const onVisibility = () => { if (doc && doc.visibilityState === 'hidden') clearHeldIntents(); };
-  win.addEventListener('blur', onBlur);
-  if (doc && typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', onVisibility);
+/** Let go of what is held whenever the page loses the player. Returns what undoes it. */
+export function installBlurReset(): () => void {
+  const onVisibility = () => { if (document.visibilityState === 'hidden') clearHeldIntents(); };
+  window.addEventListener('blur', clearHeldIntents);
+  document.addEventListener('visibilitychange', onVisibility);
   return () => {
-    win.removeEventListener('blur', onBlur);
-    if (doc && typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('blur', clearHeldIntents);
+    document.removeEventListener('visibilitychange', onVisibility);
   };
 }

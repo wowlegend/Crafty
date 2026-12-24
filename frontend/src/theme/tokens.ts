@@ -73,7 +73,6 @@ export const RARITY_FILL = {
   epic:      { from: '#593088', to: '#301B4D', ring: '#C58BFF', icon: '#EBD7FF' },
   legendary: { from: '#9C6410', to: '#4C2C08', ring: '#FFC23D', icon: '#FFEBB4' },
   mythic:    { from: '#5FD9F2', to: '#0F4E78', ring: '#DDFBFF', icon: '#FFFFFF' },
-  gear:      { from: '#5A3A1A', to: '#2C1D10', ring: '#FF9A3C', icon: '#FFDDBB' },
 };
 
 /** What a block's picture has besides its own colour (ui/primitives/BlockIcon.tsx). */

@@ -1,5 +1,5 @@
-// What the router reads about the current aim (input/verbRouter.js's ctx), built in one place for the click that fires a
-// verb (player/keys.ts performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
+// What the router reads about the current aim (input/verbRouter.ts's ctx), built in one place for the click that fires a
+// verb (player/keys.ts performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.ts).
 // Two builders would drift, and then the crosshair would promise a verb the click does not fire.
 import * as THREE from 'three';
 import type { GameMethods } from '../GameMethods.ts';
@@ -52,21 +52,17 @@ interface Aim {
 export function aimContext({ camera, body, store, methods, now, forcePlace, fighting }: Aim): { ctx: ClickAim; hit: BuildHit } {
   const lookDir = new THREE.Vector3();
   camera.getWorldDirection(lookDir);
-  const aimDir = lookDir.clone();              // true aim (vertical kept) for the aim cone
-  lookDir.y = 0; lookDir.normalize();          // the flattened melee-arc dir (damage parity)
-  const playerPos = swingOrigin(body.translation(), new THREE.Vector3()); // the swing's own apex
+  const aimDir = lookDir.clone(); // where the sight points; a swing goes along the ground
+  lookDir.y = 0; lookDir.normalize();
+  const playerPos = swingOrigin(body.translation(), new THREE.Vector3());
 
-  // meleeHit — the EXACT live-damage test (mobs + boss). The reach and the arc are the ones this press would swing: the
-  // weapon's own, and the string's finisher sweeps wider (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
-  // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
+  // The very test that a swing hurts by. The reach and the arc are the ones this press would swing: the weapon's own, and the string's last blow sweeps
+  // wider (game/meleeString.ts peekStep), so that a monster only it reaches is struck, and not the ground behind.
   const lightSwing = !store.beastFormActive;
   const moves = lightSwing ? weaponMoves(store.equipment?.weapon) : SWORD_MOVES;
   const { arcRad: meleeArc } = swingShape(lightSwing ? peekStep(now) : 0, moves);
   const reach = moves.reach;
-  let meleeHit = false;
-  if (methods.checkMobsInMeleeCone) {
-    meleeHit = methods.checkMobsInMeleeCone(playerPos, lookDir, reach, meleeArc).length > 0;
-  }
+  let meleeHit = (methods.checkMobsInMeleeCone?.(playerPos, lookDir, reach, meleeArc).length ?? 0) > 0;
   if (!meleeHit && store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
     if (bp && reachesDragon(store.getMobFloor, playerPos)) {
@@ -76,14 +72,12 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
     }
   }
 
-  // aimedMobDist — nearest mob/boss in the narrow aim cone (pure math; mobs have no colliders)
   let aimedMobDist = Infinity;
   for (const m of aimedMobs(methods, playerPos, aimDir)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(m.position));
   if (store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
     if (bp && inGaze(playerPos, aimDir, { x: bp[0], y: bp[1], z: bp[2] })) {
-      const dx = bp[0] - playerPos.x, dy = bp[1] - playerPos.y, dz = bp[2] - playerPos.z;
-      aimedMobDist = Math.min(aimedMobDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
+      aimedMobDist = Math.min(aimedMobDist, Math.hypot(bp[0] - playerPos.x, bp[1] - playerPos.y, bp[2] - playerPos.z));
     }
   }
 
@@ -96,7 +90,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
 
   const hit = methods.castBuildRay ? methods.castBuildRay() : null;
   // A mission's own stone, bells and doors are nothing to dig or build on, so a click at one swings or casts, as at the
-  // air: the bells and the crust answer to a blow (missions/missions.js). The place key still builds there.
+  // air: the bells and the crust answer to a blow (missions/missions.ts). The place key still builds there.
   const past = !forcePlace && !!methods.mission?.aimsPast(playerPos, aimDir, hit, store.worldBlocks);
   return {
     hit,

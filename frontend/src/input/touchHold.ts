@@ -37,22 +37,15 @@ export function makePointerClaim() {
       owner = undefined;
       return true;
     },
-    isHeld: () => held,
   };
 }
 
-/**
- * A charge ring's sweep in WHOLE degrees [0, 360], or -1 when there is nothing to draw (null, undefined, NaN).
- *
- * A number and not a style, since this runs every frame: it compares without allocating, and the string it stands for is
- * looked up in CHARGE_SWEEPS, built once.
- */
+/** A charge ring's sweep in whole degrees, or -1 for none. A number, since this runs every frame: what it stands for is looked up below. */
 export function chargeRingDeg(frac: number | null | undefined) {
   if (frac === null || frac === undefined || !Number.isFinite(frac)) return -1;
   return Math.round(Math.min(1, Math.max(0, frac)) * 360);
 }
 
-/** Every sweep a charge ring can show, indexed by chargeRingDeg: built once at load, so the tick writes a shared
- *  string and never builds one. The ring SHAPE (a mask) is static and lives on the element. */
+/** Every sweep there is, by its degrees, so that no frame builds a string. */
 export const CHARGE_SWEEPS = Object.freeze(Array.from({ length: 361 },
   (_, deg) => `conic-gradient(from 0deg, rgb(var(--ui-accent, 201 168 106)) ${deg}deg, transparent ${deg}deg)`));

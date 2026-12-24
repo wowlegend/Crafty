@@ -12,7 +12,7 @@ import { STRINGS } from '../../src/i18n/strings.js';
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
   .map(([key, , o]) => notificationText({ key, vars: o?.vars }, (k, v) => tIn('en', k, v)));
-import { shakeTrauma, _resetShake } from '../../src/game/cameraShakeChannel.js';
+import { decayShake, shakeTrauma, _resetShake } from '../../src/game/cameraShakeChannel.js';
 
 // E-ter/E4 — the dragon's ARRIVAL is the climax of the run and fired a text notification and nothing else,
 // while the KILL fires eight isolated effects including hitstop and a bloom spike.
@@ -120,7 +120,7 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
     _resetShake();
     spawn();
     expect(shakeTrauma()).toBeGreaterThan(0);
-    for (let i = 0; i < 90; i++) useGameStore.getState().decayCameraShake(1 / 60);
+    for (let i = 0; i < 90; i++) decayShake(1 / 60);
     expect(shakeTrauma(), 'the arrival shake never settles').toBe(0);
   });
 });

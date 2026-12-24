@@ -1,19 +1,9 @@
 import type { ComponentProps } from 'react';
 import { cn } from './cn.ts';
 
-// A slab of the interface's night stone. `raise` is a slab standing over the world, `base` a part of one, `inset` a hollow
-// cut into one; what it is filled with is the shape's (`--fill`, theme/firelight.css), since a background on the element itself
-// shows square behind its cut corners. `text` and `shadow` replace a default by name, since a same-property class in
-// className would not reliably win.
-const VARIANTS = {
-  base: { bg: 'cut-slab', shadow: '' },
-  raise: { bg: 'cut-slab', shadow: 'shadow-elev-xl' },
-  inset: { bg: 'cut-inset', shadow: '' },
-};
+// A slab of the interface's night stone: `raise` stands over the world, `base` is a part of one, `inset` a hollow cut into one. What it is filled
+// with is the shape's (`--fill`, theme/firelight.css): a background on the element shows square behind its cut corners.
+const VARIANTS = { base: 'cut-slab', raise: 'cut-slab shadow-elev-xl', inset: 'cut-inset' };
 
-type PanelProps = ComponentProps<'div'> & { variant?: keyof typeof VARIANTS; text?: string; shadow?: string };
-
-export function Panel({ variant = 'base', text = 'text-text', shadow, className, ...props }: PanelProps) {
-  const v = VARIANTS[variant] ?? VARIANTS.base;
-  return <div className={cn('cut font-body', v.bg, text, shadow ?? v.shadow, className)} {...props} />;
-}
+export const Panel = ({ variant = 'base', className, ...props }: ComponentProps<'div'> & { variant?: keyof typeof VARIANTS }) =>
+  <div className={cn('cut font-body text-text', VARIANTS[variant], className)} {...props} />;

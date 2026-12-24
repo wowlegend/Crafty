@@ -10,6 +10,7 @@ import { replayOnboardingTips } from '../../game/onboardingTips.ts';
 import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
 import { canFill, needsIcon, setFull, useIsFull } from '../../input/fullScreen.ts';
+import { openOnly } from '../panelGroups.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HowItRan } from './HowItRan.tsx';
 
@@ -22,10 +23,7 @@ function speedTest() {
 }
 
 /** What Esc brings: the ways on from here at the left, the dials at the right. Each dial acts as it is turned. */
-export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits, onOpenControls, onOpenFriends, onOpenHomeScreen }: {
-  onClose: () => void; showStats: boolean; setShowStats: (on: boolean) => void;
-  onOpenWorldManager?: () => void; onOpenCredits?: () => void; onOpenControls?: () => void; onOpenFriends?: (() => void) | null; onOpenHomeScreen?: () => void;
-}) => {
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats }: { onClose: () => void; showStats: boolean; setShowStats: (on: boolean) => void }) => {
   const t = useT();
   const s = useGameStore(useShallow((g) => ({
     look: g.lookSensitivity ?? 1, setLook: g.setLookSensitivity, juice: g.juiceIntensity ?? 1, setJuice: g.setJuiceIntensity, cap: g.frameCap ?? 60, setCap: g.setFrameCap,
@@ -43,11 +41,11 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
       <div className="menu-cols settings">
         <div className="menu-col settings-links" style={{ gap: 8 }}>
           <Button variant="primary" size="lg" className="w-full" onClick={onClose} data-testid="settings-resume">{t(s.playing ? 'ui.resume' : 'set.back')}</Button>
-          {onOpenControls && link('keyboard', t('panel.controls'), onOpenControls, 'settings-controls')}
+          {link('keyboard', t('panel.controls'), () => openOnly('showControls'), 'settings-controls')}
           {s.playing && link('compass', t('set.howTo'), () => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }, 'settings-how')}
-          {onOpenFriends && link('heart', t('menu.friends'), onOpenFriends, 'settings-friends')}
-          {onOpenWorldManager && link('globe', t('menu.worlds'), onOpenWorldManager, 'settings-worlds')}
-          {onOpenCredits && link('scroll', t('credits.button'), onOpenCredits, 'settings-credits')}
+          {s.playing && link('heart', t('menu.friends'), () => { openOnly(null); useGameStore.getState().setShowFriends(true); }, 'settings-friends')}
+          {link('globe', t('menu.worlds'), () => openOnly('showWorldManager'), 'settings-worlds')}
+          {link('scroll', t('credits.button'), () => openOnly('showCredits'), 'settings-credits')}
         </div>
         <div className="menu-scroll settings-dials">
           <section>
@@ -71,7 +69,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
           <section>
             <Heading>{t('set.picture')}</Heading>
             {canFill() && <Row name={t('full.name')}><Toggle on={full} onChange={setFull} label={t('full.name')} data-testid="full-screen-toggle" /></Row>}
-            {needsIcon() && onOpenHomeScreen && <Row name={t('full.name')} what={t('home.lead')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={onOpenHomeScreen} data-testid="settings-home-screen">{t('home.how')}</Button></Row>}
+            {needsIcon() && <Row name={t('full.name')} what={t('home.lead')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={() => openOnly('showHomeScreen')} data-testid="settings-home-screen">{t('home.how')}</Button></Row>}
             <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
             <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
             <HowItRan />
