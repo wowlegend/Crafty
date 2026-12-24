@@ -185,12 +185,10 @@ export type Hero = ReturnType<typeof makeHero>;
 /** Hair and cloth follow through. */
 export const stepLoose = (hero: Hero, dt: number) => hero.loose(dt);
 
-const SKY = 0.42; // the sky's share of the light on it, as every sculpted body's (render/CharacterBody.tsx)
 const EDGE = 0.3;
 /** The light on a hero this frame. Their edge is lit more than any other body's: they are what the picture is about, and must stand out from dark grass. */
 export function lightHero(material: THREE.Material | THREE.Material[]) {
   const m = material as Rimmed, sky = Math.min(1, skyLevel.value), dark = 1 - sky;
-  m.envMapIntensity = Math.max(0.3, skyLevel.value) * SKY;
   // By day the edge takes the cloth's own colour; the darker it is, the more of it is the moon's, or the hero is a hole in the night.
   m.userData.rim.uRimOwn.value = 1 - dark * 0.8;
   m.userData.rim.uRimStrength.value = EDGE * Math.max(0.3, skyLevel.value) + dark * 1.1;

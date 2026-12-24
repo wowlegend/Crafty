@@ -96,10 +96,7 @@ export function waterVertex() {
   return { centre, position, xz: varying(flat, 'vSheet') };
 }
 
-/**
- * The surface's material at a tier: `mirror` steps of the reflection's march (0: the sky alone), and `detail` 2 all, 1 without
- * the second flowing layer's price, 0 the plainest.
- */
+/** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it shows the sky alone. */
 export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
   const steps = { high: 14, med: 7, low: 0 }[tier];
   const plain = tier === 'low';
