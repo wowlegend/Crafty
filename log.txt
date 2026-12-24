@@ -1,0 +1,40 @@
+ok   foes-husk-slam (30 s in 24) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[17,12,17,12,10,12,10,12,10,12],"acts":["slam","lunge","close","swing"]}
+       5s fell: {"at":[10.5,53,10.5],"health":"301/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-bind (3 s in 3) a weak Husk is bound by holding Bind on it, follows and fights
+       35s fell: {"at":[131.5,48,95.9],"health":"286/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.9 m"],"panel":[]}
+ok   foes-bind-says-healthy (4 s in 4) Bind on a monster that is too healthy says why nothing comes of it {"said":[": Too strong still: strike it until its bar turns green"]}
+       38s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 6.1 m"],"panel":[]}
+ok   foes-bind-says-full (10 s in 10) Bind with a full squad says so, and there is a way to let one go {"said":[": Your squad is full, 2 of 2. Press again to let one go"]}
+       42s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+BAD  foes-fuse-unasked (10 s in 36) a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are
+::error title=foes-fuse-unasked (keys)::the squad never came
+BAD  foes-skill-slagrunner (12 s in 47) slagrunner in the squad goes at who is near with its own skill
+::error title=foes-skill-slagrunner (keys)::it never came
+BAD  foes-skill-frostkit (12 s in 48) frostkit in the squad goes at who is near with its own skill
+::error title=foes-skill-frostkit (keys)::it never came
+BAD  foes-skill-jackalumen (12 s in 63) jackalumen in the squad goes at who is near with its own skill
+::error title=foes-skill-jackalumen (keys)::it never came
+BAD  foes-squad-spares-the-catch (12 s in 51) a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad
+::error title=foes-squad-spares-the-catch (keys)::the squad never came
+ok   foes-creature-at-home (2 s in 16) a wild creature struck near the fire by day fights back and does not walk off to be cut down
+       28s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-settler-trade (3 s in 9) a settler met in the wild trades
+       29s fell: {"at":[2.4,52.9,4],"health":"404/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 0.9 m"],"panel":[]}
+ok   foes-pup-howl (1 s in 3) a grown pup howls lightning down on those round it
+       32s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  foes-pup-swims (24 s in 69) the pup is ridden into the sea and out again without losing its rider
+::error title=foes-pup-swims (keys)::nobody got into the saddle
+ok   foes-lair-early (11 s in 38) the lair says something to who comes there too early {"said":["notice.dragonSleeps: The dragon is fast asleep. Come back at level 5, and it will wake!"]}
+       44s fell: {"at":[-365.5,29.6,-151.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   foes-dragon-one-ball (22 s in 50) the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does {"fire":[[8.220000000000027]],"frost":[[7.1299999999999955],[7.1299999999999955],[7.1299999999999955]]}
+       55s fell: {"at":[711,42.2,711],"health":"250/250","alive":false,"level":4,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-dragon-great-rune (8 s in 19) the great rune the hero wears comes against the dragon alone as well
+       77s fell: {"at":[715.9,42.2,711.1],"health":"392/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 1.8 m"],"panel":[]}
+ok   foes-dusk (10 s in 23) dusk falls, the night comes with its monsters, and one of them that is weak can be bound {"came":4}
+       84s fell: {"at":[710.3,42.2,709.7],"health":"392/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 7.2 m"],"panel":[]}
+BAD  foes-relight (5 s in 28) the fire is lit again by a press beside it, also with a Husk about
+::error title=foes-relight (keys)::the prompt "GLight the Hearth", the answer : Not in a fight! Get clear of it, then light the Hearth, and the fire is out
+ODD  foes-boxed-in (22 s in 55) a closed box of blocks keeps monsters and arrows out
+::warning title=foes-boxed-in (keys)::one stands 1.1 m from the hero
+
+corners of foes (keys): 11 of 19 as they should be, 7 bad, 0 known, 1 wrong once, in 18.9 min
