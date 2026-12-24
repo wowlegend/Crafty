@@ -50,15 +50,16 @@ export interface FirstFightDeps {
   mobs: () => readonly Mob[];
   /** Lights the Hearth. */
   kindle: () => void;
-  /** Leaves a pickup in the world. */
+  /** Leaves its crate in the world, and says where that lies now. */
   drop: (at: Triple) => void;
+  crate: () => Flat | null;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
   /** Lets a big one be felt and heard as it comes. */
   reveal: (foe: Mob) => void;
 }
 
-export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, coach, reveal }: FirstFightDeps) {
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, crate, coach, reveal }: FirstFightDeps) {
   let stage: Stage = getState().hearthLit === false ? 'husk' : 'done';
   let at: number | null = null; // when this stage began, set at its first step
   let spark: (Point & { to: number; since: number }) | null = null; // the husk's fire on its way to the brazier
@@ -147,14 +148,14 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
     if (s.beastFormActive) roared = true;
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : !roared && (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
-    if (stage === 'brute') return now() - cameAt < NAMED_MS ? 'coach.brute.name' : 'coach.brute';
+    if (stage === 'brute') return !bodies.length || now() - cameAt < NAMED_MS ? 'coach.brute.name' : 'coach.brute';
     return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
   };
 
-  let lay: Flat | null = null; // where the brute fell
   const shown = { x: 0, z: 0, foe: true };
   /** What the line is about: the nearest of what was sent, or what it dropped. */
   const where = () => {
+    const lay = stage === 'crate' ? crate() : null;
     if (stage === 'crate') return lay && Object.assign(shown, { x: lay.x, z: lay.z, foe: false });
     const p = player(), far = (e: Mob) => Math.hypot(e.position.x - p.x, e.position.z - p.z), left = alive();
     const near = left.find((e) => e.id === marked) ?? left.sort((a, b) => far(a) - far(b))[0];
@@ -188,8 +189,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
         // Slain from afar, by a dragon's breath: what it dropped lands on the way there, and in sight.
         const p = player(), dx = pos[0] - p.x, dz = pos[2] - p.z, k = Math.min(1, LANDS_M / (Math.hypot(dx, dz) || 1));
-        lay = { x: p.x + dx * k, z: p.z + dz * k };
-        drop([lay.x, k < 1 ? Math.max(p.y, pos[1]) : pos[1], lay.z]);
+        drop([p.x + dx * k, k < 1 ? Math.max(p.y, pos[1]) : pos[1], p.z + dz * k]);
         go('crate');
       }
     },

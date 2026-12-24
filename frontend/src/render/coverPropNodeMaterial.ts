@@ -3,8 +3,10 @@ import {
   Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
-import { leafPaint } from './trees/treeNodeMaterial.ts';
+import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
+import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
+import { cutLeaf } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import { gone, sight } from './seeThroughNode.ts';
@@ -80,26 +82,31 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
   // and it is a photographed rock, laid on from three sides (surface.ts), its hollows in its own relief.
   const { world, fx, normal } = coverVaryings;
+  const cut = cutLeaf(leaf), barked = leaf.z.greaterThan(FIRST_BARK - 0.5);
   const up = normalize(normal), stony = fx.y.lessThan(-0.01), sharp = pow(abs(up), vec3(5)), facing = sharp.div(dot(sharp, vec3(1)));
   const sides = [world.zy, world.xz.add(0.37), world.xy.add(0.71)].map((q) => q.div(1.7));
   const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
+  // At arm's length a photograph of two metres is a blur: within some paces the same rock lies over it once more, five times as fine.
+  const [grit, chips] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q.mul(4.7).add(0.23)).rgb); });
+  const close = float(1).sub(smoothstep(2.5, 9, length(world.sub(eye))));
   // Read for a stone alone: a flower or a bush pays nothing for it.
   const facet = Fn(() => {
     const n = up.toVar();
     If(stony, () => {
-      const slope = relief.map((t) => t.xy.mul(2).sub(1).mul(1.5));
+      const slope = relief.map((t, i) => t.xy.mul(2).sub(1).mul(1.5).add(chips[i].xy.mul(2).sub(1).mul(close.mul(1.1))));
       n.assign(normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z))));
     });
     return n;
   });
   const paint = Fn(([albedo]: [Vec3]) => {
     gone(true, 0, 0.62).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
-    const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
+    const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), cut.z))).toVar();
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
       const grain = photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)).mul(2);
-      c.mulAssign(mix(vec3(1), grain, 0.9));
+      const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)).mul(2);
+      c.mulAssign(mix(vec3(1), grain, 0.9).mul(mix(vec3(1), speck, close.mul(0.75))));
       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
@@ -109,7 +116,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
 
   const material = new CoverNodeMaterial('cover props', place, paint, true);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
-  material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
+  material.maskNode = select(worn, texel.a.greaterThan(0.5).or(barked), cut.x.greaterThan(0));
   material.userData = { eye, kinds, leafy: true };
   return material;
 }
