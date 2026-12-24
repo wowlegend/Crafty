@@ -1,12 +1,13 @@
 // ShipScene.tsx — the ship in the world: her body where ship.ts has sailed it this frame, whoever has her wheel, the solid
 // of her hull for whoever is not aboard, and the water round her (Wake.tsx).
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { casterMoved } from '../render/shadowSchedule.js';
 import { lazySlot } from '../utils/late.ts';
+import { spare } from '../utils/turns.ts';
 import { ShipBody } from './ShipBody.jsx';
 import { MAST } from './shipShape.js';
 import { look, shipHull, turn } from './ship.ts';
@@ -16,10 +17,14 @@ import { Wake } from './Wake.tsx';
 const SEEN_M = 900;
 /** Past the sun's shadow at any tier. */
 const SHADOW_M = 80;
+/** Her model is a megabyte: she takes the line after the village and its people, unless the player stands by her. */
+const BY_HER_M = 120;
 
 export function ShipScene() {
   const root = useRef<THREE.Group>(null), body = useRef<RapierRigidBody>(null);
   const camera = useThree((s) => s.camera);
+  const [wanted, setWanted] = useState(false);
+  useEffect(() => { void spare().then(() => setWanted(true)); }, []);
   const _e = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []), _q = useMemo(() => new THREE.Quaternion(), []);
   useFrame(() => {
     const h = shipHull(), g = root.current;
@@ -28,6 +33,7 @@ export function ShipScene() {
       g.quaternion.copy(turn);
       const away = Math.hypot(camera.position.x - h.x, camera.position.z - h.z);
       g.visible = away < SEEN_M;
+      if (!wanted && away < BY_HER_M) setWanted(true);
       if (away < SHADOW_M) casterMoved(g); // or the shadows of her sails slide over the deck and jump back
     }
     // The solid keeps her heading and her height and not her roll: it is for swimmers and for whoever jumps at her.
@@ -40,7 +46,7 @@ export function ShipScene() {
   return (
     <>
       <group ref={root} name="ship">
-        <ShipBody look={look} />
+        {wanted && <ShipBody look={look} />}
         <Helmsman />
       </group>
       <RigidBody ref={body} type="kinematicPosition" colliders={false}>
