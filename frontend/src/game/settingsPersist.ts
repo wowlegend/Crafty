@@ -97,7 +97,7 @@ const pick = (state: GameState) => ({
   masterMuted: state.masterMuted,
   lookSensitivity: state.lookSensitivity,
   frameCap: state.frameCap,
-  locale: state.locale,
+  locale: state.localeChoice,
 });
 
 type Picked = ReturnType<typeof pick>;

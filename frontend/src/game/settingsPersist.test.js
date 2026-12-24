@@ -187,8 +187,8 @@ describe('the language persists', () => {
     expect(setLocale, 'the saved locale was not restored through setLocale').toHaveBeenCalledWith('zh-CN');
     expect(store.getState().locale, 'the locale was written raw, past the lazy line fetch').toBe('en');
 
-    store._change({ locale: 'zh-CN' });
-    store._change({ locale: 'en' });
+    store._change({ localeChoice: 'zh-CN' });
+    store._change({ localeChoice: 'en' });
     expect(JSON.parse(storage.getItem(SETTINGS_KEY)).locale, 'a change of language was not saved').toBe('en');
   });
 });
