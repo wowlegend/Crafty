@@ -1,0 +1,13 @@
+ok   title (1 s played in 8 s) {} {"steps":17}
+ok   first fight (42 s played in 27 s) {"weapon":"Twin Knives","dug":0} {"steps":1272,"swings":12,"casts":12,"dodges":5,"roars":1,"jumps":1,"metres":283}
+ok   first errand (63 s played in 3 s) {"level":3,"coins":85,"at":"10","left":16} {"steps":101,"metres":16}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":323,"metres":54}
+  ... works, 45 s: 2975 steps, {"at":[22.6,54.6,-7.8],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 98 s: 3148 steps, {"at":[22.8,54.6,-7.9],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3391 steps, {"at":[28.6,54.1,-3.4],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3496 steps, {"at":[22.7,54.6,-7.7],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (22 s played in 206 s) {} {"steps":669,"metres":29}
+::warning title=The robot stopped at "works" the first time (touch)::this leg ran out of real time | {"at":[22.7,54.6,-7.7],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[22.7,54.6,-7.7],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 424 steps, {"at":[28.7,55,-4.3],"health":"235/235","alive":true,"level":4,"coins":85,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
