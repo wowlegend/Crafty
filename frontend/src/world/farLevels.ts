@@ -90,16 +90,16 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
   // The pirate sea says what its own ground is made of (sea/seaColumn.js).
   if (block === SAND) [out.r, out.g, out.b] = BEACH;
-  // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
-  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
-    const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
-    out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
-  }
   const cap = smooth(-9, 9, h - snowLine(n, temperature));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
   out.bare = block === STONE ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
   out.conifer = climate[5];
+  // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
+  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
+    const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
+    out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
+  }
   const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
