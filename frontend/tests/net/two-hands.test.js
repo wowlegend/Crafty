@@ -92,6 +92,22 @@ describe('one block, struck by two', () => {
       expect(readVoxel(c.x, c.y, c.z)).toBe(0);
     });
 
+    it('is the host\'s though another friend has built in its place, and what they built stays', () => {
+      strike('single');
+      io.answer();
+      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.dirt]], w: [0] });
+      expect(theySay(1, BLOCK_ID.diamond)).toMatchObject({ c: [[key, BLOCK_ID.dirt]], x: [key] });
+      expect(readVoxel(c.x, c.y, c.z)).toBe(BLOCK_ID.dirt);
+    });
+
+    it('is nobody else\'s when what another friend set in the same moment went over it', () => {
+      strike('single'); // the host has the first
+      io.answer();
+      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.diamond]], w: [0] });
+      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.dirt]], w: [0] });
+      expect(theySay(1, BLOCK_ID.diamond), 'they struck the second, which is in no bag').not.toHaveProperty('x');
+    });
+
     it('is the friend\'s when it was the dragon that broke it: nobody else has it', () => {
       S().setWorldBlocks(new Map([[key, 0]]));
       expect(theySay(1, BLOCK_ID.diamond)).not.toHaveProperty('x');

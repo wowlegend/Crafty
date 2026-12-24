@@ -133,7 +133,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
       const { cells, was } = changedCells(s.worldBlocks), hand = takenNow();
       blocks = s.worldBlocks;
       // What nobody took, as where the dragon struck, is in nobody's bag.
-      if (host) cells.forEach(([k, v], i) => { if (v === 0) { if (hand?.has(k)) took(k, 0, was[i]); else taken.delete(k); } });
+      if (host) cells.forEach(([k], i) => { if (hand?.has(k)) took(k, 0, was[i]); else taken.get(k)?.by.delete(was[i]); });
       for (let i = 0; i < cells.length; i += MAX_CELLS) {
         const c = cells.slice(i, i + MAX_CELLS);
         if (host) tell({ t: 'cells', c, b: 0 });
@@ -234,7 +234,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
         const late = v === 0 && first !== from && here !== was;
         const done = !late && heeded && reaches(by, k) && !full(k) && !missionStone(k) && (hands?.dig(from, k, v) ?? true);
         if (done) ok.push(cell);
-        if (v !== 0) taken.delete(k);
+        if (v !== 0) { if (done) taken.get(k)?.by.delete(here); } // what they built over is in nobody's bag
         else if (done) took(k, from, was === undefined ? here : was);
         else if (late || here === was) x.push(k); // it is in another's bag, or stands here still
       });
