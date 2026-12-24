@@ -15,7 +15,7 @@ const HEAR_M = 20;
 /** How long somebody has to turn round once they are in; how long a back may be shown after that; and how hard they throw. */
 export const PATIENCE = Object.freeze({ in: 2600, back: 450, throw: 120, lift: 6 });
 
-export function makeLions({ found, ask, last, away, say, sound, once, look, push }: Shared) {
+export function makeLions({ found, ask, last, away, sees, say, sound, once, look, push }: Shared) {
   let whose = '', since = 0, shown = 0, was = 0, threw = -1e9, front = '';
   /** How far this player has come through, eyes on the lions, 0 to 1. */
   let through = 0;
@@ -63,7 +63,7 @@ export function makeLions({ found, ask, last, away, say, sound, once, look, push
     changed(s, n, here) {
       if (!here || n < OPEN) return;
       sound('lionPurr', at(s), 1, 40);
-      useGameStore.setState({ missionCard: { id: 'secret.gate.won', at: worldNow() } });
+      if (sees(s)) useGameStore.setState({ missionCard: { id: 'secret.gate.won', at: worldNow() } });
     },
     asked: (s, n, by, step) => (n < OPEN && step === 'through' && away(by, s) < 14 ? last('gate') : null),
   };

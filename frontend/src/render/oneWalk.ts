@@ -3,6 +3,7 @@
 // first walk writes down what can be drawn and the others go by that: the sun's by what casts a shadow, and the see-through surfaces are found already.
 import { StandardDrawingPipeline } from 'three/webgpu';
 import { Object3D, Vector4, type BufferGeometry, type Camera, type Material, type Matrix4 } from 'three';
+import { lookOver } from './shadowCasters.ts';
 
 /** three's list of what a draw found; its types leave it out. */
 interface RenderList { pushLight(light: Object3D): void }
@@ -57,6 +58,7 @@ export class OneWalk extends StandardDrawingPipeline {
       things.length = orders.length = 0;
       this.walk(object as Thing, order);
       this.walked = true;
+      lookOver(things);
       this.eye = camera;
       this.full = list;
     }

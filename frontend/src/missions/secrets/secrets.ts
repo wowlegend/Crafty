@@ -30,6 +30,8 @@ import { makeTales } from './tales.ts';
 
 /** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
 const SEEN_M = 240, WATCH_M = 60, HERE_M = 70;
+/** How near a player is to see one give up its secret, and how far under it they may be: nobody is filmed the king's crown in the halls below him. */
+const SEES_M = 26, UNDER_M = 12;
 /** How far a player goes before the statues about them are looked for again. */
 const AGAIN_M = 24;
 const COINS = 60, XP = 80;
@@ -52,6 +54,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     ask: (s, step) => act('missions.secrets', { key: s.key, step }),
     last: (kind) => (Object.keys(record()).some((key) => record()[key] === OPEN && statueAt(key)?.kind === kind) ? OPEN + 1 : OPEN),
     away: (p, q) => Math.hypot(p.x - q.x, p.z - q.z),
+    sees: (s, within = SEES_M) => { const p = me(); return away(p, s) < within && p.y > s.y - UNDER_M; },
     say: (key, vars) => getState().addNotification?.(key, 'quest', vars && { vars }),
     sound: (name, p, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach),
     once: (what) => !once.has(what) && !!once.add(what),
