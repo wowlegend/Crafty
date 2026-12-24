@@ -1,0 +1,69 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1236,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.402,
+   "real": 18.586800000000046,
+   "did": {
+    "steps": 194,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 33.561,
+   "real": 25.717899999999908,
+   "did": {
+    "steps": 1017,
+    "swings": 27,
+    "casts": 9,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 182
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     5,
+     -20
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 2.11340000000014,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "65s fell: {\"at\":[5.2,53,-20.2],\"health\":\"0/255\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
