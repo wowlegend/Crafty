@@ -1,0 +1,6 @@
+  ... title, 45 s: 307 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (16 s played in 53 s) {} {"steps":479}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
+the page stopped answering during "first fight"
+
+robot (phone, dice 944): 1 of 3 legs, 0 min of play in 0.9 min; stopped at the start
