@@ -29,12 +29,16 @@ export const cave = {
     const [c] = homeCaves(climateNoise());
     if (!c) p.fail('no cave in this world');
     const had = ['coal', 'iron', 'gold', 'diamond'].map(count);
-    await p.walk(c.nodes[0], { within: 2, limit: 200, what: 'the mouth of a cave' });
-    await p.picture('cave-mouth');
     let won = 0, blows = 0, fought = 0;
     const guard = () => eyes().mobs.entities.find((e) => e.missionCave === c.id && e.health > 0 && !e.dyingUntil), won_ = () => S().missions?.caves?.[c.id] === 2;
-    // A crate that fell on the way opens over the game.
-    const go = async (to, how) => { await p.seconds(0.2); if (S().showCrates) await p.close(); await p.walk(to, how); };
+    // A crate that fell on the way opens over the game, in the middle of a step too.
+    const go = async (to, how) => {
+      const shut = async () => { await p.seconds(0.2); if (S().showCrates) await p.close(); };
+      await shut();
+      await p.walk(to, how).catch(async (e) => { if (!S().showCrates) throw e; await shut(); await p.walk(to, how); });
+    };
+    await go(c.nodes[0], { within: 2, limit: 200, what: 'the mouth of a cave' });
+    await p.picture('cave-mouth');
     const strike = async (m) => {
       for (let i = 0; i < 40; i++) {
         const [ore] = oreBy(eyes, body(), m).filter((o) => o.y < body().y + 2.6);

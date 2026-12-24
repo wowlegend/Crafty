@@ -101,12 +101,12 @@ export function skyLight(blocksAt: (slot: number) => Uint8Array | null, topAt: (
     mark(next, step);
     for (let c = 0; c < SIDE * SIDE; c++) for (let w = 0; w < words; w++) lit[c * WORDS + w] |= next[c * WORDS + w];
   }
-  // What stands along each border, for the neighbours who read it too.
-  for (let y = 0; y <= highest; y++) for (let z = 0; z < SPAN; z++) {
-    const dz = z < APRON * 2 ? -1 : z >= SPAN - APRON * 2 ? 1 : 0;
-    for (let x = 0; x < SPAN; x++) {
-      const dx = x < APRON * 2 ? -1 : x >= SPAN - APRON * 2 ? 1 : 0;
-      if (dx === 0 && dz === 0) continue;
+  // What stands along each border under the ground, for the neighbours who read it too: the open sky over it is no news to them.
+  for (let z = 0; z < SPAN; z++) for (let x = 0; x < SPAN; x++) {
+    const dz = z < APRON * 2 ? -1 : z >= SPAN - APRON * 2 ? 1 : 0, dx = x < APRON * 2 ? -1 : x >= SPAN - APRON * 2 ? 1 : 0;
+    if (dx === 0 && dz === 0) continue;
+    const wx = FROM + x, wz = FROM + z, top = topAt(Math.floor(wz / CHUNK_SIZE) * 3 + Math.floor(wx / CHUNK_SIZE))[columnIndex(wx % CHUNK_SIZE, wz % CHUNK_SIZE)];
+    for (let y = 0; y <= top; y++) {
       const l = levels[(y * SPAN + z) * SPAN + x];
       if (l === 0) continue;
       const h = Math.imul((y * SPAN + z) * SPAN + x, 0x01000193) + l;

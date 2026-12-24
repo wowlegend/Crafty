@@ -90,11 +90,11 @@ function CaveView({ cave }: { cave: Cave }) {
     if (near !== by) setBy(near);
   });
   return (
-    <>
+    <group name={`cave-${cave.id}`}>
       <Worn geometry={wood} look={TIMBER} position={[cave.mouth.x, cave.mouth.y, cave.mouth.z]} />
       <Lantern cave={cave} />
       {by && cave.veins.map((v, i) => <VeinLight key={i} cave={cave} vein={v} />)}
-    </>
+    </group>
   );
 }
 
