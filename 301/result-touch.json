@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 301,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.759,
+   "real": 13.429199999999954,
+   "did": {
+    "steps": 23
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 30.261,
+   "real": 75.09459999999997,
+   "did": {
+    "steps": 917,
+    "swings": 20,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 155
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

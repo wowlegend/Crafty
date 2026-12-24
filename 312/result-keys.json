@@ -1,0 +1,41 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 312,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.627,
+   "real": 4.985900000000023,
+   "did": {
+    "steps": 19
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 30.03,
+   "real": 33.58390000000002,
+   "did": {
+    "steps": 910,
+    "swings": 18,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 153
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,5 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+  ... first fight, 45 s: 319 steps, {"at":[13,52.9,15],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.7 m","zombie 5 m","skitterling 14.9 m","zombie 18 m"],"panel":[]}
+ok   first fight (31 s played in 75 s) {"weapon":"Militia Sword","dug":0} {"steps":954,"swings":21,"casts":6,"dodges":8,"roars":1,"metres":167}
+
+robot (keys): 2 of 2 legs, 1 min of play in 1.4 min
