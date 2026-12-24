@@ -55,7 +55,7 @@ export function makeBurnManager() {
       // 'player-dot': the player's damage for XP and kill attribution, NOT a direct hit for feel. This
       // omitted the argument and took the 'player' default, so every tick stamped hitstop, shook the
       // camera and pushed an impact ring -- four times, a second apart, with no input.
-      const mob = damageMob(b.mobId, b.dps, 'fireball', 'player-dot');
+      const mob = damageMob(b.mobId, b.dps, 'fireball', 'player-dot', true);
       if (!mob) { active.delete(b.handle); continue; } // mob already dead/despawned
       b.ticksRemaining--;
       if (b.ticksRemaining <= 0) active.delete(b.handle);
