@@ -6,6 +6,8 @@ name: robot player
 #   an old save, about ten; a long and busy run that weighs what the page holds; and the first minutes over a line that
 #   cuts every file off halfway once (`line`), and with a storage that is full (`full`); and two who press anything (`wild`, `mash`).
 #   Most of them in a new world each time
+#   on a pull request with the label `corners`: hundreds of short scenes, each from a start made for it, by keys, touch and a controller
+#   (frontend/tests/robot/corners/), about half an hour on five machines
 # It is information and not a landing check. A part that stops it is played once more from the save before it, so red is a stop
 # that came twice; one that came once is a warning in the log. When it stops, its log names the leg, what the player could not get past and
 # where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
@@ -63,3 +65,38 @@ jobs:
           SEED: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && github.run_number || '' }}
           LEGS: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,watchtower,powers' || '' }}
         run: node scripts/ci/robot-players.mjs ${{ matrix.who }} ${LEGS:+--legs "$LEGS"}
+
+  corners:
+    if: contains(github.event.pull_request.labels.*.name, 'corners') && (github.event.action != 'labeled' || github.event.label.name == 'corners')
+    name: ${{ matrix.who }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write # as above, refs/robot/<sha>-corners-<area>-<hands>
+    # A push takes the place of the one before it, also of one a label began.
+    concurrency:
+      group: corners-${{ github.head_ref }}-${{ matrix.who }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        who:
+          - corners-powers-keys-1of2 corners-powers-keys-2of2 corners-arms-keys corners-fight-keys
+          - corners-powers-touch-1of2 corners-powers-touch-2of2 corners-arms-touch corners-fight-touch
+          - corners-powers-pad-1of2 corners-powers-pad-2of2 corners-arms-pad corners-fight-pad
+          - corners-foes-keys corners-world-keys corners-foes-pad corners-world-pad
+          - corners-foes-touch corners-world-touch
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: npx playwright install chromium
+      - name: Play, and publish the logs
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/robot-players.mjs ${{ matrix.who }}

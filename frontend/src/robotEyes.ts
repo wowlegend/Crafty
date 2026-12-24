@@ -1,5 +1,5 @@
 // robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the dragon, the ship, the trees that stand, the ore,
-// what the powers have done, how often the hero was taken out of rock and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
+// what the powers have done, what the hero is about, how often they were taken out of rock and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
 import { GameMethods } from './GameMethods.ts';
 import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
@@ -7,10 +7,22 @@ import { missionRuns } from './missions/live.ts';
 import { bossCombat } from './game/bossCombat.js';
 import { deeds } from './game/playerDeeds.ts';
 import { worldNow } from './game/worldClock.js';
+import type { playerFight } from './fight/playerFight.ts';
+import { padPlay } from './input/gamepad.ts';
 import { met } from './powers/met.ts';
 import { loadedOre } from './world/caves/loadedOre.ts';
 import { loadedTrees } from './world/loadedTrees.ts';
 
 const ship = Object.freeze({ hull: () => GameMethods.ship?.hull() ?? null, aboard: () => GameMethods.ship?.aboard() ?? false });
+/** The hero in a fight, or null before that code is in. By way of the controller, which is lent it: the title loads what is here, and not the fight. */
+function hero() {
+  const f = padPlay.fight as typeof playerFight | null;
+  return f && {
+    /** On their own feet and ready for one. */
+    ready: f.ready, move: f.me.move?.clip ?? '', reaction: f.me.reaction?.kind ?? '', guard: f.me.guard.up, yaw: f.me.yaw, behind: f.behind, stage: f.stage, doing: f.doing, grounded: f.grounded,
+    /** A Heart's own body, while it is awake. */
+    body: GameMethods.powers?.body() ?? null,
+  };
+}
 
-export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, freed: () => deeds.freed, now: worldNow });
+export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, hero, freed: () => deeds.freed, now: worldNow });
