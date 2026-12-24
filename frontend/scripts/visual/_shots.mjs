@@ -405,12 +405,9 @@ const carp = async ({ S, store, use, clock }) => {
   const rb = S().playerRigidBodyRef.current, cam = S().gameCamera, to = (x, y, z) => { rb.setTranslation({ x, y, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); };
   const by = { x: -541, z: -827 }; // the foot of one, in the world of the films' seed
   to(by.x, 31, by.z);
-  let g = null;
-  for (let i = 0; i < 900 && !g; i++) {
-    await clock.step(33);
-    if (i % 10 === 0) { await new Promise((r) => { setTimeout(r, 10); }); g = [...falls].map(([key, f]) => gateOf(key, f)).filter(Boolean).sort((a, b) => Math.hypot(a.foot.x - by.x, a.foot.z - by.z) - Math.hypot(b.foot.x - by.x, b.foot.z - by.z))[0]; }
-  }
-  if (!g) throw new Error('no fall here');
+  for (let i = 0; i < 240; i++) await clock.step(33); // the land comes in, and what looks for the falls on it finds them
+  const g = [...falls].map(([key, f]) => gateOf(key, f)).filter(Boolean).sort((a, b) => Math.hypot(a.foot.x - by.x, a.foot.z - by.z) - Math.hypot(b.foot.x - by.x, b.foot.z - by.z))[0];
+  if (!g) throw new Error(`no fall here: ${falls.size} found, at ${JSON.stringify(rb.translation())}`);
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   const at = { x: g.foot.x + g.out.x * 17, z: g.foot.z + g.out.z * 17 };
   to(at.x, Math.max(28, S().getMobGroundLevel(at.x, at.z)) + 1.2, at.z);
