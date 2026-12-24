@@ -26,8 +26,18 @@ var<workgroup> under: array<vec4f, ${ROOM * ROOM}>;
 fn whole(c: vec3f) -> vec3f { return select(vec3f(0), min(c, vec3f(65504)), c > vec3f(0)); }
 fn squeezed(c: vec3f) -> f32 { return dot(c / (max(c.r, max(c.g, c.b)) + 1), vec3f(0.2126, 0.7152, 0.0722)); }
 
-/** How deep what the last picture showed at p is in this one. */
-fn before(was: vec2f, p: vec2i, last: vec2i) -> f32 { let q = f.again * vec4f(was.x * 2 - 1, 1 - was.y * 2, textureLoad(depthsBefore, clamp(p, vec2i(0), last), 0), 1); return q.z / q.w; }
+/** How deep what the last picture showed at p is in this one, whether it stands in the world or, as the hero does, goes with the eye: the further of the two. */
+fn before(was: vec2f, p: vec2i, last: vec2i) -> f32 { let d = textureLoad(depthsBefore, clamp(p, vec2i(0), last), 0); let q = f.again * vec4f(was.x * 2 - 1, 1 - was.y * 2, d, 1); return max(q.z / q.w, d); }
+/** The picture so far where a point was. That falls between its points as soon as anything moves, and the plain mean of the four about it, taken picture
+ *  after picture, wears all fine things away: so then it is read as a curve through sixteen, in five. */
+fn sofar(at: vec2f, still: bool) -> vec3f {
+  if (still) { return textureSampleLevel(history, smoothly, at, 0).rgb; }
+  let p = at * f.full; let c = floor(p - 0.5) + 0.5; let t = p - c;
+  let w0 = t * (-0.5 + t * (1 - 0.5 * t)); let w1 = 1 + t * t * (1.5 * t - 2.5); let w2 = t * (0.5 + t * (2 - 1.5 * t)); let w3 = t * t * (0.5 * t - 0.5); let w = w1 + w2;
+  let a = (c - 1) / f.full; let m = (c + w2 / w) / f.full; let z = (c + 2) / f.full; let l = w.x * w0.y; let i = w0.x * w.y; let n = w.x * w.y; let r = w3.x * w.y; let o = w.x * w3.y;
+  return (textureSampleLevel(history, smoothly, vec2f(m.x, a.y), 0).rgb * l + textureSampleLevel(history, smoothly, vec2f(a.x, m.y), 0).rgb * i + textureSampleLevel(history, smoothly, m, 0).rgb * n
+    + textureSampleLevel(history, smoothly, vec2f(z.x, m.y), 0).rgb * r + textureSampleLevel(history, smoothly, vec2f(m.x, z.y), 0).rgb * o) / (l + i + n + r + o);
+}
 
 @compute @workgroup_size(${TILE}, ${TILE})
 fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) hand: u32, @builtin(global_invocation_id) id: vec3u) {
@@ -75,7 +85,7 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
   let moved = saturate(length((at - was) * f.size) / f.longest);
   let held = 1 - moved;
   let spread = sqrt(max(two / 9 - mean * mean, vec3f(0))) * mix(${moving}, ${still}, held * held) + 1e-7;
-  let kept = whole(textureSampleLevel(history, smoothly, was, 0).rgb);
+  let kept = whole(sofar(was, all(abs(at - was) * f.full < vec2f(0.02))));
   let off = kept - mean; let far = abs(off / spread); let most = max(far.x, max(far.y, far.z));
   // what has just come into sight has no past: what stands about it now softens its one ray, or grass that moves is full of specks
   let past = select(mean, select(kept, mean + off / most, most > 1), valid);

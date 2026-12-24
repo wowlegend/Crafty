@@ -217,20 +217,30 @@ function stem(m: Mesh, x: number, z: number, high: number, lean: V3, { near = tr
     const t = k / segs;
     path.push([x + lean[0] * t * t, high * (t - curl * t * t * t), z + lean[1] * t * t]);
   }
-  const first = m.count;
-  tube(m, path, () => r, (t: number) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t: number) => [t * t * high * 1.4, 0.6, 0, 0] });
+  const first = m.count, sideways: V3 = [Math.cos(x * 91 + z * 57), 0, Math.sin(x * 91 + z * 57)];
+  // afar, where it is a point wide or less, a sliver
+  if (!near && r < 0.005) leaf(m, { at: path[0], way: sub(path[segs], path[0]), side: sideways, long: len(sub(path[segs], path[0])), wide: r * 3, segs: 1, from: mul(colour, 0.7), to: colour, sap: 0.6, bend: 0, bendTo: high * 1.4 });
+  else tube(m, path, () => r, (t: number) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t: number) => [t * t * high * 1.4, 0.6, 0, 0] });
   // a thing as thin as a blade is lit as the blades round it are, by the sky over them: by its own round side it was a black wire against the sun
   for (let k = first * 3; k < m.n.length; k += 3) { const n = unit([m.n[k] * 0.45, m.n[k + 1] * 0.45 + 0.8, m.n[k + 2] * 0.45]); m.n[k] = n[0]; m.n[k + 1] = n[1]; m.n[k + 2] = n[2]; }
   const top = path[segs], before = path[segs - 1];
   return { top, way: unit(sub(top, before)) };
 }
 
-/** A flower's head: `petals` about `way` at `at`, opened by `open` (0 a cup to 1 flat), with an eye. */
-function head(m: Mesh, { at, way, petals, long, wide, open, from, to, eye, eyeSize, tint = 1, bend, near, droop = 0, glow = 0, segs = near ? 2 : 1, start = 0 }: {
+/** A flower's head, afar a `disc` of so many sides: `petals` about `way` at `at`, opened by `open` (0 a cup to 1 flat), with an eye. */
+function head(m: Mesh, { at, way, petals, long, wide, open, from, to, eye, eyeSize, tint = 1, bend, near, droop = 0, glow = 0, segs = near ? 2 : 1, start = 0, disc = 0 }: {
   at: V3; way: V3; petals: number; long: number; wide: number; open: number; from: V3; to: V3; eye: V3 | null; eyeSize: number; tint?: number;
-  bend: number; near: boolean; droop?: number; glow?: number; segs?: number; start?: number;
+  bend: number; near: boolean; droop?: number; glow?: number; segs?: number; start?: number; disc?: number;
 }) {
   const a = unit(Math.abs(way[1]) > 0.95 ? cross(way, [1, 0, 0]) : cross(way, UP)), b = cross(way, a);
+  if (disc) {
+    const heart = m.v(at, way, eye ? mix3(to, eye, 0.55) : from, tint, [bend, 0.85, glow, 0]), rim = Array.from({ length: disc }, (_, k) => {
+      const t = start + (k / disc) * TAU, out = add(mul(a, Math.cos(t)), b, Math.sin(t));
+      return m.v(add(add(at, out, long * open), way, long * (1 - open)), unit(add(way, out, 0.3 - open * 0.3)), to, tint, [bend, 0.85, glow, 0]);
+    });
+    rim.forEach((v, k) => m.t(heart, v, rim[(k + 1) % disc]));
+    return;
+  }
   for (let k = 0; k < petals; k++) {
     const t = start + (k / petals) * TAU;
     const out = add(mul(a, Math.cos(t)), b, Math.sin(t));
@@ -273,7 +283,7 @@ const daisy = () => posy(3, 11, 0.46, (m, near, r, x, z) => {
   const h = r.in(0.3, 0.58);
   const { top, way } = stem(m, x, z, h, [r.in(-0.09, 0.09), r.in(-0.09, 0.09)], { near, r: 0.0034 });
   const size = r.in(0.8, 1.15);
-  head(m, { at: top, way: unit(add(way, [r.in(-0.55, 0.55), 0.6, r.in(-0.55, 0.55)])), petals: near ? 15 : 6, long: (near ? 0.036 : 0.046) * size, wide: (near ? 0.0125 : 0.036) * size, open: r.in(0.84, 0.97), droop: r.in(0, 0.3), from: mul(PETAL_WHITE, 0.8), to: PETAL_WHITE, eye: lin('#F5B820'), eyeSize: 0.0125 * size, bend: h * h * 1.4, near, start: r() });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.55, 0.55), 0.6, r.in(-0.55, 0.55)])), petals: near ? 15 : 6, long: (near ? 0.036 : 0.062) * size, wide: (near ? 0.0125 : 0.036) * size, open: r.in(0.84, 0.97), droop: r.in(0, 0.3), from: mul(PETAL_WHITE, 0.8), to: PETAL_WHITE, eye: lin('#F5B820'), eyeSize: 0.0125 * size, bend: h * h * 1.4, near, start: r(), disc: near ? 0 : 6 });
   if (near && r() < 0.6) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.016);
 });
 
@@ -289,7 +299,7 @@ const poppy = () => posy(5, 6, 0.44, (m, near, r, x, z) => {
   const up = unit(add(way, [r.in(-0.45, 0.45), 0.5, r.in(-0.45, 0.45)])), size = r.in(0.85, 1.2), open = r.in(0.42, 0.72), bend = h * h * 1.4;
   // Two pairs of broad crumpled petals, the outer over the inner, black at the heart.
   for (const [k, wide] of (near ? [[0, 0.074], [1, 0.064]] : [[0, 0.09]]) as [number, number][]) {
-    head(m, { at: add(top, up, k * 0.004), way: unit(add(up, [r.in(-0.12, 0.12), 0, r.in(-0.12, 0.12)])), petals: near ? 3 : 4, long: (near ? 0.052 : 0.06) * size, wide: wide * size, open: open - k * 0.12, droop: -0.3, segs: near ? 3 : 1, from: mul(PETAL_WHITE, near ? 0.16 : 0.5), to: PETAL_WHITE, eye: k || !near ? lin('#2A2A20') : null, eyeSize: near ? 0.0095 : 0.014, bend, near, start: k * Math.PI / 3 + r() });
+    head(m, { at: add(top, up, k * 0.004), way: unit(add(up, [r.in(-0.12, 0.12), 0, r.in(-0.12, 0.12)])), petals: near ? 3 : 4, long: (near ? 0.052 : 0.06) * size, wide: wide * size, open: open - k * 0.12, droop: -0.3, segs: near ? 3 : 1, from: mul(PETAL_WHITE, near ? 0.16 : 0.5), to: PETAL_WHITE, eye: k || !near ? lin('#2A2A20') : null, eyeSize: near ? 0.0095 : 0.014, bend, near, start: k * Math.PI / 3 + r(), disc: near ? 0 : 5 });
   }
   if (near) for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; leaf(m, { at: add(top, up, 0.008), way: unit(add(up, [Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9])), long: 0.017, wide: 0.004, segs: 1, blunt: 1, from: lin('#1C1A22'), to: lin('#3A3244'), bend }); }
   if (near) tuftLeaves(m, near, r, x, z, 2, 0.2, 0.024, lin('#86A06A'));
@@ -299,7 +309,7 @@ const buttercup = () => posy(9, 14, 0.46, (m, near, r, x, z) => {
   const h = r.in(0.2, 0.5);
   const { top, way } = stem(m, x, z, h, [r.in(-0.09, 0.09), r.in(-0.09, 0.09)], { near, r: 0.0026 });
   const size = r.in(0.8, 1.2);
-  head(m, { at: top, way: unit(add(way, [r.in(-0.6, 0.6), 0.5, r.in(-0.6, 0.6)])), petals: near ? 5 : 3, long: (near ? 0.02 : 0.026) * size, wide: (near ? 0.0225 : 0.042) * size, open: r.in(0.5, 0.75), droop: -0.25, from: mul(PETAL_WHITE, 0.72), to: PETAL_WHITE, eye: near ? lin('#E9A21A') : null, eyeSize: 0.006 * size, bend: h * h * 1.4, near, start: r() });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.6, 0.6), 0.5, r.in(-0.6, 0.6)])), petals: near ? 5 : 3, long: (near ? 0.02 : 0.026) * size, wide: (near ? 0.0225 : 0.042) * size, open: r.in(0.5, 0.75), droop: -0.25, from: mul(PETAL_WHITE, 0.72), to: PETAL_WHITE, eye: near ? lin('#E9A21A') : null, eyeSize: 0.006 * size, bend: h * h * 1.4, near, start: r(), disc: near ? 0 : 4 });
 });
 
 const crocus = () => posy(13, 6, 0.24, (m, near, r, x, z) => {
@@ -344,10 +354,10 @@ const plume = () => posy(41, 6, 0.4, (m, near, r, x, z) => {
   const h = r.in(0.78, 1.12), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
   const { top, way } = stem(m, x, z, h, lean, { near, r: 0.0024, segs: near ? 4 : 2, curl: 0.05, colour: lin('#A9A763') });
   const long = r.in(0.115, 0.185), foot = lin('#98936E'), tip = lin('#E6E0C8'), bend = h * h * 1.4;
-  const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), hairs = near ? 34 : 3;
+  const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), hairs = near ? 34 : 2;
   for (let k = 0; k < hairs; k++) {
     // from the foot of the head to its tip, round and round; the longest in its lower half
-    const t = near ? k / hairs : 0, u = k * (near ? 2.4 : TAU / 6), out = add(mul(s, Math.cos(u)), q, Math.sin(u)), full = near ? Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7 : 1;
+    const t = near ? k / hairs : 0, u = k * (near ? 2.4 : TAU / 4), out = add(mul(s, Math.cos(u)), q, Math.sin(u)), full = near ? Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7 : 1;
     const at = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.22 * t * t);
     if (near) leaf(m, { at, way: unit(add(add(way, out, 0.32), [0, -1, 0], 0.18 * t)), side: cross(way, out), long: long * (0.26 + 0.16 * full), wide: 0.0105 * full + 0.0035, segs: 1, belly: 0.4, from: mix3(foot, tip, 0.25 + 0.4 * t), to: mix3(foot, tip, 0.7 + 0.3 * t), tint: 1, sap: 0.75, bend: bend * (1 + t * 0.35) });
     else leaf(m, { at, way, side: out, long: long * 1.12, wide: 0.04, segs: 1, belly: 0.42, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
@@ -359,7 +369,7 @@ const campion = () => posy(43, 10, 0.4, (m, near, r, x, z) => {
   const h = r.in(0.28, 0.56);
   const { top, way } = stem(m, x, z, h, [r.in(-0.1, 0.1), r.in(-0.1, 0.1)], { near, r: 0.003, colour: lin('#7E9460') });
   const size = r.in(0.85, 1.2);
-  head(m, { at: top, way: unit(add(way, [r.in(-0.7, 0.7), 0.55, r.in(-0.7, 0.7)])), petals: near ? 5 : 3, long: (near ? 0.024 : 0.028) * size, wide: (near ? 0.018 : 0.038) * size, open: r.in(0.62, 0.86), droop: 0.3, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, eye: near ? lin('#FFF0D8') : null, eyeSize: 0.005, bend: h * h * 1.4, near });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.7, 0.7), 0.55, r.in(-0.7, 0.7)])), petals: near ? 5 : 3, long: (near ? 0.024 : 0.028) * size, wide: (near ? 0.018 : 0.038) * size, open: r.in(0.62, 0.86), droop: 0.3, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, eye: near ? lin('#FFF0D8') : null, eyeSize: 0.005, bend: h * h * 1.4, near, disc: near ? 0 : 5 });
   if (near && r() < 0.4) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.026, lin('#7C9E62'));
 });
 

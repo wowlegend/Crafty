@@ -49,7 +49,7 @@ fn dice(p: vec3u) -> vec4f { var v = vec4u(p, p.x ^ (p.y << 7u)) * 1664525u + 10
 /** render/windNode.ts, the same sums. */
 export const WIND = /* wgsl */ `
 fn windWhen(xz: vec2f, t: f32, strength: f32) -> vec3f {
-  let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x)); 
+  let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x));
   let front = sin(along * .21 - t * 1.7 + sin(across * .09 + t * .23) * 1.6); let lull = sin(along * .031 - t * .31 + across * .017); let gust = smoothstep(-.7, 1., front * .7 + lull * .5); let turn = sin(across * .05 + t * .4) * .35;
   return vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * strength);
 }

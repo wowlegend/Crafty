@@ -124,9 +124,8 @@ export class Sward {
     const before = world?.depthTexture && backend.get(world.depthTexture).texture, { elements: lens } = camera.projectionMatrix, last = this.last(kit, before);
     data.set(this.past, PAST); this.past.set(data.subarray(0, 16)); data.set([lens[10], lens[14], before && this.ready ? 1 : 0, 0], PAST + 16);
     // what blew and trod then, so that the picture knows how far each blade has gone since
-    data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = data[38]; data[WAS + 1] = data[39];
+    data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
-    this.bodies.forEach((q, i) => { const at = WAS + 4 + i * 4; if (!this.ready || Math.hypot(q.x - data[at], q.z - data[at + 2]) > 1) q.toArray(data, at); }); if (!this.ready) { data[WAS] = data[38]; data[WAS + 1] = data[39]; } // another took its place
     crowns.least = data[36] / data[19];
     if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }
