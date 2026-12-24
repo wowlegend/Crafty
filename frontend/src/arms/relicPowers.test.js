@@ -140,6 +140,19 @@ describe('where relics come from and go', () => {
     expect(bringsRelic('zombie', {}, 34, true, 0.99)).toBe(false);
   });
 
+  it('the first comes by the sixteenth kill of all their sittings together, and is not owed to who has one', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const brings = (kills, more) => {
+      resetRelics(); // the game loads
+      GameMethods.spawnLootDrop.mockClear();
+      useGameStore.setState({ questState: { stats: { kills } }, ...more });
+      for (let i = 0; i < 3; i++) kill(stand(0, 3));
+      return GameMethods.spawnLootDrop.mock.calls.length;
+    };
+    expect([brings(4), brings(14), brings(500)], 'one, wherever it lies').toEqual([0, 1, 1]);
+    expect(brings(500, { chests: new Map([['5,10,5', { inventory: { 'Blood Cup': 1 } }]]) })).toBe(0);
+  });
+
   it('they get each once before any comes again, and the snare\'s only once they have one', () => {
     const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot');
     for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));

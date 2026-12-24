@@ -45,7 +45,9 @@ type Blade = Point & { a: number };
 export const blades: Blade[] = [], theirBlades: Blade[] = [];
 let turn = 0;
 const cutAt = new Map<EntityId, number>();
-let dry = 0;
+/** Kills since the last relic; null until the first of this visit. Whoever has never had one has gone without since their first kill ever, however short their
+ *  sittings: the save counts those. */
+let dry: number | null = null;
 
 const body = () => useGameStore.getState().playerRigidBodyRef?.current?.translation?.() ?? null;
 const hostile = (p: Point, r: number, up?: number) => [...reached(p.x, p.y, p.z, r, up)].filter((e) => isHostile(e));
@@ -104,8 +106,8 @@ function thorns(from: string, amount: number, times: number) {
 }
 
 // What lies in a chest is theirs too, but with friends in the world it may be anyone's.
-const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0
-  || !inSession() && [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
+const inChest = (s: GameState, name: RelicName) => [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
+const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0 || !inSession() && inChest(s, name);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {
@@ -157,8 +159,9 @@ export function startRelics() {
       const blood = wornPower(s, 'blood'), share = wornPower(s, 'burst');
       if (blood) s.healPlayer?.(Math.round(s.maxHealth * blood / 100));
       if (share) burst(s, at, entity, share);
-      dry += 1;
-      if (!bringsRelic(type, entity, dry, (Object.keys(ALL_RELICS) as RelicName[]).some((r) => owns(s, r)), Math.random())) return;
+      const all = Object.keys(ALL_RELICS) as RelicName[], has = all.some((r) => owns(s, r));
+      dry = (dry ?? (has || all.some((r) => inChest(s, r)) ? 0 : s.questState?.stats?.kills ?? 0)) + 1;
+      if (!bringsRelic(type, entity, dry, has, Math.random())) return;
       dry = 0;
       GameMethods.spawnLootDrop?.(pickRelic(s, Math.random()), 0, at);
       s.playSpatialSound?.('rune', at, 0.8, 30);
@@ -211,5 +214,5 @@ export function stepRelics(dt: number) {
 export function resetRelics() {
   blades.length = theirBlades.length = 0;
   cutAt.clear();
-  dry = 0;
+  dry = null;
 }
