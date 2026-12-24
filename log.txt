@@ -1,0 +1,17 @@
+ok   title (24 s played in 13 s) {} {"steps":727,"films":1}
+ok   first fight (29 s played in 11 s) {"weapon":"Gravecleaver","dug":0} {"steps":892,"swings":18,"casts":7,"dodges":3,"roars":1,"metres":161}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":147,"metres":34}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":217,"metres":31}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":669,"jumps":1,"metres":31}
+STOP watchtower (21 s played in 7 s) {} {"steps":635,"jumps":1,"metres":306}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (26 s played in 15 s) {"metres":180,"steps":533,"health":245} {"steps":783,"jumps":1,"metres":226}
+  ... powers, 45 s: 5383 steps, {"at":[-9.7,56.3,0.4],"health":"245/245","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 2.3 m","zombie 2.8 m","zombie 2.8 m"],"panel":[]}
+STOP powers (1353 s played in 48 s) {} {"steps":4643,"casts":60,"jumps":25,"metres":215}
+       1331s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":60,"lit":1,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-9.7,56.3,0.4],"health":"245/245","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 2 m","zombie 2 m","zombie 2.2 m"],"panel":[]}
+ok   powers (1301 s played in 23 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":3052,"casts":2,"jumps":20,"metres":198}
+       1291s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.2 min, "watchtower","powers" at the second try

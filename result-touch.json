@@ -1,0 +1,145 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 23.991,
+   "real": 13.422400000000023,
+   "did": {
+    "steps": 727,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 29.436,
+   "real": 11.373599999999977,
+   "did": {
+    "steps": 892,
+    "swings": 18,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 161
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "12",
+    "left": 16
+   },
+   "game": 64.851,
+   "real": 1.2525999999999766,
+   "did": {
+    "steps": 147,
+    "metres": 34
+   },
+   "said": [
+    "132s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 7.161,
+   "real": 2.387899999999965,
+   "did": {
+    "steps": 217,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 22.077,
+   "real": 6.345899999999965,
+   "did": {
+    "steps": 669,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 533,
+    "health": 245
+   },
+   "game": 25.839,
+   "real": 14.982600000000035,
+   "did": {
+    "steps": 783,
+    "jumps": 1,
+    "metres": 226
+   },
+   "said": [],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-18.5,92.4,25.8],\"health\":\"245/245\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1300.716,
+   "real": 23.027,
+   "did": {
+    "steps": 3052,
+    "casts": 2,
+    "jumps": 20,
+    "metres": 198
+   },
+   "said": [
+    "1291s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "first": "no blow met a burning monster: {\"casts\":60,\"lit\":1,\"blows\":0,\"grown\":0,\"greats\":0,\"burst\":0,\"felled\":0} | {\"at\":[-9.7,56.3,0.4],\"health\":\"245/245\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 1.6 m\",\"zombie 2 m\",\"zombie 2 m\",\"zombie 2.2 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
