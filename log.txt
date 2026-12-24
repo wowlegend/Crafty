@@ -1,0 +1,14 @@
+ok   title (6 s played in 12 s) {} {"steps":177,"films":1}
+ok   first fight (62 s played in 15 s) {"weapon":"Mason's Maul","dug":0} {"steps":1893,"swings":34,"casts":7,"dodges":2,"roars":1,"jumps":4,"metres":164}
+STOP first errand (112 s played in 5 s) {} {"steps":1563,"jumps":1,"metres":36}
+       145s put away for 1 minutes on open ground, and all stood as it was left
+::warning title=The robot stopped at "first errand" the first time (touch)::waited 6 s for "road.night" under the compass | {"at":[12,52.9,-7.4],"health":"245/245","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 11 s) {"level":3,"coins":60,"at":"12","left":16} {"steps":176,"metres":38}
+       65s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":223,"metres":33}
+ok   works (23 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":687,"metres":31}
+ok   watchtower (11 s played in 4 s) {"metres":31,"steps":66,"health":225} {"steps":345,"jumps":3,"metres":83}
+ok   powers (1316 s played in 22 s) {"casts":6,"lit":3,"blows":0,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":3526,"swings":1,"casts":7,"dodges":1,"roars":1,"jumps":2,"metres":59}
+       1446s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.2 min, "first errand" at the second try
