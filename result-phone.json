@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.257,
+   "real": 8.725299999999988,
+   "did": {
+    "steps": 129,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 29.997,
+   "real": 24.145699999999984,
+   "did": {
+    "steps": 909,
+    "swings": 21,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 146
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 391,
+       "card": 900,
+       "cardMost": 900,
+       "models": 67
+      },
+      "dawn": {
+       "page": 350,
+       "card": 897,
+       "cardMost": 918,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 366,
+       "card": 916,
+       "cardMost": 918,
+       "models": 70
+      },
+      "dawn": {
+       "page": 362,
+       "card": 928,
+       "cardMost": 928,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 367,
+       "card": 939,
+       "cardMost": 939,
+       "models": 72
+      },
+      "dawn": {
+       "page": 371,
+       "card": 933,
+       "cardMost": 939,
+       "models": 72
+      }
+     }
+    ],
+    "most": 939,
+    "mobs": 16
+   },
+   "game": 905.388,
+   "real": 358.0003,
+   "did": {
+    "steps": 27436,
+    "swings": 368,
+    "casts": 83,
+    "dodges": 78,
+    "heavies": 3,
+    "roars": 10,
+    "jumps": 113,
+    "falls": 1,
+    "metres": 6552
+   },
+   "said": [
+    "228s a blow dug the ground, at a skeleton 3.5 m off, -0.7 m up, with 80 left",
+    "934s fell: {\"at\":[14.6,54,-6.9],\"health\":\"0/340\",\"alive\":false,\"level\":8,\"coins\":534,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.5 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
