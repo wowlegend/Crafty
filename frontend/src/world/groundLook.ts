@@ -1,4 +1,4 @@
-// The ground's photographed surfaces: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
+// The ground's photographed surfaces: two texture arrays (world/ground, cut by groundSheets.worker.ts), and
 // the nodes that lay them over the land.
 //
 // A pixel of ground takes the two surfaces that weigh most there, read once each from above, and rock from the sides it

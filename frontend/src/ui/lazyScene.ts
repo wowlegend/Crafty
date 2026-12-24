@@ -7,7 +7,7 @@ import { cardFound } from '../render/rendererBackend.ts';
 import { askDevice } from '../render/askDevice.ts';
 import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { attemptBoot } from '../game/worldBoot.js';
+import { attemptInSight } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
@@ -21,7 +21,10 @@ const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
 // Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
 // is rendered, to the error boundary; nothing else waits on it.
 const both = orOpenAgain(Promise.all([world, bars]), { session: sessionStore(), reload: reloadPage, answers: lineAnswers });
-const whole = <T,>(part: Promise<T>) => { const p = part.catch(() => both.then(() => part)); p.catch(() => {}); return p; };
+const lost = new Set<unknown>();
+const whole = <T,>(part: Promise<T>) => { const p = part.catch(() => both.then(() => part)); p.catch((error) => { lost.add(error); }); return p; };
+/** Whether that is the game's own code, lost on the way, and says nothing of the world it was to show. */
+export const codeLost = (error: unknown) => lost.has(error);
 const scene = whole(world), hud = whole(bars);
 both.catch(() => {});
 // oxlint-disable-next-line crafty/never -- without it there is no game: the page's own error screen says so
@@ -36,13 +39,13 @@ type Scene = Awaited<typeof scene>;
 export function GameScene(props: ComponentProps<Scene>) {
   const [loaded, setLoaded] = useState<{ Scene: Scene; error?: undefined } | { Scene?: undefined; error: unknown } | null>(null);
   useEffect(() => {
-    let mounted = true;
+    let mounted = true, end = () => {};
     scene.then((Scene) => {
       if (!mounted) return;
-      attemptBoot(sessionStore(), useGameStore.getState()._bootAttempt);
+      end = attemptInSight(sessionStore(), useGameStore.getState()._bootAttempt);
       setLoaded({ Scene });
     }, (error) => { if (mounted) setLoaded({ error }); });
-    return () => { mounted = false; };
+    return () => { mounted = false; end(); };
   }, []);
   if (loaded?.error) throw loaded.error;
   return loaded?.Scene ? createElement(OrNoCard, null, createElement(loaded.Scene, props)) : null;

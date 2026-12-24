@@ -20,6 +20,11 @@ import { askAgain } from '../utils/askAgain.ts';
 import { surfaceBlockAt } from './climate.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 import { callOver } from './islebackCall.ts';
+import bodyFile from './range/isleback-body.bin?url';
+import skinFile from './range/isleback-skin.avif?url';
+import skinSmall from './range/isleback-skin.small.avif?url';
+import lieFile from './range/isleback-lie.avif?url';
+import lieSmall from './range/isleback-lie.small.avif?url';
 
 /** What its way is laid by: metres it swims in a unit of the game's clock (a day has 1200), and so many units before and after it crosses over the fire it is
  *  in the sky at all. It comes out of the haze and goes into it for so many of those. */
@@ -85,15 +90,15 @@ export function poseAt(clock: number, { visit, path }: Way, out: Pose): Pose {
   return out;
 }
 
-const file = (name: 'skin' | 'lie') => `/range/isleback-${name}${SMALL ? '.small' : ''}.avif`;
+const FILES = { skin: SMALL ? skinSmall : skinFile, lie: SMALL ? lieSmall : lieFile };
 async function picture(name: 'skin' | 'lie') {
-  const plain = await askAgain(() => new THREE.TextureLoader().loadAsync(file(name))) as unknown as THREE.Texture<ImageBitmap>;
+  const plain = await askAgain(() => new THREE.TextureLoader().loadAsync(FILES[name])) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `isleback ${name}`, flipY: false, anisotropy: 4 });
   return packPhoto(plain);
 }
 async function shape() {
   const raw = await askAgain(async () => {
-    const answer = await fetch('/range/isleback-body.bin');
+    const answer = await fetch(bodyFile);
     if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
     return new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
