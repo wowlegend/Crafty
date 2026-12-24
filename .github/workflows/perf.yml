@@ -117,7 +117,8 @@ jobs:
           git worktree add -q ../../was "$WAS"
           (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
           sleep 15
-          for build in build-was build build-was build; do echo "== $build"; node tests/phone/first-visit.mjs --build $build --measure --untraced --out ../phone-$build || true; done
+          node scripts/perf/ahead.mjs build || true
+          for build in build-was build; do echo "== $build"; node tests/phone/first-visit.mjs --build $build --measure --untraced --out ../phone-$build || true; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
