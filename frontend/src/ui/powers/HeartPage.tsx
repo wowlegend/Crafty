@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
+import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
 import { MenuPage, Heading } from '../menu/MenuPage.jsx';
@@ -149,7 +150,7 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
  *  button, so it has a way out of its own: the same three wait. */
 export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void; onLater: () => void }) {
   const t: T = useT();
-  const keys = !isTouchDevice();
+  const keys = !usePad() && !isTouchDevice(); // a controller steps to one and presses A
   return (
     <div className="choice" role="dialog" aria-modal="true" aria-label={t('powers.choose')} data-testid="rune-choice">
       <h2>{t('powers.choose')}</h2>

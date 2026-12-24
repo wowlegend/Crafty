@@ -171,7 +171,7 @@ async function byHand(pr, until) {
     }
     const v = ciVerdict(sha);
     if (v === 'failure' && again !== sha && !ownRed(sha)) {
-      console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
+      console.log(`a machine let it down, by its time limit or an install (${failedJobs(sha)}): running that once more`);
       api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
       again = sha;
       await sleep(20_000);
