@@ -33,8 +33,9 @@ type Draw = [object: { geometry: { drawRange: object } }, material: object, scen
 export interface Passes { has(material: object): boolean }
 /** How a renderer draws from its next frame on. */
 export interface Stage {
-  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. */
-  play(): void;
+  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. `late`'s full-screen
+   *  passes wait like the rest: whoever reads one asks `waiting` first. */
+  play(late?: Passes): void;
   /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. With `first` it leaves whatever that
    *  says no to alone, and does not count it as waited for. */
   warm(ms: number, quads: Passes, first?: (object: object) => boolean): void; // the passes whatever they cost: one that waits hides what it reads
@@ -70,7 +71,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
     // One quad draws every full-screen pass in turn: what tells them apart is the material.
-    const mine = staged.has(scene), quad = !mine && warming && passes.has(material);
+    const mine = staged.has(scene), quad = !mine && passes.has(material), must = quad && warming;
     if ((mine || quad) && this._currentRenderBundle === null) {
       const what = quad ? material : object;
       let here = drawn.get(this._currentRenderContext);
@@ -79,10 +80,10 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
-        if (!known && !quad && (left <= 0 || (left !== Infinity && !only && compiling.size >= COMPILING))) { missed.add(what); return; }
+        if (!known && !must && (left <= 0 || (left !== Infinity && !only && compiling.size >= COMPILING))) { missed.add(what); return; }
         const o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
-          if (left <= 0 && !quad) { missed.add(what); return; }
+          if (left <= 0 && !must) { missed.add(what); return; }
           const from = now(), made: Promise<unknown>[] = [];
           o.drawRange = object.geometry.drawRange;
           o.group = group;
@@ -104,13 +105,13 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   }
   const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; };
   over();
-  const begin = (ms: number, quads: Passes | null, first?: typeof only) => { only = first; left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
+  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; warming = unseen; passes = quads; missed.clear(); };
   const stage: Stage = {
-    play: () => begin(BUILD_MS, null),
-    warm: (ms, quads, first) => begin(ms, quads, first),
+    play: (late = NONE) => begin(BUILD_MS, late),
+    warm: (ms, quads, first) => begin(ms, quads, true, first),
     waiting: () => new Set([...missed, ...compiling.keys()]),
   };
-  staging.set(renderer, { stage, whole: () => begin(Infinity, null), over });
+  staging.set(renderer, { stage, whole: () => begin(Infinity, NONE), over });
   return stage;
 }
 
