@@ -1,6 +1,6 @@
 // askAhead.ts: the first picture's programs, asked of the card the moment it is open. A browser takes seconds to build them on a first visit, and
 // the game knew which it needed only once it had set itself up, one to three seconds after the card was there. The build runs those first seconds by
-// itself (scripts/build/first-programs.mjs) and leaves a list of what they ask, at each quality tier; here it is asked again, and when the
+// itself (scripts/assets/first-programs.mjs) and leaves a list of what they ask, at each quality tier; here it is asked again, and when the
 // renderer comes for a program of the list it is handed the one already on its way. What is not on the list, or no longer the same, is built
 // as ever.
 import { useGameStore } from '../store/useGameStore.tsx';
