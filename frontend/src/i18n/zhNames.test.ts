@@ -13,7 +13,7 @@ it('Chinese calls a thing by one name wherever it is told', () => {
   const zh: Readonly<Record<string, string>> = { ...ZH_STRINGS, ...MENU_STRINGS['zh-CN'], ...NIGHT_STRINGS['zh-CN'], ...STORY_STRINGS['zh-CN'], ...BELL['zh-CN'], ...MIRROR['zh-CN'], ...TOWER['zh-CN'], ...GIANT['zh-CN'] };
   expect(zh['coach.brute']).toContain(zh['mob.moss_brute.one']);
   expect(zh['coach.husk']).toContain(zh['mob.zombie.one']);
-  expect(zh['story.shield.next']).toContain(zh['item.Wooden Shield']);
+  for (const line of ['worn', 'bag'] as const) expect(zh[`story.shield.${line}`]).toContain(zh['item.Wooden Shield']);
   for (const id of ['bell', 'mirror', 'tower', 'giant'] as const) expect(zh[`road.${id}`]).toContain(zh[`mission.${id}.title`]);
   expect(zh['ui.backpack']).toBe(zh['ui.inventory']);
   expect(zh['item.Mana Potion']).toContain(zh['hud.mana']);
