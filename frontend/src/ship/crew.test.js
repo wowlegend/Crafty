@@ -351,6 +351,29 @@ describe('one ship, two browsers', () => {
     expect(host.ship.aboard()).toBe(true);
   });
 
+  // What a friend's page says in place of her true numbers: 0 is where she is, 3 how fast she goes, 14 how often she has leapt.
+  it.each([['how fast she goes', { 3: () => 400_000 }], ['how far she has come', { 0: (x, n) => x + n * 18 }], ['how often she has leapt', { 14: (_, n) => n }]])('nor carry the host off by %s', (_, lies) => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    expect(host.ship.aboard() && guest.ship.steering(), 'SETUP').toBe(true);
+    const was = { ...host.at }, say = net.b.sendFast;
+    let n = 0, high = 0;
+    net.b.sendFast = (buf) => {
+      const v = new DataView(buf);
+      if (v.getUint8(0) === 0xc8) { n += 1; for (const [i, lie] of Object.entries(lies)) v.setFloat32(13 + i * 4, lie(v.getFloat32(13 + i * 4), n)); }
+      say(buf);
+    };
+    guest.keys = { moveF: true };
+    run(2, () => { high = Math.max(high, host.at.y - was.y); });
+    guest.ship.use();
+    run(3);
+    expect(n, 'SETUP: her place was told').toBeGreaterThan(20);
+    expect(Math.hypot(host.at.x - was.x, host.at.z - was.z), 'metres in five seconds').toBeLessThan(220);
+    expect(high).toBeLessThan(12);
+  });
+
   it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {
     for (const b of [guest, host]) {
       const isle = b === guest ? 'skull' : 'wreck';
