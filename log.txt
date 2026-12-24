@@ -1,0 +1,9 @@
+ok   title (17 s played in 22 s) {} {"steps":509,"films":1}
+ok   first fight (31 s played in 15 s) {"weapon":"Reaver","dug":0} {"steps":935,"swings":21,"casts":6,"dodges":5,"roars":1,"jumps":1,"metres":154}
+  ... anything goes, 45 s: 4587 steps, {"at":[241.1,72,-48.6],"health":"220/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[62.4,-14.9,26.9],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (276 s played in 80 s) {"where":"mirror","acts":360,"buttons":35,"panels":"Inventory QuestLog Achievements Settings BuildingTools Powers","falls":1} {"steps":8376,"jumps":1,"falls":1,"metres":1453}
+       87s presses anything at mirror
+       290s fell: {"at":[297.6,48.5,-20.6],"health":"0/240","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.1 m","zombie 2.6 m","zombie 3.3 m","zombie 4 m"],"panel":[]}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 1089): 4 of 4 legs, 6 min of play in 2.1 min

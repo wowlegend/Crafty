@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1089,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.797,
+   "real": 22.107,
+   "did": {
+    "steps": 509,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 30.855,
+   "real": 15.181699999999998,
+   "did": {
+    "steps": 935,
+    "swings": 21,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 154
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 360,
+    "buttons": 35,
+    "panels": "Inventory QuestLog Achievements Settings BuildingTools Powers",
+    "falls": 1
+   },
+   "game": 276.408,
+   "real": 80.37880000000001,
+   "did": {
+    "steps": 8376,
+    "jumps": 1,
+    "falls": 1,
+    "metres": 1453
+   },
+   "said": [
+    "87s presses anything at mirror",
+    "290s fell: {\"at\":[297.6,48.5,-20.6],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":71,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.1 m\",\"zombie 2.6 m\",\"zombie 3.3 m\",\"zombie 4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.698,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
