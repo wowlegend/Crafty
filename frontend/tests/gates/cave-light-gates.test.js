@@ -3,6 +3,9 @@ import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { insideOf } from '../../src/world/caves/shape.ts';
+import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
+import { setPlayerPoint } from '../../src/game/playerPoint.ts';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { landBeforeMissions } from '../../src/world/heightAt.ts';
 import { seaPlace } from '../../src/sea/seaColumn.ts';
 import { ISLANDS } from '../../src/sea/seaLand.ts';
@@ -87,6 +90,37 @@ describe('the light under the ground', () => {
     expect(down[1], 'a step or two in').toBeGreaterThan(0.6);
     for (let i = 1; i < 5; i++) expect(down[i]).toBeLessThan(down[i - 1]);
     expect(down[4]).toBeGreaterThan(0.1);
+    const back = toWorld(sea, rock.x, rock.z - 11), out = toWorld(sea, rock.x, rock.z + 40), { open, share } = lookFrom(back.x, y, back.z);
+    expect(open, 'at the back of its hall').toBeLessThan(0.1);
+    expect(share(out.x, SEA_LEVEL, out.z), 'the sea before it').toBe(1);
+  });
+
+  /** A player's eye comes to a place and stays; answers what the sky's light is times at any other (render/skyLightNode.ts), and at the eye. */
+  const lookFrom = (x, y, z) => {
+    setPlayerPoint({ x, y: y - EYE_HEIGHT_M, z });
+    hearEyeLight(told(x, y, z));
+    followEyeLight(100);
+    const { way, open } = eyeLight, share = (px, py, pz) => Math.min(1, Math.max(open, px * way.x + py * way.y + pz * way.z + way.w));
+    return { open, share, here: share(x, y, z) };
+  };
+  it('is whole on all that is seen from inside past the mouth, and as little on what is in there as the eye has', () => {
+    for (const c of homeCaves(climateNoise())) {
+      const { mouth: m, into, nodes, roof } = c;
+      mesh3(m.x, m.z); mesh3(nodes[roof + 4].x, nodes[roof + 4].z);
+      let darkest = 1;
+      for (let i = roof + 1; i < roof + 6; i++) { // as far in as the mouth is seen from
+        const n = nodes[i], y = floorAt(c, n.x, n.y + 1.4, n.z) + 1.57, { open, share, here } = lookFrom(n.x, y, n.z);
+        darkest = Math.min(darkest, open);
+        for (const far of [5, 12, 30, 90, 600]) for (const side of [-0.35, 0, 0.35]) for (const up of [-0.2, 0, 0.15]) {
+          expect(share(m.x - (into.x - into.z * side) * far, m.y + 1.5 + up * far, m.z - (into.z + into.x * side) * far), `${c.id}: ${far} m out, from ${i - roof} posts in`).toBe(1);
+        }
+        expect(here).toBeLessThan(open + 0.1);
+        const back = nodes[i + 2];
+        expect(share(back.x, back.y + 1, back.z), 'further in').toBeLessThan(open + 0.02);
+      }
+      expect(darkest, 'SETUP: it was dark in there').toBeLessThan(0.1);
+    }
+    expect(lookFrom(8, 90, 8).share(4000, 0, -3000), 'and out under the sky all of it').toBe(1);
   });
 
   it('a lantern its host would not have shines no more', () => {
