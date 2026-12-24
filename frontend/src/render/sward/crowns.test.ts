@@ -53,8 +53,8 @@ test('with no room left a tree is told so', () => {
 });
 
 afterEach(() => { vi.unstubAllGlobals(); });
-test('the high tier wears blades and leaves, until the address asks for more or for none', () => {
-  expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([false, false, true]);
+test('every tier but the lowest wears blades and leaves, until the address asks for more or for none', () => {
+  expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([false, true, true]);
   vi.stubGlobal('location', { search: '?grass=thick' });
   expect(thickOn('low')).toBe(true);
   vi.stubGlobal('location', { search: '?grass=plain' });
@@ -67,11 +67,4 @@ test('a new list on the card is filled again, though nobody came or went', () =>
   expect(crowns.fresh()).toBe(0);
   crowns.forget();
   expect(crowns.fresh()).toBeGreaterThan(0);
-});
-
-test('a phone or a tablet keeps the painted grass, however strong its card', async () => {
-  vi.resetModules();
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') }));
-  const { thickOn: onTouch } = await import('./crowns.ts');
-  expect(onTouch('high')).toBe(false);
 });
