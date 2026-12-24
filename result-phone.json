@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.94,
+   "real": 11.637100000000006,
+   "did": {
+    "steps": 180,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 29.502,
+   "real": 25.80970000000001,
+   "did": {
+    "steps": 894,
+    "swings": 26,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 3,
+    "metres": 186
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 355,
+       "card": 830,
+       "cardMost": 830,
+       "models": 65
+      },
+      "dawn": {
+       "page": 360,
+       "card": 828,
+       "cardMost": 830,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 7,
+      "run": {
+       "page": 402,
+       "card": 910,
+       "cardMost": 911,
+       "models": 70
+      },
+      "dawn": {
+       "page": 384,
+       "card": 903,
+       "cardMost": 911,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 8,
+      "run": {
+       "page": 383,
+       "card": 949,
+       "cardMost": 957,
+       "models": 71
+      },
+      "dawn": {
+       "page": 388,
+       "card": 949,
+       "cardMost": 957,
+       "models": 71
+      }
+     }
+    ],
+    "most": 957,
+    "mobs": 16
+   },
+   "game": 1629.111,
+   "real": 460.3798999999999,
+   "did": {
+    "steps": 49367,
+    "swings": 631,
+    "casts": 101,
+    "dodges": 135,
+    "heavies": 11,
+    "roars": 14,
+    "jumps": 183,
+    "falls": 1,
+    "films": 1,
+    "metres": 7863
+   },
+   "said": [
+    "474s taken out of rock at 46.7, 44.1, -200.8",
+    "613s walking to corner 6 (117, -197) took over 150 s | {\"at\":[56.8,35.2,-223.7],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"co",
+    "616s a blow dug the ground, at a duskhound 4.2 m off, 3.2 m up, with 278 left",
+    "1092s a blow dug the ground, at a spider 1.6 m off, -3.2 m up, with 60 left",
+    "1096s a blow dug the ground, at a skitterling 2.4 m off, -2.6 m up, with 30 left",
+    "1315s fell: {\"at\":[39.6,46.9,-198.7],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":834,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2.3 m\"],\"panel\":[]}",
+    "1325s walking to corner 6 (117, -197) took over 150 s | {\"at\":[23.7,46.1,-96.3],\"health\":\"330/330\",\"alive\":true,\"level\":9,\"coi"
+   ]
+  }
+ ],
+ "turned": []
+}
