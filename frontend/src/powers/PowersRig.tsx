@@ -133,7 +133,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
     GameMethods.powers = door;
     const offs = [
       giveLessons(),
-      on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
+      // A friend's kill near by is paid as this player's own; for a rune to answer it, they had a hand in it.
+      on(EVENTS.mobKill, (_type, _at, source, e) => { if (e?.fought && (source === 'player' || source === 'player-dot')) killed(e); }),
       on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
     ];
     return () => {

@@ -120,7 +120,7 @@ export function parried(by: Mob | null, from?: Flat | null) {
   each('parried', (f, n) => f(by, n, from));
 }
 export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
-/** Something fell to the player's own hand. */
+/** Something fell that the player had a hand in. */
 export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 
 /** The Heart is full, and wakes. */

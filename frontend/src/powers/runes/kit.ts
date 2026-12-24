@@ -36,7 +36,7 @@ export interface Deed {
   parried?(by: Mob | null, n: number, from?: Flat | null): void;
   /** One got through. */
   hurt?(by: Mob | null, amount: number, n: number): void;
-  /** Something fell to the player's own hand. It still holds what it held. */
+  /** Something fell that the player had a hand in. It still holds what it held. */
   killed?(e: Mob, n: number): void;
   step?(dt: number, n: number): void;
   clear?(): void;

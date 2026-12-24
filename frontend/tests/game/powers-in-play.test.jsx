@@ -557,6 +557,15 @@ it.each([['Orbit', 'pull-spell', 'wild'], ['Orbit', 'pull-spell', 'giant'], ['Sh
   expect(at.z < -4, 'only one of them has it, and who leaps has leapt').toBe(taker === 'wild');
 });
 
+it('a kill that a friend made alone is paid here too, and sets off no rune for a kill', () => {
+  wear('pull-kill');
+  const near = mob('zombie', 0, -20, { remote: true }), own = mob('zombie', 0, -3, { health: 1 });
+  act(() => GameMethods.killMob(near, 'player')); // what net/mobSync.ts makes of a friend's kill within 40 m
+  expect(orbs).toHaveLength(0);
+  act(() => { GameMethods.damageMob(own.id, 5, 'physical', 'player'); });
+  expect(orbs).toHaveLength(1);
+});
+
 describe('what a rune throws is of the element it was made of', () => {
   it('Orbit: lightning that circled is lightning still when the heavy sends it, and lays no fire', () => {
     wear('pull-spell');
