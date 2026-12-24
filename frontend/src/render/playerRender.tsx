@@ -6,7 +6,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Triple } from '../types/place.ts';
 import type { SwingLatch } from '../game/meleeString.ts';
 import type { HandRig } from './handModel.tsx';
-import type { HandHold } from './lookbookSeam.ts';
+import type { HandHold } from './lookbookState.ts';
 import { lineHand, travelPose } from '../travel/travel.ts';
 import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
