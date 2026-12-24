@@ -3,6 +3,7 @@ import { crowns, thickOn } from './crowns.ts';
 import { levelShares } from '../trees/forest.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
+import { growTree } from '../trees/growTree.ts';
 
 const whole = new Uint32Array(crowns.data.buffer), EYE = { x: 0, y: 0, z: 0 };
 const tree = (x: number) => ({ shape: 'oak-0', data: [x, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0.5, 1] });
@@ -67,4 +68,10 @@ test('a new list on the card is filled again, though nobody came or went', () =>
   expect(crowns.fresh()).toBe(0);
   crowns.forget();
   expect(crowns.fresh()).toBeGreaterThan(0);
+});
+
+test('the first few twigs of a fir stand all the way up it: afar they are all that is drawn', () => {
+  const { twigs, height } = growTree('pine', 0, 0, true), n = twigs!.length / TWIG_WORDS, y = new Float32Array(twigs!.buffer);
+  const tall = (from: number, to: number) => { let top = 0; for (let i = from; i < to; i++) top = Math.max(top, y[i * TWIG_WORDS + 1]!); return top; };
+  expect(tall(0, Math.ceil(n * 0.16))).toBeGreaterThan(height * 0.8);
 });
