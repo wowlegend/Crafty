@@ -226,7 +226,7 @@ def seams(Z,R,G,PW,PH,P0):
     """How the great mountain is broken, over the picture's columns from P0: x how brightly gold shines there, y when it comes there as it rises, z how far the nearest break is, over a half under the crown and under a half in it"""
     H,W=R.shape; an=(np.arange(W)+P0+.5)/PW*2*np.pi; X=np.sin(an)*R; Y=-np.cos(an)*R; P=np.stack([X,Y,np.where(R<0,-999,G[...,0])],-1).astype(np.float64)
     q=nearest(P,cracks(Z)); u=(np.arange(W)+P0+.5)/PW*360+np.zeros((H,1)); v=(E0+(np.arange(H)+.5)/H*(E1-E0))[:,None]+np.zeros((1,W))
-    e=along([CROWN['cut']]+CROWN['splits'],u,v)
+    e=along([CROWN['cut']]+CROWN['splits']+CROWN['ties'],u,v)
     glow=np.maximum(ss(1.25,.55,q[...,0]),np.exp(-q[...,1]/34.)*.34)
     cx,cy=np.array(CROWN['cut']).T; under=np.sign(np.interp(u,cx,cy,left=99,right=99)-v)
     return np.stack([glow,np.clip((G[...,0]-100)/2100,0,1),.5+under*np.minimum(e/EDGE,1)*.5],-1)

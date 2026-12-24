@@ -24,9 +24,27 @@ export const toward = ([east, high]: P2, away: number) => {
 };
 const mid = (line: readonly P2[]): P2 => [0, 1].map((k) => line.reduce((s, p) => s + p[k]!, 0) / line.length);
 
-/** Where each piece hangs: how far off its place, degrees east and up, how far it leans, radians, and the share mended at which it is home. */
-const HANGS = [{ east: -1.1, up: 0.55, lean: 0.11, home: 0.5 }, { east: 0.2, up: 1.45, lean: -0.04, home: 1 }, { east: 1.2, up: 0.8, lean: -0.14, home: 0.75 }] as const;
-const SKY = 20.8, SPLINTERS = 26;
+const { cut, splits, ties } = CROWN, SKY = 20.8, SPLINTERS = 26, back = (l: P2[]) => [...l].reverse(), sky = (of: P2): P2 => [of[0]!, SKY];
+const [outer, one, two, far] = splits as unknown as [P2[], P2[], P2[], P2[]], tie = ties[0] as P2[], up = (l: P2[]) => l.slice(1);
+/** The six that are cut out of the picture: each one's broken `under` edge from left to right, and the rest of its outline back again; and where it hangs: how
+ *  far off its place, degrees `east` and `high`, and how far it leans, radians. The first comes home with the first place that is mended, and so on: from the
+ *  two ends of the break in to the middle, the summit last. */
+const PIECES: readonly { under: P2[]; over: P2[]; east: number; high: number; lean: number }[] = [
+  { under: cut.slice(0, 5), over: [...up(outer), sky(cut[0]!)], east: -1.7, high: 0.35, lean: 0.15 },
+  { under: cut.slice(12), over: [sky(cut.at(-1)!), ...back(up(far))], east: 1.8, high: 0.5, lean: -0.17 },
+  { under: cut.slice(4, 8), over: [...up(one), ...back(up(outer))], east: -0.95, high: 0.7, lean: 0.09 },
+  { under: cut.slice(10, 13), over: [...up(far), ...back(up(two))], east: 1.05, high: 0.95, lean: -0.12 },
+  { under: cut.slice(7, 11), over: [two[1]!, ...back(tie), one[1]!], east: 0.1, high: 0.85, lean: -0.03 },
+  { under: tie, over: [...two.slice(3), ...back(one.slice(3))], east: 0.2, high: 2, lean: 0.04 },
+];
+
+/** The way from anywhere in the land to the great mountain's broken crown, one metre long: it goes with the eye, as the sky does. So for a
+ *  light, a compass or a camera it stands at the eye and `away` metres that way. Give it one of the six pieces and it is where that one hangs, or stands once it is home. */
+export function wayToCrown(piece?: number): readonly [number, number, number] {
+  if (piece === undefined) return toward([MIDDLE, 15], 1);
+  const { under, east, high } = PIECES[piece]!, [b, e] = mid(under), loose = crownLive.mended >= (piece + 1) / PIECES.length - 0.01 ? 0 : 1;
+  return toward([b! + east * loose, e! + 1 + high * loose], 1);
+}
 
 /** The pieces as one shape on a sphere `away` round the eye. `apart` is where a point is while the world is broken; `piece` x when its piece is
  *  home, y its own time, z how deep in the broken stone the point lies, 0 on the face; `at` its place in the horizon's picture. */
@@ -37,15 +55,9 @@ export function crownShape(away: number): THREE.BufferGeometry {
     at.push(of[0]! / 360, 1 - (of[1]! - RANGE_LOW) / (RANGE_HIGH - RANGE_LOW));
     return place.length / 3 - 1;
   };
-  const { cut, splits } = CROWN, [one, two] = splits as unknown as [P2[], P2[]], back = (l: P2[]) => [...l].reverse(), last = cut.at(-1)!;
-  const outlines = [
-    { under: cut.slice(0, 4), over: [...one.slice(1), [cut[0]![0]!, SKY]] },
-    { under: cut.slice(3, 7), over: [...two.slice(1), ...back(one.slice(1))] },
-    { under: cut.slice(6), over: [[last[0]!, SKY], ...back(two.slice(1))] },
-  ];
-  outlines.forEach(({ under, over }, k) => {
-    const { east, up, lean, home } = HANGS[k]!, line = [...under, ...over], m = mid(under), c = Math.cos(lean), s = Math.sin(lean), time = k * 2.1;
-    const hang = ([b, e]: P2): P2 => { const x = b! - m[0]!, y = e! - m[1]!; return [m[0]! + x * c - y * s + east, m[1]! + x * s + y * c + up]; };
+  PIECES.forEach(({ under, over, east, high, lean }, k) => {
+    const home = (k + 1) / PIECES.length, line = [...under, ...over], m = mid(under), c = Math.cos(lean), s = Math.sin(lean), time = k * 2.1;
+    const hang = ([b, e]: P2): P2 => { const x = b! - m[0]!, y = e! - m[1]!; return [m[0]! + x * c - y * s + east, m[1]! + x * s + y * c + high]; };
     // Its broken underside, seen from below: a ragged skirt of dark stone.
     const rim = under.slice(1).flatMap((q, i) => [0, 1, 2].map((t) => under[i]!.map((v, j) => v + (q[j]! - v) * (t / 3)))).concat([[...under.at(-1)!]]);
     const deep = rim.map((p, i) => {
@@ -58,7 +70,7 @@ export function crownShape(away: number): THREE.BufferGeometry {
   });
   // Splinters round the break: small lumps of the stone under it, gone into the crack once it closes.
   for (let i = 0; i < SPLINTERS; i++) {
-    const t = random(), b = cut[1]![0]! + (cut.at(-2)![0]! - cut[1]![0]!) * t, foot = 13.6, r = 0.07 + random() ** 3 * 0.36;
+    const t = random(), b = cut[1]![0]! + (cut.at(-2)![0]! - cut[1]![0]!) * t, foot = 12.8, r = 0.07 + random() ** 3 * 0.36;
     const c = [b + (t - 0.5) * 5 + (random() - 0.5) * 1.6, foot + 0.2 + random() ** 1.4 * 4.2 * (1 - Math.abs(t - 0.5) * 0.9)], home = 0.2 + random() * 0.75, time = random() * 6.3, of = [b, foot - 1.4 - random() * 1.5];
     const n = 5 + Math.floor(random() * 3), turn = random() * 6.3, ids = Array.from({ length: n }, (_, k) => {
       const a = turn + (k / n) * Math.PI * 2 + (random() - 0.5) * 0.5, o = r * (0.65 + random() * 0.5), x = Math.cos(a) * o, y = Math.sin(a) * o * 0.85;

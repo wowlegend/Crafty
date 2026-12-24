@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CROWN, crownShape, toward } from './crown.ts';
+import { CROWN, crownLive, crownShape, toward, wayToCrown } from './crown.ts';
 
 describe('the crown of the great mountain', () => {
   const g = crownShape(1000), home = g.getAttribute('position'), apart = g.getAttribute('apart'), piece = g.getAttribute('piece'), a = new THREE.Vector3(), b = new THREE.Vector3();
   it('hangs apart over the break, and each piece has a share of the ring that brings it home before the last is mended', () => {
     for (let i = 0; i < home.count; i++) {
       expect(a.fromBufferAttribute(apart, i).length()).toBeCloseTo(1000, 0);
-      expect(a.angleTo(b.fromBufferAttribute(home, i))).toBeLessThan(0.15);
+      expect(a.angleTo(b.fromBufferAttribute(home, i))).toBeLessThan(0.17);
       expect(piece.getX(i)).toBeGreaterThan(0.16);
       expect(piece.getX(i)).toBeLessThanOrEqual(1);
     }
@@ -19,5 +19,12 @@ describe('the crown of the great mountain', () => {
       for (let i = 0; i < home.count; i++) if (piece.getZ(i) === 0) near = Math.min(near, a.fromBufferAttribute(home, i).distanceTo(p));
       expect(near).toBeLessThan(0.01);
     }
+  });
+  it('brings one of its six home for each place that is mended, and says where each one is', () => {
+    const homes = new Set<number>();
+    for (let i = 0; i < home.count; i++) if (piece.getZ(i) === 0) homes.add(Math.round(piece.getX(i) * 6 * 100) / 100);
+    expect([...homes].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    const high = (k: number) => wayToCrown(k)[1], hung = [0, 1, 2, 3, 4, 5].map(high);
+    try { crownLive.mended = 2 / 6; expect([0, 1, 2, 3, 4, 5].map((k) => high(k) < hung[k]!)).toEqual([true, true, false, false, false, false]); } finally { crownLive.mended = 0; }
   });
 });
