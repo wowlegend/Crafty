@@ -144,3 +144,24 @@ describe('what this world has no answer for', () => {
     expect(ann.game.methods.GameMethods.mission.offer()).toBe(null);
   });
 });
+
+it('two of whom one hid the other and let them be seen again each see what the other holds in their hand', async () => {
+  const { ann, bob } = w, mirrors = new Map();
+  for (const p of [ann, bob]) {
+    const m = await p.page.load('/src/powers/mirror.ts'), { held } = await p.page.load('/src/powers/spells.ts');
+    mirrors.set(p, m);
+    p.game.methods.GameMethods.powers = { body: () => null, tells: m.tells, tellAgain: m.tellAgain, shows: m.shows, forget: m.forget, bears: (n) => n, releaseAll() {} };
+    held.el = 'storm';
+  }
+  ann.go({ x: 60, z: 60 }); bob.go({ x: 63, z: 60 });
+  await w.seconds(1);
+  const holds = () => [ann, bob].map((p) => mirrors.get(p).theirs.get((p === ann ? bob : ann).at().id)?.held?.el), { about } = ann.game.session.currentPlay();
+  expect(holds(), 'SETUP: before that').toEqual(['storm', 'storm']);
+  about(bob.at().id, 'hide');
+  await w.seconds(1);
+  expect(holds()).toEqual([undefined, undefined]);
+  about(bob.at().id, 'show');
+  await w.seconds(6);
+  expect(holds()).toEqual(['storm', 'storm']);
+  for (const p of [ann, bob]) delete p.game.methods.GameMethods.powers;
+});
