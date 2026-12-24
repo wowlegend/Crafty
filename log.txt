@@ -1,0 +1,7 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 1658 steps, {"at":[343.7,47.7,-200.3],"health":"325/325","alive":true,"level":7,"coins":1501,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["emberhusk 3.4 m"],"panel":[]}
+ok   anything goes (234 s played in 87 s) {"where":"shrine","acts":377,"buttons":105,"panels":"Settings Powers QuestLog BuildingTools Inventory FieldGuide Achievements Controls WorldManager Credits","falls":0} {"steps":7080,"swings":14,"casts":6,"dodges":3,"roars":1,"metres":1081}
+       26s presses anything at shrine
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (keys, dice 1034): 3 of 3 legs, 4 min of play in 1.7 min

@@ -1,0 +1,58 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1034,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.055,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 377,
+    "buttons": 105,
+    "panels": "Settings Powers QuestLog BuildingTools Inventory FieldGuide Achievements Controls WorldManager Credits",
+    "falls": 0
+   },
+   "game": 233.64,
+   "real": 87.24069999999998,
+   "did": {
+    "steps": 7080,
+    "swings": 14,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 1081
+   },
+   "said": [
+    "26s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 13.361,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
