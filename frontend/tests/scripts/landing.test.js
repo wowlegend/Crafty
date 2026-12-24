@@ -21,9 +21,14 @@ describe('the train', () => {
     expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
     expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
     expect(word(undefined)).toBe(null);
-    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => job(`play ${i}`, 'success'));
+    // ci.yml's own jobs: when all have passed, the one that adds them up is not waited for.
+    const all = ['lint · build · boots', 'logic 1/3', 'logic 2/3', 'logic 3/3', 'play · boot, save'].map((name) => job(name, 'success'));
     expect(word({ status: 'in_progress' }, [...all, job('ci ok', null)])).toBe('green');
-    expect(word({ status: 'in_progress' }, [...all.slice(1), job('play 1', null)])).toBe(null);
+    for (const { name } of all) {
+      const others = all.filter((j) => j.name !== name);
+      expect(word({ status: 'in_progress' }, [...others, job(name, null)]), name).toBe(null);
+      expect(word({ status: 'in_progress' }, others), name).toBe(null);
+    }
   });
   it('moves main to the furthest green car, past a red one it holds', () => {
     expect(reach([null, 'green', 'red'])).toBe(1);
