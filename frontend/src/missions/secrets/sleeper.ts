@@ -37,7 +37,9 @@ function passes(p: Point, a: Point, b: Point) {
   return Math.hypot(a.x + x * k - p.x, a.y + y * k - p.y, a.z + z * k - p.z);
 }
 
-export function makeSleeper({ found, ask, last, away, say, sound, once, later }: Shared) {
+/** How near its dreams are caught, and seen caught. */
+const DREAM_M = 60;
+export function makeSleeper({ found, ask, last, away, sees, say, sound, once, later }: Shared) {
   const flights = new Map<string, { caught: Set<number>; was: Point | null }>(); // through each one's dreams: two may stand in reach
   let flew = -1e9, snored = -1;
   const run: Kind = {
@@ -71,10 +73,10 @@ export function makeSleeper({ found, ask, last, away, say, sound, once, later }:
       if (!here) return;
       later(700, () => {
         sound('stoneVoice', { ...fromStatue(s, MOUTH), y: s.y + MOUTH.up }, 0.78, 60);
-        useGameStore.setState({ missionCard: { id: 'secret.head.won', at: worldNow() } });
+        if (sees(s, DREAM_M)) useGameStore.setState({ missionCard: { id: 'secret.head.won', at: worldNow() } });
       });
     },
-    asked: (s, n, by, what) => (n < OPEN && what === 'dream' && away(by, s) < 60 ? last('head') : null),
+    asked: (s, n, by, what) => (n < OPEN && what === 'dream' && away(by, s) < DREAM_M ? last('head') : null),
   };
   return { ...run, caught: (key: string, i: number) => !!flights.get(key)?.caught.has(i) };
 }

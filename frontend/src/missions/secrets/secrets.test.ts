@@ -135,6 +135,19 @@ it('has the king over the Sunken Bell ask his riddles too, but not of a player i
   expect(secrets.found(king.key)).toBe(1);
 });
 
+it('a friend who answers the king takes nobody\'s eyes or card in the halls under him, and all are paid', () => {
+  const at = toWorld(sitesHere().bell as BuiltSite, FALLEN_KING.x, FALLEN_KING.z), [king] = statuesNear(at, 1, ['king']), fighting = { id: 'mission.bell.card.warden', at: 1 } as never;
+  for (const under of [0, 24]) {
+    useGameStore.setState({ missionCard: fighting, missionShot: null });
+    state.missions = { secrets: { [king.key]: 2 } }; secrets.reset(); said.length = 0;
+    stand(fromStatue(king, { x: 1, z: 6 })); net.at.y -= under;
+    state.missions = { secrets: { [king.key]: OPEN } }; secrets.changed();
+    const shot = useGameStore.getState().missionShot;
+    run(8000);
+    expect([!!shot, useGameStore.getState().missionCard === fighting, said], `${under} m under him`).toEqual([!under, !!under, ['secret.king.rune', 'notice.rune']]);
+  }
+});
+
 it('breathes a wind that carries a kite past every dream in one flight', () => {
   const [head] = statuesNear({ x: 0, z: 0 }, 900, ['head']), air = fromStatue(head, AIR);
   const p = { x: air.x, y: head.y + 2, z: air.z }, g = openGlide(0, 0, 0, 0), v = { x: 0, y: 0, z: 0 }, left = new Set([0, 1, 2, 3, 4]);

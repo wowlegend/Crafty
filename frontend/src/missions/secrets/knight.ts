@@ -28,7 +28,7 @@ export const BLADE = Object.freeze({ x: 0, up: 4, top: 20, z: -8.4 });
 const BOW_M = 13, TOLD_M = 26, LEAVE_M = 40;
 const YOURS_M = 4.5;
 
-export function makeKnight({ found, since, ask, last, away, say, sound, once, later, mobs, remove, spawn, level }: Shared) {
+export function makeKnight({ found, since, ask, last, away, sees, say, sound, once, later, mobs, remove, spawn, level }: Shared) {
   const opens = new Map<number, number>(); // until when each is open after his last blow, on this browser's clock
   const seen = new Set<number>(); // whose rising this browser has shown
   const bare = new Set<string>(); // the statues whose man this browser has no body for yet
@@ -89,6 +89,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       if (!here || n < OPEN) return;
       later(DUEL.kneelsMs, () => {
         sound('gateOpen', at(s, BLADE), 0.7, 80);
+        if (!sees(s, LEAVE_M)) return;
         useGameStore.setState({ missionCard: { id: 'secret.knight.won', at: worldNow() } });
         film([{ from: eyeAt(s, 9, 2.4, 15), to: eyeAt(s, 7, 5, 13), look: at(s, { ...BLADE, up: 7 }), lookTo: at(s, { ...BLADE, up: 17 }), ms: 3800, title: 'secret.knight.won' }]);
       });
