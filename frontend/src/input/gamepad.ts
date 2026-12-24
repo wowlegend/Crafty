@@ -81,7 +81,9 @@ export class PadReader {
       if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
       // Held on a weakened monster it binds; let go sooner it talks and opens.
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
-    } else if (padHeld() && !state.missionShot) this.menu(now, fresh, walk, at);
+    } else if (state.missionShot) {
+      if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
+    } else if (padHeld()) this.menu(now, fresh, walk, at);
     this.down = now;
   }
 
