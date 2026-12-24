@@ -11,6 +11,7 @@ import { useFoeNear, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { viewIcon } from './viewChoice.tsx';
 import { useView } from '../fight/viewPick.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
 /** One drawn button (theme/fightPad.css .fp): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
@@ -75,8 +76,10 @@ export default function TouchControlsSurface() {
           if (deg) el.style.background = `conic-gradient(rgb(7 13 18 / 0.74) ${deg}deg, transparent 0)`;
         }
       }
-      // heavyAttack's own state, never the touch: it stays 0 through the tap window, so a tap never flashes a ring.
-      const heavy = heavyChargeLevel(performance.now());
+      // What is in the great blow that is held for, else heavyAttack's own state, never the touch: it stays 0 through the tap window, so a tap never flashes a ring.
+      const heavy = playerFight.filled || heavyChargeLevel(performance.now());
+      const ring = heavyRingRef.current, full = String(playerFight.stage === 3);
+      if (ring && ring.dataset.full !== full) ring.dataset.full = full;
       paintRing(heavyRingRef.current, heavy > 0 ? chargeRingDeg(heavy) : -1, heavyRing.current);
     };
     tick();
