@@ -18,7 +18,7 @@ it('a phone gets shorter lists, and its fields still fit the grid they are kept 
 });
 
 /** Most tufts in one view of a full meadow, from any height and any tilt of the lens: they stand on level ground, no further off than the field reaches. */
-function mostInSight({ SIDE, CELL, FAR_CELL }: Awaited<ReturnType<typeof sizes>>, { reach, end }: { reach: number; end: number }, wide: number, tall: number) {
+function mostInSight({ SIDE, LAYERS, CELL, FAR_CELL, HILL_CELL, HILLS }: Awaited<ReturnType<typeof sizes>>, { reach, end }: { reach: number; end: number }, wide: number, tall: number) {
   const lens = new PerspectiveCamera(75, wide / tall, 0.1, 3000), frustum = new Frustum(), m = new Matrix4();
   let most = 0;
   for (const high of [2, 5, 10, 20, 30]) for (const down of [0.3, 0.8, 1.55]) {
@@ -32,7 +32,7 @@ function mostInSight({ SIDE, CELL, FAR_CELL }: Awaited<ReturnType<typeof sizes>>
       }
       return n;
     };
-    most = Math.max(most, field(CELL, 0, reach, 1) + field(CELL, 0, reach * 0.55, 0.5) + field(FAR_CELL, reach * 0.68, end * 0.95, 1.5));
+    most = Math.max(most, field(CELL, 0, reach, 1) + field(CELL, 0, reach * 0.55, 0.5) + field(FAR_CELL, reach * 0.68, end * 0.95, 1.5) + (LAYERS > 3 ? field(HILL_CELL, end * 0.68, end * HILLS * 0.95, 3) : 0));
   }
   return most;
 }
