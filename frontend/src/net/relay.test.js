@@ -110,3 +110,11 @@ it('after a break the words of it come once and in order, and the way is as quic
   expect(quick).toBeGreaterThan(0);
   expect(Math.max(friend.link.rtt, host.link.rtt)).toBeLessThan(quick * 3);
 });
+
+it('one who comes to the relay where nobody is knows that nobody was there', async () => {
+  for (const { link } of Object.values(ends)) link.close();
+  let link = null;
+  as('host', () => { link = relayLink('CDF234', 'y'.repeat(16), 'host'); })();
+  await pass(35);
+  expect(link.alone).toBe(true);
+});

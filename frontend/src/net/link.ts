@@ -57,6 +57,8 @@ export interface Link {
   mending?: boolean;
   /** It ended because the relay's day is used up. */
   spent?: boolean;
+  /** It never opened, and not for want of a way: nobody was at the other end. */
+  alone?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
   wire?(): Promise<{ ms: number; waiting: number[] }>;
   /** `msg` is whatever the other side sent that has a `t`. */
