@@ -1,0 +1,28 @@
+chrome [1s] chrome 159.0.8154.6
+chrome [2s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [122s] played there, and saved
+chrome [130s] at the new address after 5.7 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [194s] no picture: page.screenshot: Timeout 60000ms exceeded.
+chrome [235s] the world goes on there
+chrome [295s] 8 worlds came over as they were, and the hero
+chrome [297s] opened again: nothing twice; and the old address keeps all it had
+chrome [300s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+chrome [302s] WRONG with worlds at both: [[3,5,12],[3,9]] and not [[3,5,9,12],[3,9]]
+firefox [1s] firefox 159.0
+firefox [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+firefox [4s] at the new address after 1.2 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+firefox [9s] 8 worlds came over as they were, and the hero
+firefox [10s] opened again: nothing twice; and the old address keeps all it had
+firefox [12s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+firefox [13s] WRONG with worlds at both: [[3,5,12],[3,9]] and not [[3,5,9,12],[3,9]]
+webkit [1s] webkit 27.2
+webkit [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+webkit [5s] at the new address after 2.1 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+webkit [9s] 8 worlds came over as they were, and the hero
+webkit [11s] opened again: nothing twice; and the old address keeps all it had
+webkit [14s] by the icon the game plays where it was, and its title says: "Take my worlds to crafty.neondrop.gg"; pressed, it brings the worlds
+webkit [16s] WRONG with worlds at both: [[3,5,12],[3,9]] and not [[3,5,9,12],[3,9]]
+chrome [0s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [124s] no picture: page.screenshot: Timeout 60000ms exceeded.
+chrome [124s] WRONG page.click: Timeout 60000ms exceeded.
