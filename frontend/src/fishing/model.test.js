@@ -15,7 +15,7 @@ describe('every fish has a body that can be drawn', () => {
     expect(g.boundingBox.max.z - g.boundingBox.min.z).toBeGreaterThan(0.9);
     // The skin faces out: the rings' normals point away from the spine.
     let out = 0, all = 0;
-    for (let i = 14 * 4; i < 14 * 14; i++) { all++; if (p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) > 0) out++; }
+    for (let i = 28 * 12; i < 28 * 46; i++) { all++; if (p.getX(i) * n.getX(i) + p.getY(i) * n.getY(i) > 0) out++; }
     expect(out / all).toBeGreaterThan(0.9);
   });
 });

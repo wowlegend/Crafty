@@ -14,7 +14,7 @@ import { useWebGPUCanvas } from '../render/webgpuCanvas.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.ts';
-import { fishGeometry, wriggle } from './fishModel.js';
+import { fishGeometry, fishMaterial, wriggle } from './fishModel.ts';
 import { fishPose } from './fishPose.ts';
 import type { Phase } from './line.ts';
 import { Rod, stepRod } from './rod.ts';
@@ -58,6 +58,7 @@ function flotsamGeometry(id: string) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2).fill(0.5), 2)); // no scales on it
   return g;
 }
 
@@ -82,7 +83,7 @@ export function FishingAir() {
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     floatMat: realMaterial(null, { vertexColors: true, roughness: 0.3, envMap }),
-    fishMat: realMaterial(null, { vertexColors: true, roughness: 0.28, side: THREE.DoubleSide, envMap }),
+    fishMat: fishMaterial({ envMap }),
     lineMat: new THREE.MeshBasicMaterial({ toneMapped: false }),
     shadeMat: new THREE.MeshBasicMaterial({ color: '#0A2A3A', transparent: true, opacity: 0, depthWrite: false }),
   }), [envMap]);
