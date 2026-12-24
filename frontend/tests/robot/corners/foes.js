@@ -494,11 +494,14 @@ export const foes = [
       const began = S().shrineHold.startedAt, ends = began + S().shrineHold.durationMs;
       while (S().shrineHold && t.now() < ends - 900) { whole(t); for (const m of hostile()) eyes().mobs.world.remove(m); await t.step(3); }
       if (!t.ok(S().shrineHold, 'the hold was over before its time')) return;
-      const said = await t.heard(async () => { S().damagePlayer(99999, 'corner'); await t.step(2); t.is(S().isAlive, false, 'alive after a deadly blow'); }, 2.5);
+      S().damagePlayer(99999, 'corner'); await t.step(2);
+      t.is(S().isAlive, false, 'alive after a deadly blow');
+      await t.seconds(2);
       t.is(S().litShrines.includes(key), false, 'lit by whoever fell before its end');
       t.is(S().shrineHold, null, 'the hold');
-      t.ok(said.some((w) => /shrine|神龛/i.test(w)), `nothing says that the light was lost: ${said.join(' | ') || 'no word'}`);
-      await player.rise(); await t.seconds(0.5);
+      // Nothing is said over the fallen: what came meanwhile waits till they are up (src/ui/useNotices.ts).
+      const said = await t.heard(() => player.rise(), 6);
+      t.ok(said.some((w) => /shrine|神龛/i.test(w)), `back on their feet nothing says that the light was lost: ${said.join(' | ') || 'no word'}`);
       await t.put(t.spot); t.look(0, 0); await t.seconds(0.5);
       await wakeShrine(t);
     },
