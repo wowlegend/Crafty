@@ -9,6 +9,7 @@ import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
 import { writeBootNote } from '../../game/worldBoot.ts';
 import { reloadPage } from '../../game/pageReload.ts';
 import { net } from '../../net/role.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { keptBeforeVisit, putBackBeforeVisit } from '../../net/beforeVisit.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { worldName } from '../worldName.ts';
@@ -172,8 +173,8 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
   const ask = (text: string, no: string, yes: string, does: () => void, props: Partial<ComponentProps<typeof Button>> & { 'data-testid': string }) => (
     <div className="world-ask" role="alertdialog" aria-label={yes}>
       <p>{text}</p>
-      <Button variant="secondary" onClick={() => setOpen(null)}>{no}</Button>
-      <Button {...props} onClick={does}>{yes}</Button>
+      <Button variant="secondary" onClick={() => setOpen(null)} {...ownPress(no)}>{no}</Button>
+      <Button {...props} onClick={does} {...ownPress(yes)}>{yes}</Button>
     </div>
   );
   return (

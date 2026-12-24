@@ -1,9 +1,10 @@
 // The powers page: the Heart in the middle, a rune for each of the seven things you do round it, the four elements at the side,
 // and beside them whatever is looked at. Pressing a rune in the list puts it in: there is nothing to confirm and nothing to pay.
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
@@ -69,7 +70,7 @@ function PlaceList({ place, view, wear, t }: { place: Place; view: PowersView; w
         const body = <><span className="rune-art"><Drawn glyph={runeGlyph(r)} size={40} /></span>
           <span className="rune-words"><b>{t(`rune.${r}`)}{tier ? <Tier n={tier} /> : null}</b><span>{t(`rune.${r}.what`)}</span><small><Drawn glyph={familyGlyph(familyOf(r))} size={13} />{t(`family.${familyOf(r)}`)}{!tier && ` \u00B7 ${t('powers.unfound')}`}</small></span></>;
         return tier
-          ? <button key={r} type="button" className="lit-row cut rune-row" disabled={!open} aria-pressed={r === inIt} data-testid={`rune-${r}`} style={tone(FAMILY_TONE[familyOf(r)])} onClick={() => wear(place, r === inIt ? null : r)}>{body}{r === inIt && <Icon name="check" size={20} className="rune-in" />}</button>
+          ? <button key={r} type="button" className="lit-row cut rune-row" disabled={!open} aria-pressed={r === inIt} data-testid={`rune-${r}`} style={tone(FAMILY_TONE[familyOf(r)])} onClick={() => wear(place, r === inIt ? null : r)} {...ownPress(`${r} ${r === inIt ? 'out' : 'in'}`)}>{body}{r === inIt && <Icon name="check" size={20} className="rune-in" />}</button>
           : <div key={r} className="rune-row rune-far" style={tone(FAMILY_TONE[familyOf(r)])}>{body}</div>;
       })}
     </>
@@ -151,13 +152,23 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
 export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void; onLater: () => void }) {
   const t: T = useT();
   const keys = !usePad() && !isTouchDevice(); // a controller steps to one and presses A
+  const cards = useRef<HTMLDivElement>(null);
+  // 1 to 3 press a card, as the cards say.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const card = cards.current?.children[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1] as HTMLElement | undefined;
+      if (card && !e.repeat && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); card.click(); }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, []);
   return (
     <div className="choice" role="dialog" aria-modal="true" aria-label={t('powers.choose')} data-testid="rune-choice">
       <h2>{t('powers.choose')}</h2>
       <p>{t('powers.choose.what')}</p>
-      <div className="choice-cards">
+      <div ref={cards} className="choice-cards">
         {offer.map((r, i) => (
-          <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
+          <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)} {...ownPress(`take ${r} ${owned[r] ?? 0}`)}>
             <small>{t(`place.${r.split('-')[1] as Place}`)}</small>
             <span className="choice-art"><Drawn glyph={runeGlyph(r)} size={104} /></span>
             <b>{t(`rune.${r}`)}</b>

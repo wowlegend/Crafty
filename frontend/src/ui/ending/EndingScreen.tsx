@@ -15,6 +15,7 @@ import { savePosition } from '../../game/saveSchema.ts';
 import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
 import { inSession, net } from '../../net/role.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { Icon, Modal } from '../primitives/index.ts';
 import { EndingPicture } from './EndingPicture.tsx';
 import { answered, closeEnding } from './ending.ts';
@@ -172,8 +173,8 @@ export function EndingScreen() {
               </div>
               {state === 'leaving' ? <p role="status" className="ending-leaving">{t('ending.leaving')}</p> : (
                 <div className="ending-ask-buttons">
-                  <button type="button" data-first className="btn cut btn-secondary" onClick={back} data-testid="ending-no">{t('ending.sure.no')}</button>
-                  <button type="button" className="btn cut btn-primary" onClick={() => go(asked)} data-testid="ending-yes">{t(`ending.sure.yes.${asked}`)}</button>
+                  <button type="button" data-first className="btn cut btn-secondary" onClick={back} data-testid="ending-no" {...ownPress('back')}>{t('ending.sure.no')}</button>
+                  <button type="button" className="btn cut btn-primary" onClick={() => go(asked)} data-testid="ending-yes" {...ownPress(asked)}>{t(`ending.sure.yes.${asked}`)}</button>
                 </div>
               )}
             </section>

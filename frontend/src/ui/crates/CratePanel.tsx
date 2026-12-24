@@ -11,6 +11,7 @@ import { Button, RarityPips, Slot } from '../primitives/index.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { RARITY_ORDER, RARITY_FILL } from '../../theme/tokens.ts';
 import { getAudioBridge } from '../../audio/audioBridge.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip, type Crates } from '../../game/crates.ts';
 import { CRATE_RARITIES, TEMPER_MAX, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
@@ -218,7 +219,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       {!first && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open">
+        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
         </Button>}
         {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); sound('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
