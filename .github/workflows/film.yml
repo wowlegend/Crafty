@@ -30,9 +30,10 @@ jobs:
       # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
           git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
+          (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
       - if: contains(github.event.head_commit.message, '[with ready]')
         run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done

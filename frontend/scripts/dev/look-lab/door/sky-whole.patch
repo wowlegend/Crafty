@@ -1,0 +1,21 @@
+diff --git a/frontend/src/render/lookbookSeam.ts b/frontend/src/render/lookbookSeam.ts
+index 7c0882c45..7e2a687bd 100644
+--- a/frontend/src/render/lookbookSeam.ts
++++ b/frontend/src/render/lookbookSeam.ts
+@@ -34,6 +34,7 @@
+ // render/lookbookState.js, read every frame by the game (a transient read — Game-Loop Isolation) and written only by the
+ // functions below, which validate first. They change only when a script asks.
+ 
++import { cloudMap } from './cloudMapNode.ts';
+ import {
+   parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookDragonHold, lookbookHandPose,
+   lookbookDragonHold, _resetLookbookStateForTest,
+@@ -278,6 +279,8 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
+     /** Hold one kind of weather (game/weather.js WEATHER: 'fair', 'breezy', 'overcast', 'rain', 'storm', 'fog', 'clearing',
+      *  'clear') from the next frame, or hand it back to the world's own plan (null). Returns the kind held. */
+     weather: (kind: Parameters<typeof holdWeather>[0]) => { holdWeather(kind); return skyWeather.held; },
++    /** Whether the clouds of the sky as it now stands are drawn whole: after a leap the last sky's are slid about until they are. */
++    skyWhole: () => !!cloudMap.new && !cloudMap.hurry && !cloudMap.fresh,
+     /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
+      *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws.
+      *  The pin swaps the store's setter for one that does nothing, so the boot pick, the governor and the test hook,

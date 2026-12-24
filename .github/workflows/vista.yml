@@ -168,6 +168,38 @@ jobs:
           (cd ../vista-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "game pictures for $GITHUB_SHA")
           git push origin "$commit:refs/vista/price-$GITHUB_SHA"
+  # The first minute of play from a browser that was never here, a picture a second: main, and main with the patches that wait.
+  arrivals:
+    if: contains(github.event.head_commit.message, '[arrivals]')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: |
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/arrivals.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: |
+          npm run -s build | tail -4; mkdir -p ../b; mv build ../b/was
+          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p"); done
+          npm run -s build | tail -4; mv build ../b/now; sleep 20; uptime
+          for turn in 1 2; do for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-laptop-$turn --build ../b/$b --seconds 35; done; done
+          for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-phone --build ../b/$b --phone --seconds 35; done
+      - name: Publish the pictures
+        if: always()
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
+          git read-tree --empty
+          (cd ../vista-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "the first minute for $GITHUB_SHA")
+          git push origin "$commit:refs/vista/arrivals-$GITHUB_SHA"
   # A walk through the running game, a picture at each stop (scripts/visual/tour.mjs).
   tour:
     if: contains(github.event.head_commit.message, '[tour]')
@@ -183,9 +215,10 @@ jobs:
       # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
           git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
+          (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
       - if: contains(github.event.head_commit.message, '[with ready]')
         run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done

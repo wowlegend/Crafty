@@ -299,6 +299,19 @@ index 940df6e4c..b9d15006f 100644
    const size = at.w.mul(mix(float(1).sub(thin), thin.mul(0.35).add(1).mul(last), kept)).mul(select(near, float(0), float(1))).toVar();
  
    const middle = at.xyz.add(vec3(0, bound.x.mul(size), 0));
+diff --git a/frontend/tests/gates/node-material-mrt-gates.test.jsx b/frontend/tests/gates/node-material-mrt-gates.test.jsx
+index 689450620..6783979b6 100644
+--- a/frontend/tests/gates/node-material-mrt-gates.test.jsx
++++ b/frontend/tests/gates/node-material-mrt-gates.test.jsx
+@@ -35,7 +35,7 @@ const ARGS = {
+   createFarLandNodeMaterial: () => [{ cut: cut() }],
+   createFarTreeNodeMaterial: () => [{
+     atlas: { colour: { picture: W.TSL.texture(new W.Texture()) }, shape: { picture: W.TSL.texture(new W.Texture()) }, bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
+-    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
++    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(), beyond: W.TSL.uniform(0),
+   }],
+ };
+ 
 diff --git a/frontend/tests/world/far-land-materials.test.js b/frontend/tests/world/far-land-materials.test.js
 index 21075b7d0..2cb2d8d0f 100644
 --- a/frontend/tests/world/far-land-materials.test.js
