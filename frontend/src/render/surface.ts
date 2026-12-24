@@ -64,7 +64,7 @@ export function photograph(name: string, colour: boolean) {
 /** Settles once these kinds' pictures are here, or are known not to come: until then they would draw black. */
 export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds.flatMap((k) => [`${k}.color`, `${k}.normal`].map((n) => { photograph(n, n.endsWith('color')); return arriving.get(n); })));
 
-/** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.jsx repaints it as the day turns). Three filters each
+/** The sky metal mirrors: the one the hands do (render/ViewmodelLayer.tsx repaints it as the day turns). Three filters each
  *  such picture in a hundred passes, so there is one. */
 export const mirroredSky = heldSky();
 
@@ -129,7 +129,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     const k = KINDS[kind], metal = look.metal ?? k.metal;
     const params: THREE.MeshStandardMaterialParameters = { color: look.color, metalness: metal, vertexColors: !!look.shaded, side: look.hollow ? THREE.DoubleSide : THREE.FrontSide };
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
-    if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
+    if (metal > 0.3) Object.assign(params, { envMap: mirroredSky, envMapIntensity: 1 });
     m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
     if (look.opens) opens(m);
     m.name = `surface-${kind}`;
