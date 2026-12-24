@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { HUD } from '../../src/HUD.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { HUD } from '../../src/ui/HUD.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
@@ -29,26 +29,23 @@ import { endingChoice } from '../_support/ending.js';
 // Not covered here: whether the browser grants the request (a click is a fresh gesture; Esc in a panel, with the pointer
 // already free, is not the browser's unlock gesture), which the e2e suite and a person see.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }
 function Hud({ isAlive }) {
   const gameState = useGameStore(useShallow(selectHudState));
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
-        questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
+      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
     </SoundProvider>
   );
 }

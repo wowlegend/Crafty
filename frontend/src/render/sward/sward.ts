@@ -12,8 +12,8 @@ import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './le
 import { TWIG_WORDS } from './twigs.ts';
 import { CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, SMALL, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
-import { sightline } from '../seeThrough.ts';
 import { askAgain } from '../../utils/askAgain.ts';
+import { sightline } from '../seeThrough.ts';
 import tuftsUrl from './tufts.bin?url';
 
 const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THREE.Vector2();

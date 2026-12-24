@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
+import { lendLock } from '../_support/lentLock.js';
+import { noPicture } from '../_support/noPicture.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
@@ -141,7 +143,7 @@ export const test = base.extend({
   renderer: [rendererFromEnv(), { option: true }],
   // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
   // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
-  // `lean: 'blind'` also makes no draw call, for a spec that reads no draw either. Written before the page's scripts
+  // `lean: 'blind'` also draws nothing (_support/noPicture.js), for a spec that reads no draw either. Written before the page's scripts
   // run, so the game leans from its first frame.
   lean: [false, { option: true }],
   page: async ({ page, e2eDprCap, hasTouch, profile, renderer, lean }, use, testInfo) => {
@@ -151,9 +153,11 @@ export const test = base.extend({
       page.goto = (url, options) => goto(withRenderer(url, renderer), options);
     }
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
+    await page.addInitScript(lendLock);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
+    if (lean === 'blind') await page.addInitScript(noPicture);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there

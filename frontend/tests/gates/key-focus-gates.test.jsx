@@ -3,9 +3,9 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
@@ -26,17 +26,16 @@ import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.js';
 // window's capture listener first, as in a browser); jsdom inserts no text, so "typed" here means the game neither took
 // the key (opened a panel) nor cancelled it (preventDefault would stop the browser inserting the character).
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 let im = null;
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
-  im = useInputManager({ isAlive: true });
+  im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }

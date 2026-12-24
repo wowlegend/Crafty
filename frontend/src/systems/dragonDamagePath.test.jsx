@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../game/bossCombat.js';
 import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
-vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useBossSystem } from '../world/bossSystem.js';
 import { CombatSystem } from './CombatSystem.jsx';
@@ -36,7 +36,7 @@ const GROUND_ONLY = { groundOnly: true };
 const AT = { x: 40, y: 20, z: 40 };
 
 let hook;
-const hp = () => hook.result.current.bossHealth;
+const hp = () => useGameStore.getState().bossHealth;
 const settle = () => act(() => { hook.rerender(); });
 
 beforeEach(() => {

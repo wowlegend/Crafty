@@ -3,9 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, act, cleanup, screen } from '@testing-library/react';
 import { installIosDocument } from '../_support/iosDocument.js';
-import { SoundProvider, useSounds } from '../../src/SoundManager';
+import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import MusicPlayer from '../../src/ui/MusicPlayer';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
 
@@ -142,7 +142,6 @@ function titleMenu() {
   return createElement(MenuSystem, {
     showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP, isPointerLocked: false, setIsPointerLocked: vi.fn(),
-    questSystem: { achievements: [], unlockedAchievements: [], stats: {}, quests: [] },
     gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: undefined },
   });
 }

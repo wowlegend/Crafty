@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState, type ComponentProps } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -19,19 +19,19 @@ import {
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
   CoopPanel,
-} from './ui/panels/lazyPanels.ts';
-import { Standstill } from './ui/Standstill.tsx';
-import { PanelTabs } from './ui/PanelTabs.tsx';
-import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
-import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './ui/panelState.ts';
-import type { Quest } from './QuestSystem.tsx';
-import { isTouchDevice } from './input/touchDevice.ts';
-import { requestGameLock } from './input/pointerLock.ts';
-import { useT } from './i18n/i18n.ts';
-import { useGameStore } from './store/useGameStore.jsx';
-import type { HudState } from './store/hudState.ts';
-import { TitleScreen } from './ui/title/TitleScreen.tsx';
-import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
+} from './panels/lazyPanels.ts';
+import { Standstill } from './Standstill.tsx';
+import { PanelTabs } from './PanelTabs.tsx';
+import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './panelGroups.ts';
+import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './panelState.ts';
+import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
+import { requestGameLock } from '../input/pointerLock.ts';
+import { useT } from '../i18n/i18n.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { HudState } from '../store/hudState.ts';
+import { TitleScreen } from './title/TitleScreen.tsx';
+import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 interface MenuProps {
   gameState: HudState;
@@ -43,8 +43,14 @@ interface MenuProps {
   setIsPointerLocked: (on: boolean) => void;
   showStats: boolean;
   setShowStats: (on: boolean) => void;
-  questSystem: Pick<ComponentProps<typeof AchievementsPanel>, 'achievements' | 'unlockedAchievements' | 'stats'> & { quests: readonly Quest[] };
 }
+// The quest log's two pages read it themselves: it counts every block and every spell, and the menus need not hear of each.
+const Feats = ({ onClose }: { onClose: () => void }) => {
+  const log = useGameStore((s) => s.questState);
+  return <AchievementsPanel achievements={ACHIEVEMENTS} unlockedAchievements={new Set(log?.unlockedAchievements)} stats={statsOr(log?.stats)} onClose={onClose} />;
+};
+const Quests = ({ onClose }: { onClose: () => void }) => <QuestLog quests={useGameStore((s) => s.questState?.quests) ?? []} onClose={onClose} />;
+
 export function MenuSystem({
   gameState,
   showAchievements,
@@ -54,8 +60,7 @@ export function MenuSystem({
   isPointerLocked,
   setIsPointerLocked,
   showStats,
-  setShowStats,
-  questSystem
+  setShowStats
 }: MenuProps) {
   const t = useT();
   // The title/pause menu shows on pointer-unlock, but opening ANY panel exits pointer-lock, so it must be
@@ -136,10 +141,7 @@ export function MenuSystem({
       <AnimatePresence>
         {showAchievements && (
           <Suspense key="AchievementsPanel" fallback={null}>
-            <AchievementsPanel
-              achievements={questSystem.achievements}
-              unlockedAchievements={questSystem.unlockedAchievements}
-              stats={questSystem.stats}
+            <Feats
               onClose={() => {
                 setShowAchievements(false);
                 leavePanel();
@@ -220,8 +222,7 @@ export function MenuSystem({
         )}
         {gameState.showQuestLog && (
           <Suspense key="QuestLog" fallback={null}>
-            <QuestLog
-              quests={questSystem.quests}
+            <Quests
               onClose={() => {
                 gameState.setShowQuestLog(false);
                 leavePanel();

@@ -3,41 +3,40 @@
 // refs on ui/hudTicker.js or an interval of the piece's own.
 import React, { type ComponentProps, type ReactNode } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { useGameStore } from './store/useGameStore.jsx';
-import { isTouchDevice, isTouchUIMode } from './input/touchDevice.ts';
-import { setActive } from './input/inputState.ts';
-import { requestGameLock } from './input/pointerLock.ts';
-import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from './SimpleExperienceSystem.jsx';
-import { useHudMode, type HudMode } from './ui/hudLayout.ts';
-import { bloodMoonUp } from './game/bloodMoon.ts';
-import { Vitals } from './ui/hud/Vitals.tsx';
-import { Belt } from './ui/hud/Belt.tsx';
-import { Way } from './ui/hud/Way.tsx';
-import { NotificationStack } from './ui/hud/News.tsx';
-import { ActPrompt } from './ui/hud/ActPrompt.tsx';
-import { DeathScreen } from './ui/hud/Over.tsx';
-import { Crosshair } from './ui/Crosshair.tsx';
-import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
-import { EndingSlot } from './ui/ending/EndingSlot.tsx';
-import { useHush } from './ui/useHush.ts';
-import { Coin } from './ui/primitives/index.ts';
-import type { Quest } from './QuestSystem.tsx';
-import { useT } from './i18n/i18n.ts';
-import DamageDirection, { DamageFlash } from './ui/DamageDirection.tsx';
-import LowHealthVignette from './ui/LowHealthVignette.tsx';
-import HeartbeatAudio from './ui/HeartbeatAudio.tsx';
-import DayNightAudio from './ui/DayNightAudio.tsx';
-import DuskWarning from './ui/DuskWarning.tsx';
-import UISounds from './ui/UISounds.tsx';
-import { BossHealthBar } from './ui/panels/lazyPanels.ts';
-import { PanelBoundary, lazySlot, onceRetrying } from './utils/late.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { isTouchDevice, isTouchUIMode } from '../input/touchDevice.ts';
+import { setActive } from '../input/inputState.ts';
+import { requestGameLock } from '../input/pointerLock.ts';
+import { Won } from '../systems/SimpleExperienceSystem.jsx';
+import { useHudMode, type HudMode } from './hudLayout.ts';
+import { bloodMoonUp } from '../game/bloodMoon.ts';
+import { Vitals } from './hud/Vitals.tsx';
+import { Belt } from './hud/Belt.tsx';
+import { Way } from './hud/Way.tsx';
+import { News } from './hud/News.tsx';
+import { ActPrompt } from './hud/ActPrompt.tsx';
+import { DeathScreen } from './hud/Over.tsx';
+import { Crosshair } from './Crosshair.tsx';
+import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
+import { EndingSlot } from './ending/EndingSlot.tsx';
+import { useHush } from './useHush.ts';
+import { Coin } from './primitives/index.ts';
+import { useT } from '../i18n/i18n.ts';
+import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
+import LowHealthVignette from './LowHealthVignette.tsx';
+import HeartbeatAudio from './HeartbeatAudio.tsx';
+import DayNightAudio from './DayNightAudio.tsx';
+import DuskWarning from './DuskWarning.tsx';
+import UISounds from './UISounds.tsx';
+import { BossHealthBar } from './panels/lazyPanels.ts';
+import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
 
 // The music waits for the player's first press anyway.
-const MusicPlayer = lazySlot(() => import('./ui/MusicPlayer.tsx'));
+const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
-const loadLate = onceRetrying(() => import('./ui/hudLate.ts'));
+const loadLate = onceRetrying(() => import('./hudLate.ts'));
 /** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
-const late = (name: keyof typeof import('./ui/hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
+const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
 
@@ -45,7 +44,7 @@ const RadialMinimap = late('RadialMinimap');
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
 // +9,024 B. The layer is DOM-only and reads nothing until a windup is off screen, so it arriving a moment after the HUD
 // mounts costs nothing a player can see.
-export const WindupChevronsSlot = lazySlot(() => import('./ui/WindupChevrons.tsx'));
+export const WindupChevronsSlot = lazySlot(() => import('./WindupChevrons.tsx'));
 
 // The bar of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 function HoldBarSlot() {
@@ -130,7 +129,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {bossSystem.bossActive && (
       <React.Suspense fallback={null}>
-        <BossHealthBar bossActive bossHealth={bossSystem.bossHealth} bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
+        <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
     )}
     {news}
@@ -144,34 +143,26 @@ const newsMax = (mode: HudMode, boss: boolean) => (mode === 'keys' || mode === '
 interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   isPointerLocked: boolean;
   isWorldBuilt: boolean;
-  gameState: ComponentProps<typeof Belt>['gameState'];
-  gameSystems: ComponentProps<typeof Vitals>['gameSystems'] & { isAlive: boolean; respawn: () => void };
-  /** The hero's level, and what is in the air of the XP just earned (SimpleExperienceSystem.jsx). */
-  experienceSystem: {
-    playerLevel: number; xpProgress: number;
-    xpGains: { id: number; amount: number }[];
-    levelUpEffects: LevelGained[]; setLevelUpEffects: (next: (was: LevelGained[]) => LevelGained[]) => void;
-  };
-  questSystem: { quests: readonly Quest[]; notifications: ComponentProps<typeof NotificationStack>['notifications'] };
+  gameState: { isAlive: boolean };
   bossSystem: BossSystem;
 }
 
-export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, experienceSystem, questSystem, treasureChests, bossSystem }: HudProps) {
+export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
-  const playing = isPointerLocked && gameSystems.isAlive && isWorldBuilt;
+  const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
-  const news = <NotificationStack notifications={questSystem.notifications} max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
   return (
     <>
       <AnimatePresence>
         {playing && (
           <m.div key="hud" className="hud" data-hud={mode} data-hush={hush || undefined} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <Way quests={questSystem.quests} treasureChests={treasureChests} bossSystem={bossSystem}>
+            <Way treasureChests={treasureChests} bossSystem={bossSystem}>
               <Fight bossSystem={bossSystem} news={mode === 'phone' ? news : null} />
             </Way>
             {mode === 'phone' ? null : news}
-            <Vitals gameSystems={gameSystems} />
-            <Belt gameState={gameState} level={experienceSystem.playerLevel} xpProgress={experienceSystem.xpProgress} />
+            <Vitals />
+            <Belt />
             <Purse />
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
@@ -184,11 +175,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <ShipHudSlot />
             <SeaMapSlot />
             {!isTouchUIMode() && <ControlsCardUntilSeen />}
-            <SimpleXPGainVisual xpGains={experienceSystem.xpGains} />
-            <SimpleLevelUpEffect
-              levelUpEffects={experienceSystem.levelUpEffects}
-              onEffectComplete={(id: number) => experienceSystem.setLevelUpEffects((prev) => prev.filter((effect) => effect.id !== id))}
-            />
+            <Won />
           </m.div>
         )}
       </AnimatePresence>
@@ -203,9 +190,9 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
       <MusicPlayer />
       <UISounds />
 
-      {!gameSystems.isAlive && (
+      {!gameState.isAlive && (
         <DeathScreen onRespawn={() => {
-          gameSystems.respawn();
+          useGameStore.getState().respawn();
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());

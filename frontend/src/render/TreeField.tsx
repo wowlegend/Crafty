@@ -89,13 +89,19 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
   let painter: PoolPainter | PlainPainter | null = null, looked: { x: number; z: number; seed: number } | null = null, dealt: Draw[] = [];
   grow({ type: 'layers' });
 
+  /** Asks the worker for a shape: a whole tree with its twigs told apart where leaves are drawn as leaves, or a part of a felled one. */
+  function ask(shape: string) {
+    const [kind, variant, part] = shape.split('-') as [TreeKind, string, TreePart?];
+    grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { apart: leafy }) });
+    if (!part && !leafy) plainly.add(shape);
+    return [kind, variant] as const;
+  }
+
   /** A shape's three levels, asked for the first time one is wanted. */
   function grownOf(shape: string): Grown[] | null {
     if (!shapes.has(shape)) {
       shapes.set(shape, null);
-      const [kind, variant, part] = shape.split('-') as [TreeKind, string, TreePart?];
-      grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { apart: leafy }) });
-      if (!leafy && !part) plainly.add(shape);
+      const [kind, variant] = ask(shape);
       // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
       if (kind === 'coralbare') grownOf(`coral-${variant}`);
     }
@@ -146,8 +152,9 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       clock = now;
       leafy = webgpu && drawsPieces && thickOn(tier);
       if (leafy && plainly.size > 0) { // the tier went up: they stand as they are until their twigs are here
-        for (const shape of plainly) { const [kind, variant] = shape.split('-') as [TreeKind, string]; grow({ type: 'shape', kind, variant: Number(variant), apart: true }); }
+        const waiting = [...plainly];
         plainly.clear();
+        waiting.forEach(ask);
       }
       if (forest.sync(loaded)) looked = null;
       const { x, z } = camera.position, seed = getClimateSeed();

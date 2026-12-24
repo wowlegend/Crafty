@@ -200,5 +200,4 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
   act = null;
 }
 
-export const beastPowerBusy = () => !!act;
 export function resetBeastPower() { act = null; restUntil = 0; }

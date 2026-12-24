@@ -72,7 +72,7 @@ describe('a save the resume wiped loads its slain dragon (item 250)', () => {
     writeSlot({ created_at: AFTER_WINDOW, migrated: ['talents.cut', REPAIR], nightCount: 7 });
     const hook = bootAndArrive();
     expect(hook.result.current.bossActive, 'the poll did not wake the fight: the instrument cannot see a wake').toBe(true);
-    expect(hook.result.current.bossHealth, 'a due return fight lost the HP it was suspended at').toBe(700);
+    expect(useGameStore.getState().bossHealth, 'a due return fight lost the HP it was suspended at').toBe(700);
     expect(useGameStore.getState().bossDefeated).toBe(false);
   });
 
@@ -106,7 +106,7 @@ describe('a save the resume wiped loads its slain dragon (item 250)', () => {
       const hook = bootAndArrive();
       expect(useGameStore.getState().bossDefeated, `${JSON.stringify(bossState)} was repaired as the wipe`).toBe(false);
       expect(hook.result.current.bossActive, `${JSON.stringify(bossState)} did not wake`).toBe(true);
-      expect(hook.result.current.bossHealth, `${JSON.stringify(bossState)} lost its HP`).toBe(bossState.health);
+      expect(useGameStore.getState().bossHealth, `${JSON.stringify(bossState)} lost its HP`).toBe(bossState.health);
       cleanup();
     }
   });
@@ -137,7 +137,7 @@ describe('a save the resume wiped loads its slain dragon (item 250)', () => {
     const hook = bootAndArrive();
     expect(notices(), 'the due return was never announced').toContain('notice.bossReturns');
     expect(hook.result.current.bossActive, 'the due return did not wake at the lair').toBe(true);
-    expect(hook.result.current.bossHealth, 'the return woke at the wipe\'s HP, not its tier\'s').toBe(bossTierStats(1).health);
+    expect(useGameStore.getState().bossHealth, 'the return woke at the wipe\'s HP, not its tier\'s').toBe(bossTierStats(1).health);
     expect(notices(), 'the return woke without its entrance').toContain('notice.bossAwakens');
   });
 

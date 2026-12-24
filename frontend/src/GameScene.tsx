@@ -22,7 +22,7 @@ import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
+import { NPCSystem } from './systems/SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
@@ -86,13 +86,13 @@ function useLatch(value: boolean) {
   return latched || value;
 }
 
-/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo. */
+/** What App tells the scene: the fight's numbers one by one, since a new object each render would defeat the memo; and not the dragon's health,
+ *  or every blow on it would redraw the whole scene. */
 interface SceneProps {
   isWorldBuilt: boolean;
   bossActive: boolean;
   bossPositionRef: RefObject<Triple | null>;
   bossPhase: number;
-  bossHealth: number;
   bossTier: number;
   showStats: boolean;
 }
@@ -102,7 +102,6 @@ export const GameScene = React.memo(function GameSceneRender({
   bossActive,
   bossPositionRef,
   bossPhase,
-  bossHealth,
   bossTier,
   showStats
 }: SceneProps) {
@@ -448,7 +447,6 @@ export const GameScene = React.memo(function GameSceneRender({
                 dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
-                bossHealth={bossHealth}
                 bossTier={bossTier}
               />
             )}

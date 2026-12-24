@@ -3,7 +3,7 @@
 // built and calls installNight once. Named for the chunk it roots: a root called index.js names its chunk
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.ts';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
 import { on, EVENTS } from '../game/eventBus.ts';
 import { startSiegeDirector } from './siegeRun.ts';

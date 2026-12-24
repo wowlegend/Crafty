@@ -4,20 +4,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { cloneSkinned } from '../../render/cloneSkinned.js';
+import { cloneSkinned } from './cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { characterModel, loadCharacterModel } from '../../render/characterModels.js';
-import { drawAs } from '../../render/characterInstance.js';
-import { Cloak, type CloakSpec } from '../../render/cloak.ts';
+import { characterModel, loadCharacterModel } from './characterModels.js';
+import { drawAs } from './characterInstance.js';
+import { Cloak, type CloakSpec } from './cloak.ts';
 import { Stow } from './stow.ts';
-import { makeSprings, stepSprings } from '../../render/springBones.js';
-import { MobRealMaterial } from '../../render/MobRealMaterial.jsx';
-import { skyLevel } from '../../render/skyLight.js';
-import { HeldOutside } from '../../render/HeldOutside.tsx';
-import spellblade from '../../render/models/hero-spellblade.glb?url';
-import warden from '../../render/models/hero-warden.glb?url';
-import wayfinder from '../../render/models/hero-wayfinder.glb?url';
-import { HEROES, type HeroId } from '../../game/heroes.ts';
+import { makeSprings, stepSprings } from './springBones.js';
+import { MobRealMaterial } from './MobRealMaterial.jsx';
+import { skyLevel } from './skyLight.js';
+import { HeldOutside } from './HeldOutside.tsx';
+import spellblade from './models/hero-spellblade.glb?url';
+import warden from './models/hero-warden.glb?url';
+import wayfinder from './models/hero-wayfinder.glb?url';
+import { HEROES, type HeroId } from '../game/heroes.ts';
 
 const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade };
 

@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { GameMethods } from '../GameMethods.ts';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { worldDelta } from '../game/worldClock.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.jsx';

@@ -45,19 +45,19 @@ vi.mock('../../src/render/postChain.jsx', () => ({}));
 // (systems/BootSettle.jsx).
 vi.mock('../../src/GameScene', () => ({
   GameScene: (p) => {
-    globalThis.__scene = { active: p.bossActive, health: p.bossHealth, tier: p.bossTier };
+    globalThis.__scene = { active: p.bossActive, tier: p.bossTier };
     globalThis.__worldRan?.();
     return null;
   },
 }));
-vi.mock('../../src/HUD', () => ({ HUD: (p) => { globalThis.__hudQuest = p.questSystem; return null; } }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -78,7 +78,6 @@ const lair = blightHeartSite();
 async function pageLoad() {
   vi.resetModules();
   globalThis.__scene = null;
-  globalThis.__hudQuest = null;
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
@@ -102,10 +101,8 @@ const continuePlay = (p) => {
 };
 
 const quest = (qs) => qs && { kills: qs.stats?.kills, completed: [...(qs.completedQuestIds || [])].sort(), ach: [...(qs.unlockedAchievements || [])].sort() };
-const hookQuest = () => {
-  const q = globalThis.__hudQuest;
-  return q && { kills: q.stats?.kills, completed: null, ach: [...q.unlockedAchievements].sort() };
-};
+/** The dragon as the scene has it: whether it is there and which, from App; its health it reads itself. */
+const drawn = (p) => ({ ...globalThis.__scene, health: p.S().bossHealth });
 const storeBoss = (s) => ({ active: s.bossActive, health: s.bossHealth, defeated: s.bossDefeated, tier: s.bossTier });
 const blob = (p, id) => p.saves.readWorld(id);
 const blobBoss = (b) => b && { active: b.game_state.bossState.active, health: b.game_state.bossState.health, defeated: b.game_state.bossState.defeated, tier: b.game_state.bossState.tier };
@@ -148,9 +145,8 @@ describe('the context-loss resume keeps the world it saved', () => {
       p = await pageLoad();
       const s = p.S();
       expect(quest(s.questState), 'the store\'s quest log after the resume is not the one played').toEqual(played.quest);
-      expect(hookQuest(), 'the quest hook after the resume is not the quest log played').toEqual({ ...played.quest, completed: null });
       expect(storeBoss(s), 'the store\'s dragon after the resume is not the one played').toEqual(played.boss);
-      expect(globalThis.__scene, 'the dragon hook after the resume is not the one played').toEqual({ active: played.boss.active, health: played.boss.health, tier: played.boss.tier });
+      expect(drawn(p), 'the dragon hook after the resume is not the one played').toEqual({ active: played.boss.active, health: played.boss.health, tier: played.boss.tier });
       continuePlay(p);
       act(() => { p.S().setGameTime((t) => t + 1); });
       advance(AUTOSAVE_MS + 200);
@@ -211,14 +207,14 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     expect(p.S()._sessionWorldId, 'the new world does not own the slot Create made').toBe(freshId);
     const max = bossTierStats(0).health;
     const want = { active: false, health: max, tier: 0 };
-    expect(globalThis.__scene, `the dragon hook kept the old world's fight: ${JSON.stringify(globalThis.__scene)}`).toEqual(want);
+    expect(drawn(p), `the dragon hook kept the old world's fight: ${JSON.stringify(drawn(p))}`).toEqual(want);
     expect(storeBoss(p.S()), 'the store\'s encounter is not a fresh one').toEqual({ ...want, defeated: false });
     expect(p.S().level, 'the new world is not level 1').toBe(1);
     // The new world, played: nothing wakes at the origin, and the save holds what the hook and the store hold.
     if (screen.queryByTestId('title-start')) fireEvent.click(screen.getByTestId('title-start'));
     act(() => { p.input.setActive(true); p.S().setGameTime((t) => t + 1); p.S().addCoins(5); });
     advance(POLL_MS + AUTOSAVE_MS);
-    expect(globalThis.__scene, 'a dragon woke in the new world').toEqual(want);
+    expect(drawn(p), 'a dragon woke in the new world').toEqual(want);
     expect(blobBoss(blob(p, freshId)), 'the new world\'s save holds another encounter').toEqual({ ...want, defeated: false });
     // The new world saves into the slot Create made, under the name typed, and mints none of its own.
     expect(blob(p, freshId)?.progression?.coins, 'the new world did not save into the slot Create made').toBe(5);
@@ -245,7 +241,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     advance(POLL_MS);
     expect(globalThis.__scene?.active, 'SETUP: the dragon did not wake at the lair').toBe(true);
     act(() => { p.S().damageBoss(150 * BOSS_HIDE); p.S().addCoins(31); });
-    const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
+    const fighting = { coins: p.S().coins, health: p.S().bossHealth };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
     fireEvent.click(screen.getByTestId(`world-load-${calmId}`));
@@ -254,7 +250,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     if (at) { p.unload(); p = await pageLoad(); }
 
     const want = { active: false, health: bossTierStats(0).health, tier: 0 };
-    expect(globalThis.__scene, `the dragon hook kept the other world's fight: ${JSON.stringify(globalThis.__scene)}`).toEqual(want);
+    expect(drawn(p), `the dragon hook kept the other world's fight: ${JSON.stringify(drawn(p))}`).toEqual(want);
     expect(storeBoss(p.S()), 'the store\'s encounter is not the loaded world\'s').toEqual({ ...want, defeated: false });
     expect(p.S()._sessionWorldId, 'the page does not play the world loaded').toBe(calmId);
     expect(at, 'Load did not reload').toBeTruthy();

@@ -75,8 +75,15 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const up = normalize(normal), stony = fx.y.lessThan(-0.01), sharp = pow(abs(up), vec3(5)), facing = sharp.div(dot(sharp, vec3(1)));
   const sides = [world.zy, world.xz.add(0.37), world.xy.add(0.71)].map((q) => q.div(1.7));
   const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
-  const slope = relief.map((t) => t.xy.mul(2).sub(1).mul(1.5));
-  const carved = normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z)));
+  // Read for a stone alone: a flower or a bush pays nothing for it.
+  const facet = Fn(() => {
+    const n = up.toVar();
+    If(stony, () => {
+      const slope = relief.map((t) => t.xy.mul(2).sub(1).mul(1.5));
+      n.assign(normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z))));
+    });
+    return n;
+  });
   const paint = Fn(([albedo]: [Vec3]) => {
     const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
     If(stony, () => {
@@ -92,7 +99,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   });
 
   const material = new CoverNodeMaterial('cover props', place, paint);
-  material.normalNode = normalize(cameraViewMatrix.mul(vec4(select(stony, carved, up), 0)).xyz);
+  material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
   material.userData = { eye, kinds, leafy: true };
   return material;

@@ -1,5 +1,5 @@
 // KnightView.tsx: the kneeling knight (knight.ts): the light in his great stone blade, and the man of stone who gets up to
-// fight. He is the Warden's body (net/ui/heroBody.tsx) in the statue's own stone, with a hero's moves.
+// fight. He is the Warden's body (render/heroBody.tsx) in the statue's own stone, with a hero's moves.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -8,7 +8,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { DEATH_DISSOLVE_MS } from '../../game/deathFx.ts';
 import { swornMoves } from '../../motion/sworn.ts';
 import type { Motion } from '../../motion/pack.ts';
-import { makeHero, useHero, type Hero } from '../../net/ui/heroBody.tsx';
+import { makeHero, useHero, type Hero } from '../../render/heroBody.tsx';
 import { HeldOutside } from '../../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../../render/MobRealMaterial.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';

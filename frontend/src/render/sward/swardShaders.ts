@@ -5,7 +5,7 @@ import { WAKE } from '../grassPatch.ts';
 
 /** On a phone or a tablet, whose browser closes a page that holds too much, the lists are as long as its smaller view needs: 16 MB in place of 24.
  *  `?grass=small` has it so anywhere. */
-export const SMALL = (globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false) || /[?&]grass=small/.test(globalThis.location?.search ?? '') || (globalThis as { __smallGrass?: boolean }).__smallGrass === true;
+export const SMALL = (globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false) || /[?&]grass=small/.test(globalThis.location?.search ?? '');
 /** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
  *  field of wider tufts further apart. */
 export const CELL = 0.36, FAR_CELL = 0.9, SIDE = SMALL ? 96 : 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;

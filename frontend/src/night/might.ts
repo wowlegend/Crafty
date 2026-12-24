@@ -8,7 +8,7 @@ import { deriveMaxStats, levelAttributes } from '../game/progression.ts';
 import { EQUIPMENT_STATS, getWeaponBaseDamage } from '../game/equipment.ts';
 import { computeEffective } from '../game/progression.ts';
 import { STARTING_BLADE } from '../game/startingBag.ts';
-import { playerBlow } from '../utils/combat.js';
+import { playerBlow } from '../combat/damage.js';
 
 /** Times what a player has at level 1 with the sword they wake with: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }

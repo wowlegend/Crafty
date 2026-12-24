@@ -1,21 +1,21 @@
 import React from 'react';
-import { mobsQuery, alliesQuery, companionsQuery, cratesQuery } from './ecs/world.ts';
-import { useGameStore } from './store/useGameStore.jsx';
-import { HitNumbers } from './fight/NumbersView.tsx';
-import { getItemRarity } from './data/items.ts';
-import { MobModel } from './render/MobModel.jsx';
-import { lazySlot } from './utils/late.ts';
-import { SpawnerSystem } from './systems/SpawnerSystem.tsx';
-import { isRenderableMob } from './systems/corpseSweep.ts';
-import { AIWorkerSystem } from './systems/AIWorkerSystem.tsx';
-import { useEntities } from './systems/_npcShared.ts';
-import { XPOrbSystem } from './systems/XPOrbSystem.tsx';
-import { LootSystem } from './systems/LootSystem.tsx';
-import { CombatSystem } from './systems/CombatSystem.tsx';
-import { BurnSystem } from './systems/BurnSystem.tsx';
+import { mobsQuery, alliesQuery, companionsQuery, cratesQuery } from '../ecs/world.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { HitNumbers } from '../fight/NumbersView.tsx';
+import { getItemRarity } from '../data/items.ts';
+import { MobModel } from '../render/MobModel.jsx';
+import { lazySlot } from '../utils/late.ts';
+import { SpawnerSystem } from './SpawnerSystem.tsx';
+import { isRenderableMob } from './corpseSweep.ts';
+import { AIWorkerSystem } from './AIWorkerSystem.tsx';
+import { useEntities } from './_npcShared.ts';
+import { XPOrbSystem } from './XPOrbSystem.tsx';
+import { LootSystem } from './LootSystem.tsx';
+import { CombatSystem } from './CombatSystem.tsx';
+import { BurnSystem } from './BurnSystem.tsx';
 
-const MobStrikes = lazySlot(() => import('./systems/MobStrikes.tsx'));
-const DropsView = lazySlot(() => import('./drops/DropsView.tsx'));
+const MobStrikes = lazySlot(() => import('./MobStrikes.tsx'));
+const DropsView = lazySlot(() => import('../drops/DropsView.tsx'));
 
 
 // Mob Model Component with variety - PURE ECS RENDERER
