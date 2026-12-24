@@ -21,26 +21,31 @@ export function openWho(): string {
   write(WHO, who);
   return who;
 }
-/** `n` blocks of theirs stand on their own ground in world `name`, as its server says or as they were put there since. */
+/** `n` blocks of theirs stand on their own ground in world `name`, as its server says when they come. */
 export function builtIn(name: string, n: number) {
   const home = openHome();
   if (!NAME.test(name)) return;
   if (n >= A_HOUSE && (!home || home.name === name || n > home.n)) write(HOME, JSON.stringify({ name, n }));
   else if (home?.name === name && n < A_HOUSE) write(HOME, null); // it is gone
 }
+/** `n` blocks were put up there in this visit. The page can't tell whose ground it was, so this only makes a first home, until the server says more. */
+export function buildsIn(name: string, n: number) { if (n >= A_HOUSE && !openHome()) builtIn(name, n); }
 
 /** Who they are there, to go with their hero; null before they were ever in one. */
 export function openSelf(): OpenSelf | null { try { const who = localStorage.getItem(WHO); return who && IS_WHO.test(who) ? { who, home: openHome() } : null; } catch { return null; } }
+/** Put by who this browser is. False where there is no room for that note: then nobody else moves in. */
+function lend(was: OpenSelf | null) { if (read(LENT) === null) write(LENT, JSON.stringify(was ?? { who: '', home: null })); return read(LENT) !== null; }
 /** The hero that is open here now is `self` there. Whoever this browser was before gets that back by `giveBack`. `first`: the hero just came here,
- *  so one who was never there is nobody yet, and not whoever played on this browser before. */
+ *  so one who was never there is nobody yet, and not whoever played on this browser before. Of two devices that each made one of the same hero,
+ *  the one with the greater house stays. */
 export function become(self: unknown, first: boolean) {
   const { who, home } = (self ?? {}) as Partial<OpenSelf>, was = openSelf();
   if (typeof who !== 'string' || !IS_WHO.test(who)) {
-    if (first && was && read(LENT) === null) { write(LENT, JSON.stringify(was)); write(WHO, null); write(HOME, null); }
+    if (first && was && lend(was)) { write(WHO, null); write(HOME, null); }
     return;
   }
   if (was?.who === who) { if (isHome(home) && home.n > (was.home?.n ?? 0)) write(HOME, JSON.stringify(home)); return; }
-  if (read(LENT) === null) write(LENT, JSON.stringify(was ?? { who: '', home: null }));
+  if ((!first && (was?.home?.n ?? 0) > (isHome(home) ? home.n : 0)) || !lend(was)) return;
   write(WHO, who);
   write(HOME, isHome(home) ? JSON.stringify(home) : null);
 }

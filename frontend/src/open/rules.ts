@@ -15,7 +15,7 @@ export type Placed = [key: string, block: number | null, whose: string];
 
 /** What the cells do not say and a sleep would lose: which day it is, how many new cells each household took in it, and who with something here has
  *  not built for an hour yet. */
-export interface Book { day: number; took: Record<string, number>; young: string[]; /** Their plots, by who. */ ground?: Record<string, string[]> }
+export interface Book { day: number; took: Record<string, number>; young: string[]; /** The plots of who has more standing than is theirs. */ ground?: Record<string, string[]> }
 
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
@@ -159,7 +159,12 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       for (const k of gone) { add(hand.get(k)!.whose, -1); hand.delete(k); dirty.add(k); }
       return gone;
     },
-    book: (): Book => { tookBy(''); const all = [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose); return { day, took: Object.fromEntries(took), young: all, ground: Object.fromEntries(all.flatMap((w) => (plots.get(w)?.size ? [[w, [...plots.get(w)!]]] : []))) }; },
+    book(): Book {
+      tookBy('');
+      // Whose ground is not simply all that something of theirs stands on.
+      const more = new Set([...stands].flatMap(([plot, on]) => [...on.keys()].filter((who) => !has(who, plot))));
+      return { day, took: Object.fromEntries(took), young: [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose), ground: Object.fromEntries([...more].map((who) => [who, [...plots.get(who) ?? []]])) };
+    },
     mayOpen(whose: string, key: string) {
       const of = owners.get(key);
       if (of !== undefined) return of === whose;

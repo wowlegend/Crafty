@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { become, builtIn, giveBack, openHome, openSelf, openWho } from './openSelf.ts';
+import { become, buildsIn, builtIn, giveBack, openHome, openSelf, openWho } from './openSelf.ts';
 
 const kept = new Map<string, string>();
 beforeEach(() => { kept.clear(); vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } }); });
@@ -37,4 +37,16 @@ it('a guest who was never in an open world is nobody there yet, not the owner', 
   expect([openWho(), guest === owner]).toEqual([guest, false]);
   giveBack();
   expect(openWho()).toBe(owner);
+});
+
+it('nobody moves in where there is no room to put by who was there', () => {
+  const owner = openWho(), full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+  become({ who: 'ab'.repeat(16), home: null }, true); become(null, true);
+  full.mockRestore();
+  expect(openWho()).toBe(owner);
+});
+
+it('what the page counts makes a first home and moves none', () => {
+  buildsIn('open-1', 40); buildsIn('open-2', 400);
+  expect(openHome()).toEqual({ name: 'open-1', n: 40 });
 });
