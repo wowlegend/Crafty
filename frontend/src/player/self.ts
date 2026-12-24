@@ -65,6 +65,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     haulUntil: 0,
     hauls: false,
     wedge: new Wedge(),
+    /** Whether they have walked for two seconds and come nowhere. */
+    shut: new Wedge(2, 0.4),
     /** When the body last swam and last made a stroke; the water's face over it then; whether it swims, and went under by choice. */
     wet: { at: -9, stroke: 0, face: NaN, on: false, dives: false },
     /** Whether the eye was last left under open water (store.submerged). */

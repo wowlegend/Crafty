@@ -87,7 +87,7 @@ export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 
  * through the seam's dragon() and held in each pose it knows (src/render/lookbookSeam.js DRAGON_POSES), at each time.
  * The camera first hangs over the lair so its chunks stream in (PositionTracker publishes the posed camera as the
  * player), since dragon() refuses until the lair's ground is loaded; the seam wakes the dragon beside the lair, on the
- * side a player walks in from (world/bossSystem.js lookbookDragonSpot). Then the camera stands DRAGON_VIEW.back metres
+ * side a player walks in from (dragon/encounter.ts lookbookDragonSpot). Then the camera stands DRAGON_VIEW.back metres
  * from the dragon ACROSS that bearing (side-on, so the sky and not the lair's black monolith stands behind it),
  * DRAGON_VIEW.up metres off its centre, looking at it.
  */
@@ -98,7 +98,7 @@ export const DRAGON_VIEW = Object.freeze({ back: 16, up: -3, eye: 2.5, bearings:
  *  and the fireball with it in the air, from below against the sky. */
 export const DRAGON_GROUND_POSES = Object.freeze(['bite', 'roar', 'lava', 'summon', 'staggered']);
 export const DRAGON_VIEW_GROUND = Object.freeze({ ...DRAGON_VIEW, back: 16, up: 7 });
-const LANDED_Y = 0.8; // render/BossEntity.jsx: a grounded dragon's centre over its ground
+const LANDED_Y = 0.8; // dragon/Dragon.tsx: a grounded dragon's centre over its ground
 
 /** Where the dragon stands for `pose`, given where the seam woke it (`woke`, in the air) and the `ground` under it, and
  *  the view to shoot it from. */
@@ -331,31 +331,14 @@ export function classifyRenderer(s) {
 }
 
 /**
- * Flags the WebGPU arm launches with. Chromium keeps WebGPU off on a GPU its blocklist does not know, which a VM's
- * paravirtual device can be; these lift that for this arm only (runner-gpu-probe.mjs measures with and without them).
+ * Flags for a browser that is to draw the game. Chromium keeps WebGPU off on a GPU its blocklist does not know, which a VM's
+ * paravirtual device can be; these lift that (runner-gpu-probe.mjs measures with and without them).
  */
 export const WEBGPU_LAUNCH_ARGS = Object.freeze(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
 
 /**
- * PURE. Reads runner-gpu-probe.mjs's report: the first candidate whose WebGPU adapter, asked with WEBGPU_LAUNCH_ARGS, is
- * a real device (not the fallback adapter, not SwiftShader), or null. look.yml shoots the WebGPU arm only when this is
- * not null, so a runner image without WebGPU skips the arm instead of shooting WebGL 2 fallback frames under its name.
- */
-export function webgpuHardwareCandidate(probe) {
-  for (const c of probe?.candidates || []) {
-    const a = c?.webgpuLookbookFlags;
-    if (!a || typeof a !== 'object') continue;
-    if (a.fallback === true) continue;
-    if (/swiftshader/i.test(`${a.vendor ?? ''} ${a.architecture ?? ''} ${a.description ?? ''}`)) continue;
-    return c.id;
-  }
-  return null;
-}
-
-/**
- * True when the game's renderer string (render/glDiagnostics.js trackedRenderer) says three's WebGPURenderer drew on a
- * WebGPU device: "WebGPU", or "WebGPU (" and the adapter's names. Its WebGL 2 fallback backend reads "WebGPU renderer
- * (WebGL 2 backend)" and is not WebGPU; nor is any WebGL string.
+ * True when the game's renderer string (render/glDiagnostics.js trackedRenderer) says the game drew on a
+ * WebGPU device: "WebGPU", or "WebGPU (" and the adapter's names.
  */
 export function drewOnWebGPU(s) {
   return typeof s === 'string' && /^WebGPU(?:$| \()/.test(s.trim());

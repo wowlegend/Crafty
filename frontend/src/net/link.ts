@@ -8,6 +8,7 @@
 import type { Message } from './messages.ts';
 
 const PIECE = 12000; // characters a reliable message is cut into: every browser's channel takes 16 KB
+/** The longest word: a whole world. */
 const MAX_TEXT = 8_000_000;
 export const BEAT_MS = 1000;
 export const SILENT_MS = 12000;
@@ -49,6 +50,16 @@ export interface Link {
   rtt: number;
   /** When it was last sent a state (net/play.ts). */
   toldAt: number;
+  /** The least time between two states, ms, where each one costs (net/relay.ts). */
+  every?: number;
+  /** It outlives a break of its line, after which all that was said meanwhile comes at once (net/relay.ts). */
+  mends?: true;
+  /** Its line is broken now, and it is at that. */
+  mending?: boolean;
+  /** It ended because the relay's day is used up. */
+  spent?: boolean;
+  /** It never opened, and not for want of a way: nobody was at the other end. */
+  alone?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
   wire?(): Promise<{ ms: number; waiting: number[] }>;
   /** `msg` is whatever the other side sent that has a `t`. */
@@ -58,7 +69,7 @@ export interface Link {
 }
 
 /** The two pipes over already made channels. */
-export function makeLink({ safe, fast, end = () => {}, wired = () => false, now = () => performance.now() }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; now?: () => number }): Link {
+export function makeLink({ safe, fast, end = () => {}, wired = () => false, now = () => performance.now(), longest = MAX_TEXT }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; now?: () => number; longest?: number }): Link {
   let heardAt = now();
   let closed = false, opened = false;
   let parts: string[] = [];
@@ -124,7 +135,7 @@ export function makeLink({ safe, fast, end = () => {}, wired = () => false, now 
       return;
     }
     size += data.length;
-    if (size > MAX_TEXT) { finish(); return; }
+    if (size > longest) { finish(); return; }
     parts.push(data.slice(1));
     if (tag === '+') return;
     const text = parts.join('');

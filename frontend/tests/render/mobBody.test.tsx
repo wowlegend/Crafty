@@ -6,7 +6,7 @@ import { modelsFromDisk } from './_modelsFromDisk.js';
 
 // A settler met in the wild carries a wave of its own. Only the hub's neighbours were ever asked for theirs.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => ({ Outlines: () => null, Html: () => null }));
+vi.mock('@react-three/drei/web/Html.js', () => ({ Html: () => null }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { MobModel } = await import('../../src/render/MobModel.tsx');

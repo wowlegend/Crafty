@@ -22,24 +22,26 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  * Each picture (scenes.tsx) and what it must hold, by the least share of it that changes when that is taken away. A share is
  * about a tenth of what it is today (`--measure` tells), and each part is asked for where it fills the view: the look and the
  * land change daily and may, and what is not drawn at all fills nothing. `night` pictures may be dark; `plain` ones go
- * without the bloom and the grade, which is quicker. One is `packed`, its models' pictures as the card packs them in the game
+ * without the bloom and the grade, which is quicker. Flowers and trunks are asked for in the wood alone:
+ * the meadow's shimmer hides so few as the others show, there or not. One is `packed`, its models' pictures as the card packs them in the game
  * (render/packPictures.ts), which takes a processor seconds a model: packing all of them, this took eleven minutes and not four.
  */
 const PICTURES = {
-  // The slowest first, or the run waits for the last of them alone.
-  creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
-  people: { holds: the(0.0001, models().filter((n) => !THINGS.test(n) && !CREATURES.test(n))), plain: true },
-  things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
-  morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04, cover: 0.005, trees: 0.001 } },
-  low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
-  wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
-  night: { holds: { sky: 0.02, sward: 0.06, cover: 0.01, trees: 0.001 }, night: true },
+  morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04 } },
+  low: { holds: { sky: 0.03, land: 0.03, grass: 0.003, forest: 0.013 } },
+  wood: { holds: { sky: 0.005, sward: 0.04, cover: 0.001, trees: 0.0015 } },
+  night: { holds: { sky: 0.02, sward: 0.06 }, night: true },
   shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
   bell: { holds: { mission: 0.03 } },
   mirror: { holds: { mission: 0.04 } },
   tower: { holds: { sky: 0.02, mission: 0.006 } },
   pup: { holds: { land: 0.02, mission: 0.03 } },
+  mouth: { holds: { cave: 0.0006 } },
+  hall: { holds: { ore: 0.001, mob: 0.0005 }, night: true },
   rift: { holds: { sky: 0.02, mission: 0.02 }, night: true },
+  things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
+  creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
+  people: { holds: the(0.0001, models().filter((n) => !THINGS.test(n) && !CREATURES.test(n))), plain: true },
   cast: { holds: the(0.0003, ['pig', 'cow', 'zombie', 'skeleton', 'spider', 'villager', 'skitterling', 'duskhound', 'moss_brute', 'emberhusk']), plain: true },
   dragon: { holds: the(0.005, ['dragon']), packed: true },
 };
@@ -73,7 +75,7 @@ if (args[0] === '--one') {
   process.noDeprecation = true;
   const { draw } = await import('../../scripts/dev/draw.mjs');
   const want = PICTURES[process.env.PICTURE];
-  const pic = await draw(`${here}scenes.tsx`, { width: 640, height: 360, time: 1, finish: !want.plain, packed: !!want.packed, parts: Object.keys(want.holds), shelf: Object.keys(want.holds).every((n) => n.startsWith('the ')) });
+  const pic = await draw(`${here}scenes.tsx`, { width: 640, height: 360, time: 1, finish: !want.plain, packed: !!want.packed, parts: Object.keys(want.holds) });
   writeFileSync(`${out}/${process.env.PICTURE}.png`, await pic.png());
   process.send(judge(pic, want), () => process.exit(0)); // the card's own threads would keep Node up
 } else {

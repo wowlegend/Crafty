@@ -2,24 +2,13 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   VIEWMODEL, squashDepth, ViewmodelCamera, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT,
-  FIST, installValueFloor, makeHeldMaterial, mirrorSkyLight,
+  FIST, mirrorSkyLight,
   makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS,
 } from '../../src/render/viewmodel.js';
-import { ViewmodelPass, viewmodelPass, oneDepthCopy } from '../../src/render/viewmodelPass.js';
-import { getToonGradient } from '../../src/render/characterStyle.js';
-import { HAND_VALUE_FLOOR } from '../../src/render/valueFloor.js';
-import { RenderPass, EffectPass } from 'postprocessing';
 
 /**
- * THE HANDS ARE A VIEWMODEL (plan docs/superpowers/plans/2026-10-29-crafty-w2e-hands.md).
- *
- * Driven on real three objects: the viewmodel camera's projection, the pass against a recording renderer, the value
- * floor run through three's own toon fragment shader, the hand anchors across aspects, and the
- * light rig mirrored from a sky frame.
- * BLIND SPOT: whether the gauntlets read at midnight on a GPU is the lookbook's `hands` set (mean and median luma of the
- * hand pixels against a floor declared in the plan). The layer's per-frame wiring and the wand are
- * viewmodel-layer-gates; the pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
- * composer draws it every frame is tests/e2e/smoke.spec.js.
+ * THE HANDS ARE A VIEWMODEL (render/viewmodel.ts): their camera's projection, their anchors across aspects, and their light, mirrored from the world's. The value floor is
+ * value-floor-node-gates', the draw after the world node-post-fx-gates'.
  */
 
 const DEPTH = (cam, z) => {
@@ -104,144 +93,6 @@ describe('the viewmodel camera: its own FOV, and every depth it writes in front 
     const at = (z) => new THREE.Vector3(0, 0, -z).applyMatrix4(m).z;
     expect(at(1)).toBeCloseTo(-1, 9);
     expect(at(10)).toBeCloseTo(-0.5, 9);
-  });
-});
-
-describe('the viewmodel pass draws over the scene without clearing it', () => {
-  const fakeRenderer = (calls) => ({
-    autoClear: true,
-    shadowMap: { autoUpdate: true },
-    setRenderTarget(t) { calls.push({ op: 'target', t }); },
-    render(scene, camera) { calls.push({ op: 'render', scene, camera, autoClear: this.autoClear, shadowAuto: this.shadowMap.autoUpdate }); },
-    clear() { calls.push({ op: 'clear' }); },
-    getClearColor() { return new THREE.Color(); }, getClearAlpha() { return 1; }, setClearColor() {}, setClearAlpha() {},
-  });
-
-  it('renders its own scene and camera into the input buffer, autoClear off during the draw and restored after', () => {
-    const scene = new THREE.Scene();
-    const camera = new ViewmodelCamera();
-    const pass = new ViewmodelPass(scene, camera);
-    const calls = [];
-    const r = fakeRenderer(calls);
-    const input = { id: 'input' };
-    pass.render(r, input, null, 0, false);
-    const renders = calls.filter((c) => c.op === 'render');
-    expect(renders).toHaveLength(1);
-    expect(renders[0].scene).toBe(scene);
-    expect(renders[0].camera).toBe(camera);
-    expect(renders[0].autoClear, 'autoClear on during the draw: three would clear the scene the composer just drew').toBe(false);
-    expect(renders[0].shadowAuto, 'the viewmodel draw must not re-render the shadow map').toBe(false);
-    expect(calls.filter((c) => c.op === 'clear')).toHaveLength(0);
-    expect(calls.find((c) => c.op === 'target').t).toBe(input);
-    expect(r.autoClear).toBe(true);
-    expect(r.shadowMap.autoUpdate).toBe(true);
-    expect(pass.needsSwap).toBe(false);
-    expect(pass.name).toBe('ViewmodelPass');
-    expect(pass.needsDepthBlit, 'the hands must reach the depth GodRays tests the sun against, or it shines through them').toBe(true);
-  });
-
-  it('restores autoClear even when the draw throws', () => {
-    const pass = new ViewmodelPass(new THREE.Scene(), new ViewmodelCamera());
-    const r = fakeRenderer([]);
-    r.render = () => { throw new Error('lost context'); };
-    expect(() => pass.render(r, {}, null, 0, false)).toThrow('lost context');
-    expect(r.autoClear).toBe(true);
-  });
-
-  it('with its hands group empty it draws nothing, and with a hand mounted it draws', () => {
-    const scene = new THREE.Scene();
-    const hands = new THREE.Group();
-    scene.add(hands);
-    const pass = new ViewmodelPass(scene, new ViewmodelCamera(), hands);
-    const calls = [];
-    pass.render(fakeRenderer(calls), {}, null, 0, false);
-    expect(calls.filter((c) => c.op === 'render'), 'an empty viewmodel scene was drawn').toHaveLength(0);
-    hands.add(new THREE.Mesh());
-    pass.render(fakeRenderer(calls), {}, null, 0, false);
-    expect(calls.filter((c) => c.op === 'render'), 'the mounted hand was not drawn').toHaveLength(1);
-    expect(viewmodelPass().hands, 'the live pass does not watch the live hands group').toBe(getViewmodel().hands);
-  });
-
-  it('one depth copy a frame: the world\'s pass stops copying while the viewmodel pass follows it, and copies again otherwise', () => {
-    const world = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-    const vm = new ViewmodelPass(new THREE.Scene(), new ViewmodelCamera());
-    const effects = new EffectPass(new THREE.PerspectiveCamera());
-    expect(world.needsDepthBlit, 'SETUP: a RenderPass copies depth by default').toBe(true);
-    const composer = { passes: [world, vm, effects] };
-    expect(oneDepthCopy(composer, vm)).toBe(true);
-    expect([world.needsDepthBlit, vm.needsDepthBlit]).toEqual([false, true]);
-    expect(oneDepthCopy(composer, vm), 'an unchanged frame changed something').toBe(false);
-    vm.enabled = false;
-    oneDepthCopy(composer, vm);
-    expect(world.needsDepthBlit, 'the hands are off and the world no longer copies its depth: GodRays tests a stale one').toBe(true);
-    vm.enabled = true;
-    composer.passes = [world, effects, vm];
-    oneDepthCopy(composer, vm);
-    expect(world.needsDepthBlit, 'an effect between them reads the depth the world pass no longer copied').toBe(true);
-    expect(oneDepthCopy(null, vm)).toBe(false);
-  });
-
-  it('getViewmodel hands out one scene, camera and pass, wired to each other', () => {
-    const a = getViewmodel(), b = getViewmodel();
-    expect(a).toBe(b);
-    expect(a.scene).toBeInstanceOf(THREE.Scene);
-    expect(a.camera).toBeInstanceOf(ViewmodelCamera);
-    expect(viewmodelPass()).toBe(viewmodelPass());
-    expect(a.pass, 'the e2e reads the pass here').toBe(viewmodelPass());
-    expect(a.pass.scene).toBe(a.scene);
-    expect(a.pass.camera).toBe(a.camera);
-    expect(a.scene.fog).toBeNull();
-  });
-});
-
-// The floor as the plan declares it, max(lit, albedo x floor), written out here rather than imported from the module
-// under test: an imported line would pass whatever it said.
-const FLOOR_LINE = 'outgoingLight = max( outgoingLight, diffuseColor.rgb * uValueFloor );';
-
-describe('the value floor, run through three\'s own toon shader', () => {
-  const compile = (material) => {
-    const shader = {
-      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.toon.uniforms),
-      vertexShader: THREE.ShaderLib.toon.vertexShader,
-      fragmentShader: THREE.ShaderLib.toon.fragmentShader,
-    };
-    material.onBeforeCompile(shader, null);
-    return shader;
-  };
-
-  it('lands the floor once, after outgoingLight is declared and before it is written out, with its uniform bound', () => {
-    const m = installValueFloor(new THREE.MeshToonMaterial(), 0.4);
-    const s = compile(m);
-    const f = s.fragmentShader;
-    expect(f.split(FLOOR_LINE).length - 1, 'the floor line, max(lit, albedo x floor), must land exactly once').toBe(1);
-    const decl = f.indexOf('vec3 outgoingLight =');
-    const floorAt = f.indexOf(FLOOR_LINE);
-    const out = f.indexOf('#include <opaque_fragment>');
-    expect(decl).toBeGreaterThan(-1);
-    expect(floorAt).toBeGreaterThan(decl);
-    expect(out).toBeGreaterThan(floorAt);
-    expect(f).toMatch(/uniform float uValueFloor;/);
-    expect(s.uniforms.uValueFloor.value).toBe(0.4);
-    m.userData.valueFloor.value = 0.6;
-    expect(s.uniforms.uValueFloor.value, 'the uniform must be the material\'s live value, not a copy').toBe(0.6);
-  });
-
-  it('keeps an earlier onBeforeCompile, and caches its program apart from a plain toon material', () => {
-    const m = new THREE.MeshToonMaterial();
-    let ran = 0;
-    m.onBeforeCompile = () => { ran += 1; };
-    installValueFloor(m, 0.3);
-    compile(m);
-    expect(ran).toBe(1);
-    expect(m.customProgramCacheKey()).not.toBe(new THREE.MeshToonMaterial().customProgramCacheKey());
-  });
-
-  it('the held block\'s material is a floored lit one, in the block\'s own colour', () => {
-    const m = makeHeldMaterial('#567C35');
-    expect(m).toBeInstanceOf(THREE.MeshStandardMaterial);
-    expect(m.color.equals(new THREE.Color('#567C35'))).toBe(true);
-    expect(m.userData.valueFloor?.value).toBe(HAND_VALUE_FLOOR);
-    expect(compile(m).fragmentShader).toContain(FLOOR_LINE);
   });
 });
 

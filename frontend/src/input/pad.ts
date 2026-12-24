@@ -5,10 +5,15 @@ import { useSyncExternalStore } from 'react';
 export type PadButton = 'south' | 'east' | 'west' | 'north' | 'l1' | 'r1' | 'l2' | 'r2' | 'l3' | 'r3' | 'up' | 'down' | 'left' | 'right' | 'start' | 'select' | 'lstick' | 'rstick';
 export type PadMaker = 'xbox' | 'playstation' | 'nintendo';
 
-/** What a key does in play, on a controller (the fight's input map). In a menu a hint names its own button (Key's `pad`). */
-const PAD_FOR_KEY: Record<string, PadButton> = {
-  WASD: 'lstick', Space: 'south', Shift: 'east', G: 'west', Q: 'north', LMB: 'r1', T: 'r2', RMB: 'l1', F: 'l2', Tab: 'select', ESC: 'start',
-  V: 'up', O: 'down', Y: 'left', N: 'right',
+/** One button; or several, `+` between what is held together and an arrow before what comes after. */
+export type PadPress = readonly (PadButton | '+' | '\u2192')[];
+
+/** What a key does in play, on a controller (gamepad.ts, whose test presses each of these and hears its key). In a menu a hint names its own
+ *  button (Key's `pad`). */
+const PAD_FOR_KEY: Record<string, PadPress> = {
+  WASD: ['lstick'], Space: ['south'], 'Space, Space': ['south', '\u2192', 'south'], Shift: ['east'], G: ['west'], X: ['west'], Q: ['north'], LMB: ['r1'], T: ['r2'], RMB: ['l1'], E: ['l1'],
+  F: ['l2'], 1: ['l2', '+', 'south'], 2: ['l2', '+', 'west'], 3: ['l2', '+', 'north'], 4: ['l2', '+', 'east'], '1\u20134': ['l2', '+', 'south', 'west', 'north', 'east'],
+  R: ['l3', '+', 'r3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], O: ['down'], Y: ['left'], N: ['right'],
 };
 
 /** Xbox letters, PlayStation shapes (drawn in Pad.tsx), Nintendo's letters the other way round. */
@@ -18,7 +23,20 @@ export const PAD_LABEL: Record<PadMaker, Partial<Record<PadButton, string>>> = {
   nintendo: { south: 'B', east: 'A', west: 'Y', north: 'X', l1: 'L', r1: 'R', l2: 'ZL', r2: 'ZR', l3: 'L', r3: 'R', lstick: 'L', rstick: 'R' },
 };
 
-export const padForKey = (key: string): PadButton | null => PAD_FOR_KEY[key] ?? null;
+/** A button in a line of words, where PAD_LABEL's picture has no letter or the picture's shape says the rest. */
+const PAD_WORD: Record<PadMaker, Partial<Record<PadButton, string>>> = {
+  xbox: { select: 'View', l3: 'L3', r3: 'R3' },
+  playstation: { south: '\u2715', east: '\u25CB', west: '\u25A1', north: '\u25B3', select: 'Create', l3: 'L3', r3: 'R3' },
+  nintendo: { select: '\u2212', l3: 'L3', r3: 'R3' },
+};
+
+export const padForKey = (key: string): PadPress | null => PAD_FOR_KEY[key] ?? null;
+
+/** `key` as a line of words names it: itself, or the controller's own buttons while one is in hand. */
+export function keyName(key: string): string {
+  const press = held && padForKey(key);
+  return press ? press.map((b) => (b === '+' || b === '\u2192' ? b : PAD_WORD[held!][b] ?? PAD_LABEL[held!][b] ?? b)).join(' ') : key;
+}
 
 /** Whose controller it is, by the name the browser gives it (054c is Sony's number, 057e Nintendo's). */
 export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|dualshock|wireless controller/i.test(id) && !/xbox/i.test(id) ? 'playstation'

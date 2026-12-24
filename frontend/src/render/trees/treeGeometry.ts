@@ -6,9 +6,9 @@ import { LAYERS, type LeafLevel } from './leafLayers.ts';
 export type Grown = Pick<ReturnType<typeof growTree>, 'place' | 'look' | 'index'>;
 
 /** One of the two arrays (leafLayers.ts) as a texture, its own mips and all. */
-export function leafTexture(levels: LeafLevel[], anisotropy = 4) {
-  // CompressedArrayTexture is the one array texture three uploads with caller-made mips; RGBAFormat goes up uncompressed.
-  const t = new THREE.CompressedArrayTexture(levels, levels[0].width, levels[0].height, LAYERS.length, THREE.RGBAFormat as unknown as THREE.CompressedPixelFormat, THREE.UnsignedByteType);
+export function leafTexture(levels: LeafLevel[], anisotropy = 4, format: number = THREE.RGBAFormat) {
+  // CompressedArrayTexture is the one array texture three uploads with caller-made mips; RGBAFormat goes up as it is.
+  const t = new THREE.CompressedArrayTexture(levels, levels[0].width, levels[0].height, LAYERS.length, format as THREE.CompressedPixelFormat, THREE.UnsignedByteType);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.wrapS = THREE.RepeatWrapping;

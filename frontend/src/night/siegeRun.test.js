@@ -1,11 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
+import { afterEach, describe, it, expect } from 'vitest';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_WAVE } from './hearthLend.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
+import { keptSiege, liveSiege } from '../game/cutSiege.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 
@@ -409,6 +411,51 @@ describe('the end of a night', () => {
   });
 });
 
+describe('a night cut off by a reload', () => {
+  /** The world of `w` as its save opens it again: the night as far as it had come, and none of its monsters. */
+  const again = (w) => {
+    const { nightCount, worldSeed } = w.state, b = world({ night: nightCount, seed: worldSeed });
+    b.state.siege = liveSiege(JSON.parse(JSON.stringify(keptSiege(w.state.siege))), { isDay: false, nightCount, worldSeed });
+    return b;
+  };
+  const roll = (foes) => foes.map((e) => `${e.siegeWave} ${e.type} ${e.elite} ${e.siegeRole}`).sort();
+  const dead = (w) => w.foes().filter((e) => !(e.health > 0));
+
+  it('goes on from its wave with whoever had not fallen, each of them once, to its captain', () => {
+    for (const night of [4, 6]) {
+      const whole = world({ night }).fight(200);
+      const w = world({ night });
+      w.fight(60, () => dead(w).some((e) => e.siegeWave === 2));
+      const before = [...dead(w)], left = w.standing().length;
+      expect([w.state.siege.wave, left > 0], `night ${night}`).toEqual([3, true]);
+      const b = again(w);
+      b.run(1);
+      expect(b.foes(), 'on top of whoever has just loaded').toEqual([]);
+      expect(b.state.siege, `night ${night}`).toMatchObject({ night, wave: 3, waves: w.state.siege.waves, blood: night === 4 });
+      expect(b.state.siege.bearings).toEqual(w.state.siege.bearings);
+      const c = again(b.fight(8)), once = dead(b).length; // and again a few seconds later
+      expect(once).toBeGreaterThan(0);
+      c.fight(200, () => c.captain() && c.standing().length === 1);
+      c.kill(c.captain());
+      expect(c.state.siege.broken).toBe(true);
+      expect(roll([...before, ...dead(b), ...dead(c)]), `night ${night}`).toEqual(roll(whole.foes()));
+      expect(c.lends, 'the Hearth lent twice').toEqual([]);
+    }
+  });
+
+  it('is over with its captain, by day and in another night, and a save with nonsense in it opens', () => {
+    const at = { isDay: false, nightCount: 4, worldSeed: 42 }, was = { night: 4, wave: 2, felled: [1, 1, 'x', -3, null] };
+    expect(liveSiege(was, at)).toMatchObject({ night: 4, wave: 2, felled: [1], blood: true });
+    expect(keptSiege({ ...was, broken: true })).toBeUndefined();
+    for (const [saved, now] of [[was, { ...at, isDay: true }], [was, { ...at, nightCount: 5 }], [undefined, at], [[], at], ['4', at], [{ night: 4, wave: 1e9 }, at]]) expect(liveSiege(saved, now)).toBeNull();
+    const w = world({ night: 4 });
+    w.state.siege = liveSiege(was, at);
+    w.state.isDay = true;
+    w.run(3);
+    expect([w.state.siege, w.foes()]).toEqual([null, []]);
+  });
+});
+
 describe('the Hearth\'s lend', () => {
   it('is asked once a night, as its wave is first placed, and never on a night broken before it', () => {
     const w = world().fight(100);
@@ -421,6 +468,24 @@ describe('the Hearth\'s lend', () => {
     v.state.siege = { ...v.state.siege, broken: true };
     v.run(120);
     expect(v.lends).toEqual([]);
+  });
+});
+
+describe('a night that fell before its chunk had come', () => {
+  const S = useGameStore.getState;
+  afterEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
+  /** The siege there is once the director has come, a few units after the clock went over dusk. */
+  const late = (between = () => {}) => {
+    useGameStore.setState({ gameTime: HALF_CYCLE_UNITS - 2, isDay: true, nightCount: 0 });
+    S().setGameTime((t) => t + 5);
+    between();
+    startSiegeDirector()();
+    return S().siege;
+  };
+
+  it('has its siege all the same, and a world loaded in the night has none', () => {
+    expect(late()).toMatchObject({ night: 1, wave: 0 });
+    expect(late(() => useGameStore.setState({ siege: null, lastNightfall: null }))).toBeNull();
   });
 });
 

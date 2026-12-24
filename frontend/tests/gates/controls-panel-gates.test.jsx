@@ -13,10 +13,14 @@ import { renderHook } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
+import { mergeStrings } from '../../src/night/nightStrings.js';
 import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { useInputManager } from '../../src/input/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { setPadHeld } from '../../src/input/pad.ts';
+import { isTouchDevice } from '../../src/input/touchDevice';
 import { setActive } from '../../src/input/inputState.js';
 import { readControlsSeen, readControlsCardDone } from '../../src/game/controlsSeen.js';
 
@@ -36,6 +40,8 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); setActive(false); useGameStore.setState({ locale: 'en', showControls: false }); });
 
+mergeStrings(COUNTER_STRINGS); // as the panels' chunk does
+
 describe('the controls panel', () => {
   it('lists every key a player is taught, in every group, each with its label through t()', () => {
     render(<ControlsPanel onClose={() => {}} />);
@@ -48,6 +54,21 @@ describe('the controls panel', () => {
       expect(row.textContent).toContain(STRINGS.en[r.labelKey]);
     }
     expect(document.querySelectorAll('[data-controls-key]').length).toBe(taught.length);
+  });
+
+  const labels = () => [...document.querySelectorAll('.control')].map((el) => el.lastElementChild.textContent);
+  it('on a controller, and under a finger, it has the guard, the elements, the full fire and the binding, each by its own button', () => {
+    const { en } = STRINGS;
+    act(() => setPadHeld('xbox'));
+    render(<ControlsPanel onClose={() => {}} />);
+    expect(labels()).toEqual(expect.arrayContaining([en['controls.guard'], en['controls.elements'], en['controls.awaken'], en['controls.bind']]));
+    expect(document.querySelectorAll('.keycap').length, 'a keyboard\'s key among them').toBe(0);
+    act(() => setPadHeld(null));
+    cleanup();
+    vi.mocked(isTouchDevice).mockReturnValue(true);
+    render(<ControlsPanel onClose={() => {}} />);
+    vi.mocked(isTouchDevice).mockReturnValue(false);
+    expect(labels()).toEqual(expect.arrayContaining([en['touch.guard'], en['touch.elements'], en['controls.awaken'], en['touch.bind'], en['a11y.place']]));
   });
 
   it('reads in Chinese with zh-CN selected', () => {

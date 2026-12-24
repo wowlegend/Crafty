@@ -37,8 +37,9 @@ final class IconTests: XCTestCase {
     XCTFail(step)
   }
 
-  /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first.
-  func addAndOpen(_ address: String, icon: String, before: [String], name: String) {
+  /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first,
+  /// `ready` is what the page says once it may be added.
+  func addAndOpen(_ address: String, icon: String, before: [String], ready: String, name: String) {
     // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
     for time in 1...3 {
       XCUIDevice.shared.system.open(URL(string: address)!)
@@ -49,6 +50,7 @@ final class IconTests: XCTestCase {
     }
     shot("\(name)-1-page")
     for button in before { if !press(safari, [button], 30) { return lost("page-\(button)", safari) }; sleep(2); shot("\(name)-2-\(button.prefix(12))") }
+    if !ready.isEmpty && find(safari, [ready], 90) == nil { return lost("ready", safari) }
     if !press(safari, ["ShareButton", "Share"], 4) {
       if !press(safari, ["MoreMenuButton", "More", "PageMenuButton", "PageFormatMenuButton", "Page Menu"], 4) { return lost("menu", safari) }
       sleep(1); shot("\(name)-3-menu")
@@ -63,24 +65,35 @@ final class IconTests: XCTestCase {
     sleep(2); shot("\(name)-5-add")
     if !press(safari, ["Add"], 6) { return lost("add", safari) }
     sleep(3)
-    XCUIDevice.shared.press(.home)
-    var found = board.icons[icon].firstMatch
-    _ = found.waitForExistence(timeout: 20)
-    for _ in 0..<4 where !(found.exists && found.isHittable) { board.swipeLeft(); sleep(1); found = board.icons[icon].firstMatch }
+    // The icon is there before the home screen has come to rest, and cannot be pressed until it has; it may be on a page further on.
+    let found = board.icons[icon].firstMatch
+    for look in 0..<4 {
+      XCUIDevice.shared.press(.home)
+      let end = Date().addingTimeInterval(10)
+      while !(found.exists && found.isHittable) && Date() < end { sleep(1) }
+      if found.exists && found.isHittable { break }
+      for _ in 0..<look { board.swipeLeft(); sleep(1) }
+      if found.exists && found.isHittable { break }
+    }
     shot("\(name)-6-board")
     if !(found.exists && found.isHittable) { return lost("icon", board) }
     found.tap()
     sleep(UInt32(env["OPENED"] ?? "8")!)
     shot("\(name)-7-opened")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(20) // the title fetches its wide picture first
+    shot("\(name)-8-sideways")
+    XCUIDevice.shared.orientation = .portrait
+    sleep(2)
     say("OPENED \(name)")
   }
 
   func testIcons() {
     continueAfterFailure = true
-    // name|icon|address|button;button
+    // name|icon|address|button;button|ready
     for line in (env["CASES"] ?? "").split(separator: "\n") {
       let part = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-      addAndOpen(part[2], icon: part[1], before: part[3].isEmpty ? [] : part[3].split(separator: ";").map(String.init), name: part[0])
+      addAndOpen(part[2], icon: part[1], before: part[3].isEmpty ? [] : part[3].split(separator: ";").map(String.init), ready: part[4], name: part[0])
       XCUIDevice.shared.press(.home)
       sleep(1)
     }

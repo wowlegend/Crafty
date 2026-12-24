@@ -245,6 +245,16 @@ describe('what they are doing shows', () => {
     expect(w.find('friend-marker').visible).toBe(false);
   });
 
+  it('has no name or marker across a filmed moment', async () => {
+    const f = friend({ z: -10 });
+    const w = await world([f]);
+    const shown = async (z) => { f.z = z; await w.step(2); return ['friend-tag', 'friend-marker'].map((name) => w.find(name).visible); };
+    useGameStore.setState({ missionShot: { from: [0, 0, 0] } });
+    const filmed = [await shown(-10), await shown(-60)];
+    useGameStore.setState({ missionShot: null });
+    expect([filmed, await shown(-10), await shown(-60)]).toEqual([[[false, false], [false, false]], [true, false], [false, true]]);
+  });
+
   it('trades the name for a marker of one size on the screen, far off', async () => {
     const f = friend({ z: -10 });
     const w = await world([f]);

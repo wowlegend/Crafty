@@ -224,6 +224,9 @@ export function settleOnGround(e: Mob, groundY: number, climber = false): boolea
   return false;
 }
 
+/** The most a wall climbed or a build stood on lifts a mob, metres. What rises further over it is the hill its cave is in: lifted to the top of that, a
+ *  cave's guard stood in the sun over its own hall, and nobody could win it. */
+const LIFT_M = 9;
 /**
  * Snap a mob to the ground under it: its floor (game/mobFloor.js), or for a climber at a floorless wall the
  * column top; then the step rule (settleOnGround). The ONE call AIWorkerSystem makes per worker reply, and the one
@@ -237,12 +240,46 @@ export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: To
   // A mob buried in its OWN column — a build taller than the reach placed on it, or a first snap inside solid — gets
   // an Infinity floor, which held it embedded forever; R6.4 decided such a mob is lifted out, so it gets the column
   // top, as a climber at a wall does (review #7, R8.4).
-  const liftOut = climber || onOwnColumn(e);
-  const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, e.position.y - 0.5, liftOut);
+  const feet = e.position.y - 0.5, liftOut = (climber || onOwnColumn(e)) && !((getTop?.(e.position.x, e.position.z) ?? feet) - feet > LIFT_M);
+  const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, feet, liftOut);
   if (groundY === null || Number.isNaN(groundY)) return false;
   const refused = settleOnGround(e, groundY, climber);
+  if (refused && getFloor && (stepOut(e, getFloor) || digOut(e, getFloor, getTop))) return true;
   if (refused) turnFromWall(e, tried, now);
   return refused;
+}
+
+/** One deep in rock with no way beside it goes up to the land after all: there it can be met, and here it never could. Whether it did. */
+function digOut(e: Mob, getFloor: FloorAt, getTop: TopAt | null | undefined): boolean {
+  const { x, z } = e.position, top = getTop?.(x, z) ?? NaN;
+  if (getFloor(x, z, e.position.y - 0.5) !== Infinity || !(top - e.position.y > LIFT_M)) return false;
+  e.position.y = top + 0.5;
+  e.footX = x;
+  e.footZ = z;
+  e.snapSync = true;
+  return true;
+}
+
+/** How far out of a house one that stands in it is looked for a way, metres: past the middle of the largest. */
+const OUT_M = 9;
+/**
+ * One whose own footing has become a house's: the village's houses come a few seconds into a visit, and stand where the first monsters
+ * may be. Every step from there is refused and no blow goes through the wall, so it is set down beside the house, on the nearest
+ * side. Whether it was.
+ */
+function stepOut(e: Mob, getFloor: FloorAt): boolean {
+  const { x, z } = e.position, feet = e.position.y - 0.5; // back on its footing, if it had one
+  if (getFloor(x, z, feet) !== Infinity) return false;
+  for (let r = 0.5; r <= OUT_M; r += 0.5) for (let i = 0; i < 16; i++) {
+    const nx = x + Math.cos((i * Math.PI) / 8) * r, nz = z + Math.sin((i * Math.PI) / 8) * r, floor = getFloor(nx, nz, feet);
+    if (floor === null || Number.isNaN(floor) || Math.abs(floor - feet) > STEP_UP) continue;
+    Object.assign(e.position, { x: nx, y: floor + 0.5, z: nz });
+    e.footX = nx;
+    e.footZ = nz;
+    e.snapSync = true;
+    return true;
+  }
+  return false;
 }
 
 /** How far a refused wanderer heads back out from the wall it met, blocks. */

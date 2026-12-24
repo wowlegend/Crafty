@@ -4,9 +4,10 @@
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 import { setSkyLevel } from './skyLight.ts';
-import { asSkyLight } from './skyLightSlot.ts';
+import { installSkyLight } from './skyLightNode.ts';
+import { followEyeLight } from '../world/caves/eyeLight.ts';
 import { bounceInto, landColour } from './skyAmbient.ts';
-import { softenShadow } from './sunCascades.ts';
+import { softenSunShadow } from './sunShadowFilter.ts';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -16,90 +17,26 @@ import {
   lightningFlashRef,
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
-import { makeSkyDomeMaterial } from './skyDome.ts';
+import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { bloodSky } from './colourScript.ts';
 import { cloudTint } from './cloudField.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
-import { resetShadowForConfig } from './shadowReset.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowSchedule } from './shadowSchedule.ts';
-import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory, type LiveSplits } from './sunCascades.ts';
+import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, type LiveSplits } from './sunCascades.ts';
+import { makeSunCascades } from './sunCascadesNode.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { cratesQuery, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
-import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.ts';
+import { createHeightFogNode } from './heightFogNode.ts';
 
 // The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and a lord's
 // crate (the other drops cast none). 
 
 // The lightning flash's colour in the working (linear) space, parsed once.
 const _flashColor = new THREE.Color(FLASH_COLOR);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// S1-D-M3: HEIGHT / VALLEY-MIST FOG (subtle).
-//
-// Evolves the flat FogExp2 toward a height-fog feel — denser low (valley mist), clearer
-// up — by patching three's standard fog ShaderChunks ONCE (global, idempotent). This
-// touches NO material directly (terrain materials are off-limits this task) and adds NO
-// new uniforms: it reuses the existing `fogDensity` uniform (already mood-driven by
-// <Atmosphere> below) — the height term is a pure function of world-space Y and that density. The profile
-// reaches full strength at/below FOG_SEA_LEVEL and fades to a residual floor by
-// FOG_SEA_LEVEL + FOG_HEIGHT_FALLOFF metres, so distant peaks read clear while the valley
-// floor reads misty. Kept subtle (FOG_RESIDUAL floor) so it never crushes mid-height detail.
-export { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL };
-let _heightFogPatched = false;
-// EXPORTED for the gate. It mutates THREE.ShaderChunk, which is observable, so the patch can be
-// asserted on what three will COMPILE rather than on what the source file says.
-export function installHeightFog() {
-  if (_heightFogPatched) return;
-  _heightFogPatched = true;
-  // Add a world-Y varying alongside three's view-depth fog varying.
-  THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG
-	varying float vFogDepth;
-	varying float vFogWorldY;
-#endif`;
-  // The world Y comes from mvPosition, the one input every stock shader that includes fog_vertex has built by then (the
-  // stock chunk reads mvPosition.z). The sprite shader declares no `transformed` and builds mvPosition from
-  // modelViewMatrix[ 3 ] (three 0.172 ShaderLib/sprite.glsl.js:15), so a chunk that reads `transformed` does not
-  // compile for a fogged SpriteMaterial. mvPosition already carries instanceMatrix (each grass blade at its own
-  // height, not its chunk's origin), batchingMatrix, skinning, morphs and the sprite's billboard offset.
-  // viewMatrix is a rigid [ R | t ], so world = R^T ( view - t ), and GLSL's `v * M` is transpose( M ) * v. A camera
-  // whose world matrix carries scale would misplace the height; no camera here is scaled or has a scaled parent.
-  THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG
-	vFogDepth = - mvPosition.z;
-	vFogWorldY = ( ( mvPosition.xyz - viewMatrix[ 3 ].xyz ) * mat3( viewMatrix ) ).y;
-#endif`;
-  THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
-	uniform vec3 fogColor;
-	varying float vFogDepth;
-	varying float vFogWorldY;
-	#ifdef FOG_EXP2
-		uniform float fogDensity;
-	#else
-		uniform float fogNear;
-		uniform float fogFar;
-	#endif
-#endif`;
-  // Distance fog as before, then a valley-mist height multiplier on the fog factor:
-  // full strength at/below sea level, easing to FOG_RESIDUAL by sea+falloff.
-  THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-	#ifdef FOG_EXP2
-		float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
-	#else
-		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
-	#endif
-	float heightT = clamp( ( vFogWorldY - ${FOG_SEA_LEVEL.toFixed(1)} ) / ${FOG_HEIGHT_FALLOFF.toFixed(1)}, 0.0, 1.0 );
-	float heightMul = mix( 1.0, ${FOG_RESIDUAL.toFixed(2)}, heightT );
-	fogFactor *= heightMul;
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
-#endif`;
-}
-// Patch at module-eval time (when GameScene imports <Atmosphere>) — BEFORE any material
-// compiles its fog shader, so terrain/water pick up the height term on first compile.
-installHeightFog();
-
 
 /** How far up the light's direction it stands: far enough that no ground is behind the shadow camera's `near`. A
  *  directional light's place means nothing else. */
@@ -111,7 +48,7 @@ const SUN_DISTANCE = 140;
 export const SUN_HORIZON_EPS = 0.02;
 
 interface ShadowConfig { mapSize: [w: number, h: number]; extent: number; camera: Record<'left' | 'right' | 'top' | 'bottom' | 'near' | 'far', number> }
-type CascadeNode = ReturnType<NonNullable<ReturnType<typeof sunCascadeFactory>>>;
+type CascadeNode = ReturnType<typeof makeSunCascades>;
 interface Cascades { node: CascadeNode; live: LiveSplits; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
 
 export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadowConfig: ShadowConfig; cascadeSplits?: readonly number[] | null }) {
@@ -119,23 +56,24 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
-  // Before the first frame compiles the lights: under WebGPU the hemisphere light is the sky itself (render/skyLightNode.ts).
-  const skyLit = useRef(false);
-  useLayoutEffect(() => { skyLit.current = asSkyLight(hemiRef.current); }, []);
-  // A TIER CHANGE RE-BUILDS THE SHADOW (render/shadowReset.js): three keeps a light's first shadow target for life.
+  // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts).
+  useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); }, []);
   const cam = shadowConfig.camera, [mapW, mapH] = shadowConfig.mapSize;
-  // A LAYOUT effect: it runs in the same commit that applied the new mapSize and extents, before any frame can render.
-  // A passive effect could let one rAF draw the new viewport over the old target — the bug, for a frame (review #11).
-  // THE SUN IN CASCADES under WebGPU (render/sunCascades.js): three's CSMShadowNode takes the light's shadow, built
+  // THE SUN IN CASCADES (render/sunCascades.ts): three's CSMShadowNode takes the light's shadow, built
   // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
   // change between cascaded tiers reaches them through the light's own mapSize and `live`. three compiles a light's
   // shadow into the lighting once, so a change between a tier's one map and the cascades mounts a new sun (its
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
-  const cascaded = !!tierSplits && !!sunCascadeFactory();
+  const cascaded = !!tierSplits;
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high ?? [];
+  // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
+  // the shadow is drawn on demand (below), so it is asked for.
   useLayoutEffect(() => {
-    resetShadowForConfig(sunRef.current?.shadow, gl);
-    softenShadow(sunRef.current?.shadow);
+    const sh = sunRef.current?.shadow;
+    if (!sh) return;
+    sh.camera.updateProjectionMatrix();
+    sh.needsUpdate = true;
+    softenSunShadow(sh);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
   // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.
@@ -157,11 +95,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
   const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
-    const make = sunCascadeFactory();
     const sun = sunRef.current;
-    if (!cascaded || !make || !sun) return undefined;
+    if (!cascaded || !sun) return undefined;
     const live = { splits: cascadeSplits };
-    const node = make(sun, live, shadowStand);
+    const node = makeSunCascades(sun, live, shadowStand);
     sun.shadow.shadowNode = node;
     const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
     cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
@@ -209,7 +146,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   }, [shadowSched]);
   const sunAboveHorizonRef = useRef(true);
   const domeRef = useRef<THREE.Mesh>(null);
-  const domeMat = useMemo(makeSkyDomeMaterial, []);
+  const domeMat = useMemo(createSkyDomeNodeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
   // prop-attached sky-dome material + geometry -> dispose on unmount
   useEffect(() => () => { domeMat.dispose(); domeGeo.dispose(); }, [domeMat, domeGeo]);
@@ -235,9 +172,12 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    // Under the ground the sky's light is what comes in there. The land wears its own number for it, and is told what this one took (terrainNodeMaterial.ts).
+    const open = followEyeLight(delta);
+    m.hemiIntensity *= open; m.ambientIntensity *= open; m.keyIntensity *= open;
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
-    // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
+    // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
     // crosses by construction. It is also simply wrong to cast sun shafts at night. Published for the
@@ -256,9 +196,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     // base colour in case the dome ever fails to cover a pixel.
     if (!scene.fog) {
       scene.fog = new THREE.FogExp2(0x000000, 0.01);
-      // The WebGPU renderer never compiles the patched fog chunks above, so it takes the valley mist as a node.
-      const makeFogNode = heightFogNodeFactory();
-      if (makeFogNode) scene.fogNode = makeFogNode(scene.fog);
+      scene.fogNode = createHeightFogNode();
     }
     const fog = scene.fog as THREE.FogExp2;
     fog.color.copy(m.fog);
@@ -340,9 +278,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       // blue, which never cleared the night grade (game/lightning.js hemiWithFlash). The whole world lights from above
       // for a beat, shadows unchanged. 0 outside a flash, where this writes exactly the mood.
       hemiWithFlash(hemiRef.current, m.hemiSky, m.hemiGround, m.hemiIntensity, lightningFlashRef.current, _flashColor);
-      // The WebGL renderer has neither the sky's own light nor the tone curve that keeps dark colours: its shade fell to
-      // black, most of all by night.
-      if (!skyLit.current) hemiRef.current.intensity *= 2.3 - Math.min(1, skyFrameRef.current.daylight * 2);
     }
   });
 

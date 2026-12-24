@@ -11,7 +11,7 @@ import { setSimSeed } from '../../src/game/simRandom.js';
 import { mightOf } from '../../src/night/might.ts';
 import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
 import { loadNight } from '../../src/night/nightLoader.js';
-import { currentBeat } from '../../src/night/questSpine.js';
+import { currentBeat, PAYS } from '../../src/night/questSpine.js';
 import { placesAt } from '../../src/game/soulbind.ts';
 import { isOpen } from '../../src/powers/book.ts';
 import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
@@ -155,7 +155,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
 const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
 
 /** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
- *  then Old Pike. It ends when his first errand is handed in. */
+ *  then Old Pike, who makes them the fire's keeper: it ends there. */
 async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   setSimSeed(seed);
   clock.seed(seed);
@@ -186,24 +186,15 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
       if (S().level > 1) beat('level 2');
       if (!S().isAlive) beat('died');
       const spine = S().questSpine;
-      if (spine?.accepted) beat('errand taken');
-      if (spine?.done) beat('errand done');
-      if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
+      if (spine?.index > 0) { beat('made the keeper'); handedIn = true; }
       // The world stands still behind the crate's screen, so whatever was upon the player waits for it.
       if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
       if (doing !== 'idle') return;
       const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
       if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
       if (S().hearthLit === false || first) return;
-      if (currentBeat(spine)?.giver && (!spine.accepted || spine.done)) {
-        const who = mobsQuery.entities.find((e) => e.isNPC && e.role === currentBeat(spine).giver);
-        if (who) talkAt(who.position.x, who.position.z, 2.5);
-        return;
-      }
-      // Something to slay: the nearest hostile the compass would show, however far.
-      const p = body();
-      const foe = mobsQuery.entities.filter(isHostile).sort((a, b) => Math.hypot(a.position.x - p.x, a.position.z - p.z) - Math.hypot(b.position.x - p.x, b.position.z - p.z))[0];
-      if (foe) bot.walk(foe.position.x, foe.position.z, dt, 3);
+      const giver = PAYS[currentBeat(spine)]?.giver, who = giver && mobsQuery.entities.find((e) => e.isNPC && e.role === giver);
+      if (who) talkAt(who.position.x, who.position.z, 2.5);
     },
   });
   off?.();
@@ -293,18 +284,25 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
 
 /** A run of the Ember Rift, from its heart to the player's fall: how long each wave took and what it cost. `picks: 'rough'` takes
  *  the first power there is, anything else the golden one or one already begun. */
-async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
+async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1, boons = null, family = null }) {
   await freshDuel(seed, stepMs);
-  await outfit({ level, weapon, stepMs });
+  await outfit({ level, weapon, stepMs, family });
   const { missionRuns } = await import('../../src/missions/live.ts');
   const { toWorld } = await import('../../src/missions/sites.ts');
-  for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }
+  for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/face-16.png?${i}`, { cache: 'no-store' }); }
   const R = missionRuns().rift, site = R.site(), rb = S().playerRigidBodyRef.current;
   const p = toWorld(site, 0, 8);
   for (let i = 0; i < 12; i++) { rb.setTranslation({ x: p.x, y: site.floor + 1.5, z: p.z }, true); await settle(300, stepMs); }
   const waves = [], picks = [];
   R.use();
   if (from > 1) useGameStore.setState((q) => ({ missions: { ...q.missions, rift: { ...q.missions.rift, run: { ...q.missions.rift.run, wave: from } } } }));
+  // A run already under way has its powers with it: the picks of the waves before, all of one build.
+  if (boons) {
+    const { powersOf } = await import('../../src/missions/rift/powers.ts');
+    for (let i = 0; i < 200 && !R.view(); i++) await clock.step(stepMs);
+    Object.assign(R.view().boons, boons);
+    useGameStore.setState({ riftPowers: powersOf(R.view().boons) });
+  }
   const bot = makeBot({ skill, seed, tune, home: { x: site.x, z: site.z }, leash: 20 });
   bot.mind.sight = 40;
   bot.mind.eager = true;

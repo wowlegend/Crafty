@@ -14,7 +14,6 @@ import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
-import { useShadersBuilt } from './useShadersBuilt.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
@@ -68,7 +67,6 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
     const springs = makeSprings(layers.root, gltf.scene.userData.springs);
     return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
   }, [gltf, motion, element]);
-  const built = useShadersBuilt(root, it, null, gltf);
 
   useFrame(({ camera }, delta) => {
     const g = turn.current, now = read();
@@ -106,7 +104,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
   });
 
   return (
-    <group ref={root} name="beast-body" visible={built}>
+    <group ref={root} name="beast-body">
       <group ref={turn}>
         <primitive object={it.layers.root} />
         {it.meshes.map(({ mesh, part, like }) => {
@@ -122,7 +120,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
               }}
               onBeforeShadow={() => drawAs(geometry, 'far')}
               onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}>
-              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
+              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
             </skinnedMesh>
           );
         })}

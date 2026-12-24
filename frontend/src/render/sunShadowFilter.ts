@@ -1,4 +1,4 @@
-// The edge of the sun's shadow, for the WebGPU renderer: sharp where a thing touches the ground and softer the farther
+// The edge of the sun's shadow: sharp where a thing touches the ground and softer the farther
 // the shade has come, as the sun's own width makes it. three's own filter turns five taps by a noise at every pixel,
 // which leaves a shadow's edge in crumbs until many frames have settled it; this one lays its taps the same way at every
 // pixel, so a still edge is a smooth line in one frame and does not crawl as the view moves.
@@ -23,6 +23,8 @@ const RING = [[0, 0], ...Array.from({ length: 5 }, (_, i) => [Math.cos((i / 5) *
 const CROSS = [[0, 0], [1.7, 0.6], [-0.6, 1.7], [-1.7, -0.6], [0.6, -1.7]];
 
 export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { depthTexture: THREE.DepthTexture; shadowCoord: N; shadow: THREE.DirectionalLightShadow }, builder: N) => {
+  // Before the map is made: 16 bits over the sun's 400 m step by 6 mm, well inside fitShadowBias, for half of what 32 weigh.
+  depthTexture.type = THREE.UnsignedShortType;
   if (builder.material?.userData.leafy) {
     const step: N = vec2(1).div(reference('mapSize', 'vec2', shadow));
     return CROSS.map(([x, y]) => (texture(depthTexture, shadowCoord.xy.add(vec2(x!, y!).mul(step))) as N).compare(shadowCoord.z)).reduce((a: N, b: N) => a.add(b)).div(CROSS.length);
@@ -83,5 +85,5 @@ export function softenSunShadow(shadow: THREE.DirectionalLightShadow) {
 export function fitShadowBias(shadow: THREE.DirectionalLightShadow) {
   const texel = (shadow.camera.right - shadow.camera.left) / shadow.mapSize.x;
   shadow.normalBias = 0.012 + texel * 0.9;
-  shadow.bias = -(0.015 + texel * 0.35) / (shadow.camera.far - shadow.camera.near);
+  shadow.bias = -(0.018 + texel * 0.35) / (shadow.camera.far - shadow.camera.near);
 }

@@ -19,6 +19,8 @@ export interface MissionsFields {
   riftPowers: RiftPowers | null;
   /** Three powers stand before the player: the hands are out of the way. */
   riftChoosing: boolean;
+  /** How many of the Rift's wave are still to come, beside those that stand. The world's: its leader writes it. */
+  riftToCome: number;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
   missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
@@ -39,11 +41,12 @@ export const missions = (set: SetState) => ({
   missionViews: null,
   // The Ember Rift (missions/rift/): the player's powers while a run lasts.
   riftChoosing: false,
+  riftToCome: 0,
   riftPowers: null,
   // The giant's fight as it goes (missions/giant/moves.ts); a world that loads finds it asleep.
   giantFight: null,
 
-  // The world is won: its treasure was taken (missions/story.ts). One way, and saved. Whether the dragon was slain is `bossTier`'s to say.
+  // The world is won: its treasure was taken (game/story.ts). One way, and saved. Whether the dragon was slain is `bossTier`'s to say.
   gameWon: false,
   markGameWon: () => set((state) => (state.gameWon ? {} : { gameWon: true })),
   // The ending is up (ui/ending/): raised by the moment that won the world, cleared by Keep exploring. An event, never saved: worked out

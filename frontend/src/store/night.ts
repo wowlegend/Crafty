@@ -54,7 +54,7 @@ export const night = (set: SetState, get: GetState) => ({
     const isDay = !state.isDay;
     if (crossedIntoNight(state.gameTime, newTime)) {
       const night = state.nightCount + 1;
-      set({ gameTime: newTime, isDay, nightCount: night, lastNightfall: { night, gameTime: newTime } });
+      set({ gameTime: newTime, isDay, nightCount: night, dawnRush: null, lastNightfall: { night, gameTime: newTime } });
       emit(EVENTS.nightfall, night, newTime);
     } else {
       set({ gameTime: newTime, isDay, ember: 0, dawnRush: null });
@@ -67,10 +67,11 @@ export const night = (set: SetState, get: GetState) => ({
     return { gameTime, isDay: isDayAtUnit(gameTime) };
   }),
 
-  // The siege as its director holds it (night/siegeRun.ts), or null.
+  // The siege as its director holds it (night/siegeRun.ts), or null. A save keeps how far it had come (game/cutSiege.ts).
   siege: null,
-  // The rush to day that the captain's death starts; the crossing into day ends it.
+  // The rush to day that the captain's death starts, or to night that a player at the Hearth calls (input/talk.ts); the crossing ends it.
   dawnRush: null,
+  startDuskRush: () => set((s) => (!s.isDay || s.dawnRush ? s : { dawnRush: { night: s.nightCount, startedAt: s.gameTime } })),
   startDawnRush: () => set((s) => (s.isDay || s.dawnRush ? s : { dawnRush: { night: s.nightCount, startedAt: s.gameTime } })),
   // The highest night paid for at dawn, saved, so that no reload pays one twice. A blood moon's coins come with its monsters
   // (night/bloodPay.ts), and the morning after adds none.

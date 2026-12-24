@@ -2,6 +2,7 @@
 // (textures/sails-color.webp: cream cloth, red dye, a mark in ink), so a new suit of sails costs no download and no shader.
 import * as THREE from 'three';
 import { PaintedTexture } from '../render/paintedTexture.ts';
+import { lendPicture } from '../render/letGo.ts';
 
 type RGB = readonly [number, number, number];
 /** Where each cloth lies on the picture, of 1024 (sailCloth.js BOX), and how much of it a ghost has lost. */
@@ -58,16 +59,19 @@ export interface Painting { cloth: THREE.Texture; more(): boolean }
 
 /** Take the picture apart into cloth, dye and ink, and put it together from others. `keep` answers how much of a pixel is left. */
 function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): Painting {
-  const cloth = new PaintedTexture(PX, PX), work = strokes(cloth, picture, dye, keep);
+  const cloth = new PaintedTexture(PX, PX);
   cloth.anisotropy = 8; cloth.wrapS = THREE.RepeatWrapping;
-  let done = false;
-  return { cloth, more: () => (done ||= !!work.next().done) };
+  let work: Generator<void, true> | null = null, asked = false, done = false;
+  const ask = () => {
+    asked = true;
+    lendPicture(picture, (lent) => { cloth.ctx?.drawImage(lent, 0, 0, PX, PX); work = strokes(cloth, dye, keep); }).catch(() => { asked = false; }); // and again next frame
+  };
+  return { cloth, more: () => { if (!asked) ask(); return done ||= work?.next().value === true; } };
 }
-function* strokes(out: PaintedTexture, picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): Generator<void, void> {
+function* strokes(out: PaintedTexture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): Generator<void, true> {
   const g = out.ctx;
-  if (!g) return;
+  if (!g) return true;
   let wet = 0;
-  g.drawImage(picture.image as CanvasImageSource, 0, 0, PX, PX);
   const im = g.getImageData(0, 0, PX, PX), d = im.data;
   for (const [x0, y0, x1, y1, loss] of CLOTHS) for (let y = y0; y < y1; y++) {
     const t = (y - y0) / (y1 - y0);
@@ -82,6 +86,7 @@ function* strokes(out: PaintedTexture, picture: THREE.Texture, dye: Dye, keep: (
   g.putImageData(im, 0, 0);
   dye.more?.(g);
   out.take(true);
+  return true; // one that threw never says so, and she keeps the sails she has
 }
 
 const suits = new WeakMap<THREE.Texture, Map<number, Painting>>();

@@ -11,12 +11,15 @@ import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 import { SkyDriver } from './skyDriver.ts';
 import { cloudMap } from './cloudMapNode.ts';
+import { rangeOver } from './rangeLook.ts';
+import type { Vec3 } from '../types/nodes.ts';
 import { AirLife } from './airNode.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
+import { ruinsHere } from './trees/ruinsHere.ts';
 
-// The sky's moving parts under the WebGPU renderer (render/skyDriver.js, render/airNode.js), run once a frame after
+// The sky's moving parts (render/skyDriver.ts, render/airNode.ts), run once a frame after
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.
 
 const GREEN: ReadonlySet<BiomeName> = new Set<BiomeName>(['plains', 'meadow', 'forest', 'savanna']);
@@ -25,7 +28,7 @@ export function SkyLife() {
   const driver = useMemo(() => new SkyDriver(), []);
   const air = useMemo(() => new AirLife(), []);
   const clock = useMemo(makeSkyClock, []);
-  const place = useMemo(() => ({ due: 0, green: 1, leafy: 0, ahead: new THREE.Vector2(0, -1) }), []);
+  const place = useMemo(() => ({ due: 0, green: 1, leafy: 0, shed: { much: 0, colour: '#FFFFFF' }, ahead: new THREE.Vector2(0, -1) }), []);
   useEffect(() => () => air.dispose(), [air]);
 
   useFrame(({ gl, camera }, frameDelta) => {
@@ -36,8 +39,7 @@ export function SkyLife() {
     driver.update({
       renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: liveCycle(t),
       day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta,
-      // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
-      tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,
+      tier: st.qualityTier,
     });
     place.due -= delta;
     if (place.due <= 0) {
@@ -45,21 +47,26 @@ export function SkyLife() {
       const here = surfaceBlockAt(camera.position.x, camera.position.z);
       place.green = GREEN.has(here.biome) ? 1 : 0.2;
       place.leafy = /forest|jungle/.test(here.biome) ? 1 : 0;
+      place.shed.much = 0;
+      for (const { kind, x, z, leaf } of ruinsHere.list) {
+        const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
+        if (much > place.shed.much) place.shed = { much, colour: leaf };
+      }
     }
     const toLair = Math.hypot(camera.position.x - LAIR_SITE.x, camera.position.z - LAIR_SITE.z);
     air.update({
-      eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy,
+      eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy, shed: place.shed,
       lair: Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
     });
   });
   return <primitive object={air.group} />;
 }
 
-/** The sun the light shafts are cast from: as bright as the clouds in front of it let it be, so shafts break through gaps. */
+/** The sun the light shafts are cast from: as bright as the clouds and the mountains in front of it let it be, so shafts break through gaps. */
 export function createSunNodeMaterial() {
   const m = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
-  const cover = cloudMap.node(normalize(positionWorld.sub(cameraPosition))).w;
-  m.colorNode = vec4(materialColor.rgb.mul(float(1).sub(cover)), 1);
-  m.name = 'sun (node)';
+  const dir = normalize(positionWorld.sub(cameraPosition)).toVar(), cover = cloudMap.node(dir).w;
+  m.colorNode = vec4(materialColor.rgb.mul(float(1).sub(cover)).mul(float(1).sub(rangeOver(dir as Vec3))), 1);
+  m.name = 'sun';
   return m;
 }

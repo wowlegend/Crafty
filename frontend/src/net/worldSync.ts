@@ -5,7 +5,6 @@
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
-import { recordPlaced } from '../world/blockRecord.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
@@ -15,9 +14,11 @@ import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
 import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
+import type { Triple } from '../types/place.ts';
+import { allowance } from './allowance.ts';
 import { isDuel } from './duel.ts';
 import { isCount, readChest } from './guestSave.ts';
-import { dispatch, isInt, isNumber, isObject } from './messages.ts';
+import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { CellEntry, Handlers, Message, Messages, PlayerId, SharedState } from './messages.ts';
 import type { Player } from './players.ts';
 import { act, net } from './role.ts';
@@ -60,8 +61,28 @@ function chestDelta(from: Chest, to: Chest) {
   return Object.keys(d).length ? d : null;
 }
 
-/** `friends` are the host's alone, for its reach check and its broadcasts. */
-export function createWorldSync({ host, send, friends }: { host: boolean; send: (to: PlayerId, msg: Message) => void; friends: () => Pick<Player, 'id' | 'x' | 'y' | 'z'>[] }) {
+/** What a world with rules of its own (src/open/) lets a player do with their hands. */
+export interface Hands {
+  /** Whether `from` may make this cell that. */
+  dig(from: PlayerId, key: string, block: number | null): boolean;
+  /** Whether the chest at `key` is theirs to open. */
+  open(from: PlayerId, key: string): boolean;
+  /** These cells are as `from` made them. */
+  dug(from: PlayerId, cells: readonly CellEntry[]): void;
+}
+
+interface Deps {
+  host: boolean;
+  send: (to: PlayerId, msg: Message) => void;
+  /** The host's alone, for its reach check and its broadcasts. */
+  friends: () => Pick<Player, 'id' | 'x' | 'y' | 'z'>[];
+  /** Whether that player's line brings what was done in a break of it once it is whole again (net/relay.ts). */
+  mends: (id: PlayerId) => boolean;
+  /** A guest's own place, to go with what they do on such a line. */
+  stands: () => { p?: Triple };
+  hands?: Hands;
+}
+export function createWorldSync({ host, send, friends, mends, stands, hands }: Deps) {
   const store = useGameStore;
   let blocks = store.getState().worldBlocks;
   let chests = store.getState().chests;
@@ -71,7 +92,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   // below 0, took.
   const owedCells = new Map<string, number>();
   const owedChests = new Map<string, { at: number; d: Record<string, number> }[]>();
-  const spent = new Map<PlayerId, { at: number; n: number }>();
+  const spent = new Map<PlayerId, ReturnType<typeof allowance>>();
   const shared = (s: GameState) => Object.fromEntries(SHARED_STATE.map((k) => [k, s[k]])) as unknown as SharedState;
   const first = shared(store.getInitialState());
   let last = shared(store.getState());
@@ -100,7 +121,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
         if (host) tell({ t: 'cells', c, b: 0 });
         else {
           for (const [k] of c) oweCell(k, 1);
-          send(0, { t: 'dig', c });
+          send(0, { t: 'dig', c, ...stands() });
         }
       }
     }
@@ -109,7 +130,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       chests = s.chests;
       const say = (k: string, body: Omit<Messages['stow'], 'k'>) => {
         if (host) tell({ t: 'chest', k, r: chests.get(k) ?? null, b: 0 });
-        else { owedChests.set(k, [...owedChests.get(k) ?? [], { at: performance.now(), d: body.d ?? body.r?.inventory ?? {} }]); send(0, { t: 'stow', k, ...body }); }
+        else { owedChests.set(k, [...owedChests.get(k) ?? [], { at: performance.now(), d: body.d ?? body.r?.inventory ?? {} }]); send(0, { t: 'stow', k, ...body, ...stands() }); }
       };
       for (const [k, r] of chests) {
         const old = was.get(k);
@@ -132,10 +153,10 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     const s = store.getState();
     const news = cells.filter(([k, v]) => s.worldBlocks.get(k) !== v);
     if (!news.length) return;
-    let next = s.worldBlocks;
-    for (const [k, v] of news) if (v !== null) next = recordPlaced(next, [k], v);
-    // Null is a cell nobody changed: the ground as it was made.
-    if (news.some(([, v]) => v === null)) { next = new Map(next); for (const [k, v] of news) if (v === null) next.delete(k); }
+    // One copy for them all: a copy for each froze a big world for seconds. The last one written is the last in the record
+    // (world/blockRecord.ts), and null is a cell nobody changed: the ground as it was made.
+    const next = new Map(s.worldBlocks);
+    for (const [k, v] of news) { next.delete(k); if (v !== null) next.set(k, v); }
     applying = true;
     s.setWorldBlocks(next);
     applying = false;
@@ -164,25 +185,30 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
 
   const isCell = (e: unknown): e is CellEntry => Array.isArray(e) && !!cellOf(e[0]) && (BLOCKS.has(e[1]) || (e[1] === null && !host));
   const readCells = (c: unknown): CellEntry[] => (Array.isArray(c) ? c.slice(0, MAX_CELLS).filter(isCell).map(([k, v]) => [k, v]) : []);
-  const reaches = (from: PlayerId, k: string) => {
-    const c = cellOf(k), f = friends().find((p) => p.id === from);
+  /** Friend `from` as they stood when they did what they now say: where they said it was, `p`, on a line that may have kept it a while. */
+  const doer = (from: PlayerId, p: unknown) => {
+    const f = friends().find((q) => q.id === from);
+    return f && mends(from) && isPlace(p) ? { id: from, x: p[0], y: p[1], z: p[2] } : f;
+  };
+  const reaches = (f: ReturnType<typeof doer>, k: string) => {
+    const c = cellOf(k);
     return !!c && !!f && Math.hypot(c.x - f.x, c.z - f.z) < REACH_M && Math.abs(c.y - f.y) < REACH_M;
   };
   /** Whether `k` is a mission's own stone, which no pick can dig (world/mineAtHit.js). */
   const missionStone = (k: string) => { const c = cellOf(k); return !!c && GameMethods.mission?.ward(c.x, c.y, c.z) === 'stone'; };
   const may = (from: PlayerId, n: number) => {
-    const t = performance.now();
-    let b = spent.get(from);
-    if (!b || t - b.at > 1000) spent.set(from, (b = { at: t, n: 0 }));
-    b.n += n;
-    return b.n <= MAX_CELLS;
+    let past = spent.get(from);
+    if (!past) spent.set(from, (past = allowance(MAX_CELLS, () => mends(from))));
+    return past(n) <= 0;
   };
 
   const forHost: Handlers = {
-    dig(from, { c }) {
-      const cells = readCells(c);
-      const ok = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k) && !missionStone(k)) : [];
+    dig(from, { c, p }) {
+      const cells = readCells(c), by = doer(from, p);
+      const near = may(from, cells.length) ? cells.filter(([k]) => reaches(by, k) && !full(k) && !missionStone(k)) : [];
+      const ok = hands ? near.filter(([k, v]) => hands.dig(from, k, v)) : near;
       write(ok);
+      if (ok.length) hands?.dug(from, ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
       // the two would be in no chest.
       for (const [k] of ok) if (store.getState().chests.has(k)) writeChest(k, null);
@@ -192,10 +218,10 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       if (back.length) send(from, { t: 'cells', c: back, b: from });
       if (ok.length) tell({ t: 'cells', c: ok, b: from }, from);
     },
-    stow(from, { k, r, d }) {
+    stow(from, { k, r, d, p }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
       const have = store.getState().chests.get(k);
-      const ok = reaches(from, k) && may(from, 1);
+      const ok = reaches(doer(from, p), k) && may(from, 1) && (hands?.open(from, k) ?? true);
       const into = ok ? have ?? readChest(r) : null;
       const inventory = { ...have?.inventory };
       // What the friend's bag already gave or took and the chest did not: another hand was quicker, or it is gone.
@@ -216,8 +242,8 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       const now = store.getState().chests.get(k) ?? null;
       for (const f of friends()) send(f.id, { t: 'chest', k, r: now, b: from, ...(f.id === from && Object.keys(x).length && { x }) });
     },
-    act(from, { n, a }) {
-      const f = friends().find((p) => p.id === from);
+    act(from, { n, a, p }) {
+      const f = doer(from, p);
       if (f && typeof n === 'string') act(n, a ?? null, { id: f.id, x: f.x, y: f.y, z: f.z });
     },
   };

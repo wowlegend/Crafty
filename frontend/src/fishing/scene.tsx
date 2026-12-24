@@ -9,8 +9,6 @@ import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { castPoint, fightLook, grip } from '../fight/fightView.ts';
 import { realMaterial } from '../render/realMaterial.ts';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
-import { skyLevel, skyLight } from '../render/skyLight.ts';
-import { useWebGPUCanvas } from '../render/webgpuCanvas.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.ts';
@@ -21,7 +19,7 @@ import { Rod, stepRod } from './rod.ts';
 import Serpent, { loadWyrm } from './SerpentView.tsx';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
-const LINKS = 26, SKY = 0.42; // the sky's share of the light, as on every sculpted body
+const LINKS = 26;
 const TAUT = new THREE.Color('#FF4A1C');
 const SHOWN_S = 3.6; // a caught fish turns in front of the player this long
 
@@ -77,21 +75,15 @@ interface Seen {
 export function FishingAir() {
   const monster = useGameStore((s) => s.fishMonster);
   const line = useRef<THREE.InstancedMesh>(null), float = useRef<THREE.Mesh>(null), shade = useRef<THREE.Mesh>(null), fish = useRef<THREE.Mesh>(null);
-  // WebGPU lights everything by the sky; elsewhere brass has nothing to mirror unless it is given one (render/skyLight.ts).
-  const envMap = useWebGPUCanvas() ? null : skyLight();
   const kit = useMemo(() => ({
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
-    floatMat: realMaterial(null, { vertexColors: true, roughness: 0.3, envMap }),
-    fishMat: fishMaterial({ envMap }),
+    floatMat: realMaterial(null, { vertexColors: true, roughness: 0.3 }),
+    fishMat: fishMaterial(),
     lineMat: new THREE.MeshBasicMaterial({ toneMapped: false }),
     shadeMat: new THREE.MeshBasicMaterial({ color: '#0A2A3A', transparent: true, opacity: 0, depthWrite: false }),
-  }), [envMap]);
-  const [held] = useState(() => {
-    const worn: THREE.MeshStandardMaterial[] = [];
-    return { rod: new Rod((m) => { m.envMap = envMap; worn.push(m); return m; }, 1.8), worn, tip: new THREE.Vector3(), pull: new THREE.Vector3() };
-  });
-  const glossy = useMemo(() => [...held.worn, kit.floatMat, kit.fishMat], [held, kit]);
+  }), []);
+  const [held] = useState(() => ({ rod: new Rod((m) => m, 1.8), tip: new THREE.Vector3(), pull: new THREE.Vector3() }));
   const st = useRef<Seen>({ phase: null, model: null, shown: 0, id: null, next: 0 });
   useEffect(() => () => { held.rod.dispose(); fishPose.tipAt = fishPose.stepAir = null; fishPose.rod = 0; fishPose.shows = false; }, [held]);
   useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
@@ -108,7 +100,6 @@ export function FishingAir() {
     const { rod } = held, fist = fishPose.rod > 0 ? grip.R : null;
     if (fist !== rod.group.parent) { rod.group.removeFromParent(); fist?.add(rod.group); }
     rod.group.visible = !!fist;
-    if (envMap) for (const m of glossy) m.envMapIntensity = skyLevel.value * SKY;
     if (fist) {
       rod.bend(fishPose.bend, c ? held.pull.set(fishPose.fx, fishPose.fy, fishPose.fz).sub(rod.group.getWorldPosition(_p)) : null, fishPose.turn);
       fishPose.tipAt = rod.group.localToWorld(held.tip.copy(rod.tip));

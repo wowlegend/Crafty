@@ -16,7 +16,8 @@ import { world } from './deeds.ts';
 import { CAST, type Cast } from './elements.ts';
 import { eye } from './eye.ts';
 import { carryStep, clearSpells, hand, QUICK, press, release, spikes, stepFlights, stepHeld } from './spells.ts';
-import { bearer, forget, shows, tells, theirs, type Told } from './mirror.ts';
+import { lightBlade } from './caster.ts';
+import { bearer, forget, shows, tellAgain, tells, theirs, type Told } from './mirror.ts';
 import { mantle, orbs, pillars, raise } from './fields.ts';
 import { NOTE } from './notes.ts';
 import { swingGreat } from './runes/steel.ts';
@@ -205,4 +206,19 @@ it('a note that makes no sense stands nothing up, one told again nothing twice, 
   shows(3, { o, a: [[NOTE.flight, 0, 0, 0, 10, -20, 0, 0, -200, 200, 5, 5, 0], [NOTE.spike, 60, 0, -30, 0, 15, 90]] });
   setAway(false);
   expect([flights.length, spikes.length]).toEqual([0, 3]);
+});
+
+it('a friend sees the blade in this hand take fire, and go out', () => {
+  company();
+  lightBlade('fire', 1000);
+  const lit = telling(600);
+  expect(of(lit, NOTE.lit)).toEqual([[NOTE.lit, 1, 0]]);
+  shows(FRIEND, lit[0]);
+  expect(theirs.get(FRIEND)!.lit).toMatchObject({ el: 'fire', glow: 1 });
+  const out = telling(600);
+  expect(of(out, NOTE.lit)).toEqual([[NOTE.lit, 0, 0]]);
+  shows(FRIEND, out.find((t) => t.a.some((n) => n[0] === NOTE.lit))!);
+  expect(theirs.get(FRIEND)!.lit).toBeNull();
+  tellAgain();
+  expect(of([tells()!], NOTE.lit), 'and one who comes back is told that it is out').toEqual([[NOTE.lit, 0, 0]]);
 });

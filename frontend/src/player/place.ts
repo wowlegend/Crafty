@@ -12,6 +12,7 @@ import { placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
 import { endString } from '../game/meleeString.ts';
 import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
@@ -38,7 +39,7 @@ export function lieDead(p: Self, { body }: Frame) {
   endString();
   p.blows.length = 0; // and a heavy blade still on its way down
   resetStance();
-  playerFight.afoot(false); // nor the blow that killed, half felt
+  playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
   playerFight.doing = 'fallen';
   dropMotion(p);
   p.formCam.active = false;
@@ -159,5 +160,6 @@ function freeFromRock(p: Self, f: Frame): boolean {
   console.warn(at.by === 'column' ? 'Player was in the rock; stood on its column\'s top, through the rock over it.' : 'Player was in the rock; stood clear where they were.');
   standAt(p, f, at);
   p.velocityY = 0;
+  deeds.freed += 1;
   return true;
 }

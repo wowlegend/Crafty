@@ -9,6 +9,7 @@
 import { STRINGS } from '../i18n/strings.ts';
 import { t as translate, type Line, type Say, type Vars } from '../i18n/i18n.ts';
 import type { NoticeKind, NoticeOptions, NoticeVar, NoticeVars } from '../store/gameState.ts';
+import { keyName } from '../input/pad.ts';
 import { itemName } from './menu/names.ts';
 
 /** One notice as it is kept on screen: `key` and `vars`, or plain `text`. */
@@ -40,7 +41,7 @@ export function tally(names: readonly (string | number)[], t: Say) {
 /** PURE. A notification from what a caller hands addNotification: a dictionary key (with `vars`) or a plain string. Its
  *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none, and neither has a key raised with
  *  `opts.each` (a loot line, a quest's completion: each raise is its own news, not a repeat). `opts.boss` marks one of
- *  the dragon's one-off calls (the arrival, the phase changes, the defeat: world/bossSystem.js bossCall). */
+ *  the dragon's one-off calls (the arrival, the phase changes, the defeat: dragon/encounter.ts bossCall). */
 export function toNotification(message: unknown, type: NoticeKind = 'info', opts: NoticeOptions = {}): Notification {
   const isKey = typeof message === 'string' && Object.prototype.hasOwnProperty.call(STRINGS.en, message);
   const base = isKey ? { key: message as Line, vars: opts.vars } : { text: String(message ?? '') };
@@ -50,10 +51,14 @@ export function toNotification(message: unknown, type: NoticeKind = 'info', opts
 
 /** What the first fight says itself, under the compass (night/firstFight.ts). */
 const COACHED = new Set<Line | undefined>(['notice.hearthLends', 'notice.emberSleeps']);
-/** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
-export const hushed = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
-/** PURE. Whether it is told after that fight instead, one every WAIT_MS: an errand done, a new power, a place to go. */
-export const waits = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
+/** PURE. Whether a notification is not said at all: in a new player's first fight, `coach` its line, feats and loot; and until the first
+ *  night is behind them (`early`), feats and bounties, which nobody has told them of. */
+export const hushed = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined, early = false) => early && (n.type === 'achievement' || n.key === 'notice.questComplete') || !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
+/** What a new player has no use for before their first night, and is told of after it. */
+const AFTER_THE_NIGHT = new Set<Line | undefined>(['notice.rune', 'notice.bind', 'notice.bind.more', 'notice.element.storm', 'notice.element.void']);
+/** PURE. Whether it is told later instead, one every WAIT_MS: once the story has no words of its own up (`busy`: the first fight's line, a
+ *  mission's card), an errand done, a new power, a place to go; and once the first night is over (`early`), the powers past the first two. */
+export const waits = (n: Pick<Notification, 'type' | 'key'>, busy: unknown, early = false) => early && AFTER_THE_NIGHT.has(n.key) || !!busy && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
 export const WAIT_MS = 3000;
 
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One
@@ -67,11 +72,13 @@ export const admits = (recent: ReadonlyMap<string, number>, dedupe: string | nul
 const isList = (v: NoticeVar): v is readonly NoticeVar[] => Array.isArray(v);
 /** A var as shown: a `{ key, vars }` value (a name: a boss, a quest, a reward) translated by `t`, its own vars first, or
  *  its `or` where no table holds the key yet (the menu's lines come with its chunk); a list joined with the language's
- *  separator, things in it counted (tally); and under `item` or `items`, what the bag calls a thing by its name. */
+ *  separator, things in it counted (tally); under `item` or `items`, what the bag calls a thing by its name; and a `key` as
+ *  whatever is in the player's hands names it. */
 const shownVar = (v: NoticeVar, t: Say, name: string): string | number => {
   if (isList(v)) { const all = v.map((x) => shownVar(x, t, name)); return name === 'items' ? tally(all, t) : all.join(t('notice.listSep')); }
   if (v && typeof v === 'object') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }
-  return typeof v === 'string' && (name === 'item' || name === 'items') ? itemName(t, v) : v;
+  if (typeof v !== 'string') return v;
+  return name === 'item' || name === 'items' ? itemName(t, v) : name === 'key' ? keyName(v) : v;
 };
 /** A notification's vars, each as shown. */
 const shownVars = (vars: NoticeVars | undefined, t: Say): Vars | undefined => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v!, t, k)])) : vars);

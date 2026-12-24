@@ -1,0 +1,138 @@
+name: cloudflare
+
+# The game as Cloudflare serves it (wrangler.jsonc, frontend/cloud/), on this machine: Cloudflare's own server runs here as it does
+# there. Two ends meet at its door and talk by its relay, and the robot plays the title, the first fight and a reload from it.
+# With the label `there`, a Mac plays it at its own address, in Chrome, Firefox, Safari and an iPhone's Safari.
+# With the label `cost`, a Mac also counts what one visit asks of whoever serves the game (frontend/scripts/perf/visit-cost.mjs).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'wrangler.jsonc'
+      - 'frontend/cloud/**'
+      - 'frontend/api/**'
+      - 'frontend/src/net/**'
+      - 'frontend/src/open/**'
+      - 'frontend/scripts/cloud/**'
+      - 'frontend/public/_headers'
+      - 'frontend/scripts/perf/visit-cost.mjs'
+      - 'frontend/scripts/visual/safari*.mjs'
+      - '.github/workflows/cloudflare.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-${{ github.event.action == 'labeled' && github.event.label.name || 'push' }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serves:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-open, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Serve it, built as Cloudflare builds it
+        run: |
+          npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
+          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
+          tail -50 "$RUNNER_TEMP/served.txt"; exit 1
+      - name: An open world, with a crowd in it and with those who do not behave
+        run: cd frontend && node scripts/cloud/crowd.mjs --players 12 --seconds 10 --check --at ws://localhost:8787 && node scripts/cloud/rude.mjs --at http://localhost:8787
+      - name: A hero is kept, and found again from another device
+        run: cd frontend && node scripts/cloud/keep.mjs --at http://localhost:8787
+      - name: An AI agent comes in by its own door, plays by the rules, is seen for what it is, and is stopped
+        run: cd frontend && node scripts/cloud/agent.mjs --at http://localhost:8787
+      - run: cd frontend && npx playwright install chromium
+      - name: Two friends meet at the door and talk by the relay
+        run: cd frontend && COOP_SITE=http://localhost:8787 node scripts/dev/coop-relay.mjs
+      - name: The music comes in parts
+        run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" http://localhost:8787/music/day.mp3)" = "206 100" ]'
+      - name: The robot plays from it
+        run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
+      - name: A player saves their hero and finds it on a laptop; a page goes into an open world where others are. What they saw is published (git fetch origin refs/robot/<sha>-open)
+        env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        run: |
+          set -o pipefail; bad=0
+          (cd frontend && node scripts/cloud/see-keep.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open/keep" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
+          (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee -a "$RUNNER_TEMP/open.txt" || bad=1
+          cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/open-index"
+          git read-tree --empty
+          (cd "$RUNNER_TEMP/open" && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "open, $SHA")
+          git push --quiet --force origin "$commit:refs/robot/$SHA-open"
+          exit $bad
+      - if: failure()
+        run: tail -100 "$RUNNER_TEMP/served.txt"
+
+  there:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 30
+    env: { SITE: 'https://crafty.neondrop.gg' }
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium firefox
+      - run: curl -sI "$SITE/" && curl -s "$SITE/" | grep -o '<meta name="build"[^>]*>'
+      - name: The music comes in parts
+        run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" "$SITE/music/day.mp3")" = "206 100" ]'
+      - name: Two friends meet at its door and talk by its relay
+        run: COOP_SITE="$SITE" node scripts/dev/coop-relay.mjs
+      - run: node tests/robot/run.mjs --site "$SITE" --browser chrome --pictures stops --legs 'title,first fight,first errand,save and reload'
+      - if: always()
+        run: node tests/robot/run.mjs --site "$SITE" --browser firefox --pictures stops --legs 'title,first fight,save and reload'
+
+  there-safari:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, in Safari
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-there, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: cd frontend && npm install --no-audit --no-fund
+      - run: sudo safaridriver --enable || true
+      - name: A stranger comes in the Mac's Safari and in an iPhone's, plays, and comes back
+        env: { SHA: "${{ github.event.pull_request.head.sha }}" }
+        run: |
+          set -o pipefail; bad=0; out="$RUNNER_TEMP/there"; mkdir -p "$out"
+          (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --only mac --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
+          (cd frontend && node scripts/visual/safari.mjs --only iphone --through https://crafty.neondrop.gg --minutes 8 --out "$out" 2>&1) | grep -v '^[A-Za-z0-9+/=]\{200,\}$' | tee -a "$RUNNER_TEMP/there.txt" || bad=1
+          cp "$RUNNER_TEMP/there.txt" "$out/log.txt"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/there-index"
+          git read-tree --empty
+          (cd "$out" && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "there, $SHA")
+          git push --quiet --force origin "$commit:refs/robot/$SHA-there"
+          exit $bad
+
+  cost:
+    if: github.event.action == 'labeled' && github.event.label.name == 'cost'
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    strategy: { fail-fast: false, matrix: { who: [phone, laptop] } }
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: npx playwright install chromium
+      - run: node scripts/perf/visit-cost.mjs --who ${{ matrix.who }}

@@ -1,29 +1,91 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
 
-let frames: ((at: number) => void)[] = [], now = 0;
+const frames = new Map<number, (at: number) => void>();
+let asked = 0, now = 0;
 /** A frame `ms` after the last, and what its drawing leaves behind it. */
-const frame = async (ms = 16) => { now += ms; for (const f of frames.splice(0)) f(now); await vi.advanceTimersByTimeAsync(0); };
+const frame = async (ms = 16) => { now += ms; const all = [...frames.values()]; frames.clear(); for (const f of all) f(now); await vi.advanceTimersByTimeAsync(4); };
 
 describe('getting ready while the game is played', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    frames = []; now = 1000;
-    vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.push(f); return frames.length; });
-    vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+    frames.clear(); now = 1000;
+    vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.set(++asked, f); return asked; });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
   });
   afterEach(() => { worldSeen(null); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  it('goes a piece to a frame, what is wanted before what can wait', async () => {
+  it('goes a few small pieces to a frame, what is wanted before what can wait', async () => {
     worldSeen(true);
     const done: string[] = [];
     void spare().then(() => done.push('stone'));
-    void turn().then(() => done.push('hero'));
-    void turn().then(() => done.push('wolf'));
-    const seen: string[] = [];
-    for (let i = 0; i < 12 && done.length < 3; i++) { await frame(); seen.push(done.join(' ')); }
-    expect(done).toEqual(['hero', 'wolf', 'stone']);
-    expect(seen.filter(Boolean).length, 'never two in one frame').toBeGreaterThanOrEqual(3);
+    for (const name of ['hero', 'wolf', 'ox', 'boar', 'spider']) void turn().then(() => done.push(name));
+    const seen: number[] = [];
+    for (let i = 0; i < 12 && done.length < 6; i++) { await frame(); seen.push(done.length); }
+    expect(done).toEqual(['hero', 'wolf', 'ox', 'boar', 'spider', 'stone']);
+    expect(Math.max(...seen.map((n, i) => n - (seen[i - 1] ?? 0)))).toBe(4);
+  });
+
+  it('puts a body before what is none, and what comes first before them all', async () => {
+    worldSeen(true);
+    const done: string[] = [];
+    for (const [name, rank] of [['wall', undefined], ['smith', 'body'], ['leaf', undefined], ['dragon', 'first'], ['guide', 'body'], ['ring', 'first']] as const) void turn(rank).then(() => done.push(name));
+    for (let i = 0; i < 8 && done.length < 6; i++) await frame();
+    expect(done).toEqual(['dragon', 'ring', 'smith', 'guide', 'wall', 'leaf']);
+  });
+
+  it('lets the people wait for the land behind the curtain, and says when the land is there', async () => {
+    worldSeen(true); letPeopleWait(true);
+    const done: string[] = [];
+    for (const [name, rank] of [['smith', 'body'], ['wall', undefined], ['dragon', 'first'], ['guide', 'body'], ['leaf', undefined]] as const) void turn(rank).then(() => done.push(name));
+    expect(landLaid()).toBe(false);
+    for (let i = 0; i < 8 && done.length < 5; i++) await frame();
+    expect(done).toEqual(['dragon', 'wall', 'leaf', 'smith', 'guide']);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(landLaid()).toBe(true);
+    void turn('body').then(() => done.push('healer'));
+    expect(landLaid(), 'the people are not the land').toBe(true);
+    void turn().then(() => done.push('roof'));
+    expect(landLaid()).toBe(false);
+    letPeopleWait(false);
+    for (let i = 0; i < 8 && done.length < 7; i++) await frame();
+    expect(done.slice(5)).toEqual(['healer', 'roof']);
+  });
+
+  it('goes a piece that takes long alone', async () => {
+    worldSeen(true);
+    let done = 0;
+    const now = vi.spyOn(performance, 'now');
+    for (let i = 0; i < 3; i++) void turn().then(() => { done++; const at = performance.now(); now.mockImplementation(() => at + 9); });
+    const seen: number[] = [];
+    for (let i = 0; i < 12 && done < 3; i++) { await frame(); if (done !== seen.at(-1)) seen.push(done); }
+    now.mockRestore();
+    expect(seen.filter(Boolean)).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the recorded sounds off the line until the first picture, and then lets them all come', async () => {
+    worldSeen(false);
+    let came = 0;
+    void shown().then(() => { came++; });
+    void shown().then(() => { came++; });
+    await vi.advanceTimersByTimeAsync(5000); expect(came).toBe(0);
+    worldSeen(true);
+    expect(came, 'the frame that shows it comes first').toBe(0);
+    await frame(); expect(came).toBe(2);
+    await shown();
+  });
+
+  it('puts the first picture ahead of what is wanted once Start is pressed, but not for ever', async () => {
+    worldSeen(false);
+    let houses = 0;
+    const house = () => { void turn().then(() => { houses++; }); };
+    house(); await vi.advanceTimersByTimeAsync(0); expect(houses, 'on the title nobody waits').toBe(1);
+    worldSeen(false, true);
+    house(); house(); await vi.advanceTimersByTimeAsync(1000); expect(houses).toBe(1);
+    worldSeen(true, true);
+    await frame(); await frame(); await frame(); expect(houses).toBe(3);
+    worldSeen(false, true); // another world
+    house(); await vi.advanceTimersByTimeAsync(5000); expect(houses, 'a world that does not come').toBe(4);
   });
 
   it('leaves a frame free after a long one, and goes on where frames are always long', async () => {
@@ -32,6 +94,19 @@ describe('getting ready while the game is played', () => {
     void turn().then(() => { made++; });
     await frame(100); expect(made).toBe(0);
     await frame(100); expect(made).toBe(1);
+  });
+
+  it('comes to take every frame of a slow machine, and still rests after one that is long there', async () => {
+    worldSeen(true);
+    let done = 0;
+    for (let i = 0; i < 160; i++) void turn().then(() => { done++; });
+    for (let i = 0; i < 20; i++) await frame(90);
+    const from = done;
+    for (let i = 0; i < 6; i++) await frame(90);
+    expect(done - from).toBe(24);
+    await frame(300); expect(done - from).toBe(24);
+    await frame(90); expect(done - from).toBe(28);
+    while (done < 160) await frame(90);
   });
 
   it('holds nothing up before the world is drawn but what can wait, and goes on in a page nobody looks at', async () => {
@@ -44,5 +119,55 @@ describe('getting ready while the game is played', () => {
     worldSeen(true);
     await vi.advanceTimersByTimeAsync(300); // no frame comes
     expect(stone).toBe(1);
+  });
+
+  it('leaves the walk alone for a while between two that can wait, and never makes one that is wanted wait for that', async () => {
+    worldSeen(true);
+    let stones = 0, hero = 0;
+    for (let i = 0; i < 3; i++) void spare().then(() => { stones++; });
+    for (let i = 0; i < 6; i++) await frame();
+    expect(stones).toBe(1);
+    void turn().then(() => { hero++; });
+    await frame(); await frame();
+    expect([stones, hero]).toEqual([1, 1]);
+    await vi.advanceTimersByTimeAsync(130);
+    await frame(); await frame();
+    expect(stones).toBe(2);
+  });
+
+  it('says it is at rest once nothing waits and the card has built what it had to, and never to who has left', async () => {
+    worldSeen(true);
+    let building = true, moves = 0;
+    buildsWhile(() => building);
+    const left = new AbortController();
+    void atRest(new AbortController().signal).then(() => { moves++; });
+    void atRest(left.signal).then(() => { moves += 10; });
+    left.abort();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(moves).toBe(0);
+    building = false;
+    await vi.advanceTimersByTimeAsync(800);
+    expect(moves).toBe(0);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(moves).toBe(1);
+  });
+
+  it('is at rest at a friend\'s door too, behind which no world is built', async () => {
+    worldSeen(false);
+    buildsWhile(() => false);
+    let moves = 0;
+    void atRest(new AbortController().signal).then(() => { moves++; });
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(moves).toBe(1);
+  });
+
+  it('may take long pieces on the title and behind the curtain, and not once the world is looked at', () => {
+    worldSeen(false);
+    expect(outOfSight()).toBe(true);
+    letPeopleWait(true);
+    worldSeen(true);
+    expect(outOfSight()).toBe(true);
+    letPeopleWait(false);
+    expect(outOfSight()).toBe(false);
   });
 });

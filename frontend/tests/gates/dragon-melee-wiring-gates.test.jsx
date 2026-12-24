@@ -80,7 +80,7 @@ const saved = useGameStore.getState();
 const savedMethods = { checkMobsInMeleeCone: GameMethods.checkMobsInMeleeCone, damageMob: GameMethods.damageMob };
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, endingPending: false, isWebGLContextLost: false, isAlive: true,
+  ...closed, endingPending: false, graphicsLost: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 let hits;

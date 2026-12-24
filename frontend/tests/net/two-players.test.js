@@ -570,7 +570,7 @@ describe('each sees the other', () => {
   it('the way their body faces in a fight seen from behind, and not where the picture is taken from', async () => {
     const { host, friend } = w, { camera } = host.page;
     const { playerFight } = await host.page.load('/src/fight/playerFight.ts'), { seeFight, unseeFight } = await host.page.load('/src/fight/fightView.ts'), { eyeIs } = await host.page.load('/src/render/playerEye.ts');
-    const room = { sweep: () => null, ahead: () => null, face: () => null }, me = host.at(), feet = { x: me.x, y: me.y - 1.57, z: me.z };
+    const room = { sweep: () => null, veiled: () => false, ahead: () => null, face: () => null }, me = host.at(), feet = { x: me.x, y: me.y - 1.57, z: me.z };
     playerFight.kit = { style: 'sword', moves: {} };
     camera.rotation.set(0, 0, 0, 'YXZ');
     // The Player's own frame, as far as the fight and its view go.
@@ -723,6 +723,67 @@ describe('one crowd of monsters', () => {
     expect(friend.mob(id)).toBe(undefined);
   });
 
+  it('one a friend kills the moment it is theirs to run is dead on the host\'s screen too', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 90, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 60, 0);
+    host.mob(id).position.x = 88;
+    let struck = false;
+    await w.seconds(2, () => { const m = friend.mob(id); if (!struck && m && !m.remote) { struck = true; friend.hit(m, 9999); } });
+    expect(struck).toBe(true);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+  });
+
+  it('one given away with its blow wound up does not land it the moment it is back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 14, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 1.6, 0.3, { isAggro: true });
+    expect(await w.until(() => host.mob(id).actPhase === 'windup')).toBe(true);
+    host.hide();
+    await w.seconds(1.5);
+    expect(!!friend.mob(id).remote, 'the friend\'s to run').toBe(false);
+    const saw = [], { damagePlayer } = host.S(), off = host.game.bus.on('windupStart', () => saw.push('tell'));
+    host.store.setState({ damagePlayer: () => saw.push('blow') });
+    host.show();
+    await w.seconds(4, () => {
+      if (!host.mob(id).remote) return;
+      saw.length = 0;
+      Object.assign(friend.mob(id), { act: '', readyAt: Infinity }).position.set(1.6, friend.mob(id).position.y, 0.3); // idle beside the host
+    });
+    off?.();
+    host.store.setState({ damagePlayer });
+    expect(saw.slice(0, 2)).toEqual(['tell', 'blow']);
+  });
+
+  it('what fell while a friend looked at another tab does not come down on them when they are back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 3, z: 0 });
+    await w.seconds(0.5);
+    const [mine, theirs] = await Promise.all(w.both.map((p) => p.page.load('/src/game/mobHazards.ts')));
+    for (const all of [mine, theirs]) all.clearHazards();
+    const { spawnEnemyProjectile } = friend.S(), flown = [];
+    friend.store.setState({ spawnEnemyProjectile: (p) => flown.push(p) > 0 });
+    const falls = async () => {
+      mine.castHazard({ kind: 'slam', x: 3, y: host.page.ground.top(3, 0), z: 0, r: 3, warnMs: 900, damage: 20, owner: null });
+      host.game.role.net.arrow([12, 53, 0], [3, 53, 0], { damage: 15, owner: null });
+      await w.seconds(0.3);
+      return [theirs.hazards.length, flown.length];
+    };
+    expect(await falls(), 'SETUP: seen when it falls').toEqual([1, 1]);
+    theirs.clearHazards(); // what draws them ages them, and is not here
+    friend.hide();
+    await w.seconds(1);
+    await falls();
+    await w.seconds(3);
+    friend.show();
+    await w.seconds(0.1);
+    expect([theirs.hazards.length, flown.length]).toEqual([0, 1]);
+    friend.store.setState({ spawnEnemyProjectile });
+    mine.clearHazards();
+  });
+
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
     const { host, friend } = w;
     friend.go({ x: 90, z: 0 });
@@ -737,6 +798,21 @@ describe('one crowd of monsters', () => {
     await w.seconds(1);
     expect(friend.mob(id).crusted).toBe(false);
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);
+  });
+
+  it('the ghost ship sails on as fast for a friend while the host looks at another tab', async () => {
+    const { host, friend } = w, reef = friend.mission('maps').places().isle('reef');
+    host.store.setState({ missions: { maps: { heard: true, seen: true } } });
+    friend.go({ x: reef.x + 150, z: reef.z, y: 30 });
+    await w.seconds(3);
+    const { hull } = friend.mission('maps').ghost;
+    const sails = async () => { const { x, z } = hull; await w.seconds(5); return Math.hypot(hull.x - x, hull.z - z); };
+    const watched = await sails();
+    expect(watched, 'SETUP: she is not under way').toBeGreaterThan(10);
+    host.hide();
+    await w.seconds(1);
+    expect(await sails()).toBeGreaterThan(watched * 0.7);
+    host.show();
   });
 
   it('one the other\'s browser runs is slowed by a creature or a spell of yours that does not hurt it', async () => {
@@ -1027,6 +1103,79 @@ const state = ({ S, mobs }) => {
   const s = S();
   return JSON.parse(JSON.stringify({ blocks: [...s.worldBlocks], chests: [...s.chests], missions: s.missions, siege: s.siege, lit: s.litShrines, hearth: s.hearthLit, boss: [s.bossActive, s.bossHealth, s.gameWon], night: s.nightCount, bag: s.inventory, health: s.playerHealth, level: s.level, coins: s.coins, mobs: mobs().map((e) => [e.id, e.health, e.type]) }));
 };
+
+describe('when the line of two who play by the relay breaks', () => {
+  /** As net/relay.ts goes through a break: the states are gone, and every word comes at once when the line is whole again. */
+  function breakLine({ host, friend }) {
+    const ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)], kept = [];
+    const was = ends.map((l) => [l.onMessage, l.onFast]);
+    ends.forEach((l, i) => { l.mends = l.mending = true; l.onMessage = (m) => kept.push(() => was[i][0](m)); l.onFast = () => {}; });
+    return () => { ends.forEach((l, i) => { l.mending = false; [l.onMessage, l.onFast] = was[i]; }); for (const word of kept) word(); return kept.length; };
+  }
+
+  it('what the friend put away, dug, built and struck meanwhile, and far from where they stood, is done once it is whole; both are shown the break', async () => {
+    const { host, friend } = w, ids = Array.from({ length: 12 }, (_, i) => host.spawn('zombie', 8 + (i % 4), Math.floor(i / 4)));
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    for (const id of ids) Object.assign(host.mob(id), { maxHealth: 5000, health: 5000 });
+    await w.seconds(1);
+    const was = census(w), mend = breakLine(w), life = () => ids.reduce((sum, id) => sum + host.mob(id).health, 0), whole = life();
+    for (let i = 0; i < 100; i++) { for (const id of ids) if (friend.mob(id)) friend.game.methods.GameMethods.damageMob(id, 3, 'fireball', 'player-dot'); await w.seconds(0.1); }
+    friend.put(CHEST, 'Diamond', 3);
+    friend.go({ x: 150, z: 0 });
+    const y = Math.floor(friend.at().y), cells = Array.from({ length: 900 }, (_, i) => [`${135 + (i % 30)}_${y}_${Math.floor(i / 30) - 15}`, 3]);
+    for (let i = 0; i < 900; i += 300) friend.S().setWorldBlocks(new Map([...friend.S().worldBlocks, ...cells.slice(i, i + 300)]));
+    await w.seconds(0.5);
+    expect([host.coop().mending, friend.coop().mending]).toEqual([[friend.at().id], [0]]);
+    expect(mend(), 'more words than a second is allowed').toBeGreaterThan(1000);
+    await w.seconds(1);
+    expect(wrong(w, was), 'made or lost').toEqual([]);
+    expect(host.chest(CHEST).Diamond).toBe(3);
+    for (const p of w.both) expect(cells.filter(([k, v]) => p.S().worldBlocks.get(k) !== v), p.name).toEqual([]);
+    expect(whole - life(), 'twelve monsters burned for ten seconds').toBeGreaterThan(0.95 * 12 * 100 * 3);
+    expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
+  });
+
+  it.each([['the line is given up', 'lost', 'lost'], ['the relay\'s day is used up', 'relay', 'spent'], ['the friend goes home', 'left', null]])('and when %s instead, what was on its way is back in their bag, and the host is told how they went', async (_, why, news) => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)];
+    breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(0.5);
+    if (why === 'left') friend.game.session.leaveWorld();
+    else for (const l of ends) { l.spent = why === 'relay'; l.close(); }
+    await w.seconds(0.5);
+    expect(friend.coop().problem).toBe(why);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+    if (news) expect(host.coop().news.kind).toBe(news);
+  });
+
+  it('nothing is there twice when it is whole again just after the friend went home', async () => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), mend = breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(3);
+    friend.game.session.leaveWorld();
+    await w.seconds(0.1);
+    mend();
+    await w.seconds(0.5);
+    expect(host.coop().friends).toEqual([]);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+  });
+
+  it('and a flood is a flood by the relay too', async () => {
+    const { host, friend } = w, link = friend.game.session.currentPlay().link(0);
+    host.game.session.currentPlay().link(friend.at().id).mends = true;
+    for (let i = 0; i < 10000; i++) link.send({ t: 'emote', k: 'wave' });
+    expect(await w.until(() => !host.coop().friends.length)).toBe(true);
+  });
+});
 
 describe('a friend\'s browser that says anything', () => {
   it('changes nothing with words that are not words of the game\'s', async () => {

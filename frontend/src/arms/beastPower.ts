@@ -20,7 +20,7 @@ import { HITSTOP } from '../game/trauma.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
 import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
-import { stagger } from './strike.ts';
+import { hurtDragon, stagger } from './strike.ts';
 
 /** The numbers: `mult` on the form's own blow, `ms` how long the move carries the body, `mps` how fast. */
 export const POWERS = Object.freeze({
@@ -89,7 +89,7 @@ function hurt(e: Mob, damage: number, spark: DamageKind, { away = null, shove = 
 function dragonToo(act: Act, p: Point, r: number, damage: number) {
   if (act.dragon || !dragonOnLine(p.x, p.y, p.z, 0, 0, 0, r)) return;
   act.dragon = true;
-  useGameStore.getState().damageBoss?.(Math.round(damage));
+  hurtDragon(Math.round(damage), POWERS[act.form].spark);
   sound('hit:scale', bossCombat.position);
 }
 

@@ -45,6 +45,19 @@ describe('inventory consumable Use (jsdom) — heal + decrement', () => {
   });
 });
 
+it('under a finger the first tap on a potion looks at it, and the second drinks it', () => {
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+  render(<Inventory onClose={() => {}} />);
+  const tile = document.querySelector('[data-item="Health Potion"]'), left = () => useGameStore.getState().inventory.blocks['Health Potion'];
+  // A tap as Chrome makes one: the press gives the button the focus unless it is refused, and then comes the click.
+  const tap = () => { if (fireEvent.mouseDown(tile)) fireEvent.focus(tile); fireEvent.click(tile); };
+  tap();
+  expect([screen.getByTestId('item-act').textContent, left()]).toEqual(['Use', 2]);
+  tap();
+  expect(left()).toBe(1);
+  delete navigator.maxTouchPoints;
+});
+
 // A potion whose whole effect the cap would clamp away is refused, not spent (registry AUDIT:numeric:potion-spent-at-full):
 // at full health or mana, Use spent it for nothing and said nothing. Below the cap it still applies and is spent.
 // The button says so: a notice waits under the menu, where nobody sees it.

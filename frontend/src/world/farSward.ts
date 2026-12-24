@@ -1,0 +1,82 @@
+import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import * as THREE from 'three';
+import type { Node } from 'three/webgpu';
+import { SMALL } from '../render/sward/swardShaders.ts';
+import { TUFT_SIDE } from './farTextures.ts';
+import { TOPS, cloths } from './farLandMaps.ts';
+import { skyFrameRef } from '../render/mood.ts';
+import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+
+// Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
+// tips the sun shines through, and a slope that never goes as dark as bare ground would: its blades stand every way, and some
+// always face the light. The near ground (groundLook.ts) and the land past it (farGround.ts) both wear this, so a hill keeps its
+// nap all the way out.
+
+/** A tuft is this many metres across at the least, and this share of its distance from the eye: some ten points wide. */
+const LEAST = 0.55, SEEN = 0.011;
+const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => { self.value.fromArray(skyFrameRef.current.keyDir); }) as unknown as Vec3;
+
+/** The picture's own mean, height and shade: what it fades to where its tufts are too fine to see. */
+export const TUFT_MEAN = [0.45, 0.5] as const;
+const MEAN = vec2(...TUFT_MEAN);
+const TURN = 0.62, C = Math.cos(TURN), S = Math.sin(TURN);
+/** The same tufts, turned, so that two sizes of them never line up. */
+const turned = (p: Vec2) => vec2(p.x.mul(C).sub(p.y.mul(S)), p.x.mul(S).add(p.y.mul(C)));
+
+/**
+ * The tufts at world `xz`, `far` metres off: vec4(lean in x, lean in z, height, shade), each 0 to 1 but the leans. Two sizes are read, each twice the
+ * other, and as you come nearer the smaller takes over: nothing pops, and there is always a tuft that the eye can make out.
+ */
+const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
+  const step = log2(max(far.mul(SEEN), LEAST).div(LEAST)).toVar(), size = exp2(floor(step)).mul(LEAST * TUFT_SIDE).toVar(), over = step.sub(floor(step)).toVar();
+  // Every other size lies turned, whichever of the two it is read as, so what was the larger is itself still when it becomes the smaller.
+  const odd = mod(floor(step), 2).greaterThan(0.5).toVar();
+  const lie = (p: Vec2, turn: Node<'bool'>, aside: number) => select(turn, turned(p).add(aside), p) as unknown as Vec2;
+  const read = (across: Float, turn: Node<'bool'>) => {
+    const t = texture(cloths.tops, lie(xz.div(across) as Vec2, turn, 0.37)).depth(int(TOPS.tufts)).grad(lie(dx.div(across) as Vec2, turn, 0), lie(dy.div(across) as Vec2, turn, 0)).toVar(), lean = t.xy.mul(2).sub(1).toVar();
+    return vec4(select(turn, vec2(lean.x.mul(C).add(lean.y.mul(S)), lean.y.mul(C).sub(lean.x.mul(S))), lean), t.zw).toVar();
+  };
+  const small = read(size, odd), large = read(size.mul(2) as Float, odd.not());
+  // Two halves of unlike things are flatter than either: what the blend takes is given back.
+  const back = max(over.mul(over).add(over.oneMinus().mul(over.oneMinus())), 0.5).sqrt();
+  return vec4(mix(small.xy, large.xy, over).div(back), clamp(mix(small.zw, large.zw, over).sub(MEAN).div(back).add(MEAN), 0, 1)) as unknown as Vec4;
+};
+
+/** How tall a tuft stands for its breadth, how many times the look into the grass stops on its way down, and the furthest it goes along the ground, in tufts. */
+const STANDS = 0.62, STOPS = SMALL ? 3 : 4, DEEP = 2.6;
+
+/**
+ * What grass from afar does to a point: `tint` over its colour, and `bend` to add to its normal. `grown` 0 to 1 is how much of
+ * the point is grass, `n` which way its ground faces. The gradients `dx`, `dy` of the position are taken before any branch.
+ *
+ * Grass stands: seen along the ground, the tufts in front hide the feet of those behind. So the look goes on from where it meets
+ * the land's skin, which is taken for the grass's tops, down through them, and stops at the first tuft that reaches up to it.
+ */
+export function farSward({ p, n, dx, dy, far, grown }: { p: Vec3; n: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float }): { tint: Vec3; bend: Vec3 } {
+  const on = grown.mul(smoothstep(2, 14, far)).toVar('farGrown');
+  const view = p.sub(cameraPosition).div(max(far, 0.01));
+  const t = Fn(() => {
+    const v = vec4(0, 0, MEAN).toVar();
+    If(on.greaterThan(0.01), () => {
+      const across = max(far.mul(SEEN), LEAST), steep = max(dot(view, n).negate(), 0.05), along = view.xz.div(steep).mul(STANDS).toVar(), long = along.length();
+      along.mulAssign(min(float(1), float(DEEP).div(max(long, 0.01))).mul(across).div(STOPS));
+      const at = p.xz.toVar(), stopped = float(0).toVar();
+      for (let k = 0; k < STOPS; k++) {
+        const s = tufts(at.add(along.mul(k)) as Vec2, dx.xz, dy.xz, far).toVar(), high = 0.86 - (0.86 * k) / (STOPS - 1);
+        const meets = k === STOPS - 1 ? float(1) : smoothstep(high - 0.1, high + 0.04, s.z), new_ = meets.mul(stopped.oneMinus()).toVar();
+        // z: how light it is there, for how high the look stopped and how high the tuft itself stands
+        const found = vec4(s.xy, s.z.mul(0.45).add(high * 0.55), s.w).mul(new_);
+        if (k) v.addAssign(found); else v.assign(found);
+        stopped.addAssign(new_);
+      }
+    });
+    return v;
+  })().toVar('tuft');
+  // Against the sun its light comes through the tips.
+  const through = pow(max(dot(view, keyDir), 0), 3).mul(smoothstep(0.02, 0.2, keyDir.y)).toVar('through');
+  const own = mix(vec3(0.76, 0.9, 0.98), vec3(1.22, 1.06, 0.8), t.w);
+  const tip = mix(vec3(1.12, 1.16, 1), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
+  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)), on) as unknown as Vec3;
+  const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
+  return { tint, bend };
+}

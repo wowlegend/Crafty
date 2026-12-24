@@ -5,13 +5,12 @@ name: phone
 #   still (frontend/tests/phone/first-visit.mjs);
 #   an iPhone's own Safari in a simulator, with its bars showing: the screen upright and on its side, turned in play, and with
 #   another app in front for a while (frontend/tests/phone/run.mjs).
-# The Macs are few, so it runs on main every few hours and on a pull request that asks by the label `phone`.
+# The Macs are few, so it runs on main with a landing when three hours have passed and on a pull request that asks by the label `phone`.
 # The pictures and the log: git fetch origin refs/phone/<sha> && git archive FETCH_HEAD | tar x -C <dir>
 on:
   pull_request:
     types: [labeled] # once each time: a push leaves the run that waits for a Mac in its place
-  schedule: [{ cron: '20 */3 * * *' }]
-  workflow_dispatch:
+  workflow_dispatch: # by the train (frontend/scripts/ci/train.mjs)
 
 permissions:
   contents: read
@@ -28,6 +27,7 @@ jobs:
   safari:
     if: github.event_name != 'pull_request' || github.event.label.name == 'phone'
     name: an iPhone's Safari
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 35
     permissions:

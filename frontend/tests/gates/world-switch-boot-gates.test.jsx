@@ -2,9 +2,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import React from 'react';
+import { Blob as NodeBlob } from 'node:buffer';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
+import { whenDrawn } from '../_support/whenLoaded.js';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
@@ -40,9 +42,9 @@ const BOSS_HIDE = bossHide(1);
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
-vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The 3D world, stood in: it records the dragon props, and it runs, so its first frame takes back the boot's attempt
 // (systems/BootSettle.jsx).
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({
   GameScene: (p) => {
     globalThis.__scene = { active: p.bossActive, tier: p.bossTier };
@@ -56,7 +58,7 @@ vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
-vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
@@ -71,7 +73,7 @@ vi.mock('../../src/game/pageReload.js', () => ({
 }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
-const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (world/bossSystem.js)
+const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (dragon/encounter.ts)
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 const lair = blightHeartSite();
 
@@ -86,7 +88,7 @@ async function pageLoad() {
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // nothing moves before it is seen
   const S = () => useGameStore.getState();
   return {
     S, saves, bus, input, useGameStore,
@@ -133,7 +135,7 @@ describe('the context-loss resume keeps the world it saved', () => {
       const played = { quest: quest(p.S().questState), boss: { ...storeBoss(p.S()), active: false } }; // a loaded world has the dragon at its lair
       expect(played.quest.kills, 'SETUP: the kills never reached the quest log').toBe(12);
       expect(played.quest.completed.length, 'SETUP: no quest completed').toBeGreaterThan(0);
-      act(() => { p.S().setIsWebGLContextLost(true); });
+      act(() => { p.S().setGraphicsLost(true); });
       fireEvent.click(screen.getByTestId('context-loss-resume'));
       expect(globalThis.__reloads, 'the tap did not reload').toHaveLength(1);
       const id = p.S()._sessionWorldId; // the tap's save minted the slot
@@ -170,7 +172,7 @@ describe('the context-loss resume keeps the world it saved', () => {
     p.unload();
     p = await pageLoad();
     expect(p.S().coins, 'SETUP: New World did not boot a fresh world').toBe(0);
-    act(() => { p.S().setIsWebGLContextLost(true); });
+    act(() => { p.S().setGraphicsLost(true); });
     const reloads = globalThis.__reloads.length;
     fireEvent.click(screen.getByTestId('title-start'));
     expect(globalThis.__reloads.length, 'the tap did not reload').toBe(reloads + 1);
@@ -181,6 +183,40 @@ describe('the context-loss resume keeps the world it saved', () => {
     expect(p.S().coins, 'the reload left the new world').toBe(0);
     p.unload();
   }, 60000);
+});
+
+describe('a world brought to a browser that has none', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  for (const [label, room] of [['all of it', Infinity], ['with no room for the rest', 3000]]) {
+    it(`${label}: the title goes on with it, as it was set where it came from`, async () => {
+      vi.stubGlobal('Blob', NodeBlob); // jsdom's own has no stream()
+      const { packWorlds } = await import('../../src/game/worldCode.ts');
+      const { writeWorld } = await import('../../src/game/worldSaves.js');
+      const put = (id, level, at, blocks) => writeWorld(id, { name: id, created_at: at, saved_at: at, is_owner: true }, { saved_at: at, progression: { level }, world_data: { blocks } });
+      put('local_1', 3, '2026-10-01T10:00:00Z', Array.from({ length: 400 }, (_, i) => [`${i}_9_9`, 1]));
+      put('local_2', 9, '2026-10-20T10:00:00Z', []);
+      localStorage.setItem('crafty_settings', '{"musicVolume":0.25}');
+      const code = await packWorlds(['local_1', 'local_2']);
+      localStorage.clear();
+      const real = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+        if (k.startsWith('crafty_world_save_') && v.length > room) throw new DOMException('full', 'QuotaExceededError');
+        return real.call(this, k, v);
+      });
+      let p = await pageLoad();
+      expect(screen.queryByTestId('title-start'), 'SETUP: the title had a world').toBeTruthy();
+      act(() => { p.S().setShowWorldManager(true); });
+      await act(async () => { await vi.dynamicImportSettled(); });
+      fireEvent.click(screen.getByTestId('world-bring'));
+      fireEvent.change(screen.getByTestId('world-file'), { target: { files: [{ text: async () => code }] } });
+      await whenDrawn(() => globalThis.__reloads.length, () => act(async () => {})); // to the world that came, once it is unpacked
+      p.unload();
+      p = await pageLoad();
+      expect(screen.queryByTestId('title-continue'), 'the title would begin a new game').toBeTruthy();
+      expect(p.S()).toMatchObject({ _sessionWorldId: 'local_2', level: 9, musicVolume: 0.25, titleNotice: room < Infinity ? 'menu.noRoom' : null });
+      p.unload();
+    }, 60000);
+  }
 });
 
 describe('a world switch in play leaves nothing of the world before it', () => {

@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 /**
- * Whether the relay for friends whose networks will not link works on the live site. It never sees or shows the keys.
+ * Whether the way round works on the live site, for friends whose networks will not link (api/_coop/relay.js).
  *
- *   node scripts/dev/coop-relay.mjs          asks the live service for a loan the way the game does, and says what came of
- *                                            it: exit 0 lent, 1 not. Needs no browser. Takes one of the day's loans.
- *   node scripts/dev/coop-relay.mjs --play   then lets two browsers meet with every straight way shut, so that only the
- *                                            relay can carry them (.github/workflows/coop.yml, label `relay`).
+ *   node scripts/dev/coop-relay.mjs            two ends of the game's own link meet by the relay and talk: how many tries it
+ *                                              took, how long a word takes there and back, and whether any was lost. Exit 0
+ *                                              when they met. Needs no browser. Uses one of the day's 40 shares.
+ *   node scripts/dev/coop-relay.mjs --for=6    they talk for six minutes, which is past the life of one server.
+ *   node scripts/dev/coop-relay.mjs --play     then two browsers meet with every straight way shut, so that only the relay can
+ *                                              carry them (.github/workflows/coop.yml).
  *
- * COOP_SITE names another site.
+ * COOP_SITE names another site, such as `npx wrangler dev` on this machine (cloud/worker.ts).
  */
+import http from 'node:http';
+import https from 'node:https';
+import { WebSocket as Socket } from 'ws';
+
 const SITE = process.env.COOP_SITE || 'https://crafty-game.vercel.app';
-const SAYS = {
-  none: 'NOT SET UP: this deployment has no relay keys. Keys saved in Vercel count from the next deployment.',
-  down: 'REFUSED: the keys are there, and Cloudflare would not lend with them. One of the two is wrong, or was deleted.',
-  spent: 'SPENT: today\'s loans are used up (LOANS_A_DAY in api/_coop/rooms.js), or the count could not be kept.',
-};
+const MINUTES = Number(process.argv.find((a) => a.startsWith('--for='))?.slice(6) ?? 0);
+const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 async function ask(op, args) {
   const res = await fetch(`${SITE}/api/coop`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify({ op, ...args }) });
@@ -23,47 +26,74 @@ async function ask(op, args) {
   return body;
 }
 
-async function lent() {
+async function met() {
   const sdp = 'v=0\r\ns=relay check\r\n';
   const { code, secret } = await ask('open');
-  try {
-    const { ticket } = await ask('knock', { code, name: { first: 0, second: 0, colour: 0 }, offer: sdp });
-    await ask('answer', { code, secret, slot: ticket.slot, id: ticket.id, sdp });
-    const { relay, iceServers } = await ask('ice', { code, id: ticket.id });
-    if (relay !== 'lent') { console.log(SAYS[relay] ?? `not lent: ${relay}`); return false; }
-    console.log('LENT: Cloudflare gave a loan with the saved keys, at', new Set(iceServers.filter((s) => s.username).flatMap((s) => s.urls).map((u) => u.split('?')[0])).size, 'addresses');
-    return true;
-  } finally { await ask('close', { code, secret }).catch(() => {}); }
-}
+  const { ticket } = await ask('knock', { code, name: { first: 0, second: 0, colour: 0 }, offer: sdp });
+  await ask('answer', { code, secret, slot: ticket.slot, id: ticket.id, sdp });
+  await ask('close', { code, secret });
 
-/** In each page: a link without a relay finds no way at all, and one with a relay may use nothing else. */
-const onlyRelay = () => {
-  const Real = window.RTCPeerConnection;
-  window.__links = [];
-  window.RTCPeerConnection = class extends Real {
-    constructor({ iceServers }) {
-      const relays = iceServers.filter((s) => s.username);
-      super({ iceServers: relays, iceTransportPolicy: 'relay' });
-      window.__links.push(this);
+  let tries = 0;
+  const began = Date.now();
+  const { Agent } = SITE.startsWith('https') ? https : http;
+  const agent = new Agent({ proxyEnv: process.env });
+  globalThis.location = { origin: SITE };
+  globalThis.WebSocket = class extends Socket {
+    constructor(url) {
+      super(url, { origin: SITE, agent });
+      tries += 1;
+      this.on('unexpected-response', (_, res) => { console.log('refused:', res.statusCode, res.headers['x-vercel-error'] ?? ''); this.terminate(); });
+      this.on('error', (err) => console.log('socket:', err.message));
+      this.on('close', (why, because) => console.log(`${Math.round((Date.now() - began) / 1000)} s, a socket closed:`, why, String(because)));
     }
   };
-};
-const carried = (page) => page.evaluate(async () => {
-  for (const pc of window.__links) {
-    if (pc.connectionState !== 'connected') continue;
-    const all = [...(await pc.getStats()).values()];
-    const pair = all.find((r) => r.type === 'candidate-pair' && r.nominated);
-    return ['local', 'remote'].map((s) => all.find((r) => r.id === pair?.[`${s}CandidateId`])?.candidateType).join(' to ');
+  const { relayLink } = await import('../../src/net/relay.ts');
+  const sides = ['host', 'friend'].map((side) => ({ link: relayLink(code, ticket.id, side), words: [], states: 0, over: false }));
+  for (const s of sides) Object.assign(s.link, { onMessage: (m) => { s.words.push(m.n); }, onFast: () => { s.states += 1; }, onClose: () => { s.over = true; } });
+  const up = await Promise.race([Promise.all(sides.map((s) => s.link.open)).then(() => true), sleep(40_000).then(() => false)]);
+  if (!up) {
+    console.log(sides.some((s) => s.link.spent) ? 'SPENT: the relay\'s day is used up (SHARES_A_DAY in api/_coop/rooms.js), or could not be counted.' : 'NOT MET: the two never stood in one server.', `${tries} tries.`);
+    return false;
   }
-  return null;
-});
+  console.log(`MET after ${Date.now() - began} ms and ${tries} sockets.`);
+  let n = 0;
+  for (const until = Date.now() + Math.max(12_000, MINUTES * 60_000); Date.now() < until && !sides.some((s) => s.over); n += 1) {
+    for (const { link } of sides) { link.send({ t: 'n', n }); link.sendFast(new ArrayBuffer(200)); }
+    await sleep(100);
+    if (n % 600 === 599) console.log(`${Math.round((Date.now() - began) / 1000)} s, ${n + 1} words`);
+  }
+  await sleep(2000);
+  const lost = sides.map((s) => n - s.words.filter((w, i) => w === i).length);
+  console.log(`TALKED: ${n} words each way, ${lost.join(' and ')} lost or out of order; ${sides.map((s) => s.states).join(' and ')} states; ${Math.round(sides[0].link.rtt)} ms there and back; ${tries} sockets in all.`);
+  const cut = sides.some((s) => s.over);
+  for (const { link } of sides) link.close();
+  if (cut) console.log('CUT SHORT: the link ended by itself.');
+  return !cut && !lost.some(Boolean);
+}
+
+/** In each page: no straight link finds a way. */
+const onlyRelay = () => {
+  const Real = window.RTCPeerConnection;
+  window.RTCPeerConnection = class extends Real { constructor() { super({ iceServers: [], iceTransportPolicy: 'relay' }); } };
+};
 
 async function played() {
   const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const { softCard, takeSoftCard } = await import('../../tests/_support/softCard.js'), { noPicture } = await import('../../tests/_support/noPicture.js');
+  const browser = await chromium.launch(process.platform === 'darwin' ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
+  const pages = {};
   try {
-    const open = async () => { const page = await (await browser.newContext()).newPage(); await page.addInitScript(onlyRelay); return page; };
-    const host = await open(), guest = await open();
+    let bytes = 0, places = 0; // what the two sent the relay, and how often the friend has told the host where they are
+    const open = async (who) => {
+      const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+      pages[who] = page;
+      if (process.platform !== 'darwin') { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture); }
+      await page.addInitScript(onlyRelay);
+      page.on('console', (m) => { if (/coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 300)}`); });
+      page.on('websocket', (ws) => { if (ws.url().includes('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; if (who === 'friend' && typeof payload !== 'string') places += 1; }); });
+      return page;
+    };
+    const host = await open('host'), guest = await open('friend');
     const play = (page, ms) => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: ms });
     await host.goto(`${SITE}/`);
     await host.getByTestId('title-friends').click({ timeout: 60000 });
@@ -74,12 +104,23 @@ async function played() {
     await guest.goto(`${SITE}/?join=${code.trim()}`);
     await guest.getByTestId('join-knock').click({ timeout: 60000 });
     await host.getByTestId('coop-knock').waitFor({ timeout: 60000 });
-    await host.keyboard.press('KeyO');
-    try { await play(guest, 120000); } catch { throw new Error(`the friend never got in: ${await guest.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => 'still trying')}`); }
-    await host.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 150000 });
-    console.log('CARRIED: the two stand in one world, linked', await carried(guest));
+    await host.locator('body').press('KeyO');
+    await play(guest, 120000);
+    // A friend says where they are from the moment they stand in the host's world, and not before.
+    const looks = async () => { for (const [who, page] of Object.entries(pages)) console.log(`${Math.round((Date.now() - began) / 1000)} s [${who}] shows:`, (await page.locator('body').innerText().catch(String)).replace(/\s+/g, ' ').slice(0, 200)); };
+    const began = Date.now();
+    for (let i = 0; places < 20; i++) { if (i === 30) throw new Error('the friend never stood in the host\'s world'); await sleep(5000); if (i % 3 === 0) await looks(); }
+    const landing = bytes;
+    await sleep(30_000);
+    await looks();
+    if (process.env.COOP_SHOTS) for (const [who, page] of Object.entries(pages)) await page.screenshot({ path: `${process.env.COOP_SHOTS}-${who}.png` });
+    if (!(bytes > landing)) throw new Error('nothing goes through the relay');
+    console.log(`CARRIED: the two stand in one world. ${Math.round(landing / 1000)} KB to get in, then ${((bytes - landing) / 30_000).toFixed(1)} KB a second, both ways together.`);
+  } catch (e) {
+    for (const [who, page] of Object.entries(pages)) console.log(`[${who}] shows:`, (await page.locator('body').innerText({ timeout: 5000 }).catch(String)).replace(/\s+/g, ' ').slice(-400));
+    throw e;
   } finally { await browser.close(); }
 }
 
-if (!await lent()) process.exitCode = 1;
+if (!await met()) process.exitCode = 1;
 else if (process.argv.includes('--play')) await played();

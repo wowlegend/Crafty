@@ -59,7 +59,7 @@ beforeEach(() => {
   document.exitPointerLock = vi.fn();
   setActive(false);
   useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((k) => [k, false])), gameStarted: true, isAlive: true,
-    endingPending: false, isWebGLContextLost: false, requestPointerLock: vi.fn() });
+    endingPending: false, graphicsLost: false, requestPointerLock: vi.fn() });
 });
 afterEach(() => { cleanup(); setActive(false); delete document.exitPointerLock; });
 

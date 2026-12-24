@@ -6,21 +6,30 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
 import { mayGoSmall } from './nearPictures.ts';
 import { packer } from './packer.ts';
-import { turn } from '../utils/turns.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
+import { turn, type Rank } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
+const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { image: ImageBitmap; colour: boolean };
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, rank?: Rank): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
+  const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
+  for (let x = 0; x < width; x += wide) {
+    if (x) await turn(rank); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
+    queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
+  }
+} });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
-/** What packs, or null where nothing does: WebGL keeps its pictures plain. */
+/** What packs, or null where nothing does: a picture then stays plain. */
 async function theKit(): Promise<Kit | null> {
   if (!globalThis.navigator?.gpu) return null;
-  const gl = await packer;
-  const { backend } = gl as unknown as { backend?: { isWebGPUBackend?: boolean; device?: GPUDevice } };
-  const device = backend?.isWebGPUBackend ? backend.device : null;
+  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { device?: GPUDevice } };
+  if (gl._isDeviceLost) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
+  const { device } = gl.backend ?? {};
   if (!device) return null;
   if (madeFor !== device) { // a card that was lost and came back is another device
     madeFor = device;
@@ -39,7 +48,7 @@ const BLOCK = 16; // bytes for 4 by 4 texels
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
-async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]): Promise<Packed[]> {
+async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], rank?: Rank, handed = () => {}): Promise<Packed[]> {
   const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
@@ -48,23 +57,26 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
   };
   try {
     let blocks = 0;
-    const plans = pictures.map(({ image }) => Array.from({ length: Math.floor(Math.log2(Math.max(image.width, image.height))) + 1 }, (_, i) => {
-      const width = Math.max(1, image.width >> i), height = Math.max(1, image.height >> i), first = blocks;
+    const plans = pictures.map((p) => Array.from({ length: p.steps ?? Math.floor(Math.log2(Math.max(p.width, p.height))) + 1 }, (_, i) => {
+      const width = Math.max(1, p.width >> i), height = Math.max(1, p.height >> i), first = blocks;
       blocks += blocksOf(width) * blocksOf(height);
       return { width, height, first };
     }));
-    const size = blocks * BLOCK;
-    const out = keep(device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }));
-    const back = keep(device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }));
-    // One picture to a frame: a hero's nine handed over together held the page for a tenth of a second.
-    for (const [n, { image, colour }] of pictures.entries()) {
-      await turn();
+    const bytes = blocks * BLOCK;
+    const out = keep(device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }));
+    const back = keep(device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }));
+    // A few to a frame: a hero's nine handed over together held the page for a tenth of a second.
+    let held = Infinity;
+    for (const [n, { colour, lay, laid = 1, ...size }] of pictures.entries()) {
+      const texels = size.width * size.height;
+      if (held + texels > A_FRAME) { held = 0; await turn(rank); }
+      held += texels;
       const steps = plans[n]!, go = device.createCommandEncoder({ label: 'pack a picture' });
       const plain = keep(device.createTexture({
-        size: [image.width, image.height], mipLevelCount: steps.length, format: 'rgba8unorm',
+        size: [size.width, size.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
-      device.queue.copyExternalImageToTexture({ source: image }, { texture: plain }, [image.width, image.height]);
+      await lay(plain, device, rank);
       const work = go.beginComputePass();
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {
@@ -72,12 +84,14 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
         work.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: resources.map((resource, binding) => ({ binding, resource })) }));
         work.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
       };
-      steps.forEach(({ width, height }, i) => { if (i) run(halve, [views[i - 1]!, views[i]!, { buffer: asColour }], width, height); });
+      steps.forEach(({ width, height }, i) => { if (i >= laid) run(halve, [views[i - 1]!, views[i]!, { buffer: asColour }], width, height); });
       steps.forEach(({ width, height, first }, i) => run(squeeze, [views[i]!, { buffer: out }, { buffer: told(first) }], blocksOf(width), blocksOf(height)));
       work.end();
-      if (n === pictures.length - 1) go.copyBufferToBuffer(out, 0, back, 0, size);
+      if (n === pictures.length - 1) go.copyBufferToBuffer(out, 0, back, 0, bytes);
       device.queue.submit([go.finish()]);
+      plain.destroy(); // once the card is done with it: never all of them at once
     }
+    handed();
     await back.mapAsync(GPUMapMode.READ);
     const all = back.getMappedRange();
     return plans.map((steps) => ({ mips: steps.map(({ width, height, first }) => ({ width, height, data: new Uint8Array(all.slice(first * BLOCK, (first + blocksOf(width) * blocksOf(height)) * BLOCK)) })) }));
@@ -87,20 +101,24 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
 }
 
 let last: Promise<unknown> = Promise.resolve();
-/** `gltf` with its pictures packed, or as it was where the device can't. One model at a time, so that a village's worth of them never lies plain at once. */
-export function packPictures(gltf: GLTF): Promise<GLTF> {
-  const mine = last.then(async () => {
+/** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
+ *  plain at once (one that comes `first` waits for no other); the next goes on while the card still packs the last. */
+export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
+  let handed = () => {};
+  const before = rank === 'first' ? Promise.resolve() : last;
+  if (rank !== 'first') last = new Promise<void>((go) => { handed = go; });
+  return before.then(async () => {
     const use = await theKit();
     if (!use) return;
     const mats = new Set<THREE.MeshStandardMaterial>();
     gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });
-    const pictures = new Map<THREE.Texture['source'], Picture>();
+    const pictures = new Map<THREE.Texture['source'], Picture>(), images = new Set<ImageBitmap>();
     for (const m of mats) for (const slot of SLOTS) {
       const t = m[slot], image = t?.image as ImageBitmap | undefined;
-      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) pictures.set(t.source, { image, colour: t.colorSpace === THREE.SRGBColorSpace });
+      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
     }
     if (!pictures.size) return;
-    const packed = await pack(use, [...pictures.values()]);
+    const packed = await pack(use, [...pictures.values()], rank, handed);
     const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
     const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
     for (const m of mats) for (const slot of SLOTS) {
@@ -116,8 +134,65 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       }
       m[slot] = p;
     }
-    for (const { image } of pictures.values()) image.close?.();
-  }).catch((error) => { console.error('A model keeps its pictures plain:', error); });
-  last = mine;
-  return mine.then(() => gltf);
+    for (const image of images) image.close?.();
+  }).catch((error) => { console.error('A model keeps its pictures plain:', error); }).then(() => { handed(); return gltf; });
+}
+
+/** One size of an array: every picture's bytes, one after another. */
+export interface Level { data: Uint8Array<ArrayBuffer>; width: number; height: number }
+/** `levels` of an array of `depth` pictures, packed a picture at a time, and what as; null where the device can't. Given one level, the chip makes the smaller. */
+export async function packLevels(levels: readonly Level[], depth: number, colour: boolean): Promise<{ levels: Level[]; format: THREE.CompressedPixelFormat } | null> {
+  const use = await theKit(), { width, height } = levels[0]!;
+  if (!use || width % 4 || height % 4) return null;
+  const all = Array.from({ length: depth }, (_, i): Picture => ({
+    width, height, colour, laid: levels.length, steps: levels.length > 1 ? levels.length : undefined,
+    lay: (texture, { queue }) => levels.forEach((l, mipLevel) => {
+      queue.writeTexture({ texture, mipLevel }, l.data, { offset: i * l.width * l.height * 4, bytesPerRow: l.width * 4 }, [l.width, l.height]);
+    }),
+  }));
+  // A few a buffer, all asked for at once: each answer waits for the frames before it.
+  const few = Math.ceil(2 ** 21 / (width * height)), layers = (await Promise.all(Array.from({ length: Math.ceil(depth / few) }, (_, i) => pack(use, all.slice(i * few, (i + 1) * few))))).flat();
+  return { format: use.format, levels: layers[0]!.mips.map((step, m) => {
+    const data = new Uint8Array(step.data.length * depth);
+    layers.forEach(({ mips }, i) => data.set(mips[m]!.data, i * step.data.length));
+    return { width: step.width, height: step.height, data };
+  }) };
+}
+
+/** A picture the card itself has drawn, every step of it, packed; null where the device can't. */
+export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE.Texture | null> {
+  const use = await theKit(), { width, height } = drawn.image as { width: number; height: number };
+  if (!use || width % 4 || height % 4) return null;
+  const from = (gl as { backend: { get(t: THREE.Texture): { texture: GPUTexture } } }).backend.get(drawn).texture;
+  const lay: Picture['lay'] = (texture, device) => {
+    const go = device.createCommandEncoder();
+    for (let mipLevel = 0; mipLevel < from.mipLevelCount; mipLevel++) go.copyTextureToTexture({ texture: from, mipLevel }, { texture, mipLevel }, [Math.max(1, width >> mipLevel), Math.max(1, height >> mipLevel)]);
+    device.queue.submit([go.finish()]);
+  };
+  const { mips } = (await pack(use, [{ width, height, colour: false, lay, laid: from.mipLevelCount, steps: from.mipLevelCount }]))[0]!, p = new THREE.CompressedTexture(mips, width, height, use.format);
+  Object.assign(p, { colorSpace: drawn.colorSpace, magFilter: drawn.magFilter, minFilter: drawn.minFilter, anisotropy: drawn.anisotropy, needsUpdate: true });
+  return letGo(p, parkedCopy(mips));
+}
+
+/** One picture as it came, packed with every smaller step of it, or as it was where the device can't. `colour` as for an array. */
+export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorSpace === THREE.SRGBColorSpace): Promise<THREE.Texture> {
+  try {
+    const use = await theKit(), { image } = t;
+    if (!use || image.width % 4 || image.height % 4) return t;
+    const { mips } = (await pack(use, [ofImage(image, colour)]))[0]!, p = new THREE.CompressedTexture(mips, image.width, image.height, use.format);
+    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
+    image.close();
+    return letGo(p, parkedCopy(mips));
+  } catch (error) { console.error('A picture stays plain:', error); return t; }
+}
+
+/** An array of pictures (the ground's, the walls'), packed, or as it was where the device can't. */
+export async function packArray(t: THREE.DataArrayTexture): Promise<THREE.Texture> {
+  try {
+    const { width, height, depth } = t.image, packed = await packLevels([t.image as Level], depth, t.colorSpace === THREE.SRGBColorSpace);
+    if (!packed) return t;
+    const p = new THREE.CompressedArrayTexture(packed.levels, width, height, depth, packed.format);
+    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: t.minFilter, anisotropy: t.anisotropy, needsUpdate: true });
+    return letGo(p, parkedCopy(packed.levels));
+  } catch (error) { console.error('An array of pictures stays plain:', error); return t; }
 }

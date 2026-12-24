@@ -35,6 +35,7 @@ import PRE_CUT from '../fixtures/pre-cut-save.json';
 
 // The 3D world, stood in, runs: its first frame takes back the boot's attempt (systems/BootSettle.jsx), or the next
 // plain visit would hold the world on the title (tests/gates/boot-guard-gates.test.jsx).
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
@@ -42,7 +43,7 @@ vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
-vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
@@ -199,6 +200,7 @@ describe('a returning player continues their world from the title', () => {
     const p = await pageLoad(20);
     expect(p.S().continueWorld?.id, 'SETUP: the boot did not load the pre-cut save').toBe(PRE_CUT.id);
     await act(async () => { p.S().setIsSpawnChunkLoaded(true); p.S().markGameStarted(); (await import('../../src/input/inputState.js')).setActive(true); });
+    await act(async () => { (await import('../../src/store/useGameStore')).useGameStore.setState({ worldDrawn: true }); }); // no line is told over the waking painting
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     const notices = (await import('../../src/ui/useNotices.js')).useShownNotices.getState().notices.map((n) => n.key || n.message);
     expect(notices.some((k) => /powersNew/.test(String(k))),

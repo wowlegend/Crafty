@@ -1,5 +1,5 @@
-// bodyNode.ts: the grain laid over the giant's pictures (body.ts, grained), written as nodes for three's WebGPURenderer, which
-// runs no onBeforeCompile. Only the WebGPU path imports this file, so three's node build stays out of the boot chunk.
+// bodyNode.ts: the grain laid over the giant's pictures (body.ts): stone, turf or sand by what colour is there. Far off its mips are
+// plain grey, so it is only there for whoever stands on it.
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { float, materialColor, max, mix, smoothstep, step, texture, uv, vec2, vec4 } from 'three/tsl';
 import type { MeshStandardMaterial, Texture } from 'three';

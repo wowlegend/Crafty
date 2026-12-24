@@ -6,16 +6,19 @@ import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
+import { treeAtCell, type Standing } from './chop.ts';
 import { brokenAt, COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
 import { SOLIDS } from './coverSolids.ts';
 import { loadedCover, type Cover } from './loadedCover.ts';
+import { onFace } from './smoothHit.ts';
+import { CUT, treeScale } from './treeCut.ts';
 import type { ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
 
 /** What each is to a pick: how far it reaches from its middle at scale 1, the blows it takes, what it pays, both by its scale. */
 const THINGS: Record<number, { wide: number; blows: (scale: number) => number; pays: [BlockName, (scale: number) => number]; pale: string; dark: string }> = {
   [K.boulderA]: { wide: 0.75, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
-  [K.boulderB]: { wide: 0.6, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
+  [K.boulderB]: { wide: 0.75, blows: (s) => Math.round(2 + s), pays: ['stone', (s) => Math.round(2 + 3 * s)], pale: '#b9b3a6', dark: '#857f75' },
   [K.log]: { wide: 1.4, blows: () => 2, pays: ['wood', () => 4], pale: '#dcb57c', dark: '#6b5238' },
   [K.stump]: { wide: 0.6, blows: () => 2, pays: ['wood', () => 2], pale: '#dcb57c', dark: '#6b5238' },
 };
@@ -45,6 +48,15 @@ export function thingAt(at: Point, chunks: ReadonlyMap<string, Cover> = loadedCo
     }
   }
   return found;
+}
+
+/** Which of what grows and lies a ray met at `at`: they share one collider. A tree is met on a face of one of its cells and a stump at its
+ *  side; anything else is on the thing that lies there, however near a tree stands. */
+export function grownAt(cell: Point, at: Point, normal: Point | null): { tree: Standing | null; thing: Thing | null } {
+  const tree = treeAtCell(cell.x, cell.y, cell.z);
+  const on = tree && (tree.stump ? Math.hypot(at.x - tree.x, at.z - tree.z) < CUT[tree.kind][1] * treeScale(tree.kind, tree.seed) + 0.1 : !normal || onFace(at, normal));
+  const thing = on ? null : thingAt(at);
+  return { tree: thing ? null : tree, thing };
 }
 
 /** The blows each has taken, by its cell. */

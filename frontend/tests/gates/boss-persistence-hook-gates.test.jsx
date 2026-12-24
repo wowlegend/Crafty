@@ -2,15 +2,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
 import { setFriends } from '../../src/net/players.ts';
+import { setNetRole } from '../../src/net/role.ts';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { LEAVES_MS, useBossSystem } from '../../src/world/bossSystem.js';
+import { LEAVES_MS, useBossSystem } from '../../src/dragon/encounter.ts';
 import { BOSS_CONFIG } from '../../src/game/bossConfig.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { notificationText } from '../../src/ui/notifications.js';
-import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';
+import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/dragon/loader.ts';
 import { RETURN_NIGHTS } from '../../src/game/bossTier.js';
 
 /** What a beginner's blow is divided by. */
@@ -71,6 +72,20 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     expect(useGameStore.getState().addNotification.mock.calls.map(([, type, o]) => [type, o?.boss])).toEqual([['danger', true]]);
   });
 
+  it('on a friend\'s screen it arrives with its call when it is whole, and comes back wounded without one', () => {
+    setNetRole('guest');
+    try {
+      const { rerender } = renderHook(() => useBossSystem(9));
+      const comes = (health) => { act(() => useGameStore.setState({ bossHealth: health, bossActive: true })); rerender(); };
+      comes(MAX);
+      const called = notices().length;
+      expect(called).toBe(1);
+      act(() => useGameStore.setState({ bossActive: false }));
+      comes(MAX * 0.8);
+      expect(notices()).toHaveLength(called);
+    } finally { setNetRole('solo'); }
+  });
+
   it('mounts a fresh encounter at full health when nothing was restored', () => {
     const { result } = renderHook(() => useBossSystem(1));
     expect(useGameStore.getState().bossHealth).toBe(MAX);
@@ -96,7 +111,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
   });
 });
 
-// DECISIONS 2026-10-30 item 121: a dragon chunk that never loads SUSPENDS the fight (render/dragonLoader.js gives up and
+// DECISIONS 2026-10-30 item 121: a dragon chunk that never loads SUSPENDS the fight (dragon/loader.ts gives up and
 // calls the store's suspendBossEncounter). The bar, music and mood end with bossActive; the HP stays, the save mirror
 // keeps it, and the lair re-arms: walking back in resumes the same fight at the same HP. The fight here is woken by an
 // arrival and the player levels up during it, so the arrival poll's effect has re-run while the dragon was up and
@@ -216,7 +231,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
   const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
   // `failFor` loads that 404 before the chunk serves (a fix deployed while the player was away): Infinity never serves.
   const mountFight = (failFor = Infinity) => {
-    importer = vi.fn(() => (importer.mock.calls.length <= failFor ? Promise.reject(new Error('404')) : Promise.resolve({ BossEntity: () => null })));
+    importer = vi.fn(() => (importer.mock.calls.length <= failFor ? Promise.reject(new Error('404')) : Promise.resolve({ Dragon: () => null })));
     const Dragon = makeLazyDragon(makeDragonLoader(importer), {
       notify: (key) => useGameStore.getState().addNotification(key, 'warning'),
       onGiveUp: () => useGameStore.getState().suspendBossEncounter?.(),

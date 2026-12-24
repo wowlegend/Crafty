@@ -21,7 +21,7 @@ import type { Float, PerChannel, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.t
 
 const TIER: Readonly<Record<Tier, number>> = { low: 0.3, med: 0.6, high: 1 };
 /** The place and the hour, as what drifts asks of them: each 0 to 1. */
-interface Scene { sunny: number; meadow: number; leafy: number; lair: number }
+interface Scene { sunny: number; meadow: number; leafy: number; shed: number; lair: number }
 /** One kind of thing in the air: how many at most, how much of it there should be now, and the least that is ever drawn of it. */
 interface Fall { mesh: THREE.Mesh<THREE.InstancedBufferGeometry>; count: number; amount: { value: number }; wants(scene: Scene): number; floor: number }
 const seeds = (name: string, count: number, n = 4) => {
@@ -62,9 +62,10 @@ const inBox = (seed: Vec3, box: Vec3, moved: Vec3) => {
 };
 
 const u = {
-  time: uniform(0), blown: uniform(new THREE.Vector2()), // how far the wind has carried what drifts in it, metres
+  time: uniform(0), blown: uniform(new THREE.Vector2()), swept: uniform(new THREE.Vector2()), // how far the wind has carried what drifts in it, and the rain, metres
   air: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint, sun: uniform(new THREE.Vector3(0, 1, 0)), sunlight: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   gust: uniform(0.3), ahead: uniform(new THREE.Vector2(0, -1)),
+  shed: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint, // what a great ruin's tree sheds
 };
 const seed = attribute('seed', 'vec4');
 const seed2 = attribute('seed2', 'vec4');
@@ -79,7 +80,7 @@ function rain(count: number): Fall {
   const speed = seed2.x.mul(7).add(19);
   const slant = vec2(dirXZ).mul(u.gust.mul(u.gust).mul(13).add(1));
   const fall = vec3(slant.x, speed.negate(), slant.y);
-  const { at, edge } = inBox(seed.xyz, box, fall.mul(u.time));
+  const { at, edge } = inBox(seed.xyz, box, vec3(u.swept.x, speed.negate().mul(u.time), u.swept.y));
   const along = normalize(fall);
   const away = at.sub(cameraPosition);
   const far = length(away);
@@ -231,6 +232,14 @@ const leaves = (count: number) => drifters('leaves', count, {
     return vec4(hue.mul(u.air.mul(0.3).add(u.sunlight.mul(0.75))).mul(abs(s.w).mul(0.4).add(0.6)), shape.mul(a));
   },
 });
+// Petals, or crimson leaves, out of the crown of a great ruin's tree.
+const petals = (count: number) => drifters('petals', count, {
+  box: [44, 26, 44], size: [0.075, 0.07], drop: 0.85, drift: 0.8, sway: [1.1, 0.9], tumble: 1.9, wants: (s) => s.shed,
+  paint: (q, a, s) => {
+    const shape = smoothstep(0.08, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.62)));
+    return vec4(mix(u.shed, vec3(1), s.x.mul(0.35)).mul(u.air.mul(0.45).add(u.sunlight.mul(0.8))).mul(abs(s.w).mul(0.35).add(0.65)), shape.mul(a));
+  },
+});
 const embers = (count: number) => drifters('embers', count, {
   box: [40, 22, 40], size: [0.05, 0.07], drop: -1.1, drift: 0.5, sway: [0.9, 1.4], params: { blending: THREE.AdditiveBlending }, ground: 'any',
   wants: (s) => s.lair,
@@ -369,7 +378,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export class AirLife {
   group = new THREE.Group();
   falls = [
-    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), embers(520),
+    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520),
   ];
   birds = birds();
   bolt = bolt();
@@ -378,20 +387,25 @@ export class AirLife {
     this.group.add(this.birds.mesh, this.bolt.mesh);
   }
 
-  /** `scene`: { eye, ahead (the camera's level facing, x and z), delta, tier, sky (the sky frame), daylight, groundAt, meadow, leafy, lair (each 0..1) }. */
-  update({ eye, ahead, delta, tier, sky, groundAt, meadow = 1, leafy = 0, lair = 0 }: { eye: THREE.Vector3; ahead?: THREE.Vector2; delta: number; tier: Tier; sky: SkyFrame; groundAt: GameState['getMobGroundLevel']; meadow?: number; leafy?: number; lair?: number }) {
+  /** `scene`: { eye, ahead (the camera's level facing, x and z), delta, tier, sky (the sky frame), daylight, groundAt, meadow, leafy, lair (each 0..1), shed (how thick the petals of a great tree fall, and their colour) }. */
+  update({ eye, ahead, delta, tier, sky, groundAt, meadow = 1, leafy = 0, shed, lair = 0 }: { eye: THREE.Vector3; ahead?: THREE.Vector2; delta: number; tier: Tier; sky: SkyFrame; groundAt: GameState['getMobGroundLevel']; meadow?: number; leafy?: number; shed?: { much: number; colour: string }; lair?: number }) {
     const w = skyWeather;
     u.time.value = (u.time.value + delta) % 7200;
     const v = (wind.strength * wind.strength * 9 + 0.5) * delta;
     u.blown.value.x += WIND_DIR[0] * v;
     u.blown.value.y += WIND_DIR[1] * v;
+    // Summed, as the slant is not the same from frame to frame: its change times all the time played throws every drop sideways.
+    const s = (wind.strength * wind.strength * 13 + 1) * delta;
+    u.swept.value.x += WIND_DIR[0] * s;
+    u.swept.value.y += WIND_DIR[1] * s;
     u.gust.value = wind.strength;
     if (ahead) u.ahead.value.set(ahead.x, ahead.y).normalize();
     u.air.value.copy(sky.skyHorizon);
     u.sun.value.fromArray(sky.sunDir);
     u.sunlight.value.copy(sky.sunColor).multiplyScalar(0.35 + 0.65 * sky.daylight);
     const fair = (1 - Math.min(1, w.storm * 2.2)) * (1 - w.cold) * (1 - w.dry);
-    const state = { sunny: smooth(-0.02, 0.12, sky.sunDir[1]) * fair, meadow, leafy: leafy * (1 - 0.7 * w.rain), lair };
+    const state = { sunny: smooth(-0.02, 0.12, sky.sunDir[1]) * fair, meadow, leafy: leafy * (1 - 0.7 * w.rain), shed: (shed?.much ?? 0) * (1 - 0.7 * w.rain), lair };
+    if (shed && shed.much > 0) u.shed.value.set(shed.colour);
     const share = TIER[tier] ?? TIER.med;
     let any = false;
     for (const f of this.falls) {

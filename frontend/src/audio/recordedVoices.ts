@@ -1,9 +1,10 @@
 import manifest from './sfxManifest.json';
 import bankUrl from './bank.bin?url'; // named by its content, so no cache can answer with another build's bank
+import { packedTakes } from './takes.ts';
 import type { Bank } from './voicePick.ts';
 
 // recordedVoices.ts: the recorded sound bank (scripts/audio/bake-sfx.py), fetched whole after the player's first gesture and
-// put into the live bank take by take, over the synth voices. A lazy chunk: boot carries none of it. If the file, or one
+// put into the live bank sound by sound, over the synth voices. A lazy chunk: boot carries none of it. If the file, or one
 // take of it, never arrives or never decodes, the synth voice goes on playing.
 
 /**
@@ -20,7 +21,11 @@ export function trimLead(ctx: Pick<BaseAudioContext, 'createBuffer'>, buffer: Au
   return out;
 }
 
-/** Loads the bank into `sounds`, the live one. Resolves to the number of takes it put there. */
+/** A take longer than this many bytes, about 0.6 s, is a cry, a bell or thunder: heard for the first time in a while, it may come a
+ *  frame late. The long ones are two thirds of the bank. */
+const LONG = 7000;
+
+/** Loads the bank into `sounds`, the live one. Resolves to the number of sounds it put there. */
 export async function loadRecordedVoices(ctx: BaseAudioContext, sounds: Bank, { get = fetch } = {}) {
   const res = await get(bankUrl);
   if (!res.ok) return 0;
@@ -28,11 +33,10 @@ export async function loadRecordedVoices(ctx: BaseAudioContext, sounds: Bank, { 
   if (bytes.byteLength !== manifest.bytes) return 0; // a host's fallback page
   let n = 0;
   await Promise.all(Object.entries(manifest.voices).map(async ([name, takes]) => {
-    const decoded = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
-    const good = decoded.filter((b) => b !== null);
-    if (good.length === 0) return;
-    sounds[name] = { takes: good };
-    n += good.length;
+    const made = await packedTakes(takes.length, (i) => ctx.decodeAudioData(bytes.slice(takes[i][0], takes[i][0] + takes[i][1])).then((b) => trimLead(ctx, b), () => null), takes[0][1] < LONG);
+    if (!made) return;
+    sounds[name] = made;
+    n++;
   }));
   return n;
 }

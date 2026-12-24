@@ -7,11 +7,12 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
-import { windAt, windTime } from '../windNode.js';
+import { gone, sight } from '../seeThroughNode.ts';
+import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 
-// The trees under WebGPU: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
+// The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
 // hue, its value, a phase of its own and which share of a cross-fade it draws (render/trees/forest.ts).
 
@@ -98,7 +99,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
   constructor(layers: FoliageTextures) {
     super();
-    this.name = 'trees (node)';
+    this.name = 'trees';
     this.userData.leafy = true; // render/sunShadowFilter.ts
     this.lights = true;
     this.fog = true;
@@ -114,26 +115,27 @@ export class TreeNodeMaterial extends NodeMaterial {
     const facing = attribute('facing', 'vec4').xyz.mul(2).sub(1);
     const turned = (v: Vec3) => vec3(v.x.mul(turn.x).add(v.z.mul(turn.y)), v.y, v.z.mul(turn.x).sub(v.x.mul(turn.y)));
 
-    this.positionNode = Fn(() => {
+    this.positionNode = Fn((_: unknown, builder: NodeBuilder) => {
       const p = turned(positionGeometry).mul(at.w).toVar();
       // A tree leans more the higher it goes.
       p.xz.addAssign(turn.zw.mul(p.y));
-      const w = (windAt as unknown as (at: Node<'vec2'>) => Vec3)(at.xz).toVar();
-      const t = windTime, phase = look.z.mul(6.283), limb = sway.w.mul(6.283).add(phase);
+      const phase = look.z.mul(6.283).toVar(), limb = sway.w.mul(6.283).add(phase).toVar(), rest = p.add(at.xyz).toVar();
       // The trunk bows downwind and rocks back; each limb swings in its own time; the leaves' lower edges shiver.
-      const bow = sway.x.mul(w.z).mul(sin(t.mul(1.15).add(phase)).mul(0.14).add(0.34));
-      const swing = sway.y.mul(w.z).mul(0.2);
-      const s1 = sin(t.mul(1.9).add(limb)), s2 = sin(t.mul(2.7).add(limb.mul(1.7)));
-      const shiver = sway.z.mul(w.z.mul(0.09).add(0.012));
-      const f1 = sin(t.mul(7.3).add(limb.mul(5)).add(positionGeometry.x.mul(3))), f2 = sin(t.mul(9.1).add(limb.mul(3)).add(positionGeometry.z.mul(3)));
-      p.addAssign(vec3(
-        w.x.mul(bow).add(w.x.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f1.mul(shiver)),
-        swing.mul(s2).mul(0.55).add(f2.mul(shiver).mul(0.7)),
-        w.y.mul(bow).add(w.y.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f2.mul(shiver)),
-      ));
-      p.addAssign(at.xyz);
-      // The slots are re-sorted as the view moves, so last frame's place is this frame's: only the camera moved.
-      positionPrevious.assign(p);
+      const swayed = (w: Vec3, t: Float) => {
+        const bow = sway.x.mul(w.z).mul(sin(t.mul(1.15).add(phase)).mul(0.14).add(0.34));
+        const swing = sway.y.mul(w.z).mul(0.2);
+        const s1 = sin(t.mul(1.9).add(limb)), s2 = sin(t.mul(2.7).add(limb.mul(1.7)));
+        const shiver = sway.z.mul(w.z.mul(0.09).add(0.012));
+        const f1 = sin(t.mul(7.3).add(limb.mul(5)).add(positionGeometry.x.mul(3))), f2 = sin(t.mul(9.1).add(limb.mul(3)).add(positionGeometry.z.mul(3)));
+        return vec3(
+          w.x.mul(bow).add(w.x.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f1.mul(shiver)),
+          swing.mul(s2).mul(0.55).add(f2.mul(shiver).mul(0.7)),
+          w.y.mul(bow).add(w.y.mul(swing).mul(s1.mul(0.5).add(0.5))).add(f2.mul(shiver)),
+        );
+      };
+      // The slots are re-sorted as the view moves, so last frame's place is worked out here, from the wind of then.
+      if (looksBack(builder)) positionPrevious.assign(rest.add(swayed(windWas(at.xz).toVar(), windTimeWas)));
+      p.assign(rest.add(swayed(windAt(at.xz).toVar(), windTime)));
       normalLocal.assign(turned(facing));
       return p;
     })();
@@ -153,8 +155,12 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.maskNode = Fn(() => {
       const side = cross(dFdx(positionView), dFdy(positionView)).toVar();
       const face = abs(dot(side, positionView)).div(max(length(side).mul(eye), 1e-9));
-      const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(smoothstep(0.5, 1.5, eye).oneMinus().mul(0.55));
-      const kept = texel.a.greaterThan(thin.add(0.5)).or(leaf.lessThan(0.5));
+      // And the leaves between a lens that stands off and its hero wither from their rims, all the way there and well round them.
+      const far = max(length(sight.xyz), 0.001), along = dot(positionView, sight.xyz).div(far), off = length(positionView.sub(sight.xyz.mul(along.div(far))));
+      const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
+      const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
+      // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not(), texel.a.greaterThan(thin.add(0.5)));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
@@ -216,7 +222,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 export class TreeShadowNodeMaterial extends TreeNodeMaterial {
   override compose(layers: FoliageTextures) {
     super.compose(layers);
-    this.name = 'tree shadows (node)';
+    this.name = 'tree shadows';
     this.castShadowPositionNode = this.positionNode;
     this.positionNode = Fn(() => { positionPrevious.assign(vec3(0)); return vec3(0); })();
   }

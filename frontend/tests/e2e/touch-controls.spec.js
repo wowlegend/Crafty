@@ -11,8 +11,9 @@ test.use({ lean: 'blind' });
 //   the start:   a finger on Start asks for no pointer lock.
 //   the reach:   each button answers at every edge it draws; with the full fire and the binding up, each control owns its centre.
 //   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
-//   the powers:  a flick throws the element it points at and the button keeps it; a tap on the full fire wakes the Heart.
-//   the bag:     a tap opens the menu on the gear, a tap on a Health Potion drinks it, and the last tab is the settings.
+//   the powers:  the choice a tap opens stays, a tap on an element throws it and presses nothing under it, a slide onto one takes it; a tap on the full
+//                fire wakes the Heart.
+//   the bag:     a tap opens the menu on the gear, a tap on a Health Potion shows it, a second drinks it, and the last tab is the settings.
 //
 // The presses are CDP `Input.dispatchTouchEvent`, the pair Playwright's own touchscreen.tap sends, with a wait between, so
 // Chromium's pipeline makes the pointerdown, the pointerup and the compatibility mouse events. The device's own browser
@@ -181,7 +182,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
         if (!m.passive && Math.hypot(m.x - cam.position.x, m.z - cam.position.z) < 32) window.GameMethods?.damageMob?.(m.id, 99999, 'physical', 'ally');
       }
       window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth, mana: s.maxMana, ember: 100,
-        binds: 2, runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], heart: 'beast' } });
+        binds: 2, questSpine: { index: 3 }, runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], heart: 'beast' } });
     });
     await attached(page, 'touch-awaken', 'the full fire showed no button');
     await attached(page, 'touch-bind', 'a binding that is had showed no button');
@@ -212,19 +213,28 @@ test('a finger starts the game without asking for the pointer, sees every contro
     await page.evaluate(() => { window.__threeCamera.rotation.x = 0; });
   });
 
-  await test.step('a flick to the right throws storm, and a tap on the full fire wakes the Heart', async () => {
-    const at = await aimAt(page, 'touch-power'), mana = await page.evaluate(() => window.useGameStore.getState().mana);
+  await test.step('the elements stay up after a tap, one is taken by a tap or a slide, and a tap on the full fire wakes the Heart', async () => {
+    const at = await aimAt(page, 'touch-power'), read = () => page.evaluate(() => { const s = window.useGameStore.getState(); return { spell: s.activeSpell, mana: s.mana, block: s.selectedBlock, up: !!document.querySelector('[data-testid="pad-fan"]')?.dataset.up }; });
+    await press(page, cdp, at, 60);
+    await page.waitForTimeout(2500); // a player reads four names, picks one and moves a thumb to it
+    const before = await read();
+    expect(before.up, 'the choice was gone two and a half seconds after the tap').toBe(true);
+    await press(page, cdp, await aimAt(page, 'pad-petal-storm'), 60);
+    await expect.poll(async () => (await read()).spell, { timeout: 20000, message: 'a tap on storm did not take it' }).toBe('lightning');
+    await expect.poll(async () => (await read()).mana, { timeout: 20000, message: 'the tap threw nothing: no mana went' }).toBeLessThan(before.mana);
+    await page.waitForTimeout(200);
+    expect(await read(), 'the choice stayed after one was taken, or the tap went through to the blocks').toMatchObject({ up: false, block: before.block });
     await touchStart(cdp, at);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + 40, y: at.y }] });
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(900); // past where a press becomes a great spell
+    const to = await aimAt(page, 'pad-petal-void');
+    for (const k of [0.5, 1]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k }] });
     await touchEnd(cdp);
-    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().activeSpell), { timeout: 20000, message: 'a flick to the right did not take storm' }).toBe('lightning');
-    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().mana), { timeout: 20000, message: 'the flick threw nothing: no mana went' }).toBeLessThan(mana);
+    await expect.poll(async () => (await read()).spell, { timeout: 20000, message: 'a thumb that rested and then slid onto void did not take it' }).toBe('arcane');
     await press(page, cdp, await aimAt(page, 'touch-awaken'), 60);
     await expect.poll(() => page.evaluate(() => window.useGameStore.getState().beastFormActive), { timeout: 20000, message: 'a tap on the full fire woke nothing' }).toBe(true);
   });
 
-  await test.step('the bag opens on the gear, a tap on a potion drinks it, and the last tab is the settings', async () => {
+  await test.step('the bag opens on the gear, a tap on a potion looks and a second drinks it, and the last tab is the settings', async () => {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       s.markGameStarted(); // as the tap on Start does once the world stands: the menu has only its settings before it
@@ -234,13 +244,17 @@ test('a finger starts the game without asking for the pointer, sees every contro
     await page.getByTestId('touch-bag').tap({ timeout: 30000 });
     const bag = page.getByTestId('inventory-modal');
     await expect(bag, 'the bag opened nothing').toBeVisible({ timeout: 15000 });
-    await bag.locator('[title="Health Potion"]').tap({ timeout: 30000 });
+    const potion = bag.locator('[title="Health Potion"]');
+    await potion.tap({ timeout: 30000 });
     const read = () => page.evaluate(() => {
       const s = window.useGameStore.getState();
       return { left: s.inventory.blocks['Health Potion'], healed: s.playerHealth >= 40, block: s.selectedBlock,
         open: !!document.querySelector('[data-testid="inventory-modal"]') };
     });
-    await expect.poll(read, { message: 'a finger on a Health Potion must drink it and do nothing else', timeout: 10000 })
+    await expect(potion, 'the first tap must show what the potion does').toHaveAttribute('aria-current', 'true');
+    expect(await read(), 'a finger that only looks must drink nothing').toEqual({ left: 2, healed: false, block: 'dirt', open: true });
+    await potion.tap({ timeout: 30000 });
+    await expect.poll(read, { message: 'a second tap on a Health Potion must drink it and do nothing else', timeout: 10000 })
       .toEqual({ left: 1, healed: true, block: 'dirt', open: true });
     await page.getByTestId('panel-tab-settings').tap({ timeout: 30000 });
     await expect(page.getByTestId('settings-panel').getByTestId('stats-toggle'), 'the settings tab drew no settings').toBeVisible({ timeout: 15000 });

@@ -60,6 +60,7 @@ export function screenFaults({ root, touch, zh, keep, safe = null, buttons = fal
     const over = (el, x, y) => {
       for (const top of document.elementsFromPoint(x, y)) {
         if (el.contains(top) || top.contains(el)) return null;
+        if (top.closest('[data-testid="crosshair"]')) continue; // the sight goes where the player aims
         if (solid(top)) return top;
       }
       return null;

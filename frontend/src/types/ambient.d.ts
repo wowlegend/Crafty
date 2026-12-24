@@ -19,7 +19,7 @@ declare module 'three/src/core/Object3D.js' {
 }
 declare module 'three/src/renderers/WebGLRenderer.js' {
   interface WebGLRenderer {
-    // The canvas may hold a WebGPURenderer instead (render/webgpuRenderer.js).
+    // What the canvas holds is a WebGPURenderer (render/webgpuRenderer.ts), which R3F's own types don't say.
     isWebGPURenderer?: boolean;
     backend?: any;
     onDeviceLost?(info: { api: string; message: string; reason: string; originalEvent: unknown }): void;
@@ -46,6 +46,14 @@ declare module 'three/src/nodes/core/Node.js' {
 
 declare global {
   interface Window {
+    /** The graphics card and a device on it, asked for by the page itself before it is painted (index.html); absent where nothing asked. */
+    __card?: Promise<GPUAdapter | null>;
+    __device?: Promise<GPUDevice | undefined>;
+    /** What the first picture asks of the card, written down by the build; nothing in a dev server. */
+    __first?: Promise<import('../render/askAhead.ts').Programs | null>;
+    __programs?: (name: 'first' | 'next') => Promise<import('../render/askAhead.ts').Programs | null>;
+    /** How many of the first picture's programs were asked for as the page opened, and how many the renderer took up (render/askAhead.ts). */
+    __askedAhead?: { asked: number; taken: number };
     [hook: `__${string}`]: any;
     webkitAudioContext?: typeof AudioContext;
     /** The page's store and verbs, for whoever drives it from outside: the specs, the probes, prod-smoke (index.tsx). */

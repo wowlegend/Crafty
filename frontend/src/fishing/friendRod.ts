@@ -22,9 +22,9 @@ export class FriendRod {
 
   private readonly hero: Angler;
 
-  constructor(hero: Angler, sky: THREE.Texture | null) {
+  constructor(hero: Angler) {
     this.hero = hero;
-    this.rod = new Rod((m) => { m.envMap = sky; return m; }, 1.8);
+    this.rod = new Rod((m) => m, 1.8);
     this.arms = new RodArms(hero.root, { L: hero.fistL, R: hero.fistR });
     hero.fistR.add(this.rod.group);
     this.air.add(this.line, this.float);

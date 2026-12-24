@@ -9,7 +9,7 @@ import { landmarkStanding } from '../world/landmarkField.ts';
 import { LANDMARK_DESIGNS } from '../world/landmarkDesigns.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { loadPlace } from './placeModels.ts';
-import { makePlaceMaterial } from './placeMaterial.ts';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { PooledLight } from './lightPool.tsx';
 import url from './models/building-chest.glb?url';
@@ -32,11 +32,11 @@ function standing({ id, position: [x, y, z], shrineKey }: Chest) {
 export default function Chests() {
   const chests = useGameStore((s) => s.treasureChestsList);
   const [shape, setShape] = useState<BufferGeometry | null>(null);
-  const paint = useMemo(() => makePlaceMaterial({ lamps: true, loose: true }), []);
+  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true, loose: true }), []);
   useEffect(() => {
     let live = true;
-    loadPlace(url).then(({ near }) => { if (live && near) setShape(paint.prepare(near)); }, (err) => console.warn('[chests] the model did not load', err));
-    return () => { live = false; paint.material.dispose(); };
+    loadPlace(url).then(({ near }) => { if (live && near) setShape(near); }, (err) => console.warn('[chests] the model did not load', err));
+    return () => { live = false; paint.dispose(); };
   }, [paint]);
   // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.
   const key = (chests || []).map((c) => c.id).join('|');
@@ -50,7 +50,7 @@ export default function Chests() {
         const { at, turn } = standing(c);
         return (
           <group key={c.id} position={at} rotation={[0, turn, 0]}>
-            {shape && <mesh geometry={shape} material={paint.material} castShadow receiveShadow />}
+            {shape && <mesh geometry={shape} material={paint} castShadow receiveShadow />}
             <PooledLight position={[0, 1.2, 0.5]} intensity={0.9} distance={5} color="#FFC46A" />
           </group>
         );

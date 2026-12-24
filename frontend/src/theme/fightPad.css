@@ -13,16 +13,30 @@
 /* the binding on its way back, and how far a great blow has charged */
 .fp-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
 .fp-charge { position: absolute; inset: -4px; border-radius: 50%; opacity: 0; -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+/* the great blow is as full as it gets */
+.fp-charge[data-full='true'] { inset: -8px; background: #fff !important; animation: fp-full 220ms ease-out; }
 /* the hand, dark while there is nothing to put or open */
 .fp-use { transition: opacity 160ms; } .fp-use[data-lit='false'] { opacity: 0.45; }
-/* The four elements round the thumb. Where the button is near the screen's foot the whole rose stands higher, and the button with it, so none is cut off. */
-.fp-rose { position: absolute; } .fp-rose, .fight-pad[data-picking] .fp-power { translate: 0 calc(-1 * max(0px, 94px - 11vh)); }
-.fp-rose::before { content: ''; position: absolute; left: 50%; top: 50%; width: 236px; height: 236px; margin: -118px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.78) 62%, transparent); animation: fp-open 130ms ease-out; }
-.fp-petal { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 58px; height: 58px; margin: -29px; border-radius: 50%; color: var(--tone); background: rgb(var(--ui-ink) / 0.82); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 60%, transparent); transform: translate(calc(var(--x) * 72px), calc(var(--y) * 72px)); animation: fp-open 130ms ease-out; }
-.fp-petal[data-lit='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 62%, transparent), rgb(var(--ui-ink) / 0.8) 82%); box-shadow: inset 0 0 0 3px var(--tone), 0 0 22px color-mix(in srgb, var(--tone) 60%, transparent); color: #fff; transform: translate(calc(var(--x) * 78px), calc(var(--y) * 78px)) scale(1.14); }
-.fp-petal[data-open='false'] { color: rgb(var(--ui-text-muted)); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-line)); opacity: 0.8; }
+/* The elements to choose from, up while the thumb is on the button and a while after: dark enough to read over anything, the one in hand filled with its
+   colour. Dim while the thumb aims, and not there to touch once one is taken. */
+.fp-fan { position: absolute; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 120ms, visibility 0s 120ms; } .fp-fan[data-up] { visibility: visible; opacity: 1; transition: opacity 120ms; } .fp-fan[data-up][data-aims] { opacity: 0.35; }
+.fp-petal { appearance: none; border: 0; padding: 0; align-content: center; gap: 1px; touch-action: none; background: rgb(var(--ui-ink) / 0.92); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 65%, transparent), 0 2px 10px rgb(var(--ui-ink) / 0.5); -webkit-tap-highlight-color: transparent; }
+.fp-fan[data-up] .fp-petal { pointer-events: auto; animation: fp-open 130ms ease-out; }
+/* on a phone on its side they stand before the hero, who is seen through them; elsewhere they lie on the belt of blocks and hide its numbers */
+.fp-fan[data-fan='beside'] .fp-petal { background: rgb(var(--ui-ink) / 0.5); } .fp-fan[data-fan='beside'] .fp-petal[data-lit='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 62%, transparent), rgb(var(--ui-ink) / 0.45) 90%); } .fp-fan[data-fan='beside'] .fp-petal > * { filter: drop-shadow(0 0 2px rgb(var(--ui-ink))) drop-shadow(0 1px 2px rgb(var(--ui-ink))); }
+.fp-petal > * { pointer-events: none; } .fp-petal span { font: 700 10.5px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
+.fp-petal[data-lit='true'] { color: #fff; background: radial-gradient(circle, color-mix(in srgb, var(--tone) 70%, transparent), rgb(var(--ui-ink) / 0.94) 86%); box-shadow: inset 0 0 0 3px var(--tone), 0 0 18px color-mix(in srgb, var(--tone) 60%, transparent); }
+.fp-petal[data-over] { transform: scale(1.18); }
+/* another element is in hand: its colour leaps from the button once */
+.fp-took { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--tone), 0 0 26px var(--tone); opacity: 0; animation: fp-took 520ms ease-out; }
+@keyframes fp-took { from { opacity: 1; transform: scale(0.9); } to { opacity: 0; transform: scale(1.65); } }
 @keyframes fp-open { from { opacity: 0; transform: scale(0.5); } }
 @keyframes fp-in { from { opacity: 0; transform: scale(0.2); } }
 @keyframes fp-burn { 50% { box-shadow: inset 0 0 0 2px #FFD9AE, 0 0 50px rgb(var(--ui-ember)); } }
+@keyframes fp-full { from { transform: scale(1.35); } }
 @keyframes fp-call { to { transform: scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .fp, .fp-petal, .fp-rose::before { animation: none !important; } }
+[data-calm] :is(.fp, .fp-finish, .fp-awaken, .fp-charge, .fp-petal, .fp-took) { animation: none !important; } /* Reduced Motion (ui/MotionProvider.tsx) */
+
+/* What a new player's first fight is telling them to press (night/firstFight.ts). */
+:root:has([data-coach='coach.roar']) .fp-awaken, :root:has([data-coach='coach.brute']) [data-testid='touch-dodge-glyph'] { animation: fp-this 1s ease-out infinite; }
+@keyframes fp-this { 0% { outline: 0 solid rgb(var(--ui-accent-raise) / 0.95); outline-offset: 0; } 100% { outline: 3px solid rgb(var(--ui-accent-raise) / 0); outline-offset: 22px; } }

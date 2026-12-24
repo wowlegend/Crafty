@@ -19,10 +19,10 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, foldTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, foldTravel, leftBehind, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
-import { carrierOf, dirFromBody, dirToBody, fromBody, toBody, type V3 } from '../game/movingGround.ts';
+import { dirFromBody, dirToBody, fromBody, movesAbout, toBody, type V3 } from '../game/movingGround.ts';
 
 const FEET_M = 0.9; // the base capsule's half height
 const DOWN: Readonly<Point> = { x: 0, y: -1, z: 0 };
@@ -86,8 +86,8 @@ export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
     if (!hit || hit.timeOfImpact < HOOK_NEAR_M) continue;
     const d = hit.timeOfImpact;
     const a: Bite = { x: eye.x + _aim.x * d, y: eye.y + _aim.y * d, z: eye.z + _aim.z * d, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z, d };
-    // Something that moves (the giant) carries the hook: the anchor is kept in its own frame.
-    const on = carrierOf(hit.collider);
+    // Something that moves (the giant, the ship while a friend sails her) carries the hook: the anchor is kept in its own frame.
+    const on = movesAbout(hit.collider) ? hit.collider.parent() : null;
     if (on) {
       a.on = on;
       a.local = toBody(on, a);
@@ -217,6 +217,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const press = noteKite(tr, input.kite, takePress('kite'));
   const thrown = noteHook(tr, input.hook, takePress('hook'));
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
+  leftBehind(tr);
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();

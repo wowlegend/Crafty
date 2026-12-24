@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aimFrom, traceBeam } from './beam.js';
-import { BEACON, DOORS, LENS, MIRRORS, MIRROR_KEYS, SUN_MIRROR, mirrorPlan } from './plan.js';
+import { BEACON, DOORS, LENS, MIRRORS, MIRROR_KEYS, SHAFT, SUN_MIRROR, mirrorPlan } from './plan.js';
 import { FRESH, sanitize, step } from './rules.js';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
 import { missionSites, toWorld } from '../sites.ts';
@@ -39,6 +39,17 @@ describe('the light', () => {
     }
     expect(east).toBeGreaterThan(0);
     expect(east).toBeLessThan(5);
+  });
+
+  it('tears the Gloam only when a hand turns it there, not when it walks through the court\'s own shaft', () => {
+    const solid = (x, h) => h < 0, bodies = [{ id: 'keeper', at: { ...SHAFT.at, h: 0.9 }, r: 1.1 }];
+    // A beast, somebody fallen or a friend with no mirror holds nothing (run.ts shine).
+    for (const holder of [null, { at: { x: SHAFT.at.x + 6, h: 1.5, z: SHAFT.at.z }, look: { x: 1, h: 0, z: 0 }, r: 0.75 }]) {
+      const b = traceBeam(SHAFT, { solid, bodies, holder });
+      expect([b.bodies.has('keeper'), b.thrown.has('keeper')]).toEqual([true, false]);
+    }
+    const hand = { at: { ...SHAFT.at, h: 2 }, look: { x: 1, h: 0, z: 0 }, r: 0.75 };
+    expect(traceBeam(SHAFT, { solid, bodies: [{ id: 'keeper', at: { x: SHAFT.at.x + 5, h: 2, z: SHAFT.at.z }, r: 1.1 }], holder: hand }).thrown.has('keeper')).toBe(true);
   });
 
   it('leaves a hand where the crosshair points, near and far', () => {

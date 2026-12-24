@@ -50,7 +50,7 @@ export const LANDMARK_DESIGNS: Readonly<Record<LandmarkKind, LandmarkDesign>> = 
   bridge: { top: 45, reach: 46, floor: 5.1, altar: 0.94, light: null, star: [-13, 36.8, 0], near: 260, great: true },
   guardian: { top: 39.5, reach: 25, floor: 3.3, altar: 0.94, light: null, star: [0, 36, -10.4], near: 200, great: true },
   temple: { top: 50, reach: 44, floor: 5.5, altar: 0.94, light: null, star: [0, 27, -16], near: 240, great: true },
-  lair: { top: 95, reach: 56, floor: 24, altar: 0, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
+  lair: { top: 95, reach: 56, floor: 34, altar: 0, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
 };
 
 // Which great designs suit which land, for a shrine's site (type 0, it can be relit) and a ruin's (type 1).

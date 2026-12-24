@@ -39,7 +39,7 @@ export default function ScatterView() {
     sight.out = fightLook.out;
     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
-    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = true; // their programs are built before the first spark
+    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = true; // their programs are built before the first spark
   });
   return <primitive object={scatter.group} />;
 }

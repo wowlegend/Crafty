@@ -1,12 +1,14 @@
 // askDevice.ts — sets the quality tier this device plays at (deviceTier.ts), once a visit. The first visit asks the card
 // while the world's code is still on its way, so the scene is built once, at the tier it will be played at.
 import { useGameStore } from '../store/useGameStore.tsx';
-import { openingTier, measureDevice } from './deviceTier.ts';
-import { WEBGPU, rendererChosen } from './rendererBackend.ts';
+import { cardKnown, openingTier, measureDevice } from './deviceTier.ts';
+import { cardFound } from './rendererBackend.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** How long the scene waits for the card's answer before it goes on with the guess, ms. */
 const WAIT_MS = 600;
+/** A page too busy for a sure answer is asked again, as long as the scene is not there to be built twice. */
+const TRIES = 4, REST_MS = 250;
 
 /** On a touch screen the view distance is pinned to the tier play starts at: a step in play must not stream the world again
  *  there (tierGovernor.js renderDistanceFor). */
@@ -16,6 +18,12 @@ function open(tier: Tier, measured: boolean) {
   useGameStore.setState({ qualityCeiling: measured ? tier : 'high', renderDistancePin: touch ? tier : null });
 }
 
+async function again(ask: () => Promise<boolean>, left: number): Promise<void> {
+  await new Promise((done) => { setTimeout(done, REST_MS); });
+  if (!left || useGameStore.getState().gameCamera) return;
+  if (!await ask()) await again(ask, left - 1);
+}
+
 let asked: Promise<void> | null = null;
 
 /** Opens on what is known now, and resolves once the card has answered or the wait is over. Safe to call again. */
@@ -23,14 +31,18 @@ export function askDevice(): Promise<void> {
   if (asked) return asked;
   const { tier, measured } = openingTier();
   open(tier, measured);
-  const answer = rendererChosen.then(async () => {
-    if (!WEBGPU) return;
+  const answer = cardFound.then(async (card) => {
+    if (!card) return;
     const { gpuSpeed } = await import('./deviceTest.ts');
-    const held = await measureDevice(gpuSpeed, navigator.gpu);
-    if (!held) return;
-    const { titleCovering, worldDrawn } = useGameStore.getState();
-    if (titleCovering || !worldDrawn) open(held, true);
-    else useGameStore.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
+    const ask = async () => {
+      const held = await measureDevice(gpuSpeed, navigator.gpu);
+      if (!held) return cardKnown();
+      const { titleCovering, worldDrawn } = useGameStore.getState();
+      if (titleCovering || !worldDrawn) open(held, true);
+      else useGameStore.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
+      return true;
+    };
+    if (!await ask()) void again(ask, TRIES - 1); // the scene goes on meanwhile
   });
   return (asked = Promise.race([answer, new Promise<void>((done) => { setTimeout(done, WAIT_MS); })]));
 }

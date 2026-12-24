@@ -117,10 +117,7 @@ export const BIOME_TINT_RGB = new Float32Array(
  * bold-flat art direction reads as dirt rather than as a biome. Normalising the tint to unit luminance
  * first means `strength` controls HUE SHIFT only, and the locked look survives.
  *
- * Computed on the CPU and uploaded as a `uniform vec3[]`, so the shader is a single multiply and there is
- * NO GLSL twin of this arithmetic to drift from it. That is the point of doing it here: a shader is
- * unreachable by every gate this repo has, so the only safe place for the maths is somewhere a node test
- * can drive it.
+ * Computed here once and uploaded as a table, so the shader is a single multiply.
  */
 export function tintPreservingLuminance(rgb: Readonly<Rgb>, strength: unknown, out: Rgb = [0, 0, 0]): Rgb {
   const L = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
@@ -209,10 +206,8 @@ export function biomeTintTable(strength: unknown = BIOME_TINT_STRENGTH) {
 }
 
 /**
- * THE table — computed once, read by BOTH the ground shader's uniform (terrainMaterial.js) and the meadow's clumps
- * (world/meadow.js, through the terrain worker). They must agree, since a clump the ground's colour disagrees with
- * reads as a lighting fault, and the surest way to agree is to be the same object. A Float32Array cannot be frozen; treat it as
- * read-only. Kevin's strength dial stays `BIOME_TINT_STRENGTH` above.
+ * THE table: computed once, read by the ground's shader (terrainNodeMaterial.ts). A Float32Array cannot be frozen; treat it as read-only.
+ * Kevin's strength dial stays `BIOME_TINT_STRENGTH` above.
  */
 export const BIOME_TINT = biomeTintTable();
 

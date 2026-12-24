@@ -29,15 +29,19 @@ const keep = (cacheName, request, res) => caches.open(cacheName).then((cache) =>
 // only the app code leaves three, rapier and r3f where they were. Chunks may come from the HTTP cache, which the page has
 // just filled with most of them; their names change with their content, so no copy there can be stale. The page, the
 // fonts and the icons keep their names across deploys, so they are fetched again, revalidated against the server.
+// Two at a time and behind all else: a browser installs a new version by itself as the page opens, and the four hundred files asked for together
+// took the line and the disk from the world that was coming in.
 async function install() {
-  const cache = await caches.open(PRECACHE);
-  await Promise.all(precache.map(async (url) => {
+  const cache = await caches.open(PRECACHE), left = precache.slice();
+  const one = async (url) => {
     const held = hashed(url) ? await caches.match(url, ANYONE) : undefined;
     if (held) return cache.put(url, held);
-    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache' });
+    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache', priority: 'low' });
     if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
     return cache.put(url, res);
-  }));
+  };
+  const lane = async () => { for (let url = left.shift(); url !== undefined; url = left.shift()) await one(url); };
+  await Promise.all([lane(), lane()]);
 }
 
 // The new version takes over once no page of the old one is open (no skipWaiting), so a running game never meets a
@@ -71,10 +75,21 @@ async function page(request, early) {
   }
 }
 
+// A file lost on the way is asked for again here, before the page hears of it. Chrome and Firefox keep a lost module as lost
+// for as long as the page is open: the page asks for the chunk itself under another name (vite.config.js __again), but one that
+// two chunks share is imported by its plain name, and every later ask for either would meet the same loss.
+async function fetchAgain(request) {
+  for (const ms of [500, 1500, 4000]) {
+    try { return await fetch(request); } catch (err) { if (self.navigator?.onLine === false || request.signal?.aborted) throw err; }
+    await new Promise((go) => { setTimeout(go, ms); });
+  }
+  return fetch(request);
+}
+
 async function chunk(request, waitUntil) {
   const held = await caches.match(request, ANYONE);
   if (held) return held;
-  const res = await fetch(request);
+  const res = await fetchAgain(request);
   if (res.ok) waitUntil(keep(models.includes(new URL(request.url).pathname) ? MODELS : PRECACHE, request, res.clone()));
   return res;
 }
@@ -104,5 +119,7 @@ self.addEventListener('fetch', (/** @type {any} */ event) => {
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
   if (request.mode === 'navigate') event.respondWith(page(request, event.preloadResponse));
   else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
+  // This build's own list or none (src/render/askAhead.ts): the last one's asks for what is no longer drawn.
+  else if (url.pathname.endsWith('-programs.bin')) event.respondWith(fetch(request).catch(() => new Response(null, { status: 204 })));
   else event.respondWith(staleWhileRevalidate(request, waitUntil));
 });

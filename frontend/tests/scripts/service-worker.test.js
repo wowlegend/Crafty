@@ -63,6 +63,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     const path = new URL(abs(req)).pathname;
     online.fetched.push(path);
     online.modes[path] = init?.cache;
+    if (online.drops > 0) { online.drops -= 1; throw new TypeError('Failed to fetch'); }
     if (!online.up) throw new TypeError('Failed to fetch');
     return path in files ? new Response(files[path], { status: 200, headers }) : new Response('missing', { status: 404 });
   };
@@ -71,7 +72,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     location: { origin: ORIGIN },
     addEventListener: (type, fn) => { listeners[type] = fn; },
   };
-  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise });
+  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise, setTimeout: (go) => setTimeout(go) });
   const lifecycle = async (type) => {
     let done;
     listeners[type]({ waitUntil: (p) => { done = p; } });
@@ -213,6 +214,15 @@ describe('service worker — serving', () => {
     expect(w.online.fetched).toEqual([]);
   });
 
+  it('a built chunk lost on the way is asked for again before the page hears of it, which would keep it as lost', async () => {
+    const w = worker({ files: { '/assets/shared.js': 'both parts' } });
+    w.online.drops = 2;
+    expect(await text(await w.request('/assets/shared.js'))).toBe('both parts');
+    w.online.up = false;
+    expect(await text(await w.request('/assets/shared.js')), 'what came was not kept').toBe('both parts');
+    await expect(w.request('/assets/other.js')).rejects.toThrow('Failed to fetch');
+  });
+
   it('a host that varies its answers by Origin does not hide the kept copies from the page', async () => {
     const w = await installed({ headers: { vary: 'Origin' } });
     w.online.up = false;
@@ -227,6 +237,13 @@ describe('service worker — serving', () => {
     expect(await text(await w.request('/fonts/cjk.woff2'))).toBe('font');
     w.online.up = false;
     expect(await text(await w.request('/fonts/cjk.woff2'))).toBe('font');
+  });
+
+  it("the list of the first picture's programs is this build's or none: never the last one's", async () => {
+    const w = await installed({ files: { ...files, '/first-programs.bin': '[1]' } });
+    expect(await text(await w.request('/first-programs.bin'))).toBe('[1]');
+    w.online.up = false;
+    expect((await w.request('/first-programs.bin')).status, 'nothing, and no complaint').toBe(204);
   });
 
   it('a precached icon is served offline on its first request', async () => {
@@ -293,9 +310,8 @@ describe('service worker — what a build precaches', () => {
     expect(models).toEqual(['/assets/husk-k.glb']);
   });
 
-  // Which renderer draws is known only once the browser has answered for its GPU, offline as online.
-  it("precaches both renderers' code and Rapier's WebAssembly, without which nothing starts offline", () => {
-    const needed = ['assets/three.webgpu-f.js', 'assets/postprocessing-g.js', 'assets/rapier_wasm3d_bg-h.wasm'];
+  it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {
+    const needed = ['assets/three.webgpu-f.js', 'assets/rapier_wasm3d_bg-h.wasm'];
     const { precache } = emit([...BUILT, ...needed], { modules: { [needed[0]]: ['/app/node_modules/three/build/three.webgpu.js'] } });
     for (const f of needed) expect(precache).toContain(`/${f}`);
   });
@@ -369,8 +385,8 @@ describe('service worker — what a build precaches', () => {
   });
 
   it('refuses a public file that is not there, which would fail every install', () => {
-    expect(() => emit(BUILT, { publicFiles: ['/icon-192.png', '/renamed-icon.png'] })).toThrow(/public\/ has no \/renamed-icon\.png/);
-    expect(() => emit(BUILT, { publicFiles: ['/icon-192.png'] }), 'control: a file that is there').not.toThrow();
+    expect(() => emit(BUILT, { publicFiles: ['/warden-192.webp', '/renamed-icon.png'] })).toThrow(/public\/ has no \/renamed-icon\.png/);
+    expect(() => emit(BUILT, { publicFiles: ['/warden-192.webp'] }), 'control: a file that is there').not.toThrow();
   });
 
   it('refuses a bundle with nothing under assets/, or no page yet to version', () => {

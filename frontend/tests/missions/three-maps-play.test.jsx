@@ -250,7 +250,7 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     p.act(() => S().setShowSeaMap(false));
   });
 
-  it('the fog lets her by, the pup is grown, and three spades of sand wake what sleeps under the X', () => {
+  it('the fog lets her by, the pup is grown, and three spades of sand find the pirates\' chest; what sleeps under it wakes once the dragon has fallen', () => {
     const w = spots(), s = w.isle('sleeper'), out = p.site().cove.yaw;
     board({ x: s.x + Math.sin(out) * 118, z: s.z + Math.cos(out) * 118, yaw: out });
     p.act(() => { for (let i = 0; i < 60 * 14; i++) { p.hold('moveF', true); p.step(); } p.hold('moveF', false); });
@@ -262,15 +262,23 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     seconds(0.6);
     expect(record().island).toBe(true);
     expect(stageOf({ name: null, stage: 1, wins: 0 }, S().missions)).toBe(3);
-    // The X is on the back of the giant that sleeps there, whose body is not in this harness: a rock stands in for it. Its climb, and
-    // the last spade that wakes it, are tests/missions/giant-*.test.jsx's and tests/net/giant-two.test.js's.
+    // The X is on the back of the giant that sleeps there, whose body is not in this harness: a rock stands in for it. Its climb is
+    // tests/missions/giant-*.test.jsx's, and a last spade that wakes it tests/net/giant-two.test.js's.
     h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 1, 4).setTranslation(w.x.x, w.x.y - 1, w.x.z));
     land(w.x);
     const coins = S().coins ?? 0;
     for (let k = 1; k <= 3; k++) { use(); expect(record().digs).toBe(k); use(); expect(record().digs, 'one spade at a time').toBe(k); seconds(1); }
-    expect(record().done, 'the last spade is this story\'s end').toBe(true);
+    expect(goal()).toBe('mission.maps.go.chest');
+    seconds(1);
+    use();
+    expect(record().done, 'the chest is this story\'s end').toBe(true);
     expect(S().coins).toBeGreaterThan(coins);
-    expect(S().giantFight?.act, 'and the start of the giant\'s').toBe('rise');
+    seconds(1);
+    expect([S().missionHere, S().giantFight], 'and the hill is a hill').toEqual(['maps', null]);
+    p.act(() => p.store.setState((s) => ({ bossTier: 1, missions: { ...s.missions, ...Object.fromEntries(['bell', 'mirror', 'pup', 'tower'].map((id) => [id, { done: true }])) } })));
+    seconds(1);
+    use();
+    expect([S().missionHere, S().giantFight?.act]).toEqual(['giant', 'rise']);
     p.act(() => p.store.setState({ giantFight: null }));
   });
 

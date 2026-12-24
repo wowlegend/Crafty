@@ -16,3 +16,12 @@ it('a world that fails to load leaves the page its terrain worker, back on the p
   expect(JSON.stringify(worker.postMessage.mock.calls[0])).toContain(String(own));
   expect(store.getState().worldBlocks.size).toBe(0);
 });
+
+it('and it leaves what the device was measured to hold, and a first Hearth cold', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null }); // nobody has played here yet
+  const measured = { qualityTier: 'high', qualityCeiling: 'high', renderDistancePin: 'high' };
+  useGameStore.setState({ ...measured, hearthLit: true, coins: 40 });
+  forgetLoad(useGameStore);
+  vi.unstubAllGlobals();
+  expect(useGameStore.getState()).toMatchObject({ ...measured, hearthLit: false, coins: 0 });
+});

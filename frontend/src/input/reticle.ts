@@ -17,7 +17,7 @@ export type Reticle = 'none' | 'strike' | 'open' | 'mine';
  */
 export function reticleState(ctx: Readonly<ClickAim>): Reticle {
   const verb = routeMouseVerb(0, ctx);
-  if (verb === 'attack') return ctx.meleeHit || Number.isFinite(ctx.aimedMobDist) ? 'strike' : 'none';
+  if (verb === 'attack') return ctx.meleeHit || ctx.fighting || Number.isFinite(ctx.aimedMobDist) ? 'strike' : 'none';
   if (verb === 'interact') return 'open';
   if (verb === 'mine') return 'mine';
   return 'none';

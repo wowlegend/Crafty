@@ -8,25 +8,16 @@ import { collectBendSources, BEND_SLOTS, INACTIVE } from '../game/grassBend.ts';
 import { loadedCover } from '../world/loadedCover.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { coverMap, type CoverMap } from './coverMap.ts';
-import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
-import type { createGrassNodeMaterial } from './grassNodeMaterial.ts';
+import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH, WAKE } from './grassPatch.ts';
 import { TIERS } from './quality.ts';
-import { Meadow } from './Meadow.tsx';
 import { CoverProps } from './CoverProps.tsx';
-import { PlainProps } from './PlainProps.tsx';
-import { drawsPieces } from './quickDraws.ts';
 import { thickOn } from './sward/crowns.ts';
 import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.ts), drawn from the loaded chunks' cover tiles
 // (world/coverTile.ts), and everything else (render/CoverProps.tsx). One lazy chunk, mounted once the world streams.
-
-// render/webgpuRenderer.ts installs the node materials after init, before the Canvas mounts. Under the WebGL renderer
-// there are none, and render/Meadow.tsx's clumps and render/PlainProps.tsx stand in.
-interface Factories { grass: typeof createGrassNodeMaterial; props: typeof createCoverPropNodeMaterial }
-let materials: Factories | null = null;
-export function setCoverMaterials(factories: Factories) { materials = factories; }
 
 /** More patches than any tier can hold in view at once. */
 const PATCH_CAPACITY = 1000;
@@ -60,11 +51,11 @@ const _frustum = new THREE.Frustum();
 const counts = new Int32Array(LEVELS.length);
 
 /** Until the blades of render/sward stand here, and on a tier that has none, these do. */
-function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
+function Grass({ map }: { map: CoverMap }) {
   const [stands, setStands] = useState(false);
   const tier = useGameStore((s) => s.qualityTier);
   const row = TIERS[tier].grass;
-  const material = useMemo(() => make(map.textures), [make, map]);
+  const material = useMemo(() => createGrassNodeMaterial(map.textures), [map]);
   const meshes = useMemo(() => grassMeshes(material, row), [material, row]);
   const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array as Float32Array), [meshes]);
   useEffect(() => () => { for (const m of meshes) m.geometry.dispose(); }, [meshes]);
@@ -105,7 +96,7 @@ function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
       a.needsUpdate = true;
     }
   });
-  return <>{drawsPieces && thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
+  return <>{thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
 export default function GroundCover() {
@@ -113,11 +104,10 @@ export default function GroundCover() {
     registerTestHook('showMeadow', (on) => { shown = on !== false; });
     return () => { shown = true; };
   }, []);
-  if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} make={materials.grass} />
-      {drawsPieces ? <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} /> : <PlainProps />}
+      <Grass map={coverMap} />
+      <CoverProps createMaterial={createCoverPropNodeMaterial} map={coverMap} isShown={isShown} />
     </>
   );
 }

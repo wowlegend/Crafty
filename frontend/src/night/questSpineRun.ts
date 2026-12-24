@@ -1,17 +1,14 @@
-// questSpineRun.js — the quest spine in the running game (night/questSpine.js holds its rules). Installed by
-// night/night.js: it keeps the store's questSpine safe, moves it on the game's own events, and answers a Talk to a
-// villager (input/talk.js, through the store's spineTalk) with the beat's line on the dialogue card.
+// questSpineRun.ts: how the story begins, in the running game (questSpine.ts holds what it is). Installed by night/night.ts: it
+// keeps the store's questSpine safe, answers a Talk to a villager (input/talk.ts, through the store's spineTalk) with their
+// words on the dialogue card, and moves on at the first dawn.
 import type { StoreApi } from 'zustand';
 import type { GameState, QuestSpine } from '../store/gameState.ts';
 import type { EVENTS, on as listen } from '../game/eventBus.ts';
-import {
-  currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill, type BeatEvent, type SpineWorld,
-} from './questSpine.ts';
+import { BEATS } from '../game/road.ts';
+import { dragonFell, mended } from '../game/story.ts';
 import { leadsWorld } from '../net/role.ts';
-
-/** How long after an offer a second Talk to the same giver takes the beat on, ms on the page clock. Long enough to read
- *  the line, short enough that a Talk minutes later reads the offer again instead of taking it unseen. */
-export const OFFER_TAKE_MS = 15000;
+import { nightsSurvived } from '../game/bloodMoon.ts';
+import { currentBeat, fromBefore, onward, PAYS, sanitizeSpine, spineAt } from './questSpine.ts';
 
 export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   /** The event bus's own. */
@@ -23,78 +20,47 @@ export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
 
 export function makeQuestSpine({ getState, setState, on, events, now }: SpineDeps) {
   const spine = () => getState().questSpine;
-  const write = (next: QuestSpine) => { if (next !== spine()) setState({ questSpine: next }); };
-  // What a beat may stand on. In a friend's world the shrines lit and the dragon slain before this player came are not their
-  // story: only what changed since they arrived meets it.
-  let before: { lit: readonly string[]; slain: boolean } = { lit: [], slain: false };
-  const world = (): SpineWorld => {
-    const { questState, litShrines, bossDefeated, hearthLit, hearthFlame } = getState();
-    return { hearthLit, hearthFlame, questState, litShrines: litShrines.filter((k) => !before.lit.includes(k)), bossDefeated: bossDefeated && !before.slain };
-  };
-  const card = (mode: 'offer' | 'taken' | 'done' | 'wait', index: number, who: string) => setState({ spineCard: { mode, index, who, at: now() } });
-
-  /** The saved record made safe, from the loaded quest log's claims for a save that predates the spine. */
+  const write = (next: QuestSpine) => setState({ questSpine: next });
   const settle = () => {
-    const s = getState();
-    before = leadsWorld() ? { lit: [], slain: false } : { lit: s.litShrines, slain: s.bossDefeated };
-    write(sanitizeSpine(s.questSpine, s.questState?.completedQuestIds));
+    const s = getState(), safe = sanitizeSpine(s.questSpine, s.questState?.completedQuestIds);
+    // A world further on than its villagers' story, from when that held nothing back, or whose night was held already. A world of
+    // this story may be further on too, and is still owed what Mara and the night give.
+    const past = leadsWorld() && ((fromBefore(s.questSpine) && (mended(s.missions) > 0 || dragonFell(s))) || (safe.index === BEATS.indexOf('night') && heldOne(s)));
+    write(past ? spineAt(BEATS.length) : spineAt(safe.index, safe.held || (leadsWorld() && nightsSurvived(s) > 0)));
   };
+  /** A night already behind them needs no second one. A friend's world has nights they never saw. */
+  const heldOne = (s: GameState) => s.nightCount > 0 && !!s.isDay && leadsWorld();
 
-  /** An event that may meet the taken beat; says so once when it does. */
-  const meet = (event: BeatEvent | 'world') => {
-    const was = spine();
-    if (!was || !was.accepted || was.done) return;
-    const next = onEvent(was, event, world());
-    if (next === was) return;
-    write(next);
-    getState().addNotification?.('spine.met', 'quest', { vars: { who: { key: `spine.who.${currentBeat(next)!.giver}` } } });
-  };
-
-  /** A Talk to the villager of `role` named `who`: 'took' when the story answered it (an offer, a take, a hand-in), 'wait'
-   *  when the beat is theirs and still open (the card reminds; the villager's own action follows), else null. */
-  const talk = (role: string | undefined, who: string): 'took' | 'wait' | null => {
-    let s = spine();
-    if (!s) return null;
-    let action = talkAction(s, role);
-    const beat = currentBeat(s);
-    if (!action || !beat) return null;
-    // Already done when it is asked for: it is thanked for, not asked.
-    if (action === 'offer' && beat.standing?.(world())) { s = accept(s, world()); action = 'handIn'; }
-    const shown = getState().spineCard;
-    if (action === 'offer') {
-      const seen = shown && shown.mode === 'offer' && shown.index === s.index && now() - shown.at < OFFER_TAKE_MS;
-      if (!seen) { card('offer', s.index, who); return 'took'; }
-      write(accept(s, world()));
-      card('taken', s.index, who);
-      return 'took';
+  /** The beat they stand at is behind them: it pays, and the story goes on. */
+  const past = () => {
+    const at = spine(), beat = currentBeat(at);
+    if (!at || !beat) return;
+    write(onward(at));
+    const s = getState(), { xp, coins, gift } = PAYS[beat];
+    if (gift) {
+      s.addToInventory?.(gift, 1);
+      if (!s.equipment.offhand) getState().equipItem?.('offhand', gift);
     }
-    if (action === 'handIn') {
-      write(handIn(s));
-      const st = getState();
-      if (beat.xp) st.grantXP?.(beat.xp, 'Quest');
-      if (beat.coins) st.addCoins?.(beat.coins);
-      card('done', s.index, who);
-      return 'took';
-    }
-    card('wait', s.index, who);
-    return 'wait';
+    if (xp) s.grantXP?.(xp, 'Quest');
+    if (coins) s.addCoins?.(coins);
+  };
+  /** The first night was held: what was wrong all along, and what is to be done about it. */
+  const held = () => { past(); setState({ missionCard: { id: 'story.dawn', over: getState().hearthFlame > 0 ? 'story.dawn.over' : 'story.dawn.over.out', title: 'story.dawn', text: 'story.dawn.text', at: now() } }); };
+
+  /** A Talk to the villager of `role` named `who`: 'took' when the story had something to say, else null. */
+  const talk = (role: string | undefined, who: string): 'took' | null => {
+    const s = getState(), at = spine(), beat = currentBeat(at);
+    if (!at || !beat || PAYS[beat].giver !== role || s.hearthLit === false) return null;
+    setState({ spineCard: { mode: 'done', index: at.index, who, at: now() } }); // before it pays: what a level brings is told after these words
+    past();
+    if (currentBeat(spine()) === 'night' && heldOne(s)) held();
+    return 'took';
   };
 
-  const offs = [
-    on(events.mobKill, (mobType, _at, source) => { if (isGateKill(mobType, source)) meet('kill'); }),
-    on(events.forgeBought, () => meet('buy')),
-    on(events.dawn, () => meet('dawn')),
-    on(events.siegeBroken, () => meet('captain')),
-  ];
+  const off = on(events.dawn, () => { const at = spine(), beat = currentBeat(at); if (beat === 'night') held(); else if (beat) write(spineAt(at!.index, true)); });
   let loadedAt = getState().worldLoadedAt;
-
-  /** A store change: a load re-settles the record; a lit shrine or a slain dragon may meet a beat that stands on them. */
-  const onStore = (st: GameState, prev: GameState) => {
-    if (st.worldLoadedAt !== loadedAt) { loadedAt = st.worldLoadedAt; settle(); return; }
-    if (!st.bossDefeated) before.slain = false; // awake again: slain together, it counts
-    if (st.litShrines !== prev.litShrines || st.bossDefeated !== prev.bossDefeated) meet('world');
-  };
+  const onStore = (st: GameState) => { if (st.worldLoadedAt !== loadedAt) { loadedAt = st.worldLoadedAt; settle(); } };
 
   settle();
-  return { talk, onStore, settle, stop: () => offs.forEach((off) => off()) };
+  return { talk, onStore, settle, stop: () => off() };
 }

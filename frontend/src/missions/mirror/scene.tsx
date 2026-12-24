@@ -12,13 +12,16 @@ import { ShutDoor } from '../ShutDoor.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { casterMoved } from '../../render/shadowSchedule.js';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.ts';
-import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx';
+import { BRONZE, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.tsx';
 import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
-import { siteYaw } from '../sites.ts';
-import { Stonework } from '../StoneworkView.tsx';
-import { weathered, type Shade } from '../stonework.ts';
+import { siteYaw, toLocal } from '../sites.ts';
+import { mirrorRoomAt } from './hall.ts';
+import { mirroredSky } from '../../render/surface.ts';
+import { skyFrameRef } from '../../render/mood.js';
+import { HallView } from '../halls/HallView.tsx';
+import { ShutIn } from '../halls/ShutIn.tsx';
 import type { Local } from '../types.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
 import type { MirrorRun } from './run.ts';
@@ -26,8 +29,26 @@ import { sanitize } from './rules.ts';
 
 interface RunProps { run: MirrorRun }
 
-const STONE: Look = { kind: 'marble', color: '#F4ECDC' }, SLAB: Look = { kind: 'marble', color: '#4FA6C4' };
+const STONE: Look = { kind: 'marble', color: '#F4ECDC' };
 const LIGHT = '#FFF0B8', GOLD = '#FFD98A';
+/** No water here, and in the court a dark that lifts when its keeper falls. */
+const SUNLIT = { face: -1e6, strength: 0, dry: true, clean: 0.5 }, COURT_AIR = { ...SUNLIT, dusk: 1 };
+const HALL = { front: 'mirrorFront', first: 'mirrorFirst', long: 'mirrorLong', hand: 'mirrorHand', court: 'mirrorCourt', last: 'mirrorLast' } as const;
+type Hall = keyof typeof HALL;
+
+/** The stone of it, room by room: only what the eye could see through the doors that stand open is drawn. */
+function Rooms({ run }: RunProps) {
+  const groups = useRef<Partial<Record<Hall, THREE.Group | null>>>({}), camera = useThree((s) => s.camera), site = run.site();
+  useFrame(() => {
+    const r = run.record();
+    if (!site) return;
+    const eye = camera.position, at = toLocal(site, eye.x, eye.z), seen = new Set<Hall>([eye.y < site.floor + 11 ? mirrorRoomAt(at.x, at.z) ?? 'front' : 'front']);
+    const ways: readonly (readonly [Hall, Hall, boolean])[] = [['front', 'first', true], ['first', 'long', r.first], ['long', 'hand', r.hand], ['long', 'court', r.court], ['court', 'last', r.keeper], ['last', 'front', r.done]];
+    for (let n = 0; n !== seen.size;) { n = seen.size; for (const [a, b, open] of ways) if (open && (seen.has(a) || seen.has(b))) { seen.add(a); seen.add(b); } }
+    for (const k of Object.keys(HALL) as Hall[]) { const g = groups.current[k]; if (g) g.visible = seen.has(k); }
+  });
+  return <>{site && <ShutIn sight="mirrorSight" plan={mirrorPlan()} site={site} shut={() => groups.current.front?.visible === false} />}<HallView name="mirrorWays" water={SUNLIT} />{(Object.keys(HALL) as Hall[]).map((k) => <group key={k} ref={(g) => { groups.current[k] = g; }}><HallView name={HALL[k]} water={k === 'court' ? COURT_AIR : SUNLIT} /></group>)}</>;
+}
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -83,11 +104,9 @@ function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
   });
   return (
     <group position={[at.x, 0, at.z]}>
-      <Post r={0.5} r1={0.56} h={0.24} sides={8} look={STONE} position={[0, 0.12, 0]} />
-      <Post r={0.17} r1={0.27} h={0.62} look={STONE} position={[0, 0.54, 0]} />
-      <Ring r={0.2} thick={0.05} look={GILT} position={[0, 0.82, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      <HallView name="mirrorStand" water={SUNLIT} />
       <group ref={head} position={[0, at.h, 0]}>
-        <Ring r={0.62} thick={0.085} look={BRONZE} rotation={[0, Math.PI / 2, 0]} />
+        <HallView name="mirrorRing" water={SUNLIT} />
         <Post r={0.58} h={0.05} sides={48} look={GLASS} rotation={[0, 0, Math.PI / 2]} />
         <Glow position={[0, 0.78, 0]} size={0.15} color={GOLD} intensity={1.6} />
       </group>
@@ -146,9 +165,7 @@ function Door({ door, open }: { door: Doorway; open: boolean }) {
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, across === 'z' ? Math.PI / 2 : 0, 0]}>
       <group ref={slab}>
-        <Block position={[0, height / 2, 0]} size={[width + 0.1, height, 0.5]} look={SLAB} />
-        <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
-        <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
+        <HallView name="mirrorDoor" water={SUNLIT} />
       </group>
       {!open && <ShutDoor half={[width / 2 + 0.05, height / 2, 0.25]} at={[0, height / 2, 0]} />}
     </group>
@@ -180,7 +197,7 @@ function Dawn({ run }: RunProps) {
       const k = from < 0 ? 1 : Math.min(1, Math.max(0, (t - from - 250 - i * 170) / DAWN_MS)), wide = FALLS[i][2] * (0.12 + 0.88 * k * k * (3 - 2 * k));
       shaft.visible = k > 0;
       shaft.scale.set(wide, 11, wide);
-      skins[i].opacity = FALLS[i][3] * (1 + 0.1 * Math.sin(t / 900 + i * 2)) * (1 + 1.6 * (1 - k));
+      skins[i].opacity = 0.4 * FALLS[i][3] * (1 + 0.1 * Math.sin(t / 900 + i * 2)) * (1 + 1.6 * (1 - k));
     });
   });
   return (
@@ -236,23 +253,6 @@ const SUNSTONE = (
 );
 const DARK: Look = { kind: 'rock', color: '#3B2A66', rough: 0.5 };
 
-const IVORY = new THREE.Color('#E6DAC2'), LAPIS = new THREE.Color('#4A83BC'), ROSE = new THREE.Color('#D99A78');
-const tone = new THREE.Color();
-/** Ivory stone, a rose foot and a course of lapis round every room. */
-const dayShade: Shade = (cell) => {
-  const { open, course, indoors, side } = cell;
-  tone.copy(side && indoors && course === 4 ? LAPIS : side && indoors && course === 0 ? ROSE : IVORY);
-  if (!indoors) weathered(tone, cell);
-  return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray() as [number, number, number];
-};
-const DUSK = new THREE.Color('#4B3FA8');
-/** The same rooms while the court still keeps its dark. */
-const gloamShade: Shade = (cell) => {
-  const day = dayShade(cell);
-  if (!cell.indoors || Math.abs(cell.x - 0.5) > 12.2 || cell.z > -11.4 || cell.z < -27.6) return day;
-  return [day[0] * DUSK.r * 0.75, day[1] * DUSK.g * 0.75, day[2] * DUSK.b * 0.75];
-};
-const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3 } as const, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 } as const;
 
 export function MirrorScene({ run }: RunProps) {
   const site = run.site();
@@ -261,12 +261,17 @@ export function MirrorScene({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.mirror);
   const r = useMemo(() => sanitize(raw), [raw]);
   useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
-  useFrame(() => run.frame(0, null, eyeOf(camera).getWorldDirection(look)));
+  useFrame((_, delta) => {
+    run.frame(0, null, eyeOf(camera).getWorldDirection(look));
+    mirroredSky.paint(skyFrameRef.current, 8);
+    const to = r.keeper ? 0 : 1;
+    COURT_AIR.dusk += Math.max(-1, Math.min(1, to - COURT_AIR.dusk)) * Math.min(1, worldDelta(delta) * 1.6);
+  });
   if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-        <Stonework plan={mirrorPlan()} ground={-1} shade={r.keeper ? dayShade : gloamShade} wall={SUN_WALL} floor={SUN_FLOOR} />
+        <Rooms run={run} />
         <Beams run={run} />
         <SunMirror />
         <group position={[LENS.at.x - 0.05, LENS.at.h, LENS.at.z]} rotation={[0, 0, -Math.PI / 2]}>

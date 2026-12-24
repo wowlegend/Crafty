@@ -2,18 +2,23 @@
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { players } from '../net/players.js';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { PIECES } from '../game/story.ts';
 import type { MissionId } from './types.ts';
+
+type Piece = (typeof PIECES)[number];
 
 /** A monster this near anyone is a fight, metres; and how long after one the world is quiet again. */
 const LOUD_M = 22;
 const HUSH_MS = 6000;
 
-/** Listens for the moment to speak: `ready` once `due` has stood for `ms` and the last fight is over. */
+/** Listens for the moment to speak: `ready` once `due` has stood for `ms` of play and the last fight is over. The world runs behind
+ *  the title too, where nobody would hear. */
 export function makeEar(now: () => number, mobs: () => Iterable<Mob>) {
   let since: number | null = null, loud = -Infinity;
   return {
     ready(due: boolean, ms: number): boolean {
-      if (!due) return false;
+      if (!due || !useGameStore.getState().gameStarted) return false;
       since ??= now();
       const all = players();
       for (const e of mobs()) {
@@ -26,4 +31,4 @@ export function makeEar(now: () => number, mobs: () => Iterable<Mob>) {
 }
 
 export const announce = (id: MissionId, setState: (patch: object) => void, at: number) =>
-  setState({ missionCard: { id: `mission.${id}.heard`, title: `mission.${id}.title`, text: `mission.${id}.heard`, over: 'mission.new', at } });
+  setState({ missionCard: { id: `mission.${id}.heard`, title: `mission.${id}.title`, text: `mission.${id}.heard`, over: 'mission.new', vars: { n: PIECES.indexOf(id as Piece) + 1 }, at } });

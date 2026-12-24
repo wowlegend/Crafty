@@ -36,9 +36,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml) has
-    # another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard always find two or
-    # three. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
+    # The account has five Macs. One takes pictures, whoever asks, in turn; `mac-other` (coop.yml, specs.yml, lab.yml, phone.yml,
+    # browsers.yml) has another and `mac-measure` (perf.yml) a third when it is asked for, so the full suite and the guard
+    # always find two. A job without a group takes theirs: a break then stays live a quarter of an hour longer. Give a new one a group.
     concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60
@@ -83,13 +83,8 @@ jobs:
             node scripts/perf/play-perf.mjs --tier $tier --only places --label main --build build-base
           done
           node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --label head-sharp
-      # One renderer: WebGPU, which is what players get where their browser has it; WebGL only on a runner with no adapter.
       - name: Shoot the lookbook (eye, hero and wild sets)
-        run: |
-          cand=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { webgpuHardwareCandidate } from './scripts/visual/_lookbook.mjs'; console.log(webgpuHardwareCandidate(JSON.parse(readFileSync('../look/gpu-probe.json', 'utf8'))) ?? '')")
-          if [ -n "$cand" ]; then arm=frames-webgpu renderer=webgpu; else arm=frames renderer=webgl; fi
-          echo "$arm" > ../look/arm; echo "drawing on $renderer"
-          node scripts/visual/lookbook.mjs --out "../look/$arm" --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer "$renderer"
+        run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero,wild --tier high
       # The dragon arena (lookbook --sets dragon) is shot only when a PR touches the dragon, the guiding beams that stand
       # over its lair (world/beaconFade.js) or this file, so the
       # authored dragon gets seen on a real GPU (REVIEW:v2:dragon-real-gpu-look) without every look run paying for it.
@@ -108,7 +103,7 @@ jobs:
         if: steps.dragon.outputs.touched == 'yes'
         continue-on-error: true
         timeout-minutes: 20
-        run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high --renderer webgl
+        run: node scripts/visual/lookbook.mjs --out ../look/frames-dragon --targets chromium-1280x800 --sets dragon --tier high
       # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
       # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
       - id: upload
@@ -170,9 +165,7 @@ jobs:
           if [ -n "$id" ]; then gh run download "$id" -R "${{ github.repository }}" -n look-frames -D ../baseline && echo "baseline: run $id"; else echo "no main run yet: judging without a baseline"; fi
       # Advice: a person or a session reads the frames; no landing waits for this verdict.
       - name: Judge
-        run: |
-          arm=$(cat ../look/arm)
-          node scripts/visual/look-judge.mjs --frames "../look/$arm" --baseline "../baseline/$arm" --summary "$GITHUB_STEP_SUMMARY" --report-only
+        run: node scripts/visual/look-judge.mjs --frames ../look/frames-webgpu --baseline ../baseline/frames-webgpu --summary "$GITHUB_STEP_SUMMARY" --report-only
       # The cloud sessions cannot download artifacts but can fetch refs: the sheet (800 px JPEGs, the verdict, the
       # renderer) goes to refs/look/<head sha>, read with `git fetch origin refs/look/<sha>` (look-publish.mjs).
       - name: Publish the look sheet
@@ -180,7 +173,7 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          node scripts/visual/look-publish.mjs --frames "../look/$(cat ../look/arm)" --frames-dragon ../look/frames-dragon --probe ../look/gpu-probe.json --out ../look-sheet
+          node scripts/visual/look-publish.mjs --frames ../look/frames-webgpu --frames-dragon ../look/frames-dragon --probe ../look/gpu-probe.json --out ../look-sheet
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
           git read-tree --empty
           (cd ../look-sheet && git --work-tree=. add -A .)

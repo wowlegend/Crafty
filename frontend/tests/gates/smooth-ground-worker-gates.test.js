@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { brokenAt, COVER_KIND, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { brokenAt, COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -328,6 +328,22 @@ describe('switch on: natural ground is one smooth surface', () => {
     const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x: lx, y: brokenAt(found.cover.tile.height[lz * CHUNK_SIZE + lx]), z: lz, blockType: 0 }));
     expect(rocks(m)).toEqual([]);
     expect(Array.from(m.positions), 'the ground moved').toEqual(Array.from(found.positions));
+  });
+
+  it('nothing stands up where a stump is chopped out', () => {
+    fresh();
+    const [cx, cz] = [1, 6]; // one of its birches keeps a boulder off, at (29.98, 99.12)
+    const stands = ({ cover: { props } }) => COVER_KINDS.flatMap((k, i) => (k.casts ? [`${k.name} ${props.data.slice(props.starts[i] * PROP_STRIDE, props.starts[i + 1] * PROP_STRIDE)}`] : []));
+    const before = generate(cx, cz);
+    let after = before, left = before.trees;
+    for (let t = 0; t < before.trees.length; t += 5) for (const stump of [false, true]) {
+      const [m] = meshesOf(() => send('fell', { cx, cz, x: Math.floor(before.trees[t]) - cx * CHUNK_SIZE, z: Math.floor(before.trees[t + 2]) - cz * CHUNK_SIZE, stump, source: 'player' }));
+      if (m.cover) after = m;
+      left = m.trees;
+    }
+    expect(before.trees.length, 'SETUP: the chunk grows trees').toBeGreaterThan(0);
+    expect(left.length, 'SETUP: every tree and stump is out').toBe(0);
+    expect(stands(after)).toEqual(stands(before));
   });
 
   it('a cactus is drawn as its model and still collides cell by cell; dug, it is as tall as what is left', () => {

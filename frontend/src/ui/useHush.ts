@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import { getInput } from '../input/inputState.ts';
+import { settled } from '../game/road.ts';
 import { stance } from '../game/stanceState.ts';
+import { hudModeNow } from './hudLayout.ts';
+import { useShownNotices } from './useNotices.ts';
 
 /** How long a player stands and only looks before the screen clears for the view. */
 export const HUSH_MS = 7000;
 const LOOK_EVERY_MS = 500;
 
-/** PURE. Whether nothing on screen is wanted: well, nobody about to strike, nothing to take or answer, and no first lesson
- *  still up. */
-export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown; coach?: unknown }, threatened: boolean, touch: boolean) =>
-  !threatened && !s.targetEntity && !s.coach && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
+/** PURE. Whether nothing on screen is wanted: well, nobody about to strike, nothing to take or answer, no first lesson
+ *  still up and no word of a mission (it points at the compass). Until the first night is behind (road.ts) what to do now is always wanted. */
+export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown; coach?: unknown; missionCard?: unknown }, threatened: boolean, touch: boolean, newcomer = false) =>
+  !threatened && !newcomer && !s.targetEntity && !s.coach && !s.missionCard && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
 
-/** True while the player stands in play and only looks: no key, button or finger down for HUSH_MS, and at ease. The mouse
+/** True while the player stands in play and only looks: no key down, no stick held out and nothing pressed for HUSH_MS, and at ease. The mouse
  *  may look round; anything pressed brings the screen back at once. */
 export function useHush(live: boolean, touch: boolean): boolean {
   const [hush, setHush] = useState(false);
@@ -29,14 +33,17 @@ export function useHush(live: boolean, touch: boolean): boolean {
     window.addEventListener('keyup', lift, true);
     window.addEventListener('blur', drop);
     for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
+    // An upright phone draws the news inside what fades (HUD.tsx): a new line brings it back.
+    const told = useShownNotices.subscribe((s, was) => { if (s.notices.length > was.notices.length && hudModeNow() === 'phone') wake(); });
     const id = setInterval(() => {
       const s = useGameStore.getState();
-      const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
-      if (!calm) wake();
+      const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch, !settled(s));
+      if (!calm || getInput().stick) wake(); // a stick held out sends no event
       else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
     }, LOOK_EVERY_MS);
     return () => {
       clearInterval(id);
+      told();
       setHush(false);
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('keyup', lift, true);

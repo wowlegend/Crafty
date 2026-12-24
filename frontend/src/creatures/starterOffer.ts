@@ -6,6 +6,7 @@ import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
 import { starterOffered } from '../game/fieldGuide.ts';
 import { t } from '../i18n/i18n.ts';
+import { settled } from '../game/road.ts';
 
 /**
  * Watch `store` until the player is in play (started, alive) with the creature roster loaded and at least one creature
@@ -16,7 +17,7 @@ export function installStarterOffer(store: Pick<StoreApi<GameState>, 'getState' 
   let off: (() => void) | null = null;
   let done = false;
   const check = (s: GameState) => {
-    if (done || !s.gameStarted || !s.creaturesReady || s.isAlive === false || !(s.fieldGuide?.seen?.length > 0)) return;
+    if (done || !s.gameStarted || !settled(s) || !s.creaturesReady || s.isAlive === false || !(s.fieldGuide?.seen?.length > 0)) return;
     done = true;
     if (starterOffered(s.fieldGuide, s.squad)) s.addNotification?.(t('notice.starterOffer'), 'info');
     off?.();

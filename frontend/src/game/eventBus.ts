@@ -33,9 +33,11 @@ export interface Events {
   siegeWave: [night: number, wave: number, ids: number[]];
   /** The captain fell and the siege broke. */
   siegeBroken: [night: number, captainId: number];
+  /** A cave's guard fell with this player there (missions/caves/caves.ts). */
+  caveWon: [];
   /** The cold Hearth took fire (night/kindle.js). */
   kindle: [];
-  /** The dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
+  /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
@@ -55,7 +57,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', kindle: 'kindle', dragonSlain: 'dragonSlain',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', kindle: 'kindle', dragonSlain: 'dragonSlain',
   risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
 });
 

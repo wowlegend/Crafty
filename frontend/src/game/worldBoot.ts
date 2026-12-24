@@ -9,16 +9,18 @@
 //
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
+import { readPrologueEligible } from './prologueFlags.ts';
 import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
-import { standRing } from '../world/ringSpot.ts';
+import { settleLand } from '../world/settleLand.ts';
 import { net } from '../net/role.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { AddNotification, GameState, GameStore } from '../store/gameState.ts';
 import type { WorldEntry, WorldSave } from './worldSaves.ts';
 
-/** Where a tab is on its way to (writeBootNote); `left` when the page wrote it as it went (leaveTabNote). */
-export interface BootNote { world?: string; fresh?: boolean; left?: boolean }
+/** Where a tab is on its way to (writeBootNote); `left` when the page wrote it as it went (leaveTabNote), `noRoom` when others that
+ *  came with that world did not fit, for the title to say. */
+export interface BootNote { world?: string; fresh?: boolean; left?: boolean; noRoom?: boolean }
 type Tab = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 interface Saves {
   listWorlds(): WorldEntry[];
@@ -61,7 +63,7 @@ export function bootNoteWaits(storage: Pick<Storage, 'getItem'> | null): boolean
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
  * Returns what readBootNote does.
  */
-type Noted = { fresh?: true; world: string | null } | null;
+type Noted = { fresh?: true; world: string | null; noRoom?: true } | null;
 export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): Noted {
   const note = readBootNote(storage);
   try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
@@ -76,7 +78,7 @@ function readBootNote(storage: Pick<Storage, 'getItem'>): Noted {
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
-  return world ? { world } : null;
+  return world ? { world, ...(note.noRoom === true && { noRoom: true }) } : null;
 }
 
 /**
@@ -177,6 +179,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
     store.getState().startNewWorld(note.world);
     return { kind: 'fresh', id: note.world };
   }
+  if (note?.noRoom) store.setState({ titleNotice: 'menu.noRoom' });
   const noted = note && note.world ? notedWorld(saves, note.world) : null;
   const found = noted || latestOwnedWorld(saves);
   if (!found) return { kind: 'none' };
@@ -218,14 +221,15 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
 }
 
 /**
- * The store as the page made it, after a load that threw. It keeps the terrain worker, which starts with the page and is
- * handed over once, and sends the worker back to the page's own world: the load may have sent it the other one's.
+ * The store as the page made it, after a load that threw. It keeps what the device was measured to hold (render/askDevice.ts asks
+ * once a page), a first Hearth cold, and the terrain worker, which starts with the page and is handed over once, and sends the
+ * worker back to the page's own world: the load may have sent it the other one's.
  */
 export function forgetLoad(store: GameStore) {
-  const { terrainWorker } = store.getState();
-  store.setState(store.getInitialState(), true);
+  const { terrainWorker, qualityTier, qualityCeiling, renderDistancePin } = store.getState();
+  store.setState({ ...store.getInitialState(), qualityTier, qualityCeiling, renderDistancePin, hearthLit: !readPrologueEligible() }, true);
   seedClimate(store.getState().worldSeed);
-  standRing(store.getState().ringAt);
+  settleLand(store.getState().ringAt, store.getState().cavesShut);
   if (!terrainWorker) return;
   store.setState({ _worldEditsPending: true });
   store.getState().setTerrainWorker(terrainWorker);
@@ -243,10 +247,12 @@ export function saveWorldInPlay(getState: () => GameState): boolean {
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
- *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. */
+ *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. Nor does a
+ *  title that holds a world back: a plain visit holds it again, where a fresh one would never name it. */
 export function tabNote(state: GameState): BootNote {
   if (net.save) return {};
-  return state._sessionWorldId ? { world: state._sessionWorldId } : { fresh: true };
+  if (state._sessionWorldId) return { world: state._sessionWorldId };
+  return state.bootHeld && !state.gameStarted ? {} : { fresh: true };
 }
 
 /**

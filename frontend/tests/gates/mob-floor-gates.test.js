@@ -108,6 +108,12 @@ describe('columnFaces — the faces of a column, from its crossings', () => {
       expect(floorInColumn(faces, 10)).toBe(10);
     }
   });
+  it('a trunk that stands a little way in the land ends there, and the land does not', () => {
+    const [ys, enters, of] = [[60, 52.2, 51.6, 16, 10, 0], [1, 1, 0, 0, 1, 0], [2, 1, 2, 1, 1, 1]];
+    const faces = columnFaces(ys, enters, 6, [], of);
+    expect(faces).toEqual([60, 16, 10, 0]);
+    expect(floorInColumn(faces, 35), 'the rock under the tree read as air').toBe(Infinity);
+  });
   it('the same plane met twice, by two triangles that share an edge, is one face', () => {
     expect(facesOf([[50, 'in'], [50, 'in'], [0, 'out'], [0, 'out']])).toEqual([50, 0]);
   });
@@ -221,6 +227,21 @@ describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () =>
     const s2 = at(13.4, 1.4, { type: 'spider' }); snapMob(s2, floorAt, topAt);
     s2.position.x = 15.4; snapMob(s2, floorAt, topAt);
     expect(s2.position.y).toBeCloseTo(58.5, 3);
+  });
+  it('in a cave whoever stands in its wall is set down beside it, and is not lifted onto the hill over it', () => {
+    const floor = (x) => (x < 5 ? Infinity : GROUND), hill = () => GROUND + 15;
+    for (const type of ['oreheart', 'spider']) {
+      const e = at(4.4, 4.4, { type, footX: 4.4, footZ: 4.4 });
+      snapMob(e, floor, hill, 0);
+      expect(e.position.y, `${type} stands on the hill`).toBeCloseTo(GROUND + 0.5, 3);
+      expect(e.position.x, `${type} was left in the rock`).toBeGreaterThanOrEqual(5);
+    }
+  });
+  it('deep in rock with no way beside it, it comes up to the land: nobody could ever meet it there', () => {
+    const e = at(4.4, 4.4, { type: 'skeleton', footX: 4.4, footZ: 4.4 }), rock = (x, z, feet) => (feet > GROUND + 14.8 ? GROUND + 15 : Infinity), hill = () => GROUND + 15;
+    snapMob(e, rock, hill, 0);
+    expect(e.position.y).toBeCloseTo(GROUND + 15.5, 3);
+    expect(snapMob(e, rock, hill, 0), 'and stands there').toBe(false);
   });
   it('groundForMover with no floor probe registered falls back to the top', () => {
     expect(groundForMover(null, () => 7, 0, 0, 0)).toBe(7);

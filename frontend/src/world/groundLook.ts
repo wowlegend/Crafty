@@ -1,5 +1,5 @@
-// The ground's photographed surfaces under WebGPU: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
-// the nodes that lay them over the land. Only the WebGPU path imports this module.
+// The ground's photographed surfaces: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
+// the nodes that lay them over the land.
 //
 // A pixel of ground takes the two surfaces that weigh most there, read once each from above, and rock from the sides it
 // faces, so nothing stretches down a cliff. Where two meet, the higher texels of the one stand through the other: pebbles
@@ -8,13 +8,16 @@
 //
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
 // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
+import { pebbles } from './pebbles.ts';
+import { farSward } from './farSward.ts';
 import {
   If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
-import { dataCopy, letGo } from '../render/letGo.ts';
+import { dataCopy, letGo, together } from '../render/letGo.ts';
+import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -42,15 +45,16 @@ const colours: N = texture(arrayOf(even(137, 137, 137, 128), 4, true));
 const details: N = texture(arrayOf(even(128, 128, 170, 255), 4, false));
 
 interface Sheets { colour: Uint8Array<ArrayBuffer>; detail: Uint8Array<ArrayBuffer> }
-const readSheets = () => new Promise<Sheets>((done, failed) => {
+const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   const worker = sureWorker(() => new SheetWorker());
   worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
+  worker.addEventListener('error', () => { worker.terminate(); failed('no worker'); });
   worker.postMessage(null);
-});
+}));
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
-const sheet = (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
-  const t = arrayOf(data, GROUND_TEXELS, name === 'colour');
-  return letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
+const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
+  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t);
+  return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
 };
 let asked = false;
 let since = Infinity;
@@ -59,9 +63,8 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  readSheets().then((sheets) => {
-    colours.value = sheet('colour', sheets.colour);
-    details.value = sheet('detail', sheets.detail);
+  readSheets().then(async (sheets) => {
+    [colours.value, details.value] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]);
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }
@@ -106,7 +109,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8E775B'), dirt: c3('#987B61'), path: c3('#A98C70'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
+  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#B58A6C'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
   grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#D9A87C'), c3('#F0DAB4')],
 };
@@ -248,6 +251,18 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     rough.assign(mix(rough, r, over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
+  // A PATH's loose stones: kicked aside from its middle, lying in drifts along its sides.
+  const strewn = max(trail.mul(grown), soil.mul(0.8)).mul(float(1).sub(bare)).mul(smoothstep(0.36, 0.62, small.a.mul(0.6).add(small.r.mul(0.4)))).mul(mix(float(1), float(0.4), smoothstep(0.75, 1, wild.w))).toVar();
+  const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
+  If(strewn.greaterThan(0.02).and(far.lessThan(45)), () => {
+    const s = pebbles(p.xz, strewn, point).toVar(), on = smoothstep(0.02, 0.3, s.z).toVar();
+    const own = mix(mix(c3('#8F8B88'), c3('#CDBFAE'), fract(s.w.mul(7.3))), c3('#B98E72'), smoothstep(0.7, 0.95, s.w)).mul(mix(float(0.6), float(1.1), s.z));
+    albedo.assign(mix(albedo.mul(float(1).sub(max(s.z.negate(), 0).mul(0.75))), own, on));
+    lean.assign(mix(lean, vec3(s.x, 0, s.y), on)); rough.assign(mix(rough, 0.45, on)); high.assign(mix(high, 0.9, on));
+  });
+  // Grass goes on past its drawn blades (farSward.ts).
+  const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)) });
+  albedo.mulAssign(sward.tint);
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
   // WET ground is darker and shines; standing water gathers in the low places of the level.
@@ -264,7 +279,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
 
   out.albedo.assign(min(albedo, vec3(0.94, 0.95, 0.99)));
   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
-  const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(crystal.mul(glint))).toVar();
+  const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
   out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));

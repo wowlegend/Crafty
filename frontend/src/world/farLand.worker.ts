@@ -1,7 +1,8 @@
 // The far land's worker: it holds the maps (world/farLevels.js) and the tree tiles (world/farTrees.js) round the player,
 // off the main thread, and posts each one as it is done, coarsest map first, so the horizon stands within a tenth of a
 // second and sharpens inward. A newer place overtakes an older one between maps.
-import { standRing, type RingSpot } from './ringSpot.ts';
+import type { RingSpot } from './ringSpot.ts';
+import { settleLand } from './settleLand.ts';
 import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, makeLevel, levelOrigin, moveLevel, mendLevel, levelBounds, type FarChanges, type Level, type LevelArray } from './farLevels.ts';
 import { chunkTrees, tileTrees, TREE_TILE, type TreeTile } from './farTrees.ts';
@@ -9,27 +10,30 @@ import { createFarEdits, type FarEdit } from './farEdits.ts';
 import { columnSurface } from './columnSurface.ts';
 import { chunkOf } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
-import { clothTextures, roofTexture } from './farTextures.ts';
+import { TILE_N, clothTextures, topTextures } from './farTextures.ts';
+import { cragTexture } from './farCrags.ts';
 
 type Tile = [tx: number, tz: number];
 /** To the worker: the textures once, a world by its seed, where the eye is, and the tiles of trees wanted, nearest first. */
 export type ToFar =
   | { type: 'textures' }
-  | { type: 'seed'; seed: number; ring: RingSpot; generation: number }
+  | { type: 'seed'; seed: number; ring: RingSpot; shut: readonly string[]; generation: number }
   | { type: 'edits'; cells: FarEdit[] }
   | { type: 'place'; x: number; z: number }
   | { type: 'trees'; tiles: Tile[] };
 /** One map in place, its arrays with it. `generation` is the seed's it was made for, `ms` what it took. */
 export type LevelMap = { type: 'level'; generation: number; level: number; ox: number; oz: number; bounds: Float32Array; columns: number; ms: number } & Pick<Level, LevelArray>;
 export type TreesTile = { type: 'trees'; generation: number; tx: number; tz: number; ms: number } & TreeTile;
-export type FromFar = ({ type: 'textures'; roof: ReturnType<typeof roofTexture> } & ReturnType<typeof clothTextures>) | LevelMap | TreesTile;
+export type FromFar = { type: 'crags'; crags: ReturnType<typeof cragTexture> } | ({ type: 'textures'; tops: ReturnType<typeof topTextures> } & ReturnType<typeof clothTextures>) | LevelMap | TreesTile;
 const post = (message: FromFar, transfer: Transferable[]) => self.postMessage(message, { transfer });
 
 let seed = 0, noise2D: Noise | null = null, generation = 0;
 let levels: Level[] = [];
 let place: Flat | null = null;
 let tiles: Tile[] = [];
-let running = false;
+let running = false, cragged = false, wooded = false;
+/** The gullies take a third of a second: they are cut after the maps and as many tiles of trees as stand nearest. */
+const FIRST_TREES = 16;
 // What players cut and dug, the tiles of trees sent so far, and what of both is to be done again for a newer cut.
 let changes: FarChanges | null = null;
 const planted = new Set<string>();
@@ -87,6 +91,10 @@ async function run() {
       const at = mend;
       mend = [];
       for (const map of levels) if (!Number.isNaN(map.ox) && mendLevel(map, noise2D, seed, at, changes)) send(map, 0, from);
+    } else if (wooded && !cragged && (planted.size > FIRST_TREES || !tiles.length)) {
+      cragged = true;
+      const crags = cragTexture(TILE_N);
+      post({ type: 'crags', crags }, [crags.buffer]);
     } else if (replant.size || tiles.length) {
       const again = replant.values().next().value;
       const [tx, tz] = again ?? tiles.shift() as Tile;
@@ -104,7 +112,7 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
   if (data.type === 'seed') {
     seed = data.seed;
     generation = data.generation;
-    standRing(data.ring);
+    settleLand(data.ring, data.shut);
     noise2D = makeWorldNoise(seed).noise2D;
     levels = Array.from({ length: FAR_LEVELS }, (_, l) => makeLevel(l));
     tiles = [];
@@ -112,8 +120,8 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
     changes = noChanges(noise2D);
     planted.clear(); replant.clear(); mend = [];
   } else if (data.type === 'textures') {
-    const out = { type: 'textures' as const, ...clothTextures(), roof: roofTexture() };
-    post(out, [out.cloth.buffer, out.slope.buffer, out.roof.buffer]);
+    const out = { type: 'textures' as const, ...clothTextures(), tops: topTextures() };
+    post(out, [out.cloth.buffer, out.slope.buffer, out.tops.buffer]);
   } else if (data.type === 'edits') {
     if (!changes) return;
     const touched = changes.edits.take(data.cells);
@@ -124,6 +132,6 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
       if (planted.has(`${tx}_${tz}`)) replant.set(`${tx}_${tz}`, [tx, tz]);
     }
   } else if (data.type === 'place') place = { x: data.x, z: data.z };
-  else if (data.type === 'trees') tiles = data.tiles;
+  else if (data.type === 'trees') { tiles = data.tiles; wooded = true; }
   run();
 };

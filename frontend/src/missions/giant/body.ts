@@ -2,6 +2,7 @@
 // skeleton, so the whole creature is a handful of draws: the animation writes the limbs' bones, and what opens, breaks or
 // looks about is a bone of its own in here.
 import * as THREE from 'three';
+import { grainedNode } from './bodyNode.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ARMS, BARNACLES, CRYSTALS, EYES, LEGS, footOf, shellPoint } from './plan.ts';
 import type { V3 } from '../../game/movingGround.ts';
@@ -18,7 +19,7 @@ import leafColor from './model/leaf.color.webp?url';
 import lightColor from './model/light.color.webp?url';
 import grainUrl from './model/grain.webp?url';
 import goldUrl from './model/gold.bin.gz?url';
-import { WEBGPU } from '../../render/rendererBackend.js';
+import { dataCopy, lendPicture, letGo } from '../../render/letGo.ts';
 import { makeGold, type Gold } from './gold.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
@@ -130,26 +131,32 @@ const COATS: ReadonlyArray<{ shell: Stops; pale: Stops; moss: Stops | null; embe
   { shell: [[0, '#040406'], [0.25, '#121117'], [0.5, '#25232c'], [0.68, '#3f3c49'], [0.82, '#7c7788'], [1, '#d8d2e0']], pale: [[0, '#0c0b0e'], [0.6, '#33303a'], [1, '#8b8494']], moss: [[0, '#1c1a1a'], [1, '#5d5450']], embers: true },
 ];
 
-function canvasOf(t: THREE.Texture): { c: HTMLCanvasElement; g: CanvasRenderingContext2D; d: ImageData } {
-  const image = t.image as HTMLImageElement, c = document.createElement('canvas');
-  c.width = image.width; c.height = image.height;
-  const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(image, 0, 0);
-  return { c, g, d: g.getImageData(0, 0, c.width, c.height) };
-}
-function asTexture(c: HTMLCanvasElement): THREE.Texture {
+/** The picture of `of` painted over by `paint`: once now, and once more if the card is lost. */
+async function repainted(of: THREE.Texture, paint: (px: Uint8ClampedArray<ArrayBuffer>) => void): Promise<THREE.Texture> {
+  const read = async () => {
+    let d!: ImageData;
+    await lendPicture(of, (picture) => {
+      const c = document.createElement('canvas');
+      c.width = picture.width; c.height = picture.height;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(picture, 0, 0);
+      d = g.getImageData(0, 0, c.width, c.height);
+    });
+    paint(d.data);
+    return d;
+  };
   // Its pixels and not the canvas: render/paintedTexture.ts says why.
-  const { data, width, height } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height), t = new THREE.DataTexture(new Uint8Array(data.buffer), width, height);
+  const { data, width, height } = await read(), t = new THREE.DataTexture(new Uint8Array(data.buffer), width, height);
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
   t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
-  return t;
+  return letGo(t, dataCopy([t.image], async () => [new Uint8Array((await read()).data.buffer)]));
 }
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The shell's picture in another coat: coral goes to the coat's own colours by how light it was, cream to its pale ones; what is
  *  neither (crystal, eye, weed) stays. Through a table of 15-bit colours, so four million texels take a moment. */
-function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): THREE.Texture {
-  const { c, g, d } = canvasOf(source), px = new Uint32Array(d.data.buffer), table = new Uint32Array(32768), k = new THREE.Color();
+function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): Promise<THREE.Texture> {
+  const table = new Uint32Array(32768), k = new THREE.Color();
   const along = (stops: Stops, x: number, out: number[]): number[] => {
     let i = 1;
     while (i < stops.length - 1 && x > stops[i]![0]) i++;
@@ -170,41 +177,24 @@ function recoat(source: THREE.Texture, coat: (typeof COATS)[number]): THREE.Text
     const f = (n: number, was: number) => was * (1 - red - dull - m) + shell[n]! * red + pale[n]! * dull + (m ? moss[n]! * m : 0);
     table[i] = Math.round(f(0, r) * 255) | Math.round(f(1, gr) * 255) << 8 | Math.round(f(2, b) * 255) << 16 | 0xff000000;
   }
-  for (let i = 0; i < px.length; i++) { const v = px[i]!; px[i] = table[v >> 3 & 31 | (v >> 11 & 31) << 5 | (v >> 19 & 31) << 10]!; }
-  g.putImageData(d, 0, 0);
-  return asTexture(c);
+  return repainted(source, ({ buffer }) => {
+    const px = new Uint32Array(buffer);
+    for (let i = 0; i < px.length; i++) { const v = px[i]!; px[i] = table[v >> 3 & 31 | (v >> 11 & 31) << 5 | (v >> 19 & 31) << 10]!; }
+  });
 }
 
 /** Fire in the shell's cracks: where its occlusion is deep. */
-function embers(orm: THREE.Texture): THREE.Texture {
-  const { c, g, d } = canvasOf(orm), p = d.data;
+const embers = (orm: THREE.Texture) => repainted(orm, (p) => {
   for (let i = 0; i < p.length; i += 4) {
     const k = smooth(0.80, 0.42, p[i]! / 255);
     p[i] = 255 * Math.min(1, k * 1.5); p[i + 1] = 255 * k * k * 0.42; p[i + 2] = 255 * k ** 4 * 0.10;
   }
-  g.putImageData(d, 0, 0);
-  return asTexture(c);
-}
+});
 
 /** How many times the grain goes over a picture (across, down), how strongly, and where on the ground's picture the beach ends
  *  (scripts/art/giant/land.py: its strips, from the top row down), 0 for a picture with no ground on it. */
 export interface Grain { times: readonly [number, number]; strength: number; beach: number }
 const GRAIN: Record<'land' | 'chitin', Grain> = { land: { times: [26, 28], strength: 1.5, beach: 0.179 }, chitin: { times: [58, 58], strength: 0.7, beach: 0 } };
-
-/** Lay the grain over a material's colour: stone, turf or sand by what colour is there. Far off its mips are plain grey, so it
- *  is only there for whoever stands on it. bodyNode.ts is the same for WebGPU. */
-function grained(m: THREE.MeshStandardMaterial, grain: THREE.Texture, { times, strength, beach }: Grain): THREE.MeshStandardMaterial {
-  const f = (x: number) => x.toFixed(3);
-  m.onBeforeCompile = (s) => {
-    s.uniforms.grain = { value: grain };
-    s.fragmentShader = `uniform sampler2D grain;\n${s.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 k = texture2D(grain, vMapUv * vec2(${times.map(f).join()})).rgb, c = diffuseColor.rgb;
-        float v = ${beach > 0 ? `mix(mix(k.r, k.b, 1. - smoothstep(${f(beach - 0.01)}, ${f(beach + 0.01)}, vMapUv.y)), k.g, smoothstep(0.01, 0.07, c.g - c.r))` : 'mix(0.5, k.b, step(c.b, c.r + 0.02))'};
-        diffuseColor.rgb *= max(0., 1. + (v - 0.5) * ${f(strength)}); }`);
-  };
-  m.customProgramCacheKey = () => `giant-grain-${beach}`;
-  return m;
-}
 
 async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   const t = await new THREE.TextureLoader().loadAsync(url);
@@ -215,11 +205,10 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
 }
 
 export async function loadGiantBody(): Promise<GiantBody> {
-  const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain, nodes] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
-    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false),
-    WEBGPU ? import('./bodyNode.ts') : null]);
+  const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
+    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false)]);
   grain.wrapT = THREE.RepeatWrapping;
-  const over = (m: THREE.MeshStandardMaterial, k: Grain) => (nodes ? nodes.grainedNode(m, grain, k) : grained(m, grain, k));
+  const over = (m: THREE.MeshStandardMaterial, k: Grain) => grainedNode(m, grain, k);
   const root = new THREE.Group();
   root.name = 'giant';
 
@@ -370,13 +359,16 @@ export async function loadGiantBody(): Promise<GiantBody> {
       if (t === tier) return;
       tier = t;
       const shell = materials.chitin as THREE.MeshStandardMaterial, coat = COATS[t - 1];
-      for (const old of coats) old.dispose();
-      coats = coat ? [recoat(cc, coat)] : [];
-      if (coat?.embers) coats.push(embers(co));
-      shell.map = coats[0] ?? cc;
-      shell.emissiveMap = coats[1] ?? null;
-      shell.emissive.setScalar(coats[1] ? 1 : 0); shell.emissiveIntensity = 1.5;
-      shell.needsUpdate = true;
+      // It keeps the old coat until the new one is painted.
+      Promise.all(coat ? [recoat(cc, coat), ...(coat.embers ? [embers(co)] : [])] : []).then((next) => {
+        if (tier !== t) { for (const late of next) late.dispose(); return; }
+        for (const old of coats) old.dispose();
+        coats = next;
+        shell.map = coats[0] ?? cc;
+        shell.emissiveMap = coats[1] ?? null;
+        shell.emissive.setScalar(coats[1] ? 1 : 0); shell.emissiveIntensity = 1.5;
+        shell.needsUpdate = true;
+      }, () => { if (tier === t) tier = -1; }); // asked again next frame
     },
     sky(frame) {
       // The one the hands and everything else that shines mirror: three filters each such picture in a hundred passes.
@@ -400,6 +392,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
       jaws[1].matrix.makeTranslation(-open * 0.55, -open * 0.10, open * 0.18); wrote(jaws[1]);
     },
     dispose() {
+      tier = -1;
       root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
       for (const m of Object.values(materials)) m.dispose();
       gold.dispose();

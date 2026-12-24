@@ -94,23 +94,23 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.doing = f.swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
   if (!fights) return;
-  playerFight.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
-  if (!live) playerFight.forget();
+  playerFight.hand.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
+  if (!live) playerFight.hand.forget();
   const cap = f.body.collider(0), soles = at.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
-  if (live && dt > 0) camera.rotation.y += p.follow.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), dt);
+  if (live && dt > 0) camera.rotation.y += p.follow.step(camera.rotation, playerFight.foes.opponent(), padHeld() !== null || byFinger(), dt);
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
     dt > 0 ? f.bodyDt / dt : 1); // what freezes the world, the dragon struck, holds the swing with it
   if (!p.dodge.isActive) { f.vx *= step.walk; f.vz *= step.walk; }
   if (dt > 0) { f.vx += step.x / dt; f.vz += step.z / dt; }
 }
 
-/** A blow the player took throws the view and breaks a heavy's charge. It comes from the store, which knows no camera: its stamp is
+/** A blow the player took throws the view, and breaks a heavy's charge unless the fight finds it too light to. It comes from the store, which knows no camera: its stamp is
  *  looked at, never subscribed to. */
 export function feelHit(p: Self) {
   const hit = useGameStore.getState().lastHitDir;
   if (!hit || !isNewHit(p.seenHit, hit)) return;
   p.seenHit = hit.t;
-  cancelHeavy();
+  if (!playerFight.steadfast) cancelHeavy();
   if (playerFight.ready) return;
   const way = new THREE.Vector3();
   p.camera.getWorldDirection(way);
@@ -136,7 +136,8 @@ export function sweep(p: Self, f: Frame) {
   // It answers for this frame's move and any the last step has not taken yet, so both are asked for.
   const was = body.translation(), due = body.nextTranslation(), given = rideDue(ride, was, due);
   const asked = { x: move.x + due.x - was.x - given.x, y: move.y + due.y - was.y - given.y, z: move.z + due.z - was.z - given.z };
-  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
+  const shut = p.shut.held(was, f.bodyDt, !trip?.on && Math.hypot(move.x, move.z) > 1e-4);
+  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, !f.grounded || trip?.on ? 'aloft' : shut ? 'shut in' : 'afoot');
   if (trip?.on) movedTravel(p.travel, moved, asked, f.dt);
   else if (f.mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), f.bodyDt);
   // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.

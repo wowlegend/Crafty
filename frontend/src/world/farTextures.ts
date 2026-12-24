@@ -28,7 +28,7 @@ function gradient(x: number, y: number, p: number, seed: number) {
 }
 
 /** Octaves of it over the unit square; `ridge` folds each octave into crests. */
-function octaves(u: number, v: number, base: number, count: number, seed: number, ridge = false) {
+export function octaves(u: number, v: number, base: number, count: number, seed: number, ridge = false) {
   let sum = 0, amp = 1, total = 0, p = base;
   for (let o = 0; o < count; o++) {
     const n = gradient(u * p, v * p, p, seed + o * 17);
@@ -69,6 +69,13 @@ export function clothTextures() {
   return { cloth, slope };
 }
 
+/** What is read from above, layer on layer (world/farLandMaps.ts TOPS). */
+export function topTextures() {
+  const crowns = roofTexture(), tufts = tuftTexture(), all = new Uint8Array(crowns.length * 2);
+  all.set(crowns); all.set(tufts, crowns.length);
+  return all;
+}
+
 /** The roof of crowns: r and g the crown's normal in x and y, b its height (0 between crowns), a the crown's rank, so a
  *  sparse wood shows only the crowns ranked under its density. */
 export function roofTexture() {
@@ -100,6 +107,52 @@ export function roofTexture() {
       const o = (j * n + i) * 4;
       out[o] = byte(nx * 0.5 + 0.5); out[o + 1] = byte(ny * 0.5 + 0.5); out[o + 2] = byte(best); out[o + 3] = byte(rank);
     }
+  }
+  return out;
+}
+
+/** Tufts a side of the tuft picture, about. */
+export const TUFT_SIDE = 11;
+/** A meadow's tufts from above: fans of blades of every size, the low ones half under the high. r and g the way a blade leans in x
+ *  and y, b how far it stands out of what is round it (0 the dark between tufts), a the tuft's own shade. */
+export function tuftTexture() {
+  const n = TILE_N, high = new Float32Array(n * n), shade = new Float32Array(n * n).fill(0.5), out = new Uint8Array(n * n * 4);
+  const wrap = (i: number) => ((i % n) + n) % n;
+  const tufts = TUFT_SIDE * TUFT_SIDE * 2.6, cell = n / TUFT_SIDE;
+  for (let t = 0; t < tufts; t++) {
+    // Few large, many small, and thinner where the slow noise says so.
+    const x = hash(t, 1, 41) * n, y = hash(t, 2, 41) * n, big = hash(t, 3, 41) ** 2.2;
+    const lush = octaves(x / n, y / n, 2, 2, 307) * 0.8 + 0.5;
+    const r = cell * (0.42 + 0.75 * big) * (0.75 + 0.5 * lush), top = 0.45 + 0.4 * big + 0.3 * lush * hash(t, 4, 41), own = hash(t, 5, 41);
+    const blades = Math.round(12 + r * 0.9), comb = hash(t, 6, 41) * Math.PI * 2;
+    for (let b = 0; b < blades; b++) {
+      // The wind has combed them: more lie one way than the other.
+      const a0 = ((b + hash(b, t, 7)) / blades) * Math.PI * 2, a = a0 + Math.sin(a0 - comb) * 0.5, bend = (hash(b, t, 8) - 0.5) * 1.3;
+      const long = r * (0.6 + 0.55 * hash(b, t, 9)), up = top * (0.75 + 0.35 * hash(b, t, 10));
+      for (let s = 0; s <= long; s += 0.6) {
+        const k = s / long, w = 1.5 * (1 - k) + 0.7, way = a + bend * k;
+        const px = x + Math.cos(way) * s, py = y + Math.sin(way) * s, h = up * (1 - 0.6 * k * k);
+        for (let j = Math.floor(py - w); j <= py + w; j++) for (let i = Math.floor(px - w); i <= px + w; i++) {
+          const d = Math.hypot(i + 0.5 - px, j + 0.5 - py) / w;
+          if (d >= 1) continue;
+          const o = wrap(j) * n + wrap(i), here = h * (1 - 0.3 * d * d);
+          if (here > high[o]!) { high[o] = here; shade[o] = own * 0.7 + hash(b, t, 11) * 0.3; }
+        }
+      }
+    }
+  }
+  // What stands round a point takes its sky: a wide mean, in two passes.
+  const mean = new Float32Array(n * n), half = new Float32Array(n * n), R = 7;
+  const at = (f: Float32Array, i: number, j: number) => f[wrap(j) * n + wrap(i)]!;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; for (let k = -R; k <= R; k++) s += at(high, i + k, j); half[j * n + i] = s / (2 * R + 1); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; for (let k = -R; k <= R; k++) s += at(half, i, j + k); mean[j * n + i] = s / (2 * R + 1); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const o = j * n + i, q = o * 4;
+    // The lean is read over two texels: a single blade's edge would be noise.
+    out[q] = byte((at(high, i - 2, j) - at(high, i + 2, j)) * 0.8 + 0.5);
+    out[q + 1] = byte((at(high, i, j - 2) - at(high, i, j + 2)) * 0.8 + 0.5);
+    out[q + 2] = byte(high[o]! * 0.45 + (high[o]! - mean[o]!) * 0.9 + 0.22);
+    out[q + 3] = byte(shade[o]!);
   }
   return out;
 }
