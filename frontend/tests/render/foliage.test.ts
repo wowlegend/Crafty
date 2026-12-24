@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Texture } from 'three';
 import { installLetGo } from '../../src/render/letGo.ts';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class { postMessage() {} terminate() {} } }));
 
@@ -18,7 +19,8 @@ describe('the leaves, packed', () => {
     expect(layers.detail.every((l) => l.data === null)).toBe(true);
     backend.updateTexture(high.detail);
     expect(shown).toHaveLength(1);
-    await vi.waitFor(() => { backend.updateTexture(high.detail); expect(shown[1]![2]).toEqual([[1, 0], [1, 1], [1, 2]]); });
+    const steps = await whenLoaded(() => { backend.updateTexture(high.detail); return shown[1]?.[2]; });
+    expect(steps).toEqual([[1, 0], [1, 1], [1, 2]]);
     expect(high.detail.format).toBe(36492);
   });
 });
