@@ -1,0 +1,10 @@
+  ... title, 45 s: 514 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (21 s played in 57 s) {} {"steps":645}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 45 s: 1370 steps, {"at":[-16.1,50.7,-13.9],"health":"195/210","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (32 s played in 60 s) {"weapon":"Hunting Spear","dug":0} {"steps":974,"swings":31,"casts":6,"dodges":5,"roars":2,"metres":174}
+ok   first errand (67 s played in 9 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":227,"metres":56}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 13 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":318,"swings":1,"casts":3,"dodges":2,"metres":61}
+  ... works, 45 s: 3543 steps, {"at":[22.6,54.6,-7.9],"health":"235/235","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["skitterling 16.2 m"],"panel":[]}
+  ... works, 90 s: 3711 steps, {"at":[28.6,54.9,-3.2],"health":"235/235","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
