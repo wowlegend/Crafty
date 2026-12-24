@@ -82,10 +82,15 @@ describe('the guard', () => {
     expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
     expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
   });
-  it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
+  it('looks for a break since the newest run that saw the spec pass, and leaves only one that a verdict since has named', () => {
     const ran = (o) => new Map(Object.entries(o));
-    const before = [{ sha: 'c', ran: ran({ a: false }) }, { sha: 'b', ran: ran({ a: true, x: true }) }];
-    expect(history('a', before)).toEqual({ old: true });
+    const said = (description, state = 'failure') => [{ sha: 'c', ran: ran({ a: false }), verdict: { state, description } }, { sha: 'b', ran: ran({ a: true, x: true }) }];
+    for (const old of ['still failing: b, a', '#1 broke the game (a), not reverted: it is red', '#1 broke b: fix the game or the spec; #2 broke a, c: fix the game or the spec', `still failing: ${'b-long-one, '.repeat(12)}`.slice(0, 138)]) expect(history('a', said(old)), old).toEqual({ old: true });
+    // Its guard never came, or did not come to this spec.
+    const before = said('still failing: b');
+    for (const no of [before, [{ ...before[0], verdict: undefined }, before[1]], said('broke, and no landing to look in: a'), said('#1 broke the game (b), not reverted: src/a.ts: patch does not apply')]) expect(history('a', no), no[0].verdict?.description).toEqual({ since: 'b' });
+    expect(history('a', said('nothing broke; unsteady: a', 'success'))).toEqual({ since: 'c' });
+    expect(history('a', said('still failing: b; unsteady: x, a'))).toEqual({ since: 'c' });
     expect(history('x', before)).toEqual({ since: 'b' });
     expect(history('new', before)).toEqual({ since: null });
     expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);

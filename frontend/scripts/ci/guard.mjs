@@ -3,8 +3,8 @@
  * THE GUARD. full.yml calls it (guard.yml) when a spec of the whole suite failed on main: is the game broken, and which
  * landing did it? A break is live until this ends, so it runs as few specs as it can.
  *
- *   1. The full suites before this one say when each failed spec last passed. One that failed there too is an old break,
- *      named and left. One that passed broke in the landings since.
+ *   1. The full suites before this one say when each failed spec last passed. One that a verdict since has named is an old
+ *      break, named and left. Any other broke in the landings since it passed.
  *   2. Those are looked for by halves in the landings since they passed. One that fails on none of them runs once more on
  *      this commit: it is the last landing's, or it is unsteady.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
@@ -56,11 +56,22 @@ export function verdicts(reports) {
   return out;
 }
 
-/** PURE. For a failed spec, the newest earlier run that ran it: { old: true } when it failed there too, else { since: sha }. */
+/** PURE. The specs a suite's verdict names after these words. */
+const named = (verdict, words) => [...(verdict?.description || '').matchAll(new RegExp(`(?:${words})([\\w-]+(?:, [\\w-]+)*)`, 'g'))].flatMap((m) => m[1].split(', '));
+
+/** PURE. For a failed spec, since when: { since: sha }, the newest earlier run it passed in (or passed when the guard asked it
+ *  again), or { old: true } when it failed in a newer one whose verdict names it. A red run without a verdict was never judged:
+ *  its guard was replaced while it waited, or died. One that does not name the spec did not come to it. Taken for an old break
+ *  it would never be looked for, so the run before is asked. */
 export function history(file, before) {
-  const run = before.find((r) => r.ran.has(file));
-  if (!run) return { since: null };
-  return run.ran.get(file) ? { since: run.sha } : { old: true };
+  const name = file.replace('.spec.js', '');
+  for (const { sha, ran, verdict } of before) {
+    if (!ran.has(file)) continue;
+    if (ran.get(file) || named(verdict, 'unsteady: ').includes(name)) return { since: sha };
+    const cut = verdict?.description.length >= 138; // by setStatus: it may have named it
+    if (verdict?.state === 'failure' && (cut || named(verdict, 'broke the game \\(|broke |still failing: ').includes(name))) return { old: true };
+  }
+  return { since: null };
 }
 
 /** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. */
@@ -177,15 +188,17 @@ function untested(head, error, say) {
   api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`);
 }
 
-/** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok) }]. */
+/** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok), verdict }], back to the fourth with a
+ *  verdict. */
 function earlier(head) {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
     .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
   const out = [];
   for (const run of runs) {
     const ran = verdicts(fullReports(run.id));
-    if (ran.size) out.push({ sha: run.head_sha, ran }); // one that tested nothing says nothing
-    if (out.length === 4) break;
+    if (!ran.size) continue; // one that tested nothing says nothing
+    out.push({ sha: run.head_sha, ran, verdict: api(`repos/${REPO}/commits/${run.head_sha}/status`).statuses.find((s) => s.context === 'full suite') });
+    if (out.filter((r) => r.verdict).length === 4) break;
   }
   return out;
 }
