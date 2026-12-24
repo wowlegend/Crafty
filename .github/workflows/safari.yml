@@ -11,7 +11,7 @@ name: safari
 # of a branch named below (`[icon]` there: the home screen icon alone).
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/iphone-findings-dpyz9c', 'claude/project-thread-j3tmnx']
+    branches: ['claude/project-thread-agtodd', 'claude/iphone-findings-dpyz9c']
   workflow_dispatch:
     inputs:
       query: { description: 'what the address asks for: `speed` runs the game''s own speed test in each instead', default: '' }
@@ -43,7 +43,7 @@ jobs:
       - run: npm run build
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
       # The home screen icon alone: a finger in a simulator adds it and opens it (scripts/visual/home-screen.mjs).
-      - { name: The icon, if: "always() && env.QUERY == 'icon-probe'", timeout-minutes: 42, run: node scripts/visual/home-screen.mjs --swap --game --out safari-out }
+      - { name: The icon, if: "always() && env.QUERY == 'icon-probe'", timeout-minutes: 42, run: node scripts/visual/home-screen.mjs --probe --game --out safari-out }
       # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
       - run: sudo safaridriver --enable || true
       # Each has its own limit: a job that runs out of time loses its log, and with it what the other two found.
