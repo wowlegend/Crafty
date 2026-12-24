@@ -10,7 +10,7 @@ import { ENDS } from '../../api/_coop/relayEnds.js';
 import { onUpgrade } from '../../api/_coop/relay.js';
 import { relayLink } from '../../src/net/relay.ts';
 
-const CODE = 'CDF234', ID = 'x'.repeat(16);
+const CODE = 'CDF234', ID = 'x'.repeat(16), HOME = '203.0.113.7';
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 /** Real sockets have no clock to step: as long as it takes, up to the test's own time. */
 const until = async (done) => { while (!done()) await sleep(5); };
@@ -29,17 +29,17 @@ let pick;
 beforeEach(async () => {
   shares = Infinity; no = null;
   servers = []; links = []; sockets = [];
-  rooms = { mayMeet: async ({ code, id }) => code === CODE && id === ID, met: vi.fn(async () => {}), takeShare: vi.fn(async () => { await sleep(5); return no ?? ((shares -= 1) >= 0 ? 'taken' : 'full'); }) };
+  rooms = { mayMeet: async ({ code, id }) => code === CODE && id === ID, met: vi.fn(async () => {}), over: () => shares < 0, takeShare: vi.fn(async () => { await sleep(5); return no ?? ((shares -= 1) >= 0 ? 'taken' : 'full'); }) };
   pick = () => servers[0];
   const server = http.createServer();
-  server.on('upgrade', (req, socket, head) => { sockets.push(socket); pick()(req, socket, head); });
+  server.on('upgrade', (req, socket, head) => { sockets.push(socket); req.headers['x-real-ip'] = HOME; pick()(req, socket, head); });
   await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
   origin = `http://127.0.0.1:${server.address().port}`;
   stopping = () => new Promise((done) => { for (const s of sockets) s.destroy(); server.close(done); });
   vi.stubGlobal('location', { origin });
   vi.stubGlobal('WebSocket', class extends Socket { constructor(url) { super(url, { origin, headers: { host: new URL(origin).host } }); this.on('error', () => {}); } });
 });
-afterEach(async () => { for (const l of links) l.close(); vi.unstubAllGlobals(); await stopping(); });
+afterEach(async () => { for (const l of links) l.close(); vi.unstubAllGlobals(); vi.restoreAllMocks(); await stopping(); });
 
 /** One side: what it heard, and how it ended. */
 function side(name) {
@@ -212,10 +212,10 @@ describe('what the relay will not do', () => {
     expect([host.link.spent, friend.link.spent]).toEqual([true, true]);
   });
 
-  /** How much the server takes in from a socket that sends without end for a second, and never answers a close. */
+  /** How much goes in and out of the server by a socket that sends without end for a second, and never answers a close. */
   async function flood(hello, frame) {
     const socket = net.connect(Number(new URL(origin).port), '127.0.0.1');
-    socket.on('error', () => {});
+    socket.on('error', () => {}).resume(); // it hears the answers: they cost too
     const n = sockets.length;
     socket.write(`GET /api/relay HTTP/1.1\r\nHost: ${new URL(origin).host}\r\nOrigin: ${origin}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${'A'.repeat(22)}==\r\n\r\n`);
     await until(() => sockets.length > n);
@@ -224,9 +224,9 @@ describe('what the relay will not do', () => {
     await sleep(100);
     const lots = Buffer.concat(Array(500).fill(frame));
     for (const end = Date.now() + 1000; Date.now() < end && !socket.destroyed;) { while (!socket.destroyed && socket.write(lots)) { /* more */ } await sleep(1); }
-    const { bytesRead } = sockets[n];
+    const { bytesRead, bytesWritten } = sockets[n];
     socket.destroy();
-    return bytesRead;
+    return bytesRead + bytesWritten;
   }
   const PONG = Buffer.concat([Buffer.from([0x8a, 0xfd, 0, 0, 0, 0]), Buffer.alloc(125)]);
 
@@ -241,6 +241,79 @@ describe('what the relay will not do', () => {
     const friend = side('friend');
     expect(await flood(hello(), PONG)).toBeLessThan(SHARE_BYTES + 800_000);
     friend.link.close();
+  });
+
+  it('answer a ping, which no browser sends: as much again would go out, and nobody counts it', async () => {
+    serve();
+    const ws = new Socket(`${origin}/api/relay`, { origin }), answered = vi.fn();
+    ws.on('pong', answered);
+    await new Promise((done) => { ws.on('open', done); });
+    ws.ping();
+    await sleep(100);
+    expect([ws.readyState, answered.mock.calls.length]).toEqual([Socket.OPEN, 0]);
+    ws.terminate();
+  });
+
+  it('hear anything more once the day is used up: it says so and is gone', async () => {
+    serve();
+    rooms.over = () => true;
+    expect(await stranger(hello())).toBe(ENDS.spent);
+    expect(await flood(hello(), PONG)).toBeLessThan(2000);
+  });
+
+  let ahead;
+  const hurry = () => { const { now } = Date; ahead = 0; vi.spyOn(Date, 'now').mockImplementation(() => now() + ahead); };
+  /** A socket that says nothing for so long. */
+  const stand = async (ms) => {
+    const ws = new Socket(`${origin}/api/relay`, { origin });
+    await new Promise((done) => { ws.on('open', done); });
+    ahead += ms;
+    ws.close();
+    await until(() => sockets.every((s) => s.destroyed));
+  };
+  it.each([
+    ['time', () => stand(40_000)],
+    ['bytes', async () => { for (let i = 0; i < 8; i++) await flood('no hello', PONG); }],
+  ])('let an address have the %s of sockets in no pair for nothing: a share pays for them too', async (_, cost) => {
+    serve();
+    hurry();
+    shares = 1;
+    await cost();
+    expect(rooms.takeShare).not.toHaveBeenCalled();
+    expect(await stranger('no hello')).toBe(ENDS.no);
+    expect(rooms.takeShare.mock.calls).toEqual([[[HOME]]]);
+    for (let i = 0; i < 6; i++) await stand(50_000);
+    expect(await stranger(hello()), 'and that one ends').toBe(ENDS.spent);
+  });
+
+  it('take more than the one share of two who had to look for each other', async () => {
+    serve();
+    hurry();
+    for (let i = 0; i < 3; i++) {
+      const host = side('host');
+      await until(() => sockets.length === 2 * i + 1);
+      await sleep(50);
+      ahead += 25_000;
+      const friend = side('friend');
+      await Promise.all([host.link.open, friend.link.open]);
+      host.link.close();
+      await until(() => friend.closed && sockets.every((s) => s.destroyed));
+    }
+    expect(rooms.takeShare.mock.calls.every(([who]) => who.length === 2), 'none for one of them alone').toBe(true);
+  });
+
+  it('fall over when the store does', async () => {
+    serve();
+    const failed = vi.fn(), quiet = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    process.on('uncaughtException', failed).on('unhandledRejection', failed);
+    const broken = () => { throw new Error('no store'); };
+    Object.assign(rooms, { met: broken, takeShare: broken });
+    expect(await Promise.all([stranger(hello()), stranger(hello({ side: 'friend' }))])).toEqual([ENDS.again, ENDS.again]);
+    rooms.over = broken;
+    expect(await stranger(hello())).toBe(1006);
+    await sleep(50);
+    process.off('uncaughtException', failed).off('unhandledRejection', failed);
+    expect([failed.mock.calls.length, quiet.mock.calls.length]).toEqual([0, 1]);
   });
 
   it('fall over when somebody it turns away breaks off', async () => {

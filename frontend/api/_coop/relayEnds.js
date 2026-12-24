@@ -4,7 +4,7 @@ export const ENDS = Object.freeze({
   over: 4000,
   /** Come again: nobody else was in this server, its time is up, the other side's socket broke, or the store had a bad moment. */
   again: 4001,
-  /** The relay's day is used up, or could not be counted. */
+  /** The relay's day is used up, or the part of it that one address may have. */
   spent: 4002,
   /** Not a knock that was let in, or not what a browser of the game sends. */
   no: 4003,
