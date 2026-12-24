@@ -1,0 +1,15 @@
+ok   title (16 s played in 29 s) {} {"steps":479}
+ok   first fight (27 s played in 13 s) {"weapon":"Hunting Spear","dug":0} {"steps":809,"swings":16,"casts":8,"dodges":4,"roars":1,"metres":160}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":58,"at":"12","left":17} {"steps":191,"metres":47}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (9 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":273,"swings":1,"metres":35}
+  ... works, 45 s: 3013 steps, {"at":[22.6,54.6,-7.8],"health":"215/215","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3324 steps, {"at":[29.3,54.7,-3.4],"health":"215/215","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 140 s: 3454 steps, {"at":[27.5,54.2,-4.3],"health":"215/215","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3584 steps, {"at":[23.4,55.5,-7.8],"health":"215/215","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 195 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":720,"jumps":1,"metres":34}
+ok   watchtower (11 s played in 4 s) {"metres":29,"steps":61,"health":215} {"steps":340,"jumps":3,"metres":82}
+ok   powers (1307 s played in 29 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3246,"casts":2,"metres":28}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 4.7 min
