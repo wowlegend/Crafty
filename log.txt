@@ -1,0 +1,21 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       12s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 15 s) {"metres":28,"level":7} {"steps":1576,"swings":9,"casts":6,"dodges":3,"roars":1,"metres":154}
+ok   bell (1311 s played in 33 s) {"walked":181,"level":8,"picks":2,"falls":1} {"steps":3355,"swings":3,"casts":3,"jumps":6,"metres":433}
+       107s walked 181 m to the bell
+       1343s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+STOP mirror (49 s played in 17 s) {} {"steps":1497,"swings":4,"casts":3,"roars":1,"jumps":10,"metres":301}
+       1433s walked 171 m to the mirror
+::warning title=The robot stopped at "mirror" the first time (touch)::touch-jump at 1176,604 is covered by canvas.%0AError: touch-jump at 1176,604 is covered by canvas.%0A    at reach (<anonymous>:2775:10)%0A    at button (<anonymous>:3012:26)%0A    at Object.jump (<anonymous>:3061:18)%0A    at Object.walk (<anonymous>:4337:21)%0A    at async play (<anonymous>:5998:4)%0A    at async Object.play (<anonymous>:5496:17)%0A    at async Object.play (<anonymous>:8265:11)%0A    at async <anonymous>:381:23
+ok   mirror (55 s played in 23 s) {"walked":173,"level":8,"falls":0} {"steps":1675,"swings":3,"casts":3,"jumps":9,"metres":333}
+       27s walked 173 m to the mirror
+page.evaluate: Error: touch-jump at 1176,604 is covered by canvas.
+    at reach (<anonymous>:2775:10)
+    at button (<anonymous>:3012:26)
+    at Object.jump (<anonymous>:3061:18)
+    at Object.fight (<anonymous>:4384:13)
+    at async eval (eval at evaluate (:370:30), <anonymous>:1:15)
+    at async <anonymous>:381:23
+
+robot (touch, dice 916): 5 of 9 legs, 24 min of play in 1.3 min, "mirror" at the second try; stopped at the start
