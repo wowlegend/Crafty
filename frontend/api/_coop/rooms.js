@@ -1,6 +1,6 @@
 // rooms.js — introduces two browsers so they can connect to each other directly (api/coop.js serves it on Vercel,
-// scripts/dev/coopApi.mjs on this machine). It holds an invite and the two WebRTC descriptions for minutes and never
-// sees the game.
+// scripts/dev/coopApi.mjs on this machine). It holds the two WebRTC descriptions for two minutes and an invite for half a day,
+// and never sees the game.
 //
 // The store has no atomic operation and no promise about when a write is seen, so:
 //  - every key has one writer: `room:CODE` the host, `knock:CODE:n` the friend in that place, `answer:CODE:ID` the host;
