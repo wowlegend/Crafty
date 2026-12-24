@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import type { CoverMade, CoverPiece } from './coverModels.ts';
+import type { CoverMade, CoverPiece } from './coverMade.ts';
 import { coverShapes } from './coverShapes.ts';
 import { crowns, thickOn, type Leafy } from './sward/crowns.ts';
 import { surfacesHere } from './surface.ts';

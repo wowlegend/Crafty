@@ -1,6 +1,6 @@
 // cover.worker.ts: makes the models of the flowers, bushes and stones off the page: together a third of a second on a slow machine, half of it the stones.
 import { COVER_KINDS } from '../world/coverKinds.ts';
-import { coverMade } from './coverModels.ts';
+import { coverMade } from './coverMade.ts';
 
 const page = self as unknown as { onmessage: (() => void) | null; postMessage(m: unknown, over: ArrayBuffer[]): void };
 page.onmessage = () => {
