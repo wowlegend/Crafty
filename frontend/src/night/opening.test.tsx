@@ -98,6 +98,7 @@ it('is recorded up to the player\'s own cut, which the game films itself: no dra
   g.seconds(1);
   expect([g.shot()?.cuts.map((c) => c.title), model.asked]).toEqual([['story.open.you'], 0]);
   expect(g.film(), 'its last picture stands until then, and no longer').toBeNull();
+  expect(g.rec.filmCovers(g.rec.useRecorded.getState()), 'the game goes on being drawn as if a film lay over it, three times a second').toBe(false);
 });
 
 it('a press ends the recording, and the game after it', async () => {
