@@ -5,6 +5,7 @@ import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
+import { GameMethods } from '../GameMethods.ts';
 import { MOB_TYPES } from '../game/mobTypes';
 import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
@@ -149,6 +150,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
     const size = entity.missionSize || 1;
+    if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden; // under the ground, or nowhere the light is (night/lords)
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
       if (Math.abs(size - sized.current) < 0.01) sized.current = size;
@@ -207,6 +209,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
+    if (entity.missionLord) GameMethods.lords?.edge(entity, look);
     // Written into the hulls and the rim materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone and the toon bands stay readable.

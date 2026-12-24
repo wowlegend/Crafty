@@ -30,7 +30,7 @@ const noise = () => Math.random() * 2 - 1;
 
 // One mono buffer of `seconds`, each sample `fn(t, k, turn)` (k runs 0..1 over the voice; `turn(f)` is the phase of a pitch
 // that moves, once a sample), guarded to `peak`.
-function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k: number, turn: (f: number) => number) => number, peak = 0.9) {
+export function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k: number, turn: (f: number) => number) => number, peak = 0.9) {
   if (!ctx) return null;
   const rate = ctx.sampleRate;
   const n = Math.floor(rate * seconds);
@@ -53,7 +53,7 @@ type NightVoice = Exclude<keyof typeof SECONDS, BloodVoice>;
 type Maker = (ctx: BaseAudioContext) => AudioBuffer | null;
 
 // A one-pole low-pass, a filter a sample: `lp(x, hz)`.
-function lowpass(rate: number) {
+export function lowpass(rate: number) {
   let y = 0;
   return (x: number, hz: number) => (y += (x - y) * (1 - Math.exp((-TAU * hz) / rate)));
 }

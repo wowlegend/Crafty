@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
-import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
+import { ALL_RELICS, glassDealt, glassTaken, isGift, relicByName } from '../game/relics.js';
 import { bossCombat, BOSS_TARGET_ID, resetBossCombat } from '../game/bossCombat.ts';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
@@ -154,7 +154,7 @@ describe('where relics come from and go', () => {
   });
 
   it('they get each once before any comes again, and the snare\'s only once they have one', () => {
-    const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot');
+    const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot' && !isGift(n)); // a lord's gift is its own to leave
     for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));
     for (const n of names) expect(s().equipment.relic === n || s().inventory.blocks[n] === 1, n).toBe(true);
     useGameStore.setState({ binds: 2 });

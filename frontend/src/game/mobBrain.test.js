@@ -6,6 +6,7 @@ import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
 import { DECOY } from './mobPrey.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 import { registerSworn } from '../missions/secrets/knight.ts';
+import { registerCreatureTypes } from './creatures.ts';
 import { registerOreheart } from '../missions/caves/caves.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { STANCE_CAPS, pursuers } from './combatStance.js';
@@ -44,6 +45,7 @@ const off = (m, at = { x: 0, z: 0 }) => Math.hypot(m.position.x - at.x, m.positi
 const KINDS_FOUGHT = Object.keys(KINDS);
 
 registerSworn();
+registerCreatureTypes();
 registerOreheart();
 describe('every kind fights', () => {
   it.each(KINDS_FOUGHT)('a %s hurts a player who only stands there, and says so at least a quarter of a second before', (type) => {

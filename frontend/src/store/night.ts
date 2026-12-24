@@ -6,6 +6,7 @@ import { NO_TALLY, type Tally } from '../game/bloodTally.ts';
 import { crossedHalfCycle, crossedIntoNight, dawnReward, gameTimeForTimeOfDay, isDayAtUnit } from '../game/dayNight.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import type { ComponentType } from 'react';
+import type { Book } from '../night/lords/rules.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
 
 export interface NightFields {
@@ -24,6 +25,11 @@ export interface NightFields {
   bloodTally: Tally;
   /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
   bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
+  /** The lords of the dark (night/lords): who comes tonight, who has fallen, and what the player leaned on since the last dawn. Null until the night's
+   *  chunk has read it, and in a world without them. */
+  lords: Book | null;
+  /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
+  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType } | null;
 }
 export interface NightTakes {
   grantDawnReward: [night: number];
@@ -109,6 +115,8 @@ export const night = (set: SetState, get: GetState) => ({
   // What the player has won from the blood moon that is up (game/bloodTally.ts), and what draws it.
   bloodTally: NO_TALLY,
   bloodViews: null,
+  lords: null,
+  lordViews: null,
   // The player's own crates still lying in the world (night/spoils.ts): a save puts them in the bag, so closing the page loses none.
   cratesOut: 0,
 }) satisfies Slice;

@@ -100,6 +100,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
     if (!own || own.width !== el.width || own.height !== el.height) papers.set(el, own = paper.createCanvas(el.width, el.height));
     return own;
   };
+  globalThis.Path2D ??= paper.Path2D; // a sign is painted from its outline
   window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
   // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.js): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
