@@ -63,6 +63,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     const path = new URL(abs(req)).pathname;
     online.fetched.push(path);
     online.modes[path] = init?.cache;
+    if (online.drops > 0) { online.drops -= 1; throw new TypeError('Failed to fetch'); }
     if (!online.up) throw new TypeError('Failed to fetch');
     return path in files ? new Response(files[path], { status: 200, headers }) : new Response('missing', { status: 404 });
   };
@@ -71,7 +72,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     location: { origin: ORIGIN },
     addEventListener: (type, fn) => { listeners[type] = fn; },
   };
-  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise });
+  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise, setTimeout: (go) => setTimeout(go) });
   const lifecycle = async (type) => {
     let done;
     listeners[type]({ waitUntil: (p) => { done = p; } });
@@ -211,6 +212,15 @@ describe('service worker — serving', () => {
     const w = await installed();
     expect(await text(await w.request('/assets/index-a.js'))).toBe('app');
     expect(w.online.fetched).toEqual([]);
+  });
+
+  it('a built chunk lost on the way is asked for again before the page hears of it, which would keep it as lost', async () => {
+    const w = worker({ files: { '/assets/shared.js': 'both parts' } });
+    w.online.drops = 2;
+    expect(await text(await w.request('/assets/shared.js'))).toBe('both parts');
+    w.online.up = false;
+    expect(await text(await w.request('/assets/shared.js')), 'what came was not kept').toBe('both parts');
+    await expect(w.request('/assets/other.js')).rejects.toThrow('Failed to fetch');
   });
 
   it('a host that varies its answers by Origin does not hide the kept copies from the page', async () => {
