@@ -174,7 +174,7 @@ interface Deps {
   changed: (friends: Friend[], hidden: ReadonlySet<PlayerId>) => void;
   said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
   /** The host said goodbye. */
-  ended?: (why: 'closed' | 'removed' | 'spent') => void;
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'used') => void;
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
@@ -521,7 +521,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
-    bye(from, { r }) { ended(r === 'removed' || r === 'spent' ? r : 'closed'); },
+    bye(from, { r }) { ended(r === 'removed' || r === 'spent' || r === 'used' ? r : 'closed'); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {

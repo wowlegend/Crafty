@@ -189,6 +189,17 @@ it('the nights go round, and a night here pays no newcomer more than an early on
   expect([xp.xp, again, first.xp]).toEqual([250, null, 50]);
 });
 
+it('all there count the nights in a row that their fire lived through', async () => {
+  const { ann, server } = w, S = server.S, { HALF_CYCLE_UNITS: half } = await ann.page.load('/src/game/dayNight.ts');
+  const night = async (flame) => { S().setGameTime(half * 1.5); await w.seconds(1); server.clear(); server.store.setState({ siege: null, hearthFlame: flame }); S().setGameTime(half * 2.02); await w.seconds(1.5); };
+  await night(1); await night(1);
+  expect(ann.S().nightsHeld).toBe(2);
+  expect(server.world.changes().state.held).toBe(2);
+  await night(0);
+  expect(ann.S().nightsHeld).toBe(0);
+  server.store.setState({ hearthFlame: 1 });
+});
+
 it('who is new here is spared at night, told what to do and pointed to the fire', async () => {
   const { ann } = w, company = await ann.page.load('/src/game/newcomer.ts'), { roadLine } = await ann.page.load('/src/world/roadLine.ts'), { followed } = await ann.page.load('/src/ui/following.ts');
   expect([1, 8, 30].map(company.spares)).toEqual([0.3, 1, 1]);

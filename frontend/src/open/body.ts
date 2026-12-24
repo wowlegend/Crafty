@@ -309,7 +309,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       return {
         you: { player: id, x: round(at.x), y: round(at.y), z: round(at.z), health: Math.round((health / HEALTH) * 100), alive, doing: order.do },
         happened,
-        time: { night: !isDayAtUnit(gameTime), nights: nightCount },
+        time: { night: !isDayAtUnit(gameTime), nights: nightCount, heldInARow: S().nightsHeld },
         hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit, flame: Math.round(hearthFlame * 100) },
         ground,
         places: places(),
