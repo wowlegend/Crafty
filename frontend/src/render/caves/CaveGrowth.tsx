@@ -92,8 +92,9 @@ const rid = (parts: readonly Part[], keep: ReadonlySet<THREE.Material>) => { for
 export function CaveGrowth({ cave }: { cave: Cave }) {
   const [near, setNear] = useState(false), [parts, setParts] = useState<readonly Part[]>([]), blocks = useGameStore((s) => s.worldBlocks);
   const own = useMemo(() => ({ stone: wetStone(), wood: timber(), flesh: fungusFlesh(glowOf(cave.tier)), worms: threadsMaterial(glowOf(cave.tier)) }), [cave]);
-  const group = useRef<THREE.Group>(null), held = useRef({ roots: new Int32Array(), told: '', ore: -1, looked: 0 });
+  const group = useRef<THREE.Group>(null), held = useRef({ roots: new Int32Array(), told: '', ore: -1, looked: 0, grows: false, left: false });
   useEffect(() => () => { for (const m of Object.values(own)) m.dispose(); }, [own]);
+  useEffect(() => { const h = held.current; h.left = false; return () => { h.left = true; }; }, []);
 
   useFrame(({ camera, clock }) => {
     if (clock.elapsedTime - held.current.looked < 0.3) return;
@@ -110,16 +111,17 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
   const [ore, setOre] = useState('');
 
   useEffect(() => {
-    if (!near) return;
-    let on = true;
-    const { roots, told } = held.current, gone: number[] = [], stand = stands(blocks);
+    const h = held.current;
+    if (!near || h.grows) return;
+    const { roots, told } = h, gone: number[] = [], stand = stands(blocks);
     for (let i = 0; i < roots.length; i += 3) if (!stand([roots[i], roots[i + 1], roots[i + 2]])) gone.push(i / 3);
     const now = `${gone.join()} ${ore}`;
     if (now === told) return;
     const lamps = [...oreGlows(cave), ...fungusLamps(cave, stand)];
-    void Promise.all([grown({ cave, gone, glows: lamps, fine: useGameStore.getState().qualityTier === 'high' }), surfacesHere(['rock', 'bark'])]).then(([g]) => {
-      if (!on) return;
-      Object.assign(held.current, { roots: g.roots, told: now });
+    h.grows = true;
+    void Promise.all([grown({ cave, gone, glows: lamps, fine: useGameStore.getState().qualityTier === 'high' }), surfacesHere(['rock', 'bark'])]).finally(() => { h.grows = false; }).then(([g]) => {
+      if (h.left) return;
+      Object.assign(h, { roots: g.roots, told: now });
       setParts([
         ...shape('stone', g.stone, own.stone), ...shape('wood', g.wood, own.wood), ...shape('fungi', g.fungi, own.flesh), ['worms', threads(g.threads), own.worms, -1],
         ...g.pools.map((p): Part => {
@@ -134,8 +136,7 @@ export function CaveGrowth({ cave }: { cave: Cave }) {
         }),
       ]);
     });
-    return () => { on = false; };
-  }, [cave, near, blocks, ore, own, parts]); // and once more when it is grown: something of it may have been dug away before anyone came
+  }, [cave, near, blocks, ore, own, parts]); // One at a time, and each is taken: somebody who builds elsewhere changes `blocks` ten times a second. Asked again as it comes, for what was dug since, or before anyone came.
   useEffect(() => () => rid(parts, new Set(Object.values(own))), [parts, own]);
 
   // The rock has the fungi's light of its own (world/caves/light.ts); a body that walks by the great ones needs a lamp.
