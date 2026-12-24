@@ -1,0 +1,39 @@
+ok   title (15 s played in 20 s) {} {"steps":463,"films":1}
+ok   first fight (32 s played in 36 s) {"weapon":"Twin Knives","dug":0} {"steps":960,"swings":23,"casts":7,"dodges":2,"roars":1,"jumps":1,"metres":164}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  ... first errand, 45 s: 2343 steps, {"at":[11.2,52.9,-6.8],"health":"235/235","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (80 s played in 45 s) {"level":4,"coins":67,"at":"13","left":16} {"steps":620,"metres":58}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 10 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":321,"metres":32}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":664,"metres":29}
+ok   watchtower (11 s played in 5 s) {"metres":29,"steps":63,"health":235} {"steps":341,"jumps":3,"metres":81}
+ok   first night (72 s played in 39 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2185,"swings":87,"casts":22,"dodges":22,"heavies":2,"roars":3,"metres":477}
+       231s calling the night took 2 presses: "Talk to Sister Wren", "Wait for the night"
+ok   cave (68 s played in 37 s) {"won":15,"blows":41,"fought":11,"coal":4,"iron":15,"gold":0,"diamond":0,"health":275} {"steps":2048,"swings":14,"casts":5,"dodges":4,"heavies":1,"films":1,"metres":301}
+STOP save and reload (20 s played in 20 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (phone)::story: {"index":3} came back as {"index":3,"held":true}
+ok   death (3 s played in 14 s) {"fellAt":[57,62],"roseAt":[2,2],"coinsLost":0,"mobs":14} {"steps":101,"falls":1,"metres":3}
+       6s fell: {"at":[56.6,48.1,61.5],"health":"0/275","alive":false,"level":6,"coins":337,"day":true,"night":1,"story":{"index":3,"held":true},"missionHere":null,"foes":["zombie 5.5 m","emberhusk 8 m"],"panel":[]}
+  ... powers, 45 s: 3580 steps, {"at":[3,53,3],"health":"275/275","alive":true,"level":6,"coins":337,"day":true,"night":1,"story":{"index":3,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1370 s played in 84 s) {"casts":5,"lit":2,"blows":1,"grown":3,"greats":1,"burst":3,"felled":1} {"steps":5141,"casts":5,"jumps":1,"falls":1,"metres":35}
+       1373s put away for 20 minutes in a fight, and all stood as it was left
+       1380s fell: {"at":[2.5,53,1],"health":"0/275","alive":false,"level":6,"coins":337,"day":false,"night":2,"story":{"index":3,"held":true},"missionHere":null,"foes":["duskhound 0.6 m","zombie 2.7 m","zombie 3.3 m","duskhound 6.9 m"],"panel":[]}
+  ... shrine, 45 s: 7877 steps, {"at":[48.4,46.7,-106.8],"health":"315/315","alive":true,"level":8,"coins":500,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 1.6 m","skeleton 9.1 m"],"panel":[]}
+ok   shrine (89 s played in 56 s) {"metres":106,"level":8} {"steps":2689,"swings":65,"casts":18,"dodges":19,"heavies":1,"roars":3,"jumps":1,"metres":467}
+  ... bell, 45 s: 10856 steps, {"at":[162.8,30.8,63],"health":"289/315","alive":true,"level":8,"coins":520,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.plug","local":[6,-0.1,-23.8],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP bell (1294 s played in 62 s) {} {"steps":2856,"swings":9,"casts":2,"dodges":2,"roars":1,"jumps":12,"metres":420}
+       1514s walked 182 m to the bell
+       2744s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+::warning title=The robot stopped at "bell" the first time (phone)::walking to (13.5, 0, -20.5) of the bell (160, 71) took over 20 s | {"at":[159.5,33.4,66.5],"health":"315/315","alive":true,"level":8,"coins":524,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.plug","local":[9.5,2.5,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 45 s: 1121 steps, {"at":[147.7,41.1,57],"health":"315/315","alive":true,"level":8,"coins":512,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[0,10.2,-8.7],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1325 s played in 89 s) {"walked":182,"level":8,"picks":2,"falls":0} {"steps":3802,"swings":17,"casts":2,"dodges":2,"jumps":6,"films":4,"metres":457}
+       18s walked 182 m to the bell
+       1249s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1262s a zombie stands in a wall at 165.1, 59.0: came from 164.0, 58.2, close 
