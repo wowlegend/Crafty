@@ -1,0 +1,144 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 14.751,
+   "real": 10.430600000000005,
+   "did": {
+    "steps": 447,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 33.825,
+   "real": 13.386099999999976,
+   "did": {
+    "steps": 1025,
+    "swings": 34,
+    "casts": 6,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 73
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "8",
+    "left": 16
+   },
+   "game": 67.326,
+   "real": 15.029399999999965,
+   "did": {
+    "steps": 222,
+    "metres": 49
+   },
+   "said": [
+    "70s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 1 minutes on open ground: the hero is 3.4 m from where they were left | {\"at\":[3.9,53.1,-8.3],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":54,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Mason's Maul"
+   },
+   "game": 6.93,
+   "real": 7.256099999999977,
+   "did": {
+    "steps": 210,
+    "metres": 43
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 5,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.912,
+   "real": 14.199400000000024,
+   "did": {
+    "steps": 664,
+    "metres": 35
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 19,
+    "steps": 61,
+    "health": 225
+   },
+   "game": 11.814,
+   "real": 3.9163000000000467,
+   "did": {
+    "steps": 358,
+    "jumps": 3,
+    "metres": 74
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 8,
+    "lit": 5,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 4
+   },
+   "game": 1351.404,
+   "real": 44.114199999999954,
+   "did": {
+    "steps": 4588,
+    "casts": 8,
+    "jumps": 1,
+    "metres": 64
+   },
+   "said": [
+    "1474s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
