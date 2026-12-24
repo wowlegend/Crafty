@@ -88,8 +88,10 @@ export function rehearsal(files) {
       appendFileSync(join(top, 'runs'), `${JSON.stringify({ id, head_sha: sha, status: 'completed', conclusion: cut ? 'cancelled' : whole ? 'success' : 'failure', run_started_at: '2026-12-24T01:00:00Z', updated_at: '2026-12-24T01:31:00Z' })}\n`);
       return { says: lines(join(top, 'statuses')).findLast((s) => s.sha === sha && s.context === 'full suite').description, asked: lines(join(top, 'asked')).length - before };
     },
-    /** What a pull request was told, one entry a comment. */
-    told: (n) => lines(join(top, 'told')).filter((t) => t.pr === n && t.body).map((t) => t.body),
+    /** What a pull request was told by the machines, one entry a comment. */
+    told: (n) => lines(join(top, 'told')).filter((t) => t.pr === n && t.body && !t.by).map((t) => t.body),
+    /** Somebody writes a comment on it. */
+    writes: (by, n, body) => appendFileSync(join(top, 'told'), `${JSON.stringify({ pr: n, by, body })}\n`),
   };
   // As main's was until 24 Dec 2026: on a commit of before, it turns the hooks on.
   main.land(0, { 'package.json': JSON.stringify({ scripts: { prepare: 'git config core.hooksPath || git config core.hooksPath .githooks' } }), ...files });

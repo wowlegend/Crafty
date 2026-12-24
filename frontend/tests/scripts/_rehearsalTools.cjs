@@ -48,7 +48,7 @@ const tools = {
     else if (is('activity')) {
       const pushes = moves(top, /ref=([\w/]+)/.exec(path)[1]).reverse();
       out(args.includes('--slurp') ? [pushes.slice(0, PAGE), pushes.slice(PAGE)] : pushes.slice(0, PAGE));
-    } else if (is('issues/\\d+/comments')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t.body));
+    } else if (is('issues/\\d+/comments')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t.body).map((t) => ({ user: { login: t.by ?? 'github-actions[bot]' }, body: t.body })));
     else if (is('issues/\\d+/labels')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t['labels[]']).map((t) => ({ name: t['labels[]'] })));
     else if (is('commits/\\w+/status')) out({ statuses: lines(join(top, 'statuses')).filter((s) => s.sha === path.split('/')[1]).reverse() });
     else if (is('pulls\\?state=open')) out(lines(join(top, 'pulls')));

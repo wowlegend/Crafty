@@ -30,6 +30,8 @@ import { marked, today } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
 const SIGNED = 'Posted by the guard (`frontend/scripts/ci/guard.mjs`).';
+/** Who the guard is on GitHub. Anybody may write a comment here that looks like one of its own. */
+const MACHINE = 'github-actions[bot]';
 const log = (s) => console.log(`[guard] ${s}`);
 
 /** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors, first }], `first` the whole name of the first
@@ -294,7 +296,7 @@ function untested(head, error, others, say) {
   say('failure', `NOTHING IS TESTED since ${pr ? `#${pr}` : unit.after.slice(0, 10)}: the game does not build on a Mac${others ?? ''}`);
   if (!pr) return true;
   const said = 'The full suite cannot build the game since this landing';
-  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.body.startsWith(said))) return true;
+  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.user?.login === MACHINE && c.body.startsWith(said))) return true;
   api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
   const why = error.replace(/\u001b\[[0-9;]*m/g, '').replace(/\/Users\/\S*?\/frontend\//g, '').trim().split('\n').slice(0, 12).join('\n');
   api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. ${SIGNED}`);
@@ -490,7 +492,7 @@ async function main(dir) {
     for (const { pr } of units.filter((u) => u.pr)) {
       // The comment is what wakes the session that watches the PR. Once for each spec, and when it is taken back: a break still open is
       // found again next run.
-      const told = api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).filter((c) => c.body.endsWith(SIGNED)).map((c) => c.body).join('\n');
+      const told = api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).filter((c) => c.user?.login === MACHINE && c.body.endsWith(SIGNED)).map((c) => c.body).join('\n');
       if (!undo && mine.every((f) => told.includes(`\n- \`${f.file}\` (`))) continue;
       api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
       api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${report(`${text}${back}`, mine, units, undo)}`);
