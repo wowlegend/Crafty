@@ -91,14 +91,14 @@ describe('the mesh lists its cave triangles last', () => {
 
   it('a chunk\'s cubes are split with its ground: one in a shut hollow is a cave\'s, one on the land is not', () => {
     const blocks = new Uint8Array(CHUNK_VOLUME).fill(STONE, 0, voxelIndex(0, TOP + 1, 0));
-    const whole = blocks.slice(), ground = groundMask(blocks, whole);
+    const whole = blocks.slice(), ground = groundMask(blocks, whole), beside = { blocks: whole, ground: ground.slice() };
     const put = (x, y, z, b) => { blocks[voxelIndex(x, y, z)] = b; clearGround(ground, voxelIndex(x, y, z)); };
     for (let x = 3; x < 12; x++) for (let z = 3; z < 12; z++) for (let y = 10; y < 14; y++) put(x, y, z, 0);
     put(7, 11, 7, 14); // held in the hollow
     put(7, TOP + 1, 7, 15); // set on the land
     const n = SPAN * SPAN;
     const columns = { surface: new Float32Array(n).fill(TOP + 0.9), topY: new Int16Array(n).fill(TOP), biome: new Uint8Array(n), top: new Uint8Array(n).fill(STONE), second: new Uint8Array(n).fill(STONE), scale: new Float32Array(n).fill(1) };
-    const { mesh: m } = meshSmoothChunk({ cx: 0, cz: 0, blocks, ground, biomeIds: null, columns, chunkAt: (dx, dz) => (dx === 0 && dz === 0 ? { blocks, ground } : null), generateMesh });
+    const { mesh: m } = meshSmoothChunk({ cx: 0, cz: 0, blocks, ground, biomeIds: null, columns, chunkAt: (dx, dz) => (dx === 0 && dz === 0 ? { blocks, ground } : beside), generateMesh });
     const typesIn = (from, to) => new Set([...m.indices.subarray(from, to)].map((v) => `${m.colors[v * 3]}${m.colors[v * 3 + 2] ? ' ground' : ''}`));
     expect(typesIn(0, m.surfaceIndexCount)).toEqual(new Set(['15', '3 ground']));
     expect(typesIn(m.surfaceIndexCount, m.indices.length)).toEqual(new Set(['14', '3 ground']));

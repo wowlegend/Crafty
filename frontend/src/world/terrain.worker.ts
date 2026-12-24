@@ -511,13 +511,12 @@ function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.ts), read from its own blocks and its eight neighbours'. */
 function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array, own: Uint8Array) {
-  const sources: (Cells | null)[] = [];
+  const sources: Cells[] = [];
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const nkey = `${cx + dx}_${cz + dz}`;
       const nb = dx === 0 && dz === 0 ? blocks : chunkBlocks(cx + dx, cz + dz, nkey);
-      const ground = groundChunks.get(nkey);
-      sources.push(ground ? { blocks: nb, ground } : null);
+      sources.push({ blocks: nb, ground: groundChunks.get(nkey)! }); // made with the blocks
     }
   }
   const columns = columnsOf(cx, cz, key);
