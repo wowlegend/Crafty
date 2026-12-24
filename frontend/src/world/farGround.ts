@@ -133,7 +133,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const scree = smoothstep(0.105, 0.17, slope.add(rough.mul(1.3))).mul(float(1).sub(stony)).mul(smoothstep(0.46, 0.62, streak.r.mul(0.6).add(fine.g.mul(0.4)))).mul(0.65);
   const rubble = mix(c3('#A89F90'), c3('#D3AE80'), arid).mul(mix(0.85, 1.12, fine.b));
 
-  const high = mix(rock, c3('#77716F').mul(photo.rel).mul(mix(0.8, 1.15, streak.g)), alpine.mul(0.7));
+  const high = mix(rock, c3('#77716F').mul(photo.rel).mul(mix(0.8, 1.15, streak.g)), alpine.mul(arid.oneMinus()).mul(0.7));
   const land = mix(mix(turf, rubble, scree), high, stony);
 
   // SNOW lies where the slope lets it, thinner and streakier the steeper; its edge is crisp and follows the rock.

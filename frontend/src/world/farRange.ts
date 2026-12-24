@@ -5,23 +5,24 @@
 // the light still walks over them from morning to evening. WebGPU path only.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { dot, max, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';
+import { dot, max, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';
 import { fromAfarNode } from '../render/heightFogNode.ts';
 import { skyFrameRef } from '../render/mood.ts';
+import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { SMALL } from '../render/sward/swardShaders.ts';
 import { shown } from '../utils/turns.ts';
 
-/** The band the pictures cover, degrees over the horizon; the shares of the light's half day they were lit at, and the sun's bearing at its noon. */
-const LOW = -1, HIGH = 21.5, KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
+/** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
+const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
 /** Past the last of the land (FAR_REACH) and inside what the camera sees. */
 const AWAY = 2930;
 /** How high the range stands round the horizon from north by east, hundredths of the band: what lies over it is sky, and is not drawn. */
 const TOPS = [
-  42, 42, 41, 39, 37, 45, 69, 77, 84, 88, 88, 87, 81, 81, 75, 65, 52, 50, 49, 42, 44, 44, 41, 38, 39, 42, 42, 37, 32, 30, 27, 27,
-  26, 24, 22, 22, 22, 19, 20, 24, 27, 29, 30, 30, 23, 25, 25, 24, 23, 23, 17, 15, 25, 27, 27, 29, 31, 31, 30, 30, 30, 30, 42, 48,
-  54, 54, 53, 51, 52, 60, 66, 82, 90, 90, 88, 85, 85, 80, 74, 74, 62, 57, 51, 46, 40, 35, 33, 30, 27, 24, 19, 24, 28, 28, 27, 26,
-  25, 25, 23, 20, 24, 30, 35, 37, 37, 29, 29, 28, 24, 22, 24, 25, 25, 24, 24, 24, 23, 26, 42, 42, 42, 47, 51, 51, 51, 45, 43, 41,
+  41, 41, 41, 39, 37, 45, 69, 77, 84, 88, 88, 87, 80, 80, 75, 64, 41, 28, 41, 47, 47, 47, 45, 46, 46, 39, 39, 39, 38, 35, 30, 28,
+  27, 23, 22, 22, 22, 18, 20, 24, 27, 29, 30, 30, 23, 24, 24, 24, 23, 23, 17, 15, 24, 26, 26, 29, 31, 31, 30, 30, 30, 30, 41, 48,
+  54, 54, 53, 51, 52, 60, 66, 82, 90, 90, 89, 84, 84, 80, 74, 74, 58, 52, 42, 49, 50, 50, 39, 38, 38, 36, 29, 26, 30, 30, 29, 27,
+  25, 24, 23, 20, 24, 30, 35, 37, 37, 29, 29, 28, 24, 22, 24, 24, 24, 24, 24, 23, 22, 26, 42, 42, 42, 47, 51, 51, 51, 45, 43, 41,
 ] as const;
 const ROWS = 5, FADE_IN = 2.5;
 
@@ -30,7 +31,7 @@ function band() {
   for (let i = 0; i <= n; i++) {
     const round = (i / n) * Math.PI * 2;
     for (let j = 0; j <= ROWS; j++) {
-      const v = (j / ROWS) * (TOPS[i % n]! / 100), up = THREE.MathUtils.degToRad(LOW + (HIGH - LOW) * v);
+      const v = (j / ROWS) * (TOPS[i % n]! / 100), up = THREE.MathUtils.degToRad(RANGE_LOW + (RANGE_HIGH - RANGE_LOW) * v);
       place.push(Math.sin(round) * Math.cos(up) * AWAY, Math.sin(up) * AWAY, -Math.cos(round) * Math.cos(up) * AWAY);
       at.push(i / n, 1 - v);
       if (i < n && j < ROWS) {
@@ -65,25 +66,31 @@ async function picture(name: string) {
 
 export interface FarRange { mesh: THREE.Mesh<THREE.BufferGeometry, MeshBasicNodeMaterial>; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
-  const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color()), here = uniform(0);
-  const blank = new THREE.Texture(), painted = texture(blank, uv()), lit = texture(blank, uv());
+  const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
+  const none = rangePicture.value;
+  rangeHere.value = 0;
+  const painted = rangePicture.sample(uv()), lit = texture(new THREE.Texture(), uv());
   // A ridge's edge is half sky, which would read as thick air and draw a pale line along it: the air is read a little lower.
-  const within = painted.sample(uv().add(vec2(0, 4 / 512)));
+  const within = rangePicture.sample(uv().add(vec2(0, 4 / 512)));
   // Both pictures hold square roots, so that eight bits do for the dark gullies too.
   const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours);
   const dir = normalize(varying(positionLocal)), low = smoothstep(0.075, -0.004, dir.y);
-  const seen = fromAfarNode(albedo.mul(key.mul(sun).add(sky)), dir, max(painted.a, max(within.a, 0.35)), low);
+  // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
+  const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y));
+  const seen = fromAfarNode(albedo.mul(key.mul(sun).add(sky)), dir, clean, low);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(seen.rgb, seen.a.mul(smoothstep(0.03, 0.33, painted.a)).mul(here));
+  material.colorNode = vec4(seen.rgb, seen.a.mul(rangeHides(painted.a)));
+  // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
+  material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far range';
   const mesh = new THREE.Mesh(band(), material);
   Object.assign(mesh, { name: 'far-range', renderOrder: -1, frustumCulled: false, visible: false });
 
   let worn: THREE.Texture[] = [], gone = false;
-  shown().then(() => Promise.all([picture('paint'), picture('light')])).then((came) => { // the first picture of the world waits for nothing it can do without
+  shown().then(async () => [await picture('paint'), await picture('light')]).then((came) => { // the first picture of the world waits for nothing it can do without
     if (gone) { for (const t of came) t.dispose(); return; }
     worn = came;
-    painted.value = came[0]; lit.value = came[1];
+    rangePicture.value = came[0]!; lit.value = came[1]!;
     mesh.visible = true;
   }, (error) => console.warn('The horizon stays without its mountains:', error));
 
@@ -97,8 +104,8 @@ export function createFarRange(): FarRange {
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
-      here.value = Math.min(1, here.value + delta / FADE_IN);
+      rangeHere.value = Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; mesh.geometry.dispose(); material.dispose(); for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; mesh.geometry.dispose(); material.dispose(); for (const t of worn) t.dispose(); },
   };
 }

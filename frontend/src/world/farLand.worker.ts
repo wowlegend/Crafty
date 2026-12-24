@@ -30,7 +30,7 @@ let seed = 0, noise2D: Noise | null = null, generation = 0;
 let levels: Level[] = [];
 let place: Flat | null = null;
 let tiles: Tile[] = [];
-let running = false, cragged = false;
+let running = false, cragged = false, wooded = false;
 // What players cut and dug, the tiles of trees sent so far, and what of both is to be done again for a newer cut.
 let changes: FarChanges | null = null;
 const planted = new Set<string>();
@@ -95,7 +95,7 @@ async function run() {
       planted.add(`${tx}_${tz}`);
       const tile = tileTrees(noise2D, seed, tx, tz, changes.edits);
       post({ type: 'trees', generation, tx, tz, ...tile, ms: performance.now() - from }, [tile.data.buffer]);
-    } else if (!cragged) { // last, as it takes a third of a second
+    } else if (wooded && !cragged) { // after the maps and the first trees: it takes a third of a second
       cragged = true;
       const crags = cragTexture(TILE_N);
       post({ type: 'crags', crags }, [crags.buffer]);
@@ -129,6 +129,6 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
       if (planted.has(`${tx}_${tz}`)) replant.set(`${tx}_${tz}`, [tx, tz]);
     }
   } else if (data.type === 'place') place = { x: data.x, z: data.z };
-  else if (data.type === 'trees') tiles = data.tiles;
+  else if (data.type === 'trees') { tiles = data.tiles; wooded = true; }
   run();
 };

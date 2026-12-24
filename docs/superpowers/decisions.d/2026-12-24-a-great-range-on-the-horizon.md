@@ -7,7 +7,8 @@ heights were smooth as cream.
   down by a million drops of rain, lit and painted beforehand (`scripts/art/bake-range.py`), because nothing that far off moves against
   itself. A frame reads two pictures a point: one holds its colour and the air before it, the other the sun on it at four hours, so its
   shadows go round with the day. It is drawn after the land, where nothing stands before it, and it goes into a storm as everything else does.
-  It never comes nearer: it is the frontier's edge, not a place.
+  It never comes nearer: it is the frontier's edge, not a place. Two passes are left in it, where the sun rises and where it sets, and the
+  shafts of light go out with the sun behind a ridge (`render/rangeLook.ts`), though the range stands in no depth.
 - **The gullies** (`src/world/farCrags.ts`) are one repeating tile, a tilted plane cut by rain, made in the far land's worker in a third of a second after the land
   is up. `farGround.ts` lays it on steep snowy and bare ground from 260 metres on: crests bare, snow between. No download, and no picture more
   to bind: it is a third layer of the one that holds crowns and tufts.
