@@ -16,4 +16,8 @@ Light that comes and goes more than three times a second, over a good part of th
   500. The last word always comes. A level over a head only rises, three at most in 30 s, since a page could count or signal with it.
 
 Given up: in a chain of bursts only every third or so is bright, and a friend's fight beside your own is dimmer than it was. Not held here:
-blocks that give light, put up and taken away (`open/rules.ts`), and small fires, which flicker as fires do.
+small fires, which flicker as fires do.
+
+**Lanterns** that others put up and take away change once a second on a page, all of them together and wherever they stand, and end as they were left
+(`net/worldSync.ts`, RELIT_MS), with friends too. A limit for each cell or each square of land, which the open worlds had alone, is one more flash for
+each square in the view. Given up: a friend's lantern may light up to a second after they set it.

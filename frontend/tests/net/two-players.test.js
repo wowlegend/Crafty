@@ -438,6 +438,25 @@ describe('the world is one', () => {
     }
   });
 
+  it('lanterns that one puts up and takes away without end, wherever they stand, change once a second on the other\'s screen, and end as they were left', async () => {
+    const keys = [[3, 3], [-3, 3], [3, -3], [-3, -3]].map(([x, z]) => `${x}_70_${z}`), lit = (p) => keys.map((k) => p.S().worldBlocks.get(k) ?? 0).join();
+    for (const [from, to] of [w.both, [...w.both].reverse()]) {
+      const seen = [];
+      let was = lit(to), step = 0;
+      await w.seconds(3, () => {
+        const now = Math.floor(from.page.window.performance.now() / 100);
+        if (now !== step) { step = now; from.S().setWorldBlocks(new Map([...from.S().worldBlocks, [keys[now % 4], [16, 0, 3, 0][(now >> 2) % 4]]])); }
+        const is = lit(to);
+        if (is.replaceAll('3', '0') !== was.replaceAll('3', '0')) seen.push(is);
+        was = is;
+      });
+      expect(seen.length, `${to.name} sees`).toBeGreaterThan(1);
+      expect(seen.length, `${to.name} sees`).toBeLessThanOrEqual(4);
+      await w.seconds(1.3);
+      expect(lit(to)).toBe(lit(from));
+    }
+  });
+
   it('two hands on one block end the same on both screens', async () => {
     w.wire.delay = 120;
     const y = w.host.page.ground.top(6, 6);

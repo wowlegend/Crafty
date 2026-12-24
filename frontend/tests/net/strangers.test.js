@@ -109,17 +109,19 @@ it('a hundred cells in a hundred words are written and told once, and a cell end
 });
 
 it('lanterns put up and taken away without end are no flicker to the others, and whoever does it is refused nothing', () => {
-  const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), heard = [];
+  const wall = Array.from({ length: 12 }, (_, i) => `${97 + (i % 4)}_${60 + (i >> 2)}_-9`), heard = [], lit = new Map();
   const dan = page('dan', { x: 104, y: 40, z: 0 });
   run(1100, [ann, dan]);
   let on = 0;
   for (let t = 0; t < 3000; t += 100) {
     ann.words.length = dan.words.length = 0;
-    on ^= 1;
-    dan.say({ t: 'dig', c: wall.slice(t % 300 / 25).map((k) => [k, on * 16]) });
-    expect(dan.of('cells').at(-1).c.every(([, v]) => v === on * 16)).toBe(true);
+    const v = [16, 0, 3, 0][on++ % 4]; // a stone in its place is its going out too
+    dan.say({ t: 'dig', c: wall.slice(t % 300 / 25).map((k) => [k, v]) });
+    expect(dan.of('cells').at(-1).c.every(([, is]) => is === v)).toBe(true);
     run(100, [ann, dan]);
-    if (ann.of('cells').length) heard.push(t);
+    let turns = false;
+    for (const [k, is] of ann.of('cells').flatMap((m) => m.c)) { turns ||= (is === 16) !== (lit.get(k) === 16); lit.set(k, is); }
+    if (turns) heard.push(t);
   }
   expect(heard.length, 'one at once, and one a second').toBeLessThanOrEqual(4);
   run(1100, [ann, dan]);
