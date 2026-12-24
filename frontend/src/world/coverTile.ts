@@ -16,6 +16,7 @@ import { builtClear } from './coverClear.ts';
 import { trodden as troddenLane } from './villageWays.ts';
 import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.ts';
+import { bloomAt, newBloom } from './blooms.ts';
 
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
 const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
@@ -64,7 +65,7 @@ const ROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1,
 /** Rime on a blade, and the snow on a stone (sRGB). */
 const FROST = [0.89, 0.93, 0.98];
 const shares = new Float32Array(BIOME_NAMES.length);
-const grass = newGrass();
+const grass = newGrass(), flowers = newBloom();
 
 /** Whether a column is as generation left it: its natural top cell is still there and nothing stands on it. */
 function untouched(columns: Columns, blocks: Uint8Array, ground: Uint8Array, x: number, z: number) {
@@ -83,7 +84,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
 }) {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const height = new Float32Array(n);
-  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4);
+  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4), bloom = new Uint8Array(n * 4);
   let any = false;
   const landAt = landBeforeMissions(noise2D);
   const biomes = BIOME_NAMES.length;
@@ -136,6 +137,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       site.clear[i] = clear;
       site.dry[i] = g.dry;
       site.whole[i] = untouched(columns, blocks, ground, x, z) ? 1 : 0;
+      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = share * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
+      for (let k = 0; k < 3; k++) {
+        const c = Math.pow(rgb[k], 1 / 2.2);
+        bloom[o + k] = byte(c);
+        root[o + k] = byte(root[o + k] / 255 + (c - root[o + k] / 255) * Math.min(1, blooms * 1.6) * stand);
+      }
       if (h < SEA_LEVEL + 0.9 || !site.whole[i]) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);
       // Blades set between a column that has sunk and one that has not would stand in the air: a lip is bare.
@@ -147,10 +154,11 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, stand * 1.6);
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
+      bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
       if (density > 0) any = true;
     }
   }
-  return { height, shape, tip, root, mat, wild, any, site };
+  return { height, shape, tip, root, mat, wild, bloom, any, site };
 }
 
 /** A chunk's tile with what the worker places by, and as the page holds it. */

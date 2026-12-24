@@ -22,6 +22,8 @@ const POSES = {
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [590, 56, -250], lookAt: [604, 57, -268] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
   // What a new player sees first: the village on its hill, and the great mountain behind it.
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
+  // The river of flowers north of the village, and one that covers a slope.
+  blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
   // From a glider's height, west over the water and east over the woods.
   'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
   // Inside the missions, in a site's own frame: [x, z, height over its floor].
@@ -85,7 +87,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 

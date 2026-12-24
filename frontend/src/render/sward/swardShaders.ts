@@ -17,6 +17,8 @@ export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = S
 export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
 export const TUFTS = 14;
+/** Where flowers stand thickest, this share of the blades are one. */
+const FLOWERS = 0.17;
 const BODIES = BEND_SLOTS + WAKE;
 
 export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4;
@@ -74,7 +76,8 @@ struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Tuft> };
 @group(0) @binding(4) var shapes: texture_2d<f32>;
 @group(0) @binding(5) var tips: texture_2d<f32>;
 @group(0) @binding(6) var roots: texture_2d<f32>;
-@group(0) @binding(7) var smooth_: sampler;
+@group(0) @binding(7) var blooms: texture_2d<f32>;
+@group(0) @binding(8) var smooth_: sampler;
 fn high(c: vec2i) -> f32 { return textureLoad(heights, c & vec2i(${COVER_SIZE - 1}), 0).r; }
 fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f = fract(p); return mix(mix(high(c), high(c + vec2i(1, 0)), f.x), mix(high(c + vec2i(0, 1)), high(c + vec2i(1, 1)), f.x), f.y); }
 /** By layer: metres from tuft to tuft, and how much wider one is. */
@@ -83,7 +86,7 @@ const APART = array<f32, 4>(${CELL}, ${CELL}, ${FAR_CELL}, ${HILL_CELL}); const 
   let far = g.z >= 2u; let apart = APART[g.z]; let slot = vec2i(g.xy); let lo = select(F.grid.xy, vec2i(floor(F.eye.xz / apart)) - ${SIDE / 2}, far); let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * apart;
   // by how far off it truly is: from high up all of the ground around is in sight at once, and grass so far down is the hill's own
   let y = groundAt(xz); let away = length(vec3f(xz.x, y, xz.y) - F.eye.xyz); let from_ = select(F.how.y, F.size.z, g.z == 3u); let end = select(F.how.y, from_ * select(F.size.z / F.how.y, ${HILLS}, g.z == 3u), far); if (away > end || (far && away < from_ * .68) || (g.z == 1u && away > F.how.y * .55)) { return; }
-  let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
+  let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.); let bloom = textureSampleLevel(blooms, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
   // which tuft stands here goes by what it grows to: sunk, it is the same one lower
@@ -98,7 +101,7 @@ const APART = array<f32, 4>(${CELL}, ${CELL}, ${FAR_CELL}, ${HILL_CELL}); const 
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
   let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;
   var pressed = 0u; for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; if (length(at.xz - b.xz) < 1.5 + wide && b.w > 0.) { pressed = 1u; } } let gust = stirred(at.xz, windAt(at.xz), F.blasts); let past = stirred(at.xz, windWhen(at.xz, F.was.x, F.was.y), F.blew);
-  let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z), pack2x16float(past.xy * past.z), 0u, 0u, 0u);
+  let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z), pack2x16float(past.xy * past.z), pack4x8unorm(vec4f(sqrt(bloom.rgb), bloom.w)), 0u, 0u);
 }
 `;
 
@@ -182,15 +185,15 @@ const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u
 
 const rowsOf = (rows: number) => Array.from({ length: rows + 1 }, (_, i) => i / rows).map((t) => `vec4f(${[t ** 1.7, t ** 3.2, 1.7 * Math.max(t, 0.001) ** 0.7, 3.2 * Math.max(t, 0.001) ** 2.2].map((v) => v.toFixed(5)).join(', ')})`).join(', ');
 /** One level's blades, each as it grew in its tuft: bent, twisted, folded near the eye. What is known of each point is kept for the light (swardMaterial.ts). */
-export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod]; return FRAME + BLADES + /* wgsl */ `
+export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod], florets = lod < 3; return FRAME + BLADES + /* wgsl */ `
 @group(0) @binding(1) var<storage, read> near: Now;
 @group(0) @binding(2) var<storage, read> tufts: array<u32>;
 @group(0) @binding(3) var<storage, read> list: array<u32>;
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 const ROW = array<vec4f, ${rows + 1}>(${rowsOf(rows)});
-struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) went: vec2f };
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) went: vec2f${florets ? ', @location(5) floret: vec3f' : ''} };
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.));
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.)${florets ? ', vec3f(0.)' : ''});
 ${WENT}
 /** How far whoever walks through it pushes a blade aside. */
 fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
@@ -204,11 +207,17 @@ const JUNE = vec3f(.25, .43, .047);
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${ROOM}u)) { return NONE; } let entry = list[${lod * ROOM}u + which]; let me = near.at[entry >> 10u]; let k = entry & 1023u; let v = vi % per; let tip = v == per - 1u;
   let head = (me.kind & 255u) * 4u; let count = f32(tufts[head + 1u]); let o = ${TUFTS * 4}u + (tufts[head] + k) * 7u;
   let rt = unpack2x16snorm(tufts[o]); let hw = unpack2x16float(tufts[o + 1u]); let f = unpack4x8unorm(tufts[o + 2u]); let g = unpack4x8unorm(tufts[o + 3u]);
-  let h = hw.x * me.high; let az = f.x * 6.2584; let tw = f.y * 6.2584; let cs = unpack2x16snorm(me.turn); let lean = f.z * 2.; let droop = f.w; let fold = ${across === 3 ? 'g.x' : '0.'}; let taper = g.y * 4.;
+  var h = hw.x * me.high; let az = f.x * 6.2584; let tw = f.y * 6.2584; let cs = unpack2x16snorm(me.turn); var lean = f.z * 2.; var droop = f.w; let fold = ${across === 3 ? 'g.x' : '0.'}; let taper = g.y * 4.;
+  // so many of the blades are flowers: a bare stalk that stands straighter and higher than the grass, and a spike of colour on it
+  let bloom = unpack4x8unorm(me.a); let lot = fract(g.z * 61.7 + f32(me.own & 1023u) * .3819); let blooms = lot < bloom.w * ${FLOWERS};
+  if (blooms) { h *= 1.3 + .3 * lot; lean *= .45; droop *= .25; }
   let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let ha = vec2f(cos(az), -sin(az)); let sa = vec2f(-sin(az + tw), -cos(az + tw)); let H = vec3f(ha.x * cs.x + ha.y * cs.y, 0., ha.y * cs.x - ha.x * cs.y); let S = vec3f(sa.x * cs.x + sa.y * cs.y, 0., sa.y * cs.x - sa.x * cs.y); let q = ROW[select(row, ${rows}u, tip)];
   let x = lean * h * q.x; let y = h * (t - droop * q.y); let T = normalize(H * lean * h * q.z + vec3f(0., h * (1. - droop * q.w), 0.)); var N = normalize(cross(S, T)); let left = clamp(me.many - f32(k), 0., 1.);
   let foot = vec2f(rt.x * cs.x + rt.y * cs.y, rt.y * cs.x - rt.x * cs.y) * me.scale;
-  let off_ = distance(me.at + vec3f(foot.x, y, foot.y) + H * x, F.eye.xyz); let w = smoothstep(.35, .75, off_) * max(select(.75, 0., tip) * off_ / F.eye.w, hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.)) * left; let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+  let off_ = distance(me.at + vec3f(foot.x, y, foot.y) + H * x, F.eye.xyz); var w = smoothstep(.35, .75, off_) * max(select(.75, 0., tip) * off_ / F.eye.w, hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.)) * left;
+  let spike = ${rows === 1 ? 'select(1., 0., tip)' : 'smoothstep(.32, .5, t) * (1. - .85 * smoothstep(.55, 1., t)) * select(.8, 1.2, (row & 1u) == 1u)'};
+  if (blooms) { w = smoothstep(.35, .75, off_) * max(select(.9, 0., tip) * off_ / F.eye.w, (.004 + .042 * spike) * clamp(h / .9, .5, 1.4) * min(count / max(me.many, 1.), 3.) * me.scale) * left; }
+  let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
   var P = me.at + vec3f(foot.x, -dot(foot, me.tilt) - .012, foot.y) + H * x + vec3f(0., y, 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
   // the wind lays it over, and so does whoever walks through it
   let own = g.z; var push = blown(unpack2x16float(me.wind), F.how.z, own, me.at.xz); var past = blown(unpack2x16float(me.was), F.was.x, own, me.at.xz);
@@ -219,10 +228,14 @@ const JUNE = vec3f(.25, .43, .047);
   let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
   c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
+  if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .34 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); }
   let pos = F.viewProj * vec4f(P, 1.);
-  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before));
+  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? ', vec3f(side, t * 9. * clamp(h, .5, 1.3), select(0., 1., blooms))' : ''});
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
-@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
+@fragment fn told(i: V) -> Told { var c = i.col;
+  ${florets ? `// a spike is florets in rings up its stalk, green between them
+  if (i.floret.z > .5) { let f = abs(fract(i.floret.y + select(0., .5, i.floret.x > 0.)) * 2. - 1.); c = vec4f(mix(c.rgb * mix(1.04, .8, f), vec3f(.36, .52, .24), select(0., .85, abs(i.floret.x) > 1.05 - .75 * f * f)), c.a); }` : ''}
+  return Told(c, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
 `; };

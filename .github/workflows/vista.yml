@@ -124,11 +124,12 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,lane,night --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,open,night --rounds 5 --search '&grass=small' --cases "$less,no ambient,no glow" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            set-*) git fetch -q --deepen 12; old=ecfadad71dcd6b52621d6fe389025bee4c4e552c
+            set-*) git fetch -q --deepen 12; old=956c0df63dec5488b153d113d2a57fdaf2ef6996
               git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
-              [ $what = set-phone ] && how='--screens phone --tiers low,med --places first,lane,open --search &grass=small' || how='--screens laptop --tiers high --places first,lane,canyon'
-              for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places first,open ;;
+              [ $what = set-phone ] && how='--screens phone --tiers low,med --places blooms,slope --search &grass=small' || how='--screens laptop --tiers high --places blooms,slope'
+              for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done
+              node scripts/perf/card-parts.mjs --build build --screens laptop --tiers high --places first,lane --rounds 3 --cases 'without the range,without the crown,without the far plain,no fog,without sky' ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places first,blooms ;;
           esac
           uptime
       - name: Publish the pictures

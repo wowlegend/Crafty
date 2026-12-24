@@ -25,6 +25,7 @@ const STOPS = [
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
   // Far out.
+  { name: 'blooms', at: 0.1, over: true, eye: [4, 2.2, -18], look: [-6, 5, -60] }, { name: 'bluebells', at: 0.12, over: true, eye: [176, 2, -60], look: [190, 1, -100] }, { name: 'crimson', at: 0.3, over: true, eye: [-392, 3, -40], look: [-420, 1, -90] },
   { name: 'glide', at: 0.35, eye: [0, 95, 40], look: [250, 60, -150] }, { name: 'ranges', at: 0.12, eye: [355, 190, 2080], look: [-568, 140, 712], wait: 12000 }, { name: 'lake', at: 0.46, over: true, eye: [530, 14, -880], look: [600, -25, -1078], wait: 12000 },
   { name: 'canyon', at: 0.1, over: true, eye: [2440, 16, 930], look: [2400, -70, 600], wait: 12000 }, { name: 'firs', at: 0.08, over: true, eye: [660, 16, -720], look: [680, -60, -930], wait: 12000 }, { name: 'range-night', at: 0.66, over: true, eye: [-500, 16, -720], look: [-758, -60, -958], wait: 12000 },
 ];

@@ -50,7 +50,7 @@ const tileOf = (level, density) => {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const shape = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) shape[i * 4 + 3] = density;
-  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
+  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4), bloom: new Uint8Array(n * 4) };
 };
 
 describe('a chunk of grass', () => {
