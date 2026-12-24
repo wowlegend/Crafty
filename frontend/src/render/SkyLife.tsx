@@ -11,6 +11,8 @@ import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 import { SkyDriver } from './skyDriver.ts';
 import { cloudMap } from './cloudMapNode.ts';
+import { rangeOver } from './rangeLook.ts';
+import type { Vec3 } from '../types/nodes.ts';
 import { AirLife } from './airNode.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
@@ -55,11 +57,11 @@ export function SkyLife() {
   return <primitive object={air.group} />;
 }
 
-/** The sun the light shafts are cast from: as bright as the clouds in front of it let it be, so shafts break through gaps. */
+/** The sun the light shafts are cast from: as bright as the clouds and the mountains in front of it let it be, so shafts break through gaps. */
 export function createSunNodeMaterial() {
   const m = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
-  const cover = cloudMap.node(normalize(positionWorld.sub(cameraPosition))).w;
-  m.colorNode = vec4(materialColor.rgb.mul(float(1).sub(cover)), 1);
+  const dir = normalize(positionWorld.sub(cameraPosition)).toVar(), cover = cloudMap.node(dir).w;
+  m.colorNode = vec4(materialColor.rgb.mul(float(1).sub(cover)).mul(float(1).sub(rangeOver(dir as Vec3))), 1);
   m.name = 'sun (node)';
   return m;
 }
