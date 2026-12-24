@@ -5,6 +5,7 @@ import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
 import { SEAL_CLEAR_M, missionSites } from '../sites.ts';
+import { outOfSight } from '../../utils/turns.ts';
 import { trailSteps, type Noise2D, type Spot, type Trail } from './trail.ts';
 
 export interface PupSite extends Trail {
@@ -50,20 +51,21 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
 export const pupSiteKnown = (noise2D: Noise2D) => byNoise.has(noise2D);
 
 const searches = new WeakMap<Noise2D, Promise<void>>();
-/** Finds it a few milliseconds at a time, before anything asks. Whoever asks for it meanwhile waits for the same search. */
-export function findPupSite(noise2D: Noise2D, sliceMs = 4): Promise<void> {
+/** Finds it a few milliseconds at a time, before anything asks; more at a time while nobody sees the world, since the missions and the opening film wait for it,
+ *  and on a slow page fifty turns took ten seconds. Whoever asks for it meanwhile waits for the same search. */
+export function findPupSite(noise2D: Noise2D, sliceMs = () => (outOfSight() ? 30 : 4)): Promise<void> {
   let on = searches.get(noise2D);
   if (!on) searches.set(noise2D, on = searchSlowly(noise2D, sliceMs));
   return on;
 }
-async function searchSlowly(noise2D: Noise2D, sliceMs: number) {
+async function searchSlowly(noise2D: Noise2D, sliceMs: () => number) {
   if (byNoise.has(noise2D)) return;
   const search = siteSteps(noise2D);
-  for (let until = performance.now() + sliceMs; !search.next().done;) {
+  for (let until = performance.now() + sliceMs(); !search.next().done;) {
     if (performance.now() < until) continue;
     await new Promise((next) => { setTimeout(next, 0); });
     if (byNoise.has(noise2D)) return;
-    until = performance.now() + sliceMs;
+    until = performance.now() + sliceMs();
   }
 }
 
