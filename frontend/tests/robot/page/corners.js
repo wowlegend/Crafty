@@ -31,5 +31,5 @@ window.__corners = {
   /** What storage holds for a page opened on the start of this scene. */
   kept: (id) => kept(fromOf(id)),
   play: (id, opened = false) => part(scene(id), async (t, player) => { await t.start(fromOf(id), { opened }); begins(scene(id)); return scene(id).play(player, see, t); }),
-  after: (id, was) => part(scene(id), async (t, player) => { await player.play(); begins(scene(id)); return scene(id).after(player, see, t, was); }),
+  after: (id, was) => part(scene(id), async (t, player) => { if (!/title/.test(scene(id).reload)) await player.play(); begins(scene(id)); return scene(id).after(player, see, t, was); }),
 };
