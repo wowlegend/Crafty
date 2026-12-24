@@ -14,6 +14,7 @@ import { installBlurReset } from '../input/blurReset.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
+import { onGlass } from '../input/hands.ts';
 import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
 import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
 import { releasePointerLock } from '../input/pointerLock.ts';
@@ -137,7 +138,8 @@ export function installKeys(p: Self): () => void {
     const locked = !!document.pointerLockElement;
     // Called without an event as the player mounts. A lock already held then counts; no lock says nothing, since a
     // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.ts).
-    if (!locked && !e) return;
+    // Nor does one let go as a finger comes to a laptop's glass: it plays on without.
+    if (!locked && (!e || onGlass())) return;
     // Asked for before a surface went up, granted after it: with the lock held, nothing on that surface can be clicked.
     if (locked && blockingSurfaceUp(useGameStore.getState())) { releasePointerLock(); return; }
     setActive(locked);

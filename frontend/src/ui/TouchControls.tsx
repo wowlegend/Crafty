@@ -222,7 +222,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       window.removeEventListener('resize', onTurn);
       cancelAnimationFrame(nubRafRef.current);
       setStick(0, 0); // clear on unmount
-      setActive(false); // relinquish the active gate so it never stays stuck with no touch surface
+      if (isTouchDevice()) setActive(false); // or the gate stays open with nothing to close it; the hands that took over play on (input/hands.ts)
     };
   }, [actionClaim]);
 
