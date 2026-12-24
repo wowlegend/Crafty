@@ -27,6 +27,10 @@ const onPlayError = (e: unknown) => {
   if (why !== 'NotAllowedError' && why !== 'AbortError') console.warn('Music track failed to play:', e);
 };
 const playTrack = (t: Playing) => { const p = t.el.play(); if (p) p.catch(onPlayError); };
+/** Whoever has the music off spends none of a phone's data on it: nothing is fetched ahead until a track can be heard. */
+const fetchAhead = (tracks: Record<Track, Playing>, wanted: Track | null) => {
+  if (wanted && tracks[wanted].target > 0) for (const key of AHEAD) if (tracks[key].el.preload !== 'auto') tracks[key].el.preload = 'auto';
+};
 
 export default function MusicPlayer() {
   const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
@@ -36,6 +40,7 @@ export default function MusicPlayer() {
   const tracksRef = useRef<Record<Track, Playing> | null>(null);
   const wantRef = useRef<Track | null>(null);
   const fadeRef = useRef(0); // the frame that waits for the fade to end
+  const lineFree = useRef(false); // AHEAD_MS after the world stands
 
   // The tracks sound through the shared AudioContext, each through its own GainNode, which is where the fade, the
   // music slider and Mute All act. A media element's own volume is not a control on an iPhone: WebKit locks it on a
@@ -69,7 +74,7 @@ export default function MusicPlayer() {
     // track is fetched only by being played.
     let ahead: ReturnType<typeof setTimeout> | undefined;
     const stream = (s: GameState) => {
-      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { for (const key of AHEAD) tracks[key].el.preload = 'auto'; }, AHEAD_MS);
+      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { lineFree.current = true; fetchAhead(tracks, wantRef.current); }, AHEAD_MS);
       return s.isSpawnChunkLoaded;
     };
     let offBuilt = () => {};
@@ -96,6 +101,7 @@ export default function MusicPlayer() {
     return () => {
       offBuilt();
       clearTimeout(ahead);
+      lineFree.current = false;
       offGesture();
       cancelAnimationFrame(fadeRef.current);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }
@@ -134,6 +140,7 @@ export default function MusicPlayer() {
       t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
       longest = Math.max(longest, secs);
     }
+    if (lineFree.current) fetchAhead(tracks, key);
     // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept
     // coming (Chromium 156). A page that draws no frame is hidden, and plays nothing.
     cancelAnimationFrame(fadeRef.current);
