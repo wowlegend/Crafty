@@ -35,7 +35,7 @@ const ARGS = {
   createFarLandNodeMaterial: () => [{ cut: cut() }],
   createFarTreeNodeMaterial: () => [{
     atlas: { colour: { picture: W.TSL.texture(new W.Texture()) }, shape: { picture: W.TSL.texture(new W.Texture()) }, bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
-    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
+    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(), beyond: W.TSL.uniform(0),
   }],
 };
 
