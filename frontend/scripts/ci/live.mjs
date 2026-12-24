@@ -6,8 +6,13 @@
  * So a push to main deploys only when vercel.json says so in the very commit it ends on. Every car of the train (train.mjs)
  * ends in two commits, one that deploys and one that does not. When a car has passed and a version is due, main is moved to the
  * first and then to the second; when none is due, straight to the second. So what goes live has always passed, and no PR that
- * fails can hold it back. One version in twenty minutes is slower than room comes back, so some gathers for the guard, which
- * undoes a broken game at once.
+ * fails can hold it back.
+ *
+ * It keeps every version for 30 days, too, and the free plan holds 10 GB of them (vercel.com/docs/deployment-storage). A version is
+ * 88 MB, two thirds of it models, so at one in twenty minutes that was full on 24 Dec 2026. Over it Vercel deletes the old
+ * ones, all but the last three, and may refuse new ones. So this address gets one in three hours, until
+ * crafty.neondrop.gg takes its place (Kevin, the same day) and it needs only the one that hands players' worlds over. Two do not wait for their hour: the
+ * guard's, which undoes a broken game, and a car with a PR that says so (`land.mjs go --now`).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +22,7 @@ import { marked } from '../dev/names.mjs';
 
 export const SITE = 'https://crafty-game.vercel.app/';
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
-const GAP = 20 * MIN;
+export const GAP = 180 * MIN;
 const ON = 'Goes live from here, when a version is due';
 const OFF = 'Not a live version';
 const ASKED = 'refs/live/asked'; // the last commit Vercel was asked for
@@ -33,10 +38,11 @@ export async function liveCommit() {
 }
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
- *  game can be played by the last full suite: a version known not to waits for its repair, an hour at most. */
-export const room = (books, now = Date.now()) => now >= next(books);
+ *  game can be played by the last full suite: a version known not to waits for its repair, two hours at most. `urgent`: this one repairs
+ *  the live game, so only a refusal holds it. */
+export const room = (books, now = Date.now(), urgent = false) => now >= next(urgent ? { ...books, made: [], good: true } : books);
 /** PURE. When that is. */
-export const next = ({ made, refused = 0, good = true }) => Math.max(refused + GAP, Math.max(0, ...made) + (good ? GAP : 60 * MIN));
+export const next = ({ made, refused = 0, good = true }) => Math.max(refused + GAP, Math.max(0, ...made) + (good ? GAP : 2 * GAP));
 
 const file = () => join(git('rev-parse', '--show-toplevel'), 'frontend/vercel.json');
 const SWITCH = /("main": )(true|false)/;
@@ -86,12 +92,16 @@ export async function met(sha) {
   return !live || [live, ASKED].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
 }
 
+/** PURE. Whether Vercel did not make a version, by what it says of it: it refused, or it has been at it for longer than any build
+ *  takes, as with one that it holds back without a word. */
+export const refusal = (said, now = Date.now()) => ['failure', 'error'].includes(said?.state) || (said?.state === 'pending' && now - Date.parse(said.updated_at) > 15 * MIN);
+
 /** What `room` asks, from GitHub: Vercel's deployments, its last word on a version that asked, and the full suite's. */
 export function ledger() {
   const all = api(`repos/${REPO}/deployments?per_page=100`);
   const asked = (tryGit('ls-remote', 'origin', ASKED) || '').split('\t')[0];
   const said = asked && vercel(asked);
-  const refused = said?.state === 'failure' ? Date.parse(said.updated_at) : 0;
+  const refused = refusal(said) ? Date.parse(said.updated_at) : 0;
   let good = true;
   for (const r of api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs) {
     // By what the guard said and not by what GitHub calls the run: one with a machine that ran into its time limit is `cancelled` too.
@@ -101,7 +111,7 @@ export function ledger() {
     if (!good || whole(verdict.description)) break;
   }
   // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
-  const last = all.find((d) => (d.sha === asked ? said : vercel(d.sha))?.state !== 'failure')?.sha;
+  const last = all.find((d) => !refusal(d.sha === asked ? said : vercel(d.sha)))?.sha;
   const heard = !!said || all.some((d) => d.sha === asked); // Vercel missed one it was asked for on 24 Dec 2026, and said nothing
   return { made: all.map((d) => Date.parse(d.created_at)), last, asked, heard, refused, why: refused ? said.description : '', good };
 }
@@ -118,7 +128,7 @@ export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$
 
 /** The branch Cloudflare builds the second address from (wrangler.jsonc). It counts building: 3000 minutes a month on the free plan, 6000
  *  on the paid one and money past them, and a version takes about two. So it gets one an hour, only when that changes what it serves,
- *  and never a game that Vercel was not asked for. Only what takes a broken landing back does not wait for its hour. */
+ *  and each has passed. Only what takes a broken landing back does not wait for its hour. */
 const MIRROR = 'refs/heads/live';
 const MIRROR_GAP = 60 * MIN;
 const WORKER = [':/wrangler.jsonc', ':/frontend/cloud', ':/frontend/scripts/cloud/bundle.mjs'];

@@ -1,6 +1,6 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, fract, floor, dot, mix, max, min, clamp, smoothstep, abs,
+  Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, floor, dot, length, mix, max, min, clamp, smoothstep, abs,
   cross, normalize, sign, select, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
   cameraPosition, dFdx, dFdy, time, step,
 } from 'three/tsl';
@@ -27,6 +27,8 @@ const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
   [1.1, 1.3, 0.92, 1.0], [0.5, 1.0, 0.95, 0.7], [0.9, 0.7, 0.5, 0.85], [1.2, 1.1, 0.95, 1.0],
   [1.5, 1.1, 0.9, 1.0], [0.85, 1.1, 0.7, 0.9], ...Array.from({ length: 6 }, (): [number, number, number, number] => [4, 0, 0.8, 0]),
 ];
+/** A course of a landmark's wall, metres. */
+const COURSE = 1.3;
 const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
 const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
@@ -57,10 +59,14 @@ const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
 const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 
 const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
+const ownFour = (name: string) => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.fromArray(object?.userData[name] ?? NONE); }) as unknown as Vec4;
+const NONE = [0, 0, 0, 0];
 const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fallback)).onObjectUpdate(({ object }, n) => { n.value.set(object?.userData[name] ?? fallback); }) as unknown as Tint;
 
 /**
- * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
+ * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares);
+ * and for one whose walls are laid in courses, `laid`: how many stones go round it (-1 where its walls are flat) and from what height, and `axis`, the
+ * middle they go round: where it is at the ground, and how far it has gone 58 m up. `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
 export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: open = false, side = THREE.FrontSide }: { lamps?: boolean; loose?: boolean; /** Round the hero, where it stands between them and the lens. */ opens?: boolean; side?: THREE.Side } = {}) {
@@ -70,6 +76,8 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
   const snow = own('snow', 0);
   const sand = own('sand', 0);
   const moss = ownColour('moss', '#7F9E45');
+  const leaves = ownColour('leaves', '#8FB24A'), grown = own('grown', 0);
+  const laidUp = ownFour('laid'), axis = ownFour('axis');
 
   const paint = varying(attribute('color', 'vec4'), 'vPaint');
   const fx = varying(attribute('fx', 'vec4'), 'vFx');
@@ -119,6 +127,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     // The two axes that see it best share it, sharply.
     const facet = laidAt ? cross(px, py) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
     const way = abs(normalize(facet.add(vec3(0, 0, 1e-6)))).toVar();
+    const facetUp = laidAt ? facet : varying(normalGeometry, 'vOwnNormal');
     const least = min(way.x, min(way.y, way.z));
     const w = max(way.sub(least), 0).pow(4).toVar();
     w.divAssign(max(w.x.add(w.y).add(w.z), 1e-5));
@@ -151,7 +160,8 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     };
     const own = (laid.element(int(layer)) as Node as Vec4).toVar();
     const shows = own.w.greaterThan(0);
-    If(shows, () => { lay(int(layer), laidAt ? own.x : select(bark, float(6.5), own.x), own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
+    // A cliff's beds, laid over and over up a round stone, ringed it like a barrel: hewn stone wears plain rock, large.
+    If(shows, () => { if (laidAt) lay(int(layer), own.x, own.y); else lay(select(layer.equal(CLIFF), int(ROCK), int(layer)), select(bark, float(6.5), own.x), own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
     const colour = mix(vec3(1), tone, own.w).toVar();
     const glint = mix(own.z, clamp(own.z.add(rough.sub(0.6).mul(0.5)), 0.2, 1), own.w).toVar();
     // Great stone is broad cracks and beds from afar; close to, its own grain opens.
@@ -165,6 +175,17 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
         colour.mulAssign(mix(vec3(1), tone, close.mul(0.75)));
         bend.assign(before.add(bend.mul(close)));
       });
+      // WALLS LAID IN COURSES, each stone of its own tone, its edges worn round and the joint between two dark.
+      const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
+      const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(COURSE).toVar(), row = v.floor().toVar();
+      const flat = abs(dot(facetUp, vec3(1, 0, 0))).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(2.1)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
+      const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), float(2.1));
+      const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(COURSE);
+      const wall = select(laidUp.x.equal(0), float(0), smoothstep(laidUp.y, laidUp.y.add(0.4), p.y)).mul(select(layer.equal(CLIFF), float(1), float(0))).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
+      const gap = smoothstep(0.15, 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, 190, far))).toVar();
+      bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07));
+      const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1)).toVar();
+      colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));
     }
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
@@ -178,6 +199,8 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     const brush = noise3(p.mul(vec3(1.5, 0.9, 1.5)).add(broad.mul(1.5))).mul(mid).toVar();
     // The baked shade is half taken back: the sky's own light and the ambient pass find the corners too.
     const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
+    // What grows on a landmark takes its land's colour, light where it was painted light.
+    if (!laidAt) col.assign(mix(col, leaves.mul(dot(col, vec3(0.3, 0.6, 0.1)).mul(3.4)), step(0.01, fx.z).mul(step(14.5, layer)).mul(grown)));
     // Weather: broad patches lean warm or cool, and rain has drawn dark down the old stone.
     col.mulAssign(broad.mul(0.1).add(brush.mul(0.05)).add(1));
     col.mulAssign(mix(vec3(1), vec3(1.05, 1.0, 0.92), clamp(broad, 0, 1)));
