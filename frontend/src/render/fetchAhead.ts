@@ -4,6 +4,7 @@ import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { HUB_NPC_MODEL_URLS } from './characterModels.ts';
+import { rangeFile } from './rangeLook.ts';
 
 const HERO = import.meta.glob<string>('./models/hero-*.glb', { query: '?url', import: 'default', eager: true });
 const VILLAGE = import.meta.glob<string>(['./models/building-*.glb', '!./models/building-chest.glb'], { query: '?url', import: 'default', eager: true });
@@ -12,10 +13,10 @@ const HOME_M = 200;
 /** Files under way at once: what the land asks for meanwhile goes before them. */
 const LANES = 3;
 
-/** What a player who wakes at `at`, or a new one, sees first. */
+/** What a player who wakes at `at`, or a new one, sees first: the mountains, which are seen from everywhere, then the village. */
 export function firstFiles(at: { x: number; z: number } | null | undefined, hero: number): string[] {
   const home = !at || Math.hypot(at.x - HUB_FIRE.x, at.z - HUB_FIRE.z) < HOME_M;
-  return [...(home ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
+  return [rangeFile('paint'), rangeFile('light'), rangeFile('seams'), ...(home ? [...Object.values(VILLAGE), ...Object.values(HUB_NPC_MODEL_URLS)] : []), HERO[`./models/hero-${HEROES[hero]!.id}.glb`]!];
 }
 
 /** What is on its way, by its file, until whoever draws it takes it: asked for twice, Safari would bring it twice. */
