@@ -351,16 +351,17 @@ const bluebell = () => posy(17, 9, 0.44, (m, near, r, x, z) => {
 
 /** Seed heads over tall grass: a soft brush of fine hairs on a bowed stalk, which the sun shines through. */
 const plume = () => posy(41, 6, 0.4, (m, near, r, x, z) => {
-  const h = r.in(0.78, 1.12), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
+  const h = r.in(0.72, 1.02), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
   const { top, way } = stem(m, x, z, h, lean, { near, r: 0.0024, segs: near ? 4 : 2, curl: 0.05, colour: lin('#A9A763') });
-  const long = r.in(0.115, 0.185), foot = lin('#98936E'), tip = lin('#E6E0C8'), bend = h * h * 1.4;
-  const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), hairs = near ? 34 : 2;
-  for (let k = 0; k < hairs; k++) {
-    // from the foot of the head to its tip, round and round; the longest in its lower half
-    const t = near ? k / hairs : 0, u = k * (near ? 2.4 : TAU / 4), out = add(mul(s, Math.cos(u)), q, Math.sin(u)), full = near ? Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7 : 1;
-    const at = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.22 * t * t);
-    if (near) leaf(m, { at, way: unit(add(add(way, out, 0.32), [0, -1, 0], 0.18 * t)), side: cross(way, out), long: long * (0.26 + 0.16 * full), wide: 0.0105 * full + 0.0035, segs: 1, belly: 0.4, from: mix3(foot, tip, 0.25 + 0.4 * t), to: mix3(foot, tip, 0.7 + 0.3 * t), tint: 1, sap: 0.75, bend: bend * (1 + t * 0.35) });
-    else leaf(m, { at, way, side: out, long: long * 1.12, wide: 0.04, segs: 1, belly: 0.42, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
+  const long = r.in(0.115, 0.185), foot = lin('#857B4C'), tip = lin('#D8C99C'), bend = h * h * 1.4;
+  const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), round = (u: number) => add(mul(s, Math.cos(u)), q, Math.sin(u));
+  // Two crossed blades are the brush from afar; near the eye they are its core, and fine hairs stand out of it round and round, the longest in its lower half.
+  const at = add(top, way, near ? -long * 0.04 : 0);
+  for (let k = 0; k < 2; k++) leaf(m, { at, way, side: round(k * TAU / 4), long: long * (near ? 0.98 : 1.12), wide: near ? 0.02 : 0.034, segs: 1, belly: 0.4, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
+  if (near) for (let k = 0; k < 64; k++) {
+    const t = k / 64, out = round(k * 2.4), full = Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7;
+    const root = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.2 * t * t), up = unit(add(add(way, out, r.in(0.2, 0.42)), [0, -1, 0], 0.2 * t));
+    leaf(m, { at: root, way: up, side: cross(way, out), long: long * r.in(0.24, 0.32) * (0.5 + 0.7 * full), wide: 0.0042, segs: 1, belly: 0.3, from: mix3(foot, tip, 0.2 + 0.4 * t), to: mix3(tip, foot, r.in(0, 0.25)), tint: 1, sap: 0.8, bend, bendTo: bend * 1.2 });
   }
 });
 

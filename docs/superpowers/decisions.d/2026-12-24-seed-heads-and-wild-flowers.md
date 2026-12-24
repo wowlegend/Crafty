@@ -7,3 +7,4 @@ Nothing is grazed for the plumes, since they stand over the grass. Lower tiers t
 
 On the Mac they cost a laptop 4 to 5 ms of 35 in the open meadow, for a chunk with one flower near the eye was drawn petal by petal whole. Now each
 small thing goes by its own distance (`propLists.ts`), and afar a head is one small disc on a sliver of a stem: a third of the corners.
+- Looking out of the hero's own eyes, plants within a metre lean out of the way: a seed head at the lens was as big as a house.
