@@ -11,13 +11,14 @@ import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 import { Dust } from './dust.ts';
+import { coverMap } from '../render/coverMap.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
-const CELL = 64, CELLS = 7;
+const CELL = 64, CELLS = 8;
 const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
-const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, CRACK = 6; // the sheet of things
+const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, CRACK = 6, BLADE = 7; // the sheet of things
 /** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
 function sheet(paint: (cell: number, x: number, y: number) => number | readonly [thick: number, bright: number]) {
   const px = new Uint8Array(CELL * CELLS * CELL * 4);
@@ -61,6 +62,7 @@ const things = () => sheet((c, x, y) => {
   }
   if (c === DISC) return Math.min(1, Math.max(0, 1 - r) * 2.2) ** 1.5;
   if (c === LEAF) { const w = 0.46 * Math.max(0, 1 - x * x) ** 0.8 * (1.15 - 0.35 * x); return Math.abs(y) < w && Math.abs(x) < 0.95 ? (Math.abs(y) < 0.05 ? 0.55 : 1) : 0; }
+  if (c === BLADE) { const mid = 0.12 * Math.sin(x * 1.5 + 1); return [Math.abs(y - mid) < 0.13 * (1 - Math.max(0, x)) ** 0.7 && Math.abs(x) < 0.96 ? 1 : 0, y > mid ? 1 : 0.7]; }
   if (c === STRAW) return Math.abs(y) < 0.16 * (1 - 0.5 * Math.abs(x)) && Math.abs(x) < 0.94 ? 1 : 0;
   return Math.abs(y + 0.18 * Math.sin(x * 5)) < 0.5 * (1 - x * x) + 0.12 * noise(Math.floor(x * 6), 3) && Math.abs(x) < 0.9 ? 1 : 0;
 });
@@ -209,6 +211,32 @@ export class Effects {
       this.mote(s, _a.x, _a.y, _a.z, _b.x + (R() - 0.5) * 0.9, _b.y + (R() - 0.5) * 0.9, _b.z + (R() - 0.5) * 0.9);
     }
   }
+  /** A blade that goes through tall grass cuts it: the clippings fly the way it goes, and what it went through stands short from then on. */
+  private mows(f: Fighter, dt: number, space: THREE.Matrix4 | null) {
+    const m = f.move, R = this.random;
+    if (!m || m.blow.kind === 'blunt' || f.held > 0 || f.back || !m.live.some(([a, b]) => f.ms >= a - 30 && f.ms < b + 60) || coverMap.tall(f.x + Math.sin(f.yaw), f.z + Math.cos(f.yaw)) < 0.2) return;
+    const at = space ? HERE : f;
+    edgeAt(m.path, m.edge, f.ms - 16, at, _w); edgeAt(m.path, m.edge, f.ms, at, _e);
+    for (let i = 0; i < 3; i++) {
+      const v = 0.5 + i * 0.25;
+      _a.set(_e[0] + (_e[3] - _e[0]) * v, _e[1] + (_e[4] - _e[1]) * v, _e[2] + (_e[5] - _e[2]) * v);
+      _b.set(_w[0] + (_w[3] - _w[0]) * v, _w[1] + (_w[4] - _w[1]) * v, _w[2] + (_w[5] - _w[2]) * v);
+      if (space) { _a.applyMatrix4(space); _b.applyMatrix4(space); }
+      const up = _a.y - f.y, tall = coverMap.tall(_a.x, _a.z) * 1.25;
+      if (up > tall || tall < 0.25) continue;
+      _b.subVectors(_a, _b).multiplyScalar(0.3 / 0.016);
+      if (_b.lengthSq() > 42) _b.setLength(6.5);
+      coverMap.mow(_a.x, _a.z, 0.75, Math.max(0.14, up * 0.6));
+      coverMap.tipAt(_a.x, _a.z, _c);
+      this.ground = f.y;
+      for (let n = dt * 240 * Math.min(1, tall * 1.4) + R(); n >= 1; n--) this.clipping(_a.x + (R() - 0.5) * 0.3, f.y + Math.max(0.1, up) + R() * 0.2, _a.z + (R() - 0.5) * 0.3, _b.x + (R() - 0.5) * 2, 1.1 + R() * 2.2 + Math.max(0, _b.y) * 0.4, _b.z + (R() - 0.5) * 2);
+    }
+  }
+  /** A cut blade of grass, in the colour that `_c` holds. */
+  private clipping(x: number, y: number, z: number, vx: number, vy: number, vz: number) {
+    const R = this.random, k = 0.75 + R() * 0.6;
+    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: 0.8 + R() * 0.7, size: 0.045 + R() * 0.06, cell: BLADE, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 2.6, fall: 7, spin: (R() - 0.5) * 16, turn: R() * 6.3, tilt: R() * 6, kind: 'bit' });
+  }
   /** What the art leaves in whom it struck. */
   private marked(l: Landed, t: Trail) {
     const R = this.random, { at, dir, force } = l.blow, s = t.sheds;
@@ -273,6 +301,8 @@ export class Effects {
     const n = Math.round(6 + far * 0.6), turn = R() * 6.3;
     for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.19 + far * 0.02, 1); }
     blow(at.x, at.z, far);
+    coverMap.tipAt(at.x, at.z, _c);
+    if (coverMap.mow(at.x, at.z, Math.max(1.2, far * 0.55), 0.12)) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
     if (this.cracks.length > 1) this.cracks.shift();
     _c.setHex(earth.crumbs);
     this.cracks.push({ quads, age: 0, hot, r: _c.r, g: _c.g, b: _c.b });
@@ -374,7 +404,7 @@ export class Effects {
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
-    for (const [f, t] of this.trails) if (f !== this.without) this.shed(f, t, dt, f === this.shown.of ? this.shown.space : null);
+    for (const [f, t] of this.trails) if (f !== this.without) { const space = f === this.shown.of ? this.shown.space : null; this.shed(f, t, dt, space); this.mows(f, dt, space); }
     camera.matrixWorld.extractBasis(_r, _u, _f);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];
