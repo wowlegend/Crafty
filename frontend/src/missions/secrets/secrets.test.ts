@@ -65,6 +65,13 @@ it('sleeps by day, and by night leads a player to a rune in three runs', () => {
   expect(said.filter((k) => k === 'secret.owl.rune')).toHaveLength(1);
 });
 
+it('an owl that comes in sight holds up no frame, and has its mouse a few turns later', async () => {
+  const [owl] = owls();
+  expect(secrets.owl.seen(owl), 'thirty milliseconds of trees are not grown while it is drawn').toBe(null);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  expect(secrets.owl.seen(owl)).toMatchObject(hidesOf(owl)[0]);
+});
+
 it('gives a rune once in a world, and coins at every owl after', () => {
   const [one, two] = owls();
   state.missions = { secrets: { [one.key]: OPEN, [two.key]: HOME } }; secrets.reset();
