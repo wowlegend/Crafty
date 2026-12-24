@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 813,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.6768000000000174,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 32.703,
+   "real": 14.419800000000018,
+   "did": {
+    "steps": 991,
+    "swings": 26,
+    "casts": 11,
+    "dodges": 7,
+    "roars": 3,
+    "metres": 193
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 389,
+    "buttons": 25,
+    "panels": "Inventory Powers",
+    "falls": 1
+   },
+   "game": 249.15,
+   "real": 56.07279999999999,
+   "did": {
+    "steps": 7550,
+    "falls": 1,
+    "metres": 1507
+   },
+   "said": [
+    "57s presses anything at home",
+    "300s fell: {\"at\":[-58.3,45.6,45.1],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":83,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.3 m\",\"zombie 2.2 m\",\"zombie 2.8 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 6.928,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
