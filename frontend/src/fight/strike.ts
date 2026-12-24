@@ -1,6 +1,6 @@
 // strike.ts: a blow lands. Whether it is taken, guarded, turned away or slipped; how long it holds the two who meet; how the struck body
 // answers. Everything that shows or sounds a blow listens to `events`: nothing is drawn or played from here.
-import { HOLD_MS, begin, hold, inBody, toBody, type Fighter } from './fighter.ts';
+import { BACK_MS, HOLD_MS, begin, hold, inBody, toBody, type Fighter } from './fighter.ts';
 import { readOne } from './track.ts';
 import type { Meeting } from './contact.ts';
 import type { Answer, Blow, Move, Reaction, Vec3 } from './types.ts';
@@ -61,6 +61,9 @@ const HARD = new Set(['stone', 'metal']);
 /** How much body stands behind a blow that is caught on a blade: 1 a person's, 2.2 at most. */
 export const behind = (by: Fighter) => Math.max(1, Math.min(2.2, (by.shape[1].b[1] + by.shape[1].r) / 1.8));
 
+/** The arm that swings. */
+const armOf = (by: Fighter) => ((by.move?.path[0][1] ?? 0) < 0 ? 'R' : 'L');
+
 /** The edge of `by`'s move met `to`: settles it, holds both and bends the struck body. */
 export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Bends; to?: Bends }, turned: Move | null = null): Landed {
   const blow: Blow = { ...move.blow, by: by.id, to: to.id, at: hit.at, dir: hit.dir, move: move.id };
@@ -78,10 +81,10 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
   if (inGuard && to.guard.since <= PARRY_MS) {
     // Turned away: the one who swung is thrown open.
     answer = 'parried'; ms = 170;
-    const arm = (by.move?.path[0][1] ?? 0) < 0 ? 'R' : 'L', back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
+    const back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
     const far = Math.max(0, 0.95 - react(by, 'reel', { x: 0, y: 0, z: -1 }, 1700));
     by.slide.x += ((by.x - to.x) / back) * far; by.slide.z += ((by.z - to.z) / back) * far;
-    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, arm);
+    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, armOf(by));
     if (turned) begin(to, turned, by); // and the guard stays: another's blow may come in the same moment
   } else if (inGuard && blow.guard !== 'heavy') {
     // Caught: the heels plough back, further the more stands behind it.
@@ -89,6 +92,8 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     answer = 'guarded'; ms = 70 * w;
     push(to, by, Math.min(2, Math.max(0.35, (blow.push ?? 0.5) * 0.6) * w ** 3));
     bodies.to?.strike({ x: own.x * 0.35, y: 0, z: own.z * 0.5 - 0.3 }, { x: 0, y: 1.2, z: 0.4 }, blow.force * 0.55 * w);
+    // What struck the blade springs off it: a man's arm far, a giant's hardly.
+    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.4, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 2 / w ** 2, armOf(by));
   } else {
     if (inGuard) { answer = 'guardBroke'; to.guard.up = false; ms *= 1.2; }
     to.poise += blow.poise;
@@ -112,6 +117,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
       bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
     }
     if (steel || slid) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
+    if (slid && move === by.move && move.clip !== 'fall' && move.live.length === 1) { by.back = BACK_MS; push(by, to, 0.3); }
   }
   // Only these two stop. One who meets several at once is not stopped by each in full.
   const share = by.met.size > 1 ? 0.55 : 1;
