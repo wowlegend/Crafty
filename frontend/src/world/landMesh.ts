@@ -12,11 +12,14 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { packMesh } from './chunkPayload.ts';
 
 const MAX_RANGES = 512;
+/** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn near by, for a
+ *  game that was saved standing on them, and from afar there is nothing: bare steps of stone in the sky were the first thing a new player saw. */
+export const clothes = { on: false };
 /** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */
 const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
-type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'sphere'>;
+type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'sphere'>;
 
 type Space = ReturnType<typeof createSpace>;
 /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
@@ -59,9 +62,10 @@ const _frustum = new THREE.Frustum();
 const _eye = new THREE.Vector3();
 const nearer = (a: Chunk, b: Chunk) => a.order - b.order;
 
-/** A chunk's place in the buffers, and how many of its indices are drawn: `surface` of them without the caves. */
+/** A chunk's place in the buffers, and how many of its indices are drawn: `surface` of them without the caves, and `count` while
+ *  the model over its blocks is not here. */
 interface Chunk {
-  cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; surface: number;
+  cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; drawn: number; surface: number;
   sphere: THREE.Sphere; order: number;
 }
 /** What both renderers read the ranges from, which three's types leave out. */
@@ -149,7 +153,7 @@ export class LandMesh extends Batch {
     if (!c) {
       const vertexRoom = roomFor(vertices), indexRoom = roomFor(indices);
       const vertex = this.room(this.vertexSpace, vertexRoom, false), index = this.room(this.indexSpace, indexRoom, true);
-      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
+      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
       this.chunks.set(key, c);
     }
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
@@ -167,6 +171,7 @@ export class LandMesh extends Batch {
     index.needsUpdate = true;
     c.count = indices;
     c.surface = mesh.surfaceIndexCount;
+    c.drawn = mesh.drawnIndexCount;
     const [x, y, z, r] = mesh.sphere;
     c.sphere.center.set(x + x0, y, z + z0);
     c.sphere.radius = r;
@@ -206,8 +211,8 @@ export class LandMesh extends Batch {
     const bytes = Uint32Array.BYTES_PER_ELEMENT;
     let n = 0;
     for (const c of seen) {
-      const caves = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
-      const count = caves ? c.count : c.surface;
+      const close = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
+      const count = close ? (clothes.on ? c.drawn : c.count) : c.surface;
       if (!count || n === MAX_RANGES) continue;
       this._multiDrawStarts[n] = this._mergedDrawStarts[n] = c.index * bytes;
       this._multiDrawCounts[n] = this._mergedDrawCounts[n] = count;
