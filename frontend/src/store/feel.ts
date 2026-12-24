@@ -7,6 +7,10 @@ import { slowMoBlocksHitstop, slowMoLost } from '../game/slowMo.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { GetState, Published, SetState, Slice } from './gameState.ts';
 
+/** The picture lights up no oftener than this, whoever strikes: light that comes and goes more than three times a second can set off a fit. */
+const LIT_APART_MS = 400;
+let litAt = -Infinity;
+
 export interface FeelFields {
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
@@ -51,7 +55,12 @@ export const feel = (set: SetState, get: GetState) => ({
   },
   // The bloom rises until then and eases back.
   bloomSpikeUntil: 0,
-  triggerBloomSpike: (ms = 80) => set({ bloomSpikeUntil: performance.now() + ms }),
+  triggerBloomSpike: (ms = 80) => {
+    const now = performance.now(), { bloomSpikeUntil } = get();
+    if (bloomSpikeUntil && now >= bloomSpikeUntil && now - litAt < LIT_APART_MS) return;
+    if (now >= bloomSpikeUntil) litAt = now;
+    set({ bloomSpikeUntil: Math.max(bloomSpikeUntil, now + ms) });
+  },
   // The shake itself is in game/cameraShakeChannel.ts and not here: it runs down every frame, and a write a frame would ask every reader of
   // the store whether it had changed.
   triggerCameraShake: (weight = 1.0, dirX, dirZ) => { addShake(weight, dirX, dirZ); },

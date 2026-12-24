@@ -69,8 +69,8 @@ export interface Link {
 }
 
 /** The two pipes over already made channels. */
-export function makeLink({ safe, fast, end = () => {}, wired = () => false, now = () => performance.now(), longest = MAX_TEXT }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; now?: () => number; longest?: number }): Link {
-  let heardAt = now();
+export function makeLink({ safe, fast, end = () => {}, wired = () => false, server = false, now = () => performance.now(), longest = MAX_TEXT }: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; /** The other end is a server, which is never busy: its silence is a dead line, counted while this page was awake to hear it. */ server?: boolean; now?: () => number; longest?: number }): Link {
+  let heardAt = now(), lookedAt = heardAt, quiet = 0;
   let closed = false, opened = false;
   let parts: string[] = [];
   let size = 0;
@@ -92,7 +92,10 @@ export function makeLink({ safe, fast, end = () => {}, wired = () => false, now 
   const beat = setInterval(() => {
     // An offer waits at the door for as long as the host takes to open it: that is no silence.
     if (!opened) return;
-    if (now() - heardAt > (wired() ? BUSY_MS : SILENT_MS)) finish();
+    const t = now();
+    quiet = (heardAt > lookedAt ? 0 : quiet) + Math.min(t - Math.max(heardAt, lookedAt), BEAT_MS * 1.5);
+    lookedAt = t;
+    if ((server ? quiet : t - heardAt) > (wired() ? BUSY_MS : SILENT_MS)) finish();
     else raw(`p${now()}`);
   }, BEAT_MS);
 

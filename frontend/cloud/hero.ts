@@ -1,9 +1,11 @@
 // hero.ts: one player's saved hero: its saves, the passkeys and the codes that open it, and who is signed in. No name, no e-mail, no
-// address. What has not been opened for a year and a half is gone, and what its player deletes is gone at once.
+// address. What has not been opened for a year and a half is gone, what was played on one day only after three months, and what its player deletes is gone at once.
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './env.ts';
 
 const HOUR_MS = 3_600_000, DAY_MS = 24 * HOUR_MS, FORGOTTEN_MS = 550 * DAY_MS;
+/** One that was played on a single day and never again goes sooner: what is kept is paid for. */
+const TRIED_MS = 90 * DAY_MS;
 /** How long a sign-in lasts from its last use: longer than a school year. */
 export const SIGNED_IN_S = 400 * 86_400;
 const KEYS = 10, SESSIONS = 20, SHORT_CODES = 5;
@@ -25,7 +27,10 @@ export class Hero extends DurableObject<Env> {
   #is = this.#sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'keys'").toArray().length > 0;
 
   #rows<T extends Row>(query: string, ...values: SqlStorageValue[]): T[] { return this.#is ? this.#sql.exec<T>(query, ...values).toArray() : []; }
-  #opened() { return this.ctx.storage.setAlarm(Date.now() + FORGOTTEN_MS); }
+  #opened() {
+    const now = Date.now(), { first } = this.#rows<{ first: number | null }>('SELECT min(made) AS first FROM keys')[0];
+    return this.ctx.storage.setAlarm(now + (now - (first ?? now) < DAY_MS ? TRIED_MS : FORGOTTEN_MS));
+  }
 
   /** A passkey more, or the first, which makes the hero. `slip` leads here by it; `by` is the sign-in that adds it. */
   async addKey(key: Passkey, slip: string, by: string | null): Promise<boolean> {
@@ -111,19 +116,20 @@ export class Hero extends DurableObject<Env> {
   #last() { return this.#rows<{ rev: number; at: number }>("SELECT rev, at FROM saves WHERE slot = 'now'")[0] ?? { rev: 0, at: 0 }; }
   /** Keep `body`, which was played on from save `from`. When another device saved since, nothing is written over: `rev` says which is the
    * last. Beside the last one stay one from within the hour before, one from within the day before, and what a player chose against. */
-  async save(from: number, body: string, instead: boolean): Promise<{ ok: boolean; rev: number; at: number }> {
-    if (!this.#is) return { ok: false, rev: 0, at: 0 };
+  async save(from: number, body: string, instead: boolean): Promise<{ ok: boolean; rev: number; at: number; grew: number }> {
+    if (!this.#is) return { ok: false, rev: 0, at: 0, grew: 0 };
     const last = this.#last(), now = Date.now();
-    if (from === last.rev - 1 && this.#rows("SELECT 1 FROM saves WHERE slot = 'now' AND body = ?", body).length) return { ok: true, ...last }; // said twice: the answer was lost
-    if (from !== last.rev) return { ok: false, ...last };
+    if (from === last.rev - 1 && this.#rows("SELECT 1 FROM saves WHERE slot = 'now' AND body = ?", body).length) return { ok: true, ...last, grew: 0 }; // said twice: the answer was lost
+    if (from !== last.rev) return { ok: false, ...last, grew: 0 };
     const aged = (slot: string, ms: number) => now - (this.#rows<{ at: number }>('SELECT at FROM saves WHERE slot = ?', slot)[0]?.at ?? 0) > ms;
+    const size = () => this.#rows<{ n: number }>('SELECT coalesce(sum(length(body)), 0) AS n FROM saves')[0].n, was = size();
     const copy = (a: string, b: string) => this.#sql.exec('INSERT OR REPLACE INTO saves SELECT ?, rev, at, body FROM saves WHERE slot = ?', b, a);
     this.ctx.storage.transactionSync(() => {
       if (aged('hour', HOUR_MS)) { if (aged('day', DAY_MS)) copy('hour', 'day'); copy('now', 'hour'); }
       if (instead) copy('now', 'other');
       this.#sql.exec("INSERT OR REPLACE INTO saves VALUES ('now', ?, ?, ?)", last.rev + 1, now, body);
     });
-    return { ok: true, rev: last.rev + 1, at: now };
+    return { ok: true, rev: last.rev + 1, at: now, grew: size() - was };
   }
   async load(slot: string): Promise<Kept | null> { return this.#rows<{ slot: string; rev: number; at: number; body: string }>('SELECT * FROM saves WHERE slot = ?', slot)[0] ?? null; }
   async about() {

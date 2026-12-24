@@ -6,6 +6,8 @@ import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthe
 import { LONGEST_SAVE, SIGNED_IN_S } from './hero.ts';
 import { AGENT_KEY, type Pass } from './agents.ts';
 import type { Env } from './env.ts';
+import { PRICE } from './budget.ts';
+import { pay } from './purse.ts';
 
 const ASK_MS = 5 * 60_000;
 /** A code for another device is short, works once and not for long. The one that is written down is long and works until another is made. */
@@ -16,11 +18,15 @@ const DAY_MS = 86_400_000;
 /** Nothing that is mistaken for something else when a child copies it by hand. */
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const COOKIE = '__Host-hero';
+/** `<hero>.<secret>`, of which only a hash is kept. */
+const COOKIE_OF = new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{48})\\.([0-9a-f]{64})(?:;|$)`);
 const SLOTS = ['now', 'hour', 'day', 'other'];
 
 /** What an op takes of the 60 its caller has, which refill at 2 a second (api/_coop/rooms.js createLimiter): the address, or, once
  * signed in, the hero, for a school has one address. A guess at a code is dear. */
 const COST: Record<string, number> = { about: 1, ask: 1, make: 5, open: 3, save: 4, load: 4, code: 5, written: 5, agent: 5, redeem: 12, out: 1, forget: 10 };
+/** What an op may write at most, rows, of which the day's purse pays (budget.ts). `out` and `forget` are never refused for want of money. */
+const ROWS: Record<string, number> = { about: 2, ask: 1, make: 30, open: 8, save: 8, load: 2, code: 10, written: 14, agent: 14, redeem: 10 };
 /** And every request, of its address's, before a byte of it is read. */
 const KNOCK = 0.25;
 
@@ -65,14 +71,23 @@ export async function passOf(env: Env, key: string): Promise<{ name: string; pas
 }
 
 /** The agent whose slip that was plays no more; answers the world it was last in. */
-async function endAgent(env: Env, slip: string, stays = false): Promise<string | undefined> {
+async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<string | undefined> {
   const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
   await kept.drop();
-  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave' }, 0);
+  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave', forget }, 0);
   return world;
 }
 
-export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
+/** An address as a name that says nothing of it. */
+export const houseOf = async (env: Env, caller: string) => (await seal(env)(`house ${caller}`)).slice(0, 16);
+/** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once. */
+export async function isKeeper(env: Env, request: Request): Promise<boolean> {
+  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1), sign = seal(env);
+  if (!env.KEEPER || !mine || (await sign(`mark ${mine}`)).slice(0, 16) !== env.KEEPER || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return false;
+  return !!await env.HEROES.get(env.HEROES.idFromName(mine)).knows(await hash(secret));
+}
+
+export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, slowly: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
   const origin = request.headers.get('origin') ?? '', { hostname: rpID } = new URL(origin), sign = seal(env);
   let cookie: string | undefined;
   const reply = (body: object, status = 200) => {
@@ -92,11 +107,12 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   try { asked = JSON.parse(raw) as Record<string, unknown>; } catch { return no('shape'); }
   const op = String(asked?.op);
   if (!Object.hasOwn(COST, op)) return no('op');
+  if (ROWS[op] && !await pay(env, 'heroes', ROWS[op] * PRICE.rows + 5 * PRICE.asks)) return no('spent', 429);
 
-  // Who is signed in on this device: `<hero>.<secret>`, of which only a hash is kept.
-  const [mine, secret] = (new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{48})\\.([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
+  // Who is signed in on this device.
+  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
   const ours = !!mine && await sign(`hero ${mine.slice(0, 32)}`).then((s) => s.startsWith(mine.slice(32)));
-  if (!limit(ours && !['ask', 'make', 'open', 'redeem'].includes(op) ? `hero ${mine}` : caller, COST[op])) return no('slow', 429);
+  if (!limit(ours && !['ask', 'make', 'open', 'redeem'].includes(op) ? `hero ${mine}` : caller, COST[op]) || !slowly(caller, COST[op])) return no('slow', 429);
   const session = ours ? await hash(secret) : '', known = ours ? await hero(mine).knows(session) : null, me = known ? mine : null;
   if (known === 'again') cookie = `${mine}.${secret}`;
 
@@ -187,7 +203,9 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
       if (!isText(asked.body, LONGEST_SAVE) || !asked.body.startsWith('CRAFTY1.') || !Number.isSafeInteger(asked.from)) return no('shape');
       if (asked.mark !== undefined && asked.mark !== (await sign(`mark ${me}`)).slice(0, 16)) return no('other', 409); // another hero was opened here meanwhile
       const said = await hero(me).save(asked.from as number, asked.body, asked.instead === true);
-      return reply(said, said.ok ? 200 : 409);
+      if (said.grew > 0) await pay(env, 'heroes', said.grew * PRICE.bytes);
+      const { grew: _, ...told } = said;
+      return reply(told, said.ok ? 200 : 409);
     }
     case 'load': return reply({ save: await hero(me).load(SLOTS.find((s) => s === asked.slot) ?? 'now') });
     case 'out': await hero(me).signOut(session); cookie = ''; return reply({ signedIn: false });
@@ -210,7 +228,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   }
   if (op === 'forget') {
     const agent = await hero(me).agent(null);
-    if (agent) await endAgent(env, agent);
+    if (agent) await endAgent(env, agent, false, true);
     await hero(me).forget();
     cookie = '';
     return reply({ signedIn: false });

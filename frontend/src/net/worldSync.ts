@@ -328,6 +328,12 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       for (const { at, d } of [...owedChests.values()].flat()) if (at <= by) settle(d);
       owedChests.clear();
     },
+    /** The host's: these cells are as the land was made, chests and all. */
+    unmake(keys: readonly string[]) {
+      write(keys.map((k) => [k, null]));
+      for (const k of keys) if (store.getState().chests.has(k)) { writeChest(k, null); tell({ t: 'chest', k, r: null, b: 0 }); }
+      for (let i = 0; i < keys.length; i += MAX_CELLS) tell({ t: 'cells', c: keys.slice(i, i + MAX_CELLS).map((k) => [k, null]), b: 0 });
+    },
     stop() { for (const off of offs) off(); net.tell = net.common = null; awaitWord(false); },
   };
 }

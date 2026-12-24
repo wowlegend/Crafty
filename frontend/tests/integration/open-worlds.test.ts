@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { A_DAY, AGENTS_A_WORLD, ALONE_MS, aloneSpent, AWAKE_MS, count, FILLED, MOST_AGENTS, MOST_WORLDS, pick, PRICE, spent, takesAgent, type Known } from '../../cloud/budget.ts';
+import { A_HOUSE, A_HOUSE_IN_ALL, AGENTS_A_WORLD, ALONE_MS, aloneSpent, AWAKE_MS, count, DAY_USD, FILLED, MOST_AGENTS, MOST_WORLDS, pick, SEATS, spent, takesAgent, type Known, type Purse } from '../../cloud/budget.ts';
 import { makeRules } from '../../src/open/rules.ts';
 
 const T = Date.UTC(2026, 11, 24, 12);
@@ -17,35 +17,46 @@ describe('where a newcomer goes', () => {
   });
 });
 
+describe('where somebody goes who was here before', () => {
+  it('is their own world while it has a seat, asleep or awake, and else where a newcomer goes', () => {
+    const w = worlds(9, SEATS - 1, 0, SEATS);
+    expect(['open-2', 'open-3', 'open-4', 'open-99'].map((wants) => pick(w, T, { wants }))).toEqual(['open-2', 'open-3', 'open-1', 'open-1']);
+    const full = worlds(...Array.from({ length: MOST_WORLDS }, () => 1), 0);
+    expect(pick(full, T, { wants: `open-${MOST_WORLDS + 1}` })).toBe('open-1');
+  });
+  it('is another when their address has its places there, and none when it has them everywhere', () => {
+    const w = (...of: number[]) => new Map<string, Known>(of.map((n, i) => [`open-${i + 1}`, { people: 9, at: T, houses: { h: n } }]));
+    expect([pick(w(A_HOUSE, 1), T, { house: 'h', wants: 'open-1' }), pick(w(A_HOUSE, A_HOUSE_IN_ALL - A_HOUSE, 0), T, { house: 'h' }), pick(w(A_HOUSE, A_HOUSE, 0), T, { house: 'other' })]).toEqual(['open-2', null, 'open-1']);
+  });
+});
+
 describe('where an agent goes', () => {
   const with_ = (...of: [people: number, agents: number][]) => new Map<string, Known>(of.map(([people, agents], i) => [`open-${i + 1}`, { people, agents, at: T }]));
   it('is to people who have a place for one more, and else to a world of its own while agents have a share of the day', () => {
     const w = with_([9, AGENTS_A_WORLD], [3, 1], [2, 2]);
-    expect([pick(w, T, { mayWake: true }), pick(with_([2, 2]), T, { mayWake: false }), pick(with_([2, 2], [0, 0]), T, { mayWake: true })]).toEqual(['open-2', null, 'open-1']);
+    expect([pick(w, T, { agent: { mayWake: true } }), pick(with_([2, 2]), T, { agent: { mayWake: false } }), pick(with_([2, 2], [0, 0]), T, { agent: { mayWake: true } })]).toEqual(['open-2', null, 'open-1']);
   });
   it('is nowhere when there are sixty', () => {
     const w = with_(...Array.from({ length: MOST_AGENTS / AGENTS_A_WORLD }, (): [number, number] => [7, AGENTS_A_WORLD]), [1, 0]);
-    expect([pick(w, T, { mayWake: true }), pick(w, T), takesAgent(w, 'open-11', T, true)]).toEqual([null, 'open-1', false]);
+    expect([pick(w, T, { agent: { mayWake: true } }), pick(w, T), takesAgent(w, 'open-11', T, true)]).toEqual([null, 'open-1', false]);
   });
   it('is back where it was, but wakes no world when agents had their share', () => {
     const w = with_([0, 0], [2, 1], [1, 1]);
     expect(['open-1', 'open-2', 'open-3'].map((n) => takesAgent(w, n, T, false))).toEqual([false, true, false]);
-    const used = count(undefined, { ms: ALONE_MS, words: 0, rows: 0 }, T, true);
-    expect([aloneSpent(used, T), spent(used, T), aloneSpent(used, T + 86_400_000)]).toEqual([true, false, false]);
+    const used = count(undefined, 'worlds', 0, T, { alone: ALONE_MS });
+    expect([aloneSpent(used, T), spent(used, 'worlds', T), aloneSpent(used, T + 86_400_000)]).toEqual([true, false, false]);
   });
 });
 
 describe('what a day may cost', () => {
-  const none = { ms: 0, words: 0, rows: 0 };
-  it('ends at whichever limit comes first, and begins again the next day', () => {
-    for (const k of ['ms', 'words', 'rows'] as const) {
-      const near = count(undefined, { ...none, [k]: A_DAY[k] - 1 }, T), over = count(near, { ...none, [k]: 1 }, T);
-      expect([spent(near, T), spent(over, T), spent(over, T + 86_400_000)], k).toEqual([false, true, false]);
+  const purses = Object.keys(DAY_USD) as Purse[];
+  it('ends for each purse by itself, and begins again the next day', () => {
+    for (const p of purses) {
+      const near = count(undefined, p, DAY_USD[p] * 0.99, T), over = count(near, p, DAY_USD[p] * 0.02, T);
+      expect([spent(near, p, T), spent(over, p, T), spent(over, p, T + 86_400_000), purses.some((o) => o !== p && spent(over, o, T))], p).toEqual([false, true, false, false]);
     }
   });
-  it('is at most eight dollars, were all three used up', () => {
-    expect(A_DAY.ms * PRICE.ms + A_DAY.words * PRICE.words + A_DAY.rows * PRICE.rows).toBeLessThan(8);
-  });
+  it('is eight dollars at most', () => { expect(purses.reduce((n, p) => n + DAY_USD[p], 0)).toBeLessThanOrEqual(8); });
 });
 
 describe('what strangers may do to a world', () => {

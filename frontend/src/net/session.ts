@@ -11,7 +11,7 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
-import { openLink, openToAll } from './openLink.ts';
+import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
@@ -63,7 +63,7 @@ function readWho(): string {
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'left';
 export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -478,6 +478,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (!w) { link.close(); return fail('lost'); }
   const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
   const { id, players, state } = w, open = w.led === true;
+  if (open && typeof w.name === 'string') rememberWorld(w.name);
   const { x, y, z } = isObject(w.at) ? w.at : {};
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
@@ -507,7 +508,7 @@ export async function joinOpenWorld(): Promise<Visit | null> {
     ourGame();
     if (!await openToAll()) return fail('closed');
     const link = await openLink();
-    if (!link) return fail('full');
+    if (typeof link === 'string') return fail(link);
     if (!still()) { link.close(); return null; }
     return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(), card: get().card }, still, fail);
   } catch (err) {
