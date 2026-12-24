@@ -1,0 +1,56 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 9,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.693,
+   "real": 4.1132000000000115,
+   "did": {
+    "steps": 21
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 380,
+    "buttons": 95,
+    "panels": "Settings Credits BuildingTools Powers QuestLog Inventory Achievements FieldGuide Controls WorldManager",
+    "falls": 1
+   },
+   "game": 216.051,
+   "real": 101.248,
+   "did": {
+    "steps": 6547,
+    "falls": 1,
+    "metres": 795
+   },
+   "said": [
+    "21s presses anything at home",
+    "77s fell: {\"at\":[724,48.6,664.8],\"health\":\"0/290\",\"alive\":false,\"level\":7,\"coins\":1471,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"dragon 5.1 m\",\"skeleton 6.4 m\",\"skeleton 10 m\",\"skeleton 11.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 45.499,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

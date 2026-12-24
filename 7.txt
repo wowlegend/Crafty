@@ -1,0 +1,6 @@
+page.evaluate: TypeError: Cannot read properties of undefined (reading 'level')
+    at eval (eval at evaluate (:370:30), <anonymous>:1:116)
+    at UtilityScript.evaluate (<anonymous>:372:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+
+robot (keys, dice 7): 0 of 0 legs, 0 min of play in 0.0 min; stopped at the start

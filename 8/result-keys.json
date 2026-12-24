@@ -1,0 +1,58 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 8,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.87,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 377,
+    "buttons": 102,
+    "panels": "Controls BuildingTools Inventory Settings Powers Achievements QuestLog FieldGuide Credits",
+    "falls": 0
+   },
+   "game": 265.551,
+   "real": 168.7591,
+   "did": {
+    "steps": 8047,
+    "swings": 3,
+    "casts": 1,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 1364
+   },
+   "said": [
+    "59s presses anything at pup"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 33.594,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

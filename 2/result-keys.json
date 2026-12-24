@@ -1,0 +1,56 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.693,
+   "real": 2.8311999999999826,
+   "did": {
+    "steps": 21
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 357,
+    "buttons": 93,
+    "panels": "Inventory Controls BuildingTools Powers Settings QuestLog Achievements FieldGuide Credits",
+    "falls": 1
+   },
+   "game": 206.217,
+   "real": 130.01689999999996,
+   "did": {
+    "steps": 6249,
+    "falls": 1,
+    "metres": 752
+   },
+   "said": [
+    "12s presses anything at shrine",
+    "149s fell: {\"at\":[774.2,49.3,738.4],\"health\":\"0/310\",\"alive\":false,\"level\":7,\"coins\":1473,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skeleton 8.7 m\",\"skeleton 9.5 m\",\"skeleton 9.6 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 35.698,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

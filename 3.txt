@@ -1,0 +1,8 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+  ... anything goes, 45 s: 1294 steps, {"at":[740,47.4,730.5],"health":"119/310","alive":true,"level":9,"coins":10,"day":true,"night":5,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5533 steps, {"at":[647.5,50.2,704.7],"health":"87/310","alive":true,"level":9,"coins":59,"day":true,"night":5,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 5.4 m"],"panel":[]}
+ok   anything goes (229 s played in 113 s) {"where":"home","acts":400,"buttons":100,"panels":"Inventory QuestLog Powers Settings Controls BuildingTools Achievements WorldManager Credits FieldGuide","falls":0} {"steps":6933,"metres":740}
+       15s presses anything at home
+ok   save and reload (21 s played in 35 s) {"moved":0} {}
+
+robot (keys, dice 3): 3 of 3 legs, 4 min of play in 2.5 min

@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 6,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.514600000000035,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 388,
+    "buttons": 101,
+    "panels": "Settings WorldManager BuildingTools Inventory QuestLog Achievements Powers Controls FieldGuide PupName Credits",
+    "falls": 0
+   },
+   "game": 231.693,
+   "real": 134.7665,
+   "did": {
+    "steps": 7021,
+    "metres": 1049
+   },
+   "said": [
+    "20s presses anything at home"
+   ]
+  }
+ ],
+ "turned": []
+}

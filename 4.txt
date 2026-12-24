@@ -1,0 +1,8 @@
+ok   title (1 s played in 7 s) {} {"steps":22}
+  ... anything goes, 45 s: 1199 steps, {"at":[159.8,55.7,61.7],"health":"345/345","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[4.7,24.8,-20.8],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showControls"]}
+  ... anything goes, 90 s: 4205 steps, {"at":[235.8,58.2,64.7],"health":"270/270","alive":true,"level":7,"coins":1425,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[7.7,27.3,-96.8],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showPowers"]}
+ok   anything goes (222 s played in 122 s) {"where":"home","acts":403,"buttons":109,"panels":"Settings QuestLog Powers Controls FieldGuide BuildingTools Inventory Achievements WorldManager Credits","falls":0} {"steps":6721,"metres":821}
+       17s presses anything at home
+ok   save and reload (21 s played in 32 s) {"moved":0} {}
+
+robot (keys, dice 4): 3 of 3 legs, 4 min of play in 2.7 min

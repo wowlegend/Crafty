@@ -1,0 +1,37 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 10,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 2.182100000000035,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: twelve ways walked and jumped, and they stand where they stood; before that: Esc, \"settings-worlds Worlds\", \"panel-tab-build Build Build\", Esc, Space, strike 29, strike 27, KeyJ+Digit7+Tab, \"panel-tab-gear Gear Gear\", \"Glass, 8 8\", KeyK+KeyQ+KeyF, \"panel-tab-powers Powers Powe\" | {\"at\":[791.3,47.2,676.5],\"health\":\"35/310\",\"alive\":true,\"level\":9,\"coins\":0,\"day\":true,\"night\":5,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 2.1 m\",\"skeleton 5.9 m\",\"skeleton 9.4 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 28.908,
+   "real": 31.361400000000025,
+   "did": {
+    "steps": 876,
+    "metres": 103
+   },
+   "said": [
+    "23s presses anything at shrine"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/10/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}

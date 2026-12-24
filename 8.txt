@@ -1,0 +1,9 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+  ... anything goes, 45 s: 1242 steps, {"at":[29.4,44,302],"health":"310/310","alive":true,"level":7,"coins":1465,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 9.9 m","emberhusk 13.1 m"],"panel":[]}
+  ... anything goes, 90 s: 3094 steps, {"at":[160.5,44.6,388.8],"health":"310/310","alive":true,"level":7,"coins":1473,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.den","record":{"heard":false,"seen":false,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5965 steps, {"at":[168.7,41.5,361.7],"health":"335/335","alive":true,"level":7,"coins":1477,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.den","record":{"heard":false,"seen":false,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+ok   anything goes (266 s played in 169 s) {"where":"pup","acts":377,"buttons":102,"panels":"Controls BuildingTools Inventory Settings Powers Achievements QuestLog FieldGuide Credits","falls":0} {"steps":8047,"swings":3,"casts":1,"roars":1,"jumps":6,"metres":1364}
+       59s presses anything at pup
+ok   save and reload (21 s played in 34 s) {"moved":0} {}
+
+robot (keys, dice 8): 3 of 3 legs, 5 min of play in 3.4 min

@@ -1,0 +1,9 @@
+ok   title (1 s played in 3 s) {} {"steps":21}
+  ... anything goes, 45 s: 1028 steps, {"at":[789.1,48,689.4],"health":"310/310","alive":true,"level":7,"coins":1462,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3596 steps, {"at":[789.9,53.7,746.5],"health":"56/310","alive":true,"level":7,"coins":1469,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 5.1 m","emberhusk 6.3 m","skeleton 7.2 m"],"panel":["showControls"]}
+ok   anything goes (206 s played in 130 s) {"where":"shrine","acts":357,"buttons":93,"panels":"Inventory Controls BuildingTools Powers Settings QuestLog Achievements FieldGuide Credits","falls":1} {"steps":6249,"falls":1,"metres":752}
+       12s presses anything at shrine
+       149s fell: {"at":[774.2,49.3,738.4],"health":"0/310","alive":false,"level":7,"coins":1473,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 8.7 m","skeleton 9.5 m","skeleton 9.6 m"],"panel":[]}
+ok   save and reload (21 s played in 36 s) {"moved":0} {}
+
+robot (keys, dice 2): 3 of 3 legs, 4 min of play in 2.8 min

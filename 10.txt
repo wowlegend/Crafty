@@ -1,0 +1,7 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+STOP anything goes (29 s played in 31 s) {} {"steps":876,"metres":103}
+       23s presses anything at shrine
+::error title=The robot stopped at "anything goes" (keys)::the hero no longer answers: twelve ways walked and jumped, and they stand where they stood; before that: Esc, "settings-worlds Worlds", "panel-tab-build Build Build", Esc, Space, strike 29, strike 27, KeyJ+Digit7+Tab, "panel-tab-gear Gear Gear", "Glass, 8 8", KeyK+KeyQ+KeyF, "panel-tab-powers Powers Powe" | {"at":[791.3,47.2,676.5],"health":"35/310","alive":true,"level":9,"coins":0,"day":true,"night":5,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.1 m","skeleton 5.9 m","skeleton 9.4 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 10): 1 of 3 legs, 0 min of play in 0.6 min; stopped at "anything goes"

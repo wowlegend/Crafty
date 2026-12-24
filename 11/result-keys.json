@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 11,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.532400000000023,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 402,
+    "buttons": 123,
+    "panels": "Inventory BuildingTools Settings Powers QuestLog FieldGuide Controls Credits Achievements WorldManager",
+    "falls": 0
+   },
+   "game": 261.69,
+   "real": 148.499,
+   "did": {
+    "steps": 7930,
+    "jumps": 1,
+    "metres": 1295
+   },
+   "said": [
+    "46s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 20.443,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

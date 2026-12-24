@@ -1,0 +1,10 @@
+ok   title (1 s played in 4 s) {} {"steps":21}
+  ... anything goes, 45 s: 1776 steps, {"at":[0,120,0],"health":"290/290","alive":true,"level":7,"coins":1471,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5880 steps, {"at":[67.1,49.1,-29.9],"health":"310/310","alive":true,"level":7,"coins":1473,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (216 s played in 101 s) {"where":"home","acts":380,"buttons":95,"panels":"Settings Credits BuildingTools Powers QuestLog Inventory Achievements FieldGuide Controls WorldManager","falls":1} {"steps":6547,"falls":1,"metres":795}
+       21s presses anything at home
+       77s fell: {"at":[724,48.6,664.8],"health":"0/290","alive":false,"level":7,"coins":1471,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":["dragon 5.1 m","skeleton 6.4 m","skeleton 10 m","skeleton 11.8 m"],"panel":[]}
+  ... save and reload, 45 s: 13 steps, {"at":[106.8,43.7,-71.5],"health":"300/300","alive":true,"level":7,"coins":1514,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 45 s) {"moved":0} {}
+
+robot (keys, dice 9): 3 of 3 legs, 4 min of play in 2.5 min
