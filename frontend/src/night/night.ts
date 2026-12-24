@@ -33,7 +33,6 @@ import { makeQuestSpine } from './questSpineRun.ts';
 import { SpineCard } from './questSpineViews.tsx';
 import { STORY_STRINGS } from './storyWords.ts';
 import { opening } from './opening.ts';
-import { film } from '../missions/shot.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery } from '../ecs/world.ts';
@@ -107,14 +106,11 @@ export function installNight() {
       s.triggerCameraShake?.(1);
     },
     drop: (at) => dropCrate(at),
-    reveal: ({ position: at }) => {
-      const p = me(), far = Math.hypot(p.x - at.x, p.z - at.z) || 1, x = (p.x - at.x) / far, z = (p.z - at.z) / far;
-      // It comes on as it is filmed, so the picture backs away before it, over whatever ground is there.
-      const spot = (out: number, side: number, up: number) => {
-        const to = { x: at.x + x * out + z * side, z: at.z + z * out - x * side };
-        return { ...to, y: Math.max(at.y, useGameStore.getState().getMobGroundLevel?.(to.x, to.z) ?? at.y) + up };
-      };
-      film([{ from: spot(9.5, 2.6, 1.3), to: spot(12.5, 2.2, 1.5), look: spot(0.5, 0, 1.5), lookTo: spot(5, 0, 1.5), ms: 1900, title: 'coach.brute.name' }]);
+    reveal: ({ position: { x, y, z } }) => {
+      const s = useGameStore.getState();
+      show('quake', 1100, { x, y: y + 0.15, z, r: 7, color: '#7FBF5A', seed: 0.7, told: true });
+      s.triggerCameraShake?.(1.4);
+      s.playSpatialSound?.('roar', [x, y, z], 1, 60);
     },
     coach: (coach, at) => { const s = useGameStore.getState(); if (s.coach !== coach || s.coachAt !== at) useGameStore.setState({ coach, coachAt: at }); },
   });
