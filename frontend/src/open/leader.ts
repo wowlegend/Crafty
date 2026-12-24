@@ -25,7 +25,7 @@ import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { makeBody, type AgentBody, type Order } from './body.ts';
-import { cellKeyParts } from './cells.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Placed } from './rules.ts';
 import { makeShows } from './shows.ts';

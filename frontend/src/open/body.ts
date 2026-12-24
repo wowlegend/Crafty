@@ -21,7 +21,7 @@ import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
 import { HEARTH_BRAZIER, VILLAGE_M } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
-import { cellKeyParts } from './cells.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 import { stepTo, wayTo } from './ways.ts';
 
 /** What it builds with. */
