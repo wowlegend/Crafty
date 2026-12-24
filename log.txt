@@ -1,0 +1,5 @@
+ok   title (1 s played in 3 s) {} {"steps":18}
+ok   first fight (27 s played in 20 s) {"weapon":"Bramble Blade","dug":0} {"steps":825,"swings":17,"casts":6,"dodges":2,"roars":1,"metres":127}
+ok   first errand (88 s played in 12 s) {"level":3,"coins":62,"at":"10","left":20} {"steps":837,"jumps":13,"metres":87}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":298,"metres":54}
