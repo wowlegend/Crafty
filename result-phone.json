@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.339,
+   "real": 10.873,
+   "did": {
+    "steps": 283,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 50.919,
+   "real": 27.22359999999999,
+   "did": {
+    "steps": 1543,
+    "swings": 20,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 237
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 326,
+       "card": 796,
+       "cardMost": 796,
+       "models": 64
+      },
+      "dawn": {
+       "page": 332,
+       "card": 816,
+       "cardMost": 816,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 355,
+       "card": 857,
+       "cardMost": 860,
+       "models": 69
+      },
+      "dawn": {
+       "page": 348,
+       "card": 857,
+       "cardMost": 860,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 361,
+       "card": 893,
+       "cardMost": 895,
+       "models": 71
+      },
+      "dawn": {
+       "page": 360,
+       "card": 910,
+       "cardMost": 910,
+       "models": 72
+      }
+     }
+    ],
+    "most": 910,
+    "mobs": 16
+   },
+   "game": 902.253,
+   "real": 364.7375,
+   "did": {
+    "steps": 27341,
+    "swings": 356,
+    "casts": 85,
+    "dodges": 85,
+    "heavies": 1,
+    "roars": 9,
+    "jumps": 111,
+    "falls": 1,
+    "metres": 6648
+   },
+   "said": [
+    "885s fell: {\"at\":[-6.1,52.7,-7.4],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":489,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.5 m\",\"moss_brute 2.8 m\"],\"panel\":[]}"
+   ],
+   "first": "the page's own memory holds 402 MB after the last round and held 370 after the one before, with 0 new models | {\"at\":[2.3,52.8,3],\"health\":\"250/310\",\"alive\":true,\"level\":8,\"coins\":604,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
