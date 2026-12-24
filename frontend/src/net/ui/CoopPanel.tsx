@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
@@ -6,6 +6,7 @@ import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
 import { closeWorld, goHome, hide, letIn, newCode, openWorld, removeFriend, report, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
+import { openToAll } from '../openLink.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { CardPicker, Gem } from './CardPicker.tsx';
@@ -51,6 +52,20 @@ function JoinByCode() {
   );
 }
 
+/** The way into a world open to all, where this site has them. */
+function OpenWorldWay() {
+  const t = useT();
+  const [there, setThere] = useState(false);
+  useEffect(() => { openToAll().then(setThere, () => {}); }, []);
+  return there && (
+    <section className="friends-side">
+      <h3 className="menu-h">{t('coop.world.title')}</h3>
+      <p>{t('coop.world.about')}</p>
+      <Button size="lg" onClick={() => { location.search = 'open'; }} data-testid="coop-world">{t('coop.world.go')}</Button>
+    </section>
+  );
+}
+
 const Problem = ({ problem }: { problem: Why | null }) => {
   const t = useT();
   return problem ? <p className="friends-problem" role="alert">{t(`coop.why.${problem}`)}</p> : null;
@@ -86,7 +101,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           </>
         )}
       </div>
-      {solo && !started && <JoinByCode />}
+      {solo && !started && <div className="friends-side"><OpenWorldWay /><JoinByCode /></div>}
       {!solo && (
         <section className="friends-side">
           {requests.map((r) => (

@@ -30,7 +30,11 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`page: ${m.text().slice(0, 300)}`); });
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
-  await page.goto(`${AT}/?open`);
+  await page.goto(AT);
+  await page.getByTestId('title-friends').click({ timeout: 90_000 });
+  await page.getByTestId('coop-world').waitFor({ timeout: 30_000 });
+  await shot('0-way');
+  await page.getByTestId('coop-world').click();
   await page.getByTestId('join-knock').waitFor({ timeout: 60_000 });
   await shot('1-door');
   await page.getByTestId('join-knock').click();
@@ -55,6 +59,20 @@ try {
   await shot('3-walked');
   await sleep(8000);
   await shot('4-later');
+  // Somebody is not to be seen any more, and is reported.
+  await page.keyboard.press('Tab');
+  await page.getByTestId('panel-tab-settings').click({ timeout: 60_000 });
+  await page.getByTestId('settings-friends').click({ timeout: 60_000 });
+  const seats = page.getByTestId('coop-friend');
+  await seats.nth(0).getByTestId('coop-hide').click({ timeout: 60_000 });
+  await seats.nth(1).getByTestId('coop-report').click();
+  await shot('5-who');
+  await page.getByTestId('coop-report-yes').click();
+  await sleep(2000);
+  await shot('6-told');
+  const left = (await page.getByTestId('coop-party').innerText()).trim().split('\n').length;
+  if (left !== N - 2) throw new Error(`${left} are still shown beside the page`);
+  console.log('who was hidden and who was reported are gone from its screen');
   if (await page.getByTestId('coop-ended').isVisible()) throw new Error('it was put out');
 } catch (err) {
   bad = err;

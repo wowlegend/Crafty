@@ -3,7 +3,7 @@
  * visit-cost.mjs: what one visit costs whoever serves the game: how many files are asked for and how many bytes go out, counted
  * at the server, which is where a host counts them. A newcomer opens the page, presses Start at once, walks for a minute and goes.
  * Once on a phone and once on a laptop; and both again as a visitor whose browser makes the offline copy (src/pwa).
- *   npm run build && node scripts/perf/visit-cost.mjs [--build build] [--seconds 60]
+ *   npm run build && node scripts/perf/visit-cost.mjs [--build build] [--seconds 60] [--who phone,laptop]
  */
 import { cardOf, delay, launch, serveBuild } from './_page.mjs';
 
@@ -27,7 +27,7 @@ const tell = (name, list) => {
 try {
   const probe = await launch({ free: false });
   try { console.log(`the card: ${JSON.stringify(await cardOf(await probe.newContext({ ignoreHTTPSErrors: true }), server.url))}`); } finally { await probe.close(); }
-  for (const [who, held] of Object.entries(WHO)) for (const copies of [false, true]) {
+  for (const [who, held] of Object.entries(WHO).filter(([w]) => arg('who', 'phone,laptop').split(',').includes(w))) for (const copies of [false, true]) {
     const browser = await launch({ free: false });
     try {
       const context = await browser.newContext({ ...held, ignoreHTTPSErrors: true });
@@ -44,7 +44,8 @@ try {
       await delay(SECONDS * 1000);
       await page.keyboard.up('KeyW');
       if (copies) { // until it is whole
-        await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1)).catch(() => {});
+        const whole = await Promise.race([page.evaluate(() => navigator.serviceWorker.ready.then(() => true)).catch(() => false), delay(60_000).then(() => false)]);
+        if (!whole) console.log(`${who}: the offline copy was not whole after another minute, so it is counted short`);
       }
       tell(`${who}${copies ? ', and the offline copy' : ''}: after ${SECONDS} s of play`, log);
       log = [];

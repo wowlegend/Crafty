@@ -66,7 +66,7 @@ export function KeepHero({ say, onCame }: { say: Say; onCame: (ids: string[]) =>
   );
   else what = (
     <>
-      <p><b>{t('hero.kept')}</b> {at > 0 && t('hero.keptWhen', { when: ago(at) })}{short && <> {t(`hero.short.${short}`)}</>}</p>
+      <p><b>{t('hero.kept')}</b><br />{at > 0 && t('hero.keptWhen', { when: ago(at) })}{short && <> {t(`hero.short.${short}`)}</>}</p>
       {byCode && hasPasskeys() && button('hero.passkey', () => act(() => ownPasskey(name), () => { setByCode(false); say(true, 'hero.kept'); }), 'primary')}
       {button('hero.device', () => act(deviceCode, (shown) => setNow({ shown, what: 'hero.deviceWhat' })))}
       {button('hero.write', () => act(writtenCode, (shown) => setNow({ shown, what: 'hero.writeWhat' })))}
