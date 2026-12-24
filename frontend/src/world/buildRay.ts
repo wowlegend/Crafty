@@ -1,9 +1,18 @@
-// buildRay.ts: the build ray: the one ray a click casts, and the nearest-hit query it shares with the target outline.
+// buildRay.ts — the build ray: the one per-click ray the verb router and the executors read (Terrain.jsx hands it to
+// GameMethods.castBuildRay), and the nearest-hit query it and the target outline share.
 //
-// A ray must see a cell placed since the last step. Rapier answers world.castRay from a tree that only a step updates, so a placed cell's
-// cuboid and a rebuilt chunk's mesh are missed until then (placedCellColliders.ts lists them as `unindexed`), and the second of two quick
-// clicks would aim through the first one's new cell. So those colliders are asked each by itself, and the nearer hit wins.
-import { grownColliders } from './chop.ts';
+// A RAY MUST SEE A CELL PLACED SINCE THE LAST STEP. Rapier answers world.castRay from a broad-phase BVH that only a world
+// step updates (rapier3d-compat 0.19.2), so a placed cell's cuboid and a rebuilt chunk's trimesh are missed by every ray
+// until the next step (world/placedCellColliders.ts lists them as `unindexed`). Two clicks between one pair of frames
+// aimed the second through the first click's new cell, at the ground behind it. So the query also casts against each of
+// those colliders by itself (Collider.castRayAndGetNormal reads the shape, not the BVH) and takes the nearer hit.
+// Lives here, not in Terrain.jsx, so a unit drives it with no terrain worker (tests/gates/build-ray-unindexed-gates.test.js).
+// Terrain.jsx's own wiring, the click's ray and the target outline each handing it placedCells.unindexed(), is driven in
+// the mounted world with the worker stood in for (tests/gates/verb-ledger-gates.test.jsx).
+//
+// Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
+// none otherwise.
+import { grownColliders, saplingOnRay, type Standing } from './chop.ts';
 import { oreOnRay, type OreSpot } from './caves/strike.ts';
 import { LAND_ONLY } from './structureColliders.ts';
 import { movesAbout } from '../game/movingGround.ts';
@@ -20,8 +29,11 @@ const BUILD_REACH = 8.0;
 interface RayMet { timeOfImpact: number; normal: Point; collider?: RAPIER.Collider }
 
 /**
- * The nearest solid hit along `ray` within `maxToi`: the world's, or that of a collider made since the last step (`unindexed`).
- * `flags`, `excludeBody` and `filter` are the world query's own; `groups` LAND_ONLY reaches past buildings and towers.
+ * The nearest solid hit along `ray` within `maxToi`: the world's query (the BVH), or a collider made since the last step,
+ * whichever is nearer.
+ *   flags, excludeBody, filter  the world query's filterFlags, filterExcludeRigidBody and filterPredicate
+ *   unindexed                   the colliders made since the last world step (world/placedCellColliders.ts), or undefined
+ *   groups                      the query's collision groups: LAND_ONLY reaches past buildings and towers
  */
 export function castRayNearest(
   world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, flags?: RAPIER.QueryFilterFlags, excludeBody?: RAPIER.RigidBody | null,
@@ -66,6 +78,8 @@ export interface BuildRayHit {
   onGrown: boolean;
   /** The ore it met, which stands out of the wall behind it (world/caves/strike.ts). */
   ore: OreSpot | null;
+  /** The sapling it met, which is no obstacle to a body (world/chop.ts saplingOnRay). */
+  sapling: Standing | null;
   /** The cell a right click fills. */
   placeCell: Point;
   chestTargeted: boolean;
@@ -74,8 +88,12 @@ export interface BuildRayHit {
   chestHasItems: boolean;
 }
 
-/** The one ray a click casts from the camera, or null on no hit. It scales `direction` by the hit's distance, and the mining and placing
- *  fallbacks use that scaled vector. */
+/**
+ * The single per-click build ray from the camera, or null on no hit.
+ * NOTE (preserved quirk): multiplyScalar MUTATES `direction` to dir * toi, and the delete and place fallback offsets use
+ * that scaled vector.
+ *   unindexed  the colliders made since the last world step (world/placedCellColliders.ts unindexed())
+ */
 export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera: THREE.Camera, unindexed?: Iterable<RAPIER.Collider> | null): BuildRayHit | null {
   const playerRigidBody = useGameStore.getState().playerRigidBodyRef?.current;
 
@@ -89,29 +107,32 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
   );
 
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
-  if (!hit || movesAbout(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
-  const met = oreAhead(rayStart, direction, hit.timeOfImpact);
+  const far = hit?.timeOfImpact ?? BUILD_REACH, young = saplingOnRay(rayStart, direction, far);
+  if (!young && (!hit || movesAbout(hit.collider))) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
+  const met = hit && oreAhead(rayStart, direction, hit.timeOfImpact), ore = met && !(young && young.toi < met.toi) ? met : null, sapling = ore ? null : young;
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
-  const toi = met?.toi ?? hit.timeOfImpact;
+  const toi = ore?.toi ?? sapling?.toi ?? far, flat = Math.hypot(direction.x, direction.z) || 1;
+  const normal: Point | null = sapling ? { x: -direction.x / flat, y: 0, z: -direction.z / flat } : hit!.normal ?? null;
   const hitPoint = rayStart.clone().add(direction.multiplyScalar(toi));
 
   const store = useGameStore.getState();
-  const { x: targetedX, y: targetedY, z: targetedZ } = met?.ore.cell ?? mineTarget(hitPoint, direction, store, hit.normal);
+  const { x: targetedX, y: targetedY, z: targetedZ } = ore?.ore.cell ?? mineTarget(hitPoint, direction, store, normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
-  const placeCell = placeTarget(hitPoint, hit.normal, direction, store.worldBlocks);
+  const placeCell = placeTarget(hitPoint, normal, direction, store.worldBlocks);
 
   return {
     toi,
-    normal: hit.normal ? { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z } : null,
+    normal: normal && { x: normal.x, y: normal.y, z: normal.z },
     direction,
     hitPoint,
     targetedX,
     targetedY,
     targetedZ,
     targetCoords,
-    onGrown: !met && !!hit.collider && grownColliders.has(hit.collider.handle),
-    ore: met?.ore ?? null,
+    onGrown: !ore && !sapling && !!hit?.collider && grownColliders.has(hit.collider.handle),
+    ore: ore?.ore ?? null,
+    sapling: sapling?.tree ?? null,
     placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),
     chestHasItems: chestHasItems(store.chests && store.chests.get(targetCoords)),

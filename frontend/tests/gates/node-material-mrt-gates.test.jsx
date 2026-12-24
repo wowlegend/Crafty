@@ -27,7 +27,7 @@ const ARGS = {
   createFarLandNodeMaterial: () => [{ cut: cut() }],
   createFarTreeNodeMaterial: () => [{
     atlas: { colour: { picture: W.TSL.texture(new W.Texture()) }, shape: { picture: W.TSL.texture(new W.Texture()) }, bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
-    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
+    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(), beyond: W.TSL.uniform(0),
   }],
 };
 
@@ -57,6 +57,10 @@ describe('node materials under the WebGPU world pass', () => {
       'createSkyDomeNodeMaterial', 'createOutlineNodeMaterial', 'makeMoteMaterial',
       'makeRibbonMaterial', 'createTerrainNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
     ]));
+  });
+
+  it('grass, flowers and stones stand in the day for somebody who looks out of a cave: the dark is their own place\'s, and not the meadow\'s', () => {
+    for (const [name, create] of factories) if (/Grass|CoverProp/.test(name)) expect(create(...ARGS[name]()).userData.openSky, name).toBe(true);
   });
 
   it.each([['the ambient light on', () => world, 4], ['a tier without it', () => plain, 2]])('each writes one output per target of the pass it is drawn in: %s', async (_, passOf, want) => {

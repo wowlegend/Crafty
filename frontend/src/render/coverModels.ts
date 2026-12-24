@@ -9,6 +9,7 @@
 // so a node test can weigh them.
 
 import type { CoverName } from '../world/coverKinds.ts';
+import { turn } from '../utils/turns.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
 import { twigWords } from './sward/twigs.ts';
@@ -523,11 +524,20 @@ const rosebush = () => both((m, near) => {
   }
 });
 
+/** A young tree: one whip that leans to the light with a shorter one beside it, and thin shoots up both, each with a few leaves at its end. A ball on a stick was a toy's. */
 const sapling = () => both((m, near) => {
-  const bark = lin('#8A6A4E');
-  tube(m, [[0, -0.05, 0], [0.03, 0.5, 0.02], [-0.02, 1, 0.03], [0.02, 1.5, 0]], (t: number) => 0.035 * (1 - t * 0.6), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 6 : 3, fx: (t: number) => [t * t * 0.18, 0, 0, 0] });
-  tube(m, [[0.01, 0.75, 0.02], [0.25, 1.05, 0.12]], (t: number) => 0.016 * (1 - t * 0.5), () => bark, { sides: 3, fx: (t: number) => [0.06 + t * 0.06, 0, 0, 0] });
-  shrubbery(m, near, 47, [{ at: [0.02, 1.6, 0], r: 0.36 }, { at: [0.3, 1.2, 0.14], r: 0.24 }, { at: [-0.24, 1.32, -0.1], r: 0.25 }, { at: [0.06, 1.98, 0.02], r: 0.22 }], 170, { size: 0.34, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch] });
+  const bark = lin('#8A6A4E'), stem = (h: number): V3 => [0.07 * Math.sin(h * 1.7), h, 0.05 * Math.sin(h * 2.3 + 1)], small = (h: number): V3 => [0.05 + h * 0.2, h, -0.04 - h * 0.13];
+  const lumps: { at: V3; r: number }[] = [];
+  for (const [line, tall, thick, shoots, own] of [[stem, 2.15, 0.03, 9, 0], [small, 1.35, 0.02, 5, 1.1]] as const) {
+    tube(m, [line(-0.05), line(tall * 0.35), line(tall * 0.7), line(tall)], (t: number) => thick * (1 - t * 0.75), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 5 : 3, fx: (t: number) => [t * t * 0.22, 0, 0, 0] });
+    for (let k = 0; k < shoots; k++) {
+      const t = (k + 0.5) / shoots, h = tall * (0.3 + 0.7 * t), a = k * 2.39996 + own * 3, out = tall * 0.23 * (1 - t) ** 0.7 + 0.03, at = add(line(h), [Math.cos(a) * out, 0.05, Math.sin(a) * out]);
+      lumps.push({ at, r: tall * 0.084 * (1.25 - 0.55 * t) });
+      if (near) tube(m, [line(h - out * 0.8), at], (u: number) => 0.011 * (1 - u * 0.5), () => bark, { sides: 3, fx: (u: number) => [0.05 + t * 0.12 + u * 0.05, 0, 0, 0] });
+    }
+  }
+  // From afar every other shoot stands for two.
+  shrubbery(m, near, 47, near ? lumps : lumps.filter((_, i) => i % 2 === 0).map((l) => ({ at: l.at, r: l.r * 1.35 })), 185, { size: 0.3, light: lin('#A6CB45'), dark: lin('#3F7E30'), lift: 0.3, layers: [LAYER.broad2, LAYER.birch] });
 });
 
 const clover = () => both((m, near) => {
@@ -549,13 +559,13 @@ const clover = () => both((m, near) => {
 const FALLEN = [0.62, 0.56, 0.5];
 const litter = () => both((m, near) => {
   // A photographed scatter of leaves on a sheet that lies on the ground corner by corner, and a few that stand off it.
-  const cuts = near ? 4 : 2, half = 0.72, fx = [0, 0.3, 0, 0];
+  const cuts = near ? 4 : 2, half = 0.5, fx = [0, 0.3, 0, 0];
   for (let z = 0; z <= cuts; z++) for (let x = 0; x <= cuts; x++) m.v([(x / cuts * 2 - 1) * half, 0.012, (z / cuts * 2 - 1) * half], UP, FALLEN, 1, fx, [x / cuts, z / cuts, LAYER.litter]);
   for (let z = 0; z < cuts; z++) for (let x = 0; x < cuts; x++) { const a = z * (cuts + 1) + x, b = a + cuts + 1; m.t(a, b, a + 1); m.t(a + 1, b, b + 1); }
   if (!near) return;
   const r = dice(59);
   for (let k = 0; k < 9; k++) {
-    const a = r() * TAU, d = 0.6 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.06, 0.1);
+    const a = r() * TAU, d = 0.46 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.06, 0.1);
     leaf(m, { at: [Math.cos(a) * d, 0.03, Math.sin(a) * d], way: [Math.cos(t), r.in(0.1, 0.5), Math.sin(t)], side: unit([-Math.sin(t), r.in(-0.3, 0.3), Math.cos(t)]), long, wide: long * 0.6, segs: 2, belly: 0.45, droop: 0.3, fold: 0.35, from: mul(PETAL_WHITE, shade * 0.75), to: mul(PETAL_WHITE, shade), tint: 1, sap: 0.3 });
   }
 });
@@ -835,7 +845,7 @@ const reeds = () => both((m, near) => {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
     stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
     const at = (t: number) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#6E5542'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
   }
 });
 
@@ -858,9 +868,19 @@ const BUILDERS: Record<CoverName, () => CoverModel> = {
   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
   boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern,
 };
-type CoverModel = ReturnType<typeof both>;
+export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
 export const coverModel = (name: CoverName) => BUILDERS[name]();
+/** Those of all `names`, each in a turn of its own: together they are a third of a second on a slow machine, half of it the stones. Null once nobody is `here` for them. */
+export async function coverModels(names: readonly CoverName[], here: () => boolean): Promise<CoverModel[] | null> {
+  const made: CoverModel[] = [];
+  for (const name of names) {
+    await turn();
+    if (!here()) return null;
+    made.push(coverModel(name));
+  }
+  return made;
+}
 /** The kinds that are leafy mounds. */
 export const LEAFY_KINDS: readonly CoverName[] = ['bush', 'rosebush', 'sapling'];
 /** One's near model with its leafy twigs told apart (sward/twigs.ts). */

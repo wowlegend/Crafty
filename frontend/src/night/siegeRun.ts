@@ -9,7 +9,8 @@ import type { GameState, Siege } from '../store/gameState.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
-import { mobsQuery } from '../ecs/world.ts';
+import { alliesQuery, mobsQuery } from '../ecs/world.ts';
+import { dress, rollTrait } from '../game/traits.ts';
 import { EVENTS, on, emit } from '../game/eventBus.ts';
 import { siegeParams } from '../game/dayNight.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
@@ -21,13 +22,13 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
-  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
+  planNight, thinned, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
-import { type Might, NOVICE, mightOf } from './might.ts';
+import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strangersNight } from './might.ts';
 import { scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
-import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
+import { AWAY_SHARE, FAR_NOTICE, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
@@ -65,15 +66,21 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   players: () => readonly Flat[];
   now: () => number;
   rng: Rng;
+  /** What decides who is out of the common: nobody, unless it is given. */
+  dice?: Rng;
   landScore: (bearing: number) => number;
   emit: typeof emit;
   lend?: (night: number) => void;
   /** How strong whoever is here is; a beginner when absent. */
   might?: () => Might;
+  /** What `night` asks of whoever is here, when it is not the whole of it. */
+  meets?: (night: number) => Asks;
   /** The health of whoever has least of it, 0 to 1. */
   worst?: () => number;
   /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
   flameDrain?: number;
+  /** The player's beasts that stand by the Hearth. */
+  guards?: () => number;
 }
 /** Some of a wave that come together: whose turn it is to have them come, and the bearing the first of them stood on. */
 interface Company { angle: number | null; turn: number }
@@ -83,8 +90,9 @@ const numberOf = ({ wave, member }: Pick<Queued, 'wave' | 'member'>) => wave.ind
 
 /** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
 export function createSiegeDirector(deps: SiegeDeps) {
-  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {}, might = () => NOVICE, worst = () => 1 } = deps;
+  const { getState, setState, mobs, spawn, players, now, rng, dice = () => 1, guards = () => 0, landScore, emit: send, lend = () => {}, might = () => NOVICE, meets = (night) => ({ night, share: 1, drains: 1 }), worst = () => 1 } = deps;
   let plan: NightPlan | null = null;
+  let asks: Asks = { night: 1, share: 1, drains: 1 }; // as `meets` said at the horn
   let pace: Pace | null = null;
   let queue: Queued[] = []; // waiting for a place, `at` the world time it comes
   let turn = 0; // whose turn it is, among friends, to have a group come for them
@@ -95,6 +103,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
   let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.js)
   let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt: number | null = null; // the world time of the last drain
+  /** Those who went for the fire while nobody was near enough to see them: they stand there, and are met by whoever comes home. */
+  let atFire: Queued[] = [];
+  let walls = 0; // blocks the players set round it, at the last launch
   const tracks = new Map<EntityId, March | null>(); // the night's marchers alive, null for a fresh one
   const numbers = new Map<EntityId, number>(); // which of the plan's members each of them is
 
@@ -115,6 +126,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     tracks.clear();
     numbers.clear();
     queue = [];
+    atFire = [];
     plan = pace = build = flame = flameAt = null;
     lostFor = 0;
   };
@@ -162,7 +174,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 
   /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
-  const stand = ({ night, sectors }: NightPlan, { wave, member, group }: Queued) => {
+  const stand = ({ sectors }: NightPlan, { wave, member, group }: Queued) => {
     const list = players();
     const prey = list[group.turn % list.length];
     const roaming = far(prey, HOME) > ROAM.away;
@@ -180,13 +192,21 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     const { hit, hold } = might();
-    mob.health = mob.maxHealth = Math.round(stats.health * toughness(night, hit) * press ** 0.6);
-    mob.damage = Math.round(stats.damage * fierceness(night, hold) * press);
+    mob.health = mob.maxHealth = Math.round(stats.health * toughness(asks.night, hit) * press ** 0.6);
+    mob.damage = Math.round(stats.damage * fierceness(asks.night, hold) * press);
+    // From the second night on a few have an answer of their own (game/traits.ts); who leads is as it always was.
+    if (member.role === 'wave') dress(mob, rollTrait(member.type, asks.night - 1, dice(), dice()), null);
     tracks.set(mob.id, null);
     return mob;
   };
 
   const place = (plan: NightPlan, t: number) => {
+    // With everyone far from home the fire's own marchers go there unseen, and when somebody is back they are what stands at it.
+    const away = everyoneAway();
+    if (away) {
+      const gone = queue.filter((q) => q.at <= t && !q.member.hunts && q.member.role === 'wave');
+      if (gone.length) { atFire.push(...gone); queue = queue.filter((q) => !gone.includes(q)); }
+    } else if (atFire.length) { for (const q of atFire) queue.push({ ...q, at: t, group: { angle: null, turn: turn++ } }); atFire = []; }
     // The captain takes the first free place: a world full of what nobody fought must not keep the night's end out of it.
     const due = queue.filter((q) => q.at <= t).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
     const room = Math.min(PLACE_PER_TICK, due.length);
@@ -246,10 +266,13 @@ export function createSiegeDirector(deps: SiegeDeps) {
     readBuild();
   };
 
+  const everyoneAway = () => players().every((p) => far(p, HOME) > ROAM.away);
+
   /** Where the player is building now: a goal for the fire's marchers beside the lit lights, never a light itself. */
   const readBuild = () => {
     const p = atHome();
     build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
+    walls = wallsAt(getState().worldBlocks, HOME);
   };
 
   const anchor = (e: Mob, x: number, z: number) => { e.marchX = x; e.marchZ = z; };
@@ -321,10 +344,13 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (s.hearthLit !== true || !(flame > 0)) return;
     let near = 0;
     for (const e of mobs()) if (tracks.has(e.id) && !e.hunts && far(e.position, HEARTH_BRAZIER) <= FLAME_REACH_M) near++;
-    flame = flameStep(flame, near, dt, deps.flameDrain);
+    const away = everyoneAway();
+    if (away) near += Math.max(0, atFire.length - heldOff({ walls, guards: guards() })) * AWAY_SHARE;
+    flame = flameStep(flame, near * asks.drains, dt, deps.flameDrain);
     const next = flameShown(flame);
     if (next === shown) return;
     setState({ hearthFlame: next });
+    if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); }
     if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
@@ -333,7 +359,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     retire([...tracks.keys()]);
     release();
     const seed = getState().worldSeed ?? 0;
-    plan = planNight({ night, seed, blood: isBloodNight(seed, night), landScore });
+    asks = meets(night);
+    // It keeps its own number, by which the clock and a save know it.
+    plan = { ...thinned(planNight({ night: asks.night, seed, blood: asks.night === night && isBloodNight(seed, night), landScore }), asks.share), night };
     const come = plan.waves.slice(0, wave);
     lent = come.length >= LEND_WAVE;
     pace = { ...hornPace(now()), launched: come.length };
@@ -422,8 +450,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 }
 
-/** Run the siege in the game: called once by installNight. Returns the stop. */
-export function startSiegeDirector() {
+/** Run the siege in the game: called once by installNight, and by a world of `strangers`. Returns the stop. */
+export function startSiegeDirector(strangers = false) {
   const store = useGameStore;
   const director = createSiegeDirector({
     getState: store.getState,
@@ -436,12 +464,18 @@ export function startSiegeDirector() {
     },
     players: () => {
       const living = everyone().filter((p) => p.alive);
+      // Strangers who are far out on their own errands neither call the night to them nor keep its captain from who stands by the fire.
+      if (strangers && everyone().some((p) => far(p, HOME) < NEAR_M)) { const home = living.filter((p) => far(p, HOME) < NEAR_M); return home.length ? home : [HOME]; }
       return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
-    might: () => mightOf(store.getState(), everyone()),
-    worst: () => Math.min(...everyone().map((p) => (p.alive ? p.health ?? 1 : 0))),
+    might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
+    ...(strangers && { meets: (night: number) => strangersNight(everyone().filter((p) => p.alive), HOME, night) }),
+    // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
+    worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,
     rng: simStream('siege'),
+    dice: simStream('siege-traits'),
+    guards: () => { let n = 0; for (const a of alliesQuery.entities) if (a.health > 0 && far(a.position, HOME) < GUARDS_M) n++; return n; },
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
     lend: (night) => {

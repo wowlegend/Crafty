@@ -41,4 +41,12 @@ describe('the Inventory (jsdom): no allocation, a readout that follows the level
     expect(atTen, 'the open readout did not move with the level').toBe(String(expectedMelee(10)));
     expect(expectedMelee(10)).toBeGreaterThan(expectedMelee(1));
   });
+
+  it('calls the element in hand what the rest of the game calls it', () => {
+    const was = g().activeSpell;
+    useGameStore.setState({ activeSpell: 'arcane' });
+    render(<Inventory onClose={() => {}} />);
+    expect(document.querySelectorAll('.fighter .stats span')[1].textContent).toBe('Void');
+    act(() => { useGameStore.setState({ activeSpell: was }); });
+  });
 });

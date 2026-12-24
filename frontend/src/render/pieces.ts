@@ -14,6 +14,14 @@ export type PiecedMesh = THREE.Mesh<THREE.InstancedBufferGeometry> & { pieces: P
 
 type Numbers = Float32Array | Uint8Array;
 
+/** What three keeps of each buffer on the card that draws (quickDraws.ts tells). It lets one go only with the whole geometry that holds it, and never one that no geometry holds any more. */
+let card: { delete(buffer: object): void } | null = null;
+export const poolsLieOn = (buffers: NonNullable<typeof card>) => { card = buffers; };
+
+/** What is outgrown is made this much larger: all of it goes to the card anew each time, and what is more than needed lies empty there and in the page. */
+const WIDER = 1.25;
+const roomier = (now: number, needed: number) => Math.max(Math.ceil(now * WIDER), needed);
+
 export class PiecePool {
   readonly geometry = new THREE.InstancedBufferGeometry();
   /** The placed things' numbers, `stride` each: write them, then `sent(n)`. */
@@ -25,6 +33,7 @@ export class PiecePool {
   private indices = 0;
   private buffers: THREE.InterleavedBuffer[] = [];
   private list!: THREE.InstancedInterleavedBuffer;
+  private readonly outgrown: object[] = [];
 
   constructor(runs: readonly VertexRun[], placed: { stride: number; parts: [name: string, size: number, offset: number][] }, room = { vertices: 32768, indices: 65536, placed: 256 }) {
     this.runs = runs;
@@ -48,8 +57,9 @@ export class PiecePool {
     this.runs.forEach((run, i) => {
       const from = base * run.stride, old = this.buffers[i]!.array as Numbers;
       if (from + n * run.stride > old.length) {
-        const wider = new run.of(Math.max(old.length * 2, from + n * run.stride));
+        const wider = new run.of(roomier(old.length / run.stride, base + n) * run.stride);
         wider.set(old);
+        this.outgrown.push(this.buffers[i]!);
         this.setRun(i, wider);
       } else this.buffers[i]!.addUpdateRange(from, n * run.stride);
       (this.buffers[i]!.array as Numbers).set(arrays[i]!, from);
@@ -57,8 +67,9 @@ export class PiecePool {
     });
     let at = this.geometry.index!;
     if (first + index.length > at.array.length) {
-      const wider = new Uint32Array(Math.max(at.array.length * 2, first + index.length));
+      const wider = new Uint32Array(roomier(at.array.length, first + index.length));
       wider.set(at.array);
+      this.outgrown.push(at);
       this.geometry.setIndex(at = new THREE.BufferAttribute(wider, 1));
     } else at.addUpdateRange(first, index.length);
     (at.array as Uint32Array).set(index, first);
@@ -73,6 +84,7 @@ export class PiecePool {
     if (n * this.stride <= this.placed.length) return;
     const wider = new Float32Array(Math.max(n * this.stride, this.placed.length * 2));
     wider.set(this.placed);
+    if (this.list) this.outgrown.push(this.list);
     this.placed = wider;
     this.list = new THREE.InstancedInterleavedBuffer(wider, this.stride);
     for (const [name, size, offset] of this.parts) this.geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(this.list, size, offset));
@@ -80,6 +92,7 @@ export class PiecePool {
 
   /** The first `n` placed things are written: they go to the card with the next draw. */
   sent(n: number) {
+    for (const buffer of this.outgrown.splice(0)) card?.delete(buffer);
     this.list.clearUpdateRanges();
     if (n === 0) return;
     this.list.addUpdateRange(0, n * this.stride);

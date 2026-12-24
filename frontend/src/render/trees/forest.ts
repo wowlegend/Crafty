@@ -14,10 +14,10 @@ import { RUIN_SPAN, type RuinHere } from './ruinsHere.ts';
 export type TreeKind = keyof typeof VARIANTS;
 const NATURE: Readonly<Record<TreeKind, readonly [lean: number, hue: number]>> = {
   oak: [0.06, 0.55], birch: [0.05, 0.5], maple: [0.06, 0.6], pine: [0.025, 0.35], snowpine: [0.025, 0.25], jungle: [0.05, 0.45], acacia: [0.05, 0.4],
-  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
+  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], bigcap: [0.03, 0.5], stool: [0.05, 0.5], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
 };
-/** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.ts measures the rest). */
-const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
+/** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
+const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
 
 /** One tree as the forest keeps it. */
 export interface Tree extends Point {
@@ -32,6 +32,8 @@ export interface Tree extends Point {
   /** A blow has just landed on it: when, seconds, and which way and how far it gave. */
   struck?: { at: number; x: number; z: number; lean: [number, number] };
   draws?: (Draw | null)[];
+  /** It stands past the loaded chunks: drawn to so many metres, in its last level, and casting nothing. */
+  beyond?: boolean;
 }
 /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
 export interface Draw { key: string; shape: string; level: number; shadow: boolean; trees: Tree[]; shares: number[]; count: number }
@@ -61,7 +63,7 @@ const CROSSING = 0.15;
 const COME_IN = 0.8;
 /** The longest shadow a tree is drawn for, metres. The sun never climbs past 32 degrees, so every shadow is long. */
 export const TREE_SHADOW_REACH = 34;
-/** Casters past this from the eye are not drawn: no tier's shadow reaches so far (render/sunCascades.ts). */
+/** Casters past this from the eye are not drawn: no tier's shadow reaches so far (render/sunCascades.js). */
 const SHADOW_FAR = 84;
 /** Nearer than this a caster is its mid shape, and past it its far one. */
 const SHADOW_NEAR = 26;
@@ -99,7 +101,7 @@ export function createForest() {
   let all: Tree[] = [], seen = -1, version = 0;
   const draws = new Map<string, Draw>(); // by `${shape}-${level}` or `shadow-...`
   const frustum = new THREE.Frustum(), m = new THREE.Matrix4(), share = [0, 1, -1, 0];
-  let casters = 0;
+  let casters = 0, out = 0;
 
   function drawOf(tree: Tree, level: number, shadow: boolean): Draw {
     const at = shadow ? 3 + level : level;
@@ -128,15 +130,15 @@ export function createForest() {
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
       if (seen === loaded.version) return false;
       seen = loaded.version;
-      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS) chunks.delete(key);
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND) chunks.delete(key);
       for (const [key, from] of loaded.chunks) {
         if (chunks.get(key)?.from === from) continue;
         const old = chunks.get(key), trees: Tree[] = [];
         for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
           const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
           if (!t) continue;
-          // A chunk meshed again keeps the trees it had, and a great tree seen from afar stands already: only a new one comes in.
-          const was = (old ?? (t.kind === 'great' ? chunks.get(GREATS) : null))?.trees.find((o) => o.x === t.x && o.z === t.z);
+          // A chunk meshed again keeps the trees it had, and one seen from afar stands already: only a new one comes in.
+          const was = (old ?? chunks.get(t.kind === 'great' ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
           if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
           trees.push(t);
         }
@@ -164,6 +166,20 @@ export function createForest() {
       version += 1;
     },
 
+    /** The trees past the loaded chunks (world/beyondTrees.ts), and how far off they are drawn: `stands` says whose own chunk has come since. */
+    setBeyond(from: Float32Array, reach: number, stands: (x: number, z: number) => boolean) {
+      const had = new Map(chunks.get(BEYOND)?.trees.map((t) => [`${t.x},${t.z}`, t])), trees: Tree[] = [];
+      for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
+        if (stands(from[i], from[i + 2])) continue;
+        const t = had.get(`${from[i]},${from[i + 2]}`) ?? makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
+        if (t) { t.grown = t.beyond = true; trees.push(t); }
+      }
+      out = reach * reach;
+      chunks.set(BEYOND, { from: null, trees });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+
     /** What grows on the landmarks in sight, which nobody fells. */
     setRuins(list: readonly RuinHere[]) {
       chunks.set(RUINS, { from: null, trees: list.map(({ x, y, z, kind, shape, yaw, size }) => ({
@@ -186,7 +202,9 @@ export function createForest() {
       let sig = version, growing = false;
       for (let i = 0; i < all.length; i++) {
         const t = all[i];
-        const dx = t.x - ex, dz = t.z - ez, dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
+        const dx = t.x - ex, dz = t.z - ez;
+        if (t.beyond) { if (dx * dx + dz * dz < out && meets(planes, t.x, t.y + t.tall * 0.5, t.z, Math.max(t.tall * 0.5, t.wide) * 1.12)) put(t, 2, 1, false); continue; }
+        const dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
         const d = Math.sqrt(dx * dx + dz * dz + dy * dy), cy = t.y + t.tall * 0.5, r = Math.max(t.tall * 0.5, t.wide) * 1.12;
         if (t.born === -1) t.born = now;
         if (!t.grown) {
@@ -227,3 +245,4 @@ export function createForest() {
 }
 const GREATS = 'greats';
 const RUINS = 'ruins';
+const BEYOND = 'beyond';

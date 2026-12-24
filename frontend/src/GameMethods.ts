@@ -30,6 +30,10 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** A great one's balance is gone (game/greatOnes.ts): it is heard and felt. */
+  toppled(mob: Mob): void;
+  /** A plate of the dragon's hide goes (dragon/encounter.ts, which comes with the title and so knows no three). */
+  dragonPlate(now: number): void;
   /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
@@ -56,7 +60,7 @@ interface Methods {
   scatter: Scatter;
 
   // render/TreeField.tsx: a blow that lands on the tree at (x, z), driving it along (dx, dz), and a tree that comes down that way
-  trees: { strike(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
+  trees: { strike(x: number, z: number, dx: number, dz: number): void; brush(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
 
   // world/Terrain.tsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */

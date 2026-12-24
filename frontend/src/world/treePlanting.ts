@@ -13,21 +13,22 @@ import type { Flora } from './biomeTable.ts';
 import type { PlantedKind } from './treeKinds.ts';
 import type { ColumnHash, Noise } from './worldNoise.ts';
 import type { Flat } from '../types/place.ts';
-import { smoothstep } from '../utils/curves.ts';
 
 
 const GRASS = 1, DIRT = 2, SAND = 4, SNOW = 5;
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /** No flora grows denser: the cheap first cut of the column hash. */
 export const DENSEST = 0.075;
 /** Trees keep this far apart, metres, trunk to trunk. */
-const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5 };
+const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5, bigcap: 7 };
 export const ROOM_MOST = 3;
 /** Rise over the four metres round a trunk that nothing grows on. */
 const STEEP = 3.4;
 
 /** How wooded the land is here, about -1 to 1: broad woods, their hearts and clearings. */
-function woodland(noise2D: Noise, x: number, z: number) {
+export function woodland(noise2D: Noise, x: number, z: number) {
   return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
 }
 
@@ -40,7 +41,7 @@ const edge = (w: number, lo: number, hi: number) => w > lo && w < hi;
 interface Wood { density(w: number): number; kind(r: number, w: number, g: number): TreeKind }
 const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | 'shore', Wood>> = {
   forest: {
-    density: (w) => 0.003 + 0.07 * smoothstep(-0.34, 0.12, w),
+    density: (w) => 0.003 + 0.07 * smooth(-0.34, 0.12, w),
     kind: (r, w, g) => {
       if (edge(w, -0.36, -0.06) && r < 0.6) return 'sapling';
       if (g > 0.3) return pick(r, 0.82, 'birch', 0.9, 'sapling', 0.95, 'oak', 1, 'snag');
@@ -49,25 +50,25 @@ const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | '
     },
   },
   plains_tree: {
-    density: (w) => 0.0022 + 0.04 * smoothstep(0.36, 0.66, w),
+    density: (w) => 0.0022 + 0.04 * smooth(0.36, 0.66, w),
     kind: (r, w, g) => (edge(w, 0.36, 0.5) && r < 0.5 ? 'sapling' : g > 0.35 ? pick(r, 0.75, 'birch', 1, 'oak') : g < -0.4 ? pick(r, 0.7, 'maple', 1, 'oak') : pick(r, 0.72, 'oak', 0.82, 'maple', 0.93, 'birch', 1, 'sapling')),
   },
   flowers: {
-    density: (w) => 0.002 + 0.03 * smoothstep(0.3, 0.62, w),
+    density: (w) => 0.002 + 0.03 * smooth(0.3, 0.62, w),
     kind: (r, w, g) => (g > 0 ? pick(r, 0.7, 'birch', 0.85, 'sapling', 1, 'oak') : pick(r, 0.5, 'maple', 0.7, 'sapling', 0.85, 'birch', 1, 'oak')),
   },
   pine: {
-    density: (w) => 0.005 + 0.062 * smoothstep(-0.4, 0.15, w),
+    density: (w) => 0.005 + 0.062 * smooth(-0.4, 0.15, w),
     kind: (r, w, g) => pick(r, 0.84, 'pine', g > 0.25 ? 0.95 : 0.88, 'birch', 0.96, 'sapling', 1, 'snag'),
   },
   jungle: {
-    density: (w) => 0.012 + 0.063 * smoothstep(-0.5, 0, w),
+    density: (w) => 0.012 + 0.063 * smooth(-0.5, 0, w),
     kind: (r, w) => (edge(w, -0.5, -0.2) && r < 0.4 ? 'palm' : pick(r, 0.56, 'jungle', 0.72, 'palm', 0.86, 'oak', 1, 'sapling')),
   },
-  savanna: { density: (w) => 0.003 + 0.009 * smoothstep(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
-  swamp: { density: (w) => 0.008 + 0.028 * smoothstep(-0.4, 0.3, w), kind: (r) => pick(r, 0.7, 'willow', 0.86, 'snag', 1, 'sapling') },
-  snow: { density: (w) => 0.003 + 0.045 * smoothstep(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
-  shore: { density: (w) => 0.003 + 0.022 * smoothstep(-0.1, 0.4, w), kind: () => 'palm' },
+  savanna: { density: (w) => 0.003 + 0.009 * smooth(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
+  swamp: { density: (w) => 0.008 + 0.028 * smooth(-0.4, 0.3, w), kind: (r) => pick(r, 0.34, 'willow', 0.42, 'snag', 0.74, 'bigcap', 1, 'stool') },
+  snow: { density: (w) => 0.003 + 0.045 * smooth(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
+  shore: { density: (w) => 0.003 + 0.022 * smooth(-0.1, 0.4, w), kind: () => 'palm' },
 };
 const WARM: ReadonlySet<Flora> = new Set<Flora>(['jungle', 'savanna', 'cactus', 'plains_tree', 'flowers']);
 
@@ -82,7 +83,7 @@ function woodOf(block: number, flora: Flora, surfaceY: number): Wood | null {
 }
 
 /** The chance that a column roots a tree, before neighbours thin it: for a reader that wants a wood's density and not
- *  its trees (world/farLevels.ts). `block` is the column's top block, `flora` its biome's. */
+ *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
 export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number) {
   const wood = woodOf(block, flora, surfaceY);
   return wood ? wood.density(woodland(noise2D, x, z)) : 0;
@@ -95,7 +96,7 @@ export function groundRise(noise2D: Noise, x: number, z: number) {
 }
 
 // THE GREAT TREES: one in some of the world's 288 m squares, thirty metres high, seen across a valley. The worker roots
-// one in its chunk; the view draws every one near enough to see, loaded or not (render/trees/forest.ts).
+// one in its chunk; the view draws every one near enough to see, loaded or not (render/trees/forest.js).
 export const GREAT_CELL = 288;
 const GREAT_SHARE = 0.6;
 const GREAT_FLORA: ReadonlySet<Flora> = new Set<Flora>(['forest', 'plains_tree', 'flowers', 'jungle']);
@@ -110,8 +111,17 @@ function greatSite(noise2D: Noise, wx: number, wz: number): Flat | null {
   return { x, z };
 }
 
+const squares = new WeakMap<Noise, Map<number, Flat | null>>(); // of each world: the view asks for the sixty round it with every chunk that comes
 /** The column of the great tree of square (gx, gz), or null where that square has none. */
-function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
+export function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
+  let found = squares.get(noise2D);
+  if (!found) squares.set(noise2D, found = new Map());
+  const key = (gx + 0x8000) * 0x10000 + gz + 0x8000;
+  let t = found.get(key);
+  if (t === undefined) found.set(key, t = findGreat(noise2D, hash, gx, gz));
+  return t;
+}
+function findGreat(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
   if (hash(gx, gz, 90) > GREAT_SHARE) return null;
   for (let i = 0; i < 6; i++) {
     const at = (g: number, salt: number) => g * GREAT_CELL + 24 + hash(gx, gz, salt + i * 2) * (GREAT_CELL - 48);
@@ -156,7 +166,7 @@ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: n
 export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(hash(x, z, 6));
 
 /** A tree at a world column. */
-interface PlantedTree extends Flat { kind: TreeKind; seed: number }
+export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
 /** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water. */
 export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
   noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number };
@@ -169,7 +179,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
     const { y, block } = surfaceAt(x, z);
-    if (y <= SEA_LEVEL || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    // A swamp's trees stand in the shallows too.
+    if (y <= (block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
@@ -177,7 +188,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     if (!wood) continue;
     const w = woodland(noise2D, x, z);
     if (h >= wood.density(w)) continue;
-    const kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
     const room = ROOM[kind] ?? ROOM_MOST;
     if (crowded(hash, x, z, h, room)) continue;
@@ -196,10 +208,10 @@ export function crowded(hash: ColumnHash, x: number, z: number, h: number, room:
 }
 
 // THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
-// drawn crown (render/trees/growTree.ts) is far wider and is passed through, as leaves are.
-const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
+// drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
+const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], bigcap: [4, 1], stool: [1, 1], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
 export type TreeKind = keyof typeof TRUNK;
-const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], great: [0, 0] };
+const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], great: [0, 0] };
 
 type Offset = [dx: number, dy: number, dz: number];
 /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. */

@@ -67,6 +67,12 @@ describe('the frame cap', () => {
     expect(clock.running).toBe(true);
     expect(clock.elapsedTime).toBeCloseTo(1200, 3);
   });
+  it('behind the recorded opening the loading goes first, and once the world stands there hardly a frame is drawn', () => {
+    const behind = (worldDrawn) => paceFor({ frameCap: 60, titleCovering: false, filmCovering: true, worldDrawn });
+    expect(behind(false).fps).toBeLessThan(TITLE_FPS);
+    expect(behind(true).fps).toBeLessThan(behind(false).fps);
+    expect(behind(true).governor).toBe(false);
+  });
   it('the readout of F3 counts the frames of the last second', () => {
     const times = Array.from({ length: 120 }, (_, i) => i * (S / 60)), { fps, ms } = frameReadout(times, times.at(-1));
     expect([fps, Math.round(ms * 10) / 10]).toEqual([60, 16.7]);

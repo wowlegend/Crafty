@@ -193,29 +193,22 @@ describe('on cube ground the hit rules are the cubes\' own', () => {
 });
 
 describe('a mob on smooth ground', () => {
-  it('stands on the ground in the open and under a canopy, not on the canopy', () => {
+  it('stands on the ground between the trunks, with no leaves to stand on', () => {
     const index = createGroundIndex();
     index.setChunk(CX, CZ, mesh);
-    const { topAt: top, floorAt: floor } = index;
-    let open = 0, canopy = 0;
+    let open = 0;
     const wrong = [];
     for (let z = 2; z < CHUNK_SIZE - 2; z++) {
       for (let x = 2; x < CHUNK_SIZE - 2; x++) {
-        const wx = CX * CHUNK_SIZE + x, wz = CZ * CHUNK_SIZE + z;
-        const g = groundAt(wx + 0.1, wz + 0.1);
-        const t = top(wx, wz);
-        // A canopy is a top and a bottom face with room under it; a lone face over the ground is a bush the mob is in.
-        const over = facesAbove(wx, wz, g + 1.5);
-        const under = over.length >= 2 && over.length % 2 === 0;
-        if (Math.abs(t - g) < 1e-3) open++;
-        else if (under) canopy++;
-        else continue;
-        const f = floor(wx, wz, g + 0.05);
-        if (!(Math.abs(f - g) < 1e-3)) wrong.push(`${wx},${wz}: floor ${f}, ground ${g.toFixed(3)}${under ? ' (canopy)' : ''}`);
+        const wx = CX * CHUNK_SIZE + x, wz = CZ * CHUNK_SIZE + z, g = groundAt(wx + 0.1, wz + 0.1);
+        if (Math.abs(index.topAt(wx, wz) - g) < 1e-3) open++;
+        else if (facesAbove(wx, wz, g + 1.5).length > 1) wrong.push(`${wx},${wz}: something hangs over it`);
+        else continue; // a trunk or a boulder
+        const f = index.floorAt(wx, wz, g + 0.05);
+        if (!(Math.abs(f - g) < 1e-3)) wrong.push(`${wx},${wz}: floor ${f}, ground ${g.toFixed(3)}`);
       }
     }
-    expect(open, 'SETUP: open columns').toBeGreaterThan(80);
-    expect(canopy, 'SETUP: columns under a canopy').toBeGreaterThan(3);
+    expect(open, 'SETUP: open columns').toBeGreaterThan(100);
     expect(wrong).toEqual([]);
   });
 });

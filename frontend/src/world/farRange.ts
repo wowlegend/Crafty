@@ -7,15 +7,17 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
-import type { Float } from '../types/nodes.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
 import { hexLinear } from './farPalette.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
 import { packPhoto } from '../render/packPictures.ts';
-import { SMALL } from '../render/sward/swardShaders.ts';
+import { rangeFile } from '../render/small.ts';
+import { takeAhead } from '../render/fetchAhead.ts';
 import { shown } from '../utils/turns.ts';
 import { CROWN, crownLive, crownShape, toward } from './crown.ts';
+import { fallsMaterial, fallsShape } from './crownFalls.ts';
 
 /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
 const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
@@ -28,7 +30,7 @@ const TOPS = [
   45, 45, 44, 42, 44, 52, 56, 70, 76, 76, 75, 72, 72, 68, 63, 63, 48, 44, 35, 42, 42, 42, 34, 32, 32, 31, 24, 22, 26, 26, 25, 23,
   21, 21, 19, 17, 20, 25, 29, 31, 31, 24, 24, 24, 20, 18, 20, 21, 21, 22, 23, 31, 31, 41, 62, 70, 77, 92, 92, 91, 87, 73, 65, 46,
 ] as const;
-const ROWS = 5, FADE_IN = 4;
+const ROWS = 5, FADE_IN = 1.5;
 /** How far from a break its gold is told, degrees (scripts/art/bake-range.py EDGE). */
 const EDGE = 0.6;
 
@@ -52,12 +54,13 @@ function band() {
   return g;
 }
 
-/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, and how far off the last of it is seen, metres. */
-const UNDER = 24, LEVEL = 44, LAST = 26000;
+/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, how far off the last of it is, and how far the air goes on
+ *  thickening before it, metres. It reaches a little over the horizon, behind the feet of the mountains, or the sky's bright rim shows under them. */
+const UNDER = 24, LEVEL = 44, LAST = 9000, AIR = 5000;
 /** The land between the last the game draws and the foot of the range: a plain of woods, meadows and lakes, worked out from the way the eye looks.
  *  From a height there was the sky's own white there, in a band with an edge like a ruler's. */
 function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
-  const n = 48, place: number[] = [], index: number[] = [], rows = [0, -1.5, -5, -UNDER];
+  const n = 48, place: number[] = [], index: number[] = [], rows = [2, 0.5, 0, -1.5, -5, -UNDER];
   for (let i = 0; i <= n; i++) for (const [j, row] of rows.entries()) {
     const round = (i / n) * Math.PI * 2, up = THREE.MathUtils.degToRad(row);
     place.push(Math.sin(round) * Math.cos(up) * AWAY, Math.sin(up) * AWAY, -Math.cos(round) * Math.cos(up) * AWAY);
@@ -72,7 +75,7 @@ function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
   const wood = smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), lake = smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25)));
   const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), mid.g)).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(0, 0.0025, dir.y.negate()));
+  material.colorNode = vec4(throughAirNode(land, cameraPosition.add(dir.mul(min(d, AIR))), cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
   material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far plain';
   return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
@@ -89,10 +92,13 @@ export function hoursOf(dir: readonly number[], out: THREE.Vector4): THREE.Vecto
 }
 
 const loader = new THREE.TextureLoader();
-async function picture(name: string) {
-  const plain = await loader.loadAsync(`/range/${name}${SMALL ? '.small' : ''}.avif`) as unknown as THREE.Texture<ImageBitmap>;
+async function picture(name: Parameters<typeof rangeFile>[0]) {
+  const file = rangeFile(name), early = await takeAhead(file), from = early ? URL.createObjectURL(new Blob([early])) : file;
+  const plain = await loader.loadAsync(from) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `range ${name}`, flipY: false, wrapS: THREE.RepeatWrapping, anisotropy: 2 });
-  return packPhoto(plain);
+  const packed = await packPhoto(plain);
+  if (early && packed !== plain) URL.revokeObjectURL(from); // a plain one may ask for its picture again
+  return packed;
 }
 
 interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
@@ -125,7 +131,7 @@ export function createFarRange(): FarRange {
     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';
@@ -139,15 +145,21 @@ export function createFarRange(): FarRange {
   const drift = vec3(sin(time.mul(0.23).add(piece.y)).mul(5), sin(time.mul(0.31).add(piece.y.mul(1.7))).mul(11), sin(time.mul(0.19).add(piece.y.mul(2.3))).mul(5));
   own.positionNode = mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift), loose);
   Object.assign(crown, { name: 'far-crown', renderOrder: -0.9, frustumCulled: false, visible: false });
-  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown);
+  // The water that runs from them: its head goes with its piece, and its foot stays where it falls.
+  const falls = new THREE.Mesh(fallsShape(AWAY), fallsMaterial({
+    rays: key as unknown as Vec3, dome: sky as unknown as Vec3, time: time as unknown as Float, loose, gold: gold as unknown as Float, here: rangeHere as unknown as Float, low,
+    place: mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift.mul(piece.z)), loose),
+  }));
+  Object.assign(falls, { name: 'far-falls', renderOrder: -0.8, frustumCulled: false, visible: false });
+  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown, falls);
 
   let worn: THREE.Texture[] = [], gone = false;
-  shown().then(async () => [await picture('paint'), await picture('light'), await picture('seams')]).then((came) => { // the first picture of the world waits for nothing it can do without
+  shown().then(() => Promise.all([picture('paint'), picture('light'), picture('seams')])).then((came) => { // the first picture of the world waits for nothing it can do without
     if (gone) { for (const t of came) t.dispose(); return; }
     worn = came;
     rangePicture.value = came[0]!; seams.value = came[2]!;
     for (const l of lits) l.value = came[1]!;
-    mesh.visible = crown.visible = true;
+    mesh.visible = crown.visible = falls.visible = true;
   }, (error) => console.warn('The horizon stays without its mountains:', error));
 
   return {
@@ -164,6 +176,6 @@ export function createFarRange(): FarRange {
       gold.value = 1.7 - 0.6 * f.daylight;
       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
   };
 }

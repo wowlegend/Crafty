@@ -167,7 +167,7 @@ async function click(button) {
   let hit, verb;
   await act(async () => {
     hit = GameMethods.castBuildRay();
-    verb = routeMouseVerb(button, {
+    verb = routeMouseVerb(button, { building: true,
       meleeHit: false, aimedMobDist: Infinity,
       terrainDist: hit ? hit.toi : Infinity, chestTargeted: !!hit?.chestTargeted, chestHasItems: !!hit?.chestHasItems,
     });

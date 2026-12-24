@@ -11,7 +11,7 @@ export const HOME_CALM_INNER = 500;
 export const HOME_CALM_OUTER = 1000;
 /** Metres from the Blight Heart: its arena stays the plain it was built on, ringed by the ranges. */
 export const LAIR_CALM_INNER = 150;
-const LAIR_CALM_OUTER = 360;
+export const LAIR_CALM_OUTER = 360;
 /** Where the dragon is (world/blightHeart.ts blightHeartSite), typed here so that the worker's height formula brings no game with
  *  it; tests/world/land-shape.test.js holds the two equal. */
 export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
@@ -28,9 +28,9 @@ export function wildness(worldX: number, worldZ: number) {
 // the village on the other side, one hand is wet and the other dry, and the Hearth is in the green between them. Out in the
 // wild two slow fields take over (REGION_FREQ) and a forest, a savanna or a snowfield is about a kilometre across; a faint
 // finer noise (EDGE_AMP at EDGE_FREQ) frays the borders into tongues tens of metres deep.
-const REGION_FREQ = 0.0003;
-const EDGE_FREQ = 0.01;
-const EDGE_AMP = 0.03;
+export const REGION_FREQ = 0.0003;
+export const EDGE_FREQ = 0.01;
+export const EDGE_AMP = 0.03;
 /** How far the home valley's climate leans at its rim, and how much its borders wander. */
 const LEAN = 0.4, BEND = 0.12;
 

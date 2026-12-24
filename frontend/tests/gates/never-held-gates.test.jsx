@@ -2,13 +2,17 @@
 import { beforeAll, it, vi, expect } from 'vitest';
 import React from 'react';
 import { render, act } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-// Nobody is held where there is no rock: the real Player on the real land walks and jumps about the landmarks nearest home and in and out of the village's
-// houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts).
+/**
+ * NOBODY IS HELD WHERE THERE IS NO ROCK. The real Player on the real land walks and jumps about the landmarks nearest home and in and out of the
+ * village's houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts). A landmark's stone
+ * was once read unturned there, and the room under a cottage's roof as rock: the hero was put back where they stood three times a second, and two
+ * robots in thirty never got away from a shrine again. Nor is anyone jammed between a roof and a floor, nor does a roof let anyone in who comes at it
+ * from the air (game/kinematicMove.ts letThrough).
+ */
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 100 }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb) => { h.frame = cb; }, useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }) }));
 vi.mock('@react-three/rapier', async () => {
@@ -39,18 +43,11 @@ const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { landmarksInSight } = await import('../../src/world/landmarkField.ts');
 const { LANDMARK_DESIGNS } = await import('../../src/world/landmarkDesigns.ts');
 const { modelCollider, inStone, LAND_ONLY } = await import('../../src/world/structureColliders.ts');
-const { loadPlace } = await import('../../src/render/placeModels.ts');
-const { modelReader } = await import('../../src/render/readModel.ts');
-const { loadVillageModels, PAD_TOP } = await import('../../src/render/HubModels.tsx');
-const { villageRoofs, villageSolids } = await import('../../src/render/villageGeometry.ts');
+const { laidVillage, placeModel } = await import('../_support/place.js');
+const { PAD_TOP } = await import('../../src/render/HubModels.tsx');
+const { villageSolids } = await import('../../src/render/villageGeometry.ts');
 const { HUB_BUILDINGS, standsAt } = await import('../../src/world/hubLayout.ts');
 const { surfaceBlockAt } = await import('../../src/world/climate.ts');
-
-const model = (file) => loadPlace(file, () => {
-  const b = readFileSync(resolve(process.cwd(), file)), own = new ArrayBuffer(b.length); // jsdom's own kind of buffer
-  new Uint8Array(own).set(b);
-  return modelReader().parseAsync(own, '');
-});
 
 let io, top, seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -90,14 +87,15 @@ beforeAll(async () => {
   act(() => { for (let k = 0; k < 40; k++) step(); });
 });
 
-/** The land round a point, `m` metres each way. */
-function land(x, z, m) {
+/** The land round a point, `m` metres each way; what grows there goes into `trees`. */
+function land(x, z, m, trees = []) {
   const r = Math.ceil(m / CHUNK_SIZE);
   for (let cx = chunkOf(x) - r; cx <= chunkOf(x) + r; cx++) for (let cz = chunkOf(z) - r; cz <= chunkOf(z) + r; cz++) io.post({ type: 'generate', payload: { cx, cz } });
-  for (const { payload: { cx, cz, positions, indices, treeShape } } of io.received.splice(0).filter((q) => q.type === 'chunk_mesh')) {
+  for (const { payload: { cx, cz, positions, indices, treeShape, trees: grown } } of io.received.splice(0).filter((q) => q.type === 'chunk_mesh')) {
     const rb = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE));
     h.world.createCollider(RAPIER.ColliderDesc.trimesh(positions, indices), rb);
     if (treeShape) h.world.createCollider(RAPIER.ColliderDesc.trimesh(treeShape.positions, treeShape.indices), rb);
+    for (let i = 0; i < (grown?.length ?? 0); i += 5) trees.push({ x: grown[i], z: grown[i + 2], kind: grown[i + 3] });
   }
 }
 
@@ -135,7 +133,7 @@ it('about every landmark near home', async () => {
   const held = {};
   for (const m of kinds.values()) {
     land(m.x, m.z, LANDMARK_DESIGNS[m.kind].reach + 4);
-    modelCollider(h.world, RAPIER, (await model(`src/render/models/landmark-${m.kind}.glb`)).solid, [m.x, m.y, m.z], m.yaw);
+    modelCollider(h.world, RAPIER, (await placeModel(`landmark-${m.kind}`)).solid, [m.x, m.y, m.z], m.yaw);
     h.world.step();
     for (let i = 0; i < 4; i++) {
       // Down near its middle, where its chest is.
@@ -149,7 +147,7 @@ it('about every landmark near home', async () => {
 it('whoever a stone has closed round is set down beside it, once', async () => {
   // A hero set off from a shrine before its stones had loaded, and walked into where one belongs. The land's top there is inside the stone too, and
   // they were stood on it three times a second.
-  const m = landmarksInSight(0, 0, [], null).find((l) => l.kind === 'shrine'), { solid } = await model('src/render/models/landmark-shrine.glb');
+  const m = landmarksInSight(0, 0, [], null).find((l) => l.kind === 'shrine'), { solid } = await placeModel('landmark-shrine');
   land(m.x, m.z, 26);
   modelCollider(h.world, RAPIER, solid, [m.x, m.y, m.z], m.yaw);
   h.world.step();
@@ -180,8 +178,7 @@ async function village() {
   if (roofs) return roofs;
   land(8, 8, 40);
   const ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
-  const models = await loadVillageModels((url) => model(url.replace(/^\//, '')));
-  const made = villageSolids(h.world, RAPIER, { tower: models.watchtower.solid, roofs: villageRoofs(models, ground, PAD_TOP) }, ground, PAD_TOP).map((w) => w.make());
+  const made = villageSolids(h.world, RAPIER, await laidVillage(ground, PAD_TOP), ground, PAD_TOP).map((w) => w.make());
   h.world.step();
   return roofs = made.at(-1);
 }
@@ -288,4 +285,35 @@ it('and a roof lets nobody in who is hauled, flies, leaps or rolls at it', async
   }
   expect(did.haul > 12 && did.glide > 12 && did.on > 25, `SETUP: hauled, flown and landed on a roof: ${JSON.stringify(did)}`).toBe(true);
   expect(through, 'went through a roof').toEqual([]);
+}, 60000);
+
+it('nobody who runs straight at a tree is held by it', () => {
+  // Firs, saplings and what lies under trees stood in the way as blocks do: a hero who ran for five minutes and never steered was held for 82 seconds of them.
+  const HOME = { x: 72, z: 72 }, trees = [];
+  land(HOME.x, HOME.z, 40, trees);
+  h.world.step();
+  const level = (t, a) => { const y = [-4, -2, 2, 4].map((m) => top(t.x + Math.cos(a) * m, t.z + Math.sin(a) * m)); return Math.max(...y) - Math.min(...y) < 1.2; };
+  const held = [];
+  let ran = 0;
+  for (const t of trees) {
+    const a = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k * Math.PI) / 4).find((way) => level(t, way));
+    if (a === undefined || ran >= 40 || Math.hypot(t.x - HOME.x, t.z - HOME.z) > 28) continue; // and not where the land made here ends
+    ran += 1;
+    const from = { x: t.x - Math.cos(a) * 3.5, z: t.z - Math.sin(a) * 3.5 };
+    stand({ ...from, y: top(from.x, from.z) + 1.2 });
+    act(() => {
+      for (let k = 0; k < 150; k++) {
+        const p = h.body.translation();
+        h.camera.position.set(p.x, p.y + 0.67, p.z);
+        h.camera.lookAt(p.x + Math.cos(a), p.y + 0.67, p.z + Math.sin(a));
+        h.camera.updateMatrixWorld();
+        setIntent('moveF', true);
+        step();
+      }
+    });
+    const p = h.body.translation(), past = (p.x - t.x) * Math.cos(a) + (p.z - t.z) * Math.sin(a);
+    if (past < 2) held.push(`kind ${t.kind} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}: ${past.toFixed(1)} m past it`);
+  }
+  expect(ran, 'SETUP: trees on level land').toBeGreaterThan(12);
+  expect(held).toEqual([]);
 }, 60000);

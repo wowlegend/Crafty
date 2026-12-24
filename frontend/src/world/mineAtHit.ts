@@ -7,7 +7,7 @@ import { chop } from './chop.ts';
 import { strikeOre } from './caves/strike.ts';
 import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
-import { notifyDenied } from '../store/denyToast.ts';
+import { notifyCommon, notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { handPaid, pays } from './handPay.ts';
 import { net } from '../net/company.ts';
@@ -50,7 +50,7 @@ export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak
 }
 
 const NOTHING = { tree: null, thing: null };
-type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore'] };
+type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore']; sapling?: BuildRayHit['sapling'] };
 
 /**
  * Takes what the build ray met. `playBreak` is the Delete Tool's sound; a single mine's is played by creditBrokenBlock, on the worker's
@@ -65,7 +65,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
-    if (net.common?.(tx, tz, h.onGrown ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
+    if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyCommon(tx, tz, true); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
@@ -79,7 +79,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
         strikeOre(h.ore, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);
     }
-    const { tree, thing } = h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint, h.normal) : NOTHING;
+    const { tree, thing } = h.sapling ? { tree: h.sapling, thing: null } : h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint) : NOTHING;
     if (tree) {
         chop(tree, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);

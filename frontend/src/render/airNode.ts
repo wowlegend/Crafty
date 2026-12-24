@@ -5,8 +5,10 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { WIND_DIR, wind } from './wind.ts';
+import { countryNow } from './countryAir.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
-import { groundNode, readGround } from './groundMapNode.ts';
+import { groundNode, groundEasedNode, readGround } from './groundMapNode.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { CLOUD_BASE } from './cloudShape.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -21,7 +23,7 @@ import type { Float, PerChannel, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.t
 
 const TIER: Readonly<Record<Tier, number>> = { low: 0.3, med: 0.6, high: 1 };
 /** The place and the hour, as what drifts asks of them: each 0 to 1. */
-interface Scene { sunny: number; meadow: number; leafy: number; shed: number; lair: number }
+interface Scene { sunny: number; fair: number; dark: number; meadow: number; leafy: number; shed: number; lair: number }
 /** One kind of thing in the air: how many at most, how much of it there should be now, and the least that is ever drawn of it. */
 interface Fall { mesh: THREE.Mesh<THREE.InstancedBufferGeometry>; count: number; amount: { value: number }; wants(scene: Scene): number; floor: number }
 const seeds = (name: string, count: number, n = 4) => {
@@ -40,6 +42,7 @@ const quads = (name: string, count: number) => {
 };
 const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
   const m = new THREE.Mesh(geometry, material);
+  m.name = 'in-the-air';
   m.frustumCulled = false;
   m.renderOrder = order;
   m.visible = false;
@@ -140,10 +143,18 @@ interface Drifter {
   /** Drawn out this many times along the wind. */
   stretch?: number;
   tumble?: number;
+  /** Wing beats: radians a second. */
+  flap?: number;
   /** 'rest': not there once it is under the ground. */
   ground?: 'rest' | 'any';
   /** Metres over the ground between which it thins away. */
   above?: readonly [from: number, to: number] | null;
+  /** Kept this many metres over the ground, wherever the ground goes: for what lives by it. */
+  hug?: readonly [from: number, to: number] | null;
+  /** Drawn not where it is but as its own image lying in still water, as long as ripples draw out a lamp's. The same name gives it the same places. */
+  gleam?: boolean;
+  /** Metres from the eye between which it comes to be there: what shines must not sit on the lens. */
+  clear?: readonly [from: number, to: number];
   params?: Parameters<typeof see>[0];
   wants: Fall['wants'];
   floor?: number;
@@ -154,7 +165,7 @@ interface Drifter {
  * A cloud of small things. `box` the space round the camera they fill, `size` [least, more] metres, `drop` their fall
  * (up when negative), `drift` how much of the wind they ride, `sway` [metres, speed], `paint` what one looks like.
  */
-function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, paint, ground = 'rest', above = null, params, wants, floor = 0.02 }: Drifter): Fall {
+function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, clear = [0.5, 1.8], params, wants, floor = 0.02 }: Drifter): Fall {
   const amount = uniform(0);
   const b = vec3(...box);
   const wander = vec3(
@@ -164,12 +175,17 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   const pace = seed2.z.mul(0.6).add(0.7);
   const moved = vec3(u.blown.x.mul(drift), u.time.mul(-drop), u.blown.y.mul(drift)).mul(pace);
   const { at: base, edge } = inBox(seed.xyz, b, moved);
-  const at = base.add(wander).toVar();
-  const g = groundNode(at.xz).toVar();
+  const free = base.add(wander).toVar();
+  const g = (hug ? groundEasedNode(free.xz) : groundNode(free.xz)).toVar();
+  const at = hug ? vec3(free.x, g.add(mix(hug[0], hug[1], seed.y)).add(wander.y.mul(0.4)), free.z).toVar() : free;
+  // Its image is on the straight line from the eye to it, where the way down to the water is to the way up from it as their heights are.
+  const eyeOver = cameraPosition.y.sub(SEA_LEVEL).max(0.05), image = mix(cameraPosition.xz, at.xz, eyeOver.div(eyeOver.add(at.y.sub(SEA_LEVEL).max(0.05)))).toVar();
   const away = at.sub(cameraPosition);
   const far = length(away);
-  let there = smoothstep(0.5, 1.8, far).mul(edge);
-  if (ground === 'rest') there = there.mul(step(g, at.y));
+  let there = smoothstep(clear[0], clear[1], far).mul(edge);
+  if (hug) there = there.mul(step(-60, g.sub(cameraPosition.y)));
+  else if (ground === 'rest') there = there.mul(step(g, at.y));
+  if (gleam) there = there.mul(float(1).sub(smoothstep(0.02, 0.3, groundEasedNode(image).sub(SEA_LEVEL))));
   if (above) there = there.mul(float(1).sub(smoothstep(above[0], above[1], at.y.sub(g)))).mul(step(-100, g));
   const s = max(seed2.w.mul(size[1]).add(size[0]), far.mul(0.0013), pixels(1.4, far)).toVar();
   const toEye = normalize(away);
@@ -180,13 +196,18 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
     right = along.mul(stretch);
     up = normalize(cross(along, toEye));
   }
-  const spin = u.time.mul(tumble).mul(seed2.x.sub(0.5)).mul(2).add(seed.y.mul(6.28));
+  if (gleam) {
+    const line = image.sub(cameraPosition.xz), long = length(line).max(0.5), along = line.div(long);
+    right = vec3(along.y.negate(), 0, along.x).mul(0.5);
+    up = vec3(along.x, 0, along.y).mul(long.mul(long).mul(0.09).div(eyeOver).clamp(0.4, 6));
+  }
+  const spin = flap ? sin(u.time.mul(1.3).add(seed.x.mul(60))).mul(0.35).add(seed2.y.sub(0.5)) : u.time.mul(tumble).mul(seed2.x.sub(0.5)).mul(2).add(seed.y.mul(6.28));
   const c = cos(spin);
   const n = sin(spin);
-  const q = tumble ? vec2(positionGeometry.x.mul(c).sub(positionGeometry.y.mul(n)), positionGeometry.x.mul(n).add(positionGeometry.y.mul(c))) : positionGeometry.xy;
-  const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : float(1);
+  const q = tumble || flap ? vec2(positionGeometry.x.mul(c).sub(positionGeometry.y.mul(n)), positionGeometry.x.mul(n).add(positionGeometry.y.mul(c))) : positionGeometry.xy;
+  const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : flap ? abs(sin(u.time.mul(flap).mul(seed2.x.mul(0.5).add(0.75)).add(seed.x.mul(50)))).mul(0.9).add(0.1) : float(1);
   const m = see(params);
-  m.vertexNode = project(at.add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
+  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
   const vThere = varying(there.mul(amount), `v${name}`);
   const vSeed = varying(vec4(seed2.x, seed2.y, dot(toEye, normalize(u.sun)), flip), `s${name}`);
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
@@ -244,6 +265,39 @@ const embers = (count: number) => drifters('embers', count, {
   box: [40, 22, 40], size: [0.05, 0.07], drop: -1.1, drift: 0.5, sway: [0.9, 1.4], params: { blending: THREE.AdditiveBlending }, ground: 'any',
   wants: (s) => s.lair,
   paint: (q, a, s) => vec4(mix(vec3(1.5, 0.22, 0.03), vec3(1.9, 0.62, 0.08), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
+});
+
+// Butterflies: two pairs of wings that open and shut.
+const wings = (count: number) => drifters('wings', count, {
+  box: [20, 20, 20], size: [0.15, 0.09], drop: 0, drift: 0.12, sway: [1.5, 0.8], flap: 13, hug: [0.7, 2.2], wants: (s) => s.sunny * countryNow.wings,
+  paint: (q, a, s) => {
+    const x = abs(q.x), fore = length(vec2(x.sub(0.5).div(0.46), q.y.sub(0.3).sub(x.mul(0.35)).div(0.4))), hind = length(vec2(x.sub(0.36).div(0.34), q.y.add(0.42).div(0.34))), body = length(vec2(q.x.div(0.07), q.y.div(0.55)));
+    const wing = fore.min(hind), hue = mix(mix(vec3(0.95, 0.9, 0.72), vec3(1, 0.62, 0.08), step(0.3, s.x)), mix(vec3(0.16, 0.42, 1), vec3(0.95, 0.24, 0.34), step(0.8, s.x)), step(0.55, s.x));
+    const light = u.air.mul(0.5).add(u.sunlight.mul(0.75));
+    // Paler by the body, dusky toward the tips of the fore wings: no line round them.
+    const dusk = smoothstep(0.35, 1.15, x.add(q.y.mul(0.35))).mul(0.8), tone = mix(mix(hue, vec3(1, 0.96, 0.86), smoothstep(0.5, 0, x).mul(0.35)), hue.mul(0.16), dusk);
+    return vec4(mix(tone, vec3(0.06, 0.045, 0.035), smoothstep(1, 0.6, body)).mul(light), smoothstep(1, 0.8, wing).max(smoothstep(1, 0.7, body)).mul(a));
+  },
+});
+// Lights over a swamp, that go out as one comes near. There by day too, hardly seen.
+const wisps = (count: number, gleam: boolean) => drifters('wisps', count, {
+  gleam,
+  box: [46, 46, 46], size: [1.3, 1.1], drop: 0, drift: 0.05, sway: [1.6, 0.22], hug: [1.6, 3.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => (0.35 + 0.65 * s.dark) * countryNow.wisps,
+  paint: (q, a, s) => {
+    const r2 = dot(q, q), breath = sin(u.time.mul(s.y.mul(0.7).add(0.5)).add(s.x.mul(40))).mul(0.4).add(0.6);
+    const glow = gleam ? exp(r2.mul(-6)).sub(0.0025).max(0) : exp(r2.mul(-7)).mul(0.8).add(exp(r2.mul(-70)).mul(6)).sub(0.0004).max(0);
+    return vec4(mix(vec3(0.24, 1, 0.3), vec3(0.16, 0.8, 1), smoothstep(0.55, 0.75, s.x)).mul(glow).mul(breath), a);
+  },
+});
+// Ice too fine to fall, that flashes as it turns in the sun or the moon; none by the eye itself, where one flash would be a white disc on the picture.
+const glints = (count: number) => drifters('glints', count, {
+  box: [24, 11, 24], clear: [2.5, 9], size: [0.04, 0.03], drop: 0.12, drift: 0.2, sway: [0.4, 0.4], params: { blending: THREE.AdditiveBlending }, wants: (s) => s.fair * countryNow.glint,
+  paint: (q, a, s) => vec4(u.sunlight.mul(0.8).add(u.air.mul(0.5)).mul(sin(u.time.mul(s.x.mul(2.5).add(1.4)).add(s.y.mul(90))).max(0).pow(6).mul(40)), soft(q, 2).mul(a).mul(lit(s))),
+});
+// Sand that runs along the dunes on a fair day: a stir in the air over them, no paler than the land it came from, so in shade it is no row of stripes.
+const skims = (count: number) => drifters('skims', count, {
+  box: [36, 36, 36], clear: [2.5, 10], size: [0.12, 0.16], drop: 0, drift: 1.7, sway: [0.25, 1.6], stretch: 11, hug: [0.02, 0.45], wants: (s) => s.fair * countryNow.skim,
+  paint: (q, a) => vec4(u.air.mul(0.55).add(u.sunlight.mul(vec3(0.6, 0.48, 0.33))), soft(q, 2).mul(a).mul(0.17)),
 });
 
 // ---- birds ----
@@ -378,7 +432,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export class AirLife {
   group = new THREE.Group();
   falls = [
-    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520),
+    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
   ];
   birds = birds();
   bolt = bolt();
@@ -404,7 +458,8 @@ export class AirLife {
     u.sun.value.fromArray(sky.sunDir);
     u.sunlight.value.copy(sky.sunColor).multiplyScalar(0.35 + 0.65 * sky.daylight);
     const fair = (1 - Math.min(1, w.storm * 2.2)) * (1 - w.cold) * (1 - w.dry);
-    const state = { sunny: smooth(-0.02, 0.12, sky.sunDir[1]) * fair, meadow, leafy: leafy * (1 - 0.7 * w.rain), shed: (shed?.much ?? 0) * (1 - 0.7 * w.rain), lair };
+    const quiet = 1 - Math.min(1, w.storm * 2.2 + w.dust + w.snow * 2);
+    const state = { fair: quiet, dark: 1 - sky.daylight, sunny: smooth(-0.02, 0.12, sky.sunDir[1]) * fair, meadow, leafy: leafy * (1 - 0.7 * w.rain), shed: (shed?.much ?? 0) * (1 - 0.7 * w.rain), lair };
     if (shed && shed.much > 0) u.shed.value.set(shed.colour);
     const share = TIER[tier] ?? TIER.med;
     let any = false;

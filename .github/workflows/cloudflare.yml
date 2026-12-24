@@ -42,6 +42,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Serve it, built as Cloudflare builds it
+        env: { OPEN_WORLDS: 'yes' } # the title's door to them
         run: |
           npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
           for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
@@ -57,6 +58,11 @@ jobs:
         run: cd frontend && COOP_SITE=http://localhost:8787 node scripts/dev/coop-relay.mjs
       - name: The music comes in parts
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" http://localhost:8787/music/day.mp3)" = "206 100" ]'
+      - name: A file that is not there is told so, and the rules against a flood let all of the build through
+        run: |
+          curl -si http://localhost:8787/assets/none.js | tee "$RUNNER_TEMP/none.txt"; grep -q ' 404' "$RUNNER_TEMP/none.txt"
+          if grep -qi immutable "$RUNNER_TEMP/none.txt"; then echo 'a browser would keep that for a year'; exit 1; fi
+          cd frontend && node scripts/cloud/flood-rules.mjs --check build
       - name: The robot plays from it
         run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
       - name: A player saves their hero and finds it on a laptop; a page goes into an open world where others are. What they saw is published (git fetch origin refs/robot/<sha>-open)

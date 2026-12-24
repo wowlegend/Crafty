@@ -1,9 +1,12 @@
 // landmarkGrade.ts: the land under a landmark, eased level so it stands in the ground instead of over it. A great
 // landmark stands on the highest ground of its square, a hilltop or a mountain's shoulder: without this its near side
-// hung in the air and its far side was buried. Called for every column of the world by world/heightAt.ts, so a chunk with
+// hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
-import { isLandmarkChunk } from './landmarks.ts';
+import { greater, isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
+import { blocks } from './carve.ts';
+import { wildness } from './wilds.ts';
+import { isCarved } from './worldNoise.ts';
 import type { LandColumn } from './heightAt.ts';
 import type { Noise } from './worldNoise.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -45,7 +48,7 @@ export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: 
   const key = cx * 1048576 + cz;
   let near = w.chunks.get(key);
   if (near === undefined) {
-    near = sitesNear(w, cx, cz, ask, lair);
+    near = sitesNear(w, cx, cz, ask, lair, isCarved(noise2D));
     if (w.chunks.size > 60000) w.chunks.clear();
     w.chunks.set(key, near);
   }
@@ -58,19 +61,21 @@ export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: 
   const dry = river.strength > 0 ? Math.min(1, Math.max(0, (river.dist - river.halfWidth - 2) / RIVER_BANK_M)) : 1;
   let best = 0;
   let out = land;
+  // Among carved mountains its shelf has a broken edge, out of the rock on one side and over a buttress on the other.
+  const wild = isCarved(noise2D) ? wildness(x, z) : 0, rough = wild === 0 ? 0 : wild * blocks(noise2D, x + 900, z - 400);
   // The nearest has the last word, so a landmark's own middle keeps exactly its height.
   for (const s of near) {
-    const d = Math.hypot(x - s.x, z - s.z);
+    const at = Math.hypot(x - s.x, z - s.z), d = at - rough * 0.32 * s.pad.blend * Math.min(1, Math.max(0, (at - s.pad.flat) / 12));
     const t = Math.min(1, Math.max(0, (s.pad.flat + s.pad.blend - d) / s.pad.blend));
     const k = t * t * (3 - 2 * t) * dry * free;
     if (k <= 0) continue;
     const own = Math.max(0, 1 - d / 4) * free;
     const share = Math.max(own, k * (1 - best));
-    out += (s.y - out) * share;
+    out += (s.y - out) * share + rough * Math.min(7, Math.abs(s.y - out) * 0.4) * 4 * k * (1 - k);
     best = Math.max(best, k);
   }
   if (best === 0) return column.baseHeight;
-  // Along the shore the seabed is blended into a column after this (world/oceanProfile.ts oceanGroundY), so what is
+  // Along the shore the seabed is blended into a column after this (world/oceanProfile.js oceanGroundY), so what is
   // answered there is the height that blends to the ground wanted.
   return baseForGround(out, column.n, column.continent) ?? column.baseHeight;
 }
@@ -93,8 +98,8 @@ function siteAt(cx: number, cz: number, ask: Asker, lair: Flat): Site | null {
   return isSeaColumn(surfaceY) || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, x, z, y, surfaceY };
 }
 
-/** The great landmark of a cell, as world/landmarkField.ts greatLandmarkOf finds it. */
-function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat) {
+/** The great landmark of a cell, as world/landmarkField.js greatLandmarkOf finds it. */
+function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat, carved: boolean) {
   const key = gx * 1048576 + gz;
   let best = w.cells.get(key);
   if (best !== undefined) return best;
@@ -102,20 +107,20 @@ function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat) {
   for (let cz = gz * GREAT_CELL; cz < (gz + 1) * GREAT_CELL; cz++) {
     for (let cx = gx * GREAT_CELL; cx < (gx + 1) * GREAT_CELL; cx++) {
       const s = siteAt(cx, cz, ask, lair);
-      if (s && (!best || s.surfaceY > best.surfaceY)) best = s;
+      if (s && (!best || greater(s, best, carved))) best = s;
     }
   }
   w.cells.set(key, best);
   return best;
 }
 
-function sitesNear(w: World, cx: number, cz: number, ask: Asker, lair: Flat) {
+function sitesNear(w: World, cx: number, cz: number, ask: Asker, lair: Flat, carved: boolean) {
   const out: Near[] = [];
   for (let dz = -REACH_CHUNKS; dz <= REACH_CHUNKS; dz++) {
     for (let dx = -REACH_CHUNKS; dx <= REACH_CHUNKS; dx++) {
       const s = siteAt(cx + dx, cz + dz, ask, lair);
       if (!s) continue;
-      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), ask, lair);
+      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), ask, lair, carved);
       const great = !!g && g.cx === s.cx && g.cz === s.cz;
       if (!great && (Math.abs(dx) > 2 || Math.abs(dz) > 2)) continue;
       out.push({ x: s.x, z: s.z, y: s.y, pad: great ? LANDMARK_PAD.great : LANDMARK_PAD.small, size: great ? 1 : 2 });

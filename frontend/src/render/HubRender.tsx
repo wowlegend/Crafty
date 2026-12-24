@@ -12,7 +12,10 @@ import { lazySlot } from '../utils/late.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 
-const HubModels = lazySlot(() => import('./HubModels.tsx'));
+const loadHub = () => import('./HubModels.tsx');
+// Asked for with the scene's own code: once the page is at the first picture, each step of a download waits behind a long piece of that.
+void loadHub().catch(() => {});
+const HubModels = lazySlot(loadHub, null, 'picture');
 
 /** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.ts). */
 const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));

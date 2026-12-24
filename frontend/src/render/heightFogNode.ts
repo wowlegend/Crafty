@@ -18,6 +18,7 @@ const u = {
   // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
   open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),
   mist: each(0, () => air.mist),
+  floor: each(MIST_FLOOR, () => air.floor),
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),
   sunward: each(air.sunward, () => air.sunward),
@@ -29,8 +30,8 @@ const u = {
 const FAIR = CLEAR[3];
 
 /** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
-export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
-  const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
+export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, ground: Float = float(MIST_FLOOR)) {
+  const a = exp(min(max(y0.sub(ground).negate().div(MIST_RISE), -40), 0.7));
   const rise = max(y1.sub(y0).div(MIST_RISE), -8).add(0.0031); // never quite level: the sum below divides by it
   const k = float(1).sub(exp(rise.negate())).div(rise);
   return density.mul(a).mul(d).mul(max(k, 0));
@@ -53,7 +54,9 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   If(d.greaterThan(MIST_FROM), () => {
     const dir = to.div(max(d, 0.001));
     // The first metres are clear, so what the player stands among keeps its own colour.
-    const clear = max(d.sub(24), 0).div(u.clear);
+    // Past where a fair day has taken most of a far wood's own colour it takes the rest slowly, so the last of the land is still land, and no white line
+    // stands between it and the mountains. A storm shuts it out as before.
+    const way = max(d.sub(24), 0).div(u.clear).toVar(), clear = way.sub(max(way.sub(0.9), 0).mul(0.78).mul(u.open));
     const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
     const { glow, air: near } = airAlong(dir);
     // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
@@ -63,7 +66,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
     // The mist lies in banks a few hundred metres across.
     const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM)).negate()));
+    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM), u.floor).negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
   return seen;
@@ -74,11 +77,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
  *  behind a storm, a fog or a boss's sky it is gone. */
 export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
   const thick = pow(float(FAIR).div(u.clear), 1.5).toVar();
-  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(thick.add(0.7).add(low.mul(3)))).toVar();
+  // A fair dawn or night veils it by half as much as it does the land, or the great mountain is gone at the hour a new world opens in.
+  const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
+  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open));
   // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
   const out = smoothstep(5, 14, thick).oneMinus();
-  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, thick)).mul(out));
+  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
 });
 
 /** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */

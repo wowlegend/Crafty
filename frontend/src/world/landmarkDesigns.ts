@@ -32,7 +32,7 @@ interface LandmarkDesign {
   /** May stand as the one great landmark of its 768 m square, seen from 2.4 km. */
   readonly great: boolean;
 }
-export type LandmarkKind = 'shrine' | 'gate' | 'head' | 'waypost' | 'spire' | 'circle' | 'eldertree' | 'beacon' | 'bridge' | 'guardian' | 'temple' | 'lair' | 'king' | 'spirit' | 'skull' | 'owl' | 'loft';
+export type LandmarkKind = 'shrine' | 'gate' | 'head' | 'waypost' | 'spire' | 'circle' | 'eldertree' | 'beacon' | 'bridge' | 'guardian' | 'temple' | 'lair' | 'king' | 'spirit' | 'skull' | 'owl' | 'loft' | 'whale';
 export const LANDMARK_DESIGNS: Readonly<Record<LandmarkKind, LandmarkDesign>> = {
   shrine: { top: 26, reach: 15, floor: 5.5, altar: 1.2, light: 12.6, star: [0, 12.6, -1.4], near: 130, great: false },
   gate: { top: 11, reach: 10, floor: 1.2, altar: 0, light: null, star: [0, 9.5, 0], near: 100, great: false },
@@ -50,6 +50,7 @@ export const LANDMARK_DESIGNS: Readonly<Record<LandmarkKind, LandmarkDesign>> = 
   guardian: { top: 39.5, reach: 25, floor: 3.3, altar: 0.94, light: null, star: [0, 36, -10.4], near: 200, great: true },
   temple: { top: 50, reach: 44, floor: 5.5, altar: 0.94, light: null, star: [0, 27, -16], near: 240, great: true },
   loft: { top: 53, reach: 21, floor: 5.5, altar: 0, light: null, star: [0, 48, -12], near: 150, great: true },
+  whale: { top: 21, reach: 44, floor: 0, altar: 0, light: null, star: [0, 9.2, 0], near: 200, great: true },
   lair: { top: 95, reach: 56, floor: 34, altar: 0, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
 };
 
@@ -61,17 +62,19 @@ const GREAT_SHRINES: Partial<Record<BiomeName, readonly LandmarkKind[]>> & { pla
 };
 const GREAT_RUINS: typeof GREAT_SHRINES = {
   forest: ['temple', 'guardian'], jungle: ['temple', 'guardian'], swamp: ['temple', 'bridge'],
-  plains: ['bridge', 'guardian'], meadow: ['guardian', 'bridge'], savanna: ['bridge', 'guardian'],
-  snow: ['guardian', 'bridge', 'temple'], taiga: ['guardian', 'temple'], desert: ['guardian', 'bridge'], mesa: ['bridge', 'guardian'],
+  plains: ['bridge', 'guardian'], meadow: ['guardian', 'bridge'], savanna: ['whale', 'bridge', 'guardian'],
+  snow: ['whale', 'guardian', 'whale', 'temple'], taiga: ['guardian', 'temple'], desert: ['whale', 'guardian', 'whale', 'bridge'], mesa: ['whale', 'bridge', 'guardian'],
 };
 const SMALL_RUINS: Partial<Record<BiomeName, readonly LandmarkKind[]>> & { plains: readonly LandmarkKind[] } = {
   plains: ['gate', 'head', 'king', 'owl', 'waypost'],
   forest: ['spirit', 'gate', 'spirit', 'owl', 'head'], jungle: ['spirit', 'king', 'spirit', 'head', 'gate'], swamp: ['spirit', 'king', 'head', 'waypost'], taiga: ['spirit', 'owl', 'gate', 'head', 'waypost'],
 };
-/** A great ruin this near the Hearth is always the kneeling knight: who bows to him finds a fight (missions/secrets/knight.ts), and
+/** The nearest great ruin, if it is this near the Hearth, is the kneeling knight: who bows to him finds a fight (missions/secrets/knight.ts), and
  *  left to chance he stood a mile off in most worlds. */
 export const WATCH_M = 900;
-/** Past it, this share of the great ruins are hills that hang in the air: about two within a walk of an hour, and one or more on any skyline. */
+/** The next nearest is a hill that hangs in the air, if it is this near: each new player sees one from the hills of home and asks how that can be. Of
+ *  all the others this share. */
+export const LOFTS_M = 1300;
 const LOFTS = 0.4;
 /** Within this of the Blight Heart half the small ruins are the bones of what came before it: the way to the dragon. */
 export const BONES_M = 620;
@@ -96,10 +99,10 @@ export function siteHash(cx: number, cz: number, salt: number) {
 
 /** The design a landmark site is built to: by its type (0 a shrine, 1 a ruin), whether it is its square's great one, and
  *  the land it stands on; a small ruin close before a shrine (`guards`) is the gate to it, and one on the way to the dragon
- *  (`bones`) may be a skull. */
-export function landmarkKind({ cx, cz, type }: { cx: number; cz: number; type: LandmarkType }, great: boolean, biome: BiomeName, guards = false, bones = false): LandmarkKind {
+ *  (`bones`) may be a skull. `near` is what a great ruin owes to being close to home. */
+export function landmarkKind({ cx, cz, type }: { cx: number; cz: number; type: LandmarkType }, great: boolean, biome: BiomeName, guards = false, bones = false, near: 'guardian' | 'loft' | null = null): LandmarkKind {
   const pick = (list: readonly LandmarkKind[]) => list[Math.floor(siteHash(cx, cz, 31) * list.length)];
-  if (great && type !== 0 && Math.hypot(cx + 0.5, cz + 0.5) * 16 < WATCH_M) return 'guardian';
+  if (great && near) return near;
   if (great && type !== 0 && siteHash(cx, cz, 43) < LOFTS) return 'loft';
   if (great) return pick((type === 0 ? GREAT_SHRINES : GREAT_RUINS)[biome] || (type === 0 ? GREAT_SHRINES : GREAT_RUINS).plains);
   if (type === 0) return 'shrine';

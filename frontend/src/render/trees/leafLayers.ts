@@ -1,14 +1,18 @@
-// leafLayers.ts: the trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed and baked by
-// scripts/art/bake-foliage.py into public/foliage/ and unpacked here, off the main thread. Two arrays of what treeNodeMaterial.ts paints with:
+// The trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed leaves and bark baked by
+// scripts/art/bake-foliage.py into render/trees/leaves/ and unpacked here, off the main thread (treeModels.worker.ts). A texel
+// holds, not a colour, but what the tree material (treeNodeMaterial.ts) paints with, in two arrays:
 //   detail  R  light: twice it, squared, times the tree's own colour (a leaf's rib, a crack in the bark)
 //           G  hue: below 0.5 cooler, above it warmer
 //           B  1 for a leaf's blade, 0 for its twig; on bark, how high it stands, which is where moss takes
 //           A  a leaf's edge as a distance, 0.5 on the edge, so the cut stays crisp however near the eye
 //   relief  RG the slope of the leaf or the bark
+// PURE but for fetchLeafLayers: the tests run the rest.
+import detail from './leaves/detail.avif?url';
+import relief from './leaves/relief.avif?url';
 
-import { clamp01 } from '../../utils/curves.ts';
-import { mulberry32 } from '../../game/seededRandom.ts';
-const LAYER_SIZE = 512;
+const FILES = { detail, relief };
+
+export const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
   'barkOak', 'barkBirch', 'barkPine', 'barkSmooth', 'barkPalm'] as const;
 export type LayerName = typeof LAYERS[number];
@@ -20,6 +24,19 @@ export const FIRST_BARK = LAYER.barkOak;
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
 export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
+
+/** A small seeded generator (mulberry32). */
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** The share of a layer's texels that the cut at the edge keeps. */
 export function coverage(data: Uint8Array, from: number, count: number) {
@@ -33,7 +50,7 @@ export function coverage(data: Uint8Array, from: number, count: number) {
  * thins a cut-out as it shrinks, so a far crown goes bald: with `cut`, each leaf level's alpha is lifted until the cut
  * keeps the share of texels the full size keeps.
  */
-function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
+export function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
   const levels: LeafLevel[] = [{ data: base, width: S, height: S }];
   const want = cut ? LAYERS.map((_, i) => coverage(base, i * S * S * 4, S * S)) : null;
   let prev = levels[0], raw = base;
@@ -61,7 +78,7 @@ function mipsOf(base: Uint8Array<ArrayBuffer>, S: number, cut: boolean) {
 }
 
 /** The two baked pictures' texels (four bytes each) as the two arrays. */
-function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = LAYER_SIZE): LeafLayers {
+export function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = LAYER_SIZE): LeafLayers {
   const n = S * S * LAYERS.length, d = new Uint8Array(n * 4), r = new Uint8Array(n * 4);
   for (let l = 0; l < LAYERS.length; l++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const row = l * S + y, o = (row * S + x) * 4, a = (row * 2 * S + x) * 4, blue = relief[o + 2];
@@ -76,7 +93,7 @@ function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = 
 export function plainLayers(S = 64) {
   const detail = new Uint8Array(S * 2 * S * LAYERS.length * 4), relief = new Uint8Array(S * S * LAYERS.length * 4);
   LAYERS.forEach((_, l) => {
-    const r = mulberry32(41 + l * 97), dabs = Array.from({ length: 26 }, () => [0.12 + 0.76 * r(), 0.08 + 0.84 * r(), 0.05 + 0.05 * r()]);
+    const r = rng(41 + l * 97), dabs = Array.from({ length: 26 }, () => [0.12 + 0.76 * r(), 0.08 + 0.84 * r(), 0.05 + 0.05 * r()]);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       let sd = -1;
       for (const [u, v, q] of dabs) sd = Math.max(sd, q - Math.hypot((x + 0.5) / S - u, (y + 0.5) / S - v));
@@ -88,12 +105,12 @@ export function plainLayers(S = 64) {
   return unpackLayers(detail, relief, S);
 }
 
-/** The baked pictures under `at`, unpacked; the plain ones when they will not come. In a worker. */
-export async function fetchLeafLayers(at = '/foliage/') {
-  const read = async (name: string) => {
+/** The baked pictures, unpacked; the plain ones when they will not come. In a worker. */
+export async function fetchLeafLayers() {
+  const read = async (name: keyof typeof FILES) => {
     for (let tries = 0; ; tries++) {
       try {
-        const reply = await fetch(`${at}${name}.avif`);
+        const reply = await fetch(FILES[name]);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
         const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
         const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });

@@ -1,25 +1,42 @@
-// heightAt.ts: the height of the land, and its climate, at any column: the one formula, for the worker that builds the ground and for
-// everybody on the page who asks where it is. The caller brings the noise, made from the world's seed (worldNoise.ts).
+// SINGLE SOURCE OF TRUTH for the procedural surface formula.
+// terrain.worker.js (the renderer) AND climate.ts (the main-thread sampler for footstep audio /
+// biome ambience / landmark base-Y) BOTH import computeHeight, so they CANNOT drift apart.
+//
+// History: climate.ts used to hand-copy this formula and silently went stale (kept 30+n*40 while
+// the worker moved to 40+n*18+highland^2*120). The "characterization test pins it" claim was false
+// (the test only checked biome category, never height), so landmarks were placed at the wrong Y and
+// footstep/ambience read the wrong surface. The mirror+test approach failed; this shared module +
+// the heightat-single-source gate make a re-copy structurally impossible.
+//
+// Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
+// world's seed through worldNoise.ts.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance, ringAhead, RING_BLEND } from './homeAnchor.ts';
 import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade, type Asker } from './landmarkGrade.ts';
-import { BEACH_BAND_TOP, SEA_LEVEL, oceanGroundY } from './oceanProfile.ts';
+import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
-import { climateFields, wildness, LAIR_SITE, type Way } from './wilds.ts';
+import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wilds.ts';
+import { smoothstep } from '../utils/curves.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
-import type { LandAt, Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { bedded, carvedRelief, riverWall } from './carve.ts';
+import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
-export { LAIR_SITE } from './wilds.ts';
+export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
 
 keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
-// Hills over the plain: they rise where a slow noise passes the threshold, on about one column in twenty, so the plain is walked
-// over and a hill is something to see.
-const HIGHLAND_THRESHOLD = 0.62;
-const HIGHLAND_AMP = 90;
+// Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
+// traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,
+// and grows with the square of the excess scaled by AMP. The natural grade round the origin stays near 49, so the
+// Hearth's eased ground (hearthGrade) and the SEA_LEVEL (28) and beach relationships hold.
+// S4 tame-the-mountains (2026-06-15, Kevin: "very mountainous"): raised THRESHOLD 0.45->0.62
+// (highland fires on ~4.4% of columns, was ~15%) + cut AMP 120->90 (max relief +12.8, was +36).
+// Gentle traversable continents with occasional modest rises; the see-it-go-to-it landmarks are
+// the shrines (Ember Frontier direction), not oppressive peaks. Tunables measured via a grid sweep.
+export const HIGHLAND_THRESHOLD = 0.62;
+export const HIGHLAND_AMP = 90;
 
 /** A column's river. Strength 0, dist and reach Infinity where none is near. */
 export interface River {
@@ -87,33 +104,37 @@ function naturalsOf(noise2D: Noise): Asker {
   return a;
 }
 
-/** The same column before the land is eased level under a landmark (world/landmarkGrade.ts). */
+/** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
 function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
-  let continent = continentAt(noise2D, worldX, worldZ);
+  // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
+  // (lower freq = broader continents), paired with OCEAN_CONTINENT_THRESHOLD -0.15 -> -0.35 in
+  // oceanProfile.ts. This only enlarges the continent footprint; the base SURFACE height uses the
+  // 0.01/0.05/0.0018 octaves below, so the origin grade is unchanged (still ~y49). Measured (seed
+  // 12345): nearest deep water moved 27m -> 98m, so spawn reads continent, not a tiny island.
+  let continent = noise2D(worldX * 0.0011, worldZ * 0.0011);
   if (sea !== null) continent = coastContinent(sea, continent);
   const { moisture, temperature } = climateAt(noise2D, worldX, worldZ);
   const n = heightNoise(noise2D, worldX, worldZ);
 
-  const land = missionGrade(noise2D, hearthGrade(wildLand(noise2D, worldX, worldZ, n, continent), worldX, worldZ), worldX, worldZ, landAt);
+  const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
+  const wild = sunkMarsh(noise2D, worldX, worldZ, continent, 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent));
+  const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
-  const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
+  const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
+  let baseHeight = cut;
+  if (isCarved(noise2D)) {
+    const far = wildness(worldX, worldZ), side = 4 * share * (1 - share);
+    baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+  }
 
   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
   return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
 }
 
-/** The noise that parts land from sea: a landmass is a kilometre and more across. The land ends
- *  under oceanProfile.ts OCEAN_CONTINENT_THRESHOLD. */
-export const continentAt = (noise2D: Noise, x: number, z: number) => noise2D(x * 0.0011, z * 0.0011);
-/** The land with its hills and its ranges, before anything is laid into it. `n` is heightNoise there. */
-function wildLand(noise2D: Noise, x: number, z: number, n: number, continent: number) {
-  const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
-  return 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
-}
 /** The plain's own swell at a column, about 0 to 1. */
 const heightNoise = (noise2D: Noise, x: number, z: number) => noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
 
-// A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.ts and sea/seaSite.ts to
+// A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.ts and sea/seaSite.js to
 // choose their places by: the seabed where the column is sea, so a site keeps off the water. One closure a noise, so the
 // hot path above makes none.
 const naturals = new WeakMap<Noise, LandAt>();
@@ -121,26 +142,34 @@ export function landBeforeMissions(noise2D: Noise): LandAt {
   let f = naturals.get(noise2D);
   if (!f) {
     f = (x, z) => {
-      const continent = continentAt(noise2D, x, z), n = heightNoise(noise2D, x, z), wild = wildLand(noise2D, x, z, n, continent);
+      const continent = noise2D(x * 0.0011, z * 0.0011);
+      const n = heightNoise(noise2D, x, z);
+      const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
+      const wild = sunkMarsh(noise2D, x, z, continent, 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent));
       // The last land before the shore reads as beach, so nothing is built at the water's edge.
-      return continent < -0.3 ? Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent)) : wild;
+      if (continent < -0.3) return Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent));
+      return isCarved(noise2D) ? bedded(noise2D, x, z, wild, wildness(x, z)) : wild;
     };
     naturals.set(noise2D, f);
   }
   return f;
 }
 
-// The wild lands: past the home valley and the dragon's plain (wilds.ts wildness) mountain ranges and foothills rise, so the horizon
-// has peaks to walk toward. Ranges stand inland, never straight out of the sea, on the ridge lines of a slow noise, so they are
-// chains with passes between and not scattered bumps.
+// THE WILD LANDS (World W1, DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like
+// Zelda"). The S4 tame plain above stays the HOME VALLEY: inside HOME_CALM_INNER of the Hearth and LAIR_CALM_INNER of
+// the Blight Heart this term is exactly 0, so every column there keeps the height it had. Past them, mountain ranges and
+// rolling foothills rise, so the far horizon has peaks to walk toward. Ranges sit inland (never straight out of the
+// sea), on ridge lines of a low-frequency noise, so they read as chains with passes between, not as scattered bumps.
 /** Peak height a range adds at full ridge, metres; and the foothills' swell everywhere in the wild. */
-const RANGE_AMP = 128;
-const FOOTHILL_AMP = 18;
+export const RANGE_AMP = 128;
+export const FOOTHILL_AMP = 18;
 
 /**
- * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so that the smooth surface meets
- * their stone tops flush; out from them it eases to the land's own height over HEARTH_BLEND metres. The great ring's ground is level too:
- * `ring` is where it stands, or null for the land without it.
+ * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
+ * smooth surface (its ground + 0.5) meets their stone tops flush; out from them the ground eases to the land's own height
+ * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
+ * and more over smooth land beside them, a wall to a marcher (game/localPath.ts STEP_UP). The great ring's ground is level
+ * too: `ring` is where it stands, or null for the land without it.
  */
 export function hearthGrade(land: number, worldX: number, worldZ: number, ring: Readonly<{ x: number; y: number; z: number }> | null = HOME_RING) {
   const ahead = ring !== null && ringAhead(ring.x, ring.z);
@@ -158,6 +187,7 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.ts -0.35).
   const inland = smoothstep(-0.3, 0.05, continent);
   if (inland === 0) return 0;
+  if (isCarved(noise2D)) return wild * inland * carvedRelief(noise2D, worldX, worldZ);
   // Where massifs stand: about a third of the land, in blobs a kilometre or two across.
   const massif = smoothstep(0.0, 0.5, noise2D(worldX * 0.00045 + 7919, worldZ * 0.00045 - 3571));
   let peaks = 0;
@@ -179,24 +209,48 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   return wild * inland * (peaks + foothills);
 }
 
-/**
- * Rivers. One runs where a slow noise crosses zero, so it is a line that wanders for kilometres. Its bed lies under the sea's level, which makes
- * every river the sea's water, swum in and joined at the coast with no water to keep level along a slope. The ground falls to it through a valley
- * whose banks climb RIVER_BANK_RUN metres for each metre of height. They are born in the high interior, as a dry gully past RIVER_SOURCE, and
- * widen toward the sea; the home valley and the dragon's plain have none.
- */
-const RIVER_FREQ = 0.00065;
+// MARSHES. A swamp stood as high and dry as any meadow. In a carved world its heart lies at the sea's own level: hummocks a metre or three over
+// the water with still pools and winding leads between them, reached down a long slope from the land about it. The hills in it stay, as islands.
+/** Ground height in a marsh, metres over the sea on the whole, and how much its hummocks and pools rise and fall about that. */
+const MARSH_OVER = 0.6, HUMMOCK_M = 2;
+function sunkMarsh(noise2D: Noise, x: number, z: number, continent: number, land: number) {
+  if (continent > 0.1 || land > 95 || !isCarved(noise2D)) return land;
+  const wild = wildness(x, z);
+  if (wild < 0.35) return land;
+  // The climate without the frayed edge that its biomes have: a border may break into tongues, a slope may not.
+  const wet = noise2D(x * REGION_FREQ + 4441, z * REGION_FREQ - 2719) * 0.5 + 0.5, warm = noise2D(x * REGION_FREQ - 6151, z * REGION_FREQ + 3389) * 0.5 + 0.5;
+  const k = smoothstep(0.65, 0.735, wet) * smoothstep(0.39, 0.455, warm) * (1 - smoothstep(0.665, 0.73, warm)) * (1 - smoothstep(-0.13, 0.1, continent)) * smoothstep(0.35, 0.85, wild) * (1 - smoothstep(62, 95, land));
+  if (k === 0) return land;
+  const swell = noise2D(x * 0.016 + 731, z * 0.016 - 419) + noise2D(x * 0.047 - 87, z * 0.047 + 233) * 0.6;
+  return land + (RIVER_SEA_LEVEL + MARSH_OVER + swell * HUMMOCK_M - land) * k;
+}
+
+// RIVERS (World W2; REVIEW:world-w1:rivers). A river runs where a low-frequency noise crosses zero, so it is a line that
+// wanders for kilometres, never a dot, and the lines form a network of channels about a kilometre or two apart. Its
+// bed sits RIVER_BED_DEPTH under the sea's own level, which makes every river the sea's water: the voxels fill it
+// (oceanProfile.ts seaFillsCell), a swimmer swims in it, the ocean plane covers it, and where a river meets the coast
+// it simply joins the sea, with no water to keep level along a slope. The ground falls to the bed through a valley
+// whose banks climb RIVER_BANK_RUN metres for each metre of height, so a lowland river lies in a shallow vale and a
+// mountain river in a gorge, its walls steepened where they would otherwise run past the river's reach.
+//
+// Rivers are born in the high interior and widen toward the sea: they fade out where the continent noise rises past
+// RIVER_SOURCE (the upstream valley runs on a little as a dry gully, its bed above the water), and their channel widens
+// as the continent falls toward the coast. Like the ranges, they are wild-land only: inside the home valley and the
+// lair's arena their strength is 0, so no column there changes (tests/world/rivers.test.js).
+export const RIVER_FREQ = 0.00065;
 /** Meander: the river line's coordinates are pushed about by this much (metres) of a finer noise. */
-const RIVER_MEANDER = 55;
-const RIVER_MEANDER_FREQ = 0.0035;
-const RIVER_BED_DEPTH = 3;
+export const RIVER_MEANDER = 55;
+export const RIVER_MEANDER_FREQ = 0.0035;
+/** The sea's level (oceanProfile.ts SEA_LEVEL), typed here so the height formula imports nothing; a test pins the two. */
+export const RIVER_SEA_LEVEL = 28;
+export const RIVER_BED_DEPTH = 3;
 /** The bed's ground height: the bed's top cell is the floor of this, and the sea fills the cells above it. */
-export const RIVER_BED_Y = SEA_LEVEL - RIVER_BED_DEPTH + 0.5;
+export const RIVER_BED_Y = RIVER_SEA_LEVEL - RIVER_BED_DEPTH + 0.5;
 /** Half the water's width, metres: at a source, and where the river reaches the coast. */
-const RIVER_HALF_SOURCE = 4;
-const RIVER_HALF_MOUTH = 14;
+export const RIVER_HALF_SOURCE = 4;
+export const RIVER_HALF_MOUTH = 14;
 /** Metres of bank, outward, for each metre the land stands over the bed. */
-const RIVER_BANK_RUN = 1.7;
+export const RIVER_BANK_RUN = 1.7;
 /**
  * Strength from which a river is drawn as water where nothing reads its voxels (the far field, the ocean plane's reach):
  * a bed carved this far down lies under the sea's level wherever the land stands under about 75 m, so only the dry
@@ -204,12 +258,12 @@ const RIVER_BANK_RUN = 1.7;
  */
 export const RIVER_WATER_STRENGTH = 0.95;
 /** Continent levels: above RIVER_SOURCE no river; by RIVER_MOUTH (the shore ramp, oceanProfile.ts) a river is widest. */
-const RIVER_SOURCE = 0.45;
-const RIVER_MOUTH = -0.35;
+export const RIVER_SOURCE = 0.45;
+export const RIVER_MOUTH = -0.35;
 /** Past this |noise| no column is near enough a river to be carved: the early out that keeps most columns at one call. */
 const RIVER_REACH = 0.4;
 
-function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: number): River {
+export function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: number): River {
   const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
@@ -234,7 +288,7 @@ function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: numb
 }
 
 /** Share of the reach a valley may span: its banks reach the land's own height before the early out drops the river. */
-const RIVER_VALLEY_SHARE = 0.9;
+export const RIVER_VALLEY_SHARE = 0.9;
 
 /** How far (0..1) a column of height `land` falls toward the bed: all the way across the water, easing up the banks. */
 export function riverCut(river: River, land: number) {

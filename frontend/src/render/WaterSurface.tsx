@@ -1,7 +1,7 @@
 // The water: one sheet from under the eye to the horizon, for the sea, the lakes and the
-// rivers alike (they share one level, world/oceanProfile.ts SEA_LEVEL). It follows the eye; the waves, the depth and the
-// shore are the world's (render/waterNodes.ts). Costs one draw (50k triangles) above the surface, two below it, and nothing
-// where no water is near.
+// rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
+// shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface and two copies of the picture
+// for what is seen through it, two draws below it, and nothing where the land hides all of it (world/waterSight.ts).
 import { realDelta } from '../game/worldClock.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -11,8 +11,10 @@ import WaterMapWorker from '../world/waterMap.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
+import { WaterSight } from '../world/waterSight.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { sea } from '../world/seaFace.ts';
+import { openWaterHere } from '../world/openWater.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -21,12 +23,12 @@ import { skyFrameRef } from './mood.ts';
 import { skyWeather } from './skyWeather.ts';
 import type { SkyFrame } from './mood.ts';
 import { renderDistanceFor } from './tierGovernor.ts';
+import { makeWarmUp } from './warmUp.ts';
 import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
 import { water } from './waterNodes.ts';
 import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
 import { createWaterMaterial } from './waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from './underwaterMaterial.js';
-import { smoothstep } from '../utils/curves.ts';
 
 /** Metres to the sheet's edge: just inside the camera's far plane, where it has long since become the sky's colour. */
 const REACH = 2900;
@@ -35,7 +37,7 @@ const REACH = 2900;
  * The sheet: rings round the eye whose spacing grows with distance, so a triangle covers about the same of the screen
  * wherever it lies, and coarser past the swell's reach.
  */
-function waterSheet(sectors = 160) {
+export function waterSheet(sectors = 160) {
   const radii = [0];
   const grow = 1 + (Math.PI * 2) / sectors;
   for (let r = 0.8; r < REACH; r = r < 18 ? r + 0.8 : r * (r < 420 ? grow : 1.25)) radii.push(r);
@@ -69,12 +71,12 @@ const REBUILD_AT = 0.3;
 type Level = 'near' | 'far';
 /** What the worker sends back (world/waterMap.worker.ts): its two pictures once, or a map. */
 type Drawn = { ripples: Uint8Array<ArrayBuffer>; webs: Uint8Array<ArrayBuffer> }
-  | { ripples?: undefined; level: Level; seed: number; originX: number; originZ: number; shape: Uint16Array<ArrayBuffer>; kind: Uint8Array<ArrayBuffer> };
+  | { ripples?: undefined; level: Level; seed: number; originX: number; originZ: number; shape: Uint16Array<ArrayBuffer>; kind: Uint8Array<ArrayBuffer>; tops: Int16Array<ArrayBuffer> };
 interface MapLevel { step: number; shape: THREE.DataTexture; kind?: THREE.DataTexture; origin: { value: THREE.Vector2 }; ready: { value: number } }
 interface MapState { at: { seed: number; x: number; z: number } | null; asked: boolean }
 
 /** Keeps the two maps round the eye. A build is asked of the worker; the one on screen stays until the new one is whole. */
-function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
+function createMaps(sight: WaterSight): { follow(x: number, z: number): void; dispose(): void } {
   if (typeof Worker === 'undefined') return { follow() {}, dispose() {} };
   const worker = sureWorker(() => new WaterMapWorker());
   const levels: Record<Level, MapLevel> = {
@@ -96,6 +98,7 @@ function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
     if (l.kind) { l.kind.image.data = data.kind; l.kind.needsUpdate = true; }
     l.origin.value.set(data.originX, data.originZ);
     l.ready.value = 1;
+    sight.take(data.level, { ...data, step: l.step });
   };
   worker.postMessage({ tiles: true });
   return {
@@ -114,15 +117,22 @@ function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
     dispose() {
       worker.terminate();
       water.nearReady.value = water.farReady.value = 0;
+      sight.take('near', null); sight.take('far', null);
     },
   };
 }
 
 const INV_PI = 1 / Math.PI;
 
-/** How far the night has come over the water, whose cyan would keep all its chroma under a blue night sky: from the sun just above the horizon, where
- *  the land's colour starts to fall, to the depth at which the land has lost its own. */
-const nightOf = (frame: Pick<SkyFrame, 'sunDir'>) => smoothstep(0.05, -0.2, frame.sunDir[1]);
+/** Sun heights (the frame's sunDir y) between which the night comes over the water, whose cyan would keep all its chroma under a blue night sky:
+ *  from just above the horizon, where the land's colour starts to fall, to the depth at which the land has lost its own. */
+const NIGHT_SUN_Y = [0.05, -0.2] as const;
+/** 0 by day, 1 once the sun is NIGHT_SUN_Y[1] below the horizon. */
+function nightOf(frame: Pick<SkyFrame, 'sunDir'>) {
+  const [a, b] = NIGHT_SUN_Y;
+  const t = Math.min(1, Math.max(0, (frame.sunDir[1] - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 /** The hour's light, from the frame Atmosphere published, as the water's shaders read it. */
 export function writeWaterLight(frame: SkyFrame) {
@@ -146,7 +156,9 @@ const _stirs: Stir[] = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
 /** Where each body was a frame ago, and how long till it may splash again. */
 const _was = new WeakMap<object, { x: number; y: number; z: number; dry: number }>();
 const PATCH = 24;
+const UP = { x: 0, y: 1, z: 0 };
 
+/** `y` is its feet. A hall under dry land may lie as low as the sea and holds none of it. */
 function stir(n: number, key: object, x: number, y: number, z: number, delta: number, radius: number, eye: THREE.Vector3) {
   if (n >= WAKE_MAX || Math.abs(x - eye.x) > PATCH || Math.abs(z - eye.z) > PATCH || y > SEA_LEVEL + 0.35 || y < SEA_LEVEL - 2.2) return n;
   let p = _was.get(key);
@@ -155,7 +167,8 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
   const fell = (p.y - y) / Math.max(delta, 1e-3);
   p.x = x; p.y = y; p.z = z;
   const speed = moved / Math.max(delta, 1e-3);
-  if (speed < 0.15 || speed > 60) return n;
+  const mid = y + 0.9;
+  if (speed < 0.15 || speed > 60 || !openWaterHere(x, mid, z, (up) => !!GameMethods.castWorldRay?.({ x, y: mid, z }, UP, up))) return n;
   // Drops at a run, two or three times a second, and a crown of them on a fall. A swimmer below only rings the surface.
   p.dry -= delta;
   if (p.dry <= 0 && y > SEA_LEVEL - 1.5 && (speed > 2.6 || fell > 3)) {
@@ -167,7 +180,9 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
   return n + 1;
 }
 
-/** Its material follows the eye by `userData.centre` (render/waterMaterial.ts waterVertex). */
+/** Seconds with no water in sight before it is not drawn. */
+const DRY_S = 0.5;
+/** Its material follows the eye by `userData.centre` (render/waterMaterial.js waterVertex). */
 type Sheet = THREE.Mesh<THREE.BufferGeometry, NodeMaterial & { userData: { centre: UniformNode<'vec2', THREE.Vector2> } }>;
 
 export function WaterSurface() {
@@ -181,9 +196,9 @@ export function WaterSurface() {
   const depths = useMemo(() => createDepthsMaterial(), []);
   const maps = useRef<ReturnType<typeof createMaps> | null>(null);
   const topRef = useRef<Sheet>(null), belowRef = useRef<Sheet>(null), depthsRef = useRef<THREE.Mesh>(null);
-  const player = useRef({});
+  const player = useRef({}), warming = useMemo(() => makeWarmUp(), []), sight = useMemo(() => new WaterSight(), []), dry = useRef(0);
 
-  useEffect(() => { maps.current = createMaps(); return () => { maps.current?.dispose(); maps.current = null; }; }, []);
+  useEffect(() => { maps.current = createMaps(sight); return () => { maps.current?.dispose(); maps.current = null; }; }, [sight]);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
   useEffect(() => () => { screen.dispose(); wakes.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, below, depths]);
@@ -203,7 +218,9 @@ export function WaterSurface() {
     // As the body and the sound have it (player/footing.ts): a cave, a room on the sea bed and a storm's trough are dry.
     const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     if (depthsRef.current) depthsRef.current.visible = under;
-    for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
+    // Once it is hidden it is left out a moment later, so that a view that sways by the edge of a hill does not have it come and go. Its program is built first.
+    dry.current = warming() || sight.seen(camera as THREE.PerspectiveCamera, SEA_LEVEL) ? 0 : dry.current + delta;
+    for (const [ref, on] of [[topRef, !under && dry.current < DRY_S], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
       const m = ref.current;
       if (!m) continue;
       m.visible = on;

@@ -1,6 +1,6 @@
-// mapTile.ts: the land as a map draws it, sampled from the same column function the terrain is generated from
-// (world/climate.ts surfaceBlockAt): the biome's colour, the water, and relief shaded from the north-west. One tile is a
-// square of TILE_PX pixels, PX_M metres each, filled a few rows at a time so no frame pays for it all. It knows the land as
+// mapTile.js: the land as a map draws it, sampled from the same column function the terrain is generated from
+// (world/climate.js surfaceBlockAt): the biome's colour, the water, and relief shaded from the north-west. One tile is a
+// square of TILE_PX pixels, PX_M metres each, filled a few rows at a time: by the land's worker, or by the page where none answers. It knows the land as
 // it was made, not what a player has built or dug.
 import { surfaceBlockAt, getClimateSeed, type SurfaceHere } from './climate.ts';
 import { BIOME_NAMES, BIOMES, hexToRgb01, type BiomeName, type Rgb } from './biomeTable.ts';
@@ -18,7 +18,7 @@ const SHALLOW = [0.28, 0.6, 0.68];
 const DEEP = [0.1, 0.3, 0.44];
 
 /** PURE. A column's colour on the map, 0..255 a channel, given its height less its north-west neighbour's. */
-function mapColour({ surfaceBlock, surfaceY, isWater, biome, river }: Pick<SurfaceHere, 'surfaceBlock' | 'surfaceY' | 'isWater' | 'biome' | 'river'>, rise: number, seaY: number) {
+export function mapColour({ surfaceBlock, surfaceY, isWater, biome, river }: Pick<SurfaceHere, 'surfaceBlock' | 'surfaceY' | 'isWater' | 'biome' | 'river'>, rise: number, seaY: number) {
   if (isWater || river && river.strength > 0.5 && river.dist < river.halfWidth) {
     const d = isWater ? Math.min(1, Math.max(0, (seaY - surfaceY) / 10)) : 0.2;
     return SHALLOW.map((c, i) => 255 * (c + (DEEP[i] - c) * d));
@@ -35,7 +35,7 @@ function mapColour({ surfaceBlock, surfaceY, isWater, biome, river }: Pick<Surfa
 export function makeTile(cx: number, cz: number, seaY: number) {
   const x0 = Math.round(cx / PX_M) * PX_M - (TILE_PX / 2) * PX_M;
   const z0 = Math.round(cz / PX_M) * PX_M - (TILE_PX / 2) * PX_M;
-  const data = new Uint8ClampedArray(TILE_PX * TILE_PX * 4);
+  const data = new Uint8ClampedArray(new ArrayBuffer(TILE_PX * TILE_PX * 4));
   let above: Float32Array | null = null;
   let row = 0;
   return {

@@ -10,10 +10,12 @@ const LAMBERT = 1 / Math.PI;
 const BLEED = vec3(0.42, 0.13, 0.06);
 /** How much of the shine three gives any surface skin throws back: it bends light less than what most things are made of. */
 const SKIN_SHINE = 0.7;
-interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3 }
+interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3; indirectSpecular: Vec3 }
 
-const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
-const matter = () => attribute<'vec4'>('_matter', 'vec4').toVarying('vMatter');
+/** Whether this body says at its corners what it is made of. */
+export const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
+/** Skin, cloth and hair, a share each. */
+export const matter = () => attribute<'vec4'>('_matter', 'vec4').toVarying('vMatter');
 /** The way a lock runs: where its picture goes up. */
 function strand(): Vec3 {
   const p = positionView, t = uv(), x = dFdx(p), y = dFdy(p);
@@ -41,7 +43,9 @@ export class BodyLight extends PhysicalLightingModel {
   override indirect(builder: NodeBuilder) {
     super.indirect(builder);
     if (!alive(builder)) return;
-    const { reflectedLight } = (builder as unknown as { context: { reflectedLight: Lit } }).context, skin = matter().x;
-    reflectedLight.indirectDiffuse.mulAssign(vec3(1).add(vec3(0.26, 0.07, 0.02).mul(skin)));
+    const { reflectedLight } = (builder as unknown as { context: { reflectedLight: Lit } }).context, m = matter();
+    reflectedLight.indirectDiffuse.mulAssign(vec3(1).add(vec3(0.26, 0.07, 0.02).mul(m.x)));
+    // Hair mirrors its neighbours far more than the sky: as a plain surface, red hair in the shade was blue.
+    reflectedLight.indirectSpecular.mulAssign(float(1).sub(m.z.mul(0.82)).sub(m.y.mul(0.35)));
   }
 }

@@ -1,14 +1,14 @@
-// skyLight.ts: the sky as light on the realistic materials: without it metal has nothing to reflect and is black, and a shaded side is
-// flat. One small painted sky, zenith to horizon to the ground's bounce, shared by every body; three filters it by roughness itself.
+// The sky as light on the realistic materials (render/MobRealMaterial.jsx): without it metal has nothing to reflect and is
+// black, and a shaded side is flat. One small painted sky, a gradient from zenith to horizon to the ground's bounce, shared
+// by every body, blurred by roughness (render/mirrors.ts). The clock dims it (render/Atmosphere.jsx).
 import * as THREE from 'three';
-import { mirrorAgain } from './graphicsBack.ts';
 
 const W = 64, H = 32;
 type Rgb = [r: number, g: number, b: number];
 const ZENITH: Readonly<Rgb> = [0.20, 0.42, 0.95], HORIZON: Readonly<Rgb> = [0.98, 1.10, 1.22], GROUND: Readonly<Rgb> = [0.17, 0.20, 0.10];
 
 /** The painted sky's light from `up` (-1 straight down to 1 straight up), linear RGB into `out`. */
-function skyAt(up: number, out: Rgb = [0, 0, 0]): Rgb {
+export function skyAt(up: number, out: Rgb = [0, 0, 0]): Rgb {
   const low = up < 0;
   const t = low ? Math.min(1, -up / 0.25) : up ** 0.55;
   const from = HORIZON, to = low ? GROUND : ZENITH;
@@ -34,10 +34,10 @@ export function skyLight() {
   sky.magFilter = sky.minFilter = THREE.LinearFilter;
   sky.colorSpace = THREE.LinearSRGBColorSpace;
   sky.needsUpdate = true;
-  return mirrorAgain(sky);
+  return sky;
 }
 
-const NOON = 0.55; // render/mood.ts: the hemisphere light by day
+const NOON = 0.55; // render/mood.js: the hemisphere light by day
 /** How bright the sky is now, 1 at noon; every realistic material reads it each frame. */
 export const skyLevel = { value: 1 };
 export function setSkyLevel(color: THREE.Color, intensity: number) {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { treeRecord, treeLeft, settleTree, standingTrees, cutLayer, withStumps } from '../../src/world/treeSpots.ts';
-import { CUT, STUMP, treeScale } from '../../src/world/treeCut.ts';
+import { treeRecord, treeLeft, settleTree, standingTrees, cutLayer, withTrunks } from '../../src/world/treeSpots.ts';
+import { CUT, STUMP, treeScale, trunkRadius } from '../../src/world/treeCut.ts';
 import { CHUNK_AREA, CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.ts';
-import { TREE_KIND, TREE_STRIDE } from '../../src/world/treeKinds.ts';
+import { TREE_KIND } from '../../src/world/treeKinds.ts';
 
 const WOOD = 6, LEAF = 7, STONE = 3;
 /** An oak on stone at (3, 1, 4): four cells of trunk and two of crown, in a chunk of its own. */
@@ -62,36 +62,49 @@ describe('what a cut leaves of a tree', () => {
 });
 
 describe('the trees at mesh time', () => {
-  it("takes a standing tree's cells out of the drawn blocks into its shape, and places its spot", () => {
+  /** The width and the top of the first post in a shape. */
+  const post = ({ positions }) => {
+    const ys = positions.filter((_, i) => i % 3 === 1), xs = positions.filter((_, i) => i % 3 === 0);
+    return { top: Math.max(...ys), wide: Math.max(...xs) - Math.min(...xs) };
+  };
+
+  it("takes a standing tree's cells out of the drawn blocks, and places its spot", () => {
     const { blocks, rec, cells } = grow(), before = blocks.slice();
-    const { drawn, spots, shape } = standingTrees(blocks, [rec], opts);
+    const { drawn, spots, tall } = standingTrees(blocks, [rec], opts);
     expect(left(drawn, cells)).toEqual([]);
-    expect(cells.map((c) => shape[c])).toEqual([WOOD, WOOD, WOOD, WOOD, LEAF, LEAF]);
     expect(blocks, "the chunk's own blocks are untouched").toEqual(before);
     expect(Array.from(spots)).toEqual([32 + 3.5, 1.5, -16 + 4.5, TREE_KIND.oak, 0.25]);
+    expect(Array.from(tall)).toEqual([4]);
+  });
+
+  it('a trunk is solid as far as its bark and no further, and there is nothing at the height of its leaves', () => {
+    const { blocks, rec } = grow(), { spots, tall } = standingTrees(blocks, [rec], opts);
+    const shape = withTrunks(null, spots, tall, 2, -1), { top, wide } = post(shape);
+    expect(top).toBeCloseTo(1.5 + 4, 4);
+    expect(wide).toBeCloseTo(2 * trunkRadius('oak', 0.25) * Math.cos(Math.PI / 8), 3);
+    expect(Math.max(...shape.indices)).toBeLessThan(shape.positions.length / 3);
+  });
+
+  it('a sapling stops nobody, standing or cut', () => {
+    for (const kind of [TREE_KIND.sapling, TREE_KIND.sapling + STUMP]) expect(withTrunks(null, Float32Array.of(3.5, 1.5, 4.5, kind, 0.25), Float32Array.of(2), 0, 0)).toBe(null);
   });
 
   it('a felled tree is a stump, drawn as one and never as a block, with a solid of its own', () => {
     const { blocks, rec, cells } = grow();
     blocks[cells[1]] = 0;
     settleTree(blocks, rec, edits(cells[1]));
-    const { drawn, spots, shape } = standingTrees(blocks, [rec], opts);
+    const { drawn, spots, tall } = standingTrees(blocks, [rec], opts);
     expect(left(drawn, cells)).toEqual([]);
-    expect(cells.map((c) => shape[c])).toEqual([0, 0, 0, 0, 0, 0]);
     expect(spots[3]).toBe(TREE_KIND.oak + STUMP);
-    const { positions, indices } = withStumps(null, spots, 2, -1), k = treeScale('oak', 0.25), [height, radius] = CUT.oak;
-    const ys = positions.filter((_, i) => i % 3 === 1), xs = positions.filter((_, i) => i % 3 === 0);
-    expect(Math.max(...ys)).toBeCloseTo(1.5 + height * k, 4);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2 * radius * k * Math.cos(Math.PI / 8), 3);
-    expect(Math.max(...indices)).toBeLessThan(positions.length / 3);
+    const { top, wide } = post(withTrunks(null, spots, tall, 2, -1)), k = treeScale('oak', 0.25), [height, radius] = CUT.oak;
+    expect(top).toBeCloseTo(1.5 + height * k, 4);
+    expect(wide).toBeCloseTo(2 * radius * k * Math.cos(Math.PI / 8), 3);
   });
 
   it('a cell the player filled since is drawn as what they put there', () => {
     const { blocks, rec, cells } = grow();
     blocks[cells[5]] = STONE;
-    const { drawn, shape } = standingTrees(blocks, [rec], opts);
-    expect(drawn[cells[5]]).toBe(STONE);
-    expect(shape[cells[5]]).toBe(0);
+    expect(standingTrees(blocks, [rec], opts).drawn[cells[5]]).toBe(STONE);
   });
 
   it('a chunk with no trees, or with none left, passes its blocks through', () => {
@@ -100,9 +113,7 @@ describe('the trees at mesh time', () => {
     for (const recs of [undefined, [], [rec]]) {
       const out = standingTrees(blocks, recs, opts);
       expect(out.drawn).toBe(blocks);
-      expect(out.shape).toBe(null);
       expect(out.spots).toHaveLength(0);
     }
-    expect(withStumps(null, new Float32Array(TREE_STRIDE), 0, 0), 'a standing tree has no stump').toBe(null);
   });
 });

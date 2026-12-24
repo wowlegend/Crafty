@@ -16,6 +16,7 @@ import { FAR_LEVELS, LEVEL_ARRAYS, followOrigin } from './farLevels.ts';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } from './farPatches.ts';
 import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer, type Card } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
+import { meanwhile } from '../render/stagedDraws.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
 import { HOME_RING } from './hubLayout.ts';
@@ -26,6 +27,8 @@ import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { FarBuilds } from './FarBuildsView.tsx';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
+import { IslebackView } from './IslebackView.tsx';
+import { TorrentsView } from '../render/TorrentsView.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
@@ -163,10 +166,9 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   const forest = useMemo(() => uniform(new THREE.Vector2()), []);
   const draws = useMemo(() => {
     const grid = patchGrid(step);
-    return {
-      edge: patchMesh(grid, createFarLandNodeMaterial({ step, forest, cut }), 'far-land-edge'),
-      open: patchMesh(grid, createFarLandNodeMaterial({ step, forest }), 'far-land'),
-    };
+    // Out in the open the edge's program finds nothing to cut away.
+    const edge = createFarLandNodeMaterial({ step, forest, cut });
+    return { edge: patchMesh(grid, edge, 'far-land-edge'), open: patchMesh(grid, meanwhile(createFarLandNodeMaterial({ step, forest }), edge), 'far-land') };
   }, [step, forest, cut]);
   const range = useMemo(createFarRange, []);
   useEffect(() => () => range.dispose(), [range]);
@@ -236,6 +238,8 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   return (
     <>
       <primitive object={range.mesh} />
+      <IslebackView />
+      <TorrentsView />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />

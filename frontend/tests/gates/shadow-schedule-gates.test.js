@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue } from '../../src/render/shadowSchedule.js';
+import {
+  cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
+} from '../../src/render/shadowSchedule.js';
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
+import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
+import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
 
-// The sun's shadow map is drawn again only when something in it changed (render/shadowSchedule.ts), and never above 30 Hz.
+/**
+ * THE SUN'S SHADOW RE-RENDERS ON DEMAND, NEVER ABOVE 30 Hz: when each map is due (render/shadowSchedule.ts). What moves in the world, and how the sun asks,
+ * is render/shadowCasters.test.tsx.
+ */
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 const SUN = unit([-55, 48, -52]);
 // A great circle through SUN, so `deg` is the true angle turned (a rotation about Y moves an elevated sun by less).
@@ -12,7 +19,9 @@ const alongArc = (deg) => {
   return SUN.map((x, i) => x * Math.cos(a) + PERP[i] * Math.sin(a));
 };
 const aimAt = (dir, { x = 0, y = 0, z = 0 } = {}) => ({ dir: { x: dir[0], y: dir[1], z: dir[2] }, centre: { x, y, z } });
-const frame = (o) => ({ now: 0, aim: aimAt(SUN), worldEpoch: 0, dynamic: false, ...o });
+const frame = (o) => ({ now: 0, aim: aimAt(SUN), worldEpoch: 0, casterEpoch: 0, way: 0, step: 0.02, ...o });
+/** The time, and somebody who runs at five metres a second. */
+const running = (now) => ({ now, way: now / 200 });
 
 describe('shadowDue', () => {
   it('the first frame renders; a still, empty scene then renders nothing for 10 s', () => {
@@ -23,11 +32,12 @@ describe('shadowDue', () => {
     expect(renders, 'a static scene kept re-rendering its shadow').toBe(0);
   });
 
-  it('dynamic casters re-render at most 30 times a second at 60 fps', () => {
+  it('what moves re-renders at most 30 times a second at 60 fps', () => {
+    expect(SHADOW_MAX_HZ).toBe(30);
     const s = createShadowSchedule();
     let renders = 0;
-    for (let i = 0; i < 60; i++) if (shadowDue(s, frame({ now: (i * 1000) / 60, dynamic: true }))) renders += 1; // 60 frames = 1 s
-    expect(renders, `dynamic casters rendered the shadow ${renders} times in 1 s`).toBeLessThanOrEqual(30);
+    for (let i = 0; i < 60; i++) if (shadowDue(s, frame(running((i * 1000) / 60)))) renders += 1; // 60 frames = 1 s
+    expect(renders, `a runner rendered the shadow ${renders} times in 1 s`).toBeLessThanOrEqual(30);
     expect(renders, 'the cap starved the shadow').toBeGreaterThanOrEqual(29);
   });
 
@@ -58,9 +68,31 @@ describe('shadowDue', () => {
 
   it('a world change renders IMMEDIATELY, even inside the 30 Hz window (a placed block shows within two frames)', () => {
     const s = createShadowSchedule();
-    shadowDue(s, frame({ now: 0, dynamic: true }));
-    expect(shadowDue(s, frame({ now: 16.67, dynamic: true, worldEpoch: 1 }))).toBe(true);
-    expect(shadowDue(s, frame({ now: 33.3, dynamic: false, worldEpoch: 1 })), 'the same epoch rendered twice').toBe(false);
+    shadowDue(s, frame({ now: 0 }));
+    expect(shadowDue(s, frame({ ...running(16.67), worldEpoch: 1 }))).toBe(true);
+    expect(shadowDue(s, frame({ now: 33.3, way: 0.09, worldEpoch: 1 })), 'the same epoch rendered twice').toBe(false);
+  });
+
+  it('the world epoch is bumped by the chunk meshes (markShadowWorldChanged)', () => {
+    const e0 = shadowWorldEpoch();
+    markShadowWorldChanged();
+    expect(shadowWorldEpoch()).toBe(e0 + 1);
+  });
+
+  it("with nothing moving, the REAL sun arc's 0.25 deg steps over the game's day are about 3 renders a second", () => {
+    const noon = MOOD_SCALARS.explore.sunPos;
+    const s = createShadowSchedule(), aim = makeShadowAim();
+    let renders = 0;
+    const FPS = 60, CYCLE_S = DAY_LENGTH_SECONDS;
+    for (let i = 0; i < CYCLE_S * FPS; i++) {
+      const now = (i * 1000) / FPS;
+      if (shadowDue(s, frame({ now, aim: aimShadow(aim, { x: 0, y: 0, z: 0 }, sunArcDirection(noon, i / (CYCLE_S * FPS)), 40, 512) }))) renders += 1;
+    }
+    const hz = renders / CYCLE_S;
+    console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1600);
+    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3.5);
   });
 });
 
@@ -73,7 +105,7 @@ describe('cascadesDue', () => {
     const drawn = [0, 0, 0];
     let most = 0;
     for (let t = 1000 / fps; t < seconds * 1000; t += 1000 / fps) {
-      const due = cascadesDue(c, () => frame({ now: t, dynamic: true, ...o }));
+      const due = cascadesDue(c, () => frame({ ...running(t), ...o }));
       most = Math.max(most, due.length);
       for (const i of due) drawn[i] += 1;
     }
@@ -104,6 +136,6 @@ describe('cascadesDue', () => {
   });
 
   it('a still, empty scene draws none', () => {
-    expect(play(60, 5, { dynamic: false }).hz).toEqual([0, 0, 0]);
+    expect(play(60, 5, { way: 0 }).hz).toEqual([0, 0, 0]);
   });
 });

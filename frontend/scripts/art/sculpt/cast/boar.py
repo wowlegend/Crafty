@@ -124,8 +124,8 @@ def make():
         lock(q, V(0, 0.91, -0.655) + o * 0.3, V(0, 0.985, -0.68) + o * 1.5, V(0, 1.06 + a * 0.0001, -0.745) + o, 0.034, CREAM, {'tuft0': 0.6, 'tuft1': 0.4}, None, 0.010)
     sh.append(q)
     eyes(sh, r, EYE_AT, (0.70, 0.16, 0.70), 0.031, HIDE, '#6B3A22')
-    sh += fur.over(sh, {'hide': (1500, .055), 'head': (420, .028)}, grain, width=.36, lift=18, droop=16)
-    sh.append(fur.Fur('bristles', n, 620, lambda p, w: 0.10 + 0.07 * np.exp(-((p[:, 2] - 0.18) / 0.22) ** 2), lambda p, w: np.tile([0, 0.9, -0.75], (len(p), 1)), width=.34, lift=30, droop=14, seed=7))
+    sh += fur.over(sh, {'hide': (1700, .062), 'head': (420, .028)}, grain, width=.29, lift=18, droop=16)
+    sh.append(fur.Fur('bristles', n, 620, lambda p, w: 0.10 + 0.07 * np.exp(-((p[:, 2] - 0.18) / 0.22) ** 2), lambda p, w: np.tile([0, 0.9, -0.75], (len(p), 1)), width=.26, lift=30, droop=14, seed=7))
     return Character('mob-boar', r, sh, motion(b), lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=0.9)
 
 
@@ -266,5 +266,5 @@ def motion(b):
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', CREAM: 'fur', SOCK: 'fur', PINK: 'leather', NOSTRIL: 'leather', TUSK: 'bone', HOOF: 'bone', '*': 'smooth'}
-STRANDS = {'hairs': 46, 'wide': (0.011, 0.024), 'spread': 0.86, 'blunt': 0.35}
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 COAT_ROUGH, DEPTH = 0.86, 0.6

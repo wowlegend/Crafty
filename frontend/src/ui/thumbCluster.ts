@@ -8,7 +8,7 @@ const fromRight = (px: number) => `calc(env(safe-area-inset-right,0px) + ${px}px
 /** The right thumb's: the attack, the power, the hand (`use`), the dodge and the jump close round it, the rest outside those. */
 export const THUMB_CLUSTER = Object.freeze({
   action: FIGHT_PAD.attack, cast: FIGHT_PAD.power, guard: FIGHT_PAD.guard, use: FIGHT_PAD.guard, dodge: FIGHT_PAD.dodge, jump: FIGHT_PAD.jump,
-  awaken: FIGHT_PAD.awaken, hook: FIGHT_PAD.hook, bind: FIGHT_PAD.bind,
+  awaken: FIGHT_PAD.awaken, drink: FIGHT_PAD.drink, hook: FIGHT_PAD.hook, bind: FIGHT_PAD.bind,
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';

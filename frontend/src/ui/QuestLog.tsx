@@ -27,7 +27,7 @@ function Path() {
   const t = useT();
   const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews })));
   if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
-  const goal = goalOf(game), here = ground(game), lit = game.hearthLit !== false, held = begun(game), now = roadLine(game);
+  const goal = goalOf(game), here = ground(game), lit = game.hearthLit !== false, held = begun(game), now = roadLine({ ...game, gameTime: useGameStore.getState().gameTime });
   if (held && !worldHears('missions')) return <p className="menu-key">{t('mission.sleeps')}</p>;
   const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [
     { id: 'fire', done: lit, name: 'path.fire', why: 'path.fire.why' },

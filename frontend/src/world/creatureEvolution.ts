@@ -4,6 +4,7 @@ import type { CreatureId } from '../game/creatureIds.ts';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Element, GameState } from '../store/gameState.ts';
 import { ecs, alliesQuery } from '../ecs/world.ts';
+import { fireBindCeremony } from '../game/snareChannel.ts';
 import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { rosterOf } from '../game/squadRoster.ts';
@@ -53,6 +54,8 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       const s = store.getState();
       s.addNotification?.('notice.creatureEvolved', 'reward', { vars: { from, to: t(`mob.${next}.one`) } });
       const el = CREATURES[next].element;
+      fireBindCeremony(evolved.position);
+      s.playSpatialSound?.('motifSoulbind', [evolved.position.x, evolved.position.y, evolved.position.z], 1.1, 40);
       s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, HIT_TYPE[el]);
     }
     store.setState({ squad: rosterOf(alliesQuery.entities) });

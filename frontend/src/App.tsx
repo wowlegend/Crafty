@@ -36,6 +36,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
 import { sessionStore } from './game/worldSwitch.ts';
 import { useDayNightClock } from './game/useDayNightClock.ts';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
+import { tellOfSafari } from './ui/keepWorlds.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
@@ -160,7 +161,7 @@ function GameApp() {
   // A change to any field the save records schedules a save, and hiding the tab or closing it makes a pending one at once. As
   // the page goes it leaves the tab a note naming its world, so that a refresh continues it.
   useEffect(() => installAutosave(useGameStore, {
-    save: () => saveWorldInPlay(useGameStore.getState),
+    save: () => { if (saveWorldInPlay(useGameStore.getState)) tellOfSafari(useGameStore.getState()); },
     onLeave: () => leaveTabNote(useGameStore.getState(), sessionStore()),
     delayMs: 5000,
   }), []);

@@ -1,5 +1,5 @@
 import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
 import { climateNoise, seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
@@ -18,7 +18,9 @@ import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
+import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
+import { caveFor, mapFor } from './askedOfLand.ts';
 import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
@@ -35,7 +37,7 @@ import { withSolids } from './coverSolids.ts';
 import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
 import { TREE_KIND } from './treeKinds.ts';
-import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withStumps, type TreeRecord } from './treeSpots.ts';
+import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withTrunks, type TreeRecord } from './treeSpots.ts';
 import { arrayBuffers, packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
 import { lanternCells } from './lanternCells.ts';
@@ -92,7 +94,7 @@ let lastEditSeq = 0;
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
 // than drawing Math.random(), so the same seed regenerates the same world in any chunk order.
-let worldSeed = DEFAULT_WORLD_SEED;
+let worldSeed = FIRST_WORLD_SEED;
 function vegRandom(worldX: number, worldZ: number, salt: number) {
   return vegRandomFor(worldSeed, worldX, worldZ, salt);
 }
@@ -224,6 +226,8 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     for (const [key, at] of seams) relit.set(key, at);
     relight(named.keys());
   }
+  else if (type === 'map') mapFor(payload, worldSeed, tell);
+  else if (type === 'cave_in') caveFor(payload, worldSeed, tell);
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
     const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };
@@ -430,19 +434,19 @@ function brokenBlock(cx: number, cz: number, x: number, y: number, z: number, pr
   };
 }
 
-/** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
-const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
+/** The blocks of a chunk without its trees, for the chunk being meshed (standingTrees). */
+const treeScratch = new Uint8Array(VOLUME);
 
 /** A chunk's mesh, with its ground cover (an edit regrows it as generation grows it) and its trees where the game does not
  *  hold them already, stamped with the last placement seq applied. */
 function postChunkMesh(cx: number, cz: number, key: string) {
   // A tree is drawn as a grown one, and a felled one as its stump (render/TreeField.tsx), so its cells leave the blocks the
-  // mesher draws and collide as a trimesh of their own (`treeShape`). On smooth land a cactus does the same.
+  // mesher draws, and what of it is solid is in a trimesh of its own (`treeShape`). On smooth land a cactus does the same.
   const all = chunkBlocks(cx, cz, key);
-  const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
+  const { drawn: treeless, spots: trees, tall } = standingTrees(all, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), edits: chunkModifications.get(key), scratch: treeScratch,
   });
-  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks), blocks = lanterns.drawn(drawn, key);
+  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless), blocks = lanterns.drawn(drawn, key);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
@@ -451,12 +455,12 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const held = heldOf(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? digest([cover.props.data]) : 0;
-  const tile = cover ? digest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
+  const tile = cover ? digest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild, cover.tile.bloom]) : 0;
   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
   if (holdsTrees(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (holdsTrees(key) && held?.props === props) payload.kept.push('treeShape');
   else {
-    const grown = withStumps(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, cx, cz);
+    const grown = withTrunks(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, tall, cx, cz);
     const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
   }
@@ -753,7 +757,7 @@ function generateChunkData(cx: number, cz: number) {
   // 1. Raw Biome & Height Grid Generation. The columns' surfaces (height, climate biome, beach and the altitude lines) come
   // from the shared world/columnSurface.ts, which reads world/heightAt.ts computeHeight: climate.ts reads the SAME
   // function, so the voxels and the main thread's sampler cannot drift (the heightat-single-source gate).
-  const surface = surfaceOf(cx, cz);
+  const surface = surfaceOf(cx, cz), roof = roofs(noise2D, cx, cz, surface.topY);
   let highest = SEA_LEVEL;
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
@@ -774,7 +778,7 @@ function generateChunkData(cx: number, cz: number) {
       // (tests/gates/world-floor-gates.test.js). Under the wild lands' ranges a column is up to 200 m of rock; caves stop
       // at CAVE_TOP, so a mountain costs the generator no more 3D noise than the home valley's columns do.
       // None under the pirate sea or its islands (src/sea/seaColumn.ts).
-      const caveTop = seaKeepsWhole(noise2D, worldX, worldZ, landAt) ? 0 : Math.min(surfaceY - 4, CAVE_TOP);
+      const caveTop = seaKeepsWhole(noise2D, worldX, worldZ, landAt) ? 0 : Math.min(roof[c] - 4, CAVE_TOP);
       for (let y = 1; y < caveTop; y++) {
         if (noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) > (y < 20 ? 0.3 : 0.45)) blocks[voxelIndex(x, y, z)] = 0;
       }
@@ -787,7 +791,7 @@ function generateChunkData(cx: number, cz: number) {
   const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
   if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);
   const ores = hollow?.ore ?? [];
-  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, surface.topY, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
+  if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, roof, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
   oreChunks.set(`${cx}_${cz}`, ores);
   // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.ts). It
   // filled no cell over `highest`, so only the layers up to it are kept.

@@ -2,12 +2,13 @@
 // a picture to send, its material a card to check, its shape drawn again for each of the sun's maps. Here every body's bones and
 // what the fight writes on it go into one buffer, sent once a frame, and a kind draws all of its bodies at once
 // (crowdNodeMaterial.ts reads them). The meshes the game made stay where they were, unseen, as what the fight writes on.
-import { DataTexture, Frustum, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Sphere, SRGBColorSpace, type Camera, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import { BufferAttribute, DataTexture, Frustum, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Sphere, SRGBColorSpace, type Camera, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import type { RimUniforms } from './characterStyle.ts';
 import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
+import { crowdBody } from './shadowCasters.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
@@ -57,11 +58,15 @@ export class Crowd {
     if (kind) return kind;
     const shape = new InstancedBufferGeometry(), ranges = geometry.userData.ranges as { near: [number, number]; far: [number, number] } | undefined;
     for (const name of Object.keys(geometry.attributes)) shape.setAttribute(name, geometry.attributes[name]!);
+    // One without a colour of its own wears white, and one without fur is asked for its tufts' ends all the same: they share the others' program.
+    if (!shape.attributes.color) shape.setAttribute('color', new BufferAttribute(new Uint16Array(geometry.attributes.position!.count * 4).fill(65535), 4, true));
     shape.setIndex(geometry.index);
     shape.instanceCount = 0; // three itself draws none of it (pieces.ts)
     const worn = new CrowdNodeMaterial();
     for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'side', 'alphaTest', 'vertexColors', 'roughness', 'metalness'] as const) (worn as unknown as Record<string, unknown>)[k] = material[k];
     worn.emissiveMap ??= WHITE;
+    worn.vertexColors = true;
+    worn.alphaTest ||= 0.01;
     worn.normalScale.copy(material.normalScale);
     worn.emissive.set(1, 1, 1);
     const near = ranges?.near ?? [0, geometry.index!.count], far = ranges?.far ?? near;
@@ -132,7 +137,8 @@ export class Crowd {
       for (const p of placed) {
         const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = this.sent && p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
         lay(data, (at + bone * 3) * 4, p.m);
-        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = 0;
+        crowdBody(p, mesh.skeleton, data, (at + bone * 3) * 4, p.sphere.center);
+        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = p.m.dye ?? 0;
         const edge = rim.uRimColor.value, { color, emissive, emissiveIntensity: k } = material;
         data[o + 4] = edge.r; data[o + 5] = edge.g; data[o + 6] = edge.b; data[o + 7] = rim.uRimStrength.value;
         data[o + 8] = color.r; data[o + 9] = color.g; data[o + 10] = color.b; data[o + 11] = rim.uRimPower.value;

@@ -4,9 +4,10 @@ import { landBeforeMissions } from '../../src/world/heightAt.js';
 import { missionHold } from '../../src/missions/sites.js';
 import { landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
+import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import {
-  landmarksInSight, landmarkStanding, isGreatLandmark, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
+  landmarksInSight, landmarkStanding, greatLandmarkOf, isGreatLandmark, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
 } from '../../src/world/landmarkField.js';
 import { LANDMARK_DESIGNS, placeLandmark, removeLandmark } from '../../src/world/landmarkDesigns.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
@@ -159,6 +160,23 @@ describe('what stands there', () => {
       checked++;
     }
     expect(checked, 'SETUP: landmarks checked').toBeGreaterThan(100);
+  });
+
+  it('in a new world nothing stands inside a great one, and the land lies level under the very same', () => {
+    seedClimate(FIRST_WORLD_SEED);
+    try {
+      for (let gz = -4; gz < 4; gz++) for (let gx = -4; gx < 4; gx++) {
+        const s = greatLandmarkOf(gx, gz);
+        if (!s) continue;
+        const { kind, y } = landmarkStanding(s);
+        for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (dx || dz) expect(isLandmarkChunk(s.cx + dx, s.cz + dz) && landmarkAt(s.cx + dx, s.cz + dz), `beside the ${kind} ${keyOf(s)}`).toBeFalsy();
+        for (let a = 0; a < 4; a++) {
+          const x = s.worldX + 18 * Math.cos(a * Math.PI / 2), z = s.worldZ + 18 * Math.sin(a * Math.PI / 2), g = surfaceBlockAt(x, z);
+          if (g.river.strength > 0 || missionHold(climateNoise(), x, z, landBeforeMissions(climateNoise())) > 0) continue;
+          expect(Math.abs(g.groundY + 0.5 - y), `the ground of the ${kind} ${keyOf(s)}`).toBeLessThan(0.6);
+        }
+      }
+    } finally { seedClimate(12345); }
   });
 
   it('no tree stands in one and no grass grows through its floor', () => {

@@ -12,6 +12,7 @@ import { greatOnesFound, landmarksInSight, type Mark } from '../world/landmarkFi
 import { nearestShrine } from '../world/shrines.ts';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion, type LandmarkKind } from '../world/landmarkDesigns.ts';
 import { loadPlace } from './placeModels.ts';
+import { untilItComes } from '../utils/askAgain.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Triple } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -56,7 +57,7 @@ function bareStone(g: THREE.BufferGeometry) {
   out.boundingSphere = g.boundingSphere;
   return out;
 }
-/** Each kind's geometries, asked for once: null while they load or if they failed. */
+/** Each kind's geometries, asked for until they come: null while they load. */
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
   return {
@@ -67,7 +68,7 @@ function createLibrary(onLoad: () => void) {
         k = made;
         kinds.set(kind, made);
         const file = FILES[`./models/landmark-${kind}.glb`];
-        (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
+        (file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
             made.parts = { near, far, solid, ...(isRuin(kind) ? { bare: bareStone(far) } : {}) };

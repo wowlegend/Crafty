@@ -14,6 +14,7 @@ import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.js';
 import { MOVES_AS } from '../../src/motion/recordings.ts';
+import { movesOf } from './_bodies.js';
 import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
@@ -101,6 +102,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
 
   it('stands on the ground at its kind\'s height', async () => {
     const inst = makeCharacterInstance(await parse(name));
+    if (inst.idle) inst.idle.time = 0; // each begins elsewhere in its breath, and is measured where that begins
     stepCharacter(inst, 1 / 30, 0);
     inst.root.updateWorldMatrix(true, true);
     const [lo, hi] = heights(drawn(inst), 1);
@@ -110,7 +112,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
     expect(hi - lo).toBeLessThan(tall[1]);
   });
 
-  it('keeps out of the ground in every clip, and lies on it when it dies', async () => {
+  it.skipIf(legs)('keeps out of the ground in every clip, and lies on it when it dies', async () => {
     const inst = makeCharacterInstance(await parse(name));
     for (const clip of clips.filter((c) => c !== 'death' && c !== 'joy')) {
       const a = inst.combat[clip] || inst.folk[clip] || inst[clip];
@@ -124,7 +126,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
       }
       a.setEffectiveWeight(0);
     }
-    if (!clips.includes('death') || legs) return; // eight legs curl up over a body that lay low already
+    if (!clips.includes('death')) return;
     for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
     inst.root.updateWorldMatrix(true, true);
     const [lo, , flank] = heights(drawn(inst)); // an ox on its side holds one horn up
@@ -255,6 +257,13 @@ describe('a body', () => {
     go(inst.runMps); whole(); expect(weights()[2]).toBeGreaterThan(0.95);
     go(0, 0.1); whole();
     go(0); expect(weights()).toEqual([1, 0, 0]);
+  });
+
+  it('is made without its own clips where it never plays them: it goes by recorded moves, or on its own eight legs', async () => {
+    const made = async (name, motion) => makeCharacterInstance(await parse(name), motion).mixer.stats.actions.total;
+    expect(await made('mob-husk', null), 'one whose moves did not come').toBeGreaterThan(3);
+    expect(await made('mob-husk', movesOf('mob-husk'))).toBe(0);
+    expect(await made('mob-spider', null)).toBe(0);
   });
 
   it('a frozen world holds the pose', async () => {

@@ -1,11 +1,14 @@
-// stagedDraws.ts: something seen for the first time in play joins the picture a few frames late instead of stopping it. Inside the first
-// draw of an object three writes its shader and builds its pipeline: 40 to 90 milliseconds for a new kind of material, and a landmark
-// brings several. Here a frame builds what fits its budget, the rest stays out of this frame, and a pipeline compiles off the page. What
-// has been drawn once is never held back, so nothing on the screen blinks.
+// stagedDraws.ts — something seen for the first time in play joins the picture a few frames late instead of stopping it.
+// Inside the first draw of an object three writes its shader, has the browser compile it and builds its pipeline: 40 to 90
+// milliseconds for a new kind of material, and a landmark or a mission's site brings several. Here a frame builds what fits
+// its budget, the rest stays out of this frame, and a pipeline compiles off the page. What has been drawn once is never held
+// back, so nothing that stands on the screen blinks.
 //
-// Before there is a picture to join (the title covers the canvas, or its painting still stands) a frame is a warm one: it builds what it
-// meets the same way, the post chain's own passes too, and draws nothing.
-import type { Object3D } from 'three';
+// Before there is a picture to join (the title covers the canvas, or Start was pressed early and its painting still stands) a
+// frame is a warm one: it builds what it meets the same way, the post chain's own passes too, and draws nothing. Built
+// inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
+// compiled every pipeline one after the other while the page waited to hand over its textures.
+import type { Material, Object3D } from 'three';
 import { buildsWhile } from '../utils/turns.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
@@ -31,8 +34,17 @@ export interface StagedRenderer {
 interface RenderObject { initialCacheKey: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
+/** A material that stands in for `material` until the card has built that one's own program, which it is asked for once nothing else waits: it must look the same
+ *  and wear the same shape. For one that does more than the first minute needs, beside another that is there already. */
+export function meanwhile<M extends Material>(material: M, stand: Material): M {
+  stands.set(material, stand);
+  material.name = `later ${material.name}`; // the list of programs asked for ahead goes by the name (scripts/assets/first-programs.mjs)
+  return material;
+}
+const stands = new WeakMap<object, Material>();
+
 /** Which materials are full-screen passes'. */
-interface Passes { has(material: object): boolean }
+export interface Passes { has(material: object): boolean }
 /** How a renderer draws from its next frame on. */
 export interface Stage {
   /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. `late`'s full-screen
@@ -82,20 +94,48 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   let direct = renderer._renderObjectDirect;
   const staged = new WeakSet(scenes);
   // By where it draws (the world's target, each shadow map): what was drawn there, and what had no program yet when `asked` stood so.
-  const places = new WeakMap<object, { drawn: WeakSet<object>; lacked: WeakMap<object, number> }>();
+  // And of what draws by a stand-in: whether the program of its own material is asked for, or there.
+  interface Place { drawn: WeakSet<object>; lacked: WeakMap<object, number>; own: WeakMap<object, 'asked' | 'there'> }
+  const places = new WeakMap<object, Place>();
+  const placeOf = (context: object) => { let here = places.get(context); if (!here) places.set(context, here = { drawn: new WeakSet(), lacked: new WeakMap(), own: new WeakMap() }); return here; };
   const missed = new Set<object>(); // stands until the next frame draws: between two frames is when it is asked for
   let compiling = new Map<object, Set<object>>(), asked = 0; // each program with all that waits for it, and how many were ever asked for
   let left = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
+  /** Has the card build what `draw` needs, and says who waits for it: nobody where it is there already. */
+  function build(of: StagedRenderer, o: RenderObject, [object, , , , , group]: Draw, there?: () => void) {
+    const made: Promise<unknown>[] = [];
+    o.drawRange = object.geometry.drawRange;
+    o.group = group;
+    of._nodes.updateBefore(o);
+    of._geometries.updateForRender(o);
+    of._nodes.updateForRender(o);
+    of._bindings.updateForRender(o);
+    // With a list to put its promise in, three compiles off the page, and skips the draw until that is done.
+    of._pipelines.getForRender(o, made);
+    const program = of._pipelines.get(o).pipeline!, card = compiling, done = () => { card.delete(program); };
+    for (const one of made) { asked++; card.set(program, new Set()); one.then(done, done); }
+    if (there) void Promise.all(made).then(there, () => {});
+    return card.get(program);
+  }
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
-    const [object, material, scene, camera, lights, group, clipping, pass] = draw;
+    const stand = stands.get(draw[1]);
+    if (stand && staged.has(draw[2])) {
+      const { own, drawn } = placeOf(this._currentRenderContext);
+      if (own.get(draw[0]) !== 'there') {
+        if (!own.has(draw[0]) && drawn.has(draw[0]) && !warming && left > 0 && left !== Infinity && compiling.size === 0 && missed.size === 0) {
+          own.set(draw[0], 'asked');
+          build(this, this._objects.get(draw[0], draw[1], draw[2], draw[3], draw[4], this._currentRenderContext, draw[6], draw[7]), draw, () => { own.set(draw[0], 'there'); });
+        }
+        draw[1] = stand;
+      }
+    }
+    const [object, material, scene, camera, lights, , clipping, pass] = draw;
     // One quad draws every full-screen pass in turn: what tells them apart is the material.
     const mine = staged.has(scene), quad = !mine && passes.has(material), must = quad && warming;
     if ((mine || quad) && this._currentRenderBundle === null) {
       if (told) { missed.clear(); told = false; }
       const what = quad ? material : object;
-      let here = places.get(this._currentRenderContext);
-      if (!here) places.set(this._currentRenderContext, here = { drawn: new WeakSet(), lacked: new WeakMap() });
-      const known = here.drawn.has(what);
+      const here = placeOf(this._currentRenderContext), known = here.drawn.has(what);
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
@@ -105,18 +145,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
         if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) { here.lacked.set(what, asked); missed.add(what); left -= now() - from; return; }
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
           if (left <= 0 && !must) { missed.add(what); return; }
-          const made: Promise<unknown>[] = [];
-          o.drawRange = object.geometry.drawRange;
-          o.group = group;
-          this._nodes.updateBefore(o);
-          this._geometries.updateForRender(o);
-          this._nodes.updateForRender(o);
-          this._bindings.updateForRender(o);
-          // With a list to put its promise in, three compiles off the page, and skips the draw until that is done.
-          this._pipelines.getForRender(o, made);
-          const program = this._pipelines.get(o).pipeline!, card = compiling, done = () => { card.delete(program); };
-          for (const one of made) { asked++; card.set(program, new Set()); one.then(done, done); }
-          card.get(program)?.add(what);
+          build(this, o, draw)?.add(what);
           left -= now() - from;
         }
         else if (warming) this._nodes.updateBefore(o); // the passes it reads, and the lights' shadow maps

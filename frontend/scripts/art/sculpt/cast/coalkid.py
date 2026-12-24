@@ -1,5 +1,5 @@
 """Coalkid: the Brazier line's lamb, a ball of ash-pale wool with two horn buds that glow like coals."""
-from _brazier import DEPTH, MATTER, grain, ram  # noqa: F401  (for bake.py)
+from _brazier import DEPTH, MATTER, STRANDS, grain, ram  # noqa: F401  (for bake.py)
 
 FINE = {'*': .7}
 

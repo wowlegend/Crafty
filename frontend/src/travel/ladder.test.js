@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { loadPlace } from '../render/placeModels.ts';
-import { modelReader } from '../render/readModel.ts';
+import { placeModel } from '../../tests/_support/place.js';
 import { modelCollider } from '../world/structureColliders.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
 import { makeLadder, stepLadder } from './ladder.js';
@@ -16,8 +14,7 @@ let world, body, kcc, col;
 // The tower as it ships, on flat ground, and the player's own capsule and controller (player/Player.tsx).
 beforeAll(async () => {
   await RAPIER.init();
-  const file = readFileSync(new URL('../render/models/building-watchtower.glb', import.meta.url));
-  const { solid } = await loadPlace('', () => modelReader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), ''));
+  const { solid } = await placeModel('building-watchtower');
   world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   world.createCollider(RAPIER.ColliderDesc.cuboid(60, 1, 60).setTranslation(W.x, W.y - 1, W.z));
   modelCollider(world, RAPIER, solid, [W.x, W.y, W.z], 0);

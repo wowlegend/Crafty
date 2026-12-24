@@ -1,21 +1,23 @@
-// farLevels.ts: the land past the loaded chunks as nested square maps round the player, each twice as coarse as the one inside it (a geometry
-// clipmap). A map holds what the far land's shader reads at a point: height, normal, the biome's colour, snow, bare rock, trees, how open the
-// sky is above it, and how high the hills stand round it in eight directions, by which a mountain shades the valley behind it at any hour.
-// The far-land worker fills and moves the maps; FarLand.tsx draws them.
+// farLevels.js: the land past the loaded chunks as nested square maps round the player, each twice as coarse as the one
+// inside it (a geometry clipmap). A map holds what the far land's shader reads at a point: the ground's height, its
+// normal, its biome's colour, snow, bare rock, trees, how open the sky is above it, and how high the hills stand round it
+// in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
+// (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
 import { computeHeight, landBeforeMissions } from './heightAt.ts';
 import { BLOCK_ID } from './blockIds.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
-import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.ts';
+import { snowLine, wanderedLine, TREE_LINE, ROCK_LINE } from './columnSurface.ts';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
 import { vegRandom, type Noise } from './worldNoise.ts';
 import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME, type ClimateTable } from './farPalette.ts';
-import { pickBiome } from './biomeTable.ts';
+import { BIOME_NAMES, pickBiome } from './biomeTable.ts';
+import { biomeShares } from './coverBiomes.ts';
+import { bloomAt, newBloom } from './blooms.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { FarEdits } from './farEdits.ts';
 import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.ts';
-import { clamp01, smoothstep } from '../utils/curves.ts';
 
 /** Texels a side of a map, and how many maps. */
 export const FAR_N = 384;
@@ -24,9 +26,9 @@ export const FAR_LEVELS = 5;
 export const farCell = (level: number) => 2 << level;
 /** A map follows the player in steps of this many of its texels: a patch's width, so patches and maps share edges. */
 export const FAR_STEP = 32;
-/** How far the far land is drawn, metres. The camera's far plane (GameScene.tsx) sits past it. */
+/** How far the far land is drawn, metres. The camera's far plane (GameScene.jsx) sits past it. */
 export const FAR_REACH = 2850;
-/** The water's level (world/oceanProfile.ts SEA_LEVEL): the lowest anything can stand in the way of the light. */
+/** The water's level (world/oceanProfile.js SEA_LEVEL): the lowest anything can stand in the way of the light. */
 export const FAR_SEA_Y = SEA_LEVEL;
 /** The directions the horizon is kept for: k turns of 45 degrees from +z toward +x. */
 export const HORIZON_DIRS = 8;
@@ -58,6 +60,8 @@ export function makeLevel(level: number) {
 export const LEVEL_ARRAYS = ['h', 'a', 'b', 'c', 'd0', 'd1'] as const satisfies readonly (keyof Level)[];
 export type LevelArray = (typeof LEVEL_ARRAYS)[number];
 
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth = (e0: number, e1: number, v: number) => { const t = clamp01((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
 const byte = (v: number) => Math.round(clamp01(v) * 255);
 const toSrgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 const SRGB = new Uint8Array(4097).map((_, i) => byte(toSrgb(i / 4096)));
@@ -70,17 +74,20 @@ const ROOM = Math.PI * ROOM_MOST * ROOM_MOST;
 const CROWN_R = 4.1, CONIFER_R = 2.3;
 
 let table: ClimateTable | null = null;
+const shares = new Float32Array(BIOME_NAMES.length), bloom = newBloom();
+/** How much of a hill's colour its flowers are, seen from afar. */
+const FLOWERY = 1;
 const climate = new Float32Array(CLIMATE_CHANNELS);
 
 /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
-interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
+export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
 const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, wood: 0, trees: 0 };
 /**
  * One column as the far land keeps it, into `out`: height, linear ground colour, snow, arid, bare, the wood's density and
  * how much of the ground its crowns cover. A river
  * narrower than the map's texels is widened to them, so it stays one line to the horizon.
  */
-function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPoint) {
+export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPoint) {
   table ??= climateTable();
   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, x, z);
   let h = (continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight) + 0.5;
@@ -88,18 +95,23 @@ function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPo
   table.sample(temperature, moisture, continent, climate);
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
-  // The pirate sea says what its own ground is made of (sea/seaColumn.ts).
+  // The pirate sea says what its own ground is made of (sea/seaColumn.js).
   if (block === SAND) [out.r, out.g, out.b] = BEACH;
-  const cap = smoothstep(-9, 9, h - wanderedLine(SNOW_LINE, n));
+  const cap = smooth(-9, 9, h - snowLine(n, temperature));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
-  out.bare = block === STONE ? 1 : smoothstep(-8, 8, h - wanderedLine(ROCK_LINE, n));
+  out.bare = block === STONE ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
   out.conifer = climate[5];
-  const y = h - 0.5, grows = 1 - smoothstep(-6, 6, h - wanderedLine(TREE_LINE, n));
+  // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
+  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
+    const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
+    out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
+  }
+  const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
-    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
+    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && biome.name !== 'swamp' ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
   }
   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
@@ -164,7 +176,7 @@ function fillNormals(map: Level, i0: number, i1: number, j0: number, j1: number)
 }
 
 /** Levels whose texels are small enough to show single trees: their crowns are splatted one by one. */
-const CROWN_LEVELS = 3;
+export const CROWN_LEVELS = 3;
 
 /** Whether the trunk rooted on column (x, z) was cut: anything taken from the first metres over ground at about `y`. */
 function cutAt(changes: FarChanges | null, y: number, x: number, z: number) {

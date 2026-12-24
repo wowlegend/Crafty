@@ -124,6 +124,9 @@ export type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandard
 /** What of itself a model says in its scene's extras (scripts/art/sculpt). */
 interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
 
+/** How many bodies there have been. Each begins elsewhere in its breath and its stride: a wave that comes up together stood and marched as one. */
+let made = 0;
+
 /**
  * One drawable copy of a loaded model: its own bones and skinned meshes (cloneSkinned.ts), a mixer on them, and every clip playing
  * at weight 0 but the idle. A mesh's name says its part: the `body` wears the outline, the `*-face` paint and the unlit `*-glow` do
@@ -143,8 +146,10 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);
   const extras: ModelSays = gltf.scene.userData || {};
+  // Its own clips are for a body that nothing else moves: made for one that never steps them, they were a third of what it cost to bring it in.
+  const crawls = canCrawl(root), clips = motion || crawls ? [] : gltf.animations;
   const action = (name: string) => {
-    const c = gltf.animations.find((a) => a.name === name);
+    const c = clips.find((a) => a.name === name);
     if (!c) return null;
     const a = mixer.clipAction(c);
     a.play();
@@ -178,13 +183,17 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const moved = [...new Set([head, neck, ...springs.map((s) => s.bone), ...Object.values(bones)])].filter((bone) => bone != null).map((bone) => ({ bone, q: bone.quaternion.clone() }));
   const flat = new FlatBones(root, new Set(meshes.map((m) => m.mesh.skeleton)), springs);
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
+  const u = (made * 0.618034) % 1, recorded = motion ? makeRecorded(root, motion, true) : null, crawling = crawls ? makeCrawling(root) : null;
+  recorded?.body.begin(u, made);
+  made += 1;
+  if (crawling) crawling.body.phase = u;
+  if (idle) idle.time = u * idle.getClip().duration;
   return {
-    recorded: motion ? makeRecorded(root, motion, true) : null,
-    crawling: canCrawl(root) ? makeCrawling(root) : null,
+    recorded, crawling,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, bones, gaze: eyesOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
-    walkWeight: 0, runWeight: 0, phase: 0, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
+    walkWeight: 0, runWeight: 0, phase: u, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 } as ClipPose,
   };
 }

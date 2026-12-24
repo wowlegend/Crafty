@@ -1,12 +1,13 @@
-// quickDraws.ts: three works out every draw from the beginning in every frame (which shader, which pipeline, which uniforms and textures
-// may have changed), 35 microseconds a draw, more than half of a crowded night's script. Here the first draw of a thing goes through
-// three, and what three found is kept on a card: its pipeline, its bind groups, its buffers, where each of its own uniforms goes. From
-// then on a draw reads the card, sends the numbers that moved and draws. Anything a card did not count on (a new geometry, another
-// material version, a texture replaced, a light added) sends that draw through three again and writes a new card.
+// quickDraws.ts — three works out every draw from the beginning in every frame: which shader, which pipeline, which of its
+// uniforms and textures may have changed, all of it through maps of maps. On a crowded night that was 35 microseconds for
+// each of 330 draws, more than half of the game's script. Here the first draw of a thing goes through three as before, and
+// what three found is kept on a card: its pipeline, its bind groups, its buffers, where each of its own uniforms goes. From
+// then on a draw reads the card, sends the numbers that moved and draws. Anything a card did not count on (a new geometry,
+// another material version, a texture replaced, a light added) sends that draw through three again and writes a new card.
 //
-// The nodes' own update functions still run for every object, in three's order, so a material that computes a uniform for each object
-// works as it does without this.
-import type { Pieces } from './pieces.ts';
+// The nodes' own update functions still run for every object, in three's order, so a material that computes a uniform for
+// each object works as it does without this.
+import { poolsLieOn, type Pieces } from './pieces.ts';
 import { Node, type BufferAttribute, type BufferGeometry, type Camera, type Material, type Object3D, type Texture } from 'three/webgpu';
 
 /* What this reads of three's renderer (r188). Its own types leave these private. */
@@ -46,7 +47,7 @@ export interface QuickRenderer {
   _renderObjectDirect(...draw: Draw): void;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object | null, pass?: string | null): RenderObject };
   _nodes: { nodeFrame: Frame; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void; updateAfter(o: RenderObject): void; getCacheKey(scene: object, lights: object): number };
-  _geometries: { updateForRender(o: RenderObject): void; attributes: { has(a: object): boolean, get(a: object): { version: number }, disposeVersion: number } };
+  _geometries: { updateForRender(o: RenderObject): void; attributes: { has(a: object): boolean, delete(a: object): void, get(a: object): { version: number }, disposeVersion: number } };
   _bindings: { updateForRender(o: RenderObject): void; _update(g: BindGroup, all: BindGroup[]): void };
   _pipelines: { updateForRender(o: RenderObject): void; isReady(o: RenderObject): boolean };
   _textures: { updateTexture(t: Texture): number };
@@ -236,6 +237,7 @@ export const quickCounts = { quick: 0, slow: 0 };
 
 export function installQuickDraws(renderer: QuickRenderer) {
   const { backend, _nodes: nodes, _geometries: geometries, _bindings: bindings, _pipelines: pipelines, _textures: textures, _objects: objects } = renderer;
+  poolsLieOn(geometries.attributes);
   const cards = new WeakMap<object, Card[]>();
   const lives = new WeakMap<RenderObject, Life>();
   const materials = new WeakMap<object, MaterialState>();

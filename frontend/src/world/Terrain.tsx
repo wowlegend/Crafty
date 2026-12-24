@@ -9,7 +9,7 @@ import { useGameSounds } from '../audio/SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';
-import { grownColliders, treeFelled } from './chop.ts';
+import { grownColliders, saplingOnRay, treeFelled } from './chop.ts';
 import { grownAt } from './breakThings.ts';
 import { landMaterial } from './terrainNodeMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -133,13 +133,13 @@ const TargetOutline = () => {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
             // Ore is seen by its own light, and needs no frame.
-            if (oreAhead(rayStart, direction, hit.timeOfImpact)) { meshRef.current.visible = false; return; }
+            if (oreAhead(rayStart, direction, hit.timeOfImpact) || saplingOnRay(rayStart, direction, hit.timeOfImpact)) { meshRef.current.visible = false; return; }
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.ts).
             // A tree or a boulder is one thing, not the cells under it.
-            const grown = hit.collider && grownColliders.has(hit.collider.handle) ? grownAt(cell, hitPoint, hit.normal) : null;
+            const grown = hit.collider && grownColliders.has(hit.collider.handle) ? grownAt(cell, hitPoint) : null;
             if (grown?.tree || grown?.thing) { meshRef.current.visible = false; return; }
             meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || (useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) ?? 0) > 0;
         } else {

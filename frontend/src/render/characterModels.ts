@@ -95,6 +95,8 @@ const cache = new Map<string, Load>();
 const fetchModel = (url: string, rank?: Rank): Promise<CharacterModel> => askAgain(async () => (await import('./CharacterBody.tsx')).loadCharacter(url, rank));
 /** A hero's, for loadCharacterModel: the player looks at their own back from the first moment. */
 export const fetchHero = (url: string) => fetchModel(url, 'first');
+/** The same while a recording plays over the page (night/recorded): it ends at the player's own hero, so theirs waits for no picture of the world. */
+export const fetchHeroUnder = (url: string) => fetchModel(url, 'picture');
 
 /** The loaded model at `url`, or null while it loads or after it failed. */
 export function characterModel(url: string): CharacterModel | null {
