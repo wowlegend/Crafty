@@ -15,6 +15,8 @@ const { useInputManager } = await import('../../input/InputManager.jsx');
 const { setActive } = await import('../../input/inputState');
 const { GameMethods } = await import('../../GameMethods');
 const { useCoop } = await import('../session.js');
+const { setNetRole } = await import('../role.ts');
+const { LED_ACTS } = await import('../shared.ts');
 const { B, PadReader } = await import('../../input/gamepad.ts');
 const { setPadHeld } = await import('../../input/pad.ts');
 const { nameText } = await import('../names.ts');
@@ -64,6 +66,20 @@ it('a finger can point at a place, as the N key does', async () => {
   await act(async () => { at('coop-point').click(); });
   expect(pointed).toEqual([[1, 40, -5]]);
   expect(at('coop-emotes')).toBe(null);
+});
+
+it('no battle is offered in a world that has none, and its key says so', async () => {
+  const said = [];
+  useGameStore.setState({ addNotification: (key) => said.push(key) });
+  setNetRole('guest', () => true, LED_ACTS);
+  useCoop.setState({ role: 'guest', status: 'playing', open: true });
+  await mount();
+  await press('KeyY');
+  expect([!!at('coop-emotes'), at('duel-start')]).toEqual([true, null]);
+  await press('Digit9');
+  expect(said).toEqual(['coop.duel.notHere']);
+  setNetRole('solo');
+  useCoop.setState({ open: false });
 });
 
 it('a controller goes over the greetings, takes one or puts them away, and says no to who is at the door', async () => {

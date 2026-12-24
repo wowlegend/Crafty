@@ -22,6 +22,7 @@ import type { Card, Handlers, Heard, Message, Messages, Named, PlayerId } from '
 import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
+import { LED_ACTS } from './shared.ts';
 import { dragonFeed } from './dragonFeed.ts';
 import { bossCombat } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
@@ -499,7 +500,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       world.as(() => id);
       for (const p of Array.isArray(players) ? players.slice(0, MOST_SEATS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
-      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; });
+      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; }, led ? LED_ACTS : null);
       world.hear(state);
       publish();
       attach(0, link); // last: what changed since that state was taken is waiting in the link

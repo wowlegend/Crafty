@@ -19,7 +19,7 @@ import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { goalOf } from '../game/road.ts';
-import { inSession, leadsWorld } from '../net/role.ts';
+import { inSession, leadsWorld, worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
 import { chestInReach } from '../game/chestBoard.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
@@ -67,6 +67,7 @@ export function kindleIfNear(store: GameState): boolean {
 /** The unlit frontier shrine (a type-0 landmark, world/shrines.js) whose crystal stands within SHRINE_START_M of (x, z),
  *  as { key, x, y, z } with y the ground its ring lies on, or null. */
 export function unlitShrineNear(x: number, z: number, lit: readonly ShrineKey[] = []): { key: ShrineKey; x: number; y: number; z: number } | null {
+  if (!worldHears('night.holdShrine')) return null;
   const pcx = chunkOf(x), pcz = chunkOf(z);
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {

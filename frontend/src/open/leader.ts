@@ -18,6 +18,7 @@ import { createPlay, listsTold, type Friend } from '../net/play.ts';
 import { leadWithNoBody } from '../net/players.ts';
 import { net, onAct } from '../net/role.ts';
 import { gameMark } from '../net/sameGame.ts';
+import { LED_ACTS } from '../net/shared.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
@@ -51,7 +52,6 @@ export const AGENT_SEATS = 6;
 const ROOM_M = 2.5;
 /** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
 const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
-const ACTS = new Set(['night.relight', 'night.risen']);
 
 export function openWorld(kept: Kept | null, seed: number) {
   const store = useGameStore, S = store.getState;
@@ -192,7 +192,7 @@ function narrowed(link: Link): Link {
   return new Proxy(link, {
     set(on, k, fn) {
       if (k !== 'onMessage' || !fn) return Reflect.set(on, k, fn);
-      on.onMessage = (m) => { if (HEARD.has(m.t) && (m.t !== 'act' || ACTS.has(String((m as { n?: unknown }).n)))) fn(m); };
+      on.onMessage = (m) => { if (HEARD.has(m.t) && (m.t !== 'act' || LED_ACTS.has(String((m as { n?: unknown }).n)))) fn(m); };
       return true;
     },
   });
