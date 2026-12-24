@@ -148,7 +148,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       const drawn = realRef.current[i];
       return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
     });
-    return () => { for (const l of leave) l?.(); };
+    return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current;
 

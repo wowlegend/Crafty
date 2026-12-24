@@ -63,6 +63,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   const fire = useRef<THREE.MeshBasicMaterial>(null);
   const rootRef = useRef<THREE.Group>(null);
   useEffect(() => { onReady?.(); }, [onReady]);
+  useEffect(() => () => { for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }, [inst]);
   const mem = useMemo(makeDragonMemory, []);
   const pose = useMemo(makeDragonPose, []);
   const bones = useMemo(() => bonesOf(inst.root), [inst]);

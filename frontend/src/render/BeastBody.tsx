@@ -71,6 +71,8 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
     return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
   }, [gltf, motion, element]);
 
+  useEffect(() => () => { for (const { mesh } of it.meshes) mesh.skeleton.dispose(); }, [it]); // the card holds its bones as a picture
+
   useFrame(({ camera }, delta) => {
     const g = turn.current, now = read();
     if (!g || !now) return;

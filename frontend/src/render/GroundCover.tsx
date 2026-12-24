@@ -58,7 +58,7 @@ function Grass({ map }: { map: CoverMap }) {
   const material = useMemo(() => createGrassNodeMaterial(map.textures), [map]);
   const meshes = useMemo(() => grassMeshes(material, row), [material, row]);
   const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array as Float32Array), [meshes]);
-  useEffect(() => () => { for (const m of meshes) m.geometry.dispose(); }, [meshes]);
+  useEffect(() => () => { for (const m of meshes) { m.geometry.dispose(); m.dispose(); } }, [meshes]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ camera }, frameDelta) => {
     map.sync(loadedCover);
