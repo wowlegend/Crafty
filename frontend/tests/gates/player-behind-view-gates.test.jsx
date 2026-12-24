@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { act, render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -157,6 +157,28 @@ const becomesBeast = () => {
   run(2.5);
   expect(useGameStore.getState().beastFormActive, 'SETUP: no beast').toBe(true);
 };
+describe('a hero who is killed', () => {
+  const dies = () => act(() => { useGameStore.setState({ isAlive: false }); useGameStore.getState().exitBeastForm(); });
+  it('in the air comes down, and rises by where the blow found them', () => {
+    placeBody(h.world, h.body, { x: 3, y: 63, z: 0 });
+    run(0.1);
+    dies();
+    run(2.5);
+    expect(at().y).toBeCloseTo(50.95, 1);
+    const door = GameMethods.mission, from = vi.fn(() => null);
+    GameMethods.mission = { ...door, riseAt: from, waterFace: () => null, aimsPast: () => false };
+    act(() => { useGameStore.setState({ isAlive: true }); });
+    expect(from.mock.calls[0][0].y).toBeGreaterThan(60);
+    GameMethods.mission = door;
+  });
+  it('in the beast\'s body is seen lying there, as in their own', () => {
+    becomesBeast();
+    dies();
+    run(1);
+    expect(fightLook.out).toBeGreaterThan(0.9);
+  });
+});
+
 it('in the beast\'s body no block is laid, and the view is left as it was picked', () => {
   GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3', chestTargeted: true });
   becomesBeast();
