@@ -1,0 +1,42 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.746200000000012,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "34s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "walking to the crate (-1, 22) took over 40 s | {\"at\":[0.6,49.8,24.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":61,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 72.831,
+   "real": 14.756799999999988,
+   "did": {
+    "steps": 2207,
+    "swings": 44,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 11,
+    "metres": 138
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}

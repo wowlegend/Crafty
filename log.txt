@@ -1,0 +1,7 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       34s the opening film was not ready in time
+STOP first fight (73 s played in 15 s) {} {"steps":2207,"swings":44,"casts":10,"dodges":7,"roars":1,"jumps":11,"metres":138}
+::error title=The robot stopped at "first fight" (phone)::walking to the crate (-1, 22) took over 40 s | {"at":[0.6,49.8,24.4],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (phone, dice 1): 1 of 3 legs, 2 min of play in 0.4 min; stopped at "first fight"
