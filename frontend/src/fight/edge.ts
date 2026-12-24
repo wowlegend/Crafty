@@ -19,9 +19,9 @@ const RUNS_ON = { line: 34, ring: 17 } as const;
 /** What was held for sends a cut on ahead of the blade, which strikes whom it reaches (cutInAir.ts draws it). */
 const sent = (held: 2 | 3, style: Style): Runs | null => {
   const big = SENDS[style], share = held === 3 ? 0.5 : 0.35;
-  return big ? { ring: false, far: FLIGHT[held].far, wide: FLIGHT[held].wide * big * 2.2, share, toss: 0.4, pace: 14 } : null;
+  return big ? { ring: false, far: FLIGHT[held].far, wide: FLIGHT[held].wide * big * 2.2, share, toss: 0.4, pace: 14, blade: true } : null;
 };
-interface Front extends Runs { m: Move; x: number; y: number; z: number; way: { x: number; z: number }; gone: number; met: Set<Fighter['id']> }
+interface Front extends Runs { m: Move; x: number; y: number; z: number; way: { x: number; z: number }; gone: number; met: Set<Fighter['id']>; /** The blade's own reach, metres, while it is still coming round. */ reach: number }
 
 export class Edge {
   private readonly hero: Hero;
@@ -124,18 +124,19 @@ export class Edge {
     const runs = books?.runs?.(m, { ...at, y: me.y + y }, way, me.y) ?? (m.held && m.held > 1 ? sent(m.held as 2 | 3, style) : null);
     if (!runs) return;
     if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); shake.quake(1.5); }
-    this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
+    this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met), reach: runs.blade ? Math.max(...m.path.map((k) => Math.hypot(k[1], k[3]) + m.edge[1])) : 0 };
   }
 
   private runFront(r: Front, dt: number) {
-    const { me } = this.hero, { held } = me;
+    const { me } = this.hero, { held } = me, own = me.move === r.m, reach = own && me.ms <= r.m.live[r.m.live.length - 1][1] ? r.reach : 0;
+    if (own) for (const id of me.met) r.met.add(id);
     r.gone += (r.pace ?? RUNS_ON[r.ring ? 'ring' : 'line']) * dt;
     for (const f of this.foes.near) {
-      if (f.dead || f.side === me.side || r.met.has(f.id) || me.met.has(f.id) || Math.abs(f.y - r.y) > 1.7) continue;
+      if (f.dead || f.side === me.side || r.met.has(f.id) || me.met.has(f.id) || Math.abs(f.y - r.y) > 1.7 || Math.hypot(f.x - me.x, f.z - me.z) - f.shape[0].r < reach) continue;
       const dx = f.x - r.x, dz = f.z - r.z, on = r.ring ? Math.hypot(dx, dz) : dx * r.way.x + dz * r.way.z, off = r.ring ? 0 : Math.abs(dx * r.way.z - dz * r.way.x), wide = f.shape[0].r;
       if (on - wide > Math.min(r.gone, r.far) || on < -0.6 || off - wide > r.wide / 2) continue;
       r.met.add(f.id);
-      if (me.move === r.m) me.met.add(f.id); // the blade that is still coming round does not strike them again
+      if (own) me.met.add(f.id); // the blade that is still coming round does not strike them again
       const d = Math.hypot(dx, dz) || 1, w = r.ring ? { x: dx / d, z: dz / d } : r.way, up = r.ring ? 0.45 : 0.12, h = f.y + f.shape[0].b[1];
       const hit = { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, along: 1, part: 'body' as const };
       this.ours.landed(me, f, hit, { ...r.m, blow: { ...r.m.blow, damage: r.m.blow.damage * r.share, force: 4, kind: r.ring ? 'blunt' : r.m.blow.kind } }, r.toss);
