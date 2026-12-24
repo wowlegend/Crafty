@@ -144,6 +144,18 @@ describe('two who meet by the relay', () => {
     const { host, friend } = await both();
     expect([looks > 2, host.closed, friend.closed]).toEqual([true, false, false]);
   });
+
+  // The store swallows a write that fails. What let them in is gone after two minutes, long before the first server is.
+  it('go on in the next server though the note that they met was lost', async () => {
+    serve(1000);
+    let letIn = true, notes = 0;
+    rooms.mayMeet = async () => letIn || notes > 1;
+    rooms.met = async () => { notes += 1; };
+    const { host, friend } = await both();
+    letIn = false;
+    await until(() => notes > 3 || host.closed); // two at each meeting
+    expect([host.closed, friend.closed]).toEqual([false, false]);
+  });
 });
 
 describe('a friend who says nothing', () => {

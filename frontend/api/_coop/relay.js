@@ -67,6 +67,7 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
     const sides = [a, b], timers = [];
     let open = false, over = false;
     purse.inRequest = inRequest; // the newest: it lasts longest
+    const note = () => inRequest(() => rooms.met(knock)).catch(() => {});
     const pair = {
       pause() { for (const ws of sides) ws.pause(); },
       resume() { for (const ws of sides) ws.resume(); },
@@ -114,11 +115,12 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
       if (purse.left <= 0 && !purse.last) await fill(purse);
       if (over) return;
       if (purse.left <= 0) { pair.dry(); return; }
-      await inRequest(() => rooms.met(knock)).catch(() => {});
+      await note();
       if (over) return;
       open = true;
       const rest = purse.until - Date.now();
-      timers.push(setTimeout(pair.turn, rest - lives * 0.07), setTimeout(() => pair.end(ENDS.again), rest + 8000));
+      // The note is written again: they need it in the next server, and nobody hears of a write that was lost.
+      timers.push(setTimeout(() => { note(); pair.turn(); }, rest - lives * 0.07), setTimeout(() => pair.end(ENDS.again), rest + 8000));
       for (const ws of sides) if (ws.readyState === 1) ws.send('!ready');
     };
     purse.pairs.add(pair);
