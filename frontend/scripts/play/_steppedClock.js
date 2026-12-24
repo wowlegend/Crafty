@@ -128,6 +128,11 @@ export function installSteppedClock() {
       while (answered < asked && real.now() < until) await breathe();
       answered = Math.max(answered, asked); // an answer that has not come by now is not waited for at every step after
     },
+    /** The machine sleeps for `ms`: no frame and no timer, and at the next step each that was due runs once. */
+    sleep(ms) {
+      virtual += ms;
+      for (const t of timers.values()) if (t.every && t.at < virtual) t.at = virtual;
+    },
     seed(n) { roll = n | 0; },
   };
 }

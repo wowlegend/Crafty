@@ -12,7 +12,7 @@
 .rune-tier { display: inline-flex; gap: 3px; vertical-align: middle; } .rune-tier i { width: 7px; height: 7px; background: rgb(var(--ui-line-raise) / 0.55); } .rune-tier i[data-on='true'] { background: var(--tone); }
 
 /* The wheel: as large a square as the page has, the light of the Heart under it */
-.wheel { position: relative; align-self: center; justify-self: center; width: min(100%, calc(100vh - 140px), 700px); aspect-ratio: 1; container-type: inline-size; }
+.wheel { position: relative; align-self: center; justify-self: center; width: min(100%, calc(100dvh - 140px), 700px); aspect-ratio: 1; container-type: inline-size; }
 .wheel::before { content: ''; position: absolute; inset: -14%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 26%, transparent), transparent 58%), radial-gradient(closest-side, rgb(var(--ui-ink) / 0.72) 66%, transparent); }
 .wheel-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wheel-lines circle { fill: none; stroke: rgb(var(--ui-line) / 0.55); stroke-width: 0.3; }
@@ -75,7 +75,7 @@
 }
 @media (max-height: 480px) {
   .powers-page { grid-template: minmax(0, 1fr) / 84px auto minmax(0, 1fr); gap: 14px; } .elements { grid-column: auto; flex-direction: column; gap: 5px; } .element { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 3px; text-align: center; } .element b { font-size: 15px; } .element svg { width: 24px; height: 24px; } .element small { font-size: 13px; }
-  .wheel { width: calc(100vh - 104px); align-self: end; } .socket { width: 30cqw; } .socket-name b { display: none; } .socket-name small, .socket[data-state='shut'] .socket-name b { display: block; font-size: 14px; color: rgb(var(--ui-text) / 0.85); } .socket[data-state='shut'] .socket-name small { display: none; } .element-look .look-art { display: none; }
+  .wheel { width: calc(100dvh - 104px); align-self: end; } .socket { width: 30cqw; } .socket-name b { display: none; } .socket-name small, .socket[data-state='shut'] .socket-name b { display: block; font-size: 14px; color: rgb(var(--ui-text) / 0.85); } .socket[data-state='shut'] .socket-name small { display: none; } .element-look .look-art { display: none; }
   .choice h2 { font-size: 24px; } .choice > p { display: none; } .choice-cards { margin-top: 6px; gap: 10px; } .choice-card.cut { width: 240px; padding: 10px 14px; gap: 3px; } .choice-art { padding: 0; } .choice-art svg { width: 62px; height: 62px; } .choice-what { font-size: 15px; min-height: 0; } .choice-card b { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .heart > svg, .choice-card.cut { animation: none; } }
