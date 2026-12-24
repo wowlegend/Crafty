@@ -5,7 +5,7 @@
  * a real card, with the machine to itself (phone.yml, GitHub's Mac), because what stops a first visit is the card's own
  * building of what it draws. Twice, each in a browser that has seen nothing: by one who presses Start at once, and by one who
  * looks at the title for ten seconds.
- *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced]
+ *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced | --looked]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
@@ -108,6 +108,22 @@ h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes 
 /** Why a visit went no further, from the page itself: is it drawn at all, and how far had it come. */
 const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3) }); };
 
+/** The page's longest stops, `trace` as above: what ran in each, and what the card's process did meanwhile. */
+function whatStopped(trace, zero, pressed) {
+  const names = new Map(), key = (e) => `${e.pid}/${e.tid}`;
+  for (const e of trace) if (e.name === 'thread_name') names.set(key(e), e.args.name);
+  const list = trace.filter((e) => e.ph === 'X' && e.dur > 300).map((e) => ({ who: names.get(key(e)) ?? '?', key: key(e), at: (e.ts - zero) / 1000 - pressed, ms: e.dur / 1000, name: e.name, args: e.args }));
+  const main = list.filter((e) => e.who === 'CrRendererMain').sort((a, b) => b.ms - a.ms), stops = [];
+  for (const e of main) if (stops.length < 4 && !stops.some((s) => e.at < s.at + s.ms && e.at + e.ms > s.at)) stops.push(e);
+  return stops.sort((a, b) => a.at - b.at).map((s) => {
+    const within = (e) => e.at < s.at + s.ms && e.at + e.ms > s.at, own = main.filter((e) => e.key === s.key && within(e) && e.ms > s.ms / 12).sort((a, b) => a.at - b.at || b.ms - a.ms).slice(0, 26);
+    const card = {};
+    for (const e of list) if (/^CrGpuMain|VizCompositor|^ThreadPoolForeground/.test(e.who) && within(e)) { const k = `${e.who}: ${e.name}`; card[k] = (card[k] ?? 0) + Math.min(e.at + e.ms, s.at + s.ms) - Math.max(e.at, s.at); }
+    return `    ${(s.at / 1000).toFixed(1)} s, ${Math.round(s.ms)} ms\n${own.map((e) => `        ${Math.round(e.at - s.at)} +${Math.round(e.ms)} ${e.name} ${JSON.stringify(e.args?.data?.url ?? e.args?.data?.functionName ?? '').slice(0, 80)}`).join('\n')}\n        meanwhile ${Object.entries(card).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, ms]) => `${k} ${Math.round(ms)}`).join(', ')}`;
+  }).join('\n');
+}
+const TRACED = ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'];
+
 async function visit(url, waits, shoot = async () => {}, traced = false) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
@@ -132,7 +148,7 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
     cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
     const now = () => page.evaluate(() => performance.now());
-    if (traced) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'] });
+    if (traced && !waits) await browser.startTracing(page, { categories: TRACED });
     await page.goto(url, { waitUntil: 'commit' });
     await wait(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
@@ -140,15 +156,17 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     });
     const start = await now();
     await delay(waits);
+    if (traced && waits) await browser.startTracing(page, { categories: TRACED });
     const pressed = await page.evaluate(() => { performance.mark('crafty:pressed'); return performance.now(); });
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
     await wait(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'));
     const world = await now();
     shownAt = Date.now();
     if (traced) {
+      if (waits) await delay(3000);
       const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
       const mark = trace.find((e) => e.name === 'crafty:pressed'), from = mark.ts - pressed * 1000;
-      return whoWasBusy(trace, from, pressed, world);
+      return waits ? whatStopped(trace, from, pressed) : whoWasBusy(trace, from, pressed, world);
     }
     await shoot(page, 'world');
     // A thumb on the stick, ahead, as anyone's is.
@@ -175,7 +193,7 @@ try {
   } catch (e) { console.error(e.message); process.exit(3); } finally { await probe.close(); }
   mkdirSync(OUT, { recursive: true });
   const results = {};
-  for (const [who, waits] of [['at once', 0], ['after ten seconds', 10000]]) {
+  for (const [who, waits] of process.argv.includes('--looked') ? [] : [['at once', 0], ['after ten seconds', 10000]]) {
     const most = LIMITS[who], slow = {};
     let over = [];
     // One run differs from the next by half, on the same Mac: what is over a limit is looked at again, and counts when both were.
@@ -194,5 +212,6 @@ try {
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
   if (!process.argv.includes('--untraced')) console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
+  if (!process.argv.includes('--untraced')) console.log(`Start pressed after ten seconds, what stopped the page after it:\n${await visit(server.url, 10000, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
 } finally { server.close(); }
 process.exit(bad && !MEASURE ? 1 : 0);
