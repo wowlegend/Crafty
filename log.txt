@@ -1,0 +1,16 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 14 s) {"weapon":"Twin Knives"} {"steps":838,"swings":17,"casts":7,"dodges":4,"roars":1,"metres":159}
+ok   first errand (63 s played in 2 s) {"level":3,"coins":58,"at":"9","left":17} {"steps":94,"metres":14}
+       113s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":321,"metres":53}
+  ... works, 45 s: 2807 steps, {"at":[28.5,54.8,-3.1],"health":"215/215","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3041 steps, {"at":[22.4,54.5,-7.5],"health":"215/215","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (25 s played in 101 s) {} {"steps":757,"metres":33}
+::warning title=The robot stopped at "works" the first time (touch)::6 blocks set and 3 of them broken again | {"at":[22.5,54.6,-7.3],"health":"215/215","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 657 steps, {"at":[22.7,54.6,-7.8],"health":"215/215","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 62 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":712,"jumps":1,"metres":31}
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":63,"health":215} {"steps":343,"jumps":3,"metres":82}
+ok   powers (1320 s played in 17 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3641,"casts":2,"metres":25}
+       1380s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch): 7 of 7 legs, 24 min of play in 1.7 min, "works" at the second try
