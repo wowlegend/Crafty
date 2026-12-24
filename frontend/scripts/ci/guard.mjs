@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, liveCommit, playable, setLive } from './live.mjs';
+import { asks, isSwitch, met, playable, setLive } from './live.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -240,9 +240,6 @@ async function revert(unit, files) {
   const why = spare(unit, files, git('rev-parse', 'origin/main'), failing);
   if (why) return { why };
   const branch = `land/revert-${unit.after.slice(0, 10)}`;
-  // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one.
-  const live = await liveCommit();
-  const met = !live || tryGit('merge-base', '--is-ancestor', unit.after, live) !== null;
   let late = false;
   try {
     for (let i = 0; i < 3; i++) {
@@ -254,7 +251,10 @@ async function revert(unit, files) {
       if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
       if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
       git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
-      setLive(met);
+      // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one. Asked at each try:
+      // a version that is sent after this moves main, and the push below fails.
+      const live = await met(unit.after);
+      setLive(live);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
@@ -263,7 +263,7 @@ async function revert(unit, files) {
       late = !word; // no machine was free: once more, on main as it is by then
       if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
-        if (met) asks(sha);
+        if (live) asks(sha);
         return { sha };
       }
     }

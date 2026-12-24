@@ -75,6 +75,14 @@ export function publish(on) {
 /** Remember it, so a refusal is seen and tried again. */
 export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 
+/** Whether players have a commit or are about to: it is in what the live page serves, or in the version Vercel was last asked for,
+ *  which can still be on its way there. True when the page does not say. */
+export async function met(sha) {
+  const live = await liveCommit();
+  tryGit('fetch', '--quiet', 'origin', `+${ASKED}:${ASKED}`);
+  return !live || [live, ASKED].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
+}
+
 /** What `room` asks, from GitHub: Vercel's deployments, its last word on a version that asked, and the full suite's. */
 export function ledger() {
   const all = api(`repos/${REPO}/deployments?per_page=100`);
