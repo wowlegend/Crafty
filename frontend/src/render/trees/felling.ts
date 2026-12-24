@@ -54,7 +54,8 @@ function leafColour({ look }: Grown) {
 }
 
 export function createFelling({ grownOf, one, add, remove, around }: {
-  grownOf(shape: string): readonly Grown[] | null | undefined;
+  /** A piece of a felled tree, or null while it grows. */
+  grownOf(shape: string): Grown | null | undefined;
   one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh | null;
   add(mesh: THREE.Mesh): void; remove(mesh: THREE.Mesh): void;
   around: Around;
@@ -87,7 +88,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   }
 
   function toLogs(f: Fall) {
-    const { tree, dir, rests, end } = f, grown = grownOf(partOf(tree, 'log'))?.[0];
+    const { tree, dir, rests, end } = f, grown = grownOf(partOf(tree, 'log'));
     const kind = tree.kind, length = LOG_LENGTH(CUT[kind][1]) * tree.scale, along = new THREE.Vector3(dir[0] * Math.sin(end), Math.cos(end), dir[1] * Math.sin(end));
     f.logs = [];
     if (!grown) return;
@@ -130,7 +131,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
       for (let i = falls.length - 1; i >= 0 && dt > 0; i--) {
         const f = falls[i];
         if (!f.mesh && !f.logs) {
-          const grown = grownOf(partOf(f.tree, 'top'))?.[0], mesh = grown ? one(grown, f.tree) : null;
+          const grown = grownOf(partOf(f.tree, 'top')), mesh = grown ? one(grown, f.tree) : null;
           if (!mesh) { if ((f.waited += dt) > 3) drop(f); continue; } // its shape never came: its stump says it all
           mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.name = 'felled-tree';
           add(f.mesh = mesh);

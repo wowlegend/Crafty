@@ -86,7 +86,7 @@ describe('what the card keeps of a thing that is gone', () => {
     const scene = new THREE.Scene(), wood = () => Object.assign(new MeshStandardNodeMaterial(), { uniforms: {} }), painter = treePainter(null, () => ({ body: wood(), shadow: wood() })); // the forest's own two
     const grown = { place: new Float32Array(15), look: new Uint8Array(16 * 40), index: new Uint32Array([0, 1, 2]) };
     const felling = createFelling({
-      grownOf: () => [grown], add: (m) => scene.add(m), remove: (m) => scene.remove(m),
+      grownOf: () => grown, add: (m) => scene.add(m), remove: (m) => scene.remove(m),
       one: painter.one,
       around: { ground: () => 0, crack() {}, land() {}, shed() {}, taker: () => null, taken() {} },
     });

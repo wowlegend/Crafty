@@ -7,7 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import TreeModelsWorker from './trees/treeModels.worker.ts?worker';
 import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
 import { treePainter, type TreePainter } from './trees/treePainter.ts';
-import type { Grown } from './trees/treeGeometry.ts';
+import { LEAFLESS, type Grown } from './trees/treeGeometry.ts';
 import type { TreePart } from './trees/cutTree.ts';
 import { createFelling, type Around } from './trees/felling.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -30,17 +30,17 @@ import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 const GREAT_SIGHT = 1100;
 const GREAT_STEP = 48;
 
-/** What the stage asks for, and what it is told back: the leaf and bark layers, or a shape at its three levels. */
-export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; apart?: boolean; part?: TreePart };
-export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[]; twigs?: Uint32Array };
+/** What the stage asks for, and what it is told back: the leaf and bark layers, or a shape at one level, `from` that one on. */
+export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level?: number; part?: TreePart };
+export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; from: number; grown: readonly Grown[]; twigs?: Uint32Array };
 type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
 interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
 
 /** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
 const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
 /** All the trees of a draw get leaves of their own, or none do. */
-function dealCrown(d: Draw, grown: readonly Grown[] | null) {
-  if (!crowns.on || !crowns.has(d.shape) || !grown?.[d.level + 3]) return false;
+function dealCrown(d: Draw) {
+  if (!crowns.has(d.shape)) return false;
   const { count } = crowns;
   for (let i = 0; i < d.count; i++) if (!crowns.add(d.trees[i], d.shares[i])) { crowns.back(count); return false; }
   return true;
@@ -80,34 +80,44 @@ const around: Around = {
 /** The forest, its shapes and its meshes, driven once a frame. `grow(message)` asks the worker; `told` hears it. */
 export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'remove'>; grow: (ask: TreeAsk) => void }) {
   const forest = createForest();
-  const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
-  /** Whether leaves are drawn as leaves on this tier, and the shapes that grew while they were not. */
+  /** `${shape}-${level}`: what has grown and waits to be drawn. What the painter has taken lies in its pool and nowhere else in the page: all the levels of all that a
+   *  player had met lay here too, 30 MB of them after a walk, and two thirds were never drawn. */
+  const shapes = new Map<string, Grown | 'grows' | 'taken'>();
+  /** The shapes of which there is something to draw. */
+  const here = new Set<string>();
+  /** Whether leaves are drawn as leaves on this tier. */
   let leafy = false;
-  const plainly = new Set<string>();
   let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, dealt: Draw[] = [];
   grow({ type: 'layers' });
 
-  /** Asks the worker for a shape: a whole tree with its twigs told apart where leaves are drawn as leaves, or a part of a felled one. */
-  function ask(shape: string) {
+  /** Asks the worker for a level of a shape, once. A part of a felled tree comes with all the levels it has. */
+  function want(shape: string, level: number) {
+    if (shapes.has(`${shape}-${level}`)) return;
     const [kind, variant, part] = shape.split('-') as [TreeKind | RuinKind, string, TreePart?];
-    grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { apart: leafy }) });
-    if (!part && !leafy) plainly.add(shape);
-    return [kind, variant] as const;
+    for (const l of part === 'stump' ? [0, 1, 2] : level === LEAFLESS ? [level, level + 1] : [level]) shapes.set(`${shape}-${l}`, 'grows');
+    grow({ type: 'shape', kind, variant: Number(variant), ...(part ? { part } : { level }) });
+    // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
+    if (kind === 'coralbare') want(`coral-${variant}`, level);
   }
-
-  /** A shape's three levels, asked for the first time one is wanted. */
-  function grownOf(shape: string): Grown[] | null {
-    if (!shapes.has(shape)) {
-      shapes.set(shape, null);
-      const [kind, variant] = ask(shape);
-      // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
-      if (kind === 'coralbare') grownOf(`coral-${variant}`);
-    }
-    return shapes.get(shape) ?? null;
+  function take(shape: string, level: number, ask: boolean) {
+    const key = `${shape}-${level}`, grown = shapes.get(key);
+    if (typeof grown === 'object') { shapes.set(key, 'taken'); return grown; }
+    if (ask) want(shape, level);
+    return null;
+  }
+  /** Which level a draw is drawn from. Where leaves are drawn as leaves that is its shape without them, and nothing else is grown for it; with its leaves on cards it stands
+   *  until they can be, and when it has no twigs or finds no place. */
+  function levelOf(d: Draw) {
+    if (!leafy || d.shadow || d.level > 1 || d.shape.endsWith('-stump')) return d.level;
+    want(d.shape, LEAFLESS);
+    if (!crowns.on) return d.level;
+    return shapes.get(`${d.shape}-${LEAFLESS}`) === 'grows' || dealCrown(d) ? d.level + LEAFLESS : d.level;
   }
 
   const felling = createFelling({
-    grownOf, around,
+    // The painter takes none of these for good: each tree that falls is drawn from them.
+    grownOf: (shape) => { want(shape, 0); const grown = shapes.get(`${shape}-0`); return typeof grown === 'object' ? grown : null; },
+    around,
     one: (grown, tree) => painter?.one(grown, tree) ?? null,
     add: (mesh) => group.add(mesh), remove: (mesh) => group.remove(mesh),
   });
@@ -122,23 +132,23 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
     },
     /** A new worker answers: ask it for what the lost one never sent. */
     again() {
-      for (const [shape, grown] of shapes) if (!grown) shapes.delete(shape); // each is asked for again as it is next drawn
+      for (const [key, grown] of shapes) if (grown === 'grows') shapes.delete(key); // each is asked for again as it is next drawn
     },
     told(message: TreeNews) {
       if (message.type === 'layers') {
         painter = treePainter(foliageTextures(message.layers, useGameStore.getState().qualityTier));
         group.add(...painter.meshes);
       }
-      else { shapes.set(message.shape, message.grown); if (message.twigs) crowns.shape(message.shape, message.twigs); }
+      else {
+        const { shape, from, grown, twigs } = message;
+        grown.forEach((g, i) => { if (shapes.get(`${shape}-${from + i}`) !== 'taken') shapes.set(`${shape}-${from + i}`, g); });
+        if (from < LEAFLESS) here.add(shape);
+        if (twigs) crowns.shape(shape, twigs);
+      }
     },
     frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
       clock = now;
       leafy = crowns.due && thickOn(tier);
-      if (leafy && plainly.size > 0) { // the tier went up, or it is time for them: they stand as they are until their twigs are here
-        const waiting = [...plainly];
-        plainly.clear();
-        waiting.forEach(ask);
-      }
       if (forest.sync(loaded)) looked = null;
       const { x, z } = camera.position, seed = getClimateSeed();
       if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed, x, z, GREAT_SIGHT)) {
@@ -151,11 +161,11 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
       if (painter) {
         crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
-        grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape)));
-        for (const { shape } of ruinsHere.list) if (grownOf(shape)) ruinsHere.drawn.add(shape);
+        grew = painter.all(dealt, take, levelOf);
+        for (const { shape } of ruinsHere.list) if (here.has(shape)) ruinsHere.drawn.add(shape); else want(shape, 2);
         painter.uniforms.time.value = time;
         painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
-      } else for (const d of dealt) if (d.count > 0) grownOf(d.shape); // grown while the leaves are on their way
+      } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
       if (felling.step(dt) || cast || grew) markShadowCastersChanged();
     },
     dispose() {
