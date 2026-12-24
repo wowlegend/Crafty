@@ -193,7 +193,7 @@ export const SpawnerSystem = () => {
       if (seen.length) store.noteCreatures(seen, []);
       // Written only when it changes: the music subscribes to it. A load ends the fight of the world before.
       fightMem.size = store.fightSize;
-      const fight = fightSize(fightMem, countHunters(mobsQuery.entities, playerX, playerZ), worldNow());
+      const fight = fightSize(fightMem, store.isAlive ? countHunters(mobsQuery.entities, playerX, playerZ) : 0, worldNow()); // who stands over the fallen fights nobody
       if (store.fightSize !== fight) useGameStore.setState({ fightSize: fight });
     }
   });
