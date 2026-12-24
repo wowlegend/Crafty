@@ -60,6 +60,7 @@ import { startGame } from './startGame.tsx';
 import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore.jsx';
 import { firstWords } from './store/firstWords.ts';
+import { readControls } from './game/controlsSeen.ts';
 import { GameMethods } from './GameMethods.ts';
 import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.ts';
@@ -138,7 +139,7 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
 } else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
   import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null))).catch(() => location.replace('/')); // and never the game itself: its storage may be the test's by now
 } else {
-  const begin = () => { boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
+  const begin = () => { useGameStore.setState(readControls()); boot(null); loadNightWhenBuilt(useGameStore, registerServiceWorker); };
   const start = () => { const words = firstWords(); return words ? words.then(begin) : begin(); };
   // A link that carries worlds (game/worldArrival.ts) puts them here before the page looks for one to play.
   // The cookie stays where a browser throws away what a page kept, as Safari does after a week without a visit.
