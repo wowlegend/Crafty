@@ -63,7 +63,7 @@ export function TowerFar({ run }: RunProps) {
 const Box = ({ solid: { half, at, turnY = 0 } }: { solid: Solid }) => <CuboidCollider args={[half[0], half[1], half[2]]} position={[at[0], at[1], at[2]]} rotation={[0, turnY, 0]} />;
 
 /** What stops a body, in both copies. */
-const Solids = React.memo(function Solids({ run }: RunProps) {
+export const Solids = React.memo(function Solids({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.tower);
   const story = useMemo(() => sanitize(raw), [raw]);
   // The hall's bars close behind whoever wakes its tortoise, which no record says.
@@ -75,7 +75,7 @@ const Solids = React.memo(function Solids({ run }: RunProps) {
       {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => {
         if (!stands) return null;
         const key = `${name}:${box.at.join()}`;
-        return name === 'gate' || name === 'door' ? <ShutDoor key={key} {...box} /> : <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody>;
+        return name === 'stone' ? <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody> : <ShutDoor key={key} {...box} />;
       })}
     </group>
   ));
