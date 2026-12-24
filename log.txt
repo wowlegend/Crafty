@@ -1,0 +1,7 @@
+ok   title (10 s played in 17 s) {} {"steps":288,"films":1}
+ok   first fight (32 s played in 10 s) {"weapon":"Bramble Blade","dug":0} {"steps":984,"swings":23,"casts":8,"dodges":3,"roars":1,"metres":168}
+ok   anything goes (238 s played in 45 s) {"where":"home","acts":360,"buttons":31,"panels":"Inventory","falls":0} {"steps":7227,"metres":1457}
+       61s presses anything at home
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 1236): 4 of 4 legs, 5 min of play in 1.4 min
