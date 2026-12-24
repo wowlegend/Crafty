@@ -12,8 +12,9 @@ import { readdirSync } from 'node:fs';
 export const HOST = 'crafty.neondrop.gg';
 /** What starts the server. */
 export const DOORS = ['/api/coop', '/api/relay', '/api/world', '/api/hero', '/api/agent'], MUSIC = '/music/';
-/** Folders of files: wrangler.jsonc has Cloudflare answer for what is not in them, which costs nothing. */
-export const FOLDERS = ['agents', 'assets', 'brand', 'ending', 'foliage', 'fonts', 'ground', 'range', 'rift', 'sfx', 'surfaces'];
+/** Folders of files. For what is not in them wrangler.jsonc has Cloudflare answer, which costs nothing, but for the KEPT ones: their files are kept by a browser for a
+ * month or a year (public/_headers), and so would that answer be, by a player whose page was new a second before its files were. There the server says no. */
+export const FOLDERS = ['agents', 'assets', 'brand', 'ending', 'foliage', 'fonts', 'ground', 'range', 'rift', 'sfx', 'surfaces'], KEPT = ['assets', 'fonts'];
 /** Single files at the top. A page is asked for without its .html too. */
 export const FILES = ['', 'index.html', 'privacy.html', 'privacy', 'agents.md', 'home.json', 'manifest.webmanifest', 'sw.js', 'favicon.svg', 'og-image.jpg', 'apple-touch-icon.jpg', 'face-16.png', 'face-32.png', 'face-96.png', 'warden-192.webp', 'warden-512.webp', 'warden-round-512.webp'];
 /** One address asks this much of the doors and the music in ten seconds, and waits ten when it was more. A player's first minute is six or so, so fifty

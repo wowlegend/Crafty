@@ -15,7 +15,7 @@
   // The game as a server runs it (scripts/cloud/bundle.mjs makes it), and whether strangers may come into the worlds it leads.
   "alias": { "crafty-game": "./frontend/cloud/made/leader.js" },
   "vars": { "OPEN_WORLDS": "no", "HEROES_KEPT": "no", "AGENTS": "no", "CROWD": "no", "KEEPER": "" },
-  "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*", "!/agents/*", "!/assets/*", "!/brand/*", "!/ending/*", "!/foliage/*", "!/fonts/*", "!/ground/*", "!/range/*", "!/rift/*", "!/sfx/*", "!/surfaces/*"] }, // "!": a file that is not there is told so at no cost
+  "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*", "!/agents/*", "!/brand/*", "!/ending/*", "!/foliage/*", "!/ground/*", "!/range/*", "!/rift/*", "!/sfx/*", "!/surfaces/*"] }, // "!": a file that is not there is told so at no cost
   "durable_objects": {
     "bindings": [
       { "name": "DOORS", "class_name": "Door" },
