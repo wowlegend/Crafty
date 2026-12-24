@@ -32,10 +32,13 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
-  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full>:log.txt`.
+  request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full|wild|mash>:log.txt`.
   On main and with the label all but `keys` and `long` go into a new world, with dice of their own: the log's last line says which, and
   `--seed <dice>` plays it again. Something rare in a fight? Play fifty with fifty seeds before you say it is gone.
   `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
+- **Who presses anything** (`tests/robot/legs/anything.js`, the players `wild` and `mash`): four hundred things nobody planned, and after every
+  few the hero has to answer and the page to close. A new key goes in its `KEYS`; buttons it finds by itself. What it stops at is a fault
+  even if no one would do that on purpose: its message ends with the last twelve things it did.
 - **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
@@ -43,7 +46,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Screens** (`tests/e2e/every-screen.spec.js`): every page, counter and notice at eight sizes in both languages, read for
   what is cut off, covered, too small, too faint or not translated. A new panel joins by its flag in `PANEL_FLAGS`; how it is
   closed goes in the spec's `X`. Do not write a spec that looks for one word in one panel.
-- **A phone** (`tests/phone/`, `phone.yml`, every three hours on main and by the label `phone`): `run.mjs` opens the shipped
+- **A phone** (`tests/phone/`, `phone.yml`, with a landing once three hours have passed and by the label `phone`): `run.mjs` opens the shipped
   build in an iPhone's own Safari in a simulator, with its address and its tabs showing, both ways up and after another app was
   in front, and says what is cut off, covered or under the notch; `first-visit.mjs` times a first load on a phone's line. The
   robot's own phone has the same low screen. `git show refs/phone/<sha>:log.txt`, and the pictures beside it.
@@ -51,7 +54,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   and at the wheel; `works` cuts a tree, digs, builds and breaks with a picture at every half; `long haul` runs and fights for
   half an hour and weighs what the page and the card hold. `p.known(...)` says a fault that has an owner without turning red: the
   fix makes it a `p.fail`.
-- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, daily and by the label `browsers`), as they come, on a Mac.
+- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac.
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
   model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
   it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.

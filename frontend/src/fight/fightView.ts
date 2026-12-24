@@ -33,7 +33,11 @@ export const handsAt = (on: boolean) => { drawn = on; };
 export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if (drawn) out.copy(hands[which]); return drawn; }
 /** The hero's body says where they are, each frame it is drawn (FightHero.tsx), and which bone holds the blade: along its +z, `HELD_SIZE` as long as in the first-person hand. */
 export const handsNow = hands;
-export const grip = { R: null as Object3D | null };
+export const grip = {
+  R: null as Object3D | null,
+  /** Called once the hero stands as this frame draws them: for what is fast to the blade and yet lies in the world. */
+  posed: null as ((hand: Object3D, dt: number) => void) | null,
+};
 
 const laid: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
 let on_: PerspectiveCamera | null = null; // the camera that wears it now

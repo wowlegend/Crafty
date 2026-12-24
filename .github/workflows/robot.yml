@@ -4,7 +4,8 @@ name: robot player
 #   on a pull request that touches the game: the first minutes, title to watchtower, about two minutes
 #   on main, and on a pull request with the label `robot`: the whole journey, by keys, on a tablet, on a phone, and on from
 #   an old save, about ten; a long and busy run that weighs what the page holds; and the first minutes over a line that
-#   cuts every file off halfway once (`line`), and with a storage that is full (`full`). Most of them in a new world each time
+#   cuts every file off halfway once (`line`), and with a storage that is full (`full`); and two who press anything (`wild`, `mash`).
+#   Most of them in a new world each time
 # It is information and not a landing check. A part that stops it is played once more from the save before it, so red is a stop
 # that came twice; one that came once is a warning in the log. When it stops, its log names the leg, what the player could not get past and
 # where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
@@ -44,7 +45,7 @@ jobs:
       matrix:
         # Who shares a machine (scripts/ci/robot-players.mjs), a whole journey with short ones: two whole ones side by side took each other twice the
         # time. The landings need the other machines.
-        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys save", "touch line", "phone long full"]' || '["keys touch"]') }}
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys save", "touch line", "phone long full", "wild mash"]' || '["keys touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

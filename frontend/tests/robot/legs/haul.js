@@ -44,8 +44,7 @@ export const haul = {
       const peak = Math.max(...weights.map((w) => w[part === 'card' ? 'cardMost' : 'page']));
       if (peak > bound) wrong.push(`${what} held ${peak} MB, and ${bound} is as much as it may`);
     }
-    // With WebGPU the page's own memory climbs by some 25 MB a round and is not let go (Dec 23): its owner has it, and the fix makes this a fail.
-    if (wrong.length) p[kind === 'webgpu' ? 'known' : 'fail'](wrong.join('; '));
+    if (wrong.length) p.fail(wrong.join('; '));
     return { ...out, mobs: eyes().mobs.size };
   },
 };

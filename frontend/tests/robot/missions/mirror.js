@@ -11,8 +11,9 @@ export const mirror = missionLeg('mirror', {
     await s.go(0.5, 12.5);
     await p.until(() => s.record().seen, 3, 'the shrine to be seen');
     await s.go(0.5, 10.6);
-    for (let i = 0; i < 6 && !s.record().first; i++) { await p.hit(glass('a')); await p.seconds(1); }
-    await p.until(() => s.record().first, 2, 'the first door to wake');
+    const blows = [];
+    for (let i = 0; i < 6 && !s.record().first; i++) { await p.hit(glass('a')); await p.seconds(1); const h = s.here(); blows.push(`stands ${s.record().turns.a} for whoever is at ${h.x.toFixed(1)}, ${h.z.toFixed(1)}`); }
+    if (!s.record().first) p.fail(`six blows at the first mirror woke no door: it ${blows.join(', then ')}`);
     // The light goes on through the first door only while the first mirror sends it there.
     for (let i = 0; i < 5 && s.record().turns.a !== 1; i++) await p.hit(glass('a'));
     await s.go(-1, 8.2); await s.go(-1, 6); await s.go(0.5, 4.5); await s.go(0.5, -1.5);
