@@ -185,6 +185,17 @@ const threeCore = () => ({
     name: 'three-core', apply: 'build', enforce: 'pre',
     resolveId: { filter: { id: /^three$/ }, handler: (_, from) => (from && !/three-stdlib/.test(from) ? THREE_CORE : null) },
 });
+/** three writes what its shader functions take as `{ x: 'float', y: 'float', return: 'float' }`. V8 keeps one layout for all objects made with the same
+ *  names in the same order, and an x that was ever a string costs every later `{ x, y, z }` its bare numbers: each write to one, a place, a speed or an
+ *  aim, then makes a new number on the heap, for the collector to sweep up. With `return` in front the names lead somewhere of their own. */
+export const NODE_LAYOUTS = /three[\\/]build[\\/]three\.nodes\.js$/;
+export function plainPoints(code) {
+    let n = 0;
+    const kept = code.replace(/\{\s*((?:\w+: '\w+',\s*)+)return: ('\w+')\s*\}/g, (_, takes, gives) => { n += 1; return `{ return: ${gives}, ${takes.trim().replace(/,$/, '')} }`; });
+    if (/\{\s*[xyz]: '/.test(kept) || !n) throw new Error('crafty:plain-points: three writes its shader functions another way now: see what `{ x, y, z }` costs with tests/gates/plain-points-gates.test.js');
+    return kept;
+}
+const pointsStayPlain = () => ({ name: 'crafty:plain-points', apply: 'build', transform: { filter: { id: NODE_LAYOUTS }, handler: (code) => ({ code: plainPoints(code), map: null }) } });
 // three's WebGPU build (three/webgpu) and the TSL module it imports: kept out of the `three` vendor chunk below, which the title loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
 // An addon that imports three/webgpu or three/tsl goes with them: Rolldown pulls a grouped module's imports into its
@@ -275,6 +286,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
         threeCore(),
+        pointsStayPlain(),
         react(),
         streamRapier(),
         bakeBlockTexels(),
