@@ -30,6 +30,8 @@ import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
  *  since. */
 const REACH_M = 32;
 const MAX_CELLS = 600; // a message's, and what one friend may change in a second
+/** What a word on a chest counts as, of those cells, in a world open to strangers: every page there writes it down. */
+const STOW_COST = 30;
 /** More of the world's clock at once than a line that was slow brings, in its own units. */
 const LEAP = 20;
 const KEY = /^(-?\d{1,7})_(\d{1,3})_(-?\d{1,7})$/;
@@ -208,8 +210,11 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
 
   const forHost: Handlers = {
     dig(from, { c, p }) {
+      const enough = may(from, Array.isArray(c) ? Math.min(c.length, MAX_CELLS) : 1);
+      // A stranger's page that asks for more than any hand can do gets no answer, for the reading and the answer are what it is after.
+      if (!enough && hands) return;
       const cells = readCells(c), by = doer(from, p);
-      const near = may(from, cells.length) ? cells.filter(([k]) => reaches(by, k) && !full(k) && !missionStone(k)) : [];
+      const near = enough ? cells.filter(([k]) => reaches(by, k) && !full(k) && !missionStone(k)) : [];
       const ok = hands ? near.filter(([k, v]) => hands.dig(from, k, v)) : near;
       write(ok);
       if (ok.length) hands?.dug(from, ok);
@@ -225,11 +230,12 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
     stow(from, { k, r, d, p }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
       const have = store.getState().chests.get(k);
-      const ok = reaches(doer(from, p), k) && may(from, 1) && (hands?.open(from, k) ?? true);
+      const ok = reaches(doer(from, p), k) && may(from, hands ? STOW_COST : 1) && (hands?.open(from, k) ?? true);
       const into = ok ? have ?? readChest(r) : null;
       const inventory = { ...have?.inventory };
       // What the friend's bag already gave or took and the chest did not: another hand was quicker, or it is gone.
       const x: Record<string, number> = {};
+      let moves = false;
       const asked = isObject(d) ? d : isObject(r) && isObject(r.inventory) ? r.inventory : {};
       for (const [item, n] of Object.entries(asked).slice(0, 200)) {
         if (!isCount(n)) continue;
@@ -238,13 +244,14 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
           const had = inventory[item] || 0;
           inventory[item] = Math.max(0, had + n);
           moved = inventory[item] - had;
+          moves ||= moved !== 0;
         }
         if (moved !== n) x[item] = n - moved;
       }
-      if (into) writeChest(k, { ...into, inventory });
+      if (into && (!have || moves)) writeChest(k, { ...into, inventory });
       if (ok && r === null && !full(k)) writeChest(k, null);
-      const now = store.getState().chests.get(k) ?? null;
-      for (const f of friends()) send(f.id, { t: 'chest', k, r: now, b: from, ...(f.id === from && Object.keys(x).length && { x }) });
+      const now = store.getState().chests.get(k) ?? null, same = now === (have ?? null);
+      for (const f of friends()) if (!same || f.id === from) send(f.id, { t: 'chest', k, r: now, b: from, ...(f.id === from && Object.keys(x).length && { x }) });
     },
     act(from, { n, a, p }) {
       const f = doer(from, p);

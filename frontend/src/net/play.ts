@@ -13,7 +13,7 @@ import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
 import type { Point, Triple } from '../types/place.ts';
 import { allowance, WORDS_PER_S } from './allowance.ts';
-import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
+import { encodeState, decodeState, hold, mobRoom, newer, P } from './codec.ts';
 import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
@@ -67,6 +67,8 @@ const JUMP_M = 12; // further than anyone moves between two packets: they were p
 const JUMPS_MS = 900;
 /** Pings shown, whoever they are from, no closer together than this. */
 const PINGS_APART_MS = 400;
+/** What somebody wears changes no oftener: every page draws them anew for it. */
+const DRESS_MS = 500;
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 /** The names of what a state packet tells by number: both pages must hold the same (net/sameGame.ts). */
 export const listsTold = () => `${SPELLS.join()};${movesTold()}`;
@@ -111,8 +113,10 @@ export interface Friend extends Player, Acting {
   seen: boolean;
   /** They said so, to the leader. */
   here?: boolean;
-  /** What they last said they wear, for whoever comes later. */
+  /** What they last said they wear, for whoever comes later; when that changed; and what they have said since, too soon to be shown. */
   look?: Messages['look'];
+  dressedAt: number;
+  asked?: Heard<'look'> | null;
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
   track: Moment[];
   /** What is left of the step from her deck to the world's ground, or back, m. */
@@ -137,7 +141,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { hands?: Hands; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -159,7 +163,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false,
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity],
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity,
   };
 }
 
@@ -245,6 +249,21 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (level === f.level) return false;
     f.level = level;
     return true;
+  }
+
+  /** `f` says what they wear: shown, and by the host told to the others, when it is another thing than it was, the last word after a while. */
+  function dress(f: Friend | undefined, l: Heard<'look'>) {
+    if (!f) return;
+    f.asked = l;
+    const now = performance.now();
+    if (now - f.dressedAt < DRESS_MS) return;
+    f.asked = null;
+    const was = JSON.stringify(f.look), moved = wear(f, l);
+    f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero };
+    if (JSON.stringify(f.look) === was) return;
+    f.dressedAt = now;
+    if (moved) publish();
+    if (host) for (const o of friends) if (o !== f) send(o.id, { t: 'look', ...f.look, i: f.id });
   }
 
   /** The dragon while it fights, for net/codec.js. */
@@ -363,6 +382,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       Object.assign(slip, Math.hypot(d.x, d.y, d.z) < JUMP_M ? d : { x: 0, y: 0, z: 0 });
     } else { slip.x *= fade; slip.y *= fade; slip.z *= fade; }
     f.x += slip.x; f.y += slip.y; f.z += slip.z;
+    hold(f); // run on past the last packet, they may be past what a packet can say
   }
 
   function hearFast(from: PlayerId, buf: ArrayBuffer) {
@@ -391,7 +411,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   function emoted(fid: unknown, k: unknown): k is string {
     const f = friend(fid);
     const now = performance.now();
-    if (!f || !isWord(k) || now - f.emoteAt < EMOTE_GAP_MS * 0.7) return false;
+    if (!f || !isWord(k) || (led?.signs && !led.signs.includes(k)) || now - f.emoteAt < EMOTE_GAP_MS * 0.7) return false;
     f.emoteAt = now;
     f.emote = { kind: k, at: now };
     said('emote', f);
@@ -418,14 +438,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       for (const o of friends) if (o !== f && o.look) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
     },
-    look(from, { w, l, b, h }) {
-      const f = friend(from);
-      if (!f) return;
-      const moved = wear(f, { w, l, b, h });
-      f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero };
-      if (moved) publish();
-      for (const o of friends) if (o !== f) send(o.id, { t: 'look', ...f.look, i: from });
-    },
+    look(from, msg) { dress(friend(from), msg); },
     emote(from, { k }) { if (emoted(from, k)) for (const o of friends) if (o.id !== from) send(o.id, { t: 'emote', i: from, k }); },
     ping(from, { p }) {
       const f = friend(from);
@@ -440,7 +453,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     about(from, { i, y }) { if (isInt(i) && y === 'hide') { hidden.add(i); party.left(i); publish(); } },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
     left(from, { i }) { drop(i); },
-    look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
+    look(from, msg) { dress(friend(msg.i), msg); },
     again() { party.again(); },
     emote(from, { i, k }) { emoted(i, k); },
     ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
@@ -534,7 +547,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       tickedAt = now;
       mobs.flush();
       if (now - settledAt >= SETTLE_MS) { settledAt = now; mobs.settle(); look(); }
-      if (now - rolledAt >= ROLL_MS) { rolledAt = now; mobs.roll(); }
+      if (now - rolledAt >= ROLL_MS) { rolledAt = now; mobs.roll(); for (const f of friends) if (f.asked) dress(f, f.asked); }
       if (now - sentAt >= SEND_MS - 4) { sentAt = now; broadcast(now); }
     },
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */
