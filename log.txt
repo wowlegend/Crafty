@@ -1,0 +1,11 @@
+ok   title (5 s played in 14 s) {} {"steps":146,"films":1}
+ok   first fight (29 s played in 11 s) {"weapon":"Galewing Knives","dug":0} {"steps":871,"swings":16,"casts":9,"dodges":2,"roars":1,"metres":142}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":61,"at":"7","left":16} {"steps":154,"metres":28}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 1 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":233,"metres":40}
+ok   works (21 s played in 3 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":648,"jumps":1,"metres":30}
+ok   watchtower (10 s played in 2 s) {"metres":45,"steps":29,"health":245} {"steps":296,"jumps":1,"metres":92}
+ok   powers (1329 s played in 12 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3917,"casts":3,"jumps":1,"metres":76}
+       1515s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 0.8 min
