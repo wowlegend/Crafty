@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { snareRest } from '../game/soulbind.ts';
 import { aimContext, aimedMobs } from '../input/aimContext.ts';
 import { isInputLive } from '../input/inputLive.ts';
@@ -36,6 +37,6 @@ export function mirror(p: Self, f: Frame) {
 
   const store = useGameStore.getState();
   setReticle(isInputLive(store, getInput().active)
-    ? reticleState(aimContext({ camera: p.camera, body: f.body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace }).ctx)
+    ? reticleState(aimContext({ camera: p.camera, body: f.body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: playerFight.fights() }).ctx)
     : 'none');
 }

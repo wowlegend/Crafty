@@ -1,0 +1,11 @@
+# A blow in a fight never digs
+
+2026-12-24. The robot's first fight once took eleven minutes instead of half a minute: 1,818 blows, 93 blocks of meadow dug up, and hardly
+anyone hurt on either side. About one first fight in four left a hole somewhere.
+
+- A press digs where the build ray meets the ground, unless a monster is in reach. One at four metres is not in reach, so the press at it
+  dug the ground in front of it. A hole deep enough hides a monster from every blade (`combat/blowPath.ts`), so the next press dug too, and
+  the two stood in their pits and could not strike each other.
+- **Now a press is a blow with anyone who means harm in plain sight within seven metres before the eye** (`PlayerFight.fights`), whether
+  the blade gets there or not. The crosshair says the same (`ClickAim.fighting`). To dig in a fight, look at your feet or turn away.
+- The robot stops when six blows of one fight dig, or eighty in a row hurt nobody.

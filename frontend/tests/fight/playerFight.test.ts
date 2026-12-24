@@ -359,6 +359,28 @@ describe('a blade', () => {
   });
 });
 
+describe('a press is a blow, and not a dig', () => {
+  const at = (z: number, y = 0.55, more: Partial<Mob> = {}, books: object = {}, pitch = -0.3) => {
+    for (const m of mobs.splice(0)) ecs.remove(m);
+    const e = husk(z, more), { f } = fighter();
+    e.position.y = y; f.books = { ...f.books!, ...books };
+    f.step(1 / 60, HERE, 0, pitch, 0, 0);
+    return f.fights();
+  };
+  it('with a monster a few steps off, though no blade gets there: on flat ground, or down a hole that hides its feet', () => {
+    expect(at(1.6)).toBe(true);
+    expect(at(4.2)).toBe(true);
+    expect(at(3.4, -1.5, {}, { reaches: () => false, sees: () => true })).toBe(true);
+  });
+  it('but digs with nobody about, behind the player, behind a wall, or at their own feet', () => {
+    expect(at(9)).toBe(false);
+    expect(at(-4)).toBe(false);
+    expect(at(4.2, 0.55, { passive: true, type: 'sheep' })).toBe(false);
+    expect(at(4.2, 0.55, {}, { reaches: () => false, sees: () => false })).toBe(false);
+    expect(at(4.2, 0.55, {}, {}, -1.2)).toBe(false);
+  });
+});
+
 describe('with the game\'s own books', () => {
   const was = useGameStore.getState(), ahead = new PerspectiveCamera();
   ahead.rotation.y = Math.PI; ahead.updateMatrixWorld(); // the view goes along +z

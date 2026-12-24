@@ -37,6 +37,8 @@ export interface Books {
   ends?(e: Mob, share: number): boolean;
   /** Whether a blow gets from `from`, the soles, to this one, or a wall stops it. */
   reaches?(e: Mob, from: Vec3): boolean;
+  /** Whether open air lies between the eye over `from`, the soles, and this one's head. */
+  sees?(e: Mob, from: Vec3): boolean;
   /** The way to a rival near `from`, the soles, no more than `wide` off `way`, as a body yaw: a rival is no monster of `gather`. */
   toward?(from: Vec3, way: number, wide: number): number | null;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
@@ -58,6 +60,8 @@ export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5, RUNS_M = 14;
 /** An axe goes for whoever is this near and looked at. */
 const THROW_M = 12;
+/** At arm's length a press is a blow; and so it is with one in plain sight this near. */
+const ARM_M = 3.4, NEAR_M = 7;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A press waits this long for its turn. */
@@ -534,8 +538,22 @@ export class PlayerFight {
     return false;
   }
 
+  /** A press is a blow now, wherever the ground is: a sword that dug at each step a monster was out of its reach made a pit where neither could strike the other. */
+  fights(): boolean { return this.ready && (this.faces(ARM_M) || this.throws() || this.meets()); }
+
+  /** One who means harm is a few steps off, before the eye and in the open. Who looks down at their feet digs. */
+  private meets(): boolean {
+    if (this.pitch < -0.9) return false;
+    const { me } = this;
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      const dx = e.position.x - me.x, dz = e.position.z - me.z;
+      if (e.health > 0 && isHostile(e) && Math.hypot(dx, dz) < NEAR_M && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < 0.8 && (this.books?.sees?.(e, me) ?? true)) return true;
+    }
+    return false;
+  }
+
   /** A weapon that is thrown has someone to throw it at, out where the eye looks. */
-  throws(): boolean {
+  private throws(): boolean {
     if (this.kit?.style !== 'axe' || this.pitch < -0.45) return false; // at one's own feet one digs
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
