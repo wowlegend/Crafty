@@ -39,6 +39,12 @@ describe('a placed lantern lights its ground', () => {
     await act(async () => set([['4_9_-2', BLOCK_ID.lantern], ['0_5_0', BLOCK_ID.stone]]));
     expect(pooledLightCount() - base, 'one lantern mined').toBe(1);
     expect(anchors(r.three().scene)).toEqual([[4.5, 9.5, -1.5]]);
+    // Another's: one that stands and has not had its turn to light up, and one that is gone and has not had its turn to go out.
+    const { setWorldBlocks } = useGameStore.getState(), blocks = new Map([['4_9_-2', BLOCK_ID.lantern], ['7_9_7', BLOCK_ID.lantern]]);
+    await act(async () => setWorldBlocks(blocks, new Map([['7_9_7', false], ['-1_3_8', true]])));
+    expect(anchors(r.three().scene).sort()).toEqual([[-0.5, 3.5, 8.5], [4.5, 9.5, -1.5]]);
+    await act(async () => useGameStore.setState({ lanternsWait: new Map() }));
+    expect(anchors(r.three().scene).sort()).toEqual([[4.5, 9.5, -1.5], [7.5, 9.5, 7.5]]);
     expect(LANTERN_LIGHT.intensity, 'the light is lit').toBeGreaterThan(0);
   });
 });

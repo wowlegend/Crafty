@@ -9,9 +9,10 @@ import { chop } from './chop.ts';
 import { strikeOre } from './caves/strike.ts';
 import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
-import { newTake, payTake, recordTaken, type TakeId } from './takes.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { newTake, pay, recordTaken, undone, type TakeId } from './handPay.ts';
+import { net } from '../net/company.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { BrokenBlock, ToLand } from './landMessages.ts';
@@ -21,18 +22,6 @@ import type { Point } from '../types/place.ts';
 /** The break sound, at a place in the world; `block` is what broke (SoundManager.jsx playBlockBreak). */
 type PlayBreak = (at: Point, block: number) => void;
 
-/** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.ts), with one
- *  inventory write per kind of block, not per block. */
-function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
-    const counts = new Map<BlockName, number>();
-    for (const b of broken) {
-        const blockName = blockForId(b.blockType);
-        if (blockName) counts.set(blockName, (counts.get(blockName) || 0) + 1);
-    }
-    const store = useGameStore.getState();
-    for (const [blockName, n] of counts) store.addToInventory(blockName, n);
-}
-
 /**
  * A lone removal's `block_broken` (world/cellEdits.ts `heard`): the single mine's is paid as the block it took (a chest as
  * the chest it was), counted once toward Miner and Deep Digger and heard where the block was. Any other removal, the
@@ -41,7 +30,8 @@ function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
 export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak?: PlayBreak | null) {
     if (payload.source !== 'player') return;
     const store = useGameStore.getState(), block = payload.drop === 'chest' ? 'chest' : blockForId(payload.blockType);
-    if (block) payTake(payload.take, block, 1);
+    if (block) pay(payload.take, block, 1);
+    if (undone(payload.take)) return;
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
     store.onBlockBreak?.();
 }
@@ -64,6 +54,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
+    if (net.common?.(tx, tz, h.onGrown ? undefined : ty)) { notifyDenied('village'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
@@ -97,14 +88,15 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here; a chest
     // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.ts takeOwedDrop).
     const owedDrop = takeOwedDrop(`${tx}_${ty}_${tz}`);
-    const chest = !!(store.chests && store.chests.has(h.targetCoords)) || owedDrop === 'chest', take = newTake();
+    // A friend's can be known here before its block is: then the click is on something else.
+    const stands = !!store.chests?.has(h.targetCoords) && store.worldBlocks.get(h.targetCoords) !== 0, chest = stands || owedDrop === 'chest', take = newTake();
     post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined, take } });
 
     // Recorded at the click: a placement of this cell still waiting on the worker must not record its block over this.
-    recordingAtClick([`${tx}_${ty}_${tz}`]);
+    recordingAtClick([`${tx}_${ty}_${tz}`], take);
     recordTaken(new Map([[`${tx}_${ty}_${tz}`, take]]));
 
-    if (chest) {
+    if (stands && !undone(take)) {
         const newChests = new Map(store.chests);
         newChests.delete(h.targetCoords);
         useGameStore.setState({ chests: newChests });
@@ -138,22 +130,29 @@ function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak
     return takeBatch(cells, h, editCells, playBreak);
 }
 
-/** Takes these cells in one batch, and answers how many went: paid by the block and recorded when the worker says so, with one break sound and one
- *  Miner count. */
+/** Takes these cells in one batch, and answers how many went: paid by the block (an ore drops its ore, world/blockIds.ts) and recorded when the worker
+ *  says so, with one break sound and one Miner count. */
 function takeBatch(cells: readonly Point[], h: Hit, editCells: EditCells, playBreak?: PlayBreak): Promise<number> {
     return new Promise((resolve) => {
-        editCells({ blockType: 0, cells }, (applied, recordable = applied, broken = []) => {
+        editCells({ blockType: 0, cells }, (applied, recordable = applied, broken = [], over = NONE) => {
             if (applied.length === 0) { resolve(0); return; }
-            const s = useGameStore.getState();
-            payBrokenBlocks(broken);
-            // Each is a take of its own: a friend may have been first at one of them and not at the others.
-            const was = new Map(broken.map((b) => [keyOf(b), blockForId(b.blockType)])), taken = new Map<string, TakeId>();
-            for (const i of recordable) { const key = keyOf(cells[i]), block = was.get(key); taken.set(key, newTake(block ? { [block]: 1 } : {})); }
+            // A take for each kind of block, of one bag write: a friend may have been first at one of its cells and not at the others.
+            const was = new Map(broken.map((b) => [keyOf(b), blockForId(b.blockType)])), kinds = new Map<BlockName | null | undefined, { take: TakeId; n: number }>();
+            const taken = new Map<string, TakeId>();
+            for (const i of recordable) {
+                const key = keyOf(cells[i]), block = was.get(key), kind = kinds.get(block) ?? { take: newTake(), n: 0 };
+                kind.n += 1;
+                kinds.set(block, kind);
+                taken.set(key, kind.take);
+            }
+            for (const [i, take] of over) { const block = was.get(keyOf(cells[i])); if (block) pay(take, block, 1); }
+            for (const [block, { take, n }] of kinds) if (block) pay(take, block, n);
             recordTaken(taken);
             playBreak?.(h.hitPoint, broken[0]?.blockType);
-            s.onBlockBreak?.();
+            useGameStore.getState().onBlockBreak?.();
             resolve(applied.length);
         });
     });
 }
+const NONE: ReadonlyMap<number, TakeId> = new Map();
 const keyOf = (c: Point) => `${c.x}_${c.y}_${c.z}`;

@@ -7,9 +7,9 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from './blockIds.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
-import { newTake, payTake, recordTaken } from './takes.ts';
 import { BLOWS, STUMP, drawOf } from './treeCut.ts';
 import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
+import { newTake, pay, recordTaken } from './handPay.ts';
 import type { FelledTree, ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
 
@@ -76,8 +76,8 @@ export function treeFelled(tree: FelledTree) {
   if (mine && !(cut.length && cut.every((k) => store.worldBlocks.get(k) === 0))) {
     // What the blow took is an edit as any other is: the save, friends and the far land read it from here.
     if (cut.length) recordTaken(new Map(cut.map((k) => [k, take])));
-    if (wood) payTake(take, 'wood', Math.min(MOST_WOOD, wood));
-    if (leaves) payTake(take, 'leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
+    if (wood) pay(take, 'wood', Math.min(MOST_WOOD, wood));
+    if (leaves) pay(take, 'leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
   }
   if (was !== 'whole') {
     GameMethods.scatter?.breakUp(BLOCK_ID.wood, PALE, x - 0.5, y, z - 0.5, 1);

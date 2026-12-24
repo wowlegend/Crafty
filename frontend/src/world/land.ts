@@ -27,6 +27,11 @@ interface At { cx: number; cz: number }
 /** What a trimesh is made of, in chunk-local metres. */
 interface Triangles { positions: Float32Array; indices: Uint16Array | Uint32Array }
 
+const NONE = new Float32Array(0);
+/** The page keeps a standing chunk's light and its tiles' places once: in the buffers they are drawn from. Here they go from the mesh as it was sent,
+ *  80 KB a chunk; the streamer holds that mesh for as long as the chunk stands, for its shape. */
+function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; }
+
 export function createLand({ world, rapier, material, placedCells, ground, radius = 2, from = null }: {
   world: RAPIER.World;
   rapier: typeof RAPIER;
@@ -41,7 +46,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const room = roomForView(radius);
   const mesh = new LandMesh(material, room.vertices, room.indices);
   const held = new Map<string, { meshData: ChunkMesh; solid: RAPIER.Collider | null; trees: RAPIER.Collider | null }>();
-  const soft = new Map<string, At>(); // the chunks that stand and are not solid yet
+  const soft = new Map<string, At & { grown?: boolean }>(); // the chunks that stand and are not solid yet, and whether their trees are
   let at = from, landed = false, turn = 0;
   const away = ({ cx, cz }: At) => (at ? Math.max(Math.abs(cx - at.cx), Math.abs(cz - at.cz)) : 0);
 
@@ -61,13 +66,17 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const isEmpty = (meshData: ChunkMesh) => !(meshData.positions?.length && meshData.indices?.length);
   const settled = ({ cx, cz, editSeq }: ChunkMesh, solid: RAPIER.Collider | null) => placedCells.landed(cx, cz, editSeq ?? 0, solid);
 
-  /** Makes a standing chunk solid. */
-  function harden(key: string) {
+  /** Makes a standing chunk solid: its trees and its ground, or for `half` the one in this frame and the other in the next it is asked for. */
+  function harden(key: string, half = false) {
     const now = held.get(key), where = soft.get(key);
-    soft.delete(key);
-    if (!now || !where) return;
+    if (!now || !where) { soft.delete(key); return; }
     const { meshData } = now, { cx, cz } = where;
-    now.trees = grown(meshData, cx, cz);
+    if (!where.grown) {
+      now.trees = grown(meshData, cx, cz);
+      where.grown = true;
+      if (half && now.trees) return;
+    }
+    soft.delete(key);
     now.solid = isEmpty(meshData) ? null : trimesh(meshData, cx, cz);
     settled(meshData, now.solid);
   }
@@ -78,8 +87,8 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     held.set(key, now);
     landed = true;
     if (!was && away({ cx, cz }) > FIRM_NOW) soft.set(key, { cx, cz });
-    const later = soft.has(key);
-    if (!later && was?.meshData.treeShape !== meshData.treeShape) {
+    const waits = soft.get(key), later = !!waits;
+    if ((!waits || waits.grown) && was?.meshData.treeShape !== meshData.treeShape) {
       remove(was?.trees);
       now.trees = grown(meshData, cx, cz);
     }
@@ -96,7 +105,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       else loadedOre.delete(key);
     }
     if (was?.meshData.positions === meshData.positions) { // its shape stands
-      if (was.meshData.ao !== meshData.ao) mesh.relight(key, meshData);
+      if (was.meshData.ao !== meshData.ao) { mesh.relight(key, meshData); written(meshData); }
       if (was.meshData.treeShape !== meshData.treeShape) { ground.setChunk(cx, cz, meshData); markShadowWorldChanged(); }
       if (!later) settled(meshData, null); // and its collider, which holds every edit up to this one
       return;
@@ -108,7 +117,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       remove(was?.solid);
       now.solid = empty ? null : trimesh(meshData, cx, cz);
     }
-    if (empty) { mesh.dropChunk(key); markChunkUnloaded(key); } else { mesh.setChunk(cx, cz, meshData); markChunkLoaded(key); }
+    if (empty) { mesh.dropChunk(key); markChunkUnloaded(key); } else { mesh.setChunk(cx, cz, meshData); written(meshData); markChunkLoaded(key); }
     ground.setChunk(cx, cz, meshData);
     if (!later) settled(meshData, now.solid);
     markShadowWorldChanged();
@@ -152,10 +161,11 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
         else if (d < least) { least = d; nearest = key; }
       }
       turn += 1;
-      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest);
+      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest, true);
     },
+    /** The land goes, but the chunks may be shown again on another. */
     dispose() {
-      for (const key of [...held.keys()]) drop(key);
+      for (const [key, { meshData }] of [...held]) { mesh.handBack(key, meshData); drop(key); }
       mesh.dispose();
     },
   };

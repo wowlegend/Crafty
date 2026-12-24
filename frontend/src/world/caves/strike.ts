@@ -3,7 +3,7 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
-import { newTake, recordTaken } from '../takes.ts';
+import { newTake, recordTaken } from '../handPay.ts';
 import { loadedOre } from './loadedOre.ts';
 import { SPOT } from './ore.ts';
 import type { ToLand } from '../landMessages.ts';
@@ -48,8 +48,9 @@ const BLOWS: Readonly<Record<number, number>> = { 10: 2, 11: 3, 12: 3, 13: 4 };
 const CHIPS: Readonly<Record<number, readonly [string, string]>> = { 10: ['#2b2a30', '#ff7a2e'], 11: ['#ff6a2c', '#d8481c'], 12: ['#fff1d6', '#e0ad3f'], 13: ['#bff4ff', '#4fc3ea'] };
 
 const taken = new Map<string, number>();
-/** When each was last struck, by its cell, for the picture. */
+/** When each was last struck, by its cell: for the picture (render/ore/OreField.tsx, which lets go of each after STRUCK_MS) and the cave's guard. */
 export const struck = new Map<string, number>();
+export const STRUCK_MS = 1000;
 
 /** A blow of the player's lands on `ore` at `at`. */
 export function strikeOre(ore: OreSpot, at: Point, { post, play }: { post(msg: ToLand): void; play?: ((at: Point, block: number) => void) | null }) {

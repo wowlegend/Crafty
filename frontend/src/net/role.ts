@@ -8,10 +8,11 @@
 // on a shared thing (ring the bell, light the shrine) calls act(), which runs the handler on the leader wherever the
 // press was made. Alone, both cost a comparison and behave as if this file were not here.
 
-import { company, type Role } from './company.ts';
+import { company, worldHears, type Role } from './company.ts';
+import { story } from '../game/road.ts';
 import { me, type Player } from './players.ts';
 
-export { inSession, leadsWorld, net, type Role } from './company.ts';
+export { inSession, leadsWorld, net, worldHears, type Role } from './company.ts';
 
 /** The player who acted: whoever pressed, at this browser or a friend's. */
 export type Actor = Pick<Player, 'id' | 'x' | 'y' | 'z'>;
@@ -39,12 +40,12 @@ export function onAct(name: string, fn: Handler) {
 
 /**
  * Do `name` to the shared world: at once when this browser leads it, by asking the leader when it does not. Nothing
- * comes back but whether it was run or sent; what changed arrives as shared state (net/shared.ts).
+ * comes back but whether it was run or sent, which it is not in a world that does not hear it; what changed arrives as shared state (net/shared.ts).
  * @param args plain JSON
  * @param by the player acting, when it is not the one at this browser (the leader running a friend's action)
  */
 export function act(name: string, args: unknown = null, by: Actor | null = null): boolean {
-  if (company.role === 'guest') return !!toLeader?.(name, args);
+  if (company.role === 'guest') return worldHears(name) && !!toLeader?.(name, args);
   const fn = handlers.get(name);
   if (!fn) return false;
   fn(args as Asked, by ?? me());
@@ -54,9 +55,11 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
 export const leaderAhead = () => ahead;
 export const setLeaderAhead = (ms: number) => { ahead = ms; };
 
-/** The session (net/) sets the role, and for a guest how an action reaches the leader. */
-export function setNetRole(next: Role, send: Send | null = null) {
+/** The session (net/) sets the role, and for a guest how an action reaches the leader, and which it hears where not all. */
+export function setNetRole(next: Role, send: Send | null = null, hears: ReadonlySet<string> | null = null) {
   company.role = next;
+  company.hears = hears;
+  story.told = worldHears('missions');
   ahead = 0;
   toLeader = next === 'guest' ? send : null;
 }

@@ -31,9 +31,11 @@ export interface PlacerDeps {
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   rng?: Rng;
+  /** The lights that keep monsters off. */
+  lights?: typeof litLights;
 }
 
-export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }: PlacerDeps) {
+export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, lights = litLights }: PlacerDeps) {
   let pending: Group | null = null;
   let serial = 0;
 
@@ -79,7 +81,7 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }: Pl
     // The creature roster keeps its own pick, by the lands of the column, ahead of the table: alone, as before.
     if (!pending && tickLeft >= 1 && capFree >= 1
       && spawn(x, z, null, null, { source, group: 'creature', creatureOnly: true }) != null) return 1;
-    const warded = isWarded(x, z, litLights(getState()));
+    const warded = isWarded(x, z, lights(getState()));
     // A waiting group stands at the next anchor outside a ward; inside one, the anchor draws its own passives.
     const group = pending && !warded ? pending : draw(x, z, warded);
     if (!group) return null;

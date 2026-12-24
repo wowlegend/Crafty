@@ -196,7 +196,7 @@ export function heldParts(gltf: GLTF, { floor = 0.2, sky = null }: { floor?: num
 const LIGHT = {
   breathe: (t: number) => 1 + 0.12 * Math.sin(t * 1.7),
   ember: (t: number) => 0.86 + 0.16 * Math.sin(t * 1.3) + 0.09 * Math.sin(t * 3.7 + 1) + 0.05 * Math.sin(t * 9.1),
-  storm: (t: number) => { const k = hash(Math.floor(t * 17), 3); return (0.72 + 0.4 * k) * (hash(Math.floor(t * 2.3), 8) > 0.86 ? 1.5 : 1); },
+  storm: (t: number) => { const at = t * 5, n = Math.floor(at), k = hash(n, 3) + (hash(n + 1, 3) - hash(n, 3)) * (at - n); return (0.72 + 0.4 * k) * (hash(Math.floor(t * 2.3), 8) > 0.86 ? 1.5 : 1); },
 };
 
 /** One frame of a held thing's own life at `t` world seconds: `meshes` are heldParts' parts, in order. */

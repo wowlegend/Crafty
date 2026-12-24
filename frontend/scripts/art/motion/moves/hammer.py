@@ -2,7 +2,7 @@
 from _two import carried
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-hammer', 'arm-masons-maul', (0.45, 0.65)
+BODY, PACK, BLADE = 'hero-warden', 'hero-hammer', (0.45, 0.65)
 TWO = (-0.27, 0.5)
 CUTS = [
     *carried(TWO),

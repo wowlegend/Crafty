@@ -67,6 +67,18 @@ const GAME = [
     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
   },
+  // Light that comes and goes more than three times a second can set off a fit: a fuse drew new light every frame, a ghost ship and a warning
+  // on the ground blinked four to six times a second. On a clock of ms 0.0189 is three a second, on one of seconds 18.8.
+  {
+    selector: "AssignmentExpression[left.property.name=/^(intensity|opacity|emissiveIntensity)$/] :matches(CallExpression[callee.object.name='Math'][callee.property.name='random'], CallExpression[callee.property.name='sin'] BinaryExpression[operator='*'] > :matches(Literal[value>0.0188][value<0.15], Literal[value>18.8]))",
+    message: 'let it swell twice a second at most, slower or steady: light that blinks faster can set off a fit. A flash asks mayLight() (src/game/flashes.ts) first',
+  },
+  // Seven controls each heard in a way of their own that a lift would not be told, and two of them forgot the phone that is turned: the
+  // hero stood behind the shield for good.
+  {
+    selector: "CallExpression[callee.property.name='addEventListener'][arguments.0.value='blur']",
+    message: 'hear it with onAway() or, for what a finger holds, onFingerLost() (src/input/letGo.ts): a page put away and a phone turned lose the lift too',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',

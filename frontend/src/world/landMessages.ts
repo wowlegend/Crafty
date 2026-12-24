@@ -4,7 +4,7 @@ import type { packMesh, packIndices } from './chunkPayload.ts';
 import type { groundMode } from './groundMode.ts';
 import type { Cover } from './loadedCover.ts';
 import type { RingSpot } from './ringSpot.ts';
-import type { TakeId } from './takes.ts';
+import type { TakeId } from './handPay.ts';
 import type { TreeLeft } from './treeCut.ts';
 
 interface Cell { x: number; y: number; z: number }
@@ -29,8 +29,10 @@ export type ToLand =
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker; take?: TakeId } }
   /** How much of the sky's light comes to a place, which need not be a cell's middle: answered by `light_is` (world/caves/eyeLight.ts). */
   | { type: 'light_at'; payload: ChunkAt & Cell }
-  /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
-  | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
+  /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. With `waits`, a lantern among them gives no light
+   *  yet, and the light of one that is gone lies on the rock still, till `lanterns` names its cell. */
+  | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][]; waits?: boolean } }
+  | { type: 'lanterns'; payload: { cells: readonly (readonly [x: number, y: number, z: number])[] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
   | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; shut?: readonly string[]; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
@@ -46,7 +48,7 @@ export interface FelledTree extends Cell {
   source?: Breaker;
   take?: TakeId;
 }
-export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop; /** Which of the player's takes brought it down (world/takes.ts). */ take?: TakeId }
+export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop; /** Which of the player's takes brought it down (world/handPay.ts). */ take?: TakeId }
 
 /** A chunk as the page draws it, stands on it and dresses it. */
 export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {

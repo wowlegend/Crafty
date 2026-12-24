@@ -16,6 +16,8 @@ export interface Env {
   AGENTS: string;
   /** 'yes' lets strangers into the open worlds. Only Kevin turns it on. */
   OPEN_WORLDS: string;
+  /** The mark of the hero of who keeps this site (cloud/keep.ts `about`), whose word puts somebody out of an open world at once; '' for nobody. */
+  KEEPER: string;
   /** 'yes' where a crowd tries a world, all of it from one address (scripts/cloud/crowd.mjs). Never where people play. */
   CROWD: string;
 }

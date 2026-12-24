@@ -231,20 +231,19 @@ describe('the horn', () => {
     const mobs = [
       { id: 1, x: 40, z: 0, health: 30, natural: true }, { id: 2, x: 0, z: -90, health: 30, natural: true },
       { id: 3, x: 25, z: 0, health: 30, natural: true }, { id: 4, x: 50, z: 0, health: 30, natural: true, isAggro: true },
-      { id: 5, x: 60, z: 0, health: 30, natural: true, passive: true }, { id: 6, x: 70, z: 0, health: 30, siegeRole: 'wave' },
-      { id: 7, x: 80, z: 0, health: 30, isStatic: true, natural: true }, { id: 8, x: 45, z: 0, health: 0, natural: true },
-      { id: 9, x: 55, z: 0, health: 30 },
+      { id: 5, x: 60, z: 0, health: 30, natural: true, passive: true }, { id: 6, x: 70, z: 0, health: 30 },
+      { id: 8, x: 45, z: 0, health: 0, natural: true },
     ];
     expect(hornSweep(mobs, { px: 0, pz: 0 })).toEqual([1, 2]);
     expect(hornSweep(mobs, { px: 40, pz: 0 }), 'measured from the player, not the Hearth').toEqual([2]);
   });
 
-  it('makes room from the farthest mobs the player is not fighting, beyond 30 m, and only as much as is needed', () => {
+  it('makes room from the farthest of the day\'s own the player is not fighting, beyond 30 m, and only as much as is needed', () => {
     const mobs = [
       { id: 1, x: 80, z: 0, health: 50 }, { id: 2, x: 0, z: 60, health: 50 }, { id: 3, x: 31, z: 0, health: 50 },
-      { id: 4, x: 25, z: 0, health: 50 }, { id: 5, x: 90, z: 0, health: 50, isStatic: true }, { id: 6, x: 0, z: -85, health: 50, isAggro: true },
-      { id: 7, x: -70, z: 0, health: 50, siegeRole: 'wave' }, { id: 8, x: -88, z: 0, health: 0 },
-    ];
+      { id: 4, x: 25, z: 0, health: 50 }, { id: 6, x: 0, z: -85, health: 50, isAggro: true }, { id: 8, x: -88, z: 0, health: 0 },
+    ].map((m) => ({ ...m, natural: true }));
+    mobs.push({ id: 7, x: -70, z: 0, health: 50 }); // somebody's guard
     expect(CLEAR_BEYOND_M).toBe(30);
     expect(hornClearance(mobs, { px: 0, pz: 0, free: 1, need: 3 })).toEqual([1, 2]);
     expect(hornClearance(mobs, { px: 0, pz: 0, free: 0, need: 9 }), 'it took one it must not').toEqual([1, 2, 3]);

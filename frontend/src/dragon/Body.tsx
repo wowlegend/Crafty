@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from '../render/modelLoader.ts';
+import { wantPictures } from '../render/nearPictures.ts';
 import { GreatGlowMaterial, MobRealMaterial } from '../render/MobRealMaterial.tsx';
 import { dragonEdge } from '../render/characterStyle.ts';
 import { skyLevel } from '../render/skyLight.ts';
@@ -27,8 +28,10 @@ const _to = new THREE.Color();
 // The fire at rest, over the bloom's threshold, and the sky's share of the body's light.
 const FIRE = 2.2;
 const SKY = 0.55;
-/** A dark dragon under a black sky: enough of its own light, in its own colours, that its shape is never lost. */
-const LIT_BY_ITSELF = 0.14;
+/** The fire in the cracks of its hide, at rest and as it gathers for a blow. */
+const CRACKS = 1.5, KINDLED = 4.5;
+/** A dark dragon under a black sky: enough of the sky's light that its shape is never lost. */
+const SKY_LEAST = 0.55;
 
 /** What the fight writes for the fire inside it: how it should burn. */
 interface Burning { color: THREE.Color; emissive: THREE.Color; emissiveIntensity: number }
@@ -50,7 +53,6 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
     const meshes = i.meshes.map(({ mesh, part }) => {
       mesh.removeFromParent();
       const { geometry } = mesh, like = part === 'body' ? mesh.material.clone() : undefined;
-      if (like) like.emissiveMap = like.map;
       return { mesh, part, like, near: () => drawAs(geometry, 'near'), far: () => drawAs(geometry, 'far') };
     });
     return { ...i, meshes };
@@ -70,23 +72,24 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
     if (!root) return;
+    wantPictures(gltf);
     const dt = worldDelta(frameDelta);
     // A dragon the lookbook holds shows its held tell (or the stagger) at a fixed point, so a frame is the same frame.
     const hold = poses ? null : lookbookDragonHold();
     const now = worldNow();
     const downed = hold !== null ? hold === 'staggered' : bossCombat.staggerUntil > now || bossCombat.knockdownUntil > now;
     const { strength } = dragonEdge(bossPhase, downed && !poses);
+    const k = Math.max(0, Math.min(1, (told.emissiveIntensity - glowIntensity) / 2)), flicker = 1 + 0.10 * Math.sin(now * 0.006) + 0.06 * Math.sin(now * 0.017 + 1);
     for (const child of root.children) {
       const material = (child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
       const rim = material?.userData.rim;
       if (!rim) continue;
       rim.uRimStrength.value = strength;
       rim.uRimColor.value.set(edgeColor);
-      material.envMapIntensity = Math.max(0.35, skyLevel.value) * SKY;
+      material.envMapIntensity = Math.max(SKY_LEAST, skyLevel.value) * SKY;
+      material.emissiveIntensity = (CRACKS + (KINDLED - CRACKS) * k) * flicker;
     }
     if (fire.current) {
-      const k = Math.max(0, Math.min(1, (told.emissiveIntensity - glowIntensity) / 2));
-      const flicker = 1 + 0.10 * Math.sin(now * 0.006) + 0.06 * Math.sin(now * 0.017 + 1);
       fire.current.color.setScalar(FIRE * flicker).lerp(_to.copy(told.emissive).multiplyScalar(FIRE * 1.6), k);
     }
     if (hold !== null) {
@@ -119,7 +122,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {like ? <MobRealMaterial like={like} great={!own} own={own} emissiveIntensity={LIT_BY_ITSELF} /> : own ? <meshBasicMaterial ref={fire} vertexColors toneMapped={false} /> : <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} />}
+          {like ? <MobRealMaterial like={like} great={!own} own={own} /> : own ? <meshBasicMaterial ref={fire} vertexColors toneMapped={false} /> : <GreatGlowMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>

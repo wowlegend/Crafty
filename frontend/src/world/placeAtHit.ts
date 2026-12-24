@@ -13,6 +13,8 @@ import { notifyDenied } from '../store/denyToast.ts';
 import { recordPlaced } from './blockRecord.ts';
 import { placeTarget } from './buildTarget.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { newTake, pay, recordHand, undone, type TakeId } from './handPay.ts';
+import { net } from '../net/company.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -96,15 +98,18 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     const footprint = buildFootprint(mode, store.buildSize || 1, { x: tx, y: ty, z: tz }, h.normal);
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
-    // too), and a cell the body fills.
-    const inWorld = footprint.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
+    // too), a cell where nothing stays put (missions' `sheds`), and a cell the body fills.
+    if (footprint.some((c) => net.common?.(c.x, c.z, c.y))) { notifyDenied('village'); return Promise.resolve(0); }
+    const shed = footprint.map((c) => GameMethods.mission?.sheds(c.x, c.y, c.z) ?? null), stays = footprint.filter((_, i) => !shed[i]);
+    const inWorld = stays.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);
     const cells = open.filter((c) => !body.some((cap) => cellInCapsule(c, cap)));
     // Said whenever a cell is held back, a footprint's included: a gap the player did not see coming reads as a bug. One
     // notice a click (the toast is throttled), the body's first.
     if (cells.length < open.length) notifyDenied('in-the-way');
-    else if (inWorld.length < footprint.length) notifyDenied('off-world');
+    else if (stays.length < footprint.length) notifyDenied(shed.find((why) => why !== null)!);
+    else if (inWorld.length < stays.length) notifyDenied('off-world');
     else if (open.length < inWorld.length) notifyDenied('occupied');
 
     // Placement spends the block, and the debit is the stop condition: a footprint the stack cannot cover pays for what
@@ -126,12 +131,12 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     const sent = paid.map((c) => ({ x: c.x, y: c.y, z: c.z, seq: solidCells?.add(c.x, c.y, c.z) }));
 
     return new Promise((resolve) => {
-        editCells({ blockType: numericType, cells: sent, drop: type === 'chest' ? 'chest' : undefined }, (applied, recordable = applied) => resolve(settle(applied, recordable)));
+        editCells({ blockType: numericType, cells: sent, drop: type === 'chest' ? 'chest' : undefined }, (applied, recordable = applied, _, over) => resolve(settle(applied, recordable, over)));
     });
 
     /** The worker's answer: pay back what it did not fill; credit and sound what it did, and record the cells it filled
      *  that no edit since the click has recorded (a mine of the stand-in before the answer: the worker holds its air). */
-    function settle(applied: number[], recordable: number[]) {
+    function settle(applied: number[], recordable: number[], over?: ReadonlyMap<number, TakeId>) {
         const s = useGameStore.getState();
         const filled = applied.map((i) => paid[i]);
         if (filled.length < paid.length) {
@@ -146,13 +151,15 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
         playPlace?.(placePos, type);
         for (const c of filled.slice(0, 6)) GameMethods.scatter?.settle({ x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 }, numericType, LOOKS[type]?.color || '#cccccc');
 
-        const kept = recordable.map((i) => paid[i]);
+        const kept = recordable.map((i) => `${paid[i].x}_${paid[i].y}_${paid[i].z}`), take = newTake();
+        for (const mine of over?.values() ?? []) pay(mine, type as BlockName, -1); // taken up again already
         if (kept.length) {
-            s.setWorldBlocks(recordPlaced(s.worldBlocks, kept.map((c) => `${c.x}_${c.y}_${c.z}`), numericType));
+            pay(take, type as BlockName, -kept.length);
+            recordHand(recordPlaced(s.worldBlocks, kept, numericType), new Map(kept.map((k) => [k, take])));
         }
 
         // The chest's identity lives in the `chests` Map; its voxel is wood (world/blockIds.ts BLOCK_ALIAS).
-        if (type === 'chest' && kept.length) {
+        if (type === 'chest' && kept.length && !undone(take)) {
             const newChests = new Map(s.chests);
             newChests.set(`${tx}_${ty}_${tz}`, { inventory: {}, name: 'Wooden Chest' });
             useGameStore.setState({ chests: newChests });

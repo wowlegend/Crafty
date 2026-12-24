@@ -1,5 +1,5 @@
-// timbers.ts: the frames of timber somebody propped a cave's way with: where each stick stands, for the picture (CavesView.tsx) and for whoever
-// walks into one. A monster keeps to the ground's own columns, which these leave free, so none is shut in.
+// timbers.ts: the frames of timber somebody propped a cave's way with: where each stick stands, for whoever walks into one. The picture
+// is render/caves/grow.ts's, by the same numbers. A monster keeps to the ground's own columns, which these leave free, so none is shut in.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { me } from '../../net/players.ts';
@@ -15,9 +15,9 @@ const POST_M = 0.3;
 
 export interface Stick { size: Triple; at: Vector3; turn: number; lean: number }
 
-/** The sticks of a cave's frames, in the world: its posts, and what lies over them. */
-export function timbersOf(cave: Cave): { posts: Stick[]; beams: Stick[] } {
-  const posts: Stick[] = [], beams: Stick[] = [];
+/** The posts of a cave's frames, in the world. */
+export function postsOf(cave: Cave): Stick[] {
+  const posts: Stick[] = [];
   for (let i = cave.roof; i < cave.hall - 1; i += 2) {
     const n = cave.nodes[i], b = cave.nodes[i + 1];
     if (n.w > 3.2) continue; // the rooms stand by themselves
@@ -27,16 +27,14 @@ export function timbersOf(cave: Cave): { posts: Stick[]; beams: Stick[] } {
       const h = top - feet[k] + 0.35;
       posts.push({ size: [POST_M, h, POST_M], at: new Vector3(n.x + sx * off * s, feet[k] - 0.3 + h / 2, n.z + sz * off * s), turn: turn + roll(k) * 0.4, lean: roll(k + 2) * 0.06 });
     });
-    beams.push({ size: [off * 2 + 0.9, 0.32, 0.34], at: new Vector3(n.x, top + 0.16, n.z), turn, lean: roll(5) * 0.05 });
-    if (i === cave.roof) beams.push({ size: [off * 2 + 1.5, 0.12, 0.5], at: new Vector3(n.x, top + 0.38, n.z), turn: turn + 0.02, lean: roll(6) * 0.04 });
   }
-  return { posts, beams };
+  return posts;
 }
 
 const UPRIGHT = new Vector3(0, 1, 0), walls = new WeakMap<Cave, Wall[]>();
 function wallsOf(cave: Cave): Wall[] {
   let w = walls.get(cave);
-  if (!w) walls.set(cave, w = timbersOf(cave).posts.map(({ size, at, turn }) => ({ p: at, q: new Quaternion().setFromAxisAngle(UPRIGHT, turn), half: [size[0] / 2, size[1] / 2, size[2] / 2] })));
+  if (!w) walls.set(cave, w = postsOf(cave).map(({ size, at, turn }) => ({ p: at, q: new Quaternion().setFromAxisAngle(UPRIGHT, turn), half: [size[0] / 2, size[1] / 2, size[2] / 2] })));
   return w;
 }
 

@@ -1,10 +1,11 @@
 // A chunk's ground-cover tile: what the grass shader needs to know of each column (render/coverMap.ts puts the loaded
 // chunks' tiles side by side in four small textures, and every blade reads them where it stands). Built in the terrain
 // worker with the chunk's mesh, so an edit regrows its grass as generation grew it. Pure.
-import { CHUNK_SIZE, voxelIndex } from './chunkLayout.ts';
+import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from './chunkLayout.ts';
 import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
 import { isGround, type Columns } from './smoothChunk.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
+import type { Hollowed } from './caves/carve.ts';
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
 import { climateAt, landBeforeMissions } from './heightAt.ts';
 import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
@@ -36,6 +37,15 @@ export const columnHeight = (columns: Columns, x: number, z: number) => {
   return groundHeight(columns.surface[c], columns.topY[c]);
 };
 
+/** How far the ground has gone down since the land was made: a cave's mouth has opened it, or somebody dug. */
+function sunk(columns: Columns, ground: Uint8Array, x: number, z: number) {
+  if (x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE) return 0; // the next chunk's own
+  const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
+  let y = top;
+  while (y > 0 && !isGround(ground, voxelIndex(x, y, z))) y--;
+  return top - y;
+}
+
 /** What the ground at column (x, z) is made of, blended over five columns: snow, sand, rock, soil; the rest is turf. */
 function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
   out[0] = out[1] = out[2] = out[3] = 0;
@@ -50,6 +60,8 @@ function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
 
 const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Record<BiomeName, number>;
 const mix4 = new Float32Array(4);
+/** The eight columns round one. */
+const ROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
 /** Rime on a blade, and the snow on a stone (sRGB). */
 const FROST = [0.89, 0.93, 0.98];
 const shares = new Float32Array(BIOME_NAMES.length);
@@ -60,15 +72,23 @@ function untouched(columns: Columns, blocks: Uint8Array, ground: Uint8Array, x: 
   const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
   return isGround(ground, voxelIndex(x, top, z)) && blocks[voxelIndex(x, top + 1, z)] === 0;
 }
+/** Nearer than this to a cave's air the ground is not the land's but the smooth wall of the way in, metres: under a column's middle, where its
+ *  blades stand, and under all of it, where what else grows there may. */
+const LIP = { middle: 1, all: 1.5 };
+/** How far column (x, z)'s top cell is from the air of a cave with a mouth, metres; past 9 there is none. */
+function fromCave(columns: Columns, cave: Hollowed | undefined, x: number, z: number) {
+  const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
+  return cave && top >= cave.y0 && top < cave.y1 ? -cave.inside[(top - cave.y0) * CHUNK_AREA + columnIndex(x, z)] : Infinity;
+}
 
 /**
  * Per column, x fastest: `height` the ground's; `shape` its normal's x and z (0.5 is level), the grass height over GRASS_MAX and its
  *   density; `tip` the blade colour and how dry it is; `root` the land's own colour and how far the grass stands in tussocks.
  *   `site` is what world/coverProps.ts places by, and stays in the worker: biome shares, the normal's y, how clear of
- *   stonework a column is, how dry, and whether it is as generation left it.
+ *   stonework a column is, how dry, and whether all of it is as generation left it.
  */
-export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
-  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; ground: Uint8Array;
+export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; ground: Uint8Array; cave?: Hollowed;
 }) {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const height = new Float32Array(n);
@@ -124,9 +144,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       site.ny[i] = ny;
       site.clear[i] = clear;
       site.dry[i] = g.dry;
-      site.whole[i] = untouched(columns, blocks, ground, x, z) ? 1 : 0;
-      if (h < SEA_LEVEL + 0.9 || !site.whole[i]) continue;
+      const stands = untouched(columns, blocks, ground, x, z), lip = fromCave(columns, cave, x, z);
+      site.whole[i] = stands && lip > LIP.all ? 1 : 0;
+      if (h < SEA_LEVEL + 0.9 || !stands || lip <= LIP.middle) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);
+      // Blades set between a column that has sunk and one that has not would stand in the air: a lip is bare.
+      if (ROUND.some(([dx, dz]) => sunk(columns, ground, x + dx, z + dz) > 0)) continue;
       const stone = columns.top[c] === STONE ? 0.25 : 1;
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;

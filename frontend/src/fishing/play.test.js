@@ -13,6 +13,7 @@ const { useGameStore } = await import('../store/useGameStore');
 const { deeds } = await import('../game/playerDeeds.js');
 const { setActive } = await import('../input/inputState.js');
 const { fishPose } = await import('./fishPose.js');
+const { form } = await import('../powers/form.ts');
 const { FISH_BY_ID, TIDEWYRM } = await import('./fish.js');
 const { SEA_LEVEL } = await import('../world/oceanProfile.js');
 
@@ -122,5 +123,15 @@ describe('fishing by the key and the button, as the game drives it', () => {
   it('is not cast in the air', () => {
     deeds.grounded = false;
     expect(GameMethods.fishing.use()).toBe(false);
+  });
+  it('is not offered to a giant, who has no hands for a rod, and falls from the hand of one who becomes one', () => {
+    const tall = (m) => { form.tall = m; GameMethods.fishing.step(1); return [state().fishPrompt, GameMethods.fishing.out()]; };
+    try {
+      expect(tall(5.6)).toEqual([false, false]);
+      expect(GameMethods.fishing.use()).toBe(false);
+      expect(tall(1)).toEqual([true, false]);
+      expect(GameMethods.fishing.use()).toBe(true);
+      expect(tall(5.6)[1]).toBe(false);
+    } finally { form.tall = 1; }
   });
 });

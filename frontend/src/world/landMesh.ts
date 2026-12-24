@@ -190,6 +190,15 @@ export class LandMesh extends Batch {
     }
   }
 
+  /** Puts back in `mesh`, a standing chunk's, what setChunk and relight wrote of it: whoever draws it next needs it, and it is held nowhere else (land.ts). */
+  handBack(key: string, mesh: Pick<ChunkMesh, 'positions' | 'normals' | 'uvs' | 'ao' | 'colors'>) {
+    const c = this.chunks.get(key), vertices = mesh.positions.length / 3;
+    if (!c) return;
+    for (const [name, size, from] of LAYOUT) {
+      if (from !== 'positions') mesh[from] = (this.geometry.getAttribute(name) as THREE.BufferAttribute).array.slice(c.vertex * size, (c.vertex + vertices) * size) as Float32Array;
+    }
+  }
+
   dropChunk(key: string) {
     const c = this.chunks.get(key);
     if (!c) return;

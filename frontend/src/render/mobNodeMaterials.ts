@@ -2,6 +2,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial, 
 import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
+import { BodyLight } from './bodyLight.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { getToonGradient, REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 
@@ -53,6 +54,8 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
 
   override setupDiffuseColor(builder: NodeBuilder) { this.opens().discard(); super.setupDiffuseColor(builder); }
   opens() { return gone(BODY); }
+
+  override setupLightingModel() { return new BodyLight(); }
 
   /** The sky it mirrors is the scene's own sky light (render/skyLightNode.ts). */
   override setupEnvironment() { return null; }

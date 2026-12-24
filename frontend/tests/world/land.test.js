@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createLand } from '../../src/world/land.js';
 import { loadedChunkSet } from '../../src/world/loadedChunks.js';
+import { leaveOut } from '../../src/world/sentChunks.ts';
 
 beforeAll(() => RAPIER.init());
 
@@ -58,6 +59,19 @@ describe('a chunk of land', () => {
     expect(solid()).toEqual([]);
   });
 
+  it('out of reach becomes solid in two frames, its trees and then its ground, and a tree that fell between them is gone', () => {
+    const { world, land } = make(), far = { cx: 2, cz: 0 }, whole = slab(10, { cx: 2, treeShape: slab(20) });
+    const show2 = (meshData) => land.show({ '2_0': { ...far, meshData } }), many = () => world.colliders.len();
+    land.firm(0, 0);
+    show2(whole);
+    const seen = [many()];
+    for (let i = 0; i < 2; i++) { land.firm(0, 0); seen.push(many()); }
+    show2({ ...whole, treeShape: null });
+    seen.push(many());
+    for (let i = 0; i < 3; i++) { land.firm(0, 0); seen.push(many()); }
+    expect(seen).toEqual([0, 0, 1, 0, 0, 1, 1]);
+  });
+
   it('in another light keeps its body and its floors, and one whose tree fell keeps the land and lets go of the tree', () => {
     const ground = { setChunk: vi.fn(), dropChunk: () => {} }, { world, land } = make(ground), trunk = slab(20), first = slab(10, { treeShape: trunk });
     show(land, first);
@@ -80,5 +94,29 @@ describe('a chunk of land', () => {
     expect(world.colliders.getAll().map((c) => c.handle)).toEqual([handle]);
     land.dispose();
     expect(world.colliders.len()).toBe(0);
+  });
+
+  it('keeps its light in the page once, and is drawn the same by a land that comes after', () => {
+    const fill = (n, from) => Float32Array.from({ length: n }, (_, i) => from + i);
+    const sent = slab(10, { normals: fill(12, 1), uvs: fill(8, 20), ao: fill(4, 40), colors: fill(12, 60) }), LIGHT = ['normals', 'uvs', 'ao', 'colors'];
+    const drawn = (land) => { const { vertex: v } = land.mesh.chunks.get('1_0'), { normal, uv, aAO, color } = land.mesh.geometry.attributes; return [[normal, 3], [uv, 2], [aAO, 1], [color, 3]].map(([a, n]) => [...a.array.slice(v * n, (v + 4) * n)]); };
+    const { land } = make();
+    show(land, sent);
+    const first = drawn(land);
+    expect(first[2]).toEqual([40, 41, 42, 43]);
+    expect(LIGHT.map((part) => sent[part].length), 'held a second time').toEqual([0, 0, 0, 0]);
+    land.dispose();
+    const next = make().land;
+    show(next, sent);
+    expect(drawn(next)).toEqual(first);
+  });
+
+  it('is sent its light anew with another shape, though the light is the same: the page has no copy to write it from', () => {
+    const news = (mesh) => { const out = { ...mesh, kept: [] }; leaveOut(out, 'here', mesh, { tile: 0, props: 0 }); return out; };
+    news(slab(10));
+    expect(news(slab(10)).kept).toEqual(expect.arrayContaining(['positions', 'ao']));
+    const other = news(slab(11));
+    expect(other.kept).toEqual([]);
+    expect(other.ao).toBeTruthy();
   });
 });

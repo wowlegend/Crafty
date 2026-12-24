@@ -5,7 +5,6 @@ import numpy as np
 from _made import V
 from _people import Human, Worn, reshape
 from _village import LOOK, Folk, gauss, matter
-from build import Character
 from husk import FACE, mouth, skull
 from human import Skin
 from matter import cells, smooth

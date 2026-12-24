@@ -13,7 +13,8 @@ import { playerBlow } from '../../combat/damage.ts';
 import { relicByName, relicTier } from '../../game/relics.ts';
 import { isForgeMaterial } from '../../game/forge.ts';
 import { LOOT_BUY_PRICE } from '../../game/merchant.ts';
-import { WARD_RADIUS_M } from '../../game/lights.ts';
+import { SHARED_WARD_M, WARD_RADIUS_M } from '../../game/lights.ts';
+import { net } from '../../net/company.ts';
 import { idForBlock } from '../../world/blockIds.ts';
 import { gearStatRows, type Stat, type Stats } from '../../game/gearCompare.ts';
 import { consumeEffect } from '../../game/consumables.ts';
@@ -34,7 +35,7 @@ function useOf(t: Say, name: BagKey) {
   const fx = consumeEffect(name);
   if (fx) return [fx.heal && t('look.heals', { n: fx.heal }), fx.mana && t('look.mana', { n: fx.mana }), fx.xp && t('look.xp', { n: fx.xp })].filter(Boolean).join(' ');
   if (name === 'chest') return t('inspect.chest');
-  if (name === 'lantern') return t('inspect.lantern', { m: WARD_RADIUS_M });
+  if (name === 'lantern') return t('inspect.lantern', { m: net.common ? SHARED_WARD_M : WARD_RADIUS_M });
   // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.
   if (idForBlock(name) !== null) return isForgeMaterial(name) ? t('inspect.blockForge') : t('inspect.block');
   if (isForgeMaterial(name)) return t('look.forge');

@@ -61,7 +61,8 @@ function turnsNow(s: GameState, mobs: readonly Mob[]) {
 }
 
 /** The ways to each player, and how each has moved since the last tick. */
-const _ways = makeChaseWays();
+const _ways = makeChaseWays({ slice: 800 });
+const hunts = (e: Mob) => e.isAggro && e.health > 0 && !e.remote && e.missionFloor == null;
 const _moved = new Map<number, { x: number; z: number; vx: number; vz: number }>();
 /** Player `p` with their pace, metres a second, eased over a few ticks: what an archer leads by. */
 function withPace(p: Prey, dt: number): Prey {
@@ -253,6 +254,7 @@ export const AIWorkerSystem = () => {
     // tick takes at most one capped step and carries the rest, so the mobs get the same time the player walked.
     // (Knockback above stays render-rate — instant hit feel.)
     tickAccumRef.current += delta; // the AI clock stops with the world
+    _ways.work();
     const tickDelta = takeTick(tickAccumRef, AI_TICK_SEC);
     if (tickDelta === 0) return;
 
@@ -264,12 +266,14 @@ export const AIWorkerSystem = () => {
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
     const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
-    _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
+    if (mobsQuery.entities.some(hunts)) _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
-    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps).map((e) => {
+    // Nobody has come in from the title yet: what hunts waits where it stands, or a hero saved among monsters wakes in the midst of them.
+    const nobodyYet = store.atTitle && !inCompany();
+    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {
       const { x, y, z } = e.position;
-      // One held or thrown (powers/bodies.ts) does nothing at all.
-      const slow = e.gripped ? 0 : spellSlowFactor(e, now);
+      // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
+      const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];

@@ -1,7 +1,7 @@
 // Two whole copies of the game in one world (tests/_support/twoPlayers.js): what one player does, the other must see, and
 // nothing may be made, lost or done twice on the way.
 import { Vector3 } from 'three';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoPlayers } from '../_support/twoPlayers.js';
 import { dice } from '../_support/browserPage.js';
 import { ITEMS } from '../../src/data/items.js';
@@ -438,6 +438,47 @@ describe('the world is one', () => {
     }
   });
 
+  it('lanterns that one puts up and takes away without end, wherever they stand, are there or gone at once for the other, and light up and go out once a second', async () => {
+    const keys = [[3, 3], [-3, 3], [3, -3], [-3, -3]].map(([x, z]) => `${x}_70_${z}`), there = (p) => keys.map((k) => p.S().worldBlocks.get(k) ?? 0).join();
+    const lit = async (p) => { const { shining } = await p.page.load('/src/world/lanternIndex.ts'); return () => shining(p.S().lanterns, p.S().lanternsWait).map((c) => `${c.x}_${c.y}_${c.z}`).filter((k) => keys.includes(k)).sort().join(); };
+    for (const [from, to] of [w.both, [...w.both].reverse()]) {
+      const shows = await lit(to), seen = [];
+      let was = shows(), step = 0, late = 0;
+      const off = to.store.subscribe(() => { const is = shows(); if (is !== was) seen.push(is); was = is; }); // each time anything could draw it
+      await w.seconds(3, () => {
+        const now = Math.floor(from.page.window.performance.now() / 200);
+        if (now === step) return;
+        late = Math.max(late, there(to) === there(from) ? 0 : late + 1); // as it was left 200 ms ago
+        step = now;
+        from.S().setWorldBlocks(new Map([...from.S().worldBlocks, [keys[now % 4], [16, 0, 16, 3, 0][now % 5]]]));
+      });
+      expect(late, `${to.name}'s record is behind`).toBe(0);
+      expect(seen.length, `${to.name} sees`).toBeGreaterThan(1);
+      expect(seen.length, `${to.name} sees`).toBeLessThanOrEqual(4);
+      await w.seconds(1.3);
+      off();
+      expect([there(to), shows()]).toEqual([there(from), keys.filter((k) => from.S().worldBlocks.get(k) === 16).sort().join()]);
+    }
+  });
+
+  it('a lantern that one has set or taken down is no place for the other\'s hand, though its light waits', async () => {
+    const { host, friend } = w, spots = (z) => [24, 27].map((x) => [x, host.page.ground.top(x, z), z]), key = (c) => c.join('_'), lamps = (p) => p.bag().lantern ?? 0;
+    const has = (p, n) => p.store.setState({ inventory: { ...p.S().inventory, blocks: { ...p.bag(), lantern: n } } });
+    for (const [me, z] of [[host, 40], [friend, 46]]) {
+      const [a, b] = spots(z), { other } = me;
+      for (const p of w.both) p.go({ x: 25, z: z + 3 });
+      has(me, 2); has(other, 0); other.give('stone', 5);
+      const stone = other.bag().stone;
+      await w.seconds(1.5);
+      me.build('lantern', ...a); await w.seconds(0.4); me.build('lantern', ...b); await w.seconds(0.4);
+      other.build('stone', ...b); await w.seconds(1.5);
+      expect([host.S().worldBlocks.get(key(b)), friend.S().worldBlocks.get(key(b)), other.bag().stone, lamps(me)], `the ${me.name}'s stand`).toEqual([16, 16, stone, 0]);
+      me.dig(...a); await w.seconds(0.4); me.dig(...b); await w.seconds(0.4);
+      other.dig(...b); await w.seconds(1.5);
+      expect([lamps(me), lamps(other)], `the ${me.name} has both again`).toEqual([2, 0]);
+    }
+  });
+
   it('two hands on one block end the same on both screens', async () => {
     w.wire.delay = 120;
     const y = w.host.page.ground.top(6, 6);
@@ -466,6 +507,39 @@ describe('the world is one', () => {
       rounds.push(all());
     }
     expect(rounds).toEqual([had, had, had]);
+  });
+
+  it('a block the host does not take is back in the bag, and what a pick was not let have is not in it', async () => {
+    const { host, friend } = w, S = friend.S, bag = () => ({ ...friend.bag() }), key = (c) => c.join('_');
+    for (const p of w.both) p.go({ x: 30, z: 30 });
+    friend.give('stone', 5).give('chest', 1);
+    await w.seconds(0.5);
+    const top = (x, z) => friend.page.ground.top(x, z), had = bag();
+    const seen = host.friends()[0];
+    Object.defineProperty(seen, 'x', { get: () => 900, set() {}, configurable: true }); // too far off to have done any of it
+    const wall = [32, top(32, 30), 30], box = [28, top(28, 30), 30], hole = [30, top(30, 33) - 1, 33];
+    await friend.build('stone', ...wall);
+    await friend.build('chest', ...box);
+    for (let i = 0; i < 3; i++) { await friend.dig(...hole); await w.seconds(0.6); }
+    await w.seconds(0.6);
+    expect([wall, box, hole].map((c) => S().worldBlocks.get(key(c)) ?? null), 'SETUP: the host refused them').toEqual([null, null, null]);
+    expect(S().chests.has(key(box))).toBe(false);
+    expect(bag()).toEqual(had);
+    Object.defineProperty(seen, 'x', { value: 30, writable: true, configurable: true, enumerable: true });
+    await friend.build('stone', ...wall);
+    await friend.dig(...hole);
+    await w.seconds(0.6);
+    expect(bag().stone + bag().dirt + bag().grass + bag().sand, 'and then it does').toBe(had.stone + had.dirt + had.grass + had.sand);
+    expect([S().worldBlocks.get(key(wall)), host.S().worldBlocks.get(key(hole))]).toEqual([3, 0]);
+    expect(bag().stone).toBeLessThan(had.stone + 1);
+    // The village of a world open to strangers: said at the click, and nothing leaves the bag.
+    const now = bag();
+    friend.game.role.net.common = () => true;
+    friend.page.notices.length = 0;
+    await friend.build('stone', 32, top(32, 34), 34);
+    await friend.dig(30, top(30, 36) - 1, 36);
+    friend.game.role.net.common = null;
+    expect([bag(), friend.page.notices.length, friend.page.notices[0][0]]).toEqual([now, 1, expect.stringMatching(/village/)]);
   });
 
   it('a block far from the friend who claims it stands as it did, on their own screen too', async () => {
@@ -844,6 +918,29 @@ describe('one crowd of monsters', () => {
     expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
   });
 
+  it('a hole that a friend opens draws in what the host\'s browser runs as the host\'s own does, in few words', async () => {
+    const { host, friend } = w;
+    /** How near a hole five metres off has drawn it in a second and a half, and how many words of it went out. */
+    const draws = async (who) => {
+      const id = host.spawn('zombie', 6, 0), e = host.mob(id), { gather } = await who.page.load('/src/powers/fields.ts');
+      e.staggerUntil = Infinity; // it does not walk by itself
+      await w.seconds(0.6);
+      expect(!!friend.mob(id).remote, 'SETUP: the host runs it').toBe(true);
+      const { x, y, z } = e.position, said = vi.spyOn(friend.game.session.currentPlay().link(0), 'send');
+      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60));
+      await w.seconds(0.5);
+      const words = said.mock.calls.filter(([m]) => m.t === 'hit').length;
+      said.mockRestore();
+      host.game.ecs.ecs.remove(e);
+      return [Math.hypot(e.position.x - x - 5, e.position.z - z), words];
+    };
+    friend.go({ x: 2, z: 0 });
+    const [own] = await draws(host), [theirs, words] = await draws(friend);
+    expect(own, 'SETUP: it draws').toBeLessThan(1.3);
+    expect(theirs).toBeLessThan(1.3);
+    expect(words, 'for a second and a half of it').toBeLessThan(24);
+  });
+
   it('fire a friend pours on a crowd of sixteen wounds every one of them for all of it', async () => {
     const { host, friend } = w;
     friend.go({ x: 10, z: 0 });
@@ -872,6 +969,32 @@ describe('one crowd of monsters', () => {
     friend.go({ x: 20, z: 0 });
     await w.seconds(1);
     expect((friend.mob(id).wetUntil ?? 0) - friend.game.clock.worldNow()).toBeGreaterThan(10000);
+  });
+
+  it('keeps the ice either puts on it though the other had just soaked and lit it, and holds the same on both screens', async () => {
+    const { host, friend } = w, id = host.spawn('zombie', 10, 0);
+    await w.seconds(1);
+    const put = (p, k, ms) => { p.mob(id)[k] = p.game.clock.worldNow() + ms; }, left = (p) => ['wetUntil', 'chargedUntil', 'frozenUntil'].map((k) => (p.mob(id)[k] ?? 0) > p.game.clock.worldNow() + 1000);
+    put(friend, 'wetUntil', 6000);
+    await w.seconds(0.15);
+    put(friend, 'chargedUntil', 6000);
+    await w.seconds(0.1);
+    put(host, 'frozenUntil', 3500);
+    await w.seconds(1);
+    expect([left(host), left(friend)]).toEqual([[true, true, true], [true, true, true]]);
+  });
+
+  it('flinches at each small blow on the other\'s screen, and at nothing that burns it', async () => {
+    const { host, friend } = w, id = host.spawn('zombie', 10, 0), mine = host.mob(id);
+    mine.maxHealth = mine.health = 1000;
+    await w.seconds(1);
+    mine.burnUntil = host.game.clock.worldNow() + 9000;
+    let flinches = 0, last = friend.mob(id).lastHit;
+    const { damageMob } = host.game.methods.GameMethods, see = () => { const { lastHit } = friend.mob(id); if (lastHit !== last) { last = lastHit; flinches += 1; } };
+    for (let i = 0; i < 6; i++) { damageMob(id, 30, 'fireball', 'player-dot', true); await w.seconds(0.3); see(); }
+    expect(flinches).toBe(0);
+    for (let i = 0; i < 3; i++) { host.hit(id, 20); await w.seconds(0.3); see(); }
+    expect(flinches).toBe(3);
   });
 
   it('one beside the host is a friend\'s to pick up, stays in their hand, and goes back when they put it down', async () => {
@@ -934,18 +1057,22 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     const { host, friend } = w;
     const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.ts'), await friend.page.load('/src/net/dragonFeed.ts')];
     host.store.setState({ bossActive: true, bossHealth: 420 });
-    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900 });
+    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900, strain: 0.6, strainAt: host.game.clock.worldNow() });
     Object.assign(bossCombat.position, { x: 12.5, y: 33.25, z: -4 });
     await w.seconds(0.4);
     expect(friend.S()).toMatchObject({ bossActive: true, bossHealth: 420 });
     expect(dragonFeed.pose).toMatchObject({ x: 12.5, y: 33.25, z: -4 });
     expect(dragonFeed.pose.yaw).toBeCloseTo(1.2, 2);
     expect(dragonFeed.pose.stagger).toBeGreaterThan(300);
+    expect(dragonFeed.pose.strain, 'how near it is to falling').toBeCloseTo(0.6, 2);
     host.game.role.net.dragonMove('roar', [1, 2, 3], 900);
     await w.seconds(0.2);
     expect(dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
     resetBossCombat(bossCombat);
     host.store.setState({ bossActive: false, bossHealth: 0 });
+    await w.seconds(0.2);
+    expect(dragonFeed.pose, 'the next dragon would come lying where this one fell').toBe(null);
+    dragonFeed.reset();
   });
 
   it('what the powers put on stage reaches the other, and a flood of it does not', async () => {
@@ -963,6 +1090,24 @@ describe('what the leader\'s world does, the friend\'s does', () => {
       expect(seen[0][1].a.length).toBeLessThanOrEqual(300);
       for (const p of w.both) delete p.game.methods.GameMethods.powers;
     }
+  });
+
+  it('a page that turns day and night, or comes and goes before the eye, as fast as it can does not make the other\'s screen flicker', async () => {
+    const { host, friend } = w;
+    await w.seconds(1.5);
+    const from = host.S().gameTime, day = Math.ceil(from / 1200) * 1200 + 300;
+    let turns = 0, was = friend.S().isDay, n = 0;
+    await w.seconds(3, () => { host.S().setGameTime(day + (n++ % 2) * 600); const now = friend.S().isDay; if (now !== was) turns += 1; was = now; });
+    expect(n).toBeGreaterThan(60);
+    expect(turns / 2 / 3, 'there and back, each second').toBeLessThanOrEqual(1.4);
+    let seen = 0, far = false;
+    host.go({ x: 0, z: 0 });
+    await w.seconds(1.5);
+    await w.seconds(3, () => { if (n++ % 4 === 0) host.go({ x: n % 8 < 4 ? 0 : 80, z: 0 }); const now = friend.friends()[0].x > 40; if (now !== far) seen += 1; far = now; });
+    expect(seen / 2 / 3).toBeLessThanOrEqual(1.4);
+    host.go({ x: 0, z: 0 });
+    await w.seconds(1.5);
+    expect(friend.friends()[0].x).toBeCloseTo(0, 0);
   });
 
   it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt', async () => {

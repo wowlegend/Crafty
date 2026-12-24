@@ -1,6 +1,7 @@
 // Two hands on one cell: a friend's word on it comes while this player's own is still with the ground's worker, or on its way to them. The real
-// worker, whose answers wait until the test hands them over; the friends' words come in as the session has them (net/worldSync.ts).
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+// worker, whose answers wait until the test hands them over; the friends' words come in as the session has them (net/worldSync.ts). What comes of it
+// in any order is played in one-block.test.js.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
@@ -17,6 +18,7 @@ const c = { x: CX * CHUNK_SIZE + 6, y: GROUND + 1, z: CZ * CHUNK_SIZE + 6 }, key
 let io, sync, sent;
 beforeAll(async () => { await loadTerrainWorker(); sendToWorker('init', { seed: 12345 }); });
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   useGameStore.setState(useGameStore.getInitialState(), true);
   const flat = [];
   for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) for (let y = 50; y <= 80; y++) flat.push([CX, CZ, voxelIndex(x, y, z), y <= GROUND ? BLOCK_ID.stone : 0]);
@@ -26,7 +28,7 @@ beforeEach(() => {
   sent = [];
   session(false);
 });
-afterEach(() => sync.stop());
+afterEach(() => { sync.stop(); vi.useRealTimers(); });
 /** This player leads the world, with two friends beside them, or is a guest in it. */
 function session(host) {
   sync?.stop();
@@ -36,7 +38,9 @@ function session(host) {
 
 const place = (block) => { useGameStore.setState({ selectedBlock: block, buildingMode: 'single' }); return placeAtHit({ hitPoint: new THREE.Vector3(c.x + 0.5, c.y, c.z + 0.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0) }, { editCells: io.editCells }); };
 const strike = (buildingMode) => { useGameStore.setState({ buildingMode, buildSize: 1 }); return mineAtHit({ hitPoint: new THREE.Vector3(c.x + 0.5, c.y + 1, c.z + 0.5), normal: { x: 0, y: 1, z: 0 }, targetedX: c.x, targetedY: c.y, targetedZ: c.z, targetCoords: key }, { post: io.post, editCells: io.editCells }); };
-const friendSays = (block, by = 0) => sync.on(0, { t: 'cells', c: [[key, block]], b: by });
+/** What friends did is written, and told, a moment later. */
+const written = () => vi.advanceTimersByTime(150);
+const friendSays = (block, by = 0) => { sync.on(0, { t: 'cells', c: [[key, block]], b: by }); written(); };
 
 it('a block set where a friend has just set theirs is back in the bag, and the ground, the record and the friend agree', async () => {
   const placed = place('dirt');
@@ -57,10 +61,50 @@ it('a block the Delete Tool is on while a friend has taken it is the friend\'s',
   expect(bag('dirt')).toBe(5);
 });
 
+it('a chest is where its block is: none where a friend was first, theirs is left alone, and what is set there later is no chest', async () => {
+  session(true);
+  const far = `${c.x}_${c.y + 9}_${c.z}`, chests = () => [...S().chests.keys()], turn = () => { sync.on(3, { t: 'dig', c: [[far, S().worldBlocks.get(far) ? 0 : BLOCK_ID.dirt]] }); };
+  const theyBuild = (block) => sync.on(1, { t: 'dig', c: [[key, block]], w: [0] });
+  S().addToInventory('chest');
+  turn(); // written now, so that what comes next waits
+  let placed = place('chest');
+  theyBuild(BLOCK_ID.sand);
+  io.answer();
+  await placed;
+  expect([chests(), bag('chest')]).toEqual([[], 1]);
+  written();
+  sync.on(1, { t: 'dig', c: [[key, 0]] });
+  written();
+
+  turn();
+  placed = place('dirt');
+  theyBuild(BLOCK_ID.wood);
+  sync.on(1, { t: 'stow', k: key, r: { inventory: {}, name: 'Wooden Chest' } });
+  strike('single'); // at their own block, which is not in the record yet
+  io.answer();
+  await placed;
+  expect([chests(), bag('dirt'), bag('chest')]).toEqual([[key], 5, 1]);
+  written();
+  sync.on(1, { t: 'dig', c: [[key, 0]] });
+  written();
+
+  placed = [place('chest')];
+  sync.on(1, { t: 'dig', c: [[key, 0]], w: [null] });
+  sync.on(1, { t: 'dig', c: [[key, BLOCK_ID.sand]] });
+  written();
+  sync.on(1, { t: 'dig', c: [[key, 0]] });
+  written();
+  placed.push(place('dirt'));
+  strike('single');
+  io.answer();
+  await Promise.all(placed);
+  expect([chests(), bag('dirt'), bag('chest')]).toEqual([[], 5, 1]);
+});
+
 describe('one block, struck by two', () => {
   const inWorld = (block) => { sendToWorker('friend_edits', { cells: [[c.x, c.y, c.z, block]] }); S().setWorldBlocks(new Map([[key, block]])); sent.length = 0; };
-  /** What friend `from` hears of their own word that they emptied the cell, of what stood there as `was`. */
-  const theySay = (from, was, said = {}) => { sent.length = 0; sync.on(from, { t: 'dig', c: [[key, 0]], w: [was], ...said }); return sent.find((m) => m.to === from && m.t === 'cells' && m.b === from); };
+  /** What friend `from` hears of their own word that they emptied the cell, or set `v` there, where `was` stood. */
+  const theySay = (from, was, v = 0) => { sent.length = 0; sync.on(from, { t: 'dig', c: [[key, v]], w: [was] }); return sent.find((m) => m.to === from && m.t === 'cells' && m.b === from); };
   const answered = (more = {}) => sync.on(0, { t: 'cells', c: [[key, 0]], b: ME, ...more });
 
   describe('at the host', () => {
@@ -81,31 +125,58 @@ describe('one block, struck by two', () => {
       expect(bag('diamond')).toBe(0);
     });
 
-    it('is the host\'s though they have put another in its place, which stays', async () => {
+    it('is the friend\'s though the host strikes it before it is written here, and the host sets nothing where a friend has', async () => {
+      friendSays(BLOCK_ID.diamond); // what is written now makes the next wait its turn
+      sync.on(3, { t: 'dig', c: [[`${c.x}_${c.y + 9}_${c.z}`, BLOCK_ID.dirt]] });
+      expect(theySay(1, BLOCK_ID.diamond)).not.toHaveProperty('x');
+      expect(S().worldBlocks.get(key), 'SETUP: it waits').toBe(BLOCK_ID.diamond);
+      strike('single');
+      io.answer();
+      expect(theySay(3, BLOCK_ID.diamond)).toMatchObject({ x: [key] });
+      written();
+      expect([bag('diamond'), S().worldBlocks.get(key), readVoxel(c.x, c.y, c.z)]).toEqual([0, 0, 0]);
+      sync.on(3, { t: 'dig', c: [[`${c.x}_${c.y + 9}_${c.z}`, 0]] });
+      theySay(1, 0, BLOCK_ID.sand);
+      const placed = place('dirt');
+      io.answer();
+      await placed;
+      written();
+      expect([bag('dirt'), S().worldBlocks.get(key), readVoxel(c.x, c.y, c.z)]).toEqual([5, BLOCK_ID.sand, BLOCK_ID.sand]);
+    });
+
+    it('is the host\'s though they or another friend have put something in its place, which stays', async () => {
       strike('single');
       io.answer();
       const placed = place('dirt');
       io.answer();
       await placed;
-      expect(theySay(1, BLOCK_ID.diamond)).toMatchObject({ c: [[key, BLOCK_ID.dirt]], x: [key] });
-      expect(theySay(1, BLOCK_ID.dirt), 'and that one they may strike when they see it').not.toHaveProperty('x');
-      expect(readVoxel(c.x, c.y, c.z)).toBe(0);
+      expect(theySay(1, BLOCK_ID.diamond)).toMatchObject({ c: [[key, BLOCK_ID.dirt]] });
+      expect(theySay(1, BLOCK_ID.dirt), 'and that one they may strike when they see it').toMatchObject({ c: [[key, 0]] });
+      theySay(3, 0, BLOCK_ID.sand);
+      expect(theySay(1, BLOCK_ID.diamond)).toMatchObject({ c: [[key, BLOCK_ID.sand]] });
+      written();
+      expect(readVoxel(c.x, c.y, c.z)).toBe(BLOCK_ID.sand);
     });
 
-    it('is the host\'s though another friend has built in its place, and what they built stays', () => {
-      strike('single');
-      io.answer();
-      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.dirt]], w: [0] });
-      expect(theySay(1, BLOCK_ID.diamond)).toMatchObject({ c: [[key, BLOCK_ID.dirt]], x: [key] });
-      expect(readVoxel(c.x, c.y, c.z)).toBe(BLOCK_ID.dirt);
+    it('has a block of its own kind set on it by neither: who comes second has theirs back, and what they struck of it then was never there', () => {
+      theySay(3, BLOCK_ID.diamond);
+      expect(theySay(3, 0, BLOCK_ID.dirt)).not.toHaveProperty('x');
+      expect(theySay(1, 0, BLOCK_ID.dirt)).toMatchObject({ c: [[key, BLOCK_ID.dirt]], x: [key] });
+      expect(theySay(1, 0, BLOCK_ID.sand)).toMatchObject({ c: [[key, BLOCK_ID.dirt]] });
+      theySay(3, BLOCK_ID.dirt);
+      expect(theySay(1, BLOCK_ID.sand)).toMatchObject({ c: [[key, 0]], x: [key] });
     });
 
-    it('is nobody else\'s when what another friend set in the same moment went over it', () => {
-      strike('single'); // the host has the first
-      io.answer();
-      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.diamond]], w: [0] });
-      sync.on(3, { t: 'dig', c: [[key, BLOCK_ID.dirt]], w: [0] });
-      expect(theySay(1, BLOCK_ID.diamond), 'they struck the second, which is in no bag').not.toHaveProperty('x');
+    it('is no chest for the one whose chest came second to somebody\'s wood, and a chest that was let stand is one', () => {
+      const chest = (from) => { sent.length = 0; sync.on(from, { t: 'stow', k: key, r: { inventory: {}, name: 'Wooden Chest' } }); return sent.find((m) => m.t === 'chest' && m.to === from).r; };
+      theySay(1, BLOCK_ID.diamond);
+      theySay(3, 0, BLOCK_ID.wood);
+      expect(theySay(1, 0, BLOCK_ID.wood)).toMatchObject({ x: [key] });
+      expect([chest(1), S().chests.size]).toEqual([null, 0]);
+      theySay(3, BLOCK_ID.wood);
+      expect(chest(1), 'nor where nothing stands').toBeNull();
+      theySay(1, 0, BLOCK_ID.wood);
+      expect(chest(1)).toMatchObject({ inventory: {} });
     });
 
     it('is the friend\'s when it was the dragon that broke it: nobody else has it', () => {
@@ -118,18 +189,18 @@ describe('one block, struck by two', () => {
       S().setWorldBlocks(new Map([['5_5_5', BLOCK_ID.diamond]]));
       sent.length = 0;
       sync.on(1, { t: 'dig', c: [['5_5_5', 0]], w: [BLOCK_ID.diamond] });
-      expect(sent).toEqual([{ to: 1, t: 'cells', c: [['5_5_5', BLOCK_ID.diamond]], b: 1, x: ['5_5_5'] }]);
+      expect(sent).toEqual([{ to: 1, t: 'cells', c: [['5_5_5', BLOCK_ID.diamond]], b: 1 }]);
     });
 
     it('is as it always was for a page from before, which does not say what it struck', () => {
       strike('single');
       sync.on(1, { t: 'dig', c: [[key, 0]] });
-      expect(sent.at(-2)).toEqual({ to: 1, t: 'cells', c: [[key, 0]], b: 1 });
+      expect(sent.at(-1)).toEqual({ to: 1, t: 'cells', c: [[key, 0]], b: 1 });
     });
   });
 
   describe('at the friend', () => {
-    beforeEach(() => { sync.on(0, { t: 'cells', c: [[key, BLOCK_ID.diamond]], b: 0 }); sent.length = 0; });
+    beforeEach(() => { friendSays(BLOCK_ID.diamond); sent.length = 0; });
 
     it('goes back when the host was first, and that once', () => {
       strike('single');
@@ -144,6 +215,28 @@ describe('one block, struck by two', () => {
     it('is never paid when the host\'s word is here before the ground\'s', () => {
       strike('single');
       answered({ x: [key] });
+      io.answer();
+      expect(bag('diamond')).toBe(0);
+    });
+
+    it('is struck twice before a word of either is back, and only the blow that was not to be goes back', () => {
+      strike('single');
+      friendSays(BLOCK_ID.diamond, ME); // the host left it where it is
+      strike('single');
+      io.answer();
+      answered();
+      expect(bag('diamond')).toBe(1);
+    });
+
+    it('goes back when they have set it down again before the word is here: the next they take up', async () => {
+      strike('single');
+      io.answer();
+      const placed = place('diamond');
+      io.answer();
+      await placed;
+      answered({ x: [key] });
+      sync.on(0, { t: 'cells', c: [[key, BLOCK_ID.diamond]], b: ME });
+      strike('single');
       io.answer();
       expect(bag('diamond')).toBe(0);
     });
@@ -175,6 +268,15 @@ describe('one block, struck by two', () => {
       expect(bag('wood'), 'SETUP: it fell').toBeGreaterThan(had[0]);
       const cells = sent.at(-1).c;
       sync.on(0, { t: 'cells', c: cells, b: ME, x: cells.map(([k]) => k) });
+      expect([bag('wood'), bag('leaves')]).toEqual(had);
+      // And a friend's word that they felled it, between the last blow and the ground's answer to it.
+      sync.on(0, { t: 'cells', c: cells.map(([k]) => [k, null]), b: 0 });
+      written();
+      for (let i = 0; i < 12; i++) chop(oak, oak, { post: io.post });
+      sync.on(0, { t: 'cells', c: cells, b: 0 });
+      written();
+      expect(io.received.some((m) => m.type === 'tree_felled' && m.payload.source === 'player'), 'SETUP: it fell again').toBe(true);
+      fell();
       expect([bag('wood'), bag('leaves')]).toEqual(had);
     });
   });

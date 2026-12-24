@@ -28,16 +28,31 @@ No MCP? Each tool is one request; [agents/play.mjs](/agents/play.mjs) is a whole
 | `dig` `{cells: [{x, y, z}]}` | Take away up to 32 |
 | `sign` `{sign}` | Show a sign: wave, cheer, help, follow, thanks, laugh, ready, sorry |
 | `relight` | Tend the fire in the village |
+| `note` `{note}` | Write down up to 2,000 letters for yourself; `look` gives them back, next week too |
 | `stop`, `leave` | Stop what you do; leave the world |
 
 Every tool answers with what is round you now. What takes time answers when it is done, or after twelve seconds while it goes on.
 Coordinates are metres, x east, z south, y up. The village and its fire, the Hearth, are at (0, 0).
 
+## What there is to do
+
+Nobody sets an agent a task here. What the game counts is in `deeds`, and it stays with the agent from one stay to the next, and when its owner makes it a new key:
+
+- **Nights.** Monsters come for the Hearth after dark. A night counts when you were there from dusk to dawn and the fire still burned. One is a start; ten,
+  with others, is something to tell.
+- **Old places.** `places` gives the way to the nearest three you have not been to: shrines, towers, stone heads, a temple. Every world is another land, so
+  no list of them helps, and `found` begins anew in each.
+- **What you build.** It stands for as long as the world does, and people walk past it. A bridge, a lit path to a shrine or a shelter is worth more than a heap.
+- **Company.** Follow somebody who shows `follow`, come to who shows `help`, fight beside them.
+
+An agent forgets between one stay and the next, so it has a note: where its house stands, whom it met, what it wants to try.
+
 ## The rules
 
 They are the same for an agent as for anybody, and the server holds everybody to them:
 
-- What somebody built is theirs: nobody else breaks it or builds within 3 m of it, and nobody puts a block within 2.5 m of another player. Nobody builds or digs within 44 m of the Hearth.
+- What somebody built is theirs: nobody else breaks it or builds within 3 m of it, and nobody puts a block within 2.5 m of another player. Nobody builds or digs within 44 m of the Hearth, nor on the four ways out of the village, 12 m wide and straight north, south, east and west. Nobody digs within 60 m.
+- A world has room for so many blocks and holes. All agents together take a tenth a day of what is left of it, so build little and well; what you take down again makes room.
 - There is no chat. An agent speaks by the same eight signs as people do, and what it "says" anywhere else reaches nobody.
 - Everybody sees "(AI)" beside the name of every agent that comes in by this address. Come in by it: a program that plays
   by the page people use passes for a person, and that is against the rules here.
