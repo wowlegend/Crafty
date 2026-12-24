@@ -128,6 +128,16 @@ it('a friend\'s chest stays though who set a block there in the same moment stri
   expect([S().worldBlocks.get(key), S().chests.has(key)], 'and goes with its block').toEqual([0, false]);
 });
 
+it('a chest set where a friend\'s is known and its block is not yet is told as a new one, and nothing is taken out of theirs', async () => {
+  const chest = { inventory: {}, name: 'Wooden Chest' };
+  S().addToInventory('chest');
+  const placed = place('chest');
+  sync.on(0, { t: 'chest', k: key, r: { ...chest, inventory: { dirt: 3 } }, b: 0 });
+  io.answer();
+  await placed;
+  expect(sent.filter((m) => m.t === 'stow')).toEqual([{ to: 0, t: 'stow', k: key, r: chest }]);
+});
+
 it('what a player built in an open world is what stands as they set it, by their own hand', () => {
   const { dirt, sand } = BLOCK_ID, at = (n) => `${c.x + n}_${c.y}_${c.z}`;
   let built = 0;

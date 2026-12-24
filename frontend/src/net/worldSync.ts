@@ -222,7 +222,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       for (const [k, r] of chests) {
         const old = was.get(k);
         if (old === r) continue;
-        if (!old) say(k, { r });
+        // One that never held a thing was set down just now, though a friend's may have been known there already: that is not emptied by it.
+        if (!old || !Object.keys(r.inventory ?? {}).length) say(k, { r });
         else { const d = chestDelta(old, r); if (d) say(k, { d }); }
       }
       for (const k of was.keys()) if (!chests.has(k)) say(k, { r: null });
