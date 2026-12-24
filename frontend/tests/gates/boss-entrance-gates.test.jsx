@@ -104,6 +104,7 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
   it('SPIKES the bloom as the lair wakes', () => {
     const before = useGameStore.getState().bloomSpikeUntil;
     spawn();
+    vi.advanceTimersByTime(500); // the cases before it lit the picture up a moment ago: it waits its turn (game/flashes.ts)
     expect(useGameStore.getState().bloomSpikeUntil).toBeGreaterThan(before);
   });
 

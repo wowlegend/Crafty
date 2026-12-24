@@ -344,7 +344,7 @@ export function ArmsVfx() {
       if (p.kind === 'nova') {
         const m = next('nova'), c = next('cold');
         m?.material.color.set('#8FE6FF').multiplyScalar(2.2);
-        for (const o of [m, c]) if (o) { o.position.set(p.x, p.y + 0.15, p.z); o.material.opacity = (1 - u) ** 1.3; }
+        for (const o of [m, c]) if (o) { o.position.set(p.x, p.y + 0.15, p.z); o.material.opacity = (1 - u) ** 1.3 * (p.dim ? 0.3 : 1); }
         m?.scale.set(p.r * ease, 1, p.r * ease);
         c?.scale.set(p.r * ease, 1.1 * (1 - u) + 0.15, p.r * ease);
         nShard = lumps(shards, nShard, SHARDS, { ...p, seed: 0.37 }, age, 60, { out: p.r * 0.9, up: 3.4, size: 0.12, ring: 1 });
@@ -363,7 +363,7 @@ export function ArmsVfx() {
         nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: p.bare ? 0.1 : 0.15, ring: p.r * 0.8 });
       } else if (p.kind === 'flash') {
         m.scale.setScalar(p.r * (0.25 + 0.75 * ease));
-        m.material.opacity = 0.6 * (1 - u) ** 1.6;
+        m.material.opacity = p.dim ? 0 : 0.6 * (1 - u) ** 1.6;
       } else if (p.kind === 'whirl') {
         m.scale.set(p.r, 1, p.r);
         m.rotation.y = -ease * TAU * 1.15;
@@ -398,12 +398,13 @@ export function ArmsVfx() {
       } else if (c.kind === 'resonant') {
         hole.visible = true;
         hole.position.set(c.x, c.y + 1.7, c.z);
-        hole.scale.setScalar((0.5 + 1.1 * Math.min(1, c.u * 5)) * (1 + Math.sin(now * 0.03) * 0.05) * (c.u > 0.92 ? (1 - c.u) * 12.5 : 1));
+        hole.scale.setScalar((0.5 + 1.1 * Math.min(1, c.u * 5)) * (1 + Math.sin(now * 0.012) * 0.05) * (c.u > 0.92 ? (1 - c.u) * 12.5 : 1));
       }
     }
 
     let nAxe = 0;
     for (const f of flights) {
+      if (f.theirs !== undefined && !f.shown) continue;
       if (f.kind === 'wave') {
         const m = next('wave');
         if (!m) continue;

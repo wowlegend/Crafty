@@ -14,7 +14,14 @@ form_comet:form-comet:1024:24000 form_bull:form-bull:1024:18000
 form_hawk:form-hawk:1024:24000 form_golem:form-golem:1024:20000 tidewyrm:../../fishing/models/tidewyrm:1024:20000
 hand_r:hand-warden-right:1024:9000:warden hand_l:hand-warden-left:1024:9000:warden
 hand_r:hand-wayfinder-right:1024:9000:wayfinder hand_l:hand-wayfinder-left:1024:9000:wayfinder
-hand_r:hand-spellblade-right:1024:9000:spellblade hand_l:hand-spellblade-left:1024:9000:spellblade"
+hand_r:hand-spellblade-right:1024:9000:spellblade hand_l:hand-spellblade-left:1024:9000:spellblade
+coilet:creature-coilet:768:9000 scorchnewt:creature-scorchnewt:768:7300 rimelet:creature-rimelet:768:9000 nimbell:creature-nimbell:768:9000
+coffret:creature-coffret:768:9000 coalkid:creature-coalkid:768:5000 runekit:creature-runekit:768:5500 frostkit:creature-frostkit:768:4500
+spindyn:creature-spindyn:768:9000 slagrunner:creature-slagrunner:768:7300 shardshell:creature-shardshell:768:9000 stormbell:creature-stormbell:768:9000
+lockjaw:creature-lockjaw:768:9000 braziram:creature-braziram:768:5000 jackalumen:creature-jackalumen:768:5500 rimelynx:creature-rimelynx:768:4500
+dynamollusk:creature-dynamollusk:1024:14000 calderox:creature-calderox:1024:14000 geodolith:creature-geodolith:1024:14000 tempestine:creature-tempestine:1024:14000
+vaultmaw:creature-vaultmaw:1024:14000 pyrehorn:creature-pyrehorn:1024:9000 astralope:creature-astralope:1024:8000 glacimane:creature-glacimane:1024:8000
+ashwhale:creature-ashwhale:1024:14000 aurorel:creature-aurorel:1024:8000 orrery:creature-orrery:1024:14000 thunderstilt:creature-thunderstilt:1024:14000"
 for pair in $all; do
   IFS=: read -r who name size tris hero <<EOF
 $pair

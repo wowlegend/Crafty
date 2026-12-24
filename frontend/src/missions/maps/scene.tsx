@@ -126,7 +126,7 @@ function GhostShip({ run }: RunProps) {
     look.rudder = h.rudder * 0.55;
     look.night += ((useGameStore.getState().isDay === false ? 1 : 0) - look.night) * (1 - Math.exp(-0.8 * worldDelta(delta)));
     // A blow knocks her half out of this world, and she flickers back.
-    look.ghost = 1 - 0.6 * reel * (0.5 + 0.5 * Math.sin(t * 41));
+    look.ghost = 1 - 0.6 * reel * (0.5 + 0.5 * Math.sin(t * 12));
     look.sink = s;
     // Mist at her waterline, falling astern.
     puffs.current?.children.forEach((q, i) => {

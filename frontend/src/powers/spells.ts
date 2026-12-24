@@ -20,6 +20,7 @@ import { feetUnderEye } from '../combat/blowPath.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { me } from '../net/players.ts';
+import { mayFlash } from '../net/gentle.ts';
 import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
@@ -558,6 +559,7 @@ function followFlights(dt: number) {
   for (let i = flights.length - 1; i >= 0; i--) {
     const f = flights[i];
     stage.theirs = f.theirs !== undefined;
+    if (stage.theirs) f.shown ||= !!mayFlash(f, Math.max(f.size, f.kind === 'crescent' ? f.r : 0));
     stage.hush = stage.theirs || !!f.told; // one that ends before friends heard of it is told by its end
     const n = Math.max(1, Math.ceil((Math.hypot(f.vx, f.vy, f.vz) * dt) / 0.45));
     if (f.kind === 'ball' || f.kind === 'seed') f.vy -= 5 * dt;

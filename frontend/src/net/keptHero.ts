@@ -55,6 +55,9 @@ function enter(hero: string) {
   return meet(had.length < Object.keys(m.worlds).length ? { ...m, rev: 0, worlds: Object.fromEntries(had.map((id) => [id, m.worlds[id]])) } : m);
 }
 
+/** What tells this hero from all others, and opens nothing: who keeps the site is known by it (cloud/env.ts KEEPER). */
+export const heroMark = () => met()?.hero ?? '';
+
 export type HeroProblem = 'offline' | 'cancelled' | 'unknown' | 'busy' | 'full' | 'big' | 'room' | 'other' | 'noPasskey';
 interface KeptHero {
   /** null until the server was asked; 'none' where this site keeps none. */

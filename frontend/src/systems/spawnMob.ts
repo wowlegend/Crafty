@@ -68,11 +68,13 @@ export interface SpawnDeps {
   /** Milliseconds. */
   now?: () => number;
   rng?: Rng;
+  /** The lights that keep monsters off. */
+  lights?: typeof litLights;
   /** Added to every id: friends' browsers each take a range (net/). */
   idBase?: () => number;
 }
 
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }: SpawnDeps) {
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, lights = litLights, idBase = () => 0 }: SpawnDeps) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt: number | null = null;
@@ -126,7 +128,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
    *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaCalm.ts). The siege and the kindle are the night's
    *  own and are never kept out. */
   const wardedFromNature = (store: GameState, x: number, z: number, source: SpawnSource | null) => NATURAL.has(source)
-    && (isWarded(x, z, litLights(store)) || seaCalm(x, z)
+    && (isWarded(x, z, lights(store)) || seaCalm(x, z)
       || (homeCalm(store) && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
 
   /**

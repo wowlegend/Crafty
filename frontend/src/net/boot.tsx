@@ -12,7 +12,7 @@ import { net, setNetRole } from './role.ts';
 import type { Point } from '../types/place.ts';
 import { nameText } from './names.ts';
 import { t } from '../i18n/i18n.ts';
-import { joinOpenWorld, joinWorld, failJoin } from './session.ts';
+import { joinOpenWorld, joinWorld, failJoin, useCoop } from './session.ts';
 import { JoinScreen } from './ui/JoinScreen.tsx';
 
 /** This player's own latest world, or a new one's: `id` is null until its first save. */
@@ -84,5 +84,5 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     found.enter();
     go.play();
   };
-  root.render(<JoinScreen open={code === null} onJoin={enter} onHome={go.home} />);
+  root.render(<JoinScreen open={code === null} onJoin={enter} onHome={() => { useCoop.setState({ problem: null, open: false }); go.home(); }} />);
 }
