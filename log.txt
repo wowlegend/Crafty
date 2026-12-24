@@ -1,0 +1,24 @@
+ok   title (5 s played in 5 s) {} {"steps":145,"films":1}
+ok   first fight (39 s played in 22 s) {"weapon":"Twin Knives","dug":0} {"steps":1186,"swings":43,"casts":9,"dodges":1,"heavies":1,"roars":1,"jumps":6,"metres":92}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+STOP first errand (68 s played in 20 s) {} {"steps":257}
+::warning title=The robot stopped at "first errand" the first time (phone)::the phone was put away for 1 minutes on open ground: the hero is 1.6 m from where they were left | {"at":[9.2,53.3,10.1],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 27 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":643,"jumps":1,"metres":70}
+       75s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":304,"metres":32}
+  ... powers, 45 s: 5955 steps, {"at":[4.1,53,1],"health":"235/235","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1375 s played in 74 s) {"casts":4,"lit":2,"blows":0,"grown":2,"greats":1,"burst":1,"felled":0} {"steps":5293,"casts":4,"metres":37}
+       1481s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 349 files, and 1 never came: /next-programs.bin
+STOP the game never asked again for /next-programs.bin
+
+robot (phone, dice 1289): 5 of 5 legs, 25 min of play in 2.2 min, "first errand" at the second try
