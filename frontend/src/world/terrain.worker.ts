@@ -70,6 +70,8 @@ const columnChunks = new Map<string, Columns>();
 const surfaceChunks = new Map<string, Surface>();
 // How far in a cave's air every cell is, for the chunks a cave with a mouth runs through (world/caves/carve.ts).
 const hollowChunks = new Map<string, Hollowed>();
+// And the chunks a mission's own cave runs through, whose mouth lets the day in as theirs does.
+const missionCaves = new Set<string>();
 // Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns stand in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
 const oreChunks = new Map<string, readonly number[]>();
 const hallChunks = new Set<string>();
@@ -120,6 +122,7 @@ function clearDerived() {
   hollowChunks.clear();
   oreChunks.clear();
   hallChunks.clear();
+  missionCaves.clear();
   lightChunks.clear();
 }
 
@@ -319,6 +322,7 @@ function dropChunk(key: string) {
   hollowChunks.delete(key);
   oreChunks.delete(key);
   hallChunks.delete(key);
+  missionCaves.delete(key);
   lightChunks.delete(key);
 }
 
@@ -497,7 +501,7 @@ function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}
   const at: LitChunk[] = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const key = `${cx + dx}_${cz + dz}`;
-    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
+    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || missionCaves.has(key) || chunkModifications.has(key) });
   }
   const over = missionsOver(noise2D, landBeforeMissions(noise2D), (cx - 1) * CHUNK_SIZE, (cz - 1) * CHUNK_SIZE, CHUNK_SIZE * 3);
   return { at, letIn: over && ((x: number, z: number) => over(cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z)) };
@@ -852,7 +856,7 @@ function generateChunkData(cx: number, cz: number) {
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
   // 5d. The missions' places (missions/stamp.ts), over whatever grew there and under the player's own edits.
-  stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
+  if (stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt)) missionCaves.add(`${cx}_${cz}`);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
   const ground = terrainPass ? groundMask(blocks, terrainPass, terrainCells) : null;
