@@ -245,6 +245,21 @@ describe('the giant', () => {
       expect(inIt(), `${back} m behind its tip, in the claw`).toBe(0);
     }
   });
+  it('throws nobody who rolled through its rock', () => {
+    p.giant({});
+    const at = { x: 0, z: 50 }, far = () => Math.hypot(p.feet().x - at.x, p.feet().z - at.z);
+    for (const [rolls, least, most] of [[true, 0, 0.3], [false, 1.5, 99]]) {
+      p.place({ x: 70, y: GROUND, z: 0 });
+      hold('stand', 99);
+      p.seconds(1);
+      p.place({ ...at, y: GROUND });
+      p.store.setState({ isPlayerInvincible: () => rolls });
+      hold('volley', 9, { spots: [at] });
+      p.seconds(2.75);
+      expect(far(), `rolls ${rolls}`).toBeGreaterThanOrEqual(least);
+      expect(far(), `rolls ${rolls}`).toBeLessThan(most);
+    }
+  });
   it('a barnacle about to spit forgets a rider who has left the back', () => {
     p.giant({});
     p.place({ x: 70, y: GROUND, z: 0 });

@@ -37,10 +37,11 @@ import { pet, petErrand } from '../../pets/petBrain.ts';
 import { STAGES } from '../../pets/pup.ts';
 import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
+import { fightHurts } from '../../fight/hurts.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
-  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera' | 'endingPending' | 'missionShot'>>;
+  | 'damagePlayer' | 'isPlayerInvincible' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera' | 'endingPending' | 'missionShot'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
 
@@ -112,10 +113,14 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   const say2 = (key: Line, vars: Record<string, unknown>) => { if (kit.here()) getState().addNotification?.(key, 'quest', { vars: vars as never }); };
 
-  function hurt(share: number, key: string, from: Flat) {
+  /** True when they rolled through it, turned it or held it: such a blow throws nobody (fight/hurts.ts). */
+  function hurt(share: number, key: string, from: Flat): boolean {
     const s = getState(), f = fight();
-    if (s.isAlive === false) return;
+    if (s.isAlive === false) return false;
+    const slipped = s.isPlayerInvincible?.() === true;
+    fightHurts.stood = false;
     s.damagePlayer?.(Math.max(1, Math.round((s.maxHealth || 100) * share * giantTier(f?.tier ?? 0).damage)), 'Isleback', toWorld({ y: 2, ...from }), `giant-${key}`);
+    return slipped || fightHurts.stood;
   }
   /** Throw this player so that they come down at `to`, the arena's frame, `s` seconds from now. */
   function throwTo(m: Mine, to: Flat & { y: number }, s: number, hard = false) {
@@ -203,7 +208,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         [B.swat.hit, () => {
           const p = { x: f.aim!.x, y: shellTop(f.aim!.x, f.aim!.z), z: f.aim!.z }, w = offBody(p), m = mine();
           sound('slam', w, 0.75, 80); quake(w, 2, 60); puff('chips', w, 4);
-          if (m.on && Math.hypot(m.q.x - p.x, m.q.z - p.z) < REACH.swat && m.q.y < p.y + 4) { hurt(HURT.swat, 'swat', w); shakeOff(m); }
+          if (m.on && Math.hypot(m.q.x - p.x, m.q.z - p.z) < REACH.swat && m.q.y < p.y + 4) { if (!hurt(HURT.swat, 'swat', w)) shakeOff(m); }
         }],
       ];
       case 'reel': return [
@@ -236,7 +241,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     sound(kind === 'rock' ? 'stoneLand' : 'magicExplosion', { ...p, y: 0.5 }, kind === 'rock' ? 0.9 : 1.2, 60);
     puff(kind === 'rock' ? 'rock' : 'burst', { ...p, y: 0.2 }, r);
     quake(p, 1.1, 45);
-    if (!m.on && m.feet.y < 4 && Math.hypot(m.feet.x - p.x, m.feet.z - p.z) < r) { hurt(share, kind, p); knock(m, p, 10, 7); }
+    if (!m.on && m.feet.y < 4 && Math.hypot(m.feet.x - p.x, m.feet.z - p.z) < r) { if (!hurt(share, kind, p)) knock(m, p, 10, 7); }
   }
 
   /** Its shell can come round a player: under a climber as it bucks, or where a world opens on one who was left standing on
@@ -291,18 +296,18 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     clear(m, f, s);
     const d = Math.hypot(m.feet.x - pose.x, m.feet.z - pose.z);
     const wave = waveAt(f, s);
-    if (wave !== null && ringed !== begun && !m.on && !m.hangs && Math.abs(d - wave) < REACH.wave && m.feet.y < REACH.waveHigh) { ringed = begun; hurt(HURT.wave, 'wave', pose); knock(m, pose, 9, 7); }
+    if (wave !== null && ringed !== begun && !m.on && !m.hangs && Math.abs(d - wave) < REACH.wave && m.feet.y < REACH.waveHigh) { ringed = begun; if (!hurt(HURT.wave, 'wave', pose)) knock(m, pose, 9, 7); }
     const b = sweepAt(f, s);
     if (b !== null && swept !== begun && !m.on && !m.hangs && m.feet.y < 4.5 && d > REACH.sweepIn && d < REACH.sweepOut) {
       const off = wrap(Math.atan2(m.feet.x - pose.x, m.feet.z - pose.z) - pose.yaw);
-      if (Math.abs(Math.abs(off) - Math.max(0, b)) < 0.16) { swept = begun; hurt(HURT.sweep, 'sweep', pose); knock(m, pose, 14, 9); }
+      if (Math.abs(Math.abs(off) - Math.max(0, b)) < 0.16) { swept = begun; if (!hurt(HURT.sweep, 'sweep', pose)) knock(m, pose, 14, 9); }
     }
     const beam = beamAt(f, s);
-    if (beam && t - burnt > 700 && !m.on && Math.hypot(m.feet.x - beam.x, m.feet.z - beam.z) < REACH.beam && m.feet.y < 6) { burnt = t; hurt(HURT.beam, 'beam', beam); knock(m, beam, 7, 5); }
+    if (beam && t - burnt > 700 && !m.on && Math.hypot(m.feet.x - beam.x, m.feet.z - beam.z) < REACH.beam && m.feet.y < 6) { burnt = t; if (!hurt(HURT.beam, 'beam', beam)) knock(m, beam, 7, 5); }
     for (const p of rig.thuds) {
       if (t - footAt > 90) { footAt = t; sound('crabStep', { ...p, y: 0.5 }, 0.55 + 0.1 * Math.sin(p.x), 70); }
       puff('dust', { ...p, y: 0.2 }, 3); quake(p, 0.7, 40);
-      if (!m.on && m.feet.y < 2.5 && Math.hypot(m.feet.x - p.x, m.feet.z - p.z) < 2.6) { hurt(HURT.foot, 'foot', p); knock(m, p, 11, 6); }
+      if (!m.on && m.feet.y < 2.5 && Math.hypot(m.feet.x - p.x, m.feet.z - p.z) < 2.6) { if (!hurt(HURT.foot, 'foot', p)) knock(m, p, 11, 6); }
     }
     if (m.on) aboard(m, f, t);
     // Pulled loose with someone on it, the claw throws them up onto its back.
