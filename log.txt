@@ -1,0 +1,7 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (37 s played in 28 s) {"weapon":"Wood Axe","dug":0} {"steps":1116,"swings":28,"casts":11,"dodges":7,"roars":1,"jumps":3,"metres":202}
+  ... anything goes, 45 s: 4911 steps, {"at":[-0.3,43.2,-114.4],"health":"230/230","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":false,"best":0,"run":null},"foes":["skeleton 12.6 m"],"panel":[]}
+ok   anything goes (220 s played in 69 s) {"acts":368,"buttons":53,"panels":"Powers FieldGuide Settings Inventory QuestLog","falls":0} {"steps":6662,"metres":1239}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 724): 4 of 4 legs, 5 min of play in 1.9 min
