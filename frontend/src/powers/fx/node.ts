@@ -123,7 +123,7 @@ export const looks: Looks = {
     const clip = cameraProjectionMatrix.mul(view(world));
     const vTint = varying(tint, 'vTint'), vHow = varying(how, 'vHow');
     const colour = Fn(() => {
-      const p = uv().sub(0.5).mul(2), d = length(p), a = atan(p.y, p.x), u = vTint.w, left = float(1).sub(u);
+      const p = uv().sub(0.5).mul(2), d = length(p), a = atan(p.y, p.x), u = vTint.w, left = float(1).sub(u).max(0);
       const kind = vHow.w, seed = vHow.x.mul(40);
       const out = float(1).sub(pow(left, 3)).mul(0.96);
       const jag = noise(vec2(a.mul(3.2).add(seed), u.mul(3))).sub(0.5);
@@ -221,7 +221,7 @@ export const looks: Looks = {
       const x = uv().x.sub(0.5).mul(2), y = uv().y, a = abs(x), t = uTime, kind = uHow.y;
       // Fire licks up it and off its point; frost lies still along it; storm runs over it in threads; void turns about it.
       const tongue = fbm(vec2(x.mul(1.4), y.mul(3.2).sub(t.mul(2.6)))).mul(0.62).add(fbm(vec2(x.mul(3).add(5), y.mul(7).sub(t.mul(4.3)))).mul(0.45));
-      const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y, 3).mul(0.5)));
+      const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y.max(0), 3).mul(0.5)));
       const frost = smoothstep(1, 0.1, a.add(noise(vec2(x.mul(6), y.mul(15))).mul(0.5))).mul(0.75).add(pow(noise(vec2(x.mul(9), y.mul(22).add(t.mul(0.3)))), 6).mul(2));
       const thread = float(1).sub(abs(x.sub(noise(vec2(y.mul(7), floor(t.mul(17)).mul(3.7))).sub(0.5).mul(1.5))).mul(7)).max(0);
       const thread2 = float(1).sub(abs(x.sub(noise(vec2(y.mul(11).add(4), floor(t.mul(23)).mul(1.9))).sub(0.5).mul(1.8))).mul(9)).max(0);
