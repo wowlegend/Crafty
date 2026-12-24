@@ -49,7 +49,7 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
       crowns.due = true;
       await sward.load((gl.backend as unknown as { device: GPUDevice }).device);
       if (!gone) setHere(true);
-    }).catch((e) => console.warn('The thick grass did not load; the plain grass stays.', e));
+    }).catch((e) => { if (!gone) firstTime.over(); console.warn('The thick grass did not load; the plain grass stays.', e); });
     return () => { gone = true; clearTimeout(proved); firstTime.over(); setHere(false); onStands(false); crowns.on = mesh.userData.stands = false; sward.dispose(); };
   }, [sward, bodies, onStands, gl, mesh, card]);
   useEffect(() => () => { mesh.geometry.dispose(); mesh.material.dispose(); }, [mesh]);
