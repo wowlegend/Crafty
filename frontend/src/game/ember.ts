@@ -29,7 +29,7 @@ export function emberForKill(mobType: string, isDay: boolean) {
   return isDay ? bankForKill(mobType) : Math.ceil(bankForKill(mobType) / 2);
 }
 
-export function emberForPlace(isDay: boolean) {
+function emberForPlace(isDay: boolean) {
   return isDay ? PLACE_GAIN : 0;
 }
 
@@ -46,7 +46,7 @@ export function readBuildDay(raw: unknown): BuildDay {
 }
 
 /** How much building may still add on the day named by `night`. A record from another day counts as empty. */
-export function dailyCap(record: BuildDay | null | undefined, night: number) {
+function dailyCap(record: BuildDay | null | undefined, night: number) {
   const r = readBuildDay(record);
   return r.night === night ? DAILY_BUILD_CAP - r.built : DAILY_BUILD_CAP;
 }
@@ -66,7 +66,7 @@ export function accrueBuild(ember: number, record: BuildDay, night: number, isDa
 const RETIRED_BANKS = ['ferocityBanked', 'kineticBanked', 'soulBanked', 'resonanceBanked'];
 
 /** A save from before there was one bar had four banks: their sum. */
-export function migrateBanks(progression: unknown) {
+function migrateBanks(progression: unknown) {
   if (!isPlainObject(progression)) return 0;
   return clampEmber(RETIRED_BANKS.reduce<number>((sum, key) => sum + clampEmber(progression[key]), 0));
 }

@@ -7,7 +7,7 @@ import type { Attack } from './mobDamage.ts';
 import type { Prey } from './mobPrey.ts';
 
 /** Worker-owned per-mob state: returned by every tick, stored on the entity, and sent back next tick. */
-export const MOB_STATE_FIELDS = [
+const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'prey', // the id of the player it goes for (game/mobPrey.ts)
   'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'againAt', 'windupMs', 'rushing', // its move (game/mobBrain.ts)

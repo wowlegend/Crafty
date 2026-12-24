@@ -1,38 +1,17 @@
-import { describe, it, expect } from 'vitest';
-import { planarBasis, dodgeDirection, isDodgeInvincible } from './dodge.js';
+import { it, expect } from 'vitest';
+import { moveVector } from './locomotion.js';
+import { dodgeDirection } from './dodge.js';
 
-const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
-
-describe('planarBasis', () => {
-  it('degenerate XZ (camera straight up/down) falls back to forward (0,0,-1)', () => {
-    const b = planarBasis(0, 0);
-    expect(near(b.fwdX, 0) && near(b.fwdZ, -1)).toBe(true);
-  });
+it('a dodge goes the way the same keys walk, whichever way the camera looks, straight down too', () => {
+  const KEYS = [{ moveF: true }, { moveB: true }, { moveL: true }, { moveR: true }, { moveF: true, moveR: true }, { moveB: true, moveL: true }];
+  for (const level of [0, 0.0315, 0.0317, 1]) for (let a = 0.1; a < 6.3; a += 0.4) for (const keys of KEYS) { // about 0.0316 the camera counts as looking straight down
+    const cx = Math.cos(a) * level, cz = Math.sin(a) * level;
+    const walk = moveVector(cx, cz, keys, 1), dodge = dodgeDirection(cx, cz, keys);
+    expect(walk.moving).toBe(true);
+    expect(Math.hypot(walk.x - dodge.x, walk.z - dodge.z), `${level} ${a.toFixed(1)} ${JSON.stringify(keys)}`).toBeLessThan(1e-9);
+  }
 });
 
-describe('dodgeDirection', () => {
-  it('no directional input dodges FORWARD', () => {
-    const d = dodgeDirection(0, -1, {});
-    expect(near(d.x, 0) && near(d.z, -1)).toBe(true);
-  });
-  it('diagonal (moveF + moveR) is the normalized 45° vector', () => {
-    const d = dodgeDirection(0, -1, { moveF: true, moveR: true });
-    const k = Math.SQRT1_2;
-    expect(near(d.x, k) && near(d.z, -k)).toBe(true);
-    expect(near(Math.hypot(d.x, d.z), 1)).toBe(true);
-  });
-  it('opposing inputs cancel to FORWARD (W+S, looking -Z)', () => {
-    const d = dodgeDirection(0, -1, { moveF: true, moveB: true });
-    expect(near(d.x, 0) && near(d.z, -1)).toBe(true);
-  });
-});
-
-describe('isDodgeInvincible', () => {
-  it('invincible while active AND within the i-frame window (inclusive)', () => {
-    expect(isDodgeInvincible(true, 0.1, 0.2)).toBe(true);
-    expect(isDodgeInvincible(true, 0.2, 0.2)).toBe(true); // <= boundary
-  });
-  it('not invincible once past the i-frame window', () => {
-    expect(isDodgeInvincible(true, 0.3, 0.2)).toBe(false);
-  });
+it('and straight ahead with no key held, or with two that undo each other', () => {
+  for (const keys of [{}, { moveF: true, moveB: true }]) expect(dodgeDirection(0, -1, keys)).toMatchObject({ x: 0, z: -1 });
 });

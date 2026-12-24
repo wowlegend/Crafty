@@ -12,10 +12,10 @@ export function xpForLevel(level: number): number {
 }
 
 /** The player's own strength, agility and intellect at level 1 (armour comes from gear alone). */
-export const BASE_ATTRIBUTES: Readonly<Attributes> = { strength: 10, agility: 10, intellect: 10, armor: 0 };
+const BASE_ATTRIBUTES: Readonly<Attributes> = { strength: 10, agility: 10, intellect: 10, armor: 0 };
 
 /** What each level above the first adds to the player's own stats. */
-export const LEVEL_GROWTH = { strength: 2, agility: 1, intellect: 2 } as const satisfies Stats;
+const LEVEL_GROWTH = { strength: 2, agility: 1, intellect: 2 } as const satisfies Stats;
 
 /** The player's own attributes at `level` (before gear). A non-finite or sub-1 level reads as level 1. */
 export function levelAttributes(level: number): Attributes {

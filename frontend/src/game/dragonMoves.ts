@@ -199,12 +199,12 @@ function inSector(rec: Placed, p: Flat, heading: number, arc: number, reach: num
 }
 
 /** Whether the bite winding up on `rec` lands on a player at `p`. */
-export function biteLands(rec: BossCombat, p: Point) {
+function biteLands(rec: BossCombat, p: Point) {
   const m = DRAGON_MOVES.bite;
   return level(rec, p) && inSector(from(rec), p, rec.aimHeading, m.arc, m.reach);
 }
 /** Whether the tail, sweeping behind the way it faces, lands on a player at `p`. */
-export function sweepLands(rec: BossCombat, p: Point) {
+function sweepLands(rec: BossCombat, p: Point) {
   const m = DRAGON_MOVES.tailSweep;
   return level(rec, p) && inSector(from(rec), p, rec.aimHeading + Math.PI, m.arc, m.radius);
 }
@@ -219,12 +219,12 @@ export function lavaBurns(at: Point, p: Point) {
   return Math.hypot(p.x - at.x, p.z - at.z) < m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 /** Whether a dive-bomb aimed at `at` lands on a player at `p`. */
-export function diveBombLands(at: Point, p: Point) {
+function diveBombLands(at: Point, p: Point) {
   const m = DRAGON_MOVES.diveBomb;
   return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 /** Whether a fireball aimed at `at` hits a player at `p` when it bursts. */
-export function fireballLands(at: Point, p: Point) {
+function fireballLands(at: Point, p: Point) {
   const m = DRAGON_MOVES.fireball;
   return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
@@ -296,7 +296,7 @@ export function launchFireball(from: Point, at: Point, out: Flight = { x: 0, y: 
 }
 
 /** How far back along its flight a burst fireball's hit is shown from, so the glow points the way it came. */
-export const FIREBALL_SOURCE_BACK_M = 4;
+const FIREBALL_SOURCE_BACK_M = 4;
 export function fireballSource(f: Flight): Triple {
   const b = FIREBALL_SOURCE_BACK_M;
   return [f.x - f.dx * b, f.y - f.dy * b, f.z - f.dz * b];

@@ -84,7 +84,7 @@ export const FIRE_CAP = 8;
 /** Feet this far over the ground or higher are over a slam or a fire: a jump timed to the strike clears both. */
 export const CLEAR_M = 0.7;
 /** The same for a lob's burst, which is a ball and not a ring: only a player well above it is clear. */
-export const BURST_UP_M = 1.8;
+const BURST_UP_M = 1.8;
 /** The share of a lob's way at each end where it is not stopped by a wall: the thrower's own hands, and the ground it lands on. */
 const FREE_WAY = 0.12;
 /** The lob a caller gives no `burn` for leaves a fire that costs this share of its hit each tick. */

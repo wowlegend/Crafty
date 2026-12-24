@@ -60,14 +60,10 @@ export function loadSettings(storage: Pick<Storage, 'getItem'>): Partial<Setting
   }
 }
 
-/** Whether storage took them. */
-export function saveSettings(settings: Loose, storage: Pick<Storage, 'setItem'>): boolean {
+function saveSettings(settings: Loose, storage: Pick<Storage, 'setItem'>) {
   try {
     storage.setItem(SETTINGS_KEY, JSON.stringify(sanitizeSettings(settings)));
-    return true;
-  } catch {
-    return false;
-  }
+  } catch { /* they hold for this visit */ }
 }
 
 const pick = (state: GameState) => ({

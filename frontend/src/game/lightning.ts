@@ -6,7 +6,7 @@ const STRIKE_SPREAD_MS = 14000;
 const SOUND_M_PER_MS = 0.343;
 /** Up fast, down, one flicker on the way, and dark at the end, ms. */
 export const FLASH_ATTACK_MS = 40;
-export const FLASH_FLICKER_MS = 130;
+const FLASH_FLICKER_MS = 130;
 export const FLASH_END_MS = 360;
 const FLASH_PEAK = 1.6;
 /** The bolt's own cold white, never the colour of the sky it lights. */

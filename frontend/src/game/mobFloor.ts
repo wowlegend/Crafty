@@ -13,7 +13,7 @@ type Maybe<F> = F | null | undefined;
 /** A gap lower than this cannot be stood in: a mob is ~2 blocks tall, and 1.5 still lets it through a 2-high door. */
 export const MOB_CLEARANCE = 1.5;
 /** How far above its feet a mob looks for a floor to climb to: the 9x9 grid's half-width, plus slack for stairs. */
-export const FLOOR_REACH = 4.5;
+const FLOOR_REACH = 4.5;
 /** The feet are tested this far above the feet: the snap sets them exactly ON a face. */
 const FEET_EPS = 0.1;
 /** Crossings this close, in metres, are on one plane: the rounding of a mesh's 32-bit heights, far under any real gap. */

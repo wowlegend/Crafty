@@ -7,7 +7,7 @@ export const JUMP_VELOCITY = 12;
 export const VAULT_VELOCITY = 8.5;
 /** A small push down that keeps the feet on slopes and stairs. */
 export const GLUE_VELOCITY = -0.5;
-export const GRAVITY = -32;
+const GRAVITY = -32;
 export const TERMINAL_VELOCITY = -50;
 
 /** The walk the held keys ask for, along the view, across the ground. */

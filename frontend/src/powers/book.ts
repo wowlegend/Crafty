@@ -68,7 +68,7 @@ export function atLevel(b: Book, from: number, to: number): Book {
 export const owe = (b: Book, level: number): Book => ({ ...b, owed: [...b.owed, PLACES.some((p) => isOpen(p, level)) ? 'any' : 'spell'] });
 
 /** Three runes for the first choice that is owed: for its place, or for any open place, never one that can grow no further. */
-export function offerOf(b: Book, level: number, random: () => number = Math.random): Rune[] {
+function offerOf(b: Book, level: number, random: () => number = Math.random): Rune[] {
   const what = b.owed[0];
   if (!what) return [];
   const places = what === 'any' ? PLACES.filter((p) => isOpen(p, level)) : [what];

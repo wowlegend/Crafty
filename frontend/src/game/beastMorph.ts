@@ -1,7 +1,7 @@
 // beastMorph.ts: how a beast form looks as it comes: a glow that grows while the roar is held, a flash that hides the swap of bodies, and the
 // beast popping into being. By seconds since; render/BeastAvatar.tsx keeps the clock.
-export const MORPH_SEC = 0.55; // the beast's entrance
-export const BURST_SEC = 0.18; // the flash
+const MORPH_SEC = 0.55; // the beast's entrance
+const BURST_SEC = 0.18; // the flash
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 // Past 1 and back: the pop.

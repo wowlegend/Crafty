@@ -38,7 +38,7 @@ import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
 /** Everfrost's charge: what a blow that lands adds, and how long it takes to fill by itself (arms/ArmsVfx.jsx). */
-export const FROST_A_HIT = 0.12;
+const FROST_A_HIT = 0.12;
 export const FROST_FILL_S = 45;
 
 const _from = new THREE.Vector3();

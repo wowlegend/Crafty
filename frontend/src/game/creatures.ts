@@ -28,7 +28,7 @@ export interface Creature extends Stats {
 }
 
 /** Which element's creatures a biome holds (world/climate.js biome names). */
-export const BIOME_ELEMENT: Readonly<Record<Biome, Element>> = {
+const BIOME_ELEMENT: Readonly<Record<Biome, Element>> = {
   desert: 'fire', mesa: 'fire', savanna: 'fire',
   snow: 'ice', taiga: 'ice',
   plains: 'lightning', meadow: 'lightning',
@@ -94,7 +94,7 @@ export const CREATURE_MOB_TYPES = Object.fromEntries(CREATURE_DEFS.map((def): [C
 export const registerCreatureTypes = () => Object.assign(MOB_TYPES, CREATURE_MOB_TYPES);
 
 /** The element a biome's creatures belong to, or null where none live (water, an unknown biome). */
-export const elementForBiome = (biome: string): Element | null => BIOME_ELEMENT[biome as Biome] ?? null;
+const elementForBiome = (biome: string): Element | null => BIOME_ELEMENT[biome as Biome] ?? null;
 
 /**
  * The creature that turns up in `element`'s lands for roll `r` in [0, 1): a weighted pick over the element's lines,

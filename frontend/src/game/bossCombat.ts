@@ -178,7 +178,7 @@ const MEETS = 2.5;
 export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.5);
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
-export const STRAIN_SHARE = 0.07;
+const STRAIN_SHARE = 0.07;
 export const BREAK_MS = 4600;
 const COUNTER = 1.7;
 const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 3500;

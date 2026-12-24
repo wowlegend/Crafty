@@ -16,7 +16,7 @@ const smooth = (t: number) => { const x = clamp01(t); return x * x * (3 - 2 * x)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** How far of the way from the eye to the view from behind the reveal is, 0 to 1, at `progress` of it. */
-export function transformCamEnvelope(progress: number): number {
+function transformCamEnvelope(progress: number): number {
   const p = clamp01(progress);
   if (p < 0.30) return smooth(p / 0.30);
   if (p < 0.75) return 1;

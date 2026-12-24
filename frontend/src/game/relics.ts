@@ -20,7 +20,7 @@ export const RELICS = Object.freeze({
 export type BattlePower = 'storm' | 'burst' | 'blood' | 'echo' | 'winter' | 'glass' | 'thorns' | 'blades';
 /** A relic that changes a fight itself (arms/relicPowers.ts): `n` is its number at tiers I, II and III. */
 interface BattleRelic { readonly power: BattlePower; readonly n: readonly number[]; readonly rune?: undefined; readonly verb?: undefined; readonly mod?: undefined }
-export const BATTLE_RELICS = Object.freeze({
+const BATTLE_RELICS = Object.freeze({
   'Storm Anklet': Object.freeze({ power: 'storm', n: Object.freeze([3, 4, 6]) }), // a dodge calls lightning down on the n nearest
   'Last Word': Object.freeze({ power: 'burst', n: Object.freeze([40, 55, 70]) }), // a kill bursts for n% of its health
   'Blood Cup': Object.freeze({ power: 'blood', n: Object.freeze([8, 11, 15]) }), // a kill heals n% of yours

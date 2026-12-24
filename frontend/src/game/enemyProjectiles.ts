@@ -31,7 +31,7 @@ export interface Landed { arrow: Arrow; from: Triple }
 const SPEED_SCALE = 60; // a velocity is what an arrow covers in a sixtieth of a second
 /** m/s, three metres a second more than a player runs: from twelve metres off there is time to see it and step aside. */
 export const ARROW_SPEED = 17;
-export const ARROW_DAMAGE = 15;
+const ARROW_DAMAGE = 15;
 /** An arrow this near the line from the player's feet to the top of their head has met them. */
 export const ARROW_HIT_RADIUS = 0.75;
 /** That line, from the eye the arrow is aimed at: down to the shins, up to the crown. */
@@ -41,7 +41,7 @@ export const ENEMY_PROJECTILE_TTL_SEC = 3;
 /** How long an arrow stands in the wall or the ground it struck. */
 export const ARROW_STUCK_SEC = 2.5;
 /** An arrow that comes this near whistles, once. */
-export const WHISTLE_M = 5;
+const WHISTLE_M = 5;
 
 /** The longest slice of a flight, seconds: well under what it takes to cross the hit radius, so none steps through the player. */
 const MAX_STEP_SEC = 0.02;

@@ -12,12 +12,12 @@ import { MOB_TYPES } from './mobTypes.ts';
 /** At most this many at once. */
 export const CHEVRON_MAX = 4;
 /** A windup further off than this gets none, metres. */
-export const CHEVRON_RANGE_M = ENGAGE_RADIUS_M;
+const CHEVRON_RANGE_M = ENGAGE_RADIUS_M;
 /** This near the edge of the picture counts as off it. */
-export const ON_SCREEN_MARGIN = 0.06;
+const ON_SCREEN_MARGIN = 0.06;
 /** How far from the edges the marks keep, px: under the compass and over the bar. */
-export const TOP_INSET_PX = 120;
-export const SIDE_INSET_PX = 96;
+const TOP_INSET_PX = 120;
+const SIDE_INSET_PX = 96;
 export const BOTTOM_INSET_DESKTOP_PX = 140;
 /** On touch, over the stick and the buttons, which grow with the screen's height. */
 export function touchBottomInsetPx(h: number): number {
@@ -25,7 +25,7 @@ export function touchBottomInsetPx(h: number): number {
 }
 /** Every edge keeps this far from the crosshair, px. On a phone held sideways the bottom inset is more than half the height, and a windup behind the player
  *  would have its mark on the crosshair. */
-export const CENTRE_CLEAR_PX = 60;
+const CENTRE_CLEAR_PX = 60;
 
 const offScreen = (ndc: Point) => ndc.z > 1 || Math.abs(ndc.x) > 1 - ON_SCREEN_MARGIN || Math.abs(ndc.y) > 1 - ON_SCREEN_MARGIN;
 

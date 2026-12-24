@@ -4,7 +4,7 @@
 import type { Point } from '../types/place.ts';
 
 /** Another player takes a chasing mob over at this share of the distance to the one it chases. */
-export const TURN_AT = 0.6;
+const TURN_AT = 0.6;
 
 /** `vx`, `vz`: how it moves, metres a second. `low`: nearly down, so one fewer dares attack at a time. */
 export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean }

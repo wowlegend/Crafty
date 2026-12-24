@@ -46,7 +46,6 @@ const ROWS = [
     { id: 'siege_veteran', title: 'Siege Veteran', icon: 'shield', description: 'Survive 7 nights', type: 'survive_nights', target: 7, xpReward: 350, tier: 3 },
     hunt({ id: 'brute_breaker', icon: 'trophy', mobType: 'moss_brute', target: 5, xpReward: 220, tier: 3 }),
 ] as const satisfies readonly QuestDef[];
-export type QuestId = (typeof ROWS)[number]['id'];
 export const QUEST_LIST: readonly QuestDef[] = ROWS;
 
 /** What comes when the quests above are all done: bounties without end, each longer and better paid. */

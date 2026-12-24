@@ -25,7 +25,7 @@ export const plant = (e: Mob, el: Cast, n: number) => { const l = seeds.get(e) ?
 export function stepSeeds() { for (const e of seeds.keys()) if (e.dyingUntil || !mobsQuery.entities.includes(e)) seeds.delete(e); }
 
 /** Something broke: every seed there is goes off, one after another. */
-export function burstSeeds() {
+function burstSeeds() {
   let i = 0;
   for (const [e, l] of [...seeds]) for (const s of l) later(60 + i++ * 70, () => {
     const at = { x: e.position.x, y: e.position.y + 0.3, z: e.position.z };

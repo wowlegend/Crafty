@@ -8,7 +8,7 @@ import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
 /** No hostile comes up by itself this near a light, metres. */
 export const WARD_RADIUS_M = 16;
 /** The ward of a place a mission has mended (missions/mend): wide, and it draws no siege. */
-export const HAVEN_WARD_M = 36;
+const HAVEN_WARD_M = 36;
 /** How near the player a light must be for the siege to march on it and not on them, metres. */
 export const OBJECTIVE_REACH_M = 32;
 

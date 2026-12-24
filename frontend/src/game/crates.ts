@@ -69,7 +69,7 @@ export const cratesUntil = (crates: Crates) => {
 };
 
 /** The rarity a roll of `u` (0 to 1) gives this record: the odds', raised to any guarantee that is due. */
-export function rollRarity(crates: Crates, u: number): Rarity {
+function rollRarity(crates: Crates, u: number): Rarity {
   let at = Math.min(0.999999, Math.max(0, u)) * 100;
   let got: Rarity = CRATE_RARITIES[0];
   for (const r of CRATE_RARITIES) { got = r; at -= ODDS[r]; if (at < 0) break; }
