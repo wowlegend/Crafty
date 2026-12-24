@@ -60,6 +60,11 @@ describe('the line, the compass and the Journal name the same next thing', () =>
   const mark = (id) => { const { x, z } = missionRuns()[id].mark(); return { kind: 'mission', x, z }; };
   const HOME = { kind: 'home', x: 0, z: 0 };
 
+  it('has the treasure map on its page once there is one, for a hand with no M', () => {
+    store.setState({ ...state({ missions: { maps: { heard: true, seen: true } } }), showQuestLog: true, spineViews: {}, missionViews: {} });
+    render(<QuestLog quests={[]} onClose={() => {}} />).getByTestId('quest-sea-map').click();
+    expect([S().showSeaMap, S().showQuestLog]).toEqual([true, false]);
+  });
   it('by a place nobody has told of, before the first night: the night, and home', () => {
     const night = { line: 'Night is coming. Go to the fire', journal: 'Night is coming. Go to the fire', row: 'night', to: HOME };
     for (const id of ['bell', 'mirror']) expect(says(id, 75, { questSpine: { index: 2 } }), id).toEqual(night);

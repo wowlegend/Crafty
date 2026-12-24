@@ -250,7 +250,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       {active && <TouchControlsSurface />}
 
       {active && (
-        <button data-touch-btn {...onTap(() => setActive(false))} aria-label={t('a11y.pause')} data-testid="touch-pause"
+        // As Esc does: the settings, with Resume at the top of them.
+        <button data-touch-btn {...onTap(() => { useGameStore.getState().setShowSettings(true); setActive(false); })} aria-label={t('a11y.pause')} data-testid="touch-pause"
           style={{ ...hit, ...TOP_CLUSTER.pause }} />
       )}
       {active && (

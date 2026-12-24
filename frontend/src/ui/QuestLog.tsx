@@ -10,7 +10,8 @@ import { begun, goalOf, ground } from '../game/road.ts';
 import { roadLine } from '../world/roadLine.ts';
 import { RingGlyph } from './hud/RoadLine.tsx';
 import { missionRuns } from '../missions/live.ts';
-import { Icon } from './primitives/index.ts';
+import { Button, Icon } from './primitives/index.ts';
+import { applyPanelWrites, panelWrites } from './panelGroups.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import type { Quest } from '../quests/journal.ts';
 
@@ -51,6 +52,7 @@ function Path() {
         ))}
       </ol>
       {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
+      {game.missions?.maps?.seen && <Button variant="secondary" data-testid="quest-sea-map" onClick={() => applyPanelWrites(panelWrites('showSeaMap'), useGameStore.getState())}><Icon name="map" size={22} />{t('maps.chart.title')}</Button>}
     </section>
   );
 }

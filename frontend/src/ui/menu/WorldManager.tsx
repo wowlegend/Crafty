@@ -11,7 +11,7 @@ import { reloadPage } from '../../game/pageReload.ts';
 import { net } from '../../net/role.ts';
 import { keptBeforeVisit, putBackBeforeVisit } from '../../net/beforeVisit.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
-import { worldName } from '../worldName.ts';
+import { aName, worldName } from '../worldName.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { Button, Icon } from '../primitives/index.ts';
 import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
@@ -37,15 +37,17 @@ function readWorlds(playing: string | null) {
 /** What a world's row can be asked for besides being played. */
 type Doing = 'rename' | 'delete' | 'putBack' | 'take';
 
-/** One line that is typed into: a new world's name, or a world's next one. */
+/** One line that is typed into: a new world's name, or a world's next one. It begins with a name to take, and the die has more. */
 function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: { value?: string; placeholder: string; done: string; onDone: (name: string) => void; onCancel: () => void; testId: string }) {
   const t = useT();
-  const [name, setName] = useState(value);
+  const locale = useGameStore((s) => s.locale) || 'en';
+  const [name, setName] = useState(() => value || aName(locale));
   const field = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => { field.current?.focus(); field.current?.select(); }, []);
   return (
     <form className="world-name" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onDone(name.trim()); }}>
       <input ref={field} type="text" maxLength={40} autoComplete="off" data-testid={testId} aria-label={t('worlds.name')} placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} className="field" />
+      <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.anotherName')} aria-label={t('worlds.anotherName')} data-testid="world-name-another" onClick={() => setName((was) => aName(locale, was))}><Icon name="dice" size={24} /></Button>
       <Button type="submit" data-testid="world-name-done" disabled={!name.trim()}>{done}</Button>
       <Button variant="ghost" onClick={onCancel}>{t('worlds.cancel')}</Button>
     </form>
@@ -190,7 +192,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
         <KeepHero say={say} onCame={heroCame} />
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
-            {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
+            {doing(w) === 'rename' ? <NameLine value={nameOf(w)} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
               : doing(w) === 'delete' ? ask(t('worlds.deleteAsk', { name: nameOf(w) }), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
               : doing(w) === 'putBack' ? ask(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
               : doing(w) === 'take' ? <TakeWorld id={w.id} name={nameOf(w)} say={say} onDone={() => setOpen(null)} />
