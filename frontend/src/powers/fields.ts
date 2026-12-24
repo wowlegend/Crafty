@@ -76,14 +76,15 @@ export function whirl(el: Cast, at: Point, ms: number) {
   show('ring', el, at, 520, 3);
   sound('rune', at, 0.6, 40);
 }
-const TWISTER_MPS = 6.5;
+const TWISTER_MPS = 6.5, TAKEN_MS = 2600;
+/** When one last took each up: it goes on to whoever it has not had. */
+const taken = new WeakMap<Mob, number>();
 /** A friend's walks here as it does there, near enough, and harms nobody. */
 function stepTwisters(dt: number, now: number) {
   for (let i = twisters.length - 1; i >= 0; i--) {
     const w = twisters[i], own = w.theirs === undefined;
     if (now > w.until) { twisters.splice(i, 1); ends(w, () => show('burst', w.el, { ...w, y: w.y + 1 }, 420, 2)); continue; }
-    // To whoever is still on their feet, so that it does not stand under one it has taken up already.
-    const near = nearest(w, 16, undefined, 5), to = near.find((e) => !isLoose(e)) ?? near[0];
+    const near = nearest(w, 16, undefined, 5), to = near.find((e) => now - (taken.get(e) ?? -Infinity) > TAKEN_MS) ?? near[0];
     const x = to ? to.position.x - w.x : Math.cos(now / 900 + w.seed * 9), z = to ? to.position.z - w.z : Math.sin(now / 700 + w.seed * 9), d = Math.hypot(x, z) || 1, k = 1 - Math.exp(-dt * 3.5), v = to ? Math.min(TWISTER_MPS, 1.5 + d * 2) : 2;
     w.vx += ((x / d) * v - w.vx) * k; w.vz += ((z / d) * v - w.vz) * k;
     const nx = w.x + w.vx * dt, nz = w.z + w.vz * dt, g = floorAt(nx, nz, w.y + 0.8);
@@ -93,6 +94,7 @@ function stepTwisters(dt: number, now: number) {
     for (const e of nearest(w, 2, undefined, 3.5)) {
       world.hurt(e, world.blow('player') * 0.26, { el: w.el, by: 'player', quiet: true });
       lightUp(e, w.el, 'player', 0.7);
+      taken.set(e, now);
       if (!isLoose(e)) hang(e, 900, 'player', 2.4);
     }
     sound('swing:heavy', w, 0.6, 22);

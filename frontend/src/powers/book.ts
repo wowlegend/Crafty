@@ -138,13 +138,11 @@ export function layDown(b: Book, curse: Curse, level: number): Book {
   return owe({ ...b, curses: b.curses.filter((c) => c !== curse) }, level);
 }
 
-/** A second way to fight out of the runes that are owned: the two families there is most of besides the one that is worn most, and the rest where it fits. */
+/** A second way to fight out of the runes that are owned: the families there is most of that is not worn, and the rest where nothing else fits. */
 export function otherWay(b: Book, level: number): Outfit {
-  const n = countsOf(b), most = [...FAMILIES].sort((x, y) => n[y] - n[x])[0];
-  const has = (f: Family) => PLACES.filter((p) => isOpen(p, level) && b.owned[runeOf(f, p)]).length;
-  const order = FAMILIES.filter((f) => f !== most).sort((x, y) => has(y) - has(x)).concat(most);
+  const spare = (f: Family) => PLACES.filter((p) => isOpen(p, level) && b.owned[runeOf(f, p)] && b.worn[p] !== runeOf(f, p)).length;
+  const order = [...FAMILIES].sort((x, y) => spare(y) - spare(x));
   let out: Book = { ...b, worn: {}, heart: 'beast' };
-  // Every place takes the first of them it has a rune of; the fewest to choose from go first.
   for (const p of PLACES.filter((x) => isOpen(x, level))) { const f = order.find((x) => b.owned[runeOf(x, p)]); if (f) out = wearRune(out, p, runeOf(f, p)); }
   return { worn: out.worn, heart: out.heart };
 }

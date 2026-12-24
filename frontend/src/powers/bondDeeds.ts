@@ -68,6 +68,7 @@ const strikeHome = (e: Mob) => {
   show('burst', el ?? 'steel', middle(e, heightOf(e)), 300, 1.6);
   bites(e, 'edge', 4);
   shake(1.6, true);
+  e.liftedUntil = 0; // it was the line that held it up: that is no void to burst
   breakIt(e, way);
   world.hurt(e, world.blow('player') * 1.9, { el, by: 'player', force: 4, from: p, stagger: 1100 });
 };
@@ -117,7 +118,7 @@ function hop(left: number, been: Set<Mob>) {
   })) return;
   sound('swing:heavy', p, 1.5, 22);
 }
-const rampage: Deed = { done(b, landed) { if (landed && b.finisher && !b.heavy && worldNow() > hopping) hop(HOPS, new Set()); }, clear() { hopping = 0; } };
+const rampage: Deed = { done(b, landed) { if (landed && b.finisher && !b.heavy && worldNow() >= hopping) hop(HOPS, new Set()); }, clear() { hopping = 0; } };
 
 // ---- steel and many: there was nobody there
 const THERE_MS = 9000;
