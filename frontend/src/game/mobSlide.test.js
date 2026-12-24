@@ -83,4 +83,10 @@ describe('frozen', () => {
     expect(hurt).toBeGreaterThan(200);
     expect(hurt).toBeLessThan(500);
   });
+
+  it('in a mission a common monster breaks as it does outside, and only its guardian is wounded', () => {
+    const ice = { health: 100, maxHealth: 100, frozenUntil: 9999, mission: 'rift' };
+    expect(shatter(mob('zombie', { ...ice }), 12)).toBe(100);
+    for (const guardian of [{ missionBoss: true }, { keeper: true }, { warden: true }]) expect(shatter(mob('zombie', { ...ice, ...guardian }), 12)).toBeLessThan(40);
+  });
 });
