@@ -27,7 +27,7 @@ import { eyeOf } from '../render/playerEye.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
-  | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'>;
+  | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers'>>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
 interface Foe {
@@ -177,7 +177,7 @@ export function stepPet(dt: number) {
 /** It grows once nothing is near and nothing else is on the screen: a film of it, and its new body in the middle of the lightning. */
 function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy: boolean) {
   if (!g.turns) {
-    const quiet = !busy && !s.missionShot && !blockingSurfaceUp(useGameStore.getState());
+    const quiet = !busy && !s.missionShot && !s.riftPowers /* three stones wait there, and the next wave */ && !blockingSurfaceUp(useGameStore.getState());
     if (!quiet) { g.since = now; return; }
     if (now - g.since < QUIET_MS) return;
     g.turns = now + GROWS_MS;
