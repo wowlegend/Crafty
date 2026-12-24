@@ -31,7 +31,7 @@ export function BringWorlds({ say, onLanded, onDone }: { say: Say; onLanded: (la
   const [field, setField] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const land = async (text: string) => {
-    const landed = await landWorlds(text);
+    const landed = await landWorlds(text, { asItWas: true });
     if (!landed) { say(false, 'worlds.notOne'); return false; }
     say(landed.full === 0, landed.full ? 'worlds.noRoom' : landed.had === landed.ids.length ? 'worlds.hadIt' : 'worlds.brought');
     onLanded(landed);

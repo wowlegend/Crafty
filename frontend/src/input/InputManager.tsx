@@ -5,22 +5,13 @@ import { HOTBAR_BLOCKS } from '../world/Blocks.js';
 import { getInput, digitsTaken } from './inputState.ts';
 import { isAnyPanelOpen, coveringSurfaceUp } from '../ui/panelState.ts';
 import { isInputLive } from './inputLive.ts';
+import { isTextEntry } from './textEntry.ts';
 import { talk } from './talk.ts';
 import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from '../ui/panelGroups.ts';
 import type { PanelFlag } from '../ui/panelState.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 import { makeWheelStepper, nextHotbarSlot } from './wheelStep.ts';
 
-// The input types a key types into. A checkbox, a button or a slider takes no text, so the game's keys stay live on them.
-const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);
-function isTextEntry(at: EventTarget | null) {
-  if (!at || typeof at !== 'object') return false;
-  const target = at as Partial<HTMLInputElement>;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return tag === 'INPUT' && !NON_TEXT_INPUTS.has(String(target.type || 'text').toLowerCase());
-}
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
 const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
 
