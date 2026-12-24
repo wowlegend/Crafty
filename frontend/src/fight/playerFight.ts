@@ -130,6 +130,8 @@ export class PlayerFight {
     return this.from;
   }
   private readonly from = { x: 0, z: 0 };
+  /** Whom the last blow of ours felled: the view watches them go down. */
+  falls: Mob | null = null;
 
   get style(): Style { return this.kit?.style ?? 'sword'; }
   /** The hero stands on their own feet: no saddle, sail, water or beast's body, where the old ways of striking hold. */
@@ -643,6 +645,7 @@ export class PlayerFight {
     e.hitDirection = new Vector3(l.blow.dir.x, l.blow.dir.y, l.blow.dir.z);
     if (l.answer === 'killed') {
       const dx = foe.x - by.x, dz = foe.z - by.z, d = Math.hypot(dx, dz) || 1;
+      this.falls = e;
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
     // The great ones take whoever they meet off their feet.
