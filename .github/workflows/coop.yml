@@ -16,6 +16,7 @@ on:
       - '.github/workflows/coop.yml'
   workflow_dispatch:
     inputs:
+      # The cloud sessions may not start a workflow: for them it is the labels, at a push.
       what: { description: 'The live site, by the relay alone or from two networks', type: choice, options: [relay, live], default: relay }
 
 permissions:
