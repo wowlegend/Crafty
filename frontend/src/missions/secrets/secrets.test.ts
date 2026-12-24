@@ -8,6 +8,7 @@ import { HOME, mouseAt, hidesOf } from './owl.ts';
 import { FACE, FLY } from './king.ts';
 import { OPEN, fromStatue } from './kind.ts';
 import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
+import { travelPose } from '../../travel/travel.ts';
 import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
 import { DUEL, registerSworn } from './knight.ts';
 import { makeSecrets } from './secrets.ts';
@@ -121,6 +122,15 @@ it('breathes a wind that carries a kite past every dream in one flight', () => {
     for (const i of [...left]) { const d = dreamAt(head, i); if (Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) < DREAMS.catch) left.delete(i); }
   }
   expect([...left]).toEqual([]);
+});
+
+it('keeps the dreams caught at one head while another stands in reach', () => {
+  const heads = statuesNear({ x: 0, z: 0 }, 3000, ['head']), head = heads.find((h) => heads.some((o) => o !== h && Math.hypot(h.x - o.x, h.z - o.z) < 50))!;
+  expect(head, 'this world has two that near').toBeTruthy();
+  travelPose.mode = 'glide';
+  for (let i = 0; i < DREAMS.n; i++) { Object.assign(net.at, dreamAt(head, i)); run(250); }
+  travelPose.mode = null;
+  expect(secrets.found(head.key)).toBe(OPEN);
 });
 
 it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
