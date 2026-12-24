@@ -86,7 +86,7 @@ export function watchFrames(page: Window & typeof globalThis = window) {
       const turn = (at: number) => { if (last !== null) all.push(at - last); last = at; if (on) ask(turn); };
       hold();
       try { ask(turn); await new Promise((done) => { page.setTimeout(done, ms); }); } finally { on = false; go(); }
-      return all.length > 10 ? all.toSorted((a, b) => a - b)[all.length >> 1] : null;
+      return all.length > 10 ? all.toSorted((a, b) => a - b)[all.length >> 2] : null; // a busy moment holds frames up and never hurries one
     },
     /** Steps the held game on by `n` frames at once, each a sixtieth of a second to it. Milliseconds of script a frame. */
     step(n: number, advance: (at: number) => void) {
