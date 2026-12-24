@@ -1,0 +1,14 @@
+ok   title (6 s played in 12 s) {} {"steps":186,"films":1}
+ok   first fight (30 s played in 21 s) {"weapon":"Sunsplitter","dug":0} {"steps":914,"swings":23,"casts":7,"dodges":6,"roars":1,"jumps":3,"metres":149}
+ok   first errand (67 s played in 3 s) {"level":3,"coins":64,"at":"7","left":16} {"steps":210,"metres":41}
+       111s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":197,"metres":39}
+ok   works (22 s played in 5 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":662,"metres":33}
+STOP watchtower (20 s played in 5 s) {} {"steps":618,"jumps":1,"metres":279}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-24.3,88.7,12.2],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (13 s played in 22 s) {"metres":38,"steps":74,"health":260} {"steps":383,"jumps":4,"metres":98}
+  ... powers, 45 s: 4397 steps, {"at":[0.5,52.9,0.9],"health":"260/260","alive":true,"level":3,"coins":64,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 16.1 m","zombie 16.7 m","zombie 18.3 m"],"panel":[]}
+ok   powers (1351 s played in 57 s) {"casts":8,"lit":4,"blows":1,"grown":1,"greats":0,"burst":3,"felled":3} {"steps":4586,"casts":8,"metres":81}
+       1351s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.0 min, "watchtower" at the second try
