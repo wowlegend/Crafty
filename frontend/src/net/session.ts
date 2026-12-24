@@ -508,7 +508,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
 function welcomeAmong(name: string, elsewhere: boolean) {
   const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
-  if (openWorldOf && openWorldOf !== name) say('coop.world.other', 'info'); else if (elsewhere) say('coop.homeFull', 'info');
+  if (openWorldOf && openWorldOf !== name) say('coop.world.other', 'info'); else if (elsewhere && !openWorldOf) say('coop.homeFull', 'info');
   try { if (localStorage.getItem(TOLD) || localStorage.getItem('crafty_onboarded')) return; localStorage.setItem(TOLD, '1'); } catch { return; }
   setTimeout(() => say('notice.tip.loop', 'info'), 4000);
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);

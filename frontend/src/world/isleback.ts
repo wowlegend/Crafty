@@ -16,9 +16,15 @@ import { cloths } from './farLandMaps.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { SMALL } from '../render/small.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { surfaceBlockAt } from './climate.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 import { callOver } from './islebackCall.ts';
+import bodyFile from './range/isleback-body.bin?url';
+import skinFile from './range/isleback-skin.avif?url';
+import skinSmall from './range/isleback-skin.small.avif?url';
+import lieFile from './range/isleback-lie.avif?url';
+import lieSmall from './range/isleback-lie.small.avif?url';
 
 /** What its way is laid by: metres it swims in a unit of the game's clock (a day has 1200), and so many units before and after it crosses over the fire it is
  *  in the sky at all. It comes out of the haze and goes into it for so many of those. */
@@ -84,16 +90,18 @@ export function poseAt(clock: number, { visit, path }: Way, out: Pose): Pose {
   return out;
 }
 
-const file = (name: 'skin' | 'lie') => `/range/isleback-${name}${SMALL ? '.small' : ''}.avif`;
+const FILES = { skin: SMALL ? skinSmall : skinFile, lie: SMALL ? lieSmall : lieFile };
 async function picture(name: 'skin' | 'lie') {
-  const plain = await new THREE.TextureLoader().loadAsync(file(name)) as unknown as THREE.Texture<ImageBitmap>;
+  const plain = await askAgain(() => new THREE.TextureLoader().loadAsync(FILES[name])) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `isleback ${name}`, flipY: false, anisotropy: 4 });
   return packPhoto(plain);
 }
 async function shape() {
-  const answer = await fetch('/range/isleback-body.bin');
-  if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
-  const raw = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
+  const raw = await askAgain(async () => {
+    const answer = await fetch(bodyFile);
+    if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
+    return new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
   const place = new Int16Array(raw, 8, points * 4), xyz = new Float32Array(points * 4);
   for (let i = 0; i < points * 4; i++) xyz[i] = i % 4 === 3 ? place[i]! : place[i]! / 256;
   const all = new THREE.InterleavedBuffer(xyz, 4);
