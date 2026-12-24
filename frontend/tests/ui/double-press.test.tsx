@@ -4,11 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
+import { resetInput, setActive } from '../../src/input/inputState.ts';
 import { DOUBLE_MS } from '../../src/input/ownPress.ts';
 import { onTap } from '../../src/input/touchTap.ts';
 import { PowersPanel } from '../../src/ui/powers/PowersPanel.tsx';
 import { ForgePanel } from '../../src/ui/panels/ForgePanel.tsx';
 import { CratePanel } from '../../src/ui/crates/CratePanel.tsx';
+import { PrizeCard, PrizeKeeper } from '../../src/ui/hud/Prize.tsx';
 import { CRATE_PRICE } from '../../src/game/crates.ts';
 import { atLevel, newBook } from '../../src/powers/book.ts';
 
@@ -105,4 +107,24 @@ it('lanterns are made as fast as they are asked for', () => {
   press(screen.getByTestId('forge-offer-goods:lantern'), 100);
   for (let i = 0; i < 5; i++) { press(screen.getByTestId('forge-buy-goods:lantern')); pass(90); }
   expect(S().inventory.blocks.lantern).toBe(5);
+});
+
+it('of two things won together a double press puts on the one that was read, and not the one that comes after it', () => {
+  useGameStore.setState({ gameStarted: true, atTitle: false });
+  setActive(true);
+  render(<><PrizeKeeper /><PrizeCard /></>);
+  act(() => useGameStore.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Diamond Helmet': 1, 'Diamond Boots': 1 } } })));
+  const up = () => screen.queryByTestId('prize')?.dataset.prize, worn = () => { const { head, boots } = S().equipment; return [head, boots].filter((x) => x?.startsWith('Diamond')).length; };
+  const wear = () => fireEvent.keyDown(window, { code: 'KeyU' });
+  for (let i = 0; i < 10 && !up(); i++) pass(100);
+  const first = up();
+  expect(first, 'SETUP').toMatch(/^Diamond/);
+  wear(); pass(300); wear();
+  expect(worn()).toBe(1);
+  pass(700);
+  expect(up()).toMatch(/^Diamond/);
+  expect(up()).not.toBe(first);
+  wear();
+  expect(worn()).toBe(2);
+  resetInput();
 });
