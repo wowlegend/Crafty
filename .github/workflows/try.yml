@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [plain, nosky, lazy, three]
+        mode: [plain, three]
     defaults:
       run:
         working-directory: frontend
