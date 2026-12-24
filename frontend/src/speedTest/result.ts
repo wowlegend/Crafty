@@ -126,7 +126,7 @@ const pct = (v: number | null) => (v === null ? '?' : `${Math.round(v * 100)}%`)
 const SEEN = 0.2;
 
 /** PURE. The result as short text, the same in every language, for whoever works on the game. */
-export function asText(r: SpeedResult): string {
+export function asText(r: SpeedResult, ends: readonly string[] = []): string {
   const s = slowed(r), minus = (v: number | null) => (v === null ? '?' : `${v > 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`);
   const missing = [
     ...(r.scenes.some((x) => x.card === null) ? [`graphics time (${r.noCard ?? (r.sends ? 'the chip was busy with something else' : 'no WebGPU')})`] : []),
@@ -146,6 +146,7 @@ export function asText(r: SpeedResult): string {
     `end against start, ${r1(r.minutes)} min: walk ${minus(s.walk)}, graphics chip ${minus(s.card)}, script ${minus(s.script)}${r.chips[0]?.card ? `, chip score ${r1(r.chips[0].card)}` : ''}${r.sends ? `, ${r.sends} batches a frame` : ''}`,
     ...(r.lost.length ? [`graphics lost ${r.lost.length}x: ${r.lost.join(', ')}`] : []),
     ...(r.stoppedAt ? [`stopped at: ${r.stoppedAt}`] : []),
+    ...ends,
     `not measured: ${missing.join('; ')}`,
   ].join('\n');
 }
