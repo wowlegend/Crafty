@@ -75,10 +75,10 @@ export class Crowd {
     return kind;
   }
 
-  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material, and is not one that thins out before the lens. */
+  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material. */
   private takes({ mesh, root }: CrowdMember): boolean {
     const { material } = mesh;
-    if (!(material instanceof MobRealNodeMaterial) || material.transparent || material.alphaHash || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
+    if (!(material instanceof MobRealNodeMaterial) || material.transparent || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
     let top: Object3D = root;
     while (top.parent) top = top.parent;
     return top === this.scene;
