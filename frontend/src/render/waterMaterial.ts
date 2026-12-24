@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2, hash,
-  smoothstep, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
+  smoothstep, sin, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
   getScreenPosition, screenUV, screenCoordinate, interleavedGradientNoise, packNormalToRGB,
 } from 'three/tsl';
@@ -139,7 +139,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     slope.addAssign(sw.slope);
     const wakeUv = p.sub(wakes.origin).div(WAKE_SIZE * WAKE_STEP);
     const inPatch = stepNode(max(abs(wakeUv.x.sub(0.5)), abs(wakeUv.y.sub(0.5))), 0.49).mul(wakes.on);
-    const wakeFoam = float(0).toVar();
+    const wakeFoam = float(0).toVar(), ringed = float(0).toVar();
     // Read only inside the patch, and only while something has stirred it.
     If(inPatch.greaterThan(0), () => {
       wakeFoam.assign(wakes.texture.sample(wakeUv).level(0).b.mul(inPatch));
@@ -148,6 +148,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       const dx = wakes.texture.sample(wakeUv.add(vec2(px, 0))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(px, 0))).level(0).r);
       const dz = wakes.texture.sample(wakeUv.add(vec2(0, px))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(0, px))).level(0).r);
       slope.addAssign(vec2(dx, dz).mul(2.2).mul(inPatch));
+      ringed.assign(smoothstep(0.004, 0.09, length(vec2(dx, dz))).mul(inPatch));
     });
     if (!plain) slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55));
 
@@ -269,6 +270,13 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
     });
     lit.assign(mix(lit, foamLit, foam));
+    // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and faintly where a wave turns over.
+    If(water.night.mul(still).greaterThan(0.02), () => {
+      const cell = p.mul(9), own = hash(floor(cell.x).add(floor(cell.y).mul(911))), at = fract(cell).sub(vec2(own.mul(7), own.mul(13)).fract().mul(0.6).add(0.2));
+      const speck = plain ? float(0) : smoothstep(0.86, 0.9, own).mul(float(1).sub(smoothstep(0.03, 0.16, length(at)))).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(400))).mul(0.5).add(0.5));
+      const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace).mul(0.16)).toVar();
+      lit.addAssign(mix(vec3(0, 0.16, 0.8), vec3(0.14, 0.95, 0.95), smoothstep(0.2, 1.2, alive)).mul(alive).mul(water.night).mul(still).mul(1.1));
+    });
 
     // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
     // should: where the map says dry, that land shows.

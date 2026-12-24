@@ -16,6 +16,7 @@ import { cloths } from './farLandMaps.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { SMALL } from '../render/small.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { surfaceBlockAt } from './climate.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 import { callOver } from './islebackCall.ts';
@@ -86,14 +87,16 @@ export function poseAt(clock: number, { visit, path }: Way, out: Pose): Pose {
 
 const file = (name: 'skin' | 'lie') => `/range/isleback-${name}${SMALL ? '.small' : ''}.avif`;
 async function picture(name: 'skin' | 'lie') {
-  const plain = await new THREE.TextureLoader().loadAsync(file(name)) as unknown as THREE.Texture<ImageBitmap>;
+  const plain = await askAgain(() => new THREE.TextureLoader().loadAsync(file(name))) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `isleback ${name}`, flipY: false, anisotropy: 4 });
   return packPhoto(plain);
 }
 async function shape() {
-  const answer = await fetch('/range/isleback-body.bin');
-  if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
-  const raw = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
+  const raw = await askAgain(async () => {
+    const answer = await fetch('/range/isleback-body.bin');
+    if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
+    return new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
   const place = new Int16Array(raw, 8, points * 4), xyz = new Float32Array(points * 4);
   for (let i = 0; i < points * 4; i++) xyz[i] = i % 4 === 3 ? place[i]! : place[i]! / 256;
   const all = new THREE.InterleavedBuffer(xyz, 4);
