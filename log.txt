@@ -1,0 +1,6 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (30 s played in 22 s) {"weapon":"Twin Knives"} {"steps":910,"swings":13,"casts":11,"dodges":4,"roars":2,"jumps":1,"metres":176}
+ok   death (3 s played in 1 s) {"fellAt":[2,13],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":95,"falls":1,"metres":3}
+       85s fell: {"at":[1.6,51.7,13.5],"health":"0/210","alive":false,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 18.9 m"],"panel":[]}
+
+robot (phone): 3 of 3 legs, 1 min of play in 0.4 min
