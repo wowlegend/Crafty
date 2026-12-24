@@ -69,7 +69,7 @@ export function serve(dir, { drops = false } = {}) {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = join(dir, path);
-    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404).end(); return; } file = join(dir, 'index.html'); }
+    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404, { 'content-type': 'text/plain' }).end('nothing of that name'); /* a browser calls one with no words an error of its own */ return; } file = join(dir, 'index.html'); }
     const bytes = readFileSync(file), type = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
     if (drops && extname(path) && !first.includes(path) && !cut.has(path)) {
       cut.add(path);
