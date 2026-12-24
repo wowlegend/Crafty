@@ -5,6 +5,7 @@
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
+import { friendsWord } from '../world/cellEdits.ts';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
@@ -162,6 +163,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands }: D
     s.setWorldBlocks(next);
     applying = false;
     blocks = store.getState().worldBlocks;
+    friendsWord(news.map(([k]) => k));
     // Before the ground's worker is up, the store hands it the whole record when it is (setTerrainWorker).
     s.terrainWorker?.postMessage({ type: 'friend_edits', payload: { cells: news.map(([k, v]) => { const c = cellOf(k)!; return [c.x, c.y, c.z, v]; }) } });
   }

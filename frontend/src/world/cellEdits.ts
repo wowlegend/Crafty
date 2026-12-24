@@ -17,6 +17,8 @@ import type { BrokenBlock, Drop, FromLand, ToLand } from './landMessages.ts';
 let lastPosted = 0;
 let owed = 0;
 const recordedAtClick = new Map<string, number>();
+// The same for a friend's word on a cell (net/worldSync.ts), which the worker takes after the batch and over it.
+const saidByFriends = new Map<string, number>();
 const keyOf = (c: Point) => `${c.x}_${c.y}_${c.z}`;
 // A chest's voxel is wood and its `chests` entry is written only on the placement's answer, so a mine of the cell before
 // that answer cannot tell the chest from wood by the store; the batch says at the post what its cells will drop. Every
@@ -43,9 +45,17 @@ export function recordingAtClick(keys: readonly string[]) {
   for (const k of keys) recordedAtClick.set(k, lastPosted);
 }
 
+/** A friend's change to these cells goes to the worker now: a batch still owed changed nothing there, whatever it answers. What it took is
+ *  the friend's, and what it set is not in the world. */
+export function friendsWord(keys: readonly string[]) {
+  lastPosted += 1;
+  if (owed === 0) return;
+  for (const k of keys) saidByFriends.set(k, lastPosted);
+}
+
 /** One batch: a block (0 removes) for every cell. `seq` numbers a placement, `drop` is what its cells give back when mined. */
 export interface CellBatch { blockType: number; cells: readonly (Point & { seq?: number })[]; drop?: Drop }
-/** The worker's answer, as indices into the batch's cells: those it changed, those of them this answer may record, and each
+/** The worker's answer, as indices into the batch's cells: those it changed and no friend has since, those of them this answer may record, and each
  *  block a removal took. */
 type Applied = (applied: number[], recordable: number[], broken: BrokenBlock[]) => void;
 /** Sends a batch (world/Terrain.jsx hands it to the verbs). */
@@ -73,10 +83,13 @@ export function createCellEdits(post: (msg: ToLand) => void, { onBroken }: { onB
       if (!w) return;
       waiting.delete(id);
       owed -= 1;
-      const recordable = applied.filter((i) => !((recordedAtClick.get(keyOf(w.cells[i])) || 0) > w.order));
+      const since = (at: Map<string, number>, c: Point) => (at.get(keyOf(c)) || 0) > w.order;
+      const stands = applied.filter((i) => !since(saidByFriends, w.cells[i]));
+      const recordable = stands.filter((i) => !since(recordedAtClick, w.cells[i]));
+      const kept = broken.filter((b) => !since(saidByFriends, b));
       for (const c of w.cells) if (owedDrops.get(keyOf(c))?.order === w.order) owedDrops.delete(keyOf(c));
-      if (owed === 0) { recordedAtClick.clear(); owedDrops.clear(); }
-      w.onApplied(applied, recordable, broken);
+      if (owed === 0) { recordedAtClick.clear(); saidByFriends.clear(); owedDrops.clear(); }
+      w.onApplied(stands, recordable, kept);
     },
     /** Every worker message the build verbs wait on, heard for as long as the worker lives (Terrain.jsx). */
     heard(msg: FromLand) {
