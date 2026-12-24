@@ -16,7 +16,7 @@ import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { readyVillage } from './placeModels.ts';
-import { SMALL } from './sward/swardShaders.ts';
+import { SMALL } from './small.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';

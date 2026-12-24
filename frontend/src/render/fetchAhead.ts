@@ -4,6 +4,7 @@ import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { fetchHeroUnder, HUB_NPC_MODEL_URLS, loadCharacterModel } from './characterModels.ts';
+import { rangeFile } from './small.ts';
 
 const HERO = import.meta.glob<string>('./models/hero-*.glb', { query: '?url', import: 'default', eager: true });
 const VILLAGE = import.meta.glob<string>(['./models/building-*.glb', '!./models/building-chest.glb'], { query: '?url', import: 'default', eager: true });
@@ -16,9 +17,9 @@ const LANES = 3;
 type At = { x: number; z: number } | null | undefined;
 /** Whether a player who wakes at `at`, or a new one, has the village before them. */
 export const wakesAtHome = (at: At) => !at || Math.hypot(at.x - HUB_FIRE.x, at.z - HUB_FIRE.z) < HOME_M;
-/** What they see first. */
+/** What they see first: the mountains, which are seen from everywhere, then the village, the hero and its people. */
 export function firstFiles(at: At, hero: number): string[] {
-  return [...(wakesAtHome(at) ? Object.values(VILLAGE) : []), heroFile(hero), ...(wakesAtHome(at) ? Object.values(HUB_NPC_MODEL_URLS) : [])];
+  return [rangeFile('paint'), rangeFile('light'), rangeFile('seams'), ...(wakesAtHome(at) ? Object.values(VILLAGE) : []), heroFile(hero), ...(wakesAtHome(at) ? Object.values(HUB_NPC_MODEL_URLS) : [])];
 }
 
 /** Under the recorded opening the hero is begun on as soon as their file has come. */
