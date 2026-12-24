@@ -51,6 +51,7 @@ const tools = {
     } else if (is('issues/\\d+/comments')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t.body));
     else if (is('issues/\\d+/labels')) out(lines(join(top, 'told')).filter((t) => t.pr === Number(path.split('/')[1]) && t['labels[]']).map((t) => ({ name: t['labels[]'] })));
     else if (is('commits/\\w+/status')) out({ statuses: lines(join(top, 'statuses')).filter((s) => s.sha === path.split('/')[1]).reverse() });
+    else if (is('pulls\\?state=open')) out(lines(join(top, 'pulls')));
     // Vercel takes what it is asked for.
     else if (is('deployments')) out(moves(top, 'refs/live/asked').map((m) => ({ sha: m.after, created_at: m.timestamp })).reverse());
     else out([]);

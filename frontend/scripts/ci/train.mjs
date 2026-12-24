@@ -246,7 +246,7 @@ function send(on, sha) {
     setStatus(on, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
     publish(on);
     log(`${on.slice(0, 10)} goes live`);
-    mirror(on, log);
+    mirror(on, log, { good: books?.good });
     return true;
   } catch (e) {
     log(`${on.slice(0, 10)} DID NOT GO LIVE: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
@@ -443,7 +443,7 @@ async function round() {
     if (!since.has(what)) since.set(what, Date.now());
     return Date.now() - since.get(what) < HOLD;
   });
-  if (!hand && !line.length && rest()) return true;
+  if (!hand && !line.length && rest(!labelled.size)) return true;
   if (!hand && !labelled.size && !line.length) return false;
   if (hand) {
     // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session

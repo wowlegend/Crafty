@@ -106,7 +106,8 @@ export function ledger() {
   return { made: all.map((d) => Date.parse(d.created_at)), last, asked, heard, refused, why: refused ? said.description : '', good };
 }
 
-const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs'].map((f) => `:/frontend/${f}`);
+/** All that `npm run build` makes a player's game of. */
+const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs', 'scripts/assets/first-programs.mjs'].map((f) => `:/frontend/${f}`);
 const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
 const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, ':(exclude,top)frontend/src/**/*.test.*') === null;
 /** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
@@ -125,30 +126,41 @@ const WORKER = [':/wrangler.jsonc', ':/frontend/cloud', ':/frontend/scripts/clou
 function moved(was, now) {
   const made = Number(tryGit('log', '-1', '--format=%ct', was)) * 1000;
   if (now - made < MIRROR_GAP) return made;
-  try { return Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0].timestamp) || made; } catch { return made; }
+  try { return Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0]?.timestamp) || made; } catch { return now; } // GitHub would not say: asked again
 }
-/** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits for its hour. Never throws: what
- *  did not go is said, and the next time asks again. With `good` false the game there is known to be broken, and only what takes a
- *  landing back goes. */
+/** Whether a full suite is on its way, whose word on main the second address can wait for. */
+function judging() {
+  try { return api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed'); } catch { return false; }
+}
+/** Whether what comes with `range` takes back a broken landing that was there before it. */
+function mends(range) {
+  const words = (tryGit('log', '--format=%s', range) || '').split('\n');
+  return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
+}
+/** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
+ *  when the game there is known to be broken, for a full suite that may call it good. What takes a landing back waits for neither.
+ *  Never throws: what did not go after three tries is said, and the next time asks again. */
 export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
   tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
   const was = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror') || '';
   if (was) {
     // It can have a later one: the guard's, while the train still had the main of before.
     if (tryGit('merge-base', '--is-ancestor', sha, was) !== null || !differ(was, sha, [...GAME, ...WORKER])) return false;
-    if (!(tryGit('log', '--format=%s', `${was}..${sha}`) || '').split('\n').some(takesBack)) {
+    if (!mends(`${was}..${sha}`)) {
       if (now - moved(was, now) < MIRROR_GAP) return true;
-      if (!good) return false;
+      if (!good) return judging();
     }
   }
-  try {
+  for (let left = 2; ; left--) try {
     // By force, since a main whose history was written anew does not go on from what is there; and only over what was seen there, so
     // that when the train and the guard push at once the later version is not lost.
     git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
     log(`${sha.slice(0, 10)} goes to the second address`);
+    return false;
   } catch (e) {
     const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
+    if (left && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', ['2']); continue; }
     log(`${sha.slice(0, 10)} DID NOT GO to the second address: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
+    return false;
   }
-  return false;
 }
