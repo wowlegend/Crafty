@@ -1,0 +1,23 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 924,
+ "reached": 0,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "this leg ran out of real time | {\"at\":[0,53,0],\"health\":\"170/170\",\"alive\":true,\"level\":1,\"coins\":0,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 16.137,
+   "real": 61.61469999999996,
+   "did": {
+    "steps": 489
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  }
+ ],
+ "turned": []
+}
