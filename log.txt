@@ -1,0 +1,20 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":10} {"steps":102,"falls":1,"metres":5}
+       11s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 13 s) {"metres":28,"level":7} {"steps":1660,"swings":5,"casts":3,"dodges":2,"roars":1,"jumps":1,"metres":171}
+ok   bell (1315 s played in 28 s) {"walked":182,"level":8,"picks":3,"falls":1} {"steps":3497,"swings":4,"casts":2,"jumps":10,"metres":438}
+       108s walked 182 m to the bell
+       1345s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (55 s played in 16 s) {"walked":168,"level":8,"falls":1} {"steps":1681,"swings":5,"casts":4,"dodges":1,"jumps":9,"metres":319}
+       1442s walked 168 m to the mirror
+  ... pup, 45 s: 13271 steps, {"at":[294.5,87,-110.8],"health":"365/365","alive":true,"level":9,"coins":2006,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"mirror","goal":null,"local":[0.2,0.1,-26.5],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":[],"panel":[]}
+STOP pup (170 s played in 48 s) {} {"steps":5158,"swings":120,"casts":15,"dodges":17,"heavies":2,"roars":2,"jumps":68,"metres":459}
+::warning title=The robot stopped at "pup" the first time (touch)::walking to the den (96, 357), no nearer than 505.0 m for 100 s and 7 ways round | {"at":[279.5,89.3,-121.6],"health":"365/365","alive":true,"level":9,"coins":2006,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"mirror","goal":null,"local":[-10.6,2.4,-11.5],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":[],"panel":[]}
+  ... pup, 45 s: 4002 steps, {"at":[64,51.7,459.1],"health":"365/365","alive":true,"level":9,"coins":1951,"day":false,"night":4,"story":{"index":4,"accepted":true,"done":false},"missionHere":"pup","goal":"mission.pup.go.wind","record":{"heard":true,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":4,"calm":0},"foes":["emberhusk 7.4 m"],"panel":[]}
+ok   pup (189 s played in 63 s) {"metres":516,"rode":457,"rodeFor":28} {"steps":5723,"swings":38,"casts":29,"dodges":9,"roars":3,"jumps":25,"metres":1549}
+ok   tower (124 s played in 35 s) {"walked":400,"level":10,"falls":0} {"steps":3752,"swings":21,"casts":8,"dodges":6,"roars":2,"jumps":7,"metres":727}
+       240s walked 400 m to the tower
+ok   dragon (124 s played in 34 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3768,"swings":52,"casts":8,"dodges":6,"heavies":1,"roars":2,"jumps":6,"metres":1194}
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 31 min of play in 3.5 min, "pup" at the second try
