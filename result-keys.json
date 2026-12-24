@@ -1,0 +1,54 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1145,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.440399999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 395,
+    "buttons": 110,
+    "panels": "Controls QuestLog Powers Settings Inventory BuildingTools Achievements FieldGuide WorldManager Credits",
+    "falls": 0
+   },
+   "game": 212.916,
+   "real": 75.22919999999999,
+   "did": {
+    "steps": 6452,
+    "metres": 802
+   },
+   "said": [
+    "6s presses anything at bell"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.1
+   },
+   "game": 20.495,
+   "real": 20.224,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
