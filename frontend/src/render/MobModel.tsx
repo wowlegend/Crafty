@@ -10,6 +10,7 @@ import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
+import { BEATEN_MS, isBeaten } from '../game/spare.ts';
 import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
@@ -241,6 +242,11 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           modelRef.current.rotation.x = -0.2 * wave;
           modelRef.current.rotation.z = 0;
         }
+      } else if (isBeaten(entity, wnow)) {
+        // Beaten, on its side, breathing: it can be bound (game/spare.ts).
+        const down = Math.min(1, (BEATEN_MS - (entity.beatenUntil! - wnow)) / 260), up = Math.min(1, (entity.beatenUntil! - wnow) / 400), k = Math.min(down, up);
+        modelRef.current.scale.set(1, 1 + Math.sin(wnow * 0.006) * 0.03 * k, 1);
+        modelRef.current.rotation.set(0, 0, 1.25 * k * k * (3 - 2 * k));
       } else if (isStaggered(entity, wnow)) {
         // The perfect dodge's STAGGER: reeling, so the riposte window reads from across the fight.
         const sp = staggerPose(wnow);

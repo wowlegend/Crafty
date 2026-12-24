@@ -383,3 +383,23 @@ it('the snare binds the creature it is on, though another weakened one steps nea
   setIntent('snare', false);
   expect(taken).toEqual(['first']);
 });
+
+it('a creature that lies beaten beside the player is bound without an aim, and one that still stands is not', async () => {
+  const { beaten } = await import('../../src/game/spare.ts'), { worldNow } = await import('../../src/game/worldClock.ts');
+  standPlayer();
+  useGameStore.setState({ binds: 2, ember: 100 });
+  const mob = (id, more) => ({ id, type: 'rimelet', health: 1, maxHealth: 45, position: new THREE.Vector3(-1.5, STAND - 0.8, 1.5), color: '#88BBFF', ...more });
+  const hold = (e) => {
+    const taken = [];
+    GameMethods.checkMobsInMeleeCone = (_from, _way, _far, arc) => (arc > 1.5 ? [e] : []); // beside them: out of the snare's own narrow aim
+    GameMethods.captureMob = (id) => { taken.push(id); return null; };
+    setIntent('snare', true);
+    for (let i = 0; i < 120 && !taken.length; i++) frame(STEP);
+    setIntent('snare', false);
+    frame(STEP);
+    return taken;
+  };
+  beaten.at = worldNow();
+  expect(hold(mob('stands'))).toEqual([]);
+  expect(hold(mob('lies', { beatenUntil: worldNow() + 6000 }))).toEqual(['lies']);
+});
