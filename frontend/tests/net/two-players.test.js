@@ -757,6 +757,33 @@ describe('one crowd of monsters', () => {
     expect(saw.slice(0, 2)).toEqual(['tell', 'blow']);
   });
 
+  it('what fell while a friend looked at another tab does not come down on them when they are back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 3, z: 0 });
+    await w.seconds(0.5);
+    const [mine, theirs] = await Promise.all(w.both.map((p) => p.page.load('/src/game/mobHazards.ts')));
+    for (const all of [mine, theirs]) all.clearHazards();
+    const { spawnEnemyProjectile } = friend.S(), flown = [];
+    friend.store.setState({ spawnEnemyProjectile: (p) => flown.push(p) > 0 });
+    const falls = async () => {
+      mine.castHazard({ kind: 'slam', x: 3, y: host.page.ground.top(3, 0), z: 0, r: 3, warnMs: 900, damage: 20, owner: null });
+      host.game.role.net.arrow([12, 53, 0], [3, 53, 0], { damage: 15, owner: null });
+      await w.seconds(0.3);
+      return [theirs.hazards.length, flown.length];
+    };
+    expect(await falls(), 'SETUP: seen when it falls').toEqual([1, 1]);
+    theirs.clearHazards(); // what draws them ages them, and is not here
+    friend.hide();
+    await w.seconds(1);
+    await falls();
+    await w.seconds(3);
+    friend.show();
+    await w.seconds(0.1);
+    expect([theirs.hazards.length, flown.length]).toEqual([0, 1]);
+    friend.store.setState({ spawnEnemyProjectile });
+    mine.clearHazards();
+  });
+
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
     const { host, friend } = w;
     friend.go({ x: 90, z: 0 });
