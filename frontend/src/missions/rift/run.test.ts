@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { waveOf } from './rules.ts';
-import { makeRift } from './run.ts';
+import { makeRift, type Stage } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { setFriends } from '../../net/players.ts';
 import { act } from '../../net/role.ts';
+import { pictures } from '../../arms/armsWorld.ts';
+import { GameMethods } from '../../GameMethods.ts';
 
 const mobs: { id: number; position: { x: number; y: number; z: number } }[] = [];
 let t = 1000, id = 0;
@@ -12,6 +14,7 @@ const run = makeRift({ getState: useGameStore.getState, setState: useGameStore.s
 const pass = (ms: number) => { for (let k = 0; k < ms; k += 250) { t += 250; run.tick(); } };
 /** Fell whatever comes until the wave that is on has fallen. */
 const fight = () => { for (let i = 0; i < 400 && run.record().run?.phase === 'fight'; i++) { pass(250); mobs.length = 0; } };
+const stage = { camera: null, world: {}, body: null, dt: 0.016 } as unknown as Stage;
 
 beforeEach(() => {
   mobs.length = 0;
@@ -67,4 +70,19 @@ it('counts all of a wave as left from the moment it is called', () => {
   const counts = new Set<number>(), all = waveOf(2).foes.length;
   for (let i = 0; i < 20; i++) { pass(250); if (run.view()?.phase === 'fight') counts.add(run.view()!.left); }
   expect([mobs.length > 0, ...counts]).toEqual([true, all]);
+});
+
+it('shows a monster coming out of the rock once, however many came before and after it', () => {
+  GameMethods.damageMob = (() => null) as never;
+  run.use();
+  pass(3000);
+  pictures.length = 0;
+  run.frame(stage);
+  const up = [...mobs];
+  expect([up.length > 0, pictures.length]).toEqual([true, up.length * 2]);
+  for (let i = 0; i < 201; i++) { mobs.push({ ...up[0], id: 10_000 + i }); run.frame(stage); mobs.pop(); }
+  pictures.length = 0;
+  run.tick();
+  run.frame(stage);
+  expect(pictures.length).toBe(0);
 });
