@@ -104,6 +104,7 @@ jobs:
       - name: Make the look sheet
         if: always() && hashFiles('look/frames*/lookbook.json') != ''
         run: |
+          set -o pipefail
           npm install --no-save --no-audit --no-fund sharp@0.35.1
           node scripts/visual/look-publish.mjs --frames ../look/frames-webgpu --dragon ../look/frames-dragon --out ../look-sheet | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

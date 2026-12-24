@@ -36,7 +36,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # Cloudflare builds with `npm ci` too, which refuses a lockfile that does not go with package.json; `npm install` mends it in silence.
+      # Cloudflare builds with `npm ci`, which refuses one that does not, and `npm install` mends it in silence. A step of its own, since an install that
+      # fails counts as the network's fault (_gh.mjs failedItself).
+      - name: The lockfile goes with package.json
+        run: npm ci --dry-run --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       # The repo is public: nothing about the operator's machine, and no secret, may land in it.
       - run: node scripts/ci/opsec-scan.mjs --all
