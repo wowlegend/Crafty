@@ -42,7 +42,7 @@ export default defineConfig({
     browserName: 'chromium',
     ...(GPU ? { channel: 'chromium' } : {}),
     viewport: { width: 1280, height: 800 },
-    trace: 'retain-on-failure',
+    trace: process.env.E2E_TRY === 'notrace' ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: {
       ...EYES,

@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 9
     strategy:
       fail-fast: false
-      matrix: { how: [traced], n: [1, 2, 3, 4, 5, 6, 7, 8] }
+      matrix: { how: [notrace, timeline], n: [1, 2, 3, 4, 5] }
     defaults: { run: { working-directory: frontend } }
     env: { COVERAGE: '0', E2E_TRY: '${{ matrix.how }}' }
     steps:
@@ -19,4 +19,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: lscpu | grep -E 'Model name|^CPU\(s\)'
-      - run: npx playwright test tests/e2e/save-load.spec.js
+      - run: npx playwright test tests/e2e/save-load.spec.js --retries=0

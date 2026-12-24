@@ -165,7 +165,7 @@ export const test = base.extend({
     page.on('request', (request) => isolated.onRequest(request.url()));
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
-    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+    const cpu = testInfo.retry >= 1 || process.env.E2E_TRY === 'notrace' ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
 
     await use(page);
 
