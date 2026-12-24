@@ -4,17 +4,16 @@ import { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MotionProvider } from './ui/MotionProvider.jsx';
 import { useGameStore } from './store/useGameStore.jsx';
-import { useSimpleExperience, SimpleLevelUpEffect } from './systems/SimpleExperienceSystem.jsx';
+import { useSimpleExperience, Won } from './systems/SimpleExperienceSystem.jsx';
 
 // The banner as App and HUD wire it: the hook keeps the queue for the life of the page, the HUD that draws it goes away
 // whenever a panel opens and comes back when it closes.
 let setHud;
 function Play() {
-  const xp = useSimpleExperience();
+  useSimpleExperience();
   const [hud, set] = useState(true);
   setHud = (on) => act(() => set(on));
-  return hud && <SimpleLevelUpEffect levelUpEffects={xp.levelUpEffects}
-    onEffectComplete={(id) => xp.setLevelUpEffects((prev) => prev.filter((e) => e.id !== id))} />;
+  return hud && <Won />;
 }
 const reach = (level) => act(() => { useGameStore.setState({ level }); });
 

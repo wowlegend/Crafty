@@ -117,10 +117,11 @@ interface BossProps {
     /** The encounter is won and the dragon still falling. */
     dying?: boolean;
     bossPositionRef: React.RefObject<Triple | null>;
-    bossPhase: number; bossHealth: number; bossTier?: number;
+    bossPhase: number; bossTier?: number;
 }
 
-export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }: BossProps) => {
+export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossTier = 0 }: BossProps) => {
+    const bossHealth = useGameStore((s) => s.bossHealth);
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
     const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef<THREE.Group>(null);

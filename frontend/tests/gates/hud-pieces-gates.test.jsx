@@ -40,12 +40,13 @@ const number = (id) => { const n = screen.getByTestId(id).querySelector('.vital-
 describe('the vitals', () => {
   it('a number stands beside a bar only when it is not full, or for a moment after it moved', () => {
     vi.useFakeTimers();
-    const { rerender } = render(<Vitals gameSystems={FULL} />);
+    set(FULL);
+    render(<Vitals />);
     expect([number('stat-health'), number('stat-mana')], 'full bars at rest').toEqual([null, null]);
-    rerender(<Vitals gameSystems={{ ...FULL, playerHealth: 73 }} />);
+    set({ playerHealth: 73 });
     expect(number('stat-health')).toBe('73');
     expect(screen.getByTestId('stat-health').querySelector('[data-fill]').style.transform).toBe('scaleX(0.73)');
-    rerender(<Vitals gameSystems={FULL} />);
+    set(FULL);
     expect(number('stat-health'), 'healed to the full: said once more').toBe('100');
     act(() => vi.advanceTimersByTime(3000));
     expect(number('stat-health')).toBeNull();
@@ -53,7 +54,7 @@ describe('the vitals', () => {
 
   it('the fire stands as high as the ember meter, in the player\'s language', () => {
     set({ ember: 40, locale: 'zh-CN' });
-    render(<Vitals gameSystems={FULL} />);
+    render(<Vitals />);
     const fire = screen.getByTestId('ember-bar');
     expect([fire.getAttribute('aria-label'), fire.getAttribute('aria-valuenow'), fire.dataset.full]).toEqual(['余烬', '40', 'false']);
     const lit = () => fire.querySelector('.fire-lit').style.clipPath;
@@ -68,7 +69,7 @@ describe('the vitals', () => {
   it('each element in hand has a round with its key, dark while the mana is short for it, and the one last thrown is bright', () => {
     set({ mana: 100, ember: 30, activeSpell: 'iceball' });
     book({ open: ['fire', 'frost', 'storm'] });
-    render(<Vitals gameSystems={FULL} />);
+    render(<Vitals />);
     expect(keys()).toEqual([['element-fire', '1', 'true'], ['element-frost', '2', 'true'], ['element-storm', '3', 'true']]);
     expect([...document.querySelectorAll('[data-inhand="true"]')].map((el) => el.dataset.testid)).toEqual(['element-frost']);
     set({ mana: 9 });
@@ -78,7 +79,7 @@ describe('the vitals', () => {
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
     set({ ember: EMBER_MAX });
     book({ owed: ['spell', 'heavy'] });
-    render(<Vitals gameSystems={FULL} />);
+    render(<Vitals />);
     expect(screen.getByTestId('awaken-key').textContent).toBe('R');
     const waiting = screen.getByTestId('rune-waiting');
     expect(waiting.textContent).toBe('K2');
@@ -92,12 +93,12 @@ describe('the vitals', () => {
     isTouchUIMode.mockReturnValue(true);
     set({ ember: EMBER_MAX });
     book({ open: ['fire', 'frost'], owed: ['spell'] });
-    render(<Vitals gameSystems={FULL} />);
+    render(<Vitals />);
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
   });
 
   it('the earned powers take no room until one is given', () => {
-    render(<Vitals gameSystems={FULL} />);
+    render(<Vitals />);
     expect(screen.queryByTestId('earned-power')).toBeNull();
     set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
     expect(screen.getByTestId('earned-power').getAttribute('aria-label')).toBe('Dive');
@@ -105,7 +106,7 @@ describe('the vitals', () => {
 });
 
 describe('the belt', () => {
-  const belt = (blocks, more) => <Belt gameState={{ selectedBlock: 'grass', inventory: { blocks }, setSelectedBlock: vi.fn(), ...more }} level={7} xpProgress={42} />;
+  const belt = (blocks, more) => <Belt gameState={{ selectedBlock: 'grass', inventory: { blocks }, setSelectedBlock: vi.fn(), ...more }} />;
   const slot = (b) => document.querySelector(`[data-hotbar-block="${b}"]`);
   // Every placement spends a block, so a last one and none must not look alike.
   it('draws the count of every slot, 0 and 1 included, and dims only the empty ones', () => {
@@ -114,9 +115,10 @@ describe('the belt', () => {
     const read = (b) => [slot(b).querySelector('[data-hotbar-count]').textContent, slot(b).dataset.empty];
     expect(['grass', 'dirt', 'stone', 'wood', 'sand'].map(read)).toEqual([['5', 'false'], ['1', 'false'], ['0', 'true'], ['0', 'true'], ['999+', 'false']]);
   });
-  it.each([[0, '0%'], [140, '100%'], [-5, '0%'], [undefined, '0%']])('xp %s fills the thread to %s', (xp, width) => {
-    render(<Belt gameState={{ selectedBlock: null, inventory: {} }} level={7} xpProgress={xp} />);
-    expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 7']);
+  it.each([[0, '0%'], [75, '50%'], [400, '100%'], [-5, '0%'], [undefined, '0%']])('%s XP toward level 3 fills the thread to %s', (currentXP, width) => {
+    set({ level: 2, currentXP });
+    render(<Belt gameState={{ selectedBlock: null, inventory: {} }} />);
+    expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 2']);
   });
   it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {
     set({ activeSpell: 'iceball' });
@@ -166,7 +168,8 @@ describe('the fight', () => {
     expect([jade({ health: 20 }), jade({ health: 1 }), jade({ health: 1, elite: 'ember' })]).toEqual(['false', 'true', 'false']);
   });
   it('the dragon\'s line: its tier\'s name in the player\'s language, its life, and a cut at each phase', () => {
-    const bar = (p) => <BossHealthBar bossActive bossHealth={350} bossMaxHealth={700} {...p} />;
+    const bar = (p) => <BossHealthBar bossActive bossMaxHealth={700} {...p} />;
+    set({ bossHealth: 350 });
     const { rerender, container } = render(bar({}));
     expect(container.textContent).toBe('Shadow Dragon');
     expect(container.querySelector('[data-fill]').style.transform).toBe('scaleX(0.5)');

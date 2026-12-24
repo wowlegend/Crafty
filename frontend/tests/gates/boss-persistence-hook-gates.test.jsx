@@ -44,7 +44,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
   it('hands the player back the dragon at the HP they left it at', () => {
     useGameStore.setState({ bossHealth: 35, bossActive: true, bossDefeated: false });
     const { result } = renderHook(() => useBossSystem(9));
-    expect(result.current.bossHealth).toBe(35);
+    expect(useGameStore.getState().bossHealth).toBe(35);
     expect(result.current.bossActive).toBe(true);
   });
 
@@ -73,7 +73,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
 
   it('mounts a fresh encounter at full health when nothing was restored', () => {
     const { result } = renderHook(() => useBossSystem(1));
-    expect(result.current.bossHealth).toBe(MAX);
+    expect(useGameStore.getState().bossHealth).toBe(MAX);
     expect(result.current.bossActive).toBe(false);
     expect(result.current.bossPhase).toBe(0);
   });
@@ -120,13 +120,13 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     expect(hook.result.current.bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
     act(() => hook.result.current.damageBoss((MAX - 300) * BOSS_HIDE));
     hook.rerender({ l: 10 });
-    expect(hook.result.current.bossHealth).toBe(300);
+    expect(useGameStore.getState().bossHealth).toBe(300);
     expect(typeof useGameStore.getState().suspendBossEncounter, 'the give-up path is not published on the store').toBe('function');
     act(() => useGameStore.setState({ playerPosition: away }));
     act(() => useGameStore.getState().suspendBossEncounter());
     hook.rerender({ l: 10 });
     expect(hook.result.current.bossActive).toBe(false);
-    expect(hook.result.current.bossHealth).toBe(300);
+    expect(useGameStore.getState().bossHealth).toBe(300);
     expect(useGameStore.getState().bossActive).toBe(false);
     expect(useGameStore.getState().bossHealth).toBe(300);
     // Away from the lair the poll waits; at the lair it wakes the SAME fight.
@@ -136,7 +136,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     act(() => { vi.advanceTimersByTime(1600); });
     hook.rerender({ l: 10 });
     expect(hook.result.current.bossActive, 'the lair did not re-arm after the suspend').toBe(true);
-    expect(hook.result.current.bossHealth).toBe(300);
+    expect(useGameStore.getState().bossHealth).toBe(300);
   });
 });
 

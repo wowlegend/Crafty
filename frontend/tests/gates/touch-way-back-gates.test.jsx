@@ -23,10 +23,9 @@ function Game() {
   const gameState = useGameStore(useShallow(selectHudState));
   const isAlive = useGameStore((s) => s.isAlive);
   const isPointerLocked = useActiveInput();
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
+      {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState}
         questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
       <TouchControls />
       <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
