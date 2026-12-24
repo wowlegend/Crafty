@@ -20,7 +20,7 @@ function fake(costMs: number) {
     _renderObjectDirect(object: { name: string }) { const d = of(object); d.pipeline ??= { ready: true }; if (d.pipeline.ready) shown.push(object.name); },
   } as unknown as StagedRenderer;
   const frame = (scene: object, objects: object[], material: object = {}) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, material, scene, {}, {}, null, {}); return [...shown]; };
-  return { renderer, frame, freed, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
+  return { renderer, frame, freed, spend: (ms: number) => { clock += ms; }, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
 }
 const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
 
@@ -36,6 +36,23 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b']);
     three.compiled(); await Promise.resolve(); play();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
+  });
+
+  it('wait for no shader but their own: the land behind you stands there as you turn, whatever is being written', async () => {
+    const world = {}, three = fake(BUILD_MS * 2), { play } = stageDraws(three.renderer, [world], three.now), rock = {};
+    const { _objects, _nodes, _pipelines, _bindings } = three.renderer as unknown as Record<string, Record<string, unknown>>, own = { vertexShader: 'v', fragmentShader: 'f' };
+    // Another piece of land has the first one's looks, and the first one's program is on the card.
+    Object.assign(_objects!, { get: (o: { initialCacheKey?: string; name: string }) => Object.assign(o, { initialCacheKey: o.name.split(' ')[0] }) });
+    Object.assign(_nodes!, { nodeBuilderCache: new Map([['land', own]]), updateForRender() {} });
+    Object.assign(_bindings!, { updateForRender: () => three.spend(0.5) });
+    Object.assign(_pipelines!, { programs: { vertex: new Map([['v', {}]]), fragment: new Map([['f', {}]]) }, caches: new Map([['one', {}]]), _getRenderCacheKey: () => 'one' });
+    const compile = _pipelines!.getForRender as (o: object, made: unknown[]) => void, get = _pipelines!.get as (o: object) => { pipeline?: object };
+    _pipelines!.getForRender = (o: { name: string }, made: unknown[]) => { if (o.name.startsWith('land')) get(o).pipeline = { ready: true }; else { three.spend(BUILD_MS * 2); compile(o, made); } };
+    const lands = Array.from({ length: 12 }, (_, i) => thing(`land ${i}`));
+    play();
+    expect(three.frame(world, [thing('tower'), thing('mill'), ...lands], rock)).toHaveLength(8); // four milliseconds of it, half a one each
+    play();
+    expect(three.frame(world, [thing('forge'), ...lands], rock)).toHaveLength(12);
   });
 
   it('are known by what they hang under, so that a film of them begins with the last', async () => {

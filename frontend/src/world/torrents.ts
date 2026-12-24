@@ -1,7 +1,7 @@
 // Waterfalls. Where a mountain drops sixty metres or a hundred straight into a lake, water comes down it: a torrent breaks out where the cliff begins,
 // finds its way as rain would, by the steepest ground to the water, parts round the rock, leaps where it falls away and strikes where it is met again. Nothing is
 // cut into the land for it and nothing touches it, so a world has the falls its own cliffs make, the same for everybody in it. Pure.
-import * as THREE from 'three';
+import { Box3, CatmullRomCurve3, MathUtils, Sphere, Vector3 } from 'three';
 import { SEA_LEVEL } from './oceanProfile.ts';
 
 type GroundAt = (x: number, z: number) => number;
@@ -19,11 +19,11 @@ const LEAP = 3.2, G = 9.8;
 const dice = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 /** A smooth wander between -1 and 1. */
 const wander = (t: number, own: number) => { const i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f); return (dice(i + own) * (1 - s) + dice(i + 1 + own) * s) * 2 - 1; };
-const smooth = THREE.MathUtils.smoothstep;
+const smooth = MathUtils.smoothstep;
 
 interface Way { way: { x: number; z: number; y: number }[]; sheer: number }
 /** The way down from (x, z), a point every STEP metres from where the cliff begins, or null where it does not come to the water; and how far of its fall is sheer. */
-function* descend(at: GroundAt, x: number, z: number): Generator<void, Way | null> {
+function descend(at: GroundAt, x: number, z: number): Way | null {
   let y = at(x, z), dx = 0, dz = 0, sheer = 0;
   const way = [{ x, z, y }];
   for (let k = 0; k < STEPS; k++) {
@@ -39,7 +39,6 @@ function* descend(at: GroundAt, x: number, z: number): Generator<void, Way | nul
     y = Math.min(y, next);
     way.push({ x, z, y });
     if (y < SEA_LEVEL - 0.6) return way.length > 5 ? { way, sheer } : null;
-    if (k % 8 === 7) yield;
   }
   return null;
 }
@@ -87,9 +86,9 @@ function strandsOf(at: GroundAt, { way: whole, sheer }: Way, own: number): Torre
   // No water stands on a peak: it breaks out of the rock a good way under it.
   const spring = SEA_LEVEL + (peakOver(at, whole[0]!.x, whole[0]!.z) - SEA_LEVEL) * (0.78 + 0.1 * dice(own + 6)), rough = whole.slice(Math.min(whole.length - 6, Math.max(0, whole.findIndex((p) => p.y < spring))));
   // The way, bent softly, a point a metre, and at every point which way is aside and how far down the mountain it is.
-  const curve = new THREE.CatmullRomCurve3(rough.map((p) => new THREE.Vector3(p.x, p.y, p.z))), top = rough[0]!.y, flat = rough.length * STEP, n = Math.max(10, Math.round(flat));
+  const curve = new CatmullRomCurve3(rough.map((p) => new Vector3(p.x, p.y, p.z))), top = rough[0]!.y, flat = rough.length * STEP, n = Math.max(10, Math.round(flat));
   const spine = Array.from({ length: n + 1 }, (_, i) => curve.getPoint(i / n)), a = spine.at(-2)!, b = spine.at(-1)!, out = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-  for (let i = 1; i <= 10; i++) spine.push(new THREE.Vector3(b.x + ((b.x - a.x) / out) * i, SEA_LEVEL, b.z + ((b.z - a.z) / out) * i));
+  for (let i = 1; i <= 10; i++) spine.push(new Vector3(b.x + ((b.x - a.x) / out) * i, SEA_LEVEL, b.z + ((b.z - a.z) / out) * i));
   const size = 4.5 + Math.min(8, sheer * 0.07), spray: Torrent['spray'] = [];
   const line = (from: number, aside: number, bend: number, wild = 1) => spine.slice(from).map((p, i) => {
     const q = spine[Math.min(spine.length - 1, from + i + 2)]!, o = spine[Math.max(0, from + i - 2)]!, l = Math.hypot(q.x - o.x, q.z - o.z) || 1, far = (top - p.y) / 13;
@@ -112,14 +111,13 @@ function strandsOf(at: GroundAt, { way: whole, sheer }: Way, own: number): Torre
   return { strands, top, spray };
 }
 
-/** The one waterfall of the square of land (cx, cz), if its ground has the cliff for it. It gives way every forty times or so that it asks the land for its height, about half a millisecond. */
-export function* torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Generator<void, Torrent | null> {
+/** The one waterfall of the square of land (cx, cz), if its ground has the cliff for it. */
+export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Torrent | null {
   let best: (Way & { score: number; own: number }) | null = null;
   for (let i = 0; i < TRIES; i++) {
     const own = cx * 71.3 + cz * 137.9 + i * 17.17 + (seed % 9973) * 0.731, x = (cx + dice(own)) * CELL, z = (cz + dice(own + 0.5)) * CELL, y = at(x, z);
     if (y < HIGH) continue;
-    yield;
-    const found = yield* descend(at, x, z);
+    const found = descend(at, x, z);
     if (!found || found.sheer < DROP) continue;
     const score = found.sheer - found.way.length * STEP * 0.25;
     if (!best || score > best.score) best = { ...found, score, own };
@@ -127,33 +125,36 @@ export function* torrentIn(cx: number, cz: number, at: GroundAt, seed: number): 
   return best && strandsOf(at, best, best.own);
 }
 
+/** What is drawn of one, ready for the card: by name, its numbers and how many of them a corner has; and the ball round it all. */
+export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number] }
+const shape = (data: readonly (readonly [string, number[], number])[], index: number[], box: Box3): Shape => {
+  const { center: { x, y, z }, radius } = box.getBoundingSphere(new Sphere());
+  return { data: data.map(([name, numbers, size]) => [name, new Float32Array(numbers), size]), index: new Uint32Array(index), ball: [x, y, z, radius] };
+};
+
 const ACROSS = 8;
 /** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along, `flow` how free it falls, how hard it strikes, how far down it is (0 to 1), half its width. */
-export function sheetOf({ strands }: Torrent, at: GroundAt): THREE.BufferGeometry {
+export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
   const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], index: number[] = [];
   strands.forEach((way, s) => {
     const total = way.at(-1)!.along, first = place.length / 3;
     way.forEach((p, i) => {
       const a = way[Math.max(0, i - 2)]!, b = way[Math.min(way.length - 1, i + 2)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, steep = Math.min(1, Math.max(0, (a.y - b.y) / l / 1.5));
-      const up = new THREE.Vector3(dx * steep, 1 - steep * 0.8, dz * steep).normalize();
+      const up = new Vector3(dx * steep, 1 - steep * 0.8, dz * steep).normalize();
       for (let j = 0; j <= ACROSS; j++) {
         const u = ((j / ACROSS) * 2 - 1) * p.wide / 2, x = p.x - dz * u, z = p.z + dx * u;
         // Its edges lie on the rock they run over, as far as that is near.
-        const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, THREE.MathUtils.clamp(at(x, z) + 0.4, p.y - 0.9, p.y + 0.9));
+        const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, MathUtils.clamp(at(x, z) + 0.4, p.y - 0.9, p.y + 0.9));
         place.push(x, y, z); out.push(up.x, up.y, up.z); uv.push(u + s * 37, p.along + s * 11); flow.push(p.air, p.strikes, p.along / total, ((j / ACROSS) * 2 - 1));
         if (i && j) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
       }
     });
   });
-  const g = new THREE.BufferGeometry();
-  for (const [name, data, size] of [['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
-  g.setIndex(index);
-  g.computeBoundingSphere();
-  return g;
+  return shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], index, new Box3().setFromArray(place));
 }
 
 /** Its spray as one shape: quads that stand about each place it strikes and rise; `about` a puff's middle and size, `own` its time and how thick it is. */
-export function sprayOf({ spray }: Torrent): THREE.BufferGeometry {
+export function sprayOf({ spray }: Torrent): Shape {
   const place: number[] = [], about: number[] = [], own: number[] = [], index: number[] = [];
   spray.forEach((s, k) => {
     const many = Math.min(9, 3 + Math.round(s.size / 3));
@@ -163,11 +164,7 @@ export function sprayOf({ spray }: Torrent): THREE.BufferGeometry {
       index.push(v, v + 1, v + 2, v, v + 2, v + 3);
     }
   });
-  const g = new THREE.BufferGeometry();
-  for (const [name, data, size] of [['position', place, 3], ['about', about, 4], ['own', own, 2]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
-  g.setIndex(index);
-  const box = new THREE.Box3();
-  for (const s of spray) box.expandByPoint(new THREE.Vector3(s.x, s.y, s.z));
-  g.boundingSphere = box.expandByScalar(26).getBoundingSphere(new THREE.Sphere());
-  return g;
+  const box = new Box3();
+  for (const s of spray) box.expandByPoint(new Vector3(s.x, s.y, s.z));
+  return shape([['position', place, 3], ['about', about, 4], ['own', own, 2]], index, box.expandByScalar(26));
 }
