@@ -174,17 +174,24 @@ export function villageWalls(ground: Ground, top: number) {
 
 /** From here up a house is roof and beams, metres over its foot: over any head that walks in it. */
 const EAVES_M = 2.2;
-/** The village's roofs, in the world, as one shape: what a camera behind the hero must not go through, and what a glider lands on. */
+/** The village's roofs, in the world, as one shape: what a camera behind the hero must not go through, and what a glider lands on. A gable or a chimney
+ *  drawn in one piece from the ground up is part of them from the eaves up: without it whoever flew at one ended inside the house. */
 export function villageRoofs(models: Models, ground: Ground, top: number): THREE.BufferGeometry | null {
-  const at: number[] = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const at: number[] = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], cut: number[] = [], q = new THREE.Vector3();
   for (const { kind, matrix } of villageThings(ground, top)) {
     const far = kind in HUB_WALLS && kind !== 'watchtower' ? models[kind]?.far : null, p = far?.getAttribute('position');
     if (!far || !p) continue;
     const n = far.index?.count ?? p.count;
     for (let i = 0; i + 2 < n; i += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, far.index ? far.index.getX(i + k) : i + k);
-      if (Math.min(v[0].y, v[1].y, v[2].y) < EAVES_M) continue;
-      for (const q of v) { q.applyMatrix4(matrix); at.push(q.x, q.y, q.z); }
+      // What of it lies over the eaves: nothing, itself or a corner of it, or all but a corner.
+      cut.length = 0;
+      for (let k = 0; k < 3; k++) {
+        const a = v[k], b = v[(k + 1) % 3];
+        if (a.y >= EAVES_M) q.copy(a).applyMatrix4(matrix).toArray(cut, cut.length);
+        if (a.y >= EAVES_M !== b.y >= EAVES_M) q.lerpVectors(a, b, (EAVES_M - a.y) / (b.y - a.y)).applyMatrix4(matrix).toArray(cut, cut.length);
+      }
+      for (let k = 3; k + 3 < cut.length; k += 3) at.push(cut[0], cut[1], cut[2], ...cut.slice(k, k + 6));
     }
   }
   return at.length ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)) : null;

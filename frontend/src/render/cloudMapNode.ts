@@ -249,6 +249,7 @@ export class CloudMap {
   older = texture(this.blank);
   newer = texture(this.blank);
   fade = uniform(1);
+  from = 0; // what the fade starts from: above 0 when a step of quality began the next picture anew, half-way over
   /** How much of the clouds is seen, 0 to 1: the first picture of them may come after the land's, and then they gather. */
   rise = uniform(0);
   slideOld = uniform(new THREE.Vector3());
@@ -288,6 +289,8 @@ export class CloudMap {
     this.begin();
     this.next = 2;
     this.fresh = true;
+    this.column = 0;
+    this.from = this.fade.value;
   }
 
   /** What the next picture is drawn with: the world as it stands now. */
@@ -348,8 +351,8 @@ export class CloudMap {
       const { round } = this;
       void buildAhead(renderer, () => this.paint(renderer, 0, 1)).then(() => { if (this.round === round) this.building = false; });
     }
-    if ((this.marching || this.building) && !now) { this.fresh ||= jump; this.show(state); return; }
-    if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
+    if ((this.marching || this.building) && !now) { if (jump) this.fresh = this.hurry = true; this.show(state); return; }
+    if (this.fresh || jump) { this.hurry ||= jump || !this.new; this.column = 0; this.fresh = false; }
     if (this.column === 0) this.open(state);
     const to = now ? width : Math.min(width, this.column + Math.min(this.slice, Math.ceil(width / (this.hurry ? HURRY : this.tier.frames))));
     this.march(renderer, this.column, to);
@@ -360,7 +363,7 @@ export class CloudMap {
       this.new = done;
       this.next = this.pictures.findIndex((p) => p !== this.old && p !== this.new);
       this.hurry = false;
-      this.column = 0;
+      this.column = this.from = 0;
       for (const p of this.retired) if (p !== this.old) p.target.dispose();
       this.retired = this.retired.filter((p) => p === this.old);
     }
@@ -376,7 +379,7 @@ export class CloudMap {
     this.newer.value = this.new.target.texture;
     this.sizeOld.value.set(this.old.target.width, this.old.target.height);
     this.sizeNew.value.set(this.new.target.width, this.new.target.height);
-    this.fade.value = this.hurry ? 1 : this.column / width;
+    this.fade.value = this.hurry ? 1 : this.from + (1 - this.from) * (this.column / width);
     this.eyeY.value = state.eye.y;
     for (const [{ shot: s }, slide] of [[this.old, this.slideOld], [this.new, this.slideNew]] as const) {
       slide.value.set(
