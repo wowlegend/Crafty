@@ -1,0 +1,66 @@
+ok   arms-bramble (4 s in 31) Bramble Blade: the last cut of the string roots whom it hits
+       11s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   arms-tidepiercer (1 s in 11) Tidepiercer: any hit slows to under half pace
+       16s fell: {"at":[129.5,47.4,83.3],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.5 m"],"panel":[]}
+ok   arms-emberbrand (5 s in 19) Emberbrand: the last cut sets whom it hits alight, and the fire goes on hurting
+       17s fell: {"at":[131.4,47.9,81.8],"health":"420/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.5 m"],"panel":[]}
+ok   arms-reaver (4 s in 7) the Reaver takes far more of who is under two fifths of their health
+       22s fell: {"at":[131.3,47.9,81.5],"health":"420/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.5 m"],"panel":[]}
+ok   arms-maul (15 s in 24) Mason's Maul takes more of the big than of the small {"small":[160,320,160],"big":[216,216,216]}
+       27s fell: {"at":[131.2,47.9,81.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.1 m"],"panel":[]}
+ok   arms-pike (16 s in 30) Watchman's Pike reaches a metre farther than another spear {"pike":5.2,"spear":4.4}
+       41s fell: {"at":[131.2,48.9,76.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   arms-gravecleaver (2 s in 6) Gravecleaver: a kill with the blade gives back a twelfth of all health
+       57s fell: {"at":[131.5,47.7,83.5],"health":"390/390","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-gravecleaver-fire (2 s in 4) Gravecleaver heals for a kill by a spell too, as its words say of every kill
+       59s fell: {"at":[131.4,47.7,83.1],"health":"99/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-sunsplitter (4 s in 8) Sunsplitter: a great blow sends a wave of light on that cuts all in its way
+       61s fell: {"at":[131.5,47.7,83.5],"health":"94/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-worldbreaker (10 s in 12) Worldbreaker: its quake reaches past another hammer's and tosses whom it meets {"w":{"took":[629,403,403],"high":2.5644661933991757},"m":{"took":[601,385,0],"high":1.0826520846289525}}
+       66s fell: {"at":[131.3,102,80.6],"health":"435/435","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5.7 m","zombie 11.6 m","zombie 14 m"],"panel":[]}
+ok   arms-everfrost-water (9 s in 26) with Everfrost in hand the hero walks out over the sea on ice
+       76s fell: {"at":[131.5,101.9,83.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-axe-flies (7 s in 12) a thrown axe hits one far off and comes home, also to a hand that holds a sword by then, and no weapon is lost
+       85s fell: {"at":[-420.8,29.9,-151.5],"health":"455/455","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   arms-bare-hand (5 s in 6) with no weapon worn a blow still lands, for little
+       92s fell: {"at":[131.3,47.9,81.7],"health":"390/390","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+ok   arms-swim-swing (2 s in 5) in the saddle a weapon keeps its art
+       97s fell: {"at":[131.4,47.7,83],"health":"370/370","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+ok   arms-lodestone (5 s in 8) Lodestone: whoever falls leaves a stone round the hero, and a great blow sends them
+       99s fell: {"at":[131.5,47.7,83.5],"health":"420/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.5 m"],"panel":[]}
+ok   arms-prism-shard (2 s in 5) Prism Shard: the fire of one that dies jumps to those near it
+       104s fell: {"at":[131.2,48.2,79.7],"health":"410/410","alive":false,"level":12,"coins":6,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 7.9 m"],"panel":[]}
+ok   arms-thorn-heart (2 s in 4) Thorn Heart: what strikes the hero takes it back
+       106s fell: {"at":[131.5,47.7,83.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.4 m","zombie 3.4 m","zombie 4.3 m"],"panel":[]}
+ok   arms-thorn-heart-stomp (7 s in 12) Thorn Heart answers a brute's stomp as well
+       108s fell: {"at":[131.3,47.6,84.3],"health":"400/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.7 m"],"panel":[]}
+ok   arms-ghost-tame (3 s in 7) Ghost Blades let a foe that is weak enough to bind live while it is bound
+       114s fell: {"at":[131.2,48.5,90.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["moss_brute 6.9 m"],"panel":[]}
+ok   arms-last-word-chain (5 s in 7) Last Word: one kill in a pack of weak ones ends them one after another, and each is paid for once {"down":9,"xp":452}
+       117s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-blood-cup-beast (2 s in 8) Blood Cup goes on healing in a beast's body
+       122s fell: {"at":[130.9,47.6,83.1],"health":"410/410","alive":false,"level":12,"coins":105,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-wear-twice (3 s in 11) two quick presses on Wear leave the thing on
+       125s fell: {"at":[131.5,47.7,83.5],"health":"101/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-sell-twice (2 s in 5) two quick presses on Sell at Bram's sell one weapon, never the next one as well
+       127s fell: {"at":[131.5,47.7,83.5],"health":"410/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-potion (3 s in 4) a potion in the bag heals and is spent; a full hero keeps it
+       130s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":8,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-crate-escape (3 s in 5) a crate opened and the page closed while its reel turns still gives its weapon
+       133s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-drops-at-shore (3 s in 7) what falls out of a monster over the sea can still be picked up {"lies":1}
+       136s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  arms-potion-in-a-fight (7 s in 21) one press drinks in the middle of a fight, the flask first and then a potion: no page opens, a hasty second press wastes none, and the next blow lands
+::error title=arms-potion-in-a-fight (touch)::health went from 40 to 40
+::error title=arms-potion-in-a-fight (touch)::flasks and potions left: [3,3], not [0,3]
+::error title=arms-potion-in-a-fight (touch)::flasks and potions left: [2,3], not [0,2]
+ok   arms-falls-with-axe-out (11 s in 26) a hero who falls while their axe is in the air rises with it in hand, and can throw it again
+       23s fell: {"at":[131.4,47.8,82.7],"health":"225/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+       25s fell: {"at":[131.4,47.9,81.8],"health":"0/390","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 6.3 m"],"panel":[]}
+ok   arms-level-while-fallen (4 s in 7) a level that comes to a fallen hero is kept, and neither fills their bar nor stands them up: they rise with it by Respawn
+       34s fell: {"at":[131.3,47.8,82.4],"health":"390/390","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.8 m"],"panel":[]}
+       35s fell: {"at":[131.5,47.7,83.5],"health":"0/330","alive":false,"level":8,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-changed-and-swung (7 s in 10) a hammer put on in the bag strikes at the first press after it, and its great blow gathers and lands {"light":216,"great":549}
+       39s fell: {"at":[0,53,0],"health":"330/330","alive":false,"level":8,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of arms (touch): 29 of 30 as they should be, 1 bad, 0 known, 0 wrong once, in 6.5 min
