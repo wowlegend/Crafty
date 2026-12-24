@@ -59,6 +59,14 @@ class Of:
         return self.names.index(name)
 
 
+def _made(cast):
+    """BAKE_ONLY=head,eyes,hair: those shells alone, for a quick look."""
+    ch, only = cast.make(), os.environ.get('BAKE_ONLY')
+    if only:
+        ch.shells = [s for s in ch.shells if s.name in only.split(',')]
+    return ch
+
+
 def _load(who, tris, fine):
     global CH
     sys.path[:] = [p for p in sys.path if 'scripts/modules' not in p]  # the parent's Blender left its own bpy ahead of ours
@@ -66,13 +74,25 @@ def _load(who, tris, fine):
     import human
     human.THREADS[0] = 1
     cast = importlib.import_module(who)
-    CH = cast.make()
+    CH = _made(cast)
     CH.matter, CH.lie, CH.fine = getattr(cast, 'MATTER', {}), getattr(cast, 'grain', None), getattr(cast, 'FINE', {})
     total = sum(s.tris for s in CH.shells if s.kind in KINDS)
     for s in CH.shells:
         if s.kind in KINDS:
             s.tris = int(s.tris * tris / total * (2 if s.kind == 'glow' else 1))
             s.voxel *= fine
+
+
+# What a surface does with light beside mirroring it, a corner's worth at a time (src/render/bodyLight.ts): blood under skin, the nap of cloth, the sheen along a hair.
+LIVES = {'skin': 0, 'flesh': 0, 'cloth': 1, 'wool': 1}
+
+
+def lives(M, names):
+    out = np.zeros((len(M), 4))
+    for j, n in enumerate(names):
+        if n in LIVES:
+            out[:, LIVES[n]] += M[:, j]
+    return out
 
 
 def carved(s):
@@ -104,22 +124,24 @@ def _surface(i):
     if s.kind == 'fur':
         v, n, uv, c, W, t = s.grow(CH.rig.names)
         j, w = quantize_weights(W)
-        return i, v, n, t, c, None, uv, j, w, 0
+        return i, v, n, t, c, None, uv, j, w, 0, np.tile([0, 0, getattr(s, 'gleam', 0.35), 0], (len(v), 1))
     t0 = time.time()
     v, n, t = mesh.surface(s)
     c, W = s.attributes(v, CH.rig.names)
-    if not carved(s):
+    if not carved(s) and not getattr(s, 'crisp', False):
         v, n, t, c, W = rounder(v, n, t, c, W)
     size = CH.size
     solid = [x for x in CH.shells if x.kind in ('body', 'face', 'crust')]
     if s.kind == 'glow':
         j, w = quantize_weights(W)
-        return i, v, n, t, c, np.ones(len(v)), np.zeros(len(v)), j, w, 0
+        return i, v, n, t, c, np.ones(len(v)), np.zeros(len(v)), j, w, 0, np.zeros((len(v), 4))
     occ = sum(w * np.clip((k * size - mesh.scene_field(solid, v + n * k * size)) / (k * size), 0, 1) for k, w in ((0.02, 1.0), (0.06, 0.9), (0.14, 0.7), (0.30, 0.5))) / 3.1
     e = 0.018 * size
     ring = np.mean([s.field(v + e * d) for d in np.vstack([np.eye(3), -np.eye(3)])], 0) / e
     j, w = quantize_weights(W)
-    return i, v, n, t, np.clip(c, 0, 1), np.clip(1 - 1.1 * s.ao * occ, 0.15, 1), np.clip(ring * 1.6, -0.4, 0.6), j, w, time.time() - t0
+    of = Of(CH.matter)
+    alive = lives(s.matter(v, of) if carved(s) else of.nearest(np.clip(c, 0, 1)), of.names)
+    return i, v, n, t, np.clip(c, 0, 1), np.clip(1 - 1.1 * s.ao * occ, 0.15, 1), np.clip(ring * 1.6, -0.4, 0.6), j, w, time.time() - t0, alive
 
 
 def along(s, p, N, reach=0.012):
@@ -301,7 +323,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     from build import SUFFIX
     t0 = time.time()
     cast = importlib.import_module(who)
-    ch, apart, dyed = cast.make(), getattr(cast, 'APART', False), getattr(cast, 'DYED', ())
+    ch, apart, dyed = _made(cast), getattr(cast, 'APART', False), getattr(cast, 'DYED', ())
     with ProcessPoolExecutor(4, get_context('spawn'), _load, (who, tris, fine)) as pool:
         got = sorted(pool.map(_surface, range(len(ch.shells))), key=lambda r: r[0])
         print(f'  clay {time.time() - t0:.0f}s, {sum(len(g[3]) for g in got)} triangles')
@@ -309,16 +331,17 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         skin = [g for g in got if ch.shells[g[0]].kind in KINDS and not (apart and ch.shells[g[0]].kind == 'glow')]
         atlas = xatlas.Atlas()
         for g in skin:
-            # Heads are what players look at: their charts get more of the sheet.
+            # Heads are what players look at: their charts get more of the sheet, and a person's face and eyes the most.
             near_face = np.isin(np.array(ch.rig.names)[g[7][np.arange(len(g[7])), g[8].argmax(1)]], HEAD).mean() > 0.5
-            atlas.add_mesh((g[1] * (1.75 if near_face else 1)).astype(np.float32), g[3].astype(np.uint32), g[2].astype(np.float32))
+            face, share = ch.shells[g[0]].name in ('head', 'eyes'), getattr(cast, 'FACE_SHARE', None)
+            atlas.add_mesh((g[1] * (share if share and face else (1.2 if share else 1.75) if near_face else 1)).astype(np.float32), g[3].astype(np.uint32), g[2].astype(np.float32))
         coats = [g for g in got if ch.shells[g[0]].kind == 'fur']
         if coats:  # the strand picture's own square on the sheet
             side = getattr(cast, 'COAT_SHARE', 0.34) * np.sqrt(sum(np.linalg.norm(np.cross(g[1][g[3][:, 1]] - g[1][g[3][:, 0]], g[1][g[3][:, 2]] - g[1][g[3][:, 0]]), axis=1).sum() / 2 for g in skin))
             square = np.array([[0, 0, 0], [side, 0, 0], [side, side, 0], [0, side, 0]], np.float32)
             atlas.add_mesh(square, np.array([[0, 1, 2], [0, 2, 3]], np.uint32), np.tile(np.float32([0, 0, 1]), (4, 1)))
         co, po = xatlas.ChartOptions(), xatlas.PackOptions()
-        co.max_cost, co.normal_deviation_weight, co.normal_seam_weight = 4.0, 1.0, 1.0
+        co.max_cost, co.normal_deviation_weight, co.normal_seam_weight = getattr(cast, 'CHARTS', (4.0, 1.0, 1.0))
         po.resolution, po.padding, po.bilinear, po.blockAlign = size, 3, True, False
         atlas.generate(co, po)
         W, H = atlas.width, atlas.height
@@ -416,7 +439,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     k, up = ch.scale, np.array([0, ch.lift, 0])
     parts = {}
     for g, vm, ti, uv in pieces:
-        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 0)})
+        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 'm': g[10][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 0)})
         if dyed:
             parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = np.tile([1.0, 1, 1, 0 if ch.shells[g[0]].name in dyed else 1], (len(vm), 1))
     meshes = []
@@ -432,7 +455,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                     continue
                 b = len(m['v'])
                 uv = corner[0] + g[6][:, :1] * (corner[1] - corner[0]) + g[6][:, 1:] * (corner[2] - corner[0])
-                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
+                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
                     m[a] = np.concatenate([m[a], x])
                 # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
                 both = np.vstack([g[3], g[3][:, ::-1]])

@@ -6,6 +6,7 @@ import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { heldSky } from './heldLook.ts';
 import { wearGold } from './mendedGoldNode.ts';
+import { opens } from './seeThroughNode.ts';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -35,6 +36,8 @@ export interface SurfaceLook {
   hollow?: boolean;
   /** Every face looks along x, y or z: a third of the reads. */
   square?: boolean;
+  /** It opens before the lens behind the hero (seeThroughNode.ts). */
+  opens?: boolean;
   /** It can be mended in gold: `mesh.userData.mended` 0..1 (mendedGold.ts). */
   gold?: boolean;
 }
@@ -66,13 +69,14 @@ export const surfacesHere = (kinds: readonly SurfaceKind[]) => Promise.all(kinds
 export const mirroredSky = heldSky();
 
 // three makes a program for each node graph it has not met, so the looks of one photograph share one graph and differ only
-// in what it reads off the material: a mission's twenty materials are a handful of programs.
+// in what it reads off the material: a mission's twenty materials are a handful of programs. Nor does a number of one
+// photograph stand in the graph, so that a card builds the same program for stone, wood and metal once.
 const graphs = new Map<string, ReturnType<typeof graph>>();
-function graph({ map, relief, bump, square }: SurfaceRecipe) {
-  const at = varying(vec3(positionGeometry.mul(modelScale))), tile = float(materialReference('userData.tile', 'float') as never);
+function graph({ map, relief, square }: SurfaceRecipe) {
+  const at = varying(vec3(positionGeometry.mul(modelScale))), own = (name: 'tile' | 'bump') => float(materialReference(`userData.${name}`, 'float') as never), tile = own('tile');
   const p = at.div(tile), n = normalize(varying(normalLocal)), way = abs(n);
   const uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
-  const slope = (t: Node<'vec3'>) => t.xy.mul(2).sub(1).mul(bump);
+  const slope = (t: Node<'vec3'>) => t.xy.mul(2).sub(1).mul(own('bump'));
   const bend = [
     (s: Node<'vec2'>) => vec3(n.x, s.y.add(n.y), s.x.add(n.z)),
     (s: Node<'vec2'>) => vec3(s.x.add(n.x), n.y, s.y.add(n.z)),
@@ -102,7 +106,7 @@ function graph({ map, relief, bump, square }: SurfaceRecipe) {
 
 function make(recipe: SurfaceRecipe) {
   const m = new MeshStandardNodeMaterial({ ...recipe.params, roughness: recipe.rough });
-  m.userData.tile = recipe.tile;
+  Object.assign(m.userData, { tile: recipe.tile, bump: recipe.bump });
   const key = `${recipe.map.uuid} ${recipe.square} ${recipe.gold}`;
   let g = graphs.get(key);
   if (!g) {
@@ -127,6 +131,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
     if (metal > 0.3) Object.assign(params, { envMap: mirroredSky.texture, envMapIntensity: 1 });
     m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
+    if (look.opens) opens(m);
     m.name = `surface-${kind}`;
     made.set(key, m);
   }

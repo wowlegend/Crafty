@@ -6,7 +6,7 @@ from healer import _plait
 
 SKIN, BLUSH, LIP, SHADE = '#A8683F', '#9C4634', '#8A4238', '#5C3222'
 HAIR, HAIR2, HAIR3, BROW = '#33211A', '#4C3224', '#6E4A34', '#33211A'
-BLOUSE, BODICE, BODICE2, OVER, UNDER, KERCHIEF, LACE = '#E8DDC4', '#9E4232', '#742C24', '#D29A42', '#3F6590', '#2F8C8A', '#E3D3A8'
+BLOUSE, BODICE, BODICE2, OVER, UNDER, KERCHIEF, LACE = '#D3C6A6', '#9E4232', '#742C24', '#D29A42', '#3F6590', '#2F8C8A', '#E3D3A8'
 SHOE, SOLE, LEATHER, LEATHER2, STEEL = '#5E4230', '#2A201A', '#8A5E3E', '#5C3E2C', '#A9B0B5'
 globals().update(LOOK)
 
@@ -15,12 +15,13 @@ def make():
     f = Folk('mob-settler-b', {'gender': 0.0, 'age': 0.56, 'muscle': 0.60, 'weight': 0.66, 'race': {'caucasian': 0.15, 'asian': 0.35, 'african': 0.5}},
              {'eyes/*-eye-scale-incr': 0.25, 'expression/units/caucasian/mouth-corner-puller': 0.45, 'cheek/*-cheek-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4}, 1.66)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#4A3018', BROW, 1.0, arms=0.92)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#4A3018', BROW, 1.0, arms=0.92, years=0.2)
     blouse = shirt(m, sleeve=0.97, ease=0.034, open_=0.11, wide=0.22, cuff=0.10, tail=f.waist - 0.05, key='settb')
     f.wear('blouse', blouse, BLOUSE, tris=2400)
-    f.skirt('under', UNDER, 0.12, wide=0.34, tris=2400)
+    under = f.skirt('under', UNDER, 0.12, wide=0.34, tris=2400)
     hitch = lambda p: 0.13 + 0.17 * smooth(-0.05, 0.22, p[:, 0])  # noqa: E731
-    f.skirt('over', OVER, 0.14, wide=0.355, ease=0.030, lift=hitch, tris=2600)
+    f.trim(under, 0.040, 0.020, KERCHIEF, LACE, 'diamond', where=lambda p: p[:, 1] < 0.4, radius=0.34)
+    over = f.skirt('over', OVER, 0.14, wide=0.355, ease=0.030, lift=hitch, tris=2600)
     f.cuffs(BLOUSE, at=0.94)
 
     def cut(p):
@@ -83,7 +84,8 @@ def make():
     for sg, L in ((1, 0.085), (-1, 0.070)):
         ker.add(shift(ell(kn + V(sg * 0.026, -L * 0.45, -0.010), (0.022, L * 0.60, 0.005), rot(8, 0, sg * 26)), fold), KERCHIEF, 'head', 0.005)
     f.add(ker)
-    return f.done()
+    f.trim(over, 0.028, 0.013, BODICE, LACE, 'wave', where=lambda p: p[:, 1] < f.waist - 0.15, radius=0.35)
+    return f.lived_in().done()
 
 
 MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE, BROW), wet=('#4A3018',), hair=(HAIR, HAIR2, HAIR3), cloth=(BLOUSE, BODICE, BODICE2, OVER, UNDER, KERCHIEF, LACE), leather=(SHOE, SOLE, LEATHER, LEATHER2), steel=(STEEL,))

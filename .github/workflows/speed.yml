@@ -15,7 +15,7 @@ name: speed (real GPU)
 # itself: the noise), `[session]`, or `[find <good>..<slow> walk med]`: which landing between the two made that scene slower.
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'cloud/**', 'mac/**', 'claude/**']
     paths:
       - 'frontend/src/render/**'
       - 'frontend/src/world/**'

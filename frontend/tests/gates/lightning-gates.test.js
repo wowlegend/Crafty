@@ -56,6 +56,8 @@ describe('the flash', () => {
     let peak = 0;
     for (let t = 0; t <= 60; t += 5) peak = Math.max(peak, flashAt(t));
     expect(peak).toBeGreaterThan(0.9);
+    // One flash and no second inside it: the whole view lights up with it.
+    for (let t = FLASH_ATTACK_MS; t < FLASH_END_MS; t += 5) expect(flashAt(t + 5)).toBeLessThanOrEqual(flashAt(t));
     expect(flashAt(FLASH_END_MS)).toBe(0);
     for (const t of [FLASH_END_MS + 1, 1000, 60000]) expect(flashAt(t)).toBe(0);
     expect(flashAt(-5), 'a strike in the future is dark').toBe(0);

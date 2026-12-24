@@ -23,33 +23,43 @@ function offerTheWayBack(setLost: (lost: boolean) => void, doc: Pick<Document, '
 const AGAIN_MS = 60_000;
 let backAt = -Infinity;
 /** Counts the losses, so that one which comes while the last is being put right takes over from it. */
-let losses = 0, opening = false;
+let losses = 0, opening: Promise<boolean> | null = null;
+/** One went in front of the player, and the game has not come back lighter for it yet. */
+let tooHeavy = false;
 /** Frames drawn before the world shows again, or the time after the first on a slow machine: the clouds take twelve. */
 const SETTLE_FRAMES = 14, SETTLE_MS = 2500;
 
 /**
  * GameScene's answer to lost graphics. The world stops where it is, `reopen` gives the renderer a new device, and it
  * goes on from there a tier lighter; nobody has to press anything. When no device is to be had, or it goes again at once,
- * the panel offers the way back.
+ * the panel offers the way back. A phone also takes it from any page that is put `away`, whatever the game asks of it: then nothing gets lighter, however
+ * often the player looks at another app. `lighter` is told when it does.
  */
-export async function onDeviceLost({ gl, reopen, getState, doc = document, now = () => performance.now(), raf }: {
-  gl: Renderer; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setGraphicsLost' | 'setQualityTier' | 'qualityTier'>;
+export async function onDeviceLost({ gl, away = false, reopen, lighter, getState, doc = document, now = () => performance.now(), raf }: {
+  gl: Renderer; away?: boolean; lighter?: () => void; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setGraphicsLost' | 'setQualityTier' | 'qualityTier'>;
   doc?: Pick<Document, 'pointerLockElement' | 'exitPointerLock'>; now?: () => number; raf?: NextFrame;
 }): Promise<boolean> {
   const { setGraphicsReturning, setGraphicsLost: setLost, setQualityTier, qualityTier } = getState();
   setLost(true);
-  const mine = ++losses;
-  const again = opening || now() - backAt < AGAIN_MS;
+  const mine = ++losses, last = opening;
+  const again = !away && (!!last || now() - backAt < AGAIN_MS);
+  if (!away) {
+    tooHeavy = true;
+    noteGraphicsLost(qualityTier);
+  }
   if (!again) {
     setGraphicsReturning(true);
-    noteGraphicsLost(qualityTier);
-    opening = true;
-    const opened = await reopen().catch(() => false);
-    opening = false;
+    const opens = opening = (last ? last.then(reopen) : reopen()).catch(() => false); // one at a time: both work on the one renderer
+    const opened = await opens;
+    if (opening === opens) opening = null;
     if (mine !== losses) return false;
     if (opened) {
-      backAt = now();
-      if (qualityTier !== 'low') setQualityTier(qualityTier === 'high' ? 'med' : 'low');
+      if (tooHeavy) {
+        tooHeavy = false;
+        backAt = now();
+        if (qualityTier !== 'low') setQualityTier(qualityTier === 'high' ? 'med' : 'low');
+        lighter?.();
+      }
       markShadowWorldChanged();
       await new Promise<void>((done) => {
         let left = SETTLE_FRAMES, from = Infinity;
@@ -66,6 +76,7 @@ export async function onDeviceLost({ gl, reopen, getState, doc = document, now =
       return true;
     }
   }
+  tooHeavy = false; // the next page knows of it
   setGraphicsReturning(false);
   offerTheWayBack(setLost, doc);
   return false;
@@ -78,10 +89,9 @@ export async function onDeviceLost({ gl, reopen, getState, doc = document, now =
  * tab back to what its title showed: its loaded world, or a fresh one. A refused note still reloads, since the lost
  * context leaves nothing to stay in, as a plain visit: that continues the newest world earned in or named, which is the
  * world just saved unless it is an empty placeholder, and then an older world that holds something (worldBoot.js
- * latestOwnedWorld). The graphics come back a step lighter than what was lost. Returns the world id the note names.
+ * latestOwnedWorld). The graphics come back a step lighter than what was lost in front of the player (onDeviceLost). Returns the world id the note names.
  */
 export function recoverFromContextLoss({ getState, storage, reload }: { getState: () => GameState; storage: Storage | null; reload: () => void }): string | null {
-  noteGraphicsLost(getState().qualityTier);
   return switchWorld(tabNote, { getState, storage, reload, orPlainVisit: true })?.world || null;
 }
 

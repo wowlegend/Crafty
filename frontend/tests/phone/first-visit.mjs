@@ -61,10 +61,12 @@ const watchBuilding = () => {
   const look = () => {
     const s = window.useGameStore?.getState?.(), at = performance.now(), c = document.querySelector('canvas');
     for (const [name, yes] of [['the canvas', c], ['the land stands', s?.isSpawnChunkLoaded], ['the world is drawn', s?.isSpawnChunkLoaded && s?.worldDrawn]]) if (yes && !(name in L.marks)) L.marks[name] = at;
-    // A new player then sees one line on black (ui/Curtain.tsx) until the opening film has all it shows.
+    // A new player sees the opening from the press on: its recording (night/recorded), and then their own cut, which the game films once the land is there (night/opening.ts).
+    const film = document.querySelector('.recorded[data-seen] video');
+    if (film) { marks['the recording rolls'] ??= at; const q = film.getVideoPlaybackQuality(); L.shown = [q.totalVideoFrames - q.droppedVideoFrames, q.totalVideoFrames, film.currentTime.toFixed(1)]; }
     const { marks } = L, down = !!document.querySelector('[data-testid="curtain"]');
-    if (down) marks['the curtain'] ??= at; else if ('the curtain' in marks) marks['the film begins'] ??= at;
-    if (!('the film begins' in marks) && at < 90000) setTimeout(look, 30);
+    if (down) marks['the curtain'] ??= at; else if ('the curtain' in marks) marks['their own cut begins'] ??= at;
+    if (!('their own cut begins' in marks) && at < 90000) setTimeout(look, 30);
   };
   look();
 };
@@ -81,7 +83,7 @@ function howItWent(reqs, built, pressed, world, gaps) {
   rows.push(`the first program asked for at ${s(Math.min(...built.programs.map((p) => p[2])))} s; the glow ${last('Glow')}, the crowd ${last('crowd')}, the held block ${last('surface-')}`);
   // Asked for this way the card does nothing else until it is built, and the picture stands still.
   rows.push(`built while the card waited: ${built.programs.filter((p) => /^(Render|Compute)$/.test(p[0])).map(([, label, from]) => `${label || '?'} at ${s(from)}`).join(', ')}`);
-  rows.push(`the film began at ${s(built.marks['the film begins'] ?? Infinity)} s: ${built.film.map(([what, at]) => `${what} at ${s(at)}`).join(', ')}`);
+  rows.push(`the recording rolled at ${s(built.marks['the recording rolls'] ?? Infinity)} s, their own cut began at ${s(built.marks['their own cut begins'] ?? Infinity)}${built.shown ? `, ${built.shown[0]} of its ${built.shown[1]} pictures shown by ${built.shown[2]} s of it` : ''}: ${built.film.map(([what, at]) => `${what} at ${s(at)}`).join(', ')}`);
   const bodies = built.bodies.map((at) => s(at));
   rows.push(`${bodies.length} bodies in the picture, at ${bodies.join(', ')} s`);
   for (const [name, asked, placed, read, packed, done] of built.models) rows.push(`  ${name}: asked for ${s(asked)}, its turn ${s(placed)}, read ${s(read)}, packed ${s(packed)}, there ${s(done)} s`);
@@ -218,10 +220,12 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
       return waits || traced === 'after' ? whatStopped(trace, from, pressed, traced === 'after' ? 9 : 4) : whoWasBusy(trace, from, pressed, world);
     }
     await shoot(page, 'world');
-    // A thumb on the stick, ahead, as anyone's is.
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 220 }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
-    const film = page.waitForFunction(() => 'the film begins' in window.__built.marks, null, { timeout: 19000 }).then(() => delay(600)).then(() => shoot(page, 'film')).catch(() => {});
+    if (await page.evaluate(() => !!document.querySelector('.recorded[data-seen]'))) await shoot(page, 'recording');
+    const film = page.waitForFunction(() => 'their own cut begins' in window.__built.marks, null, { timeout: 19000 }).then(() => delay(600)).then(() => shoot(page, 'film')).catch(() => {}).then(async () => {
+      // A thumb on the stick, ahead, as anyone's is; sooner it would end the film.
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 220 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 170 }] });
+    });
     await Promise.all([delay(20000), film]);
     const gaps = await page.evaluate(() => window.__gaps), renderer = await page.evaluate(() => {
       if (window.useGameStore?.getState?.().graphicsLost) return 'lost';
@@ -231,7 +235,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     const built = await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), film: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('the film has ')).map((m) => [m.name, m.startTime]), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), how = howItWent(reqs, built, pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
-      start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)), people: Math.round((built.bodies[0] ?? Infinity) - pressed), film: Math.round((built.marks['the film begins'] ?? Infinity) - pressed),
+      start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)), people: Math.round((built.bodies[0] ?? Infinity) - pressed), film: Math.round((built.marks['the recording rolls'] ?? built.marks['their own cut begins'] ?? Infinity) - pressed), own: Math.round((built.marks['their own cut begins'] ?? Infinity) - pressed),
       stops: stood.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([at, ms]) => `${Math.round(ms)} ms ${at < pressed ? 'on the title' : `${((at - pressed) / 1000).toFixed(1)} s after Start`}`), renderer, errors, how, quality: await page.evaluate(() => window.useGameStore?.getState?.().qualityTier),
     };
   } finally { await browser.close(); }
@@ -253,7 +257,7 @@ try {
     // One run differs from the next by half, on the same Mac: what is over a limit is looked at again, and counts when both were.
     for (let go = 1; go < 3 && (go === 1 || over.length); go++) {
       const r = results[go === 1 ? who : `${who}, again`] = await visit(server.url, waits, (page, name) => page.screenshot({ path: join(OUT, `first-visit-${name}-${waits}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}));
-      console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press, the film began after ${r.film}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; drawn by ${r.renderer}\n    ${r.stops.join('; ')}`);
+      console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press, the film began after ${r.film} and their own cut after ${r.own}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; drawn by ${r.renderer}\n    ${r.stops.join('; ')}`);
       console.log(r.how);
       over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
       console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
@@ -265,7 +269,7 @@ try {
   }
   for (const [grass, page] of process.argv.includes('--looked') ? [] : [['thick', ''], ['painted', '/?grass=plain']]) {
     const r = results[`medium, ${grass} grass`] = await visit(server.url + page, 0, (p, name) => p.screenshot({ path: join(OUT, `first-visit-${name}-${grass}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}), false, MEDIUM).catch((e) => ({ missed: e.message }));
-    console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press, the film began after ${r.film}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}, drawn by ${r.renderer}\n    ${r.stops.join('; ')}\n${r.how}`);
+    console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press, the film began after ${r.film} and their own cut after ${r.own}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}, drawn by ${r.renderer}\n    ${r.stops.join('; ')}\n${r.how}`);
   }
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.

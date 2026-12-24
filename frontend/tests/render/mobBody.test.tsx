@@ -10,8 +10,9 @@ vi.mock('@react-three/drei/web/Html.js', () => ({ Html: () => null }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { MobModel } = await import('../../src/render/MobModel.tsx');
-const { characterModelUrl, loadCharacterModel } = await import('../../src/render/characterModels.ts');
+const { characterModelUrl, loadCharacterModel, _resetCharacterModels } = await import('../../src/render/characterModels.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
+const { isHeld } = await import('../../src/game/perfectDodge.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] }); });
@@ -38,4 +39,23 @@ async function reach(d: number) {
 it('a settler waves when the player comes up to it, and to nobody far off', async () => {
   expect(await reach(30)).toBeLessThan(0);
   expect(await reach(2)).toBeGreaterThan(0.1);
+});
+
+// A dark shape stood where a monster's model was still on its way; unseen and awake, it would have struck from nowhere.
+it('a monster whose body is not here yet is not drawn and does nothing, then rises out of the ground', async () => {
+  _resetCharacterModels();
+  const entity = mobEntity('zombie', 9, new THREE.Vector3());
+  const h = await mountR3F(<MobModel entity={entity} />);
+  await h.step(1, 0.05);
+  const meshes = () => { let n = 0; h.three().scene.traverse((o: THREE.Object3D) => { if ((o as THREE.Mesh).isMesh) n++; }); return n; };
+  expect([meshes(), isHeld(entity, 0)]).toEqual([0, true]);
+  await loadCharacterModel(characterModelUrl(entity)!);
+  await h.step(1, 0);
+  const foot = () => { h.three().scene.updateMatrixWorld(true); return h.three().scene.getObjectByName('root')!.getWorldPosition(new THREE.Vector3()).y; };
+  const low = foot();
+  for (let i = 0; i < 20; i++) { vi.advanceTimersByTime(50); await h.step(1, 0.05); }
+  expect(meshes()).toBeGreaterThan(0);
+  expect(isHeld(entity, 0)).toBe(false);
+  expect(foot() - low).toBeGreaterThan(1.5);
+  await h.unmount();
 });

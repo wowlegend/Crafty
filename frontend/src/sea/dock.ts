@@ -54,8 +54,9 @@ export function buildBell() {
   return { brass, rope };
 }
 
-/** { wood, rope, iron }: each one geometry, coloured by the corner. */
-export function buildDock() {
+/** { wood, rope, iron }: each one geometry, coloured by the corner. `rest` is waited for between a few planks and the next: made in one go it held a walk
+ *  by the shore up for a tenth of a second. */
+export async function buildDock(rest: () => Promise<void>) {
   const wood: THREE.BufferGeometry[] = [], rope: THREE.BufferGeometry[] = [], iron: THREE.BufferGeometry[] = [];
   // Planks, no two alike: a little proud, a little skew, one or two gone grey.
   for (let z = SEA_Z + 0.17, i = 0; z < SHORE_Z; z += 0.335, i++) {
@@ -63,16 +64,18 @@ export function buildDock() {
     const g = new RoundedBoxGeometry(long, 0.085, 0.31, 1, 0.018);
     wood.push(placed(g, (luck(i, 3) - 0.5) * 0.12, DECK_Y - 0.045 + (luck(i, 4) - 0.5) * 0.018, z, (luck(i, 5) - 0.5) * 0.02, (luck(i, 6) - 0.5) * 0.028, (luck(i, 7) - 0.5) * 0.01, old > 0.86 ? '#B9A58C' : '#C99C68', 0.78 + 0.3 * luck(i, 8)));
     for (const hand of [-1, 1]) iron.push(placed(new THREE.SphereGeometry(0.022, 6, 4), hand * (half - 0.22), DECK_Y + 0.002, z + 0.05, 0, 0, 0, '#5B5148', 1));
+    if (i % 4 === 3) await rest();
   }
   // What carries them.
   for (const hand of [-1, 1]) wood.push(placed(new RoundedBoxGeometry(0.2, 0.26, SHORE_Z - SEA_Z - 0.3, 1, 0.03), hand * (HALF - 0.3), DECK_Y - 0.22, (SHORE_Z + SEA_Z) / 2, 0, 0, 0, '#8A6038', 0.9));
-  PILES.forEach(({ x, z, up }, i) => {
+  for (const [i, { x, z, up }] of PILES.entries()) {
+    await rest();
     const foot = DECK_Y - 9.5, top = DECK_Y + up, r = 0.17 + 0.03 * luck(i, 9);
     wood.push(placed(new THREE.CylinderGeometry(r, r * 1.12, top - foot, 14, 1), x, (top + foot) / 2, z, (luck(i, 10) - 0.5) * 0.03, luck(i, 11) * 3, (luck(i, 12) - 0.5) * 0.03, '#7E5A3A', 0.85 + 0.25 * luck(i, 13)));
     wood.push(placed(new THREE.CylinderGeometry(r * 0.75, r * 1.05, 0.09, 14), x, top + 0.03, z, 0, 0, 0, '#A67C4E', 1));
     for (const [dy, turns] of [[-0.02, 3], [up - 0.28, 4]]) for (let k = 0; k < turns; k++) rope.push(placed(new THREE.TorusGeometry(r + 0.025, 0.03, 6, 18), x, DECK_Y + dy + k * 0.055, z, Math.PI / 2 + (luck(i + k, 14) - 0.5) * 0.1, 0, 0, '#E3C88E', 0.85 + 0.2 * luck(i + k, 15)));
     if (i % 2 === 0) wood.push(placed(new RoundedBoxGeometry(halfAt(z) * 2 + 0.5, 0.22, 0.2, 1, 0.03), 0, DECK_Y - 0.42, z, 0, 0, 0, '#8A6038', 0.85));
-  });
+  }
   // Rope from post to post down each side, open at the berth and at the shore.
   for (let i = 0; i + 2 < PILES.length; i++) {
     const a = PILES[i], b = PILES[i + 2];
@@ -83,6 +86,7 @@ export function buildDock() {
     rope.push(placed(new THREE.TubeGeometry(curve, 16, 0.032, 7), 0, 0, 0, 0, 0, 0, '#E3C88E', 0.95));
   }
   // The lamps' arms.
+  await rest();
   for (const { x, y, z } of LAMPS) {
     const px = x + Math.sign(x) * 0.3;
     wood.push(placed(new THREE.CylinderGeometry(0.055, 0.075, 1.9, 10), px, y - 0.55, z, 0, 0, 0, '#7E5A3A', 0.9));
@@ -91,6 +95,7 @@ export function buildDock() {
     iron.push(placed(new THREE.ConeGeometry(0.12, 0.12, 10), x, y + 0.27, z, 0, 0, 0, '#D79A3C', 1));
     for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; iron.push(placed(new THREE.CylinderGeometry(0.011, 0.011, 0.36, 5), x + Math.cos(a) * 0.1, y + 0.01, z + Math.sin(a) * 0.1, 0, 0, 0, '#D79A3C', 1)); }
   }
+  await rest();
   // The bell's post, its arm out over the planks, and the brace under it.
   {
     const { x, y, z } = BELL, post = PILES[0].x, top = y + 0.16;
@@ -100,7 +105,9 @@ export function buildDock() {
     iron.push(placed(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6), x, y + 0.02, z, 0, 0, 0, '#5B5148', 1));
   }
   const join = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list); for (const l of list) l.dispose(); return g; };
-  return { wood: join(wood), rope: join(rope), iron: join(iron) };
+  const all = { wood: join(wood), rope: join(rope), iron: join(iron) };
+  await rest();
+  return all;
 }
 
 /** Boxes of it in the sea's frame: middle and half sizes. */

@@ -118,7 +118,8 @@ def blink(r, p, shut, sides=('_L', '_R')):
 
 
 # --- The ox -----------------------------------------------------------------------------------------------------------
-def make():
+def make(name='mob-ox', dress=None):
+    """dress(rig, shells) may repaint, add and take away: what is braided with it (_braid.py)."""
     EYE_AT = (0.152, 1.065, 1.100)
 
     def more(r):
@@ -251,9 +252,11 @@ def make():
     sh.append(t)
     eyes(sh, r, EYE_AT, (0.70, 0.10, 0.70), 0.045, HIDE)
 
+    if dress:
+        sh = dress(r, sh)
     clips = motion(b, sh)
     sh += fur.over(sh, {'hide': (1100, .060), 'mantle': (1900, .130), 'hair': (480, .100)}, grain, width=.38, lift=18, droop=16)
-    return Character('mob-ox', r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
+    return Character(name, r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
 
 
 def motion(b, sh):

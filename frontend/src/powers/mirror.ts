@@ -14,6 +14,7 @@ import { thud } from '../fight/thuds.ts';
 import type { Force } from '../audio/fightSound.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
+import { mayFlash, mayShake } from '../net/gentle.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
@@ -22,7 +23,7 @@ import { holes, idols, mantle, orbs, pillars, shades, shade, type Shade } from '
 import { great } from './runes/steel.ts';
 import { NOTE, VOICES } from './notes.ts';
 import { hand, held, spikes } from './spells.ts';
-import { asides, flights, lay, patches, pictures, show, stage, stand, type Flight, type Mirrored, type Picture } from './stage.ts';
+import { asides, flights, later, lay, patches, pictures, show, stage, stand, STANDS_MS, type Flight, type Mirrored, type Picture } from './stage.ts';
 import { goesOff, pounds, sound } from './weight.ts';
 
 export type Note = readonly number[];
@@ -162,12 +163,24 @@ function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], mo
 
 /** Stand up what friend `id` told. Notes that make no sense are nothing. */
 export function shows(id: PlayerId, { o, a }: Told) {
+  const seen = !me().away;
+  asTheirs(() => { for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; } });
+}
+function asTheirs(act: () => void) {
   const was = { ...stage };
   Object.assign(stage, { hush: true, theirs: true });
-  const seen = !me().away;
-  try {
-    for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; }
-  } finally { Object.assign(stage, was); }
+  try { act(); } finally { Object.assign(stage, was); }
+}
+/** What is called down on a place comes no oftener than this, whoever calls; the next waits its turn, and no more than so many wait. */
+const SKY_MS = 500, SKIES_WAIT = 3;
+let skyAt = -Infinity;
+function callsDown(id: PlayerId, kind: CataclysmKind, at: Point) {
+  if (sky.filter((c) => c.theirs !== undefined).length >= SKIES.length) return;
+  const now = worldNow(), wait = Math.max(0, Math.min(skyAt, now + SKY_MS * (SKIES_WAIT + 1)) - now);
+  if (wait > SKY_MS * SKIES_WAIT) return;
+  skyAt = now + wait + SKY_MS;
+  if (!wait) startCataclysm(kind, at, id);
+  else later(wait, () => { if (players().some((q) => q.id === id)) asTheirs(() => { startCataclysm(kind, at, id); }); });
 }
 function showOne(id: PlayerId, o: Triple, n: Note) {
   const now = worldNow();
@@ -175,6 +188,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
   const p = (i: number): Point => ({ x: o[0] + off(i), y: o[1] + off(i + 1), z: o[2] + off(i + 2) });
   const num = (i: number, per: number, lo: number, hi: number) => within(pick(n, i) / per, lo, hi);
   const till = (i: number) => now + within(pick(n, i) * 100, 0, LASTS_MS);
+  const stands = (i: number) => Math.max(till(i), now + STANDS_MS);
   const mark = { theirs: id, told: true };
   switch (n[0]) {
     case NOTE.picture: {
@@ -187,19 +201,19 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
       if (flights.length > THRONG) return;
       flights.push({ kind: pick(FLIGHTS, n[1]), el: pick(TINTS, n[2]), ...p(3), vx: num(6, 10, -80, 80), vy: num(7, 10, -80, 80), vz: num(8, 10, -80, 80), born: now, life: num(9, 0.1, 0, 4000), r: num(10, 10, 0.1, 6), size: num(11, 10, 0.1, 6), tilt: num(12, 100, -7, 7), hit: new Set(), worth: 0, by: 'friend', ...mark });
       return;
-    case NOTE.patch: { const el = pick(TINTS, n[1]); if (isElement(el)) lay(el, p(2), num(5, 10, 0.2, 6), till(6) - now, 'friend', id); return; }
-    case NOTE.pillar: standOnce(pillars, 6, { el: pick(TINTS, n[1]), ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), seed: Math.random(), ...mark }); return;
-    case NOTE.hole: standOnce(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: till(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
-    case NOTE.shade: Object.assign(shade({ act: pick(ACTS, n[1]), el: pick(TINTS, n[2]), ...p(3), yaw: num(6, 100, -7, 7), ms: num(7, 0.1, 0, 5000), theirs: id }), mark); return;
-    case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
-    case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: till(6), seed: Math.random(), ...mark }); return;
+    case NOTE.patch: { const el = pick(TINTS, n[1]); if (isElement(el)) lay(el, p(2), num(5, 10, 0.2, 6), stands(6) - now, 'friend', id); return; }
+    case NOTE.pillar: standOnce(pillars, 6, { el: pick(TINTS, n[1]), ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), seed: Math.random(), ...mark }); return;
+    case NOTE.hole: standOnce(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: stands(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
+    case NOTE.shade: Object.assign(shade({ act: pick(ACTS, n[1]), el: pick(TINTS, n[2]), ...p(3), yaw: num(6, 100, -7, 7), ms: num(7, 0.1, 300, 5000), theirs: id }), mark); return;
+    case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
+    case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: stands(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }
-    case NOTE.sky: startCataclysm(pick(SKIES, n[1]), p(2), id); return;
+    case NOTE.sky: callsDown(id, pick(SKIES, n[1]), p(2)); return;
     case NOTE.arms: {
       if (armsPictures.length > 36) return;
       const kind = pick(ARMS, n[1]), at = p(2), r = num(6, 10, 0, REACH_M), color = `#${within(pick(n, 7), 0, 0xffffff).toString(16).padStart(6, '0')}`, way = { dx: num(8, 100, -1, 1), dz: num(10, 100, -1, 1) };
       armsShow(kind, num(5, 0.1, 50, 3000), { ...at, seed: Math.random(), r, color, ...way, bare: n[11] > 0 });
-      if (kind === 'quake' && n[11]) thud({ at, weight: 2, rolls: Math.min(9, r / 0.7), hot: n[11] === 2 });
+      if (kind === 'quake' && n[11] && mayShake()) thud({ at, weight: 2, rolls: Math.min(9, r / 0.7), hot: n[11] === 2 });
       return;
     }
     case NOTE.thrown: {
@@ -212,8 +226,25 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.goesOff: goesOff(pick(TINTS, n[1]), num(5, 10, 1, 3), p(2)); return;
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
-  const w: Worn = theirs.get(id) ?? { held: null, mantle: null, orbs: [], great: null, lit: null };
-  theirs.set(id, w);
+  if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null });
+  // Put on and off again without end it would flicker: what was told too soon after the last waits, and the last word stands.
+  const key = `${id} ${n[0]}`, was = worn.get(key);
+  if (was && now - was.at < WORN_MS) {
+    if (!was.next) later(WORN_MS - (now - was.at), () => { const { next } = was; was.next = null; if (next && theirs.has(id)) { was.at = worldNow(); wear(id, next, now); } });
+    was.next = n;
+    return;
+  }
+  if (was) was.next = null; // what still waits is older than this
+  worn.set(key, { at: now, next: null });
+  wear(id, n, now);
+}
+/** When each friend last changed each thing they hold or wear, on the world's clock, and what they have changed it to since. */
+const worn = new Map<string, { at: number; next: Note | null }>();
+const WORN_MS = 360;
+function wear(id: PlayerId, n: Note, told: number) {
+  const now = worldNow(), w = theirs.get(id)!;
+  const num = (i: number, per: number, lo: number, hi: number) => within(pick(n, i) / per, lo, hi);
+  const till = (i: number) => told + within(pick(n, i) * 100, 0, LASTS_MS);
   switch (n[0]) {
     case NOTE.held: {
       const el = n[1] ? pick(CAST, n[1] - 1) : null;
@@ -229,7 +260,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
       w.mantle = n[2] ? { el: pick(CAST, n[2] - 1), until: till(1), n: num(3, 1, 1, 3) } : null;
       w.orbs = n.slice(4, 14).map((k, i) => { const was = w.orbs[i], rock = k === STONE, el = rock ? 'void' : pick(CAST, k); return was?.el === el && was.rock === rock ? was : { el, rock, since: now }; });
       return;
-    case NOTE.great: w.great = { el: pick(TINTS, n[1]), at: now, side: n[2] < 0 ? -1 : 1, dir: new THREE.Vector3(num(3, 100, -1, 1), num(4, 100, -1, 1), num(5, 100, -1, 1)), reach: num(6, 10, 1, 14), over: num(7, 10, -2, 4) };
+    case NOTE.great: if (mayFlash(bearer(id)?.body, num(6, 10, 1, 14))) w.great = { el: pick(TINTS, n[1]), at: now, side: n[2] < 0 ? -1 : 1, dir: new THREE.Vector3(num(3, 100, -1, 1), num(4, 100, -1, 1), num(5, 100, -1, 1)), reach: num(6, 10, 1, 14), over: num(7, 10, -2, 4) };
   }
 }
 
@@ -244,6 +275,7 @@ export function forget(id?: PlayerId) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].theirs !== undefined && (id === undefined || list[i].theirs === id)) list.splice(i, 1);
   }
   if (id === undefined) { theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = 0; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else theirs.delete(id);
+  for (const k of worn.keys()) if (id === undefined || k.startsWith(`${id} `)) worn.delete(k);
 }
 
 // DEV-only: what stands on this page's stage of friends' and of the player's own, for tests/e2e/coop.spec.js.

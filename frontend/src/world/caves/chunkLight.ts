@@ -4,7 +4,7 @@ import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from '../chunkLayout.
 import { DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from '../dungeonStamp.ts';
 import { fieldIndex } from '../smoothMesher.ts';
 import { isGround } from '../smoothChunk.ts';
-import { BRIGHT, lightMesh, skyLight, type Glow, type SkyLight } from './light.ts';
+import { lightHere, lightMesh, skyLight, type Glow, type SkyLight } from './light.ts';
 import { ORE_GLOW, ORE_GLOW_M, oreSpots } from './ore.ts';
 import type { LandMesh } from '../mesher.ts';
 import type { Triple } from '../../types/place.ts';
@@ -28,19 +28,25 @@ export interface LitChunk {
 
 /** The sky's light on the chunk's own cells and its apron; no levels where none comes under the ground. */
 const skyOver = (at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null) => (letIn || at.some((c) => c.opened) ? skyLight((slot) => at[slot].blocks, (slot) => at[slot].topY, letIn) : NO_SKY);
-/** How bright the sky makes a cell of the chunk, 0 to 1. */
+const slotOf = (x: number, z: number) => (z < 0 ? 0 : z >= CHUNK_SIZE ? 6 : 3) + (x < 0 ? 0 : x >= CHUNK_SIZE ? 2 : 1);
+/** The nine chunks as one, in cells from the middle one's corner. */
+const cellsOf = (at: readonly LitChunk[]) => ({
+  blockAt: (x: number, y: number, z: number) => at[slotOf(x, z)].blocks[voxelIndex(x & 15, y, z & 15)],
+  topAt: (x: number, z: number) => at[slotOf(x, z)].topY[columnIndex(x & 15, z & 15)],
+});
+export const isOpen = (block: number) => block === 0 || block === WATER;
+/** How bright the sky makes a place in the chunk, 0 to 1. A place and not its cell: the smooth wall runs through its cells, so an eye beside it may be
+ *  in one whose middle is rock. */
 export function brightOf(at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null, x: number, y: number, z: number) {
-  if (y > at[4].topY[columnIndex(x, z)]) return 1;
-  const { levels } = skyOver(at, letIn);
-  return levels ? BRIGHT[levels[fieldIndex(x, y, z)]] : 0;
+  if (Math.floor(y) > at[4].topY[columnIndex(Math.floor(x), Math.floor(z))]) return 1;
+  const { blockAt, topAt } = cellsOf(at);
+  return lightHere(skyOver(at, letIn), topAt, (cx, cy, cz) => isOpen(blockAt(cx, cy, cz)), x, y, z);
 }
 
-/** `at(slot)`: the chunk (4) and its neighbours. `field` and `height` are the smooth ground's, just built. Answers where the ore stands out, and the light along each border. */
-export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null, field: Float32Array, height: number) {
-  const slotOf = (x: number, z: number) => (z < 0 ? 0 : z >= CHUNK_SIZE ? 6 : 3) + (x < 0 ? 0 : x >= CHUNK_SIZE ? 2 : 1);
-  const blockAt = (x: number, y: number, z: number) => at[slotOf(x, z)].blocks[voxelIndex(x & 15, y, z & 15)];
-  const topAt = (x: number, z: number) => at[slotOf(x, z)].topY[columnIndex(x & 15, z & 15)];
-  const open = (x: number, y: number, z: number) => { const b = blockAt(x, y, z); return b === 0 || b === WATER; };
+/** `at(slot)`: the chunk (4) and its neighbours. `field` and `height` are the smooth ground's, just built; `growing` what shines in its caves beside ore
+ *  and lamps (world/caves/growth.ts), asked with what tells whether the rock at a cell still stands. Answers where the ore stands out, and the light along each border. */
+export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null, field: Float32Array, height: number, growing: (stands: (x: number, y: number, z: number) => boolean) => readonly Glow[] = () => []) {
+  const { blockAt, topAt } = cellsOf(at), open = (x: number, y: number, z: number) => isOpen(blockAt(x, y, z));
   const sky = skyOver(at, letIn);
   const glows: Glow[] = [];
   for (let slot = 0; slot < 9; slot++) {
@@ -64,6 +70,7 @@ export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: 
     for (const cell of lanterns) { const [x, y, z] = place(cell); if (near(x, z, LANTERN_M)) glows.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5, colour: LANTERN, r: LANTERN_M }); }
     if (hall && near(ox + DUNGEON_CENTRE_OFFSET, oz + DUNGEON_CENTRE_OFFSET, HALL_M)) glows.push({ x: ox + DUNGEON_CENTRE_OFFSET + 0.5, y: DUNGEON_FLOOR_Y + 2, z: oz + DUNGEON_CENTRE_OFFSET + 0.5, colour: HALL, r: HALL_M });
   }
+  glows.push(...growing((x, y, z) => x < -CHUNK_SIZE || z < -CHUNK_SIZE || x >= CHUNK_SIZE * 2 || z >= CHUNK_SIZE * 2 || !open(x, y, z)));
   lightMesh(mesh, sky, glows, topAt, open);
   const own = at[4], stands = (cell: number) => own.blocks[cell] >= 10 && own.blocks[cell] <= 13 && !!own.ground && !!isGround(own.ground, cell);
   const ores = own.ore.length ? oreSpots(own.ore, own.blocks, stands, (x, y, z) => (y < 0 ? 1 : y >= height ? -1 : field[fieldIndex(x, y, z)])) : undefined;

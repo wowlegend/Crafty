@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd']
+    branches: ['cloud/**', 'mac/**', 'claude/**']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
     inputs:
@@ -27,9 +27,9 @@ defaults:
 env:
   # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
   # work. Two builds on one runner compare; two runners do not.
-  BASE: bfe3b292cd
+  BASE: 2bf6356161
   # Main as it was before the change that is asked about.
-  WAS: 76dee4a5c
+  WAS: 901fbe319b
 
 jobs:
   measure:

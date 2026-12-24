@@ -18,10 +18,9 @@ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { skyWeather } from '../render/skyWeather.ts';
-import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
+import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
-import { eyeLight } from './caves/eyeLight.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
 import { BIOMES_ROOM, DARK_STEPS, GLOW_MOST, GLOW_STEPS, HUE_STEPS } from './caves/light.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
@@ -144,7 +143,7 @@ export function createTerrainNodeMaterial() {
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet) }, found);
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
@@ -181,7 +180,7 @@ export function createTerrainNodeMaterial() {
     const glowTexel = texture(oreGlowTex, uv()).depth(int(clamp(layerIndex.sub(GLOW_LAYERS.first), 0, GLOW_LAYERS.count - 1))).rgb;
     const k = oreGlowK.element(int(clamp(layerIndex, 0, TEXTURE_LAYER_COUNT - 1))) as Node as Float;
     const night = float(1).sub(smoothstep(SUN_DOWN, SUN_UP, u.uSunDir.y));
-    e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0), float(1), float(0))));
+    e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0).and(smoothV.lessThan(UNLIT / 2)), float(1), float(0))));
     // LEAF TRANSLUCENCY (world/leafFeel.ts): a back-lit leaf glows with its own colour, warmed, by day.
     const isLeaf = abs(layerIndex.sub(LEAF)).lessThan(0.5);
     const back = pow(max(dot(normalize(worldPos.sub(cameraPosition)), normalize(u.uSunDir)), 0), BACK_POWER);
@@ -191,6 +190,11 @@ export function createTerrainNodeMaterial() {
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
     const over = found.normal.y.mul(0.35).add(0.65), relief = dot(found.normal, normalize(vNormal.xyz)).max(0).pow(3);
     e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
+    // And it is wet: along its edges it throws the glow back.
+    If(vCave.w.lessThan(0.5), () => {
+      const edge = pow(float(1).sub(dot(found.normal, normalize(cameraPosition.sub(worldPos))).max(0)), 3);
+      e.addAssign(vCave.xyz.mul(edge).mul(found.rough.oneMinus()).mul(found.ao).mul(0.5));
+    });
     return e;
   });
 
@@ -200,12 +204,11 @@ export function createTerrainNodeMaterial() {
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
   material.roughnessNode = found.rough;
-  // What the eye's own place took from every light of the sky's (world/caves/eyeLight.ts) is given back: the land has its own number for that.
-  const taken = uniform(1).onRenderUpdate(() => 1 / eyeLight.open);
-  material.aoNode = found.ao.mul(vCave.w).mul(taken);
+  material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
+  material.aoNode = found.ao.mul(vCave.w);
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
-  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w)).mul(taken)) as unknown as () => Node; // called with the shadow
+  material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w))) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain';
   return material;

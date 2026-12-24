@@ -41,7 +41,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const room = roomForView(radius);
   const mesh = new LandMesh(material, room.vertices, room.indices);
   const held = new Map<string, { meshData: ChunkMesh; solid: RAPIER.Collider | null; trees: RAPIER.Collider | null }>();
-  const soft = new Map<string, At>(); // the chunks that stand and are not solid yet
+  const soft = new Map<string, At & { grown?: boolean }>(); // the chunks that stand and are not solid yet, and whether their trees are
   let at = from, landed = false, turn = 0;
   const away = ({ cx, cz }: At) => (at ? Math.max(Math.abs(cx - at.cx), Math.abs(cz - at.cz)) : 0);
 
@@ -61,13 +61,17 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const isEmpty = (meshData: ChunkMesh) => !(meshData.positions?.length && meshData.indices?.length);
   const settled = ({ cx, cz, editSeq }: ChunkMesh, solid: RAPIER.Collider | null) => placedCells.landed(cx, cz, editSeq ?? 0, solid);
 
-  /** Makes a standing chunk solid. */
-  function harden(key: string) {
+  /** Makes a standing chunk solid: its trees and its ground, or for `half` the one in this frame and the other in the next it is asked for. */
+  function harden(key: string, half = false) {
     const now = held.get(key), where = soft.get(key);
-    soft.delete(key);
-    if (!now || !where) return;
+    if (!now || !where) { soft.delete(key); return; }
     const { meshData } = now, { cx, cz } = where;
-    now.trees = grown(meshData, cx, cz);
+    if (!where.grown) {
+      now.trees = grown(meshData, cx, cz);
+      where.grown = true;
+      if (half && now.trees) return;
+    }
+    soft.delete(key);
     now.solid = isEmpty(meshData) ? null : trimesh(meshData, cx, cz);
     settled(meshData, now.solid);
   }
@@ -78,8 +82,8 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     held.set(key, now);
     landed = true;
     if (!was && away({ cx, cz }) > FIRM_NOW) soft.set(key, { cx, cz });
-    const later = soft.has(key);
-    if (!later && was?.meshData.treeShape !== meshData.treeShape) {
+    const waits = soft.get(key), later = !!waits;
+    if ((!waits || waits.grown) && was?.meshData.treeShape !== meshData.treeShape) {
       remove(was?.trees);
       now.trees = grown(meshData, cx, cz);
     }
@@ -95,7 +99,12 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       if (meshData.ores?.length) loadedOre.set(key, meshData.ores);
       else loadedOre.delete(key);
     }
-    if (was?.meshData.positions === meshData.positions) return; // what grows on it alone changed
+    if (was?.meshData.positions === meshData.positions) { // its shape stands
+      if (was.meshData.ao !== meshData.ao) mesh.relight(key, meshData);
+      if (was.meshData.treeShape !== meshData.treeShape) { ground.setChunk(cx, cz, meshData); markShadowWorldChanged(); }
+      if (!later) settled(meshData, null); // and its collider, which holds every edit up to this one
+      return;
+    }
     const empty = isEmpty(meshData);
     // Out before in: Rapier finds a new collider before its next step only where it takes a removed one's place, and a
     // frame that finds no ground under the player ends in a landing, with its thud and its dip.
@@ -147,7 +156,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
         else if (d < least) { least = d; nearest = key; }
       }
       turn += 1;
-      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest);
+      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest, true);
     },
     dispose() {
       for (const key of [...held.keys()]) drop(key);

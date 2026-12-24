@@ -3,8 +3,8 @@ A person is a `Folk`: shells are added to it in the order they are put on, and i
 import numpy as np
 
 from _wear import *  # noqa: F401,F403
-from _wear import band, beside, boots, browed, brows, covered, drape, eyes, face, gauss, given, marks, shirt, stitches, trousers  # noqa: F401
-from _people import Human, Worn  # noqa: F401
+from _wear import band, beside, boots, browed, covered, drape, eyes, face, gauss, given, marks, shirt, stitches, trousers  # noqa: F401
+from _people import Human, Made, Worn  # noqa: F401
 from build import Character
 from drape import Cloth
 from hair import Hair as Locks
@@ -39,7 +39,7 @@ class Folk:
     def _wake(self, name, man, grips):
         self.name, self.m = name, man
         self.A, self.k = self.m.at, marks(self.m)
-        self.r = self.m.rig(grips=grips)
+        self.r = self.m.rig(grips=grips, gaze=True)
         self.sh, self.falls = [], []
         self.neck, self.waist, self.top = self.A['neck'][1], self.A['spine'][1], self.k['top']
 
@@ -52,10 +52,9 @@ class Folk:
         m = self.m
         bare = lambda p: (p[:, 1] > self.neck - low) & (m.down(p) < 0) | (m.down(p) > arms)  # noqa: E731
         self.add(face(m, skin, blush, lip, shade, bare, **({'tris': 5200} | k)))
-        browed(self.sh[-1], m, brow, thick)
-        self.add(eyes(m, iris)[0])      # no lashes: on a sheet this size they are black specks, and the line they stand on is painted
+        browed(self.sh[-1], m, brow, thick)     # painted hair by hair: strips this small are black teeth
+        self.add(eyes(m, iris, gaze=True)[0])      # no lashes: on a sheet this size they are black specks, and the line they stand on is painted
         self.add(given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=160))
-        self.add(brows(m, brow, thick))
 
     def wear(self, name, fall, colour, hide=None, **k):
         self.falls.append(fall)
@@ -122,7 +121,15 @@ class Folk:
         return f
 
     def cap(self, scalp, colour):
-        return self.add(Skin(self.m, 'scalp', lambda p: scalp(p) > 0, colour, relief=lambda p: 0.0032 + 0 * p[:, 0], tris=700, ao=0.35))
+        """The roots: painted on the skin, thinning out over a finger's width where they end, and a cap under the locks."""
+        mid = self.k['mid']
+
+        def roots(p):
+            ways = [p, *(p + V(0, d, 0) for d in (-0.010, -0.005, 0.005, 0.010)), *(p + V(d, 0, 0) for d in (-0.007, 0.007))]
+            return 0.5 - np.mean([scalp(q) for q in ways], 0) + 0.34 * noise(p * [1, 0.35, 1], 0.0022, 81)
+        self.sh[0].paint(Prim(roots, mid + V(0, 0.03, -0.02), 0.20), colour, 0.35, 0.92)
+        deep = lambda p: (scalp(p) > 0) & (scalp(p - V(0, 0.010, 0)) > 0) & (scalp(p + V(0, 0.010, 0)) > 0) | (p[:, 1] > mid[1] + 0.085)  # noqa: E731
+        return self.add(Skin(self.m, 'scalp', deep, colour, relief=lambda p: 0.0026 + 0 * p[:, 0], tris=700, ao=0.35))
 
     def beard(self, colours, length, full=1.0, count=420, width=0.016, flow=None, wave=0.0015, seed=11, **k):
         """From the sideburns under the lip to the chin; length(p) in metres."""
@@ -219,9 +226,47 @@ class Folk:
         f = self.r.fists[side]
         return Worn(self.m, name, 0.0045, 900, **({'edge': 0.0015} | k)), self.r.at('grip_' + side), V(f['shaft']), V(f['edge'])
 
+    def trim(self, shell, at, half, ground, thread, motif='diamond', where=None, radius=0.25, round_=((0, 0, 0), (0, 1, 0)), repeat=0.032):
+        """A woven band along a garment's edge, `at` metres in from it: its ground, a line at either side and a row of figures between.
+        where(p): which of its edges. round_: the line the edge goes round (a point, a direction), about `radius` metres off."""
+        fall, o, ax = shell.fall, V(round_[0]), V(round_[1]) / np.linalg.norm(round_[1])
+        x = np.cross(ax, (0, 0, 1) if abs(ax[2]) < 0.8 else (0, 1, 0))
+        x /= np.linalg.norm(x)
+        z, n = np.cross(ax, x), max(6, round(2 * np.pi * radius / repeat))
+
+        def off(p):
+            d = fall.cloud.near(p, fall.hem)[2] - at
+            return np.where(where(p), d, 1.0) if where else d
+
+        def figures(p):
+            v, q = off(p), p - o
+            w = ((np.arctan2(q @ x, q @ z) * n / (2 * np.pi)) % 1.0 - 0.5) * repeat
+            i = half * 0.62
+            d = {'diamond': np.abs(w) * 0.72 + np.abs(v) - i * 0.86, 'wave': np.abs(v - i * 0.6 * np.sin(2 * np.pi * w / repeat)) - 0.0026,
+                 'leaf': np.hypot(w * 0.9, (v - 0.25 * w) * 2.2) - i}[motif]
+            return np.maximum(np.minimum(d, np.abs(np.abs(v) - half * 0.86) - 0.0014), np.abs(v) - half)
+        lo, hi = fall.v.min(0), fall.v.max(0)
+        mid, far = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2 + 0.05
+        shell.paint(Prim(lambda p: np.abs(off(p)) - half, mid, far), ground, 0.0016, 0.96)
+        shell.paint(Prim(figures, mid, far), thread, 0.0016, 0.94)
+        return shell
+
+    def lived_in(self, dirt='#5B4632'):
+        """What a day outdoors leaves on cloth: earth climbing from the hem, knees and elbows, the faded top of every shoulder."""
+        A, m = self.A, self.m
+        spots = [V(sg * A[b][0], A[b][1], A[b][2] + dz) for b, dz in (('shin_L', 0.05), ('fore_L', -0.03)) for sg in (1, -1)]
+        for s in self.sh:
+            if not isinstance(s, Cloth):
+                continue
+            low = lambda p: p[:, 1] - 0.10 - 0.20 * np.clip(noise(p, 0.10, 31) + 0.5 * noise(p, 0.028, 32), -0.3, 1.2)  # noqa: E731
+            s.paint(Prim(low, (0, 0.1, 0), 0.9), dirt, 0.16, 0.42)
+            for q in spots:
+                s.paint(Prim(lambda p, q=q: np.linalg.norm(p - q, axis=1) - 0.045 - 0.030 * noise(p, 0.03, 33), q, 0.12), dirt, 0.05, 0.22)
+        return self
+
     def done(self, scale=1.0, **extras):
         # The game holds a neighbour half a metre over the ground, and one met on the road as it holds a monster.
         return Character(self.name, self.r, self.sh, [], scale=scale, lift=-0.5 if self.name.startswith('hub') else -0.6, extras={'fists': self.r.fists, **extras})
 
 
-LOOK = {'COAT_SHARE': 0.42, 'COAT_OPEN': 0.6, 'COAT_ROUGH': 0.84, 'STRANDS': {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.6}, 'FAR_KEEPS': ('-',), 'FAR_EVERY': 8, 'FINE': {'*': 0.6, 'head': 0.8}}
+LOOK = {'COAT_SHARE': 0.42, 'COAT_OPEN': 0.6, 'COAT_ROUGH': 0.84, 'STRANDS': {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.6}, 'FAR_KEEPS': ('-',), 'FAR_EVERY': 8, 'FINE': {'*': 0.6, 'head': 0.8}, 'FACE_SHARE': 2.8, 'CHARTS': (9.0, 0.6, 0.5)}

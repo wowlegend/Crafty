@@ -10,9 +10,10 @@ import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { isMighty } from '../powers/elements.ts';
 import * as THREE from 'three';
-import { ecs, mobsQuery } from '../ecs/world.ts';
+import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
+import { snareTakes } from '../game/allegiance.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
 import type { DamageSource } from '../GameMethods.ts';
@@ -26,7 +27,7 @@ import { throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry, painVoice } from '../audio/voicePick.ts';
 import { allowance } from './allowance.ts';
-import { M } from './codec.ts';
+import { blowsIn, M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './messages.ts';
@@ -52,7 +53,11 @@ const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 280;
 /** What only ticks waits this long for more of the same before it is told. */
 const TICKS_MS = 150;
+/** To a server that leads the world, which counts every word, what is said of blows goes together, this often and so many at once. */
+const TOGETHER_MS = 100, MOST_TOGETHER = 120;
 const REACH_M = 90;
+/** The furthest a stranger binds a monster from: the snare's own reach (player/snare.ts), and what a slow line leaves them behind. */
+const SNARED_M = 20;
 /** The furthest a friend's blow throws a mob, metres. */
 const MAX_THROW_M = 12;
 /** How far from where it was last heard of a friend's monster may loose, throw or strike the ground. */
@@ -224,7 +229,16 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
   /** The blows landed here and not told yet: those of one kind on one mob go as one. */
-  const blows = new Map<string, { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number }>();
+  interface Landed { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number }
+  const blows = new Map<string, Landed>();
+
+  const together = led && !host, saved: Messages['blows']['a'] = [];
+  let savedAt = -Infinity;
+  /** What this player bound in a world a server leads, until it has said that it is theirs. */
+  const bound = new Map<number, Mob>();
+  /** What is said of blows: at once to a friend's browser, and with the rest of its moment to a server. */
+  const tellBlow = (to: PlayerId, msg: Message) => { if (together && (msg.t === 'hit' || msg.t === 'holds')) saved.push(msg); else send(to, msg); };
+  const tellSaved = (now: number) => { savedAt = now; while (saved.length) send(0, { t: 'blows', a: saved.splice(0, MOST_TOGETHER) }); };
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
@@ -237,9 +251,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const drawn = (r: Known): Mob | null => (r.entity && ecs.has(r.entity) ? r.entity : (r.entity = null));
 
   const holds = createHoldSync({
-    find, send, record: (id) => named(id),
+    find, send: tellBlow, record: (id) => named(id),
     heeds(from, id) { const r = known.get(id), p = r ?? find(id)?.position; return !host || r?.owner === from || (!!p && near(from, p)); },
-    hearers: (id, from) => (host ? friends().map((f) => f.id).filter((to) => to !== from && (shown.get(to)?.has(id) || known.get(id)?.owner === to)) : from === null ? [0] : []),
+    hearers: (id) => (host ? friends().map((f) => f.id).filter((to) => shown.get(to)?.has(id) || known.get(id)?.owner === to) : [0]),
   });
   /** Into the world with it, holding what was said of it before it was drawn here. */
   const draw = (r: Known, e: Mob) => { ecs.add(e); if (r.held) holds.wear(e, r.held); r.held = null; };
@@ -279,6 +293,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     }
   }
 
+  /** How many blows each mob run here has taken; what seeps into it is none (systems/CombatSystem.tsx). */
+  const taken = new WeakMap<Mob, { last: number; n: number }>();
+  const blowsOn = (e: Mob) => {
+    let t = taken.get(e);
+    if (!t) taken.set(e, (t = { last: e.lastHit, n: 0 }));
+    if (t.last !== e.lastHit) { t.last = e.lastHit; t.n += 1; }
+    return blowsIn(t.n * M.blow);
+  };
   /** The mobs for one peer's state packet, as net/codec.js takes them, nearest first when there are more than `room`. */
   function snapshot(peer: Peer, room: number): MobState[] {
     const seen = shown.get(peer.id);
@@ -289,7 +311,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (!isMine(e) || !(e.health > 0) || !seen.has(e.id)) continue;
       out.push({
         id: e.id, x: e.position.x, y: e.position.y, z: e.position.z, rotation: e.rotation, health: e.health,
-        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0),
+        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0) | blowsOn(e),
         windup: Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
         struck: e.lastAttackTime ? now - e.lastAttackTime : 1020,
       });
@@ -431,7 +453,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     for (const m of mobs) {
       const r = known.get(m.id);
       if (!r || (host && r.owner !== from)) continue;
-      const hurt = r.at && m.health < r.health;
+      const struck = r.at && m.health < r.health && blowsIn(m.flags) !== blowsIn(r.flags);
       const wound = r.windup > 0;
       const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
       const calm = !(r.flags & M.aggro);
@@ -445,7 +467,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       e.isMoving = !!(m.flags & M.moving);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
-      if (hurt && wall - r.blowAt > 500) e.lastHit = wall;
+      // What burns it is no blow: it would jerk and whiten at every tick.
+      if (struck && wall - r.blowAt > 500) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
       if (m.windup > 0 && !wound) e.windupMs = m.windup;
@@ -469,7 +492,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   };
 
   /** Whether player `id` is near enough to have touched what is at `p`. */
-  const near = (id: PlayerId, p: Flat) => everyone().some((q) => q.id === id && Math.hypot(q.x - p.x, q.z - p.z) <= REACH_M);
+  const near = (id: PlayerId, p: Flat, m = REACH_M) => everyone().some((q) => q.id === id && Math.hypot(q.x - p.x, q.z - p.z) <= m);
   /** Whether the leader takes word of one more mob from this friend. */
   const mayBring = (from: PlayerId, id: number) => {
     const alive = new Set(mobsQuery.entities.map((e) => e.id));
@@ -489,6 +512,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const handlers: Handlers = {
     mob(from, { o, m, p }) {
       if (!packed(m) || !isPlace(p)) return;
+      if (bound.has(m.id)) return; // said before the server heard that it is this player's now
       const owner = host ? from : o;
       if (!isInt(owner) || owner === self() || isMine(find(m.id))) return; // already run here
       const had = known.get(m.id);
@@ -499,6 +523,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (e) applyFacts(e, r.m.f, was, host ? isRunners : null);
     },
     gone(from, { id }) {
+      if (isInt(id)) bound.delete(id);
       const r = named(id);
       if (r && (!host || r.owner === from)) forget(r.id);
     },
@@ -591,7 +616,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       }
       if (!may(from)) return;
       const e = r?.entity;
-      if (e && (e.staggerUntil || 0) > worldNow()) return; // the dodge that staggered it here was in time
+      if (e && (e.unmade || (e.staggerUntil || 0) > worldNow())) return; // nobody here can see it yet, or the dodge that staggered it here was in time
       // The blow was thrown at where this player stood a moment ago: a step out of its reach since is a miss.
       const q = me();
       if (Math.hypot(q.x - at[0], q.z - at[2]) > 6) return;
@@ -622,8 +647,31 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       spawnHazard({ kind: h.k, x: h.p[0], y: h.p[1], z: h.p[2], r: h.r, warnMs: h.w, damage: h.d, owner: h.o, from: h.f, ttlMs: h.l, tickMs: h.i, height: h.h, burn: h.b });
     },
     holds(from, msg) { if (may(from, told)) holds.heard(from, msg); },
+    // Each is held to what one that came alone is.
+    blows(from, { a }) {
+      if (!host || !Array.isArray(a)) return;
+      for (const one of a.slice(0, MOST_TOGETHER)) if (isObject(one) && (one.t === 'hit' || one.t === 'holds')) dispatch(handlers, from, one as { t: string });
+    },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
+      if (led && host) {
+        // A stranger's: held to what the snare takes. Of one it does not take they are told so, and shown it again as it stands.
+        const e = find(id);
+        if (!isMine(e) || !(e.health > 0)) return;
+        if (may(from) && snareTakes(e) && near(from, e.position, SNARED_M)) { retireMob(e); return; }
+        shown.get(from)?.delete(e.id);
+        send(from, { t: 'bound', id: e.id });
+        return;
+      }
+      if (led) {
+        const ally = isInt(id) ? bound.get(id) : undefined;
+        if (!ally) return;
+        bound.delete(ally.id);
+        if (!alliesQuery.has(ally)) return;
+        ecs.remove(ally);
+        useGameStore.getState().addNotification?.('coop.brokeFree', 'info');
+        return;
+      }
       const r = named(id);
       if (r) {
         if (host && r.owner !== from) send(r.owner, { t: 'bound', id: r.id });
@@ -653,6 +701,17 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     const a = e.isAggro && !(r.flags & M.aggro) && now - (r.roused ?? -Infinity) > 500;
     if (a) r.roused = now;
     return { s, w: s > 0, l, a };
+  }
+
+  /** One of `blows` to whoever runs the mob it landed on. */
+  function blowOut(key: string, { e, d, y, own, seeps }: Landed, now: number) {
+    const r = known.get(e.id), k = e.knockback, g = e.slide;
+    blows.delete(key);
+    if (!r) return;
+    tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
+    // Its runner throws it, and this screen sees it go from there.
+    e.knockback = null;
+    e.slide = null;
   }
 
   /** Tell every peer who was shown mob `id`, but `from`, and count it as gone from their screens. */
@@ -693,7 +752,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
-  net.takes = (e) => {
+  // A server gives none away, so there the hand takes up a stone at once.
+  if (!led) net.takes = (e) => {
     const r = known.get(e.id);
     if (!r) return;
     wanted = { id: e.id, until: performance.now() + 1000 };
@@ -701,6 +761,11 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   };
   net.taken = (e) => {
     if (e.remote) {
+      if (together) { // how weak it is was struck a moment ago, and has to be known first
+        for (const [key, b] of blows) if (b.e === e) blowOut(key, b, worldNow());
+        tellSaved(performance.now());
+        bound.set(e.id, e);
+      }
       send(known.get(e.id)?.owner ?? 0, { t: 'bound', id: e.id });
       known.delete(e.id);
       delete e.remote;
@@ -725,24 +790,16 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     /** Every frame, before the mobs' own systems: send the blows landed since, with what the verb that struck them left on the mob. */
     flush() {
       const now = worldNow(), wall = performance.now();
-      for (const [key, { e, d, y, own, seeps, due }] of blows) {
-        const r = known.get(e.id), k = e.knockback, g = e.slide;
-        if (r && wall < due && !k && !g) continue;
-        blows.delete(key);
-        if (!r) continue;
-        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
-        // Its runner throws it, and this screen sees it go from there.
-        e.knockback = null;
-        e.slide = null;
-      }
+      for (const [key, b] of blows) if (wall >= b.due || b.e.knockback || b.e.slide || !known.has(b.e.id)) blowOut(key, b, now);
       rolled += 1;
       holds.step(rolled % 15 === 0);
       // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
       for (const r of known.values()) {
         const e = drawn(r);
         const mark = e && untold(r, e, now);
-        if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
+        if (mark && (mark.s || mark.l || mark.a)) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
       }
+      if (saved.length && wall - savedAt >= TOGETHER_MS) tellSaved(wall);
       show();
     },
     /** A message from player `from`; whether it was one of this file's. */

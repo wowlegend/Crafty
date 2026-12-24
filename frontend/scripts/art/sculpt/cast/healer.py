@@ -3,30 +3,32 @@ half a hedgerow in her satchel."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
 
-SKIN, BLUSH, LIP, SHADE = '#EBBE9C', '#E2977E', '#C0705F', '#B07E64'
+SKIN, BLUSH, LIP, SHADE = '#DDB195', '#D48A74', '#B4675C', '#A87860'
 HAIR, HAIR2, HAIR3, BROW = '#6A4128', '#8C5A36', '#B98252', '#5E3B26'
-DRESS, APRON, KERCHIEF, TRIM = '#4E78A6', '#EBE2CC', '#E6DDC8', '#6F94BC'
+DRESS, DRESS2, APRON, KERCHIEF, TRIM = '#3F6FA6', '#28476F', '#D8CBB0', '#DDD0B6', '#E2D4B4'
 SHOE, SOLE, LEATHER, LEATHER2, STEEL, STEM, LEAF, PETAL, STAR = '#6B4932', '#2A211B', '#8A5E3E', '#5E3F2C', '#A9B0B5', '#4F7A3C', '#6FA14C', '#F4F1E8', '#D9B23E'
 globals().update(LOOK)
 
 
 def make():
     f = Folk('hub-healer', {'gender': 0.0, 'age': 0.42, 'muscle': 0.44, 'weight': 0.30, 'race': {'caucasian': 0.85, 'asian': 0.1, 'african': 0.05}},
-             {'eyes/*-eye-scale-incr': 0.35, 'expression/units/caucasian/mouth-corner-puller': 0.45, 'nose/nose-scale-vert-decr': 0.35, 'nose/nose-point-up': 0.3, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.3}, 1.64)
+             {'eyes/*-eye-scale-incr': 0.25, 'eyes/*-eye-height2-decr': 0.35, 'cheek/*-cheek-bones-incr': 0.4, 'expression/units/caucasian/eye-left-slit': 0.18, 'expression/units/caucasian/eye-right-slit': 0.18, 'expression/units/caucasian/mouth-corner-puller': 0.45, 'nose/nose-scale-vert-decr': 0.35, 'nose/nose-point-up': 0.3, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.3}, 1.64)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#5B8A6A', BROW, 0.8, arms=1.55, freckles=0.3)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#55745E', BROW, 0.8, arms=1.55, freckles=0.3)
     blouse = shirt(m, sleeve=1.62, ease=0.026, open_=0.02, cuff=0.16, key='healer')
     f.wear('blouse', blouse, DRESS, tris=2400)
-    f.skirt('skirt', DRESS, 0.10, wide=0.33, tris=3000).paint(Prim(lambda p: np.abs(p[:, 1] - 0.165) - 0.012, (0, 0.16, 0), 0.6), TRIM, 0.003, 0.95)
+    skirt = f.skirt('skirt', DRESS, 0.10, wide=0.33, tris=3000)
+    f.trim(skirt, 0.055, 0.021, DRESS2, TRIM, 'leaf', where=lambda p: p[:, 1] < 0.4, radius=0.33)
     f.cuffs(APRON, at=1.60, thick=0.010, half=0.026)
-    f.apron(APRON, 0.27, bib=0.090, chest=0.13, half=0.17, form=f.bell(0.27, 0.315))
+    ap = f.apron(APRON, 0.27, bib=0.090, chest=0.13, half=0.17, form=f.bell(0.27, 0.315))
+    f.trim(ap, 0.030, 0.012, APRON, DRESS, 'wave', where=lambda p: p[:, 1] < f.waist - 0.05, radius=0.30, repeat=0.040)
     lea = Straps(m, 'belts', f.falls, tris=1500, ao=0.8)
     lea.round((0, f.waist + 0.002, 0), (0, 1, 0.05), 0.016, 0.005, APRON, off=0.002)
     for sg in (1, -1):
         a_, b_ = V(sg * 0.070, f.neck - 0.03, 0), V(-sg * 0.085, f.waist + 0.02, 0)
-        lea.round((a_ + b_) / 2, np.cross(b_ - a_, (0, 0, 1)), 0.012, 0.003, APRON, n=64, keep=lambda p: (p[:, 2] < 0.02) | (p[:, 1] > f.neck - 0.15))
+        lea.round((a_ + b_) / 2, np.cross(b_ - a_, (0, 0, 1)), 0.012, 0.003, APRON, n=64, off=0.004, keep=lambda p: (p[:, 2] < 0.02) | (p[:, 1] > f.neck - 0.15))
     sho, hip = V(-0.090, f.neck - 0.035, 0), V(0.150, f.waist - 0.10, 0)
-    line, out = lea.round((sho + hip) / 2, np.cross(hip - sho, (0, 0, 1)), 0.012, 0.004, LEATHER, n=72, off=0.004)
+    line, out = lea.round((sho + hip) / 2, np.cross(hip - sho, (0, 0, 1)), 0.012, 0.004, LEATHER, n=72, off=0.008)
     f.add(lea)
     bag = Worn(m, 'satchel', 0.0034, 1100, follow=30, edge=0.0015)
     i = (line @ V(1, -1, 0.1)).argmax()
@@ -67,7 +69,7 @@ def make():
         to = to / np.maximum(np.linalg.norm(to, axis=1, keepdims=True), 1e-6)
         sd = np.where(root[:, 0] > 0.004, 1.0, -1.0) * smooth(-0.06, 0.03, root[:, 2])
         w = np.clip(t * 2.2, 0, 1)[:, None]
-        return np.stack([sd * 0.9, -0.25 + 0 * sd, -0.7 + 0 * sd], 1) * (1 - w) + to * w
+        return np.stack([sd * 0.45, -0.22 + 0 * sd, -0.8 + 0 * sd], 1) * (1 - w) + to * w
     f.add(Hair('hair', m, scalp, 640, lambda p: np.linalg.norm(p - nape, axis=1) * 1.08 + 0.015, down, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.20, stiff=0.85, weight=0.05, off=0.0032, layers=2, wave=0.0010))
     P = [nape, nape + V(0.045, -0.045, 0.030), V(0.105, f.neck - 0.070, 0.060), V(0.112, f.neck - 0.16, 0.115), V(0.100, f.neck - 0.27, 0.125), V(0.094, f.neck - 0.36, 0.118)]
     f.r.chain('tail', 'chest', [P[2], P[3], P[4], P[5]], spring=(0.40, 0.30, 9))
@@ -84,7 +86,7 @@ def make():
         sprig.add(ell(e + V(-0.012, c, 0.008), (0.015, 0.0025, 0.007), rot(a, 30, a)), LEAF, 'head', 0.0005)
     _flower(sprig, e + V(-0.010, 0.050, 0.016), 0.0135, 'head', way=V(-0.8, 0.3, 0.5))
     f.add(sprig)
-    return f.done()
+    return f.lived_in().done()
 
 
 def _flower(s, at, r, bone, way=(0, 1, 0.2)):
@@ -125,4 +127,4 @@ def _plait(m, path, c1, c2, tie, chain='tail', root='chest', width=0.020):
     return s
 
 
-MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE, BROW, STEM, LEAF), wet=('#5B8A6A',), hair=(HAIR, HAIR2, HAIR3), cloth=(DRESS, APRON, KERCHIEF, TRIM), leather=(SHOE, SOLE, LEATHER, LEATHER2), steel=(STEEL,), smooth=(PETAL, STAR))
+MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE, BROW, STEM, LEAF), wet=('#55745E',), hair=(HAIR, HAIR2, HAIR3), cloth=(DRESS, DRESS2, APRON, KERCHIEF, TRIM), leather=(SHOE, SOLE, LEATHER, LEATHER2), steel=(STEEL,), smooth=(PETAL, STAR))
