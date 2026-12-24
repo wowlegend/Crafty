@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.203,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike"
+   },
+   "game": 39.336,
+   "real": 10.284800000000002,
+   "did": {
+    "steps": 1192,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 166
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 342,
+       "card": 596,
+       "cardMost": 596,
+       "models": 66
+      },
+      "dawn": {
+       "page": 337,
+       "card": 600,
+       "cardMost": 607,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 346,
+       "card": 623,
+       "cardMost": 623,
+       "models": 68
+      },
+      "dawn": {
+       "page": 342,
+       "card": 615,
+       "cardMost": 623,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 349,
+       "card": 632,
+       "cardMost": 633,
+       "models": 70
+      },
+      "dawn": {
+       "page": 342,
+       "card": 658,
+       "cardMost": 658,
+       "models": 70
+      }
+     }
+    ],
+    "most": 658,
+    "mobs": 16
+   },
+   "game": 898.359,
+   "real": 177.93419999999998,
+   "did": {
+    "steps": 27223,
+    "swings": 321,
+    "casts": 79,
+    "dodges": 69,
+    "heavies": 5,
+    "roars": 11,
+    "jumps": 84,
+    "falls": 1,
+    "metres": 6239
+   },
+   "said": [
+    "950s fell: {\"at\":[11.5,52.2,-4.5],\"health\":\"0/320\",\"alive\":false,\"level\":8,\"coins\":507,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 2.9 m\",\"moss_brute 3.4 m\",\"zombie 4.1 m\",\"zombie 11 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
