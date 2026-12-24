@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [plain, three]
+        mode: [first-step plain, tiers]
     defaults:
       run:
         working-directory: frontend
@@ -26,7 +26,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: npx vite build | tail -1
-      - run: mkdir -p try && node scripts/try/first-step.mjs ${{ matrix.mode }}
+      - run: mkdir -p try && node scripts/try/$(echo '${{ matrix.mode }}' | sed 's/ /.mjs /; t; s/$/.mjs/')
       - uses: actions/upload-artifact@v7
         if: always()
         with:
