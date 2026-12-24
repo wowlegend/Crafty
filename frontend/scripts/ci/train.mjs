@@ -22,7 +22,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
-import { goesLive, ledger, mirror, owes, pair, publish, room } from './live.mjs';
+import { goesLive, HOME, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
 import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
@@ -236,7 +236,8 @@ function due(sha, urgent = false) {
       shown = 0;
     }
   }
-  return books !== null && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
+  // Once it is not the main address, Vercel gets only what a PR asks for.
+  return books !== null && (urgent || HOME === 'vercel') && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -259,7 +260,7 @@ let looked = 0, later = false; // whether the second address still waited when t
  *  script has nothing else to do and waits for it. */
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
-  const now = due(sha), nothing = books && !owes(books.last, sha);
+  const now = due(sha), nothing = books && (HOME !== 'vercel' || !owes(books.last, sha));
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
@@ -403,7 +404,9 @@ function ready(labelled) {
   return out;
 }
 
+let watched = 0, building = false; // whether crafty.neondrop.gg may still be on its way to the version it was asked for
 async function round() {
+  if (Date.now() - watched > 6 * TICK) { watched = Date.now(); building = await watch(log); }
   const heads = git('ls-remote', 'origin', 'refs/heads/main', 'refs/heads/land/revert-*');
   // The guard is putting a revert on main: nothing else moves it.
   git('fetch', '--quiet', 'origin', 'main');
@@ -420,7 +423,7 @@ async function round() {
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref, now: has(p, NOW) }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
-    return rest(true);
+    return rest(true) || building;
   }
   firsts = new Map(open.filter((p) => has(p, FIRST)).map((p) => [p.number, p.head.sha]));
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;

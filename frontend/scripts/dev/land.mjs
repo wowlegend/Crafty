@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { isSwitch, ledger, liveCommit, next, setLive, SITE } from '../ci/live.mjs';
+import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames } from './names.mjs';
 
@@ -97,10 +97,17 @@ export async function liveLine(sha = 'origin/main') {
   const said = `live        ${live.slice(0, 10)}: `;
   if (has || !behind) return said + (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE');
   const clock = (ms) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
+  const not = `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. `;
+  if (HOME === 'cloudflare') {
+    const { asked, at, next: from } = turn();
+    const how = asked && standing(tryGit('merge-base', '--is-ancestor', asked, live) !== null, Date.now() - at);
+    const now = { building: `Cloudflare builds ${asked?.slice(0, 10)} since ${clock(at)}. `, missing: `Cloudflare has NOT BUILT ${asked?.slice(0, 10)}, asked for at ${clock(at)}. ` }[how] ?? '';
+    return `${not}${now}The next version goes out ${from > Date.now() ? `from ${clock(from)}` : 'with the next landing, or once no car is on the line'}`;
+  }
   const books = ledger(), at = next(books);
   const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
   const when = at > Date.now() ? `the next version goes out from ${clock(at)}` : 'the next goes out with the next car that lands, or once no car is on the line';
-  return `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. ${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', six hours after the last, because the full suite says the game cannot be played'}`;
+  return `${not}${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', six hours after the last, because the full suite says the game cannot be played'}`;
 }
 
 /** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */

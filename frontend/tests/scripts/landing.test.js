@@ -6,7 +6,7 @@ import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -216,6 +216,10 @@ describe('what goes live', () => {
     expect(room_({ made: [gaps(0.1)], good: false }, true)).toBe(true);
     expect(room_({ made: [gaps(3)], refused: gaps(0.1) }, true)).toBe(false);
     expect(next({ made: [gaps(3)], refused: gaps(0.1) })).toBe(gaps(-0.9));
+  });
+
+  it('gives a build of the second address its time before it says that none came', () => {
+    expect([standing(true, 60 * 60_000), standing(false, 5 * 60_000), standing(false, 16 * 60_000)]).toEqual(['served', 'building', 'missing']);
   });
 
   it('counts a version as refused when Vercel says no, or says nothing more for longer than a build takes', () => {
