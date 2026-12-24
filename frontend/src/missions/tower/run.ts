@@ -25,6 +25,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
+import { leaveTravel } from '../../travel/travel.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 import { STANDING } from './solids.ts';
 import type { Line } from '../../i18n/i18n.ts';
@@ -311,6 +312,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     const h = calm() ? ground + 0.97 : Math.max(ground + 0.97, seen.h - EYE_HEIGHT_M);
     const w = world({ x: seen.x, h, z: seen.z });
     placeBody(physics, player, w);
+    leaveTravel();
     turnView(camera, axis());
     const view = world(toCopy(to, eyeAt));
     if (calm()) { camera.rotation.z = 0; camera.position.set(w.x, w.y + EYE_HEIGHT_M, w.z); }
