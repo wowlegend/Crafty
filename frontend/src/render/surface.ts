@@ -134,7 +134,7 @@ let make: (r: SurfaceRecipe) => THREE.Material = classic;
 export function setSurfaceFactory(factory: typeof make) { make = factory; }
 
 const made = new Map<string, THREE.Material>();
-/** The one material of this kind and look, shared by every mesh that asks: put it on with `dispose={null}`. */
+/** The one material of this kind and look, shared by every mesh that asks. */
 export function surface(kind: SurfaceKind, look: SurfaceLook) {
   const key = `${kind}|${JSON.stringify(look)}`;
   let m = made.get(key);

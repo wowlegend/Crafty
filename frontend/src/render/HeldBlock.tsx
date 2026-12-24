@@ -53,10 +53,10 @@ export function HeldBlock({ blockId }: { blockId: string }) {
   }, [blockId, type]);
   return (
     <group position={[0, 0.14, -0.06]} scale={SIZE}>
-      <mesh geometry={cube()} material={body} dispose={null} />
-      {top && <mesh geometry={cap()} material={top} dispose={null} />}
-      {top && make.top?.tufts && <mesh geometry={tufts()} material={top} dispose={null} />}
-      {ore && <mesh geometry={lumps()} material={ore} dispose={null} />}
+      <mesh geometry={cube()} material={body} />
+      {top && <mesh geometry={cap()} material={top} />}
+      {top && make.top?.tufts && <mesh geometry={tufts()} material={top} />}
+      {ore && <mesh geometry={lumps()} material={ore} />}
     </group>
   );
 }

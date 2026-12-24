@@ -65,9 +65,9 @@ function Piece({ id, age, solid }: { id: Part; age: () => number; solid: boolean
   return (
     <>
       <group ref={group}>
-        <mesh geometry={stone} material={stoneLook()} castShadow={solid} receiveShadow dispose={null} />
-        <mesh geometry={sign} material={whole ? metal : surface('worn', { color: COLOURS.sign })} dispose={null} />
-        <mesh ref={vein} geometry={seams} material={metal} visible={false} dispose={null} />
+        <mesh geometry={stone} material={stoneLook()} castShadow={solid} receiveShadow />
+        <mesh geometry={sign} material={whole ? metal : surface('worn', { color: COLOURS.sign })} />
+        <mesh ref={vein} geometry={seams} material={metal} visible={false} />
         <PooledLight ref={(l: { intensity: number } | null) => { light.current = l; }} position={[0, 0, 1.3]} color="#FFA040" intensity={0} distance={5} />
       </group>
       {solid && (
@@ -86,10 +86,10 @@ function Ways({ ring }: { ring: HomeRing }) {
   useFrame(() => { if (asked.current++ % 20) return; const now = PARTS.slice(0, 5).filter((id) => ring.done(id)).join(); if (now !== open) setOpen(now); });
   return (
     <>
-      <mesh geometry={ways()} material={surface('worn', { color: COLOURS.step })} receiveShadow dispose={null} />
+      <mesh geometry={ways()} material={surface('worn', { color: COLOURS.step })} receiveShadow />
       {PARTS.slice(0, 5).map((id, i) => {
         const { x, z } = wayAt(i);
-        return <mesh key={id} geometry={signs[id]()} material={open.split(',').includes(id) ? metal : surface('worn', { color: COLOURS.sign })} position={[x, WAY.h - 0.01, z]} rotation={[-Math.PI / 2, 0, 0]} dispose={null} />;
+        return <mesh key={id} geometry={signs[id]()} material={open.split(',').includes(id) ? metal : surface('worn', { color: COLOURS.sign })} position={[x, WAY.h - 0.01, z]} rotation={[-Math.PI / 2, 0, 0]} />;
       })}
     </>
   );
@@ -99,7 +99,7 @@ function Ways({ ring }: { ring: HomeRing }) {
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
   useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ring.age(id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
-  return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow dispose={null} />;
+  return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
 }
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
