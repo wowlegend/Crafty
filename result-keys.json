@@ -1,0 +1,57 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 803,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.335900000000023,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 379,
+    "buttons": 85,
+    "panels": "Powers Controls Inventory FieldGuide QuestLog BuildingTools Settings WorldManager Credits Achievements TradingInterface",
+    "falls": 0
+   },
+   "game": 233.838,
+   "real": 64.509,
+   "did": {
+    "steps": 7086,
+    "metres": 1225
+   },
+   "said": [
+    "26s presses anything at bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 12.263,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
