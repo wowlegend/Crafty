@@ -6,7 +6,7 @@
  * building of what it draws. Twice, each in a browser that has seen nothing: by one who presses Start at once, and by one who
  * looks at the title for ten seconds. This Mac opens at the low quality. A new iPhone opens at medium, so it is tried at medium too, with
  * the thick grass and with the painted: judged by nobody, as this card is slower than that phone's.
- *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced]
+ *   npm run build && node tests/phone/first-visit.mjs [--build build] [--out phone-out] [--measure] [--untraced | --looked]
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
@@ -109,9 +109,34 @@ const ANY_PAGE = `<!doctype html><style>body{margin:0;font:16px system-ui;color:
 h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes m{to{transform:translateX(40px);opacity:.3}}.f{animation:m .5s infinite alternate}</style><h1>Any page</h1><div class=a>glass <b>bold</b> <i>slanted</i></div><div class=b>glow</div><div class=c>turned</div><div class=d>faded</div><div class=e>round</div><div class=f>moving</div>
 <svg width=120 height=60><circle cx=30 cy=30 r=20 fill=#fc6 stroke=#000 stroke-width=3 /><path d="M60 50q20-60 40 0z" fill=#6cf /></svg><canvas width=64 height=64></canvas><img width=80 style="border-radius:50%"><script>const c=document.querySelector('canvas'),x=c.getContext('2d');x.fillStyle='#4a8';x.fillRect(8,8,40,40);document.querySelector('img').src=c.toDataURL()</script>`;
 /** Why a visit went no further, from the page itself: is it drawn at all, and how far had it come. */
-const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3) }); };
+const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3), says: document.body?.innerText.slice(0, 200), inRoot: document.getElementById('root')?.childElementCount, scripts: performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length }); };
 
-async function visit(url, waits, shoot = async () => {}, traced = false, speed = 0) {
+/** The page's longest stops, `trace` as above: what ran in each, and what the card's process did meanwhile. */
+function whatStopped(trace, zero, pressed) {
+  const names = new Map(), key = (e) => `${e.pid}/${e.tid}`;
+  for (const e of trace) if (e.name === 'thread_name') names.set(key(e), e.args.name);
+  const list = trace.filter((e) => e.ph === 'X' && e.dur > 300).map((e) => ({ who: names.get(key(e)) ?? '?', key: key(e), at: (e.ts - zero) / 1000 - pressed, ms: e.dur / 1000, name: e.name, args: e.args }));
+  const main = list.filter((e) => e.who === 'CrRendererMain').sort((a, b) => b.ms - a.ms), stops = [];
+  for (const e of main) if (stops.length < 4 && !stops.some((s) => e.at < s.at + s.ms && e.at + e.ms > s.at)) stops.push(e);
+  return stops.sort((a, b) => a.at - b.at).map((s) => {
+    const within = (e) => e.at < s.at + s.ms && e.at + e.ms > s.at, own = main.filter((e) => e.key === s.key && within(e) && e.ms > s.ms / 12).sort((a, b) => a.at - b.at || b.ms - a.ms).slice(0, 26);
+    const card = {};
+    for (const e of list) if (/^CrGpuMain|VizCompositor|^ThreadPoolForeground/.test(e.who) && within(e)) { const k = `${e.who}: ${e.name}`; card[k] = (card[k] ?? 0) + Math.min(e.at + e.ms, s.at + s.ms) - Math.max(e.at, s.at); }
+    return `    ${(s.at / 1000).toFixed(1)} s, ${Math.round(s.ms)} ms\n${own.map((e) => `        ${Math.round(e.at - s.at)} +${Math.round(e.ms)} ${e.name} ${JSON.stringify(e.args?.data?.url ?? e.args?.data?.functionName ?? '').slice(0, 80)}`).join('\n')}\n        meanwhile ${Object.entries(card).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, ms]) => `${k} ${Math.round(ms)}`).join(', ')}`;
+  }).join('\n');
+}
+const TRACED = ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'];
+
+/** A visit, and another where this machine's own server went silent on the first: Node's HTTP/2 now and then answers a hundred files asked for together
+ *  with nothing at all. */
+async function visit(...how) {
+  try { return await visitOnce(...how); } catch (e) {
+    if (!e.message.includes('never came: ') || !/"inRoot":0|"scripts":0/.test(e.message)) throw e;
+    console.log(`the server fell silent, and the visit is made again (${e.message.slice(0, 160)})`);
+    return visitOnce(...how);
+  }
+}
+async function visitOnce(url, waits, shoot = async () => {}, traced = false, speed = 0) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
@@ -119,9 +144,13 @@ async function visit(url, waits, shoot = async () => {}, traced = false, speed =
     const held = { viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
     const context = await browser.newContext({ ...held, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
+    // At another address than the game's, as whoever follows a link comes from one: Chrome then gives the game a process of its own. Opened in the
+    // tab's first empty page, the game waited up to three seconds for that page to be taken down.
+    await page.goto(new URL('/__blank', url.replace('localhost', '127.0.0.1')).href);
     await page.setContent(ANY_PAGE);
     await delay(3000);
-    const wait = (yes) => page.waitForFunction(yes, null, { timeout: 90000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')}`); });
+    const reqs = [], open = new Map(), done = new Set();
+    const wait = (yes, most = 90000) => page.waitForFunction(yes, null, { timeout: most }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')} never came: ${[...open.entries()].filter(([id]) => !done.has(id)).map(([, r]) => r.name).join(', ')}`); });
     let shownAt = Infinity;
     page.on('pageerror', (e) => errors.push(e.message));
     // Playwright keeps the offline copy from being made and says so: made by now, it took the line from the world.
@@ -131,29 +160,30 @@ async function visit(url, waits, shoot = async () => {}, traced = false, speed =
     await page.addInitScript(watchFrames);
     // As if the card had been asked and had answered this (render/deviceTier.ts).
     if (speed) await page.addInitScript((v) => { localStorage.setItem('crafty_device', JSON.stringify({ speed: v, at: Date.now() })); }, speed);
-    const reqs = [], open = new Map();
     let zero = 0;
     await page.addInitScript(watchBuilding);
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
-    cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
+    cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); done.add(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
     const now = () => page.evaluate(() => performance.now());
-    if (traced) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'] });
+    if (traced && !waits) await browser.startTracing(page, { categories: TRACED });
     await page.goto(url, { waitUntil: 'commit' });
     await wait(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
       return r && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && b.checkVisibility({ opacityProperty: true });
-    });
+    }, 45000);
     const start = await now();
     await delay(waits);
+    if (traced && waits) await browser.startTracing(page, { categories: TRACED });
     const pressed = await page.evaluate(() => { performance.mark('crafty:pressed'); return performance.now(); });
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
     await wait(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'));
     const world = await now();
     shownAt = Date.now();
     if (traced) {
+      if (waits) await delay(3000);
       const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
       const mark = trace.find((e) => e.name === 'crafty:pressed'), from = mark.ts - pressed * 1000;
-      return whoWasBusy(trace, from, pressed, world);
+      return waits ? whatStopped(trace, from, pressed) : whoWasBusy(trace, from, pressed, world);
     }
     await shoot(page, 'world');
     // A thumb on the stick, ahead, as anyone's is.
@@ -180,7 +210,7 @@ try {
   } catch (e) { console.error(e.message); process.exit(3); } finally { await probe.close(); }
   mkdirSync(OUT, { recursive: true });
   const results = {};
-  for (const [who, waits] of [['at once', 0], ['after ten seconds', 10000]]) {
+  for (const [who, waits] of process.argv.includes('--looked') ? [] : [['at once', 0], ['after ten seconds', 10000]]) {
     const most = LIMITS[who], slow = {};
     let over = [];
     // One run differs from the next by half, on the same Mac: what is over a limit is looked at again, and counts when both were.
@@ -203,5 +233,6 @@ try {
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
   if (!process.argv.includes('--untraced')) console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
+  if (!process.argv.includes('--untraced')) console.log(`Start pressed after ten seconds, what stopped the page after it:\n${await visit(server.url, 10000, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
 } finally { server.close(); }
 process.exit(bad && !MEASURE ? 1 : 0);
