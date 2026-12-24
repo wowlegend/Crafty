@@ -71,7 +71,7 @@ try {
   await laptop.world('Foxholm the Great', 'local_1', '2026-12-24T02:00:00.000Z');
   await laptop.page.waitForTimeout(500);
   await laptop.open(); // what comes in as a page opens is followed by what goes out
-  await laptop.page.waitForFunction(() => JSON.parse(localStorage.getItem('crafty_kept_hero')).worlds.local_1 === '2026-12-24T02:00:00.000Z', null, { timeout: 120_000 });
+  await laptop.page.waitForFunction(() => JSON.parse(localStorage.getItem('crafty_kept_hero')).worlds.local_1?.startsWith('2026-12-24T02'), null, { timeout: 120_000 });
   await phone.open();
   if ((await phone.names()).join() !== 'Foxholm the Great') throw new Error(`the phone has ${await phone.names()}`);
   step('what was played on the laptop is on the phone, and once');

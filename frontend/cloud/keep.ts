@@ -75,7 +75,12 @@ async function endAgent(env: Env, slip: string, stays = false): Promise<string |
 export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
   const origin = request.headers.get('origin') ?? '', { hostname: rpID } = new URL(origin), sign = seal(env);
   let cookie: string | undefined;
-  const reply = (body: object, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...(cookie !== undefined && { 'set-cookie': `${COOKIE}=${cookie}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${cookie ? SIGNED_IN_S : 0}` }) } });
+  const reply = (body: object, status = 200) => {
+    const res = Response.json(body, { status, headers: { 'cache-control': 'no-store' } }), rest = `Path=/; Secure; SameSite=Strict; Max-Age=${cookie ? SIGNED_IN_S : 0}`;
+    // The second tells the page's own script that there is a first, and nothing else.
+    if (cookie !== undefined) { res.headers.append('set-cookie', `${COOKIE}=${cookie}; HttpOnly; ${rest}`); res.headers.append('set-cookie', `hero_here=1; ${rest}`); }
+    return res;
+  };
   const no = (error: string, status = 400) => reply({ error }, status);
   const slip = (name: string) => env.SLIPS.get(env.SLIPS.idFromName(name));
   const hero = (id: string) => env.HEROES.get(env.HEROES.idFromName(id));
@@ -95,7 +100,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   const session = ours ? await hash(secret) : '', known = ours ? await hero(mine).knows(session) : null, me = known ? mine : null;
   if (known === 'again') cookie = `${mine}.${secret}`;
 
-  const about = async (id: string) => ({ signedIn: true, ...await hero(id).about() });
+  const about = async (id: string) => ({ signedIn: true, mark: (await sign(`mark ${id}`)).slice(0, 16), ...await hero(id).about() });
   /** A sign-in for hero `id`, kept there by `keep`; the page has it when that answers true. */
   const signIn = async (id: string, keep: (session: string) => Promise<boolean>) => {
     const s = random(32), h = await hash(s);
@@ -112,7 +117,9 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   const first = async (challenge: string) => slip(`answered ${await sign(challenge)}`).put('yes', ASK_MS);
 
   switch (op) {
-    case 'about': return reply(me ? await about(me) : { signedIn: false });
+    case 'about':
+      if (!me && /hero_here=1|__Host-hero=/.test(request.headers.get('cookie') ?? '')) cookie = ''; // signed out from another device: the page need not wait for this again
+      return reply(me ? await about(me) : { signedIn: false });
 
     case 'ask': { // for `make` (a new passkey: another for who is signed in, or, with `anew`, a hero of its own) or `open` (one there is)
       const make = asked.make === true, who = make && asked.anew !== true && me ? me : 'new', until = Date.now() + ASK_MS;
@@ -150,6 +157,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
       if (!q) return no('late', 410);
       const id = isText(answer?.id, 1400) ? await slip(`key ${await sign(answer.id)}`).read() : null, key = id && answer ? await hero(id).key(answer.id) : null;
       if (!id || !key || !answer) return no('unknown', 404);
+      if (asked.same === true && id !== me) return no('other', 409); // two heroes may have a passkey on one tablet
       let opened;
       try { opened = await verifyAuthenticationResponse({ response: answer, expectedChallenge: q.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false, credential: { id: key.id, publicKey: new Uint8Array(key.publicKey), counter: key.counter } }); } catch { return no('passkey', 403); }
       if (!opened.verified) return no('passkey', 403);
@@ -196,7 +204,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
     const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
     const was = await hero(me).agent(make ? name : null), world = was ? await endAgent(env, was, make) : undefined;
-    if (make) await slip(name).put(JSON.stringify({ hero: me, card, world } satisfies Pass)); // the same hero, where it stands
+    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, world } satisfies Pass)); // the same hero, where it stands
     return reply(make ? { key } : { agent: false });
   }
   if (op === 'forget') {

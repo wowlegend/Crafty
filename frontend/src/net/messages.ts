@@ -45,7 +45,7 @@ export interface Messages {
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
-  /** In a world open to strangers, to its server alone: what this player does about another. */
+  /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
   about: { i: PlayerId; y: 'hide' | 'show' | 'report' };
   /** Somebody has just come in: say again what stands and is worn. */
   again: object;

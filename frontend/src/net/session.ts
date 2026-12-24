@@ -129,7 +129,8 @@ export function setCard({ name, colour }: Partial<Card>) {
 
 let newsId = 0;
 const say = (kind: NewsKind, f: Said) => (f.id !== undefined && get().hidden.has(f.id) ? undefined : set({ news: { id: (newsId += 1), kind, name: f.name, agent: f.agent, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } }));
-const changed = (friends: Friend[]) => set({
+const changed = (friends: Friend[], hidden: ReadonlySet<PlayerId>) => set({
+  hidden: new Set(hidden),
   friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen, agent: f.agent })), version: get().version + 1,
 });
 
@@ -499,10 +500,7 @@ export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo'
 
 /** In a world open to strangers: see and hear nothing of a player from now on, or again. An agent also stops following. */
 export function hide(id: PlayerId, on = true) {
-  const hidden = new Set(get().hidden);
-  if (on) hidden.add(id); else hidden.delete(id);
   play?.about(id, on ? 'hide' : 'show');
-  set({ hidden, version: get().version + 1 });
 }
 /** Tell the world's server of somebody who spoils it. Whoever enough players report is put out for a day. */
 export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
