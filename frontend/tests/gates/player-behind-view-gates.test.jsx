@@ -5,7 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/** THE VIEW BEHIND THE HERO in the Player's own loop (src/player/Player.tsx, fight/fightView.ts), over real Rapier on a floor. */
+/** THE VIEW BEHIND THE HERO, and the roll, in the Player's own loop (src/player/Player.tsx, fight/fightView.ts), over real Rapier on a floor. */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', async (real) => ({
@@ -36,13 +36,15 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
-const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { WATCHTOWER } = await import('../../src/world/hubLayout.ts');
 const { fightLook, skipFight } = await import('../../src/fight/fightView.ts');
+const { EVENTS, on } = await import('../../src/game/eventBus.js');
+const { isStaggered } = await import('../../src/game/perfectDodge.js');
 
 beforeAll(async () => { await RAPIER.init(); });
 
@@ -97,6 +99,34 @@ describe('beside a foe, where the picture stands round the hero', () => {
     setIntent('dodge', true);
     const roll = goes(0.1);
     expect([walk, roll].map((w) => Math.abs(w - round) < 0.06), `walked ${walk.toFixed(2)}, rolled ${roll.toFixed(2)}, the picture stands ${round.toFixed(2)} round`).toEqual([true, true]);
+  });
+});
+
+describe('a roll as a husk is about to strike', () => {
+  let verbs, off;
+  const press = () => { setIntent('dodge', true); frame(); };
+  beforeEach(() => { verbs = []; off = on(EVENTS.verbUsed, (v) => verbs.push(v)); });
+  afterEach(() => off());
+
+  it('in the last moment of the blow throws it off its feet, and may be done again at once', () => {
+    const foe = husk(0, -2);
+    run(0.3);
+    foe.windupUntil = worldNow() + 150;
+    press();
+    expect([isStaggered(foe, worldNow()), foe.windupUntil, verbs]).toEqual([true, 0, ['dodge', 'perfectDodge']]);
+    run(0.5); // less than a roll's rest
+    press();
+    expect(verbs.filter((v) => v === 'dodge')).toHaveLength(2);
+  });
+
+  it('too early does neither', () => {
+    const foe = husk(0, -2);
+    run(0.3);
+    foe.windupUntil = worldNow() + 340;
+    press();
+    run(0.5);
+    press();
+    expect([isStaggered(foe, worldNow()), verbs]).toEqual([false, ['dodge']]);
   });
 });
 
