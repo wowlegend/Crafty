@@ -1,0 +1,82 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 766,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 7.973100000000093,
+   "did": {
+    "steps": 20
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 34.353,
+   "real": 25.413300000000046,
+   "did": {
+    "steps": 1041,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 214
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 373,
+    "buttons": 41,
+    "panels": "Inventory Powers FieldGuide",
+    "falls": 1
+   },
+   "game": 287.067,
+   "real": 89.14730000000004,
+   "did": {
+    "steps": 8699,
+    "falls": 2,
+    "metres": 1480
+   },
+   "said": [
+    "81s presses anything at mirror",
+    "255s fell: {\"at\":[336.1,49.9,13.5],\"health\":\"0/260\",\"alive\":false,\"level\":4,\"coins\":74,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"duskhound 4.2 m\",\"skeleton 10.7 m\",\"emberhusk 14 m\"],\"panel\":[]}",
+    "298s fell: {\"at\":[1.9,49.9,23],\"health\":\"0/260\",\"alive\":false,\"level\":4,\"coins\":75,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.9 m\",\"zombie 3 m\",\"zombie 3.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 14.905,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
