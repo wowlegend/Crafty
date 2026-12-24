@@ -1,0 +1,36 @@
+ok   foes-husk-slam (9 s in 15) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[17,12,17],"acts":["slam","lunge","close"]}
+       5s fell: {"at":[10.5,53,10.5],"health":"302/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-bind-says-healthy (4 s in 4) Bind on a monster that is too healthy says why nothing comes of it {"said":[": Too strong still: strike it until its bar turns green","tale.merchant.heard: Bram wants a word with you, in private."]}
+       14s fell: {"at":[133.6,48.2,84.8],"health":"364/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.8 m"],"panel":[]}
+ok   foes-fuse-unasked (4 s in 5) a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are
+       18s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+ok   foes-skill-frostkit (1 s in 3) a frostkit in the squad goes at who is near and slows whom it bites
+       22s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.5 m"],"panel":[]}
+ok   foes-squad-spares-the-catch (7 s in 9) a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad
+       23s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m","zombie 3.7 m"],"panel":[]}
+ok   foes-settler-trade (3 s in 6) a settler met in the wild trades
+       30s fell: {"at":[131.4,47.7,82.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 2.2 m"],"panel":[]}
+BAD  foes-pup-swims (17 s in 59) the pup is ridden into the sea and out again without losing its rider
+::error title=foes-pup-swims (keys)::in the water the hero is: "swim", not "ride"
+ODD  foes-dragon-one-ball (22 s in 71) the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does {"fire":[[3.560000000000059],[2.3700000000000045],[2.3700000000000045]],"frost":[[2.0599999999999454],[3.080000000000041],[2.0599999999999454],[2.0599999999999454]]}
+::warning title=foes-dragon-one-ball (keys)::of ten spells 0 balls and 3 spears met it
+ok   foes-dusk (10 s in 30) dusk falls, the night comes with its monsters, and one of them that is weak can be bound {"came":4}
+       40s fell: {"at":[714.1,42.2,700.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 1.1 m"],"panel":[]}
+ok   foes-boxed-in (21 s in 57) a closed box of blocks keeps monsters and arrows out
+       50s fell: {"at":[-16.2,45.1,29.2],"health":"388/410","alive":false,"level":12,"coins":0,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 6 m","duskhound 6.4 m"],"panel":[]}
+ok   foes-two-made-one (4 s in 16) the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two
+       71s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["spider 1.7 m","zombie 2.6 m","zombie 2.7 m","skeleton 2.9 m"],"panel":[]}
+ok   foes-first-fight-reload (10 s in 27) a page closed in the middle of the first fight opens on the rest of it: the pack comes, and the crate is still to be won
+ok   foes-dragon-left (20 s in 48) the dragon that is left alone goes home with its wounds, and fights on from there with whoever comes back, seen through the hero's own eyes
+       28s fell: {"at":[1.6,53,-0.2],"health":"190/190","alive":false,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-night-in-the-rift (17 s in 33) while the hero is up on the Ember Rift's island the night sends nobody there, nor under it
+       48s fell: {"at":[710.5,42.2,710.6],"health":"384/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 10.2 m"],"panel":[]}
+ok   foes-falls-to-the-keeper (17 s in 35) a hero who falls with the shrine's keeper before them has not lit it; it waits for them, and they are told
+       65s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 19.2 m"],"panel":[]}
+       71s fell: {"at":[40.5,47.2,-96.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 13.1 m","skitterling 18.2 m"],"panel":[]}
+ok   foes-blood-moon-reload (14 s in 36) a page closed under the blood moon opens under it: the same night goes on, and who has fallen in it does not come again
+BAD  foes-ride-to-sea-at-night (22 s in 19) the grown pup is ridden into the sea away from the night's monsters: it swims with its rider, and none of them stands on the bed {"came":3}
+::error title=foes-ride-to-sea-at-night (keys)::in the water at night the hero is: ["swim"], not ["ride"]
+::error title=foes-ride-to-sea-at-night (keys)::of the night's monsters on the sea's bed: ["zombie at 25","zombie at 24","zombie at 23","zombie at 22","zombie at 21","zombie at 20","zombie at 19","zombie at 18","zombie at 17","zombie at 16","zombie at 15","zombie at 14","zombie at 13","zombie at 12","zombie at 11","zombie at 10","zombie at 9"], not []
+
+corners of foes (keys): 14 of 17 as they should be, 2 bad, 0 known, 1 wrong once, in 12.9 min
