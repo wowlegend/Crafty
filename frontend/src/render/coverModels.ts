@@ -694,49 +694,67 @@ const pebbles = () => both((m, near) => {
 
 const CACTUS_DARK = lin('#3E7A4C'), CACTUS_LIGHT = lin('#8FC07A'), SPINE = lin('#F0E8C0');
 /** A ribbed trunk through `path`: every second side stands out as a rib, pale along its spines; its end is a dome. */
+/** A cactus's skin on a tube of so many ribs, each so wide (cutLeaf.ts). */
+const skin = (wide: number, round: number) => ({ layer: -CUTS.cactus - Math.min(0.95, wide * 5), round, tile: 1 });
+/** The spines off a crest, whose corners are `crest`: a ribbon of them standing out of it. */
+function spines(m: Mesh, crest: readonly number[]) {
+  let run = 0, last: number[] = [];
+  const at = crest.map((v) => m.p.slice(v * 3, v * 3 + 3)), out = crest.map((v) => m.n.slice(v * 3, v * 3 + 3)), code = -CUTS.spines - 0.05 - 0.9 * ((crest[0] * 0.618) % 1);
+  at.forEach((p, k) => {
+    if (k) run += len(sub(p, at[k - 1]));
+    const pair = [0, 1].map((e) => m.v(add(p, out[k], e * 0.036 - 0.002), out[k], mul(SPINE, 0.75), 0, [0.012, 0.5, 0, 0], [e, run, code]));
+    if (k) { m.t(last[0], pair[0], last[1]); m.t(last[1], pair[0], pair[1]); }
+    last = pair;
+  });
+}
 function ribbed(m: Mesh, near: boolean, path: readonly V3[], r: number, ribs: number, { round = true } = {}) {
   const sides = near ? ribs * 2 : ribs, way = unit(sub(path[path.length - 1], path[path.length - 2])), end = path[path.length - 1];
   const full = [...path], radii = path.map((_, k: number) => (k === 0 ? r * 0.86 : r));
   if (round) for (const [y, k] of near ? [[0.45, 0.88], [0.8, 0.58], [0.96, 0.22]] : [[0.8, 0.55]]) { full.push(add(end, way, r * y)); radii.push(r * k); }
-  tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
+  const rows = tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
     const crest = near ? j % 2 === 0 : true;
     return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smooth(0, 0.4, t)));
-  }, { sides, tint: 1, bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+  }, { sides, tint: 1, bark: skin((TAU * r) / ribs, ribs), bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+  if (near) for (let j = 0; j < sides; j += 2) spines(m, rows.map(({ ring }) => ring[j]));
   const tip = m.v(add(end, way, r * (round ? 1 : 0.1)), way, CACTUS_LIGHT, 1, [0.012, 0.12, 0, 0]);
-  const last = m.count - 1 - sides;
-  for (let j = 0; j < sides; j++) m.t(last + j, last + ((j + 1) % sides), tip);
+  for (let j = 0; j < sides; j++) m.t(rows[rows.length - 1].ring[j], rows[rows.length - 1].ring[j + 1], tip);
   return add(end, way, r);
 }
 const blossom = (m: Mesh, near: boolean, at: V3, way: V3, size: number, colour: V3) => head(m, { at, way, petals: near ? 7 : 4, long: size, wide: size * 0.7, open: 0.6, from: mul(colour, 0.8), to: mix3(colour, PETAL_WHITE, 0.25), eye: near ? lin('#FFD85A') : null, eyeSize: size * 0.25, tint: 0, bend: 0.012, near, segs: 1 });
 const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
 const saguaro = () => both((m, near) => {
   const top = ribbed(m, near, [[0, -0.12, 0], [0, 0.4, 0], [0.01, 1.1, 0], [0, 1.8, 0.01], [0, 2.3, 0]], 0.25, 9);
-  const arms = [[[0.16, 0.95, 0.05], [0.42, 1.0, 0.1], [0.55, 1.18, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.38, 1.29, -0.12], [-0.48, 1.44, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
+  const arms = [[[0.16, 0.95, 0.05], [0.3, 0.955, 0.08], [0.43, 1, 0.1], [0.52, 1.09, 0.115], [0.555, 1.22, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.28, 1.255, -0.095], [-0.39, 1.3, -0.12], [-0.46, 1.38, -0.14], [-0.488, 1.5, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
   blossom(m, near, add(top, [0.09, -0.05, 0.03]), unit([0.5, 1, 0.2]), 0.09, PETAL_WHITE);
   blossom(m, near, add(top, [-0.07, -0.04, 0.06]), unit([-0.5, 1, 0.4]), 0.08, PETAL_WHITE);
   for (const a of arms) blossom(m, near, a, UP, 0.085, PETAL_WHITE);
 });
 const barrel = () => both((m, near) => {
   const ribs = near ? 14 : 8, sides = ribs * (near ? 2 : 1), rows = near ? 8 : 4;
-  let last: number[] = [];
+  let last: number[] = [], run = 0;
+  const all: number[][] = [], { layer } = skin(0.15, ribs);
   for (let k = 0; k <= rows; k++) {
     const t = k / rows, a = mix(-0.75, Math.PI / 2 - 0.12, t), rad = 0.34 * Math.cos(a), y = 0.3 + 0.36 * Math.sin(a), ring: number[] = [];
-    for (let j = 0; j < sides; j++) {
+    if (k) run += 0.35 * ((Math.PI / 2 + 0.63) / rows);
+    for (let j = 0; j <= sides; j++) {
       const u = (j / sides) * TAU, crest = !near || j % 2 === 0, d = [Math.cos(u), 0, Math.sin(u)], b = near ? (crest ? 1.05 : 0.84) : 1;
-      ring.push(m.v([d[0] * rad * b, y, d[2] * rad * b], unit([d[0] * Math.cos(a), Math.sin(a), d[2] * Math.cos(a)]), mul(crest ? mix3(CACTUS_LIGHT, SPINE, near ? 0.35 : 0.1) : CACTUS_DARK, mix(0.7, 1.08, t)), 1, [0, 0.12, 0, 0]));
+      ring.push(m.v([d[0] * rad * b, y, d[2] * rad * b], unit([d[0] * Math.cos(a), Math.sin(a), d[2] * Math.cos(a)]), mul(crest ? mix3(CACTUS_LIGHT, SPINE, near ? 0.2 : 0.1) : CACTUS_DARK, mix(0.7, 1.08, t)), 1, [0, 0.12, 0, 0], [(j / sides) * ribs, run, layer]));
     }
-    if (k > 0) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
-    last = ring;
+    if (k > 0) for (let j = 0; j < sides; j++) { const q = j + 1; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
+    last = ring; all.push(ring);
   }
+  if (near) for (let j = 0; j < sides; j += 2) spines(m, all.map((ring) => ring[j]));
   const c = m.v([0, 0.64, 0], UP, SPINE, 0, [0, 0.1, 0, 0]);
-  for (let j = 0; j < sides; j++) m.t(last[j], c, last[(j + 1) % sides]);
+  for (let j = 0; j < sides; j++) m.t(last[j], c, last[j + 1]);
   for (let k = 0; k < (near ? 7 : 4); k++) { const a = (k / (near ? 7 : 4)) * TAU; blossom(m, near, [Math.cos(a) * 0.12, 0.62, Math.sin(a) * 0.12], unit([Math.cos(a), 1.4, Math.sin(a)]), 0.1, k % 2 ? CORAL : PINK); }
 });
 const pricklypear = () => both((m, near) => {
   const r = dice(151);
   const pad = (at: V3, way: V3, face: V3, size: number, depth: number) => {
     const w = unit(way), s = unit(cross(w, face)), n = cross(s, w), c = add(at, w, size * 0.5);
+    const first = m.count;
     blob(m, near ? 1 : 0, (d: V3) => add(add(add(c, w, d[1] * size * 0.55), s, d[0] * size * 0.4 * (1 + d[1] * 0.18)), n, d[2] * size * 0.09), (v: V3, q: V3) => mix3(CACTUS_DARK, mix3(CACTUS_LIGHT, SPINE, 0.12), clamp01(0.3 + 0.9 * (Math.hypot(dot(sub(v, c), w) / 0.55, dot(sub(v, c), s) / 0.4) / size) ** 3 * 0.8 + 0.25 * q[1])), { tint: 1, fx: () => [0.02, 0.2, 0, 0] });
+    for (let v = first; v < m.count; v++) { const q = sub(m.p.slice(v * 3, v * 3 + 3), c); m.l.splice(v * 3, 3, dot(q, s) / 0.05 + 40, dot(q, w), -CUTS.cactus - 0.25); }
     if (depth === 0) { if (r() < 0.75) blossom(m, near, add(c, w, size * 0.54), w, 0.075, r() < 0.5 ? CORAL : lin('#FFD34A')); return; }
     const kids = depth === 2 ? 3 : 2;
     for (let k = 0; k < kids; k++) {

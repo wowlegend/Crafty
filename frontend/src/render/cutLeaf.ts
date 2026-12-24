@@ -1,11 +1,15 @@
-import { Fn, If, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+import { Fn, If, atan, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
 // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
 // (coverModels.ts `leaf`, its `cut`). Such a strip tells every corner its place on the leaf, across from 0 to 1 and along from its foot to its tip,
 // and in the third number which leaf it is, less than -2, with the leaf's own dice behind the point.
 
-export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4 });
+export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
+  /** A cactus's skin: across in ribs, a whole number on a crest, and along in metres; its dice are a rib's width in fifths of a metre. Spines and felt are painted on. */
+  cactus: 5,
+  /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
+  spines: 6 });
 export type Cut = keyof typeof CUTS;
 
 const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
@@ -33,6 +37,18 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
       const spine = float(1).sub(smoothstep(0.045, 0.085, x));
       told.z.assign(spine);
       told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
+    }).ElseIf(which.greaterThan(5.5), () => {
+      const px = fwidth(at.y).toVar(), v = fract(t.div(0.034)).sub(0.5).mul(0.034), out = at.x.mul(0.036), n = floor(t.div(0.034)), lean = chance(n.add(own.mul(91))).sub(0.5).mul(0.5);
+      const ray = (slope: number, long: number) => max(abs(v.sub(out.mul(lean.add(slope)))), select(at.x.greaterThan(long), float(1), float(0)));
+      // afar each is as wide as a point can show, and fewer of them stand for all
+      told.x.assign(select(chance(n.mul(3.7).add(own.mul(53))).greaterThan(float(0.0022).div(px)).or(px.greaterThan(0.012)), float(-1), max(px.mul(0.4), 0.0009).mul(at.x.mul(-0.7).add(1)).sub(min(min(ray(0, 1), ray(0.55, 0.75)), ray(-0.6, 0.8)))));
+    }).ElseIf(which.greaterThan(4.5), () => {
+      const rib = floor(at.x.add(0.5)).toVar(), wide = own.mul(0.2), pitch = 0.05, v = t.div(pitch).add(chance(rib)).toVar();
+      const d = vec2(at.x.sub(rib).mul(wide), fract(v).sub(0.5).mul(pitch)).toVar(), far = length(d).toVar(), px = fwidth(t).toVar(), by = float(1).sub(smoothstep(0.004, 0.012, px)).toVar();
+      const turn = fract(atan(d.y, d.x).mul(9 / 6.2832).add(chance(floor(v).add(rib.mul(7))))).sub(0.5).abs(), ray = float(0.0011).add(px.mul(0.4)).sub(turn.mul(6.2832 / 9).mul(far)).greaterThan(0).and(far.lessThan(0.024));
+      const felt = float(1).sub(smoothstep(max(px.mul(0.5), 0.0035), max(px, 0.006), far)), crest = float(1).sub(smoothstep(0, 0.014, abs(d.x))).mul(0.3);
+      told.z.assign(mix(crest, max(felt.mul(0.9), select(ray, float(0.85), float(0))), by));
+      told.y.assign(sin(t.mul(47).add(sin(at.x.mul(9)).mul(2))).mul(0.05).add(1));
     }).Else(() => {
       // A monstera's: fingers with deep bays between them, and holes by the rib.
       const s = t.sub(0.1).sub(x.mul(0.3)).mul(7).add(side.mul(0.4)).toVar(), h = chance(floor(s.add(0.5)).add(side.mul(17)).add(own.mul(53))).toVar(), bay = abs(fract(s.add(0.5)).sub(0.5)).toVar();
