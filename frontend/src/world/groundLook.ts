@@ -8,6 +8,7 @@
 //
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
 // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
+import { farSward } from './farSward.ts';
 import {
   If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
@@ -249,6 +250,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     rough.assign(mix(rough, r, over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
+  // Grass goes on past its drawn blades (farSward.ts).
+  const sward = farSward({ p, dx, dy, far, grown: kept.mul(float(1).sub(bare)) });
+  albedo.mulAssign(sward.tint);
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
   // WET ground is darker and shines; standing water gathers in the low places of the level.
@@ -265,7 +269,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
 
   out.albedo.assign(min(albedo, vec3(0.94, 0.95, 0.99)));
   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
-  const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(crystal.mul(glint))).toVar();
+  const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
   out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));

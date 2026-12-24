@@ -1,13 +1,15 @@
 import {
-  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, int, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
-import { cloths } from './farLandMaps.js';
+import { TOPS, cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
 import { cliffMacro, laid, rockColour } from './groundLook.ts';
+import { farSward } from './farSward.ts';
 import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
 import type { Node, UniformNode } from 'three/webgpu';
+import type { Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { skyFrameRef } from '../render/mood.js';
@@ -32,9 +34,9 @@ const slopes = (p: Node<'vec2'>) => texture(cloths.slope, p).mul(2).sub(1);
 type Read = [r: number, g: number, b: number, a: number];
 /** `tex` at `at`, read only where `when` holds and `otherwise` elsewhere: most ground is neither cliff nor wood, and a read
  *  it does not need is half its cost. The gradients are taken before the branch, where every pixel runs. */
-const readWhere = (when: Node<'bool'>, tex: THREE.Texture, at: Node<'vec2'>, otherwise: Read) => Fn(() => {
+const readWhere = (when: Node<'bool'>, tex: THREE.Texture, at: Node<'vec2'>, otherwise: Read, layer?: number) => Fn(() => {
   const uv = at.toVar(), dx = dFdx(uv).toVar(), dy = dFdy(uv).toVar(), v = vec4(...otherwise).toVar();
-  If(when, () => { v.assign(texture(tex, uv).grad(dx, dy)); });
+  If(when, () => { v.assign((layer === undefined ? texture(tex, uv) : texture(tex, uv).depth(int(layer))).grad(dx, dy)); });
   return v;
 })();
 
@@ -136,7 +138,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
-  const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).toVar('landAlbedo');
+  // Grass keeps its nap all the way out (farSward.ts).
+  const sward = farSward({ p, dx: dFdx(p) as Vec3, dy: dFdy(p) as Vec3, far, grown: max(stony, scree).oneMinus().mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()).mul(arid.mul(0.7).oneMinus()) });
+  const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.
   const s1 = slopes(p.xz.div(143).add(broad.r.mul(0.15)));
@@ -148,7 +152,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
   const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
     .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.add(lean).mul(craggy));
-  const normal = normalize(n.add(bump)).toVar('landNormal');
+  const normal = normalize(n.add(bump).add(sward.bend)).toVar('landNormal');
 
   // THE ROOF OF THE FOREST, where the single trees have given out: crowns seen from outside and above. A wood seen low
   // along its slope closes up, as trees stand in front of one another.
@@ -156,8 +160,8 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const closed = float(1).sub(exp(trees.negate().mul(2.1).div(graze.add(0.12)))).toVar('closed');
   const wood = closed.mul(float(1).sub(stony)).mul(float(1).sub(sand)).toVar('wood');
   const wooded = roofed.greaterThan(0.001).and(trees.greaterThan(0.004)).toVar('wooded');
-  const roof = readWhere(wooded, cloths.roof, p.xz.div(ROOF_SPAN), [0.5, 0.5, 0, 1]).toVar('roof');
-  const roof2 = readWhere(wooded, cloths.roof, vec2(p.x.mul(0.83).sub(p.z.mul(0.56)), p.x.mul(0.56).add(p.z.mul(0.83))).div(ROOF_SPAN * 1.31).add(0.37), [0.5, 0.5, 0, 1]).toVar('roof2');
+  const roof = readWhere(wooded, cloths.tops, p.xz.div(ROOF_SPAN), [0.5, 0.5, 0, 1], TOPS.crowns).toVar('roof');
+  const roof2 = readWhere(wooded, cloths.tops, vec2(p.x.mul(0.83).sub(p.z.mul(0.56)), p.x.mul(0.56).add(p.z.mul(0.83))).div(ROOF_SPAN * 1.31).add(0.37), [0.5, 0.5, 0, 1], TOPS.crowns).toVar('roof2');
   const top = max(roof.b, roof2.b);
   const crown = mix(roof.rg, roof2.rg, smoothstep(-0.05, 0.05, roof2.b.sub(roof.b))).mul(2).sub(1);
   // Dense wood is crowns nearly everywhere with dark gaps between; thin wood is crowns here and there over grass.
