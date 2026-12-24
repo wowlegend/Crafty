@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { bossHide } from '../../src/game/bossCombat.js';
+import { bossCombat, bossHide } from '../../src/game/bossCombat.js';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.js';
 import { bossTierStats, wardedDamage, WARD_STRIPS } from '../../src/game/bossTier.js';
@@ -79,6 +79,7 @@ describe('the fight under the ward', () => {
     useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, getMobGroundLevel: null, nightCount: 5 });
     grantXP = GameMethods.grantXP;
     GameMethods.grantXP = vi.fn();
+    bossCombat.took = 0; // no plate of it is half through from the case before
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
 

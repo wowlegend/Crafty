@@ -115,7 +115,7 @@ describe('the dragon hook reads the store: a load into the mounted game is the f
     loadInPlace(save({ health: 50, active: true, defeated: false, tier: 0, killNight: 0 }));
     poll();
     expect(hook.result.current.bossActive, 'the loaded fight is not on at the lair').toBe(true);
-    act(() => woundDragon(useGameStore.getState().damageBoss, 50));
+    act(() => woundDragon(useGameStore.getState().damageBoss, 90));
     expect(storeEncounter(), 'the loaded world\'s dragon could not be killed').toEqual({ active: false, health: 0, defeated: true, tier: 1 });
     expect(GameMethods.grantXP, 'the second kill paid nothing').toHaveBeenCalledTimes(2);
   });

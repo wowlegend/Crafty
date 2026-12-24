@@ -63,7 +63,7 @@ export function postOf(cave: Cave): Point & { turn: number } {
 /** What a cave of `tier` pays whoever was there when its guard fell. */
 export const prizeOf = (tier: number, ore: HeartOre) => ({ ore: ore === 'diamond' ? 3 : 4, coins: 40 + 25 * tier, xp: 80 + 50 * tier });
 /** How long its guard lasts, in light blows of whoever wakes it, and what its plainest blow costs them of their health: deeper in the land, more. */
-export const strengthOf = (tier: number) => ({ blows: 120 + 12 * tier, share: 0.115 + 0.008 * tier });
+export const strengthOf = (tier: number) => ({ blows: 130 + 13 * tier, share: 0.12 + 0.008 * tier });
 
 /** What the guard of a cave of `tier` is born with, for whoever is here. */
 export const guardTag = (tier: number, s: Reads, key = 'cave'): Partial<Mob> => {

@@ -18,7 +18,7 @@ export const HOLD = Object.freeze({
   /** How near the crystal the Talk press must be, metres on the ground plane (input/talk.js reads the same). */
   startRadius: SHRINE_START_M,
   /** The ring the player holds, metres from the crystal. */
-  defendRadius: 15,
+  defendRadius: 14,
   graceMs: 5000,
   waves: 3,
   /** The next wave comes a breath after no more than this many of the last still stand, or this long after it whoever does. */

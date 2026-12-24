@@ -200,6 +200,8 @@ export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
 export const STRAIN_SHARE = 0.045;
 export const BREAK_MS = 4600;
+/** No one blow is more of it than this, or every plate that breaks would bring it down. */
+const STRAIN_MOST = 0.3;
 const COUNTER = 1.7;
 const STEADY_AFTER_MS = 3500, STEADY_PER_S = 0.06, HOLDS_MS = 9000;
 
@@ -211,7 +213,7 @@ export function strainNow(rec: BossCombat, now: number) {
 /** A blow worth `share` of its health lands on it: true when that breaks its balance and it comes down. */
 export function strainBoss(rec: BossCombat, share: number, now: number) {
   if (rec.staggerUntil > now || rec.knockdownUntil > now || now < rec.strainAt || rec.move === 'rage' || rec.enraged) return false;
-  rec.strain = strainNow(rec, now) + (share / STRAIN_SHARE) * (rec.move ? COUNTER : 1);
+  rec.strain = strainNow(rec, now) + Math.min(STRAIN_MOST, share / STRAIN_SHARE) * (rec.move ? COUNTER : 1);
   rec.strainAt = now;
   if (rec.strain < 1) return false;
   rec.strain = 0;

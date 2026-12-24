@@ -39,6 +39,8 @@ describe('a guardian with the host at home', () => {
     g.run(600);
     expect(e.crusted).toBe(false);
     expect(e.staggerUntil).toBeGreaterThan(g.guest.now());
+    g.host.living('bell')[0].health = 1; // its last plate
+    g.run(300);
     g.guest.GameMethods.damageMob(e.id, 5000, 'physical', 'player');
     g.run(600);
     for (const b of [g.host, g.guest]) expect(b.store.getState().missions.bell.warden).toBe(true);
