@@ -1,0 +1,6 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... anything goes, 45 s: 6407 steps, {"at":[23.1,47.5,-86.2],"health":"325/325","alive":true,"level":8,"coins":860,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (211 s played in 45 s) {"acts":382,"buttons":101,"panels":"Controls Settings Credits QuestLog Achievements Powers Inventory FieldGuide BuildingTools PupName WorldManager Crates","falls":0} {"steps":6397,"metres":833}
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (keys, dice 698): 3 of 3 legs, 4 min of play in 1.0 min
