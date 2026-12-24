@@ -1,0 +1,146 @@
+// leader.ts: a world that leads itself, open to whoever comes. It is the game's own host (net/play.ts) with nobody at its screen:
+// the same store, the same checks of what a friend's page says, the same night. A server runs it (cloud/world.ts) and has the last
+// word on all that players share: who is here, the land and what is built on it, the monsters and what kills them, the clock.
+// What a player owns stays their own page's to keep, and none of it can be handed to anybody here.
+//
+// The game keeps its state in modules, one game a page. scripts/cloud/bundle.mjs wraps this file and all it imports in one
+// function, so that each call of it is a page of its own: two worlds may live in one of a server's processes.
+import { liveBlocks, liveChests, buildSaveData } from '../game/saveSchema.ts';
+import { clockStep, gameTimeForTimeOfDay, isDayAtUnit } from '../game/dayNight.ts';
+import { tickWorldClock } from '../game/worldClock.ts';
+import { relightHearth, RELIT_NOTICE } from '../night/hearthFlame.ts';
+import { startSiegeDirector } from '../night/siegeRun.ts';
+import { worldPart } from '../net/guestSave.ts';
+import { makeLink, type Link, type Pipe } from '../net/link.ts';
+import { cleanName, COLOURS } from '../net/names.ts';
+import { isInt, isObject, SPEAKS, type Card, type PlayerId } from '../net/messages.ts';
+import { createPlay, listsTold, type Friend } from '../net/play.ts';
+import { leadWithNoBody } from '../net/players.ts';
+import { net, onAct } from '../net/role.ts';
+import { gameMark } from '../net/sameGame.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import type { Chest } from '../store/gameState.ts';
+import { seedClimate } from '../world/climate.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { makeLand } from './land.ts';
+import { makeRules, type Placed } from './rules.ts';
+import { runWild } from './wild.ts';
+
+export { makeLink };
+export type { Card, Link, Pipe };
+
+/** A world as it is kept. `cells`: [key, block, whose hand]. */
+export interface Kept {
+  seed: number;
+  cells: Placed[];
+  chests: [key: string, chest: Chest, whose: string][];
+  gameTime: number;
+  nightCount: number;
+  hearthFlame: number;
+}
+/** Who comes in: `key` is theirs alone and told to nobody. */
+export interface Comer { key: string; card: Card; agent?: boolean; at?: { x: number; y: number; z: number } | null }
+interface Here extends Comer { f: Friend; link: Link }
+
+const SEATS = 24;
+/** Of them, the most that agents may take: there is always room for people. */
+export const AGENT_SEATS = 6;
+/** What a stranger's page may say here. A friend's may do more: walk a monster, carry one off, answer for one. */
+const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'fx', 'act']);
+const ACTS = new Set(['night.relight', 'night.risen']);
+
+export function openWorld(kept: Kept | null, seed: number) {
+  const store = useGameStore, S = store.getState;
+  const gameTime = kept?.gameTime ?? gameTimeForTimeOfDay(0.35);
+  seedClimate(kept?.seed ?? seed);
+  const land = makeLand(kept?.seed ?? seed);
+  const here = new Map<PlayerId, Here>();
+  const keyOf = (id: PlayerId) => here.get(id)?.key ?? null;
+  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? []);
+  store.setState({
+    worldSeed: kept?.seed ?? seed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
+    worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
+    hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, gameStarted: true,
+    // Where a page keeps the worker that cuts its ground, this world keeps its own.
+    terrainWorker: { postMessage: (m: { type: string; payload: { cells: [number, number, number, number | null][] } }) => { if (m.type === 'friend_edits') land.heard(m.payload.cells); } } as unknown as Worker,
+  });
+  land.heard([...S().worldBlocks].map(([k, v]) => { const [x, y, z] = k.split('_').map(Number); return [x, y, z, v]; }));
+  leadWithNoBody();
+  const wild = runWild(land);
+  const stopSiege = startSiegeDirector();
+  onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
+
+  const play = createPlay({
+    host: true, card: { name: [0, 0], colour: 0 }, changed() {},
+    led: {
+      hands: {
+        dig: (from, k, v) => { const key = keyOf(from); return !!key && rules.mayDig(key, k, v, S().worldBlocks.get(k)); },
+        open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
+        dug: (from, cells) => { const key = keyOf(from); if (key) rules.dug(key, cells); },
+      },
+    },
+  });
+
+  let at = performance.now(), clockAt = at, chestsSaid = S().chests;
+  return {
+    /** The game this server holds: a page whose own differs would stand in other hills. */
+    mark: () => gameMark(listsTold()),
+    people: () => here.size,
+    agents: () => [...here.values()].filter((h) => h.agent).length,
+    monsters: wild.alive,
+    size: () => S().worldBlocks.size,
+    /** Why whoever says `hello` may not come in, or null. `key` is theirs when they were here before. */
+    refuses(hello: unknown, { key, agent }: { key?: string; agent?: boolean }): 'version' | 'full' | null {
+      if (!isObject(hello) || hello.v !== SPEAKS || hello.g !== this.mark() || !isObject(hello.card)) return 'version';
+      const others = [...here.values()].filter((h) => h.key !== key);
+      return others.length >= SEATS || (agent && others.filter((h) => h.agent).length >= AGENT_SEATS) ? 'full' : null;
+    },
+    /** Let somebody in who was not refused. */
+    join(link: Link, who: Comer) {
+      for (const [id, h] of here) if (h.key === who.key) { h.link.close(); here.delete(id); } // back, by another door
+      const card: Card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0 };
+      const a = Math.random() * Math.PI * 2, to = who.at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
+      const f = play.let(narrowed(link), card, (w) => {
+        link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true });
+      });
+      here.set(f.id, { ...who, f, link });
+      const leave = link.onClose;
+      link.onClose = () => { here.delete(f.id); leave?.(); };
+    },
+    tick() {
+      const now = performance.now(), dt = Math.min(0.25, (now - at) / 1000);
+      at = now;
+      tickWorldClock(now);
+      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); }
+      wild.step(dt, now);
+      play.tick(now);
+    },
+    /** Where everybody stands, to find their place again. */
+    places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z })),
+    /** The cells and chests changed since the last call, and the rest that is one of a kind. */
+    changes() {
+      const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), was = chestsSaid;
+      return {
+        cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
+        chests: chests === was ? [] : [...new Set([...was.keys(), ...chests.keys()])].filter((k) => was.get(k) !== chests.get(k)).map((k): [string, Chest | null, string] => [k, chests.get(k) ?? null, rules.whoseChest(k)]),
+        state: { gameTime, nightCount, hearthFlame },
+      };
+    },
+    /** What `changes` last answered is kept. */
+    kept() { rules.kept(); chestsSaid = S().chests; },
+    /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
+    stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
+    remove(key: string) { for (const h of here.values()) if (h.key === key) { h.link.send({ t: 'bye', r: 'removed' }); setTimeout(h.link.close, 200); } },
+  };
+}
+
+/** `link` as this world hears it: what no stranger's page may say never reaches the game. */
+function narrowed(link: Link): Link {
+  return new Proxy(link, {
+    set(on, k, fn) {
+      if (k !== 'onMessage' || !fn) return Reflect.set(on, k, fn);
+      on.onMessage = (m) => { if (HEARD.has(m.t) && (m.t !== 'act' || ACTS.has(String((m as { n?: unknown }).n)))) fn(m); };
+      return true;
+    },
+  });
+}

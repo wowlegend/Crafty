@@ -136,7 +136,8 @@ export function sweep(p: Self, f: Frame) {
   // It answers for this frame's move and any the last step has not taken yet, so both are asked for.
   const was = body.translation(), due = body.nextTranslation(), given = rideDue(ride, was, due);
   const asked = { x: move.x + due.x - was.x - given.x, y: move.y + due.y - was.y - given.y, z: move.z + due.z - was.z - given.z };
-  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
+  const shut = p.shut.held(was, f.bodyDt, !trip?.on && Math.hypot(move.x, move.z) > 1e-4);
+  const moved = moveKinematic(body, p.controller, collider, move, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, !f.grounded || trip?.on ? 'aloft' : shut ? 'shut in' : 'afoot');
   if (trip?.on) movedTravel(p.travel, moved, asked, f.dt);
   else if (f.mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), f.bodyDt);
   // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { whenDrawn } from '../_support/whenLoaded.js';
+import { fakeDevice } from '../_support/fakeCard.js';
 
 const lost = vi.hoisted(() => ({ hear: new Set(), baked: [] }));
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -69,4 +70,31 @@ it('on a first visit nothing of the thick grass is made before the world has bee
     await whenDrawn(() => load.mock.calls.length, () => view.step());
     expect(crowns.due).toBe(true);
   } finally { worldSeen(null); }
+});
+
+it('a card that cannot draw the thick grass gets back all that was made for it, and is not asked again', async () => {
+  const load = vi.spyOn(Sward.prototype, 'load').mockResolvedValue(undefined), stands = vi.fn(), given = vi.fn();
+  view = await mountR3F(<On card={newCard('one')}><SwardView bodies={[]} shown={() => true} onStands={stands} /></On>, { webgpu: true });
+  const mesh = () => view.three().scene.getObjectByName('sward');
+  await whenDrawn(mesh, () => view.step());
+  const { sward } = mesh().userData;
+  sward.target.addEventListener('dispose', given);
+  sward.broke(); // its first pictures drew a complaint
+  await view.step(3);
+  expect(given, 'its pictures are as large as the screen').toHaveBeenCalled();
+  comesBack('two');
+  await view.step(3);
+  expect([mesh(), load.mock.calls.length]).toEqual([undefined, 1]);
+});
+
+it('a card that will not build its programs gets its lists back', async () => {
+  const { device, live } = fakeDevice();
+  vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1024) }));
+  try {
+    await new Sward().load(device);
+    const all = live.buffers.size;
+    device.createRenderPipelineAsync = async () => { throw new Error('no'); };
+    await expect(new Sward().load(device)).rejects.toThrow('no');
+    expect([all > 10, live.buffers.size]).toEqual([true, all]);
+  } finally { vi.unstubAllGlobals(); }
 });
