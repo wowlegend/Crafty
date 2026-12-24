@@ -30,9 +30,11 @@ const POSES = {
   'cave-mouth': { cave: true, position: [55.7, 47.5, 63.8], lookAt: [64.2, 47.2, 58.3] }, gallery: { cave: true, position: [70.5, 44.1, 51.4], lookAt: [68.9, 42.3, 40.5] }, hall: { cave: true, position: [73, 36.4, 27], lookAt: [80.8, 36.3, 22.6] }, 'hall-awake': { cave: true, awake: true, position: [73, 36.4, 27], lookAt: [80.8, 36.3, 22.6] },
   // Open grass over which a player has built fifty towers, all past the land that stands near.
   towers: { towers: true, position: [0, 62, 75], lookAt: [0, 50, 0] },
+  // A hill that hangs in the air, from its foot and from the turf on it.
+  loft: { by: 'temple|loft', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, 'loft-top': { by: 'temple|loft', position: [1568, 112, -1516], lookAt: [1560, 110, -1528] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
-  cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, crimson: { by: 'temple', position: [-559.1, 189.8, -1645.6], lookAt: [-552, 195.8, -1576] },
-  bridge: { by: 'bridge', position: [-761.6, 92.6, -1544.1], lookAt: [-776, 102.6, -1592] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
+  cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [776.5, 81.5, 4218], lookAt: [776, 93.5, 4280] }, crimson: { by: 'temple', position: [-111.1, 187.7, 1922.4], lookAt: [-104.0, 193.7, 1992.0] },
+  bridge: { by: 'bridge', position: [1334.4, 80.1, 727.9], lookAt: [1320, 90.1, 680] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
 };
 /** IN THE PAGE: where a place inside a mission is in this world. */
 const within = ({ site, at, look }) => {
@@ -71,7 +73,7 @@ async function withTowers(p, { position, lookAt }) {
 /** Goes to a great ruin until it and the land round it stand there. */
 async function toRuin(p, { by, position, lookAt }) {
   await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
-  await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= o.name === `landmark-${by}` && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
+  await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= new RegExp(`^landmark-(${by})$`).test(o.name) && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
   await delay(9000);
   return { position, lookAt };
 }
