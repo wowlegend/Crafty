@@ -17,11 +17,11 @@ export function IslebackView() {
     shown().then(loadIsleback).then((b) => { if (gone) b.dispose(); else { mine = b; setBeast(b); } }, (error) => console.warn('The Isleback stays away:', error));
     return () => { gone = true; mine?.dispose(); };
   }, []);
-  useFrame((_, frameDelta) => {
+  useFrame(({ camera }, frameDelta) => {
     if (!beast) return;
     const delta = Math.min(realDelta(frameDelta), 0.25), st = useGameStore.getState();
     time.current += delta;
-    beast.follow(followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND), time.current, getClimateSeed(), Math.min(1, Math.max(0, 2 - moodRef.current * 1.6)));
+    beast.follow(followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND), time.current, getClimateSeed(), Math.min(1, Math.max(0, 2 - moodRef.current * 1.6)), camera.position);
   });
   return beast && <primitive object={beast.mesh} />;
 }

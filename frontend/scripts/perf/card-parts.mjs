@@ -24,8 +24,8 @@ const POSES = {
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
-  // The Isleback as it swims away over the slope, at the hour these pictures are taken.
-  beast: { position: [20, 54, 40], lookAt: [138, 150, 198] },
+  // Close under the Isleback as it comes from the mountain, at the hour these pictures are taken.
+  beast: { position: [-150, 110, -400], lookAt: [-176, 153, -547] },
   // From a glider's height, west over the water and east over the woods.
   'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
   // Inside the missions, in a site's own frame: [x, z, height over its floor].

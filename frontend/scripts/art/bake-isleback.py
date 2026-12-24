@@ -92,6 +92,23 @@ def ground(x, z):
     return e, max(up, .4)*step(-.5, 4., e), pond
 
 @nb.njit(cache=True)
+def across(X, z):
+    """Which fold of its throat this is, counted from the middle: they run together at the chin."""
+    return (X + 1.7*(fbm(X*.12, z*.06, 221, 3) - .5)*step(0, 3, X))/(2.5*(.3 + .7*step(-.02, .22, (z - HEAD)/LONG)))
+@nb.njit(cache=True)
+def pleat(X, z):
+    """How deep the skin of its throat is folded here, 0 to 1: lines that run together at the chin, wander, wear thin and end each in its own place."""
+    s = (z - HEAD)/LONG; u = across(X, z); i = int(np.floor(u + .5))
+    ends = .27 + .26*h2(i, 5, 223); begins = .03 + .05*h2(i, 6, 223); worn = step(.22, .5, vn(X*.17 + 7*i, z*.13, 225))
+    return step(.2, .95, .5 + .5*np.cos(2*np.pi*u))*step(begins, begins + .05, s)*step(ends, ends - .14, s)*step(15.5, 10.5, X)*(.2 + .8*worn)
+@nb.njit(parallel=True, cache=True)
+def pleats(X, Z):
+    out = np.empty(X.shape); which = np.empty(X.shape)
+    for i in nb.prange(X.shape[0]):
+        for j in range(X.shape[1]): out[i, j] = pleat(X[i, j], Z[i, j]); which[i, j] = across(X[i, j], Z[i, j])
+    return out, which
+
+@nb.njit(cache=True)
 def sd(x, y, z, WIDE, OVER, UNDER, MIDDLE, fine):
     """How far a point is from the beast, and what is there: 0 skin, 1 land, 2 its eye."""
     X = abs(x); s = (z - HEAD)/LONG
@@ -101,7 +118,7 @@ def sd(x, y, z, WIDE, OVER, UNDER, MIDDLE, fine):
     side = step(.4, .8, X/max(at(WIDE, s), .1)) if s > .02 else 1.
     line = -3.1 + 5.*step(.02, .17, s)**2 + .5*np.sin(s*40); g = (y - line)
     if s < .175: d += (.95*np.exp(-(g/.42)**2) - .5*np.exp(-((g + 1.3)/.9)**2))*side*step(.175, .15, s)
-    if y < 1. and .03 < s < .5: d += .42*step(.15, .85, .5 + .5*np.cos(X*2*np.pi/2.5))*step(.03, .09, s)*step(.5, .36, s)*step(15, 11, X)*step(1., -3.5, y)
+    if y < 1. and .03 < s < .55 and X < 16: d += .4*pleat(X, z)*step(1., -3.5, y)
     # brow and back carry knobs, as an old whale does
     if fine and s < .3 and y > 0: 
         k = vn(x*.62 + 31, z*.62, 71); d -= .8*step(.76, .95, k)*step(.3, .1, s)
@@ -218,10 +235,17 @@ def paint(P, G, K, trees):
     marks = np.maximum(np.maximum(spot, small*.75), bar*.55)*(1 - ramp(.93, 1., s))
     # pale beneath, with a line that wanders between
     under = ramp(1.5, -3.5, y + (broad - .5)*7 + ramp(18, 60, X)*3.2) * ramp(.35, -.25, ny + (fine - .5)*.4)
-    under = np.maximum(under*(1 - .8*ramp(30, 74, X)), 0); belly = mix(cream, pale, ramp(.3, .7, broad))*(.82 + .3*fine)[..., None]
-    fold = .5 + .5*np.cos(X*2*np.pi/2.5); belly = belly*(1 - .42*(ramp(.15, .8, fold)*ramp(.5, .36, s)*ramp(15, 11, X)*ramp(-.2, -.6, ny))[..., None])
-    marks_b = marks*(1 - under) + under*small*.0
-    skin = mix(skin, belly, under); dark = small*under*ramp(9, 22, X); skin = mix(skin, slate, dark*.8); skin = mix(skin, pale*1.05, marks_b*.86)
+    under = np.maximum(under*(1 - .8*ramp(30, 74, X)), 0); warm = ramp(16, 3, X)*ramp(.62, .3, s)
+    belly = mix(mix(pale, cream, ramp(.3, .7, broad)), lin('#F4DCC2'), warm*.8)*(.8 + .34*fine)[..., None]
+    fold, which = pleats(X, z); fold = fold*ramp(-.1, -.5, ny); belly = mix(belly, lin('#C98F80'), fold*.62)
+    # its own dark comes in from the sides in tongues and islands, with small freckles strewn before it
+    tongue = noise(X*.11 + 3, z*.06, 231, 5) + .26*ramp(5, 40, X) + .2*ramp(.5, .9, s) - .12*warm; dapple = ramp(.6, .74, tongue)
+    belly = mix(belly, mix(slate, sea, ramp(.35, .7, fine)), dapple*.78); d3, l5 = dots(X*.62 + 1, z*.62, 233, .95); belly = mix(belly, deep*1.3, ramp(1.1, .75, d3)*(l5 > .62)*ramp(.42, .56, tongue)*.7)
+    skin = mix(skin, belly, under); skin = mix(skin, pale*1.05, marks*(1 - under)*.86)
+    # what it has come through: three long scratches together, and a few alone
+    for a, b, turn, long, bow, wide in ((9.5, -14, .5, 13, .012, .34), (11.2, -13.2, .5, 11, .012, .28), (12.9, -12, .52, 8, .012, .24), (30, 2, 1.25, 12, -.02, .3), (6, 14, .15, 9, .03, .26), (44, 12, 1.0, 8, .03, .22), (4.5, -33, .9, 5, .05, .24)):
+        c_, s_ = np.cos(turn), np.sin(turn); along = (X - a)*s_ + (z - b)*c_; off = (X - a)*c_ - (z - b)*s_ - bow*along**2 + (fine - .5)*.6; thin = wide*np.sqrt(np.clip(1 - (along/long)**2, 0, 1)) + 1e-6
+        skin = mix(skin, lin('#F1E4DC'), ramp(1.15, .5, np.abs(off)/thin)*(np.abs(along) < long)*(ny < .2)*.85); skin = mix(skin, slate*.7, ramp(1.2, 1., np.abs(np.abs(off)/thin - 1.7))*(np.abs(along) < long)*(ny < .2)*.25)
     # scars and shells about its head
     shells, l3 = dots(X*.9 + 2, z*.9 + y*.4, 101, 1.); crust = ramp(1.2, .8, shells)*(l3 > .5)*ramp(.52, .68, noise(X*.16 + 5, z*.16 + 3, 111, 3))*ramp(.34, .12, s); skin = mix(skin, lin('#C9C4AE')*(.6 + .5*np.clip(shells, 0, 1))[..., None], crust)
     # the land on it
@@ -235,8 +259,8 @@ def paint(P, G, K, trees):
     c = np.where((K == 1)[..., None], land, skin); c = np.where((K == 2)[..., None], lin('#0B1016'), c)
     for tx, tz, r in trees: c = c*(1 - .6*np.exp(-((x - tx - .25*r)**2 + (z - tz - .25*r)**2)/(r*r*.85))*(K == 1)*(ny > .3))[..., None]
     # what shines by night: the freckles of its back, and beneath it rows of small lamps along its pleats and out over its wings
-    rows, l4 = dots(X/2.5*.8 + .1, z*.32, 211, .35); r = np.clip((X - 6)/(SPAN - 6), 0, 1); lead = -36 + 57*r**1.75
-    lamps = ramp(1.25, .75, rows)*(l4 > .3)*np.maximum(ramp(17, 12, X)*ramp(.05, .1, s)*ramp(.66, .5, s), ramp(9, 4, np.abs(z - lead - 5))*ramp(12, 20, X)) + ramp(1.15, .7, d2)*(l2 > .4)*ramp(16, 30, X)*.7
+    rows, l4 = dots(which*.8 + .1, z*.32, 211, .8); r = np.clip((X - 6)/(SPAN - 6), 0, 1); lead = -36 + 57*r**1.75
+    lamps = ramp(1.1, .3, rows)*(l4 > .34)*np.maximum(ramp(17, 12, X)*ramp(.05, .1, s)*ramp(.66, .5, s), ramp(9, 4, np.abs(z - lead - 5))*ramp(12, 20, X)) + ramp(1.15, .7, d2)*(l2 > .4)*ramp(16, 30, X)*.7
     glow = np.maximum(spot, np.maximum(small*.7, bar*.4))*(1 - under) + np.clip(lamps, 0, 1)*under
     return c, np.where(K == 0, np.clip(glow, 0, 1)*(1 - ramp(.93, 1., s)), 0)
 @nb.njit(parallel=True, cache=True)

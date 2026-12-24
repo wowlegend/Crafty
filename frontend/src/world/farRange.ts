@@ -52,12 +52,13 @@ function band() {
   return g;
 }
 
-/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, and how far off the last of it is seen, metres. */
-const UNDER = 24, LEVEL = 44, LAST = 26000;
+/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, how far off the last of it is, and how far the air goes on
+ *  thickening before it, metres. It reaches a little over the horizon, behind the feet of the mountains, or the sky's bright rim shows under them. */
+const UNDER = 24, LEVEL = 44, LAST = 9000, AIR = 5000;
 /** The land between the last the game draws and the foot of the range: a plain of woods, meadows and lakes, worked out from the way the eye looks.
  *  From a height there was the sky's own white there, in a band with an edge like a ruler's. */
 function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
-  const n = 48, place: number[] = [], index: number[] = [], rows = [0, -1.5, -5, -UNDER];
+  const n = 48, place: number[] = [], index: number[] = [], rows = [2, 0.5, 0, -1.5, -5, -UNDER];
   for (let i = 0; i <= n; i++) for (const [j, row] of rows.entries()) {
     const round = (i / n) * Math.PI * 2, up = THREE.MathUtils.degToRad(row);
     place.push(Math.sin(round) * Math.cos(up) * AWAY, Math.sin(up) * AWAY, -Math.cos(round) * Math.cos(up) * AWAY);
@@ -72,7 +73,7 @@ function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
   const wood = smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), lake = smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25)));
   const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), mid.g)).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(0, 0.0025, dir.y.negate()));
+  material.colorNode = vec4(throughAirNode(land, cameraPosition.add(dir.mul(min(d, AIR))), cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
   material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far plain';
   return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
@@ -128,7 +129,7 @@ export function createFarRange(): FarRange {
     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';

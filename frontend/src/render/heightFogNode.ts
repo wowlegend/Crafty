@@ -56,7 +56,9 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   If(d.greaterThan(MIST_FROM), () => {
     const dir = to.div(max(d, 0.001));
     // The first metres are clear, so what the player stands among keeps its own colour.
-    const clear = max(d.sub(24), 0).div(u.clear);
+    // Past where a fair day has taken most of a far wood's own colour it takes the rest slowly, so the last of the land is still land, and no white line
+    // stands between it and the mountains. A storm shuts it out as before.
+    const way = max(d.sub(24), 0).div(u.clear).toVar(), clear = way.sub(max(way.sub(0.9), 0).mul(0.78).mul(u.open));
     const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
     const { glow, air: near } = airAlong(dir);
     // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.

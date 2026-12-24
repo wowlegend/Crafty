@@ -359,7 +359,7 @@ const climb = async ({ S, store, use, clock }) => {
 const climbing = ({ S, ms }) => {
   const C = window.__climb, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   C.ms = ms;
-  C.live.clock = 136 + ms * 0.0025;
+  C.live.clock = 290 + ms * 0.0025;
   while (C.n < C.way.length && (Math.hypot(C.way[C.n][0] - at.x, C.way[C.n][1] - at.z) < 1.3 || at.z < C.way[C.n][1])) C.n++; // the way leads north all along: what lies behind is passed
   // Once by the fire they look up at the mountain, and at the beast that comes from behind it.
   const on = C.way[C.n], b = C.beast, yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : Math.atan2(at.x - b.x, at.z - b.z) * 0.75 + 0.06, k = Math.min(1, dt * (on ? 4.5 : 1.5));
@@ -378,7 +378,7 @@ const crown = async ({ use }) => {
 const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (t - 0.08) / 0.55)); };
 
 export const SHOTS = {
-  climb: { size: [1280, 720], at: 0.09, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
+  climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
   crown: { size: [1280, 720], at: 0.43, weather: 'fair', seconds: 14, ready: crown, each: crowning, begin: () => {}, wait: 12000,
     camera: (t) => ({ eye: [4 - ease(t) * 3, 2.5 + ease(t) * 0.7, -22], look: [-8, 61, -60], fov: 46 - ease(t) * 8 }) },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
