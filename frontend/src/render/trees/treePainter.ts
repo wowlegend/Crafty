@@ -29,6 +29,8 @@ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeM
   const pool = new PiecePool(
     [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4] as [string, number, number]) }],
     { stride: INSTANCE_FLOATS, parts: ['treeAt', 'treeTurn', 'treeLook'].map((name, i) => [name, 4, i * 4] as [string, number, number]) },
+    // What stands round the Hearth, with the great trees and the ruins in sight of it. A walk of a kilometre brings it to 200,000 and 540,000.
+    { vertices: 120_000, indices: 320_000, placed: 512 },
   );
   const stand = pool.mesh(body), cast = pool.mesh(shadow);
   stand.name = 'trees'; cast.name = 'tree-shadows';

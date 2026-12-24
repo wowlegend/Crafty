@@ -19,10 +19,11 @@ const { CharacterBody, loadCharacter } = await import('../../src/render/Characte
 const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.ts');
 const { WebGPURenderer, MeshStandardNodeMaterial } = await import('three/webgpu');
 
-let renderer, husk;
+let renderer, husk, card;
 beforeAll(async () => {
   husk = await loadCharacter(MOB_MODEL_URLS.zombie); // before there is a card, or its pictures are packed for one
-  const { device, canvas } = fakeDevice();
+  const { device, canvas, live } = fakeDevice();
+  card = live;
   Object.defineProperty(navigator, 'gpu', { value: { getPreferredCanvasFormat: () => 'bgra8unorm' }, configurable: true });
   renderer = new WebGPURenderer({ device, canvas, antialias: false });
   await renderer.init();
@@ -80,6 +81,17 @@ describe('what the card keeps of a thing that is gone', () => {
       expect(await passes(mob), elite ?? 'plain').toBe(0);
     }
   }, 60_000);
+
+  it('the buffers that a wood of many kinds has outgrown', async () => {
+    const { PiecePool } = await import('../../src/render/pieces.ts');
+    const pool = new PiecePool([{ of: Float32Array, stride: 3, parts: [['position', 3, 0]] }], { stride: 4, parts: [['at', 4, 0]] }, { vertices: 1024, indices: 1024, placed: 4 });
+    const scene = new THREE.Scene().add(pool.mesh(new MeshStandardNodeMaterial())), before = new Set(card.buffers), held = () => [...card.buffers].filter((b) => !before.has(b) && b.usage & (GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX)).map((b) => b.size);
+    pool.geometry.instanceCount = 1;
+    for (let i = 0; i < 12; i++) { for (let k = 0; k <= i % 2; k++) pool.add([new Float32Array(900 * 3)], new Uint16Array(900)); pool.sent(1); renderer.render(scene, camera); }
+    const now = [pool.geometry.getAttribute('position').data.array.byteLength, pool.geometry.index.array.byteLength];
+    expect(held().filter((size) => size > 1000)).toEqual(now);
+    expect(now[0] / (18 * 900 * 12), 'how much larger than what is in it').toBeLessThan(1.3);
+  });
 
   it('a tree that was felled and carried off', async () => {
     const { createFelling } = await import('../../src/render/trees/felling.ts'), { treePainter } = await import('../../src/render/trees/treePainter.ts');

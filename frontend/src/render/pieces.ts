@@ -16,6 +16,10 @@ export type PiecedMesh = THREE.Mesh<THREE.InstancedBufferGeometry> & { pieces: P
 
 type Numbers = Float32Array | Uint8Array;
 
+/** What is outgrown is made this much larger: all of it goes to the card anew each time, and what is more than needed lies empty there and in the page. */
+const WIDER = 1.25;
+const roomier = (now: number, needed: number) => Math.max(Math.ceil(now * WIDER), needed);
+
 export class PiecePool {
   readonly geometry = new THREE.InstancedBufferGeometry();
   /** The placed things' numbers, `stride` each: write them, then `sent(n)`. */
@@ -27,6 +31,7 @@ export class PiecePool {
   private indices = 0;
   private buffers: THREE.InterleavedBuffer[] = [];
   private list!: THREE.InstancedInterleavedBuffer;
+  private outgrown: Pick<THREE.BufferGeometry, 'attributes' | 'index'> | null = null;
 
   constructor(runs: readonly VertexRun[], placed: { stride: number; parts: [name: string, size: number, offset: number][] }, room = { vertices: 32768, indices: 65536, placed: 256 }) {
     this.runs = runs;
@@ -37,6 +42,20 @@ export class PiecePool {
     this.placed = new Float32Array(0);
     this.roomFor(room.placed);
     this.geometry.instanceCount = 0;
+  }
+
+  /** Takes what it has outgrown off the card, which lets go of a buffer only as a geometry that holds it is disposed: so this one is, while it holds nothing else. */
+  private letGo() {
+    const { geometry, outgrown } = this, held = geometry.attributes, { index } = geometry;
+    this.outgrown = null;
+    geometry.attributes = outgrown!.attributes; geometry.index = outgrown!.index;
+    geometry.dispose();
+    geometry.attributes = held; geometry.index = index;
+  }
+  /** Another buffer comes in the place of the one attribute `name` reads, or of the index. Of several in one frame the card has only seen the first. */
+  private leaves(name?: string) {
+    const { attributes, index } = this.geometry, all = (this.outgrown ??= { attributes: {}, index: null });
+    if (name) all.attributes[name] ??= attributes[name]!; else all.index ??= index;
   }
 
   private setRun(i: number, array: Numbers) {
@@ -50,8 +69,9 @@ export class PiecePool {
     this.runs.forEach((run, i) => {
       const from = base * run.stride, old = this.buffers[i]!.array as Numbers;
       if (from + n * run.stride > old.length) {
-        const wider = new run.of(Math.max(old.length * 2, from + n * run.stride));
+        const wider = new run.of(roomier(old.length / run.stride, base + n) * run.stride);
         wider.set(old);
+        this.leaves(run.parts[0]![0]);
         this.setRun(i, wider);
       } else this.buffers[i]!.addUpdateRange(from, n * run.stride);
       (this.buffers[i]!.array as Numbers).set(arrays[i]!, from);
@@ -59,8 +79,9 @@ export class PiecePool {
     });
     let at = this.geometry.index!;
     if (first + index.length > at.array.length) {
-      const wider = new Uint32Array(Math.max(at.array.length * 2, first + index.length));
+      const wider = new Uint32Array(roomier(at.array.length, first + index.length));
       wider.set(at.array);
+      this.leaves();
       this.geometry.setIndex(at = new THREE.BufferAttribute(wider, 1));
     } else at.addUpdateRange(first, index.length);
     (at.array as Uint32Array).set(index, first);
@@ -75,6 +96,7 @@ export class PiecePool {
     if (n * this.stride <= this.placed.length) return;
     const wider = new Float32Array(Math.max(n * this.stride, this.placed.length * 2));
     wider.set(this.placed);
+    if (this.list) this.leaves(this.parts[0]![0]);
     this.placed = wider;
     this.list = new THREE.InstancedInterleavedBuffer(wider, this.stride);
     for (const [name, size, offset] of this.parts) this.geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(this.list, size, offset));
@@ -82,6 +104,7 @@ export class PiecePool {
 
   /** The first `n` placed things are written: they go to the card with the next draw. */
   sent(n: number) {
+    if (this.outgrown) this.letGo();
     this.list.clearUpdateRanges();
     if (n === 0) return;
     this.list.addUpdateRange(0, n * this.stride);
