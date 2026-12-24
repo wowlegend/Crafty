@@ -152,15 +152,16 @@ export const powers = [
     id: 'powers-hand-dies', proves: ['powers-void-held-dies'], from: {},
     does: 'when the held one dies in the hand, the hand is empty and takes no more mana for itself',
     async play(_p, _s, t) {
-      const e = post(t, { d: 5 }), other = post(t, { d: 7, side: 1 });
+      const e = post(t, { d: 5 });
       t.lookAt(t.chest(e)); await t.step(2);
-      await t.hands.spell(3, true, t.step); await t.seconds(0.6);
-      const mana = S().mana;
+      await t.hands.spell(3, true, t.step); await t.seconds(2); // until the star that went before has closed: it lifts whoever is there
+      t.ok(t.holds(e, 'lifted') && far(e.position, body()) < 5.5, 'the hand took nobody');
+      const other = post(t, { d: 6, side: 0.5 }), mana = S().mana;
       e.health = 1; e.burnUntil = t.now() + 3000; e.burnBy = 'player'; // it burns to its end
       t.ok(await t.soon(() => !t.up(e), 4), 'it does not burn in the hand');
-      const least = Math.min(...await t.watch(() => S().mana, 1));
+      const all = await t.watch(() => ({ mana: S().mana, up: t.holds(other, 'lifted') }), 1), least = Math.min(...all.map((a) => a.mana));
       t.ok(least > mana - 3, `mana went from ${mana.toFixed(0)} to ${least.toFixed(0)} by itself`);
-      t.ok(!(other.position.y > t.spot.y + 1.4), 'the hand took the next one by itself');
+      t.ok(!all.some((a) => a.up), 'the hand took the next one by itself');
       await t.hands.spell(3, false, t.step);
     },
   },
