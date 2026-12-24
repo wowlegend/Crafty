@@ -181,6 +181,19 @@ describe('one page that says what it likes', () => {
   });
 });
 
+it('who is put out says nothing more that counts, whatever their page still sends', async () => {
+  const { server } = w, eve = await w.newcomer('eve');
+  eve.go({ x: 80, z: 100 }); await w.seconds(1);
+  const y = Math.round(eve.at().y) + 2, puts = (dx) => { const next = new Map(eve.S().worldBlocks); for (let i = 0; i < 4; i++) next.set(`${80 + dx}_${y}_${98 + i}`, 3); eve.S().setWorldBlocks(next); };
+  const stand = () => [...server.S().worldBlocks].filter(([k, v]) => v === 3 && /^8[234]_/.test(k) && k.split('_')[1] === String(y)).length;
+  puts(3); await w.seconds(1);
+  expect(stand(), 'SETUP: she builds').toBe(4);
+  const { key } = server.world.places().find((p) => Math.hypot(p.x - 80, p.z - 100) < 2);
+  server.world.remove(key); server.world.raze(key);
+  puts(4); await w.seconds(1);
+  expect(stand()).toBe(0);
+});
+
 it('the nights go round, and a night here pays no newcomer more than an early one at home', async () => {
   const { ann, server } = w, S = server.S;
   S().setGameTime(0);

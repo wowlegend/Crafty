@@ -24,7 +24,7 @@ export function smallGame() {
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
         changes: () => ({ cells: rules.changed().map((k) => [k, blocks.get(k) ?? null, rules.whose(k)]), chests: [], state: { gameTime: 1, nightCount: 0, hearthFlame: 1, book: rules.book() } }),
         kept: () => rules.kept(), reported: () => said.splice(0), report: (by, of) => said.push({ by, of }),
-        remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+        remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.onMessage = null; h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
         raze(key, among) { const gone = rules.of(key).filter((k) => !among || among.has(k)); rules.dug(key, gone.map((k) => [k, null])); for (const k of gone) blocks.delete(k); },
         stop(why) { for (const h of [...here.values()]) h.link.send({ t: 'bye', r: why }); },
       };

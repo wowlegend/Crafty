@@ -249,7 +249,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     kept() { rules.kept(); chestsSaid = S().chests; },
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
-    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     /** All that `key` built or dug, or of it only the cells `among`, is as the land was made, and chests that stood there go with it. */
     raze(key: string, among?: ReadonlySet<string>) {
       const gone = rules.of(key).filter((k) => !among || among.has(k));
