@@ -387,6 +387,37 @@ const lordling = `(o) => {
   (${dueller})(o);
 }`;
 
+/** A waterfall leapt with the gold carp (missions/secrets/carp.ts), and the dragon the hero is at its top. */
+const carp = async ({ S, store, use, clock }) => {
+  const [{ falls }, { gateOf }, { mobsQuery, ecs }] = await Promise.all(['/src/world/torrents.ts', '/src/missions/secrets/carpWay.ts', '/src/ecs/world.ts'].map(use));
+  const rb = S().playerRigidBodyRef.current, cam = S().gameCamera, to = (x, y, z) => { rb.setTranslation({ x, y, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); };
+  to(-136, Math.max(29, S().getMobGroundLevel(-136, 840)) + 1.6, 840);
+  let g = null;
+  for (let i = 0; i < 900 && !g; i++) {
+    await clock.step(33);
+    if (i % 10 === 0) { await new Promise((r) => { setTimeout(r, 30); }); g = [...falls].map(([key, f]) => gateOf(key, f)).filter(Boolean).sort((a, b) => Math.hypot(a.foot.x + 136, a.foot.z - 840) - Math.hypot(b.foot.x + 136, b.foot.z - 840))[0]; }
+  }
+  if (!g) throw new Error('no fall here');
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  const at = { x: g.foot.x + g.out.x * 17, z: g.foot.z + g.out.z * 17 };
+  to(at.x, Math.max(28, S().getMobGroundLevel(at.x, at.z)) + 1.2, at.z);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.16, Math.atan2(g.out.x, g.out.z), 0);
+  window.__carp = { g, to, keys: new Set() };
+  window.__film.told = () => JSON.stringify({ foot: g.foot, top: g.up.at(-1), secs: g.secs, at: rb.translation(), gear: S().travelGear, health: S().playerHealth });
+};
+const leaper = ({ S, ms }) => {
+  const C = window.__carp, cam = S().gameCamera, y = S().playerRigidBodyRef.current.translation().y;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  if (y > C.g.up.at(-1).y - 3) C.over ??= ms;
+  key('KeyW', !C.over ? ms > 2200 : ms > C.over + 900);
+  // Up along the water; then out over the land, round to where the sun is.
+  const pitch = !C.over ? Math.min(0.75, 0.16 + Math.max(0, ms - 4500) / 3000) : -0.22;
+  cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * 1.6);
+  if (C.over && ms > C.over + 600) cam.rotation.y += dt * 0.5;
+};
+
 export const SHOTS = {
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
@@ -394,6 +425,7 @@ export const SHOTS = {
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
+  carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
-import { CELL, sheetOf, sprayOf, torrentIn, type Torrent } from '../world/torrents.ts';
+import { CELL, falls, sheetOf, sprayOf, torrentIn, type Torrent } from '../world/torrents.ts';
 import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { lightTorrents, sprayMaterial, torrentMaterial } from './torrentLook.ts';
@@ -19,12 +19,12 @@ export function TorrentsView() {
   const group = useRef<THREE.Group>(null);
   const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, frames: 0, cells: new Map<string, Found | null>(), looking: null as { key: string; at: Generator<void, Torrent | null> } | null }), []);
   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
-  useEffect(() => () => { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
+  useEffect(() => () => { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
 
   useFrame(({ camera }, delta) => {
     const all = group.current, seed = getClimateSeed();
     if (!all || seed == null) return;
-    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); kit.looking = null; kit.seed = +seed; kit.frames = 0; }
+    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.looking = null; kit.seed = +seed; kit.frames = 0; }
     const dt = realDelta(delta);
     lightTorrents(dt);
     if ((kit.heard += dt) > LISTEN) {
@@ -44,7 +44,7 @@ export function TorrentsView() {
         if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
       }
       if (key) kit.looking = { key, at: torrentIn(bx, bz, ground, kit.seed) };
-      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); } }
+      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); } }
     }
     for (const until = performance.now() + (kit.frames++ < FIRST ? FIRST_MS : LOOK_MS); kit.looking && performance.now() < until;) {
       const { value, done } = kit.looking.at.next();
@@ -55,6 +55,7 @@ export function TorrentsView() {
         water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3;
         found = { torrent: value, group: new THREE.Group().add(water, spray), spray, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
         all.add(found.group);
+        falls.set(kit.looking.key, value);
       }
       kit.cells.set(kit.looking.key, found);
       kit.looking = null;
