@@ -30,7 +30,7 @@
 .menu-h > small { font: 500 15px/1 theme('fontFamily.body'); color: rgb(var(--ui-text-muted)); }
 .menu-h::after { content: ''; flex: 1; align-self: center; height: 1px; min-width: 16px; background: linear-gradient(90deg, rgb(var(--ui-line)), transparent); }
 .menu-key { margin: 0; font-size: 15px; color: rgb(var(--ui-text-muted)); }
-.menu-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: -8px 0 0 -8px; padding: 0 12px 0 8px; font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-text-muted)); cursor: pointer; }
+.menu-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: -8px 0 0; padding: 0 12px 0 0; font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-text-muted)); cursor: pointer; }
 .menu-back:hover, .menu-back:focus-visible { color: rgb(var(--ui-accent-raise)); }
 .menu-back svg { transform: scaleX(-1); }
 
@@ -117,6 +117,8 @@
 /* Settings */
 .settings { grid-template-columns: 270px minmax(0, 760px); gap: 56px; justify-content: center; }
 .settings-dials { display: grid; gap: 26px; align-content: start; }
+.ran { display: grid; gap: 14px; padding: 14px 4px 4px; font-size: 15px; line-height: 1.4; color: rgb(var(--ui-text-muted)); font-variant-numeric: tabular-nums; }
+.ran > :not(.btn) { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } .ran b { color: rgb(var(--ui-text)); font-size: 16px; }
 
 @media (max-width: 760px) {
   .build, .settings { grid-template-columns: minmax(0, 1fr); gap: 18px; }

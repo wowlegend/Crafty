@@ -15,7 +15,7 @@ export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { i
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const stepName = (t: Say, step: Step) => (step === 'parts' ? t('speed.step.parts') : step === 'tiers' ? t('speed.step.tiers') : t(`speed.scene.${step}`));
 
-export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; onStart: () => void; onStop: () => void; onLeave: () => void; onAgain: () => void }) {
+export function SpeedTest({ at, ends, onStart, onStop, onLeave, onAgain }: { at: At; ends: readonly string[]; onStart: () => void; onStop: () => void; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
   if (at.is === 'playing') {
     return (
@@ -27,7 +27,7 @@ export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; o
       </div>
     );
   }
-  if (at.is === 'done') return <Result result={at.result} why={at.why} again={at.again} onLeave={onLeave} onAgain={onAgain} />;
+  if (at.is === 'done') return <Result result={at.result} ends={ends} why={at.why} again={at.again} onLeave={onLeave} onAgain={onAgain} />;
   return (
     <div className="speed-cover" role="dialog" aria-label={t('speed.title')} data-testid="speed-cover">
       <TitleBackdrop />
@@ -54,8 +54,8 @@ function verdict(t: Say, r: SpeedResult) {
   return left.includes(null) ? t('speed.steady.unknown', { fps }) : t('speed.steady', { fps, pct: pct(Math.min(...left as number[])) });
 }
 function heat(t: Say, r: SpeedResult) {
-  const lost = Math.max(...Object.values(slowed(r)).map((v) => v ?? -1));
-  if (lost === -1) return null;
+  const { walk: lost } = slowed(r); // the chips' own scores swing twofold on a device that is only busy, so they are for the text
+  if (lost === null) return null;
   return lost < 0.05 ? t('speed.heat.same') : t('speed.heat.slower', { pct: pct(lost) });
 }
 
@@ -77,7 +77,7 @@ function SceneRow({ s, t }: { s: Scene; t: Say }) {
   );
 }
 
-function Result({ result: r, why, again, onLeave, onAgain }: { result: SpeedResult | null; why?: string; again: boolean; onLeave: () => void; onAgain: () => void }) {
+function Result({ result: r, ends, why, again, onLeave, onAgain }: { result: SpeedResult | null; ends: readonly string[]; why?: string; again: boolean; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
   const [copied, setCopied] = useState<'no' | 'yes' | 'byHand'>('no');
   const text = useRef<HTMLTextAreaElement>(null);
@@ -92,7 +92,7 @@ function Result({ result: r, why, again, onLeave, onAgain }: { result: SpeedResu
       </div>
     );
   }
-  const said = asText(r), most = Math.max(1, ...r.parts.map((p) => p.ms));
+  const said = asText(r, ends), most = Math.max(1, ...r.parts.map((p) => p.ms));
   const copy = () => { const failed = () => setCopied('byHand'); try { navigator.clipboard.writeText(said).then(() => setCopied('yes'), failed); } catch { failed(); } };
   return (
     <div className="speed-page scroll" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">

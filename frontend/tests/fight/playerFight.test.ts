@@ -71,6 +71,16 @@ describe('what runs on past the blade', () => {
       expect(shares[1]).toBeLessThan(shares[0]);
     }
   });
+  it.each(['spear', 'hammer'] as const)('of the %s goes with its own blow, and not with the roll that broke it off', (style) => {
+    const { f, run } = fighter(style), ran: string[] = [];
+    let live = false;
+    f.books = { ...f.books!, swung: () => { live = true; return false; }, runs: (m) => { ran.push(m.clip); return null; } };
+    f.press('heavy');
+    while (!live) run(1 / 240, 240);
+    f.dodge(0, -1);
+    run(2);
+    expect(ran).toEqual([]);
+  });
   it('nobody in the middle of a pack is struck by both', () => {
     for (let i = 0; i < 6; i++) husk(0.8 + i * 0.3).position.x = Math.sin(i * 2.4) * 1.6;
     for (const fps of [15, 30, 60, 120]) {

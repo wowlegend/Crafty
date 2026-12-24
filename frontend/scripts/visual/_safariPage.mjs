@@ -16,7 +16,10 @@ export function agent() {
     const key = `${kind}: ${what.map(words).join(' ').slice(0, 400)}`;
     if (errors.has(key) || errors.size < 40) errors.set(key, (errors.get(key) ?? 0) + 1);
   };
-  const S = window.__safari = { errors, asks: [], devices: 0 };
+  const S = window.__safari = { errors, asks: [], devices: 0, hold: false };
+  // While `hold` is on no frame is drawn: a simulator's screen is taken in a second then, and in forty while it is.
+  const frame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (fn) => frame(S.hold ? function wait() { if (S.hold) frame(wait); else fn(performance.now()); } : fn);
 
   window.addEventListener('error', (e) => {
     if (e.target && e.target !== window) note('did not load', e.target.currentSrc || e.target.src || e.target.href || e.target.tagName);

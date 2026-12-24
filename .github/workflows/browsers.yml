@@ -1,0 +1,58 @@
+name: browsers
+
+# The opening, a fight, a save and a reload in the browsers players bring, on GitHub's Mac: Brave with its shields as they come,
+# Firefox, and Chrome beside them to say what differs (frontend/tests/robot/run.mjs --browser). Chrome plays the long run too: what
+# the page holds with WebGPU, which no machine without a card can say. Once a day on main, and on a pull
+# request that asks by the label `browsers`.
+# The logs and the pictures: git fetch origin refs/robot/<sha>-<browser> && git show FETCH_HEAD:log.txt
+on:
+  pull_request:
+    types: [labeled]
+  schedule: [{ cron: '40 9 * * *' }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'browsers' && github.run_id || '' }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  play:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'browsers'
+    name: Brave, Firefox and Chrome
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-<browser>, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: brew install --cask brave-browser
+      - run: npx playwright install firefox
+      - name: Play in each, and publish the logs and the pictures
+        env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        run: |
+          set -o pipefail
+          bad=0
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/browsers-index"
+          for who in chrome brave firefox; do
+            mkdir -p out-$who
+            node tests/robot/run.mjs --browser $who --keep-going --out out-$who --legs "title,first fight,first errand,mine and forge,save and reload$([ $who = chrome ] && echo ',long haul')" 2>&1 | tee out-$who/log.txt || bad=1
+            git read-tree --empty
+            (cd out-$who && git --work-tree=. add -A -f .)
+            commit=$(git -c user.name='browsers' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "$who, $SHA")
+            git push --quiet --force origin "$commit:refs/robot/$SHA-$who"
+          done
+          exit $bad
