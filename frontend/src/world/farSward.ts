@@ -15,7 +15,8 @@ const LEAST = 0.55, SEEN = 0.011;
 const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => { self.value.fromArray(skyFrameRef.current.keyDir); }) as unknown as Vec3;
 
 /** The picture's own mean, height and shade: what it fades to where its tufts are too fine to see. */
-const MEAN = vec2(0.45, 0.5);
+export const TUFT_MEAN = [0.45, 0.5] as const;
+const MEAN = vec2(...TUFT_MEAN);
 const TURN = 0.62, C = Math.cos(TURN), S = Math.sin(TURN);
 /** The same tufts, turned, so that two sizes of them never line up. */
 const turned = (p: Vec2) => vec2(p.x.mul(C).sub(p.y.mul(S)), p.x.mul(S).add(p.y.mul(C)));
