@@ -13,3 +13,6 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 - Nothing that burns or warns stands between the lens and the hero: a warning's red wall, flames and flowers thin out there, and the mark on the ground
   leaves the hero's feet free. All of them read `sightline` (`render/seeThrough.ts`), whose `w` is 0 in the hero's own eyes, where nothing changes.
 - The monsters' fire is drawn by the powers' own flame. Its noise is `render/grain.ts` now, for both.
+- A blade that meets a raised guard or a shell springs back the way it came (`Fighter.back`): its own clock runs backwards for a quarter of a second,
+  so every move of every weapon has its own rebound and none had to be drawn. A blade that meets a tree, a boulder or a wall (`fight/scrape.ts`) goes on,
+  and throws chips or sparks: a wall that stopped it would make a corridor a worse place to fight, not a better one.
