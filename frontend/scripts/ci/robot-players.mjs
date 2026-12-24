@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * robot-players.mjs: several of the robot's players on one machine, side by side (robot.yml, ci.yml). Each is a run of tests/robot/run.mjs in a
+ * robot-players.mjs: several of the robot's players on one machine, side by side (robot.yml, ci.yml), each begun once the one before has the game
+ * up: that takes all four cores, and three games starting at once had not started in a minute. Each is a run of tests/robot/run.mjs in a
  * process of its own: a player keeps one core busy, and a rented Linux machine has four. A machine to each took fourteen of
  * the account's twenty for two landings, and the next landings waited for one.
  *   npm run build && node scripts/ci/robot-players.mjs keys touch [--legs "title,first fight"]
@@ -54,14 +55,21 @@ function publish(name, out, log) {
   } catch (e) { console.error(`${name}: not published this time: ${String(e.stderr ?? e.message).trim().split('\n')[0]}`); }
 }
 
+let before = Promise.resolve();
 const codes = await Promise.all(who.map(async (name) => {
+  let up = () => {};
+  const turn = before;
+  before = new Promise((done) => { up = done; });
+  await turn;
   const out = join(FRONTEND, 'robot-out', name), log = join(tmpdir(), `robot-${name}.txt`), to = createWriteStream(log);
   mkdirSync(out, { recursive: true });
   const player = spawn(process.execPath, ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED] : []), '--out', `robot-out/${name}`, ...(process.env.SHA ? ['--keep-going'] : [])], { cwd: FRONTEND, stdio: ['ignore', 'pipe', 'pipe'] });
   for (const s of [player.stdout, player.stderr]) s.pipe(to, { end: false });
+  player.stdout.on('data', (said) => { if (/^(ok|STOP) /m.test(said)) up(); }); // its first part is over
   const telling = process.env.SHA && setInterval(() => publish(name, out, log), 25_000);
   const code = await new Promise((done) => { player.on('close', done); });
   clearInterval(telling);
+  up();
   await new Promise((done) => { to.end(done); });
   if (process.env.SHA) publish(name, out, log);
   console.log(`\n${name}\n${readFileSync(log, 'utf8')}`);
