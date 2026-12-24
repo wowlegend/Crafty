@@ -318,7 +318,17 @@ async function play(browser, page, say, shoot) {
     // The title's view glides into the player's own (src/render/titleView.js), and until it is there the camera is not theirs.
     let was = null;
     await until(async () => { const { look } = await ask(inPage.state), still = was && Math.hypot(look.yaw - was.yaw, look.pitch - was.pitch) < 0.004; was = look; await delay(700 * slow); return still; }, 'the view to settle', 20).catch((e) => say(reason(e)));
+    /** The first night does not wait for a slow machine: who fell meanwhile rises, as a player would. */
+    const standing = async () => {
+      if ((await ask(inPage.state)).alive !== false) return;
+      r.fell = (r.fell ?? 0) + 1;
+      say('fell, and rises');
+      const b = await until(async () => { const w = await ask(inPage.where, 'death-respawn'); return w.clear && w; }, 'the way to rise', 30);
+      await act(...press(browser.hands, b), () => until(async () => (await ask(inPage.state)).alive && {}, 'the player to rise', 15).catch(() => null));
+      await delay(1500 * slow);
+    };
     for (const way of [1, -1]) {
+      await standing();
       const from = await place();
       const went = async () => {
         const to = await place(), ahead = -(Math.sin(from.yaw) * (to.x - from.x) + Math.cos(from.yaw) * (to.z - from.z)) * way;
@@ -337,7 +347,9 @@ async function play(browser, page, say, shoot) {
       if (r.walked) break;
     }
     say(`walked: ${JSON.stringify(r.walked ?? null)}`);
-    {
+    for (let again = 0; again < 2 && !r.turned; again++) {
+      if (again && (await ask(inPage.state)).alive !== false) break; // it stood, and did not turn
+      await standing();
       const from = await place();
       const turned = async () => { await delay(300 * slow); const d = from.yaw - (await place()).yaw; return d > 0.08 && { degrees: Math.round((d * 180) / Math.PI) }; };
       if (browser.hands === 'touch') {
