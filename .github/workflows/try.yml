@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [profile, tiers]
+        mode: [live, profile]
     defaults:
       run:
         working-directory: frontend
@@ -25,11 +25,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
-      - run: npx vite build | tail -1
-      - if: matrix.mode == 'tiers'
-        run: node scripts/try/tiers.mjs
+      - if: matrix.mode == 'live'
+        run: npx vite build --mode e2e | tail -1 && node scripts/try/live.mjs
       - if: matrix.mode == 'profile'
-        run: node tests/robot/run.mjs --hands keys --seed 1 --legs "title,first fight,first errand,works,first night" --profile --pictures stops --out try
+        run: npx vite build | tail -1 && node tests/robot/run.mjs --hands phone --seed 1 --legs "title,first fight,first errand,works,first night" --profile --pictures stops --out try
       - uses: actions/upload-artifact@v7
         if: always()
         with:
