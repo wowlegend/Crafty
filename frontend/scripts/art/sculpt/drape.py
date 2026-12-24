@@ -106,8 +106,9 @@ def drape(man, keep, ease=0.03, tight=None, pin=None, frames=60, stiff=1.0, grow
     v, q = cut
     shrink = tight(v) if tight else np.zeros(len(v))
     hold = pin(v) if pin else np.zeros(len(v))
+    # Of the body, all but the head: a new face doesn't drop everybody's clothes again.
     h = hashlib.sha1(f'{frames} {stiff} {grow} {gravity} {key} 4'.encode())
-    for a in (v.round(5), q, shrink.round(4), hold.round(4), man.v1.round(5), *[w.v.round(4) for w in wear]):
+    for a in (v.round(5), q, shrink.round(4), hold.round(4), man.v1[man.v1[:, 1] < man.at['neck'][1] + 0.02].round(5), *[w.v.round(4) for w in wear]):
         h.update(np.ascontiguousarray(a).tobytes())
     path = f'{KEEP}/{h.hexdigest()[:20]}.npz'
     if os.path.exists(path):

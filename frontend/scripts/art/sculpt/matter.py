@@ -153,7 +153,25 @@ def _leather(S):
 
 def _skin(S):
     _, e = cells(S.p, 0.0042 * S.k, 51)
-    return S.k * (0.00022 * smooth(0.0, 0.3, e) + 0.0006 * noise(S.p, 0.022 * S.k, 52))
+    return S.k * (0.00022 * smooth(0.0, 0.3, e) + 0.0002 * noise(S.p, 0.022 * S.k, 52))
+
+
+def _skin_tint(S, t):
+    """Blood and pigment lie unevenly under it: red blotches a thumb wide, freckle-small specks, and between them the paler, yellower skin."""
+    k = S.k
+    blood = 0.6 * noise(S.p, 0.026 * k, 53) + 0.55 * noise(S.p, 0.010 * k, 54) + 0.35 * noise(S.p, 0.0042 * k, 55)
+    speck = smooth(0.42, 0.80, noise(S.p, 0.0050 * k, 56)) * smooth(-0.2, 0.5, noise(S.p, 0.05 * k, 57))
+    return t * (1 + 0.075 * blood[:, None] * np.array([0.35, -0.85, -0.70])) * (1 - speck[:, None] * np.array([0.05, 0.09, 0.11]))
+
+
+def _cloth_tint(S, t):
+    """Homespun: threads that took the dye unevenly, up it and across it, paler where it has been rubbed."""
+    p, k = S.p, S.k
+    side = np.where(np.abs(S.n[:, 0]) > np.abs(S.n[:, 2]), p[:, 2], p[:, 0])
+    q = np.stack([side, p[:, 1], 0 * side], 1)
+    warp, weft = noise(q * [1, 0.045, 1], 0.0045 * k, 24), noise(q * [0.045, 1, 1], 0.0045 * k, 25)
+    worn = smooth(0.1, 0.8, fbm(p, 0.09 * k, 3, 26))[:, None]
+    return t * (1 + 0.10 * warp + 0.10 * weft)[:, None] * (1 + worn * np.array([0.20, 0.17, 0.11]))
 
 
 def _husk(S):
@@ -289,7 +307,7 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
+TINTS = {'cloth': _cloth_tint, 'skin': _skin_tint, 'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
 
 
 def sample(name, S, eps):

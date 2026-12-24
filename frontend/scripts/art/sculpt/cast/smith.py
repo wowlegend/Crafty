@@ -3,9 +3,9 @@ arms that swing iron all day, and a scorched leather apron. The hammer is in her
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
 
-SKIN, BLUSH, LIP, SHADE = '#DDA27C', '#C4654A', '#A8554A', '#7E4632'
+SKIN, BLUSH, LIP, SHADE = '#D9A585', '#C96F58', '#A8554A', '#7E4632'
 HAIR, HAIR2, HAIR3, BROW = '#7E3517', '#A84E22', '#CF7A3E', '#6B3018'
-SHIRT, TROUSER, APRON, APRON2 = '#E3D8BE', '#4C5A72', '#7D5236', '#4E3223'
+SHIRT, TROUSER, APRON, APRON2 = '#CDC0A2', '#4C5A72', '#7D5236', '#4E3223'
 RAG, BOOT, BOOT2, SOLE, STEEL, IRON, WOOD, GLOVE = '#2F8C8A', '#5A3C2A', '#77523A', '#251C17', '#A9B0B5', '#5B5A5C', '#8A6440', '#5E3F2C'
 globals().update(LOOK)
 
@@ -14,7 +14,7 @@ def make():
     f = Folk('hub-smith', {'gender': 0.0, 'age': 0.52, 'muscle': 0.80, 'weight': 0.52, 'race': {'caucasian': 0.8, 'asian': 0.1, 'african': 0.1}},
              {'eyes/*-eye-scale-incr': 0.25, 'expression/units/caucasian/mouth-corner-puller': 0.5, 'cheek/*-cheek-volume-incr': 0.3, 'torso/measure-shoulder-dist-incr': 0.4, 'nose/nose-scale-vert-decr': 0.2}, 1.75)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#4E7A4A', BROW, 1.1, arms=0.86, freckles=0.5)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#4E7A4A', BROW, 1.1, arms=0.86, freckles=0.4, years=0.15)
     # Soot, where she wiped her face with the back of a glove.
     f.sh[0].paint(shift(ell(k['eye'] + V(0.022, -0.034, 0.0), (0.019, 0.007, 0.03), rot(0, 0, 24)), lambda p: 0.005 * noise(p, 0.008, 3)), '#3A2A24', 0.006, 0.45)
     legs = trousers(m, hem=1.34, ease=0.020, key='smith')
@@ -76,7 +76,7 @@ def make():
     ham.add(torus(g - up_ * 0.02, 0.0135, 0.004, axis=up_), GLOVE, 'hand_R', 0.001)
     ham.within(h - 0.42, h + 0.42)
     f.add(ham)
-    return f.done()
+    return f.lived_in('#3A3230').done()
 
 
 def _along(p, t, names):

@@ -588,6 +588,7 @@ function Friend({ f }: { f: Known }) {
         if (f.rod && !r.asked) { r.asked = true; import('../../fishing/friendRod.ts').then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => { r.asked = false; }); }
         r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
+      hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();

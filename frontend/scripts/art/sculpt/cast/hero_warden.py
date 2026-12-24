@@ -26,13 +26,13 @@ def body():
 def make():
     m = body()
     A, k = m.at, marks(m)
-    r = m.rig(grips=True)
+    r = m.rig(grips=True, gaze=True)
     neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.10) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=6500))
     browed(sh[-1], m, BROW, 1.1, arch=0.002, strength=0.45)
-    sh += eyes(m, '#6B4A2A')
+    sh.append(eyes(m, '#6B4A2A', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 
     legs = trousers(m, hem=1.30, ease=0.016, key='ward2')
@@ -161,11 +161,11 @@ def make():
     sh.append(cap)
     long = lambda p: 0.040 + 0.055 * smooth(mid[1] + 0.02, mid[1] + 0.09, p[:, 1]) + 0.020 * smooth(0.02, 0.07, p[:, 2])  # noqa: E731
     sh.append(Hair('hair', m, scalp, 900, long, flow, (HAIR, HAIR2, HAIR3), width=0.016, steps=4, lift=0.55, stiff=0.6, weight=0.35, off=0.0045, layers=3, wave=0.0015, seed=2))
-    sh.append(brows(m, BROW, 1.4, arch=0.002))
     return Character('hero-warden', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists, 'cloak': cp.extras})
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.5}
+FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'cape': 0.5, 'coat': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#6B4A2A': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'wet', BROW: 'skin', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', COAT: 'cloth', COAT2: 'cloth',

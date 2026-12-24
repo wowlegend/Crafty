@@ -188,6 +188,8 @@ interface Body extends Marks {
   toward?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
+  /** They are saying something until then, world: their mouth moves (render/gaze.ts). */
+  speaksUntil?: number;
 
   // The player's squad
   hybridId?: string;

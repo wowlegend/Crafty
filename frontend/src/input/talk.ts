@@ -126,6 +126,7 @@ export function talkToNearest(store: GameState): Told | null {
     if (holdIfNear(store)) return 'hold';
     return GameMethods.fishing?.use() ? 'fish' : null;
   }
+  villager.speaksUntil = worldNow() + 2800;
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });
