@@ -62,7 +62,8 @@ export class SkyDriver {
     cloudMap.setTier(tier);
     // The tools' own: play-perf.mjs prices the clouds, and local-eyes.mjs, whose frames take a second, wants a new sky whole.
     const { __craftyPasses: off, __craftySkyAtOnce: atOnce } = window as { __craftyPasses?: Set<string>; __craftySkyAtOnce?: boolean };
-    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
+    // Their three programs are a fifth of what the first picture would wait for, so they are asked for once it is there.
+    if (!off?.has('clouds') && (atOnce || useGameStore.getState().worldDrawn)) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
     // Ready before anybody looks they are simply there; later than that they gather.
     cloudMap.rise.value = !cloudMap.new ? 0 : atOnce || !useGameStore.getState().worldDrawn ? 1 : Math.min(1, cloudMap.rise.value + delta / 1.5);
 
