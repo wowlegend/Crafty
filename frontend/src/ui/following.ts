@@ -7,6 +7,7 @@ import { nearestShrine } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { goalOf, type Traveller } from '../game/road.ts';
 import type { GameState } from '../store/gameState.ts';
+import { worldHears } from '../net/role.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flat } from '../types/place.ts';
 
@@ -19,6 +20,7 @@ const SCAN_MS = 750; // nearestShrine scans a chunk grid; nobody outruns a shrin
 
 /** The nearest shrine still dark, or null. `cache` is the caller's, kept between calls. */
 export function darkShrine(state: Pick<GameState, 'litShrines'>, pp: Flat, cache: ShrineCache) {
+  if (!worldHears('night.holdShrine')) return null;
   const now = performance.now(), lit = state.litShrines;
   if (cache.at === undefined || cache.lit !== lit || now - cache.at > SCAN_MS) {
     cache.at = now;

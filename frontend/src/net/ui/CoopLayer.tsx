@@ -25,8 +25,10 @@ import { sayWhy } from './whyLine.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.tsx';
 import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
-import { act } from '../role.ts';
+import { act, worldHears } from '../role.ts';
 import { me } from '../players.ts';
+import type { Friend } from '../play.ts';
+import type { PlayerId } from '../messages.ts';
 import { gazeOf } from '../../render/playerEye.ts';
 
 mergeStrings(COOP_STRINGS);
@@ -52,28 +54,41 @@ function pointAhead() {
   ping([cam.position.x + dir.x * d, cam.position.y + dir.y * d, cam.position.z + dir.z * d]);
 }
 
-/** Each friend's health, read four times a second off the session's records. */
-function Party() {
-  const { friends, hidden, version } = useCoop();
+/** Among strangers, how many are shown and from how near, metres; and how much nearer another has to be to take the place of one who is. */
+const SHOWN = 3, BESIDE_M = 60, KEEPS_M = 6;
+/** Who is beside this player: the nearest few, by their ids. */
+function beside(was: readonly PlayerId[]): PlayerId[] {
+  const at = me(), far = (f: Friend) => Math.hypot(f.x - at.x, f.z - at.z) - (was.includes(f.id) ? KEEPS_M : 0), { hidden } = useCoop.getState();
+  return (currentPlay()?.friends ?? []).filter((f) => f.seen && !hidden.has(f.id) && far(f) < BESIDE_M).sort((a, b) => far(a) - far(b)).slice(0, SHOWN).map((f) => f.id).sort((a, b) => a - b);
+}
+
+/** Each friend's health, read four times a second off the session's records. Of a world of strangers the nearest few, and how many more there are. */
+function Party({ keys }: { keys: boolean }) {
+  const t = useT();
+  const { friends, hidden, version, open } = useCoop();
+  const [near, setNear] = useState<readonly PlayerId[]>([]);
   const locale = useGameStore((s) => s.locale);
   const bars = useRef(new Map());
   useEffect(() => {
     const timer = setInterval(() => {
+      if (open) setNear((was) => { const now = beside(was); return String(now) === String(was) ? was : now; });
       for (const f of currentPlay()?.friends ?? []) {
         const el = bars.current.get(f.id);
         if (el) { el.style.width = `${Math.round((f.alive ? f.health : 0) * 100)}%`; el.parentElement.parentElement.style.opacity = f.away ? 0.5 : 1; }
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [version]);
+  }, [version, open]);
+  const all = friends.filter((f) => f.here && !hidden.has(f.id)), shown = open ? all.filter((f) => near.includes(f.id)) : all, more = all.length - shown.length;
   return (
     <div className="party halo" data-testid="coop-party">
-      {friends.filter((f) => f.here && !hidden.has(f.id)).map((f) => (
+      {shown.map((f) => (
         <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
           <div className="mate-name"><Gem colour={f.colour} /><span>{whoText(f, locale)}</span></div>
           <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>
         </div>
       ))}
+      {more > 0 && <div className="mates-more" data-testid="coop-more" aria-label={t('coop.world.more', { n: more })}>{keys ? t('coop.world.more', { n: more }) : `+${more}`}</div>}
     </div>
   );
 }
@@ -99,9 +114,9 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
           {keys && !pad && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
       ))}
-      <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
+      {worldHears('duel') && <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
         {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
-      </button>
+      </button>}
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
   );
@@ -179,7 +194,7 @@ export function CoopLayer() {
   const keys = mode === 'keys';
   return (
     <div className="hud coop" data-hud={mode}>
-      <Party />
+      <Party keys={keys} />
       <Mending />
       <DuelHud keys={keys} />
       {knock && (
