@@ -1,0 +1,6 @@
+ok   title (22 s played in 25 s) {} {"steps":653}
+ok   first fight (31 s played in 19 s) {"weapon":"Militia Sword","dug":0} {"steps":933,"swings":22,"casts":8,"dodges":4,"roars":1,"jumps":4,"metres":124}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":67,"at":"13","left":16} {"steps":191,"metres":41}
+       148s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":193,"metres":32}
+  ... works, 45 s: 3545 steps, {"at":[29.6,55,-3.7],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
