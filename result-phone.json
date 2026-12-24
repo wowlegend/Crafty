@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.130800000000003,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 29.76599999999999,
+   "real": 19.00869999999999,
+   "did": {
+    "steps": 902,
+    "swings": 22,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 126
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 1,
+      "run": {
+       "page": 316,
+       "card": 618,
+       "cardMost": 618,
+       "models": 68
+      },
+      "dawn": {
+       "page": 310,
+       "card": 611,
+       "cardMost": 618,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 320,
+       "card": 632,
+       "cardMost": 632,
+       "models": 69
+      },
+      "dawn": {
+       "page": 323,
+       "card": 642,
+       "cardMost": 642,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 321,
+       "card": 669,
+       "cardMost": 669,
+       "models": 71
+      },
+      "dawn": {
+       "page": 326,
+       "card": 662,
+       "cardMost": 669,
+       "models": 71
+      }
+     }
+    ],
+    "most": 669,
+    "mobs": 16
+   },
+   "game": 966.999,
+   "real": 273.7445,
+   "did": {
+    "steps": 29303,
+    "swings": 264,
+    "casts": 62,
+    "dodges": 53,
+    "heavies": 3,
+    "roars": 11,
+    "jumps": 105,
+    "metres": 6210
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
