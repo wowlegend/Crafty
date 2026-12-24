@@ -58,6 +58,8 @@ export interface Link {
   mending?: boolean;
   /** It ended because the relay's day is used up. */
   spent?: boolean;
+  /** The server put everybody out for a moment and has them back at once (an open world that ends for one line it could not close). */
+  cut?: boolean;
   /** It never opened, and not for want of a way: nobody was at the other end. */
   alone?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */

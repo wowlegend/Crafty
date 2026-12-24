@@ -491,12 +491,19 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const enter = () => {
     const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
     p.enter(link, { id, players, state });
-    link.onClose = () => end(link.spent ? 'relay' : 'lost');
+    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && link.cut) comeBack(); };
     keepGoing(p);
     window.addEventListener('pagehide', leaveWorld);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
   return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+}
+
+/** Into the open world again by itself, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
+function comeBack() {
+  const KEY = 'crafty.cameBack';
+  try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
+  setTimeout(() => { if (get().status === 'ended') knockAgain(); }, 1000 + Math.random() * 2000);
 }
 
 /** Into a world open to strangers, whichever has room. Null when it did not happen; `useCoop` says why. */

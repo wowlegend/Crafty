@@ -1,5 +1,6 @@
 // openLink.ts: the way into a world open to strangers (cloud/world.ts): one WebSocket to the site's own server, and on it the two pipes
 // a link has. A word is text and a state is bytes. No player's browser meets another's, so none sees an address.
+import { ENDS } from '../../api/_coop/relayEnds.js';
 import { makeLink } from './link.ts';
 import type { Link, Pipe } from './link.ts';
 
@@ -33,6 +34,6 @@ export async function openLink(): Promise<Link | 'full' | 'spent'> {
   const link = makeLink({ safe, fast, end: () => ws.close(), server: true });
   link.every = STATES_MS;
   ws.onmessage = ({ data }) => (typeof data === 'string' ? safe : fast).onmessage?.(new MessageEvent('message', { data }));
-  ws.onclose = () => { safe.readyState = fast.readyState = 'closed'; safe.onclose?.(new Event('close')); };
+  ws.onclose = ({ code }) => { link.cut = code === ENDS.again; safe.readyState = fast.readyState = 'closed'; safe.onclose?.(new Event('close')); };
   return link;
 }
