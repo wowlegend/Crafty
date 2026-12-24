@@ -1,0 +1,17 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 9 s) {"metres":28,"level":7} {"steps":1652,"swings":6,"casts":4,"dodges":4,"metres":191}
+ok   bell (1310 s played in 21 s) {"walked":184,"level":8,"picks":2,"falls":1} {"steps":3344,"swings":5,"casts":2,"jumps":10,"metres":429}
+       104s walked 184 m to the bell
+       1341s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (160 s played in 34 s) {"walked":178,"level":9,"falls":1} {"steps":4862,"swings":116,"casts":14,"dodges":18,"heavies":2,"roars":2,"jumps":43,"metres":864}
+       1538s walked 178 m to the mirror
+ok   pup (135 s played in 25 s) {"metres":372,"rode":457,"rodeFor":26} {"steps":4095,"swings":20,"casts":8,"dodges":3,"jumps":17,"metres":1153}
+ok   tower (120 s played in 22 s) {"walked":400,"level":10,"falls":1} {"steps":3649,"swings":5,"casts":2,"jumps":10,"metres":662}
+       1774s walked 400 m to the tower
+ok   dragon (219 s played in 40 s) {"tries":2,"level":10,"weapon":"Iron Sword"} {"steps":6631,"swings":88,"casts":9,"dodges":17,"heavies":1,"roars":1,"jumps":22,"falls":1,"metres":1986}
+       1994s fell: {"at":[729.1,47.4,716.1],"health":"0/385","alive":false,"level":10,"coins":2604,"day":false,"night":5,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["moss_brute 1.8 m","emberhusk 3 m","moss_brute 3.2 m","zombie 3.7 m"],"panel":[]}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 34 min of play in 2.7 min
