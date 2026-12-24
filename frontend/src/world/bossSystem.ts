@@ -268,9 +268,9 @@ export const useBossSystem = (playerLevel: number) => {
         const was = seen.current;
         seen.current = { active: bossActive, phase: bossPhase };
         if (leadsWorld()) return;
-        if (bossActive && !was.active) { preloadDragon(); entrance(bossTier); }
+        if (bossActive && !was.active) { preloadDragon(); if (useGameStore.getState().bossHealth >= stats.health) entrance(bossTier); } // a wounded one comes back quietly, as it does for the leader
         else if (bossActive && bossPhase > was.phase) bossNotice(bossPhase === 1 ? 'notice.bossPhase2' : 'notice.bossPhase3');
-    }, [bossActive, bossPhase, bossTier]);
+    }, [bossActive, bossPhase, bossTier, stats]);
 
     // The dragon's chunk could not be loaded after every retry (render/dragonLoader.js), or nobody is left at the lair (the
     // watch below): the fight is SUSPENDED, not lost. The bar, the music and the mood end through bossActive's own effects,

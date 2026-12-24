@@ -89,7 +89,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     return n;
   });
   const paint = Fn(([albedo]: [Vec3]) => {
-    gone(true).discard(); // a boulder between the lens and the hero opens round them
+    gone(true, 0, 0.62).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
     const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));

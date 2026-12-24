@@ -310,23 +310,29 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     const held = performance.now(), clock = performance.now;
     if (parts.length) performance.now = () => held;
     const frame = async () => { shoot(t); await wait(0); return read(); };
+    const later = async () => { for (let i = 0; i < 3 && finish; i++) { shoot(t); await wait(0); } return frame(); };
     const apart = (a, b) => {
       let n = 0, light = 0, dark = 0;
       for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
       return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
-    const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
+    const seen = {};
     for (const part of parts) {
       const its = [];
       scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
-      // What answers with nothing is asked again: now and then a frame comes out as the one before it.
-      for (let k = 0; k < 3 && !(seen[part]?.share > 0); k++) {
-        const before = await frame();
+      // What answers with next to nothing is asked again, and its best answer counts: now and then a frame comes out as the one before
+      // it, and flowers and trunks may drown in the shimmer of a finished picture. What is not drawn at all never answers.
+      for (let k = 0; k < 3 && !(seen[part]?.share > (finish ? 0.01 : 0)); k++) {
+        // What changes by itself is asked anew for each, once the last one's coming back has died down: at first it is as much as
+        // the trunks of a wood. Four frames apart, as a thing taken away fades out of a finished picture over a few.
+        if (finish) await later();
+        const last = await later(), before = await later(), itself = apart(last, before).share;
         for (const [o] of its) o.layers.mask = 0;
-        const without = await frame();
+        const without = await later();
         for (const [o, mask] of its) o.layers.mask = mask;
         const by = apart(before, without);
-        seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
+        const share = its.length ? Math.max(0, by.share - itself) : 0;
+        if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark };
       }
     }
     performance.now = clock;
