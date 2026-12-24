@@ -106,7 +106,7 @@ describe('with Show Stats on, gameplay keys still act', () => {
     expect(useGameStore.getState().showQuestLog, 'J opened nothing with the readout up').toBe(true);
     pressKey('KeyJ');
     const before = useGameStore.getState().selectedBlock;
-    act(() => { window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); });
+    for (let i = 0; i < 2; i++) act(() => { window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); }); // the first notch takes the block in hand (input/inHand.ts)
     expect(useGameStore.getState().selectedBlock, 'the wheel did not scroll the hotbar with the readout up').not.toBe(before);
   });
 });

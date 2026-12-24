@@ -3,7 +3,7 @@ A person is a `Folk`: shells are added to it in the order they are put on, and i
 import numpy as np
 
 from _wear import *  # noqa: F401,F403
-from _wear import band, beside, boots, browed, covered, drape, eyes, face, gauss, given, marks, shirt, stitches, trousers  # noqa: F401
+from _wear import band, beside, boots, browed, covered, drape, eyes, face, gauss, given, marks, rooted, shirt, stitches, trousers  # noqa: F401
 from _people import Human, Made, Worn  # noqa: F401
 from build import Character
 from drape import Cloth
@@ -25,9 +25,38 @@ def Hair(name, man, roots, count, *a, width=0.022, steps=7, **k):
     return Locks(name, man, roots, max(12, round(count * 0.62)), *a, width=width * 1.22, steps=max(3, round(steps * 0.75)), **k)
 
 
+def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches):
+    """Folds worked into a garment where the body in it bends and binds: rings that break at the elbow and pile up at a rolled cuff, long pulls from
+    the arm to the belt. sleeve: how far down the arm it goes (0: none)."""
+    d = m.down(fall.v)
+    y0, y1 = m.at['spine'][1], m.at['neck'][1]
+    span = np.where(d < 1, 0.27, 0.25) * d
+
+    def f(p, hem):
+        _, _, dn, s = fall.cloud.near(p, d, span)
+        big, fine = noise(p, 0.085, 41), noise(p, 0.034, 42)
+        ring = np.sin(2 * np.pi * (s / 0.036 + 0.75 * big + 0.22 * fine))
+        ring = np.where(ring > 0, ring, ring * 0.45) * smooth(-0.5, 0.35, noise(p, 0.055, 43) + 0.25)
+        arm = np.clip(gauss(dn - 1.0, 0.24) + 0.9 * smooth(sleeve - 0.40, sleeve - 0.06, dn) + 0.35 * smooth(0.40, 0.05, dn), 0, 1) * (dn > 0)
+        q = p * [1, 0.24, 1] + 0.020 * big[:, None] * [1, 0, 1]
+        pull = np.sin(2 * np.pi * (noise(q, 0.050, 44) * 1.6 + 0.4 * fine))
+        body = (dn <= 0) * (0.35 + 0.65 * smooth(y0 + 0.16, y0 + 0.02, p[:, 1])) * smooth(y1 - 0.02, y1 - 0.12, p[:, 1])
+        return base(p, hem) + deep * (ring * arm + 0.75 * pull * body) * smooth(0.004, 0.022, hem)
+    return f
+
+
+def lifted(m, by):
+    """For a head of hair's `over`: hair stands off the skull by by(p) metres, so that it is a mass of its own and no cap."""
+    def f(p):
+        gap, n = m.cloud.near(p)
+        return p + n * np.where(gap > -0.03, np.maximum(0, by(p) - gap), 0)[:, None]
+    return f
+
+
 class Folk:
     def __init__(self, name, macro, detail, tall, grips=True, **k):
-        self._wake(name, Human({'proportions': 1.0} | macro, detail, tall=tall, **k), grips)
+        # Arms hang near where they will spend the day: cloth cut round arms held out has a web under each when they come down.
+        self._wake(name, Human({'proportions': 1.0} | macro, detail, tall=tall, **{'arms': 34} | k), grips)
 
     @classmethod
     def of(cls, name, man, grips=True):
@@ -56,24 +85,27 @@ class Folk:
         self.add(eyes(m, iris, gaze=True)[0])      # no lashes: on a sheet this size they are black specks, and the line they stand on is painted
         self.add(given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=160))
 
-    def wear(self, name, fall, colour, hide=None, **k):
+    def wear(self, name, fall, colour, hide=None, folds=None, **k):
+        """folds: how far down the arm it reaches, for a garment that creases as one bends."""
         self.falls.append(fall)
+        if folds is not None:
+            k = {'relief': creased(self.m, fall, folds)} | k
         return self.add(Cloth(self.m, name, fall, colour, hide=hide, **({'relief': stitches, 'tris': 2400, 'follow': 30} | k)))
 
     def skirt(self, name, colour, hem, wide=0.30, ease=0.020, deep=0.86, gather=0.34, lift=None, key='', **k):
         """From the waist to `hem`, m off the ground, as wide as `wide` there. lift(p): how far its edge is hitched up."""
-        m, A, waist = self.m, self.A, self.waist
+        m, A, waist = self.m.short(0.1), self.A, self.waist
         form = self.bell(hem, wide, deep)
 
         def cut(p):
             inner = (p[:, 1] < A['hips'][1] - 0.02) & (form(p) > 0.003)
             return (p[:, 1] < waist + 0.03) & (p[:, 1] > hem + (lift(p) if lift else 0)) & (m.down(p) < 0) & ~inner
         f = drape(m, cut, ease=ease, tight=lambda p: gather * gauss(p[:, 1] - waist - 0.02, 0.03) - 0.05, frames=44, stiff=1.1, form=form, neat=14, wear=self.falls[:], key=self.name + name + key)
-        return self.wear(name, f, colour, **({'follow': 90, 'tris': 2600, 'thick': 0.006, 'deep': 9.0} | k))
+        return self.wear(name, f, colour, **({'both': 0.20, 'follow': 90, 'tris': 2600, 'thick': 0.006, 'deep': 9.0} | k))
 
     def apron(self, colour, hem, bib=0.115, chest=0.17, half=0.20, stiff=2.2, key='', form=None, **k):
         """A bib from `chest` under the neck to the waist, and a sheet from there to `hem`."""
-        m, A, waist = self.m, self.A, self.waist
+        m, A, waist = self.m.short(0.1), self.A, self.waist
         form = form or self.bell(hem, 0.27)
 
         def cut(p):
@@ -83,7 +115,7 @@ class Folk:
             return (y < self.neck - chest) & (y > hem + 0.10 * np.maximum(0, x - 0.12)) & (x < w) & (p[:, 2] > -0.01) & (m.down(p) < 0) & ~inner
         f = drape(m, cut, ease=0.034, tight=lambda p: 0.10 * gauss(p[:, 1] - waist, 0.03) - 0.02, pin=lambda p: 0.7 * (np.abs(p[:, 1] - waist) < 0.018) + 0.7 * (p[:, 1] > self.neck - chest - 0.02),
                   frames=40, stiff=stiff, form=form, neat=12, wear=self.falls[:], key=self.name + 'apron' + key)
-        return self.wear('apron', f, colour, **({'follow': 80, 'tris': 1800, 'thick': 0.007, 'deep': 9.0} | k))
+        return self.wear('apron', f, colour, **({'both': 0.20, 'follow': 80, 'tris': 1800, 'thick': 0.007, 'deep': 9.0} | k))
 
     def bell(self, hem, wide, deep=0.86):
         """What a skirt hangs over: a cone from the hips to `wide` at its hem, with room in it for all of whoever is inside."""
@@ -113,35 +145,27 @@ class Folk:
         m, mid = self.m, self.k['mid']
 
         def f(p):
-            y, z, x = p[:, 1] - mid[1], p[:, 2], np.abs(p[:, 0])
+            y, z, x = p[:, 1] - mid[1], p[:, 2] - m.ahead, np.abs(p[:, 0])
             front = (y > line + 0.010 * x / 0.06 - 2.6 * np.maximum(0, x - side)) & (z > 0) & (x < 0.10)
             ear = (x > 0.052) & (y < 0.008) & (z > -0.012) & ears
             behind = (z <= 0) & (y > back - 0.3 * np.maximum(0, z + 0.05))
             return ((front | behind) & ~ear & (m.down(p) < 0)).astype(float)
         return f
 
-    def cap(self, scalp, colour):
-        """The roots: painted on the skin, thinning out over a finger's width where they end, and a cap under the locks."""
-        mid = self.k['mid']
+    def cap(self, scalp, colour, by=None):
+        return self.add(rooted(self.sh[0], self.m, scalp, colour, by))
 
-        def roots(p):
-            ways = [p, *(p + V(0, d, 0) for d in (-0.010, -0.005, 0.005, 0.010)), *(p + V(d, 0, 0) for d in (-0.007, 0.007))]
-            return 0.5 - np.mean([scalp(q) for q in ways], 0) + 0.34 * noise(p * [1, 0.35, 1], 0.0022, 81)
-        self.sh[0].paint(Prim(roots, mid + V(0, 0.03, -0.02), 0.20), colour, 0.35, 0.92)
-        deep = lambda p: (scalp(p) > 0) & (scalp(p - V(0, 0.010, 0)) > 0) & (scalp(p + V(0, 0.010, 0)) > 0) | (p[:, 1] > mid[1] + 0.085)  # noqa: E731
-        return self.add(Skin(self.m, 'scalp', deep, colour, relief=lambda p: 0.0026 + 0 * p[:, 0], tris=700, ao=0.35))
-
-    def beard(self, colours, length, full=1.0, count=420, width=0.016, flow=None, wave=0.0015, seed=11, **k):
-        """From the sideburns under the lip to the chin; length(p) in metres."""
+    def beard(self, colours, length, full=1.0, count=420, width=0.016, flow=None, wave=0.0015, seed=11, wide=0.080, **k):
+        """From the sideburns under the lip to the chin, as `wide` each side as that; length(p) in metres."""
         m, q = self.m, self.k
         mo, no, mid = q['mouth'], q['nose'], q['mid']
 
         def where(p):
-            x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+            x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2] - m.ahead
             jaw = mo[1] + 0.006 + 1.35 * np.maximum(0, x - 0.026) * full
             lip = ell(mo + V(0, 0.001, -0.006), (0.031, 0.0125, 0.03))(p) < 0
             soul = (x < 0.009) | (y < mo[1] - 0.020) | (x > 0.024)
-            return ((y < np.minimum(jaw, mid[1] + 0.004)) & (y > self.neck + 0.022) & (z > 0.012 - 0.10 * (y > mo[1] + 0.02)) & (z > 0.004) & (x < 0.080) & ~lip & soul & (m.down(p) < 0)).astype(float)
+            return ((y < np.minimum(jaw, mid[1] + 0.004)) & (y > self.neck + 0.022) & (z > 0.012 - 0.10 * (y > mo[1] + 0.02)) & (z > 0.004) & (x < wide) & ~lip & soul & (m.down(p) < 0)).astype(float)
         go = flow or (lambda p, t, root: np.stack([root[:, 0] * 2.0 * (1 - 1.6 * t), -1.0 - 0.6 * t, 0.55 - 0.9 * t], 1))
         self.sh[0].paint(Prim(lambda p: 0.004 - 0.008 * where(p), mo, 0.14), colours[0], 0.006, 0.55)
         return self.add(Hair('beard', m, where, count, length, go, colours, width=width, steps=6, lift=0.30, stiff=0.55, weight=0.30, off=0.004, layers=3, wave=wave, seed=seed, over=self.clear(0.012), **k))
@@ -152,7 +176,7 @@ class Folk:
 
         def where(p):
             x, y = np.abs(p[:, 0]), p[:, 1]
-            return ((y > mo[1] + 0.0075) & (y < no[1] - 0.011) & (x < 0.030) & (x > 0.0012) & (p[:, 2] > mo[2] - 0.030)).astype(float)
+            return ((y > mo[1] + 0.0075) & (y < max(no[1] - 0.011, mo[1] + 0.017)) & (x < 0.030) & (x > 0.0012) & (p[:, 2] > mo[2] - 0.030)).astype(float)
         go = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (1.0 - 0.35 * t), -droop * (0.35 + t) + curl * np.maximum(0, t - 0.45) * 5, 0.55 - 1.2 * t], 1)  # noqa: E731
         return self.add(Hair('moustache', self.m, where, count, length, go, colours, width=width, steps=6, lift=0.35, stiff=0.7, weight=0.1, off=0.004, layers=2, wave=0.0006, seed=seed))
 
@@ -206,15 +230,15 @@ class Folk:
 
         def cloth(p):
             """The skull let out: high behind the crown, deep at the back of the neck, spreading onto the shoulders, drawn forward at the brow."""
-            y, z = p[:, 1] - mid[1], p[:, 2]
+            y, z = p[:, 1] - mid[1], p[:, 2] - m.ahead
             out = 0.030 * wide + 0.030 * smooth(0.02, -0.09, z) * smooth(-0.16, 0.02, y) + 0.020 * smooth(-0.06, -0.16, y)
             q = p - np.stack([0 * y, 0 * y, deep * smooth(0.02, 0.12, z)], 1)
             return skull(q) - out - fold(p)
         face_ = ell(mid + V(0, -0.030, 0.105 + deep), (0.078, 0.132, 0.125))
         low = self.neck - 0.055
         s = Worn(m, 'hood', 0.0050, tris, edge=0.003, follow=follow)
-        s.add(Prim(lambda p: np.maximum.reduce([np.abs(cloth(p)) - 0.0056, -face_(p), low + 0.055 * np.clip(p[:, 2] / 0.1, -1.4, 1) + 0.9 * np.maximum(0, np.abs(p[:, 0]) - 0.075) - p[:, 1]]), mid + V(0, -0.02, 0), 0.32), colour, 'skin', 0)
-        s.add(Prim(lambda p: np.maximum.reduce([np.abs(cloth(p)) - 0.0080, np.abs(face_(p) - 0.004) - 0.007, low + 0.03 - p[:, 1]]), mid, 0.28), colour, 'skin', 0.004)
+        s.add(Prim(lambda p: np.maximum.reduce([np.abs(cloth(p)) - 0.0056, -face_(p), low + 0.055 * np.clip((p[:, 2] - m.ahead) / 0.1, -1.4, 1) + 0.9 * np.maximum(0, np.abs(p[:, 0]) - 0.075) - p[:, 1]]), V(0, mid[1] - 0.02, m.ahead + 0.04), 0.32), colour, 'skin', 0)
+        s.add(Prim(lambda p: np.maximum.reduce([np.abs(cloth(p)) - 0.0080, np.abs(face_(p) - 0.004) - 0.007, low + 0.03 - p[:, 1]]), V(0, mid[1], m.ahead + 0.06), 0.28), colour, 'skin', 0.004)
         s.cut(ell(mid + V(0, -0.030, 0.095 + deep), (0.066, 0.118, 0.115)), 0.002)
         s.cut(ell(mid + V(0, -0.075, 0.070 + deep), (0.052, 0.080, 0.080)), 0.002)
         if apart:

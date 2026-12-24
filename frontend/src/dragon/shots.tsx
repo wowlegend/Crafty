@@ -3,6 +3,7 @@
 import { Fragment, useLayoutEffect, useState } from 'react';
 import { DoubleSide, Vector3, type Mesh } from 'three';
 import { tierDamage } from '../game/bossTier.ts';
+import { hurts } from './hurts.ts';
 import { DRAGON_MOVES, fireballSource, launchFireball, stepFireball } from '../game/dragonMoves.ts';
 import { mayLightHere } from '../net/gentle.ts';
 // Each fireball's light mounts with it: from the fixed light pool (render/lightPool.tsx).
@@ -66,7 +67,7 @@ function burst(d: Self, { position: { x, y, z }, flight }: Fireball, hit: boolea
   d.fire.burst(x, y - 0.6, z, 22, 7, lit ? 2 : 0.8, 0.6);
   s.playSpatialSound?.('magicExplosion', [x, y, z], 0.9, 25);
   if (hit) {
-    s.damagePlayer?.(tierDamage(DAMAGE, tier), 'Dragon Fireball impact', fireballSource(flight));
+    s.damagePlayer?.(hurts(tierDamage(DAMAGE, tier)), 'Dragon Fireball impact', fireballSource(flight));
     s.triggerCameraShake?.(1.4);
   }
   if (!import.meta.env.DEV) return;

@@ -5,7 +5,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
-import { goalOf, ground } from '../../game/road.ts';
+import { goalOf, ground, story } from '../../game/road.ts';
 import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
@@ -21,14 +21,16 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
+  const held = useGameStore((s) => s.nightsHeld);
   const coach = useGameStore((s) => s.coach);
   usePad(); // keyName's answer changes with it
   if (Rift) return <Rift />;
   if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach, { key: keyName('R') })}</span></div>;
-  if (!Step && !road && !lead) return null;
+  const idle = !Step && !road && !lead;
+  if (idle && (story.told || !told)) return null;
   return (
     <div data-testid="objective-line" className="objective halo">
-      {Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
+      {idle ? <span>{held > 1 ? t('road.led.held', { n: held }) : t('road.led')}</span> : Step ? <Step /> : road ? <RoadLine line={road} /> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
     </div>
   );
 });

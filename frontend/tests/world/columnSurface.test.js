@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import {
-  columnSurface, aboveTreeLine, wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE, LINE_WANDER,
+  columnSurface, aboveTreeLine, snowLine, wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE, LINE_WANDER,
 } from '../../src/world/columnSurface.js';
 import { computeHeight } from '../../src/world/heightAt.js';
 import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
@@ -16,9 +16,11 @@ const cols = [];
 for (let x = -3000; x <= 3000; x += 24) for (let z = -3000; z <= 3000; z += 24) cols.push({ x, z, ...columnSurface(noise2D, x, z) });
 
 describe('the altitude lines on real ranges', () => {
-  it('every column clear above its snow line is snow over stone, in the snow biome', () => {
-    const caps = cols.filter((c) => c.surfaceY >= SNOW_LINE + LINE_WANDER);
+  it('every column above its snow line is snow over stone, in the snow biome, and in hot land none is', () => {
+    const caps = cols.filter((c) => c.surfaceY >= snowLine(c.n, c.temperature)), hot = cols.filter((c) => c.temperature > 0.7 && c.surfaceY >= SNOW_LINE + LINE_WANDER);
     expect(caps.length, 'SETUP: no range reached the snow line').toBeGreaterThan(50);
+    expect(hot.length, 'SETUP: no high range in hot land').toBeGreaterThan(20);
+    for (const c of hot) expect(c.surfaceBlock).toBe(BLOCK_ID.stone);
     for (const c of caps) {
       expect([c.surfaceBlock, c.secondaryBlock]).toEqual([BLOCK_ID.snow, BLOCK_ID.stone]);
       expect(c.biome.name).toBe('snow');

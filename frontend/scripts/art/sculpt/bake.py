@@ -335,7 +335,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
             # Heads are what players look at: their charts get more of the sheet, and a person's face and eyes the most.
             near_face = np.isin(np.array(ch.rig.names)[g[7][np.arange(len(g[7])), g[8].argmax(1)]], HEAD).mean() > 0.5
             face, share = ch.shells[g[0]].name in ('head', 'eyes'), getattr(cast, 'FACE_SHARE', None)
-            atlas.add_mesh((g[1] * (share if share and face else (1.2 if share else 1.75) if near_face else 1)).astype(np.float32), g[3].astype(np.uint32), g[2].astype(np.float32))
+            part = getattr(cast, 'SHARES', {}).get(ch.shells[g[0]].name, 1)  # a cloak's plain weave needs less than its size asks for
+            atlas.add_mesh((g[1] * part * (share if share and face else (1.2 if share else 1.75) if near_face else 1)).astype(np.float32), g[3].astype(np.uint32), g[2].astype(np.float32))
         coats = [g for g in got if ch.shells[g[0]].kind == 'fur']
         if coats:  # the strand picture's own square on the sheet
             side = getattr(cast, 'COAT_SHARE', 0.34) * np.sqrt(sum(np.linalg.norm(np.cross(g[1][g[3][:, 1]] - g[1][g[3][:, 0]], g[1][g[3][:, 2]] - g[1][g[3][:, 0]]), axis=1).sum() / 2 for g in skin))

@@ -26,6 +26,7 @@ import { drawFor, villageColumns, villageSmoke, villageSolids, villageThings, vi
 import { me } from '../net/players.ts';
 import { meetVillage, wakesHere } from './firstVillage.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
+import { meanwhile } from './stagedDraws.ts';
 
 const FILES = import.meta.glob<string>('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
 /** @internal The model file of each kind, for its test. */
@@ -104,7 +105,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
   const { world, rapier } = useRapier();
-  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => createPlaceNodeMaterial({ lamps: true, opens: true }), []);
+  const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => meanwhile(createPlaceNodeMaterial({ lamps: true, opens: true }), paint), [paint]);
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
   useEffect(() => {
     let live = true;

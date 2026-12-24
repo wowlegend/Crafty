@@ -14,7 +14,7 @@ export interface BodyFields {
   performVerb: Published<(button: 0 | 2, by?: PressSource | 'use') => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; npcName?: string; nameKey?: Line; role?: string; health: number; maxHealth: number; isAlly: boolean; /** The snare would take it now. */ binds: boolean } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: Line; role?: string; health: number; maxHealth: number; isAlly: boolean; /** The snare would take it now. */ binds: boolean; /** It has a bar of its own at the top. */ great?: boolean; trait?: string | null; affix?: string } | null;
 }
 export interface BodyTakes {
   setPlayerPosition: [at: Point];

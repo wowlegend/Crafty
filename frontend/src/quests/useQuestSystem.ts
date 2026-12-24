@@ -9,6 +9,7 @@ import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { reduceClaim } from '../game/questClaim.ts';
 import { questMatches, type QuestType } from '../game/questMatch.ts';
 import { questRewards } from '../game/questRewards.ts';
+import { worthPaying } from '../game/prize.ts';
 import { questTitleVar } from '../game/questText.ts';
 import { rewardParts } from '../game/rewardNotice.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
@@ -180,8 +181,8 @@ export const useQuestSystem = () => {
 
         // B4: grant the FULL reward bundle (xp + coins + optional item). Paid from the PURE reduction's
         // `claimed`, so batching can never swallow it.
-        const r = questRewards(next.claimed);
         const store = useGameStore.getState();
+        const paid = questRewards(next.claimed), r = { ...paid, item: worthPaying(paid.item, store) }; // never a worse piece than the one on their head
         if (r.xp > 0) store.grantXP(r.xp, 'Quest Reward');
         if (r.coins > 0 && store.addCoins) store.addCoins(r.coins);
         if (r.item && store.addToInventory) store.addToInventory(r.item.item, r.item.count);

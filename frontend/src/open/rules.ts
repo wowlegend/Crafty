@@ -15,7 +15,7 @@ export type Placed = [key: string, block: number | null, whose: string];
 
 /** What the cells do not say and a sleep would lose: which day it is, how many new cells each household took in it, and who with something here has
  *  not built for an hour yet. */
-export interface Book { day: number; took: Record<string, number>; young: string[] }
+export interface Book { day: number; took: Record<string, number>; young: string[]; /** The plots of who has more standing than is theirs. */ ground?: Record<string, string[]> }
 
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
@@ -30,6 +30,8 @@ const PLOTS = 24;
 /** A key is free to make, so who has just come has less of both until they have played here for an hour: a house of nine metres, wherever it
  *  lies on the plots. */
 const NEW_EACH = 2000, NEW_PLOTS = 4, NEW_MS = 3_600_000;
+/** So many plots each way do hold one house, wherever it lies on them: whose plots all lie within that may have them all, new or not. */
+const A_HOUSE = 4;
 /** Somebody comes back to where they stood unless another has built or dug nearer to it than this since, metres: they might stand in a wall,
  *  in a room with no door or at the foot of a pit. Among their own walls only what touches them counts. */
 const BUILT_M = 8, DUG_M = 2, AT_HOME_M = 1;
@@ -73,13 +75,15 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
     return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
   }
+  function oneHouse(all: string[]) { const at = all.map((p) => p.split('_').map(Number)); return [0, 1].every((i) => Math.max(...at.map((p) => p[i])) - Math.min(...at.map((p) => p[i])) < A_HOUSE); }
   function claim(whose: string, plot: string) {
     let mine = plots.get(whose);
     if (!mine) plots.set(whose, mine = new Set());
     if (mine.has(plot)) return;
-    if (mine.size >= (isNew(whose) ? NEW_PLOTS : PLOTS)) {
+    const fresh = isNew(whose), may = (all: string[]) => all.length <= (fresh ? NEW_PLOTS : PLOTS) || (fresh && oneHouse(all));
+    if (!may([...mine, plot])) {
       // What has become a house takes the place of a plot with a block or two on it.
-      const slight = solid(whose, plot) ? [...mine].find((p) => !solid(whose, p)) : undefined;
+      const slight = solid(whose, plot) ? [...mine].find((p) => !solid(whose, p) && may([...[...mine].filter((q) => q !== p), plot])) : undefined;
       if (slight === undefined) return;
       mine.delete(slight);
     }
@@ -94,6 +98,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   }
 
   for (const [k, v, whose] of cells) { const b = v !== null && v > 0; hand.set(k, { whose, built: b, bare: b }); add(whose, 1); if (b) built(whose, k, 1); }
+  for (const [whose, its] of Object.entries(book?.ground ?? {})) for (const plot of its) if (stands.get(plot)?.has(whose)) claim(whose, plot);
   for (const [plot, , whose] of [...stands].flatMap(([p, on]) => [...on].map(([who, n]): [string, number, string] => [p, n, who])).sort((a, b) => b[1] - a[1])) claim(whose, plot);
 
   /** Take one change from what `whose` has left. */
@@ -154,7 +159,12 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       for (const k of gone) { add(hand.get(k)!.whose, -1); hand.delete(k); dirty.add(k); }
       return gone;
     },
-    book: (): Book => { tookBy(''); return { day, took: Object.fromEntries(took), young: [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose) }; },
+    book(): Book {
+      tookBy('');
+      // Whose ground is not simply all that something of theirs stands on.
+      const more = new Set([...stands].flatMap(([plot, on]) => [...on.keys()].filter((who) => !has(who, plot))));
+      return { day, took: Object.fromEntries(took), young: [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose), ground: Object.fromEntries([...more].map((who) => [who, [...plots.get(who) ?? []]])) };
+    },
     mayOpen(whose: string, key: string) {
       const of = owners.get(key);
       if (of !== undefined) return of === whose;
@@ -171,6 +181,17 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
         if (h && h.whose !== whose && (h.built || Math.max(Math.abs(dx), Math.abs(dz)) <= DUG_M)) return false;
       }
       return true;
+    },
+    /** Whether what `whose` put there is theirs to keep; and whether it is a house's worth by now and is not. */
+    keeps(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!; return has(whose, plotOf(x, z)); },
+    loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return solid(whose, plot) && !has(whose, plot); },
+    /** How much of theirs stands on their ground here, when there is a house among it. */
+    stands(whose: string) { const its = [...plots.get(whose) ?? []]; return its.some((p) => solid(whose, p)) ? its.reduce((n, p) => n + (stands.get(p)?.get(whose) ?? 0), 0) : 0; },
+    /** What the hand that built at `key` built within `m` of it. */
+    round(key: string, m: number) {
+      const [x, y, z] = cellKeyParts(key)!, by = hand.get(key)?.whose, out: string[] = [];
+      for (let dy = -m; dy <= m; dy++) for (let dz = -m; dz <= m; dz++) for (let dx = -m; dx <= m; dx++) { const k = `${x + dx}_${y + dy}_${z + dz}`, h = hand.get(k); if (h?.built && h.whose === by && k !== key) out.push(k); }
+      return out;
     },
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { wardenTag } from '../../src/missions/bell/warden.ts';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -292,8 +293,9 @@ describe('the Sunken Bell, start to finish', () => {
     expect(p.methods.mission.use()).toBe(true);
     const warden = p.mobs().find((e) => e.warden);
     expect(warden).toMatchObject({ crusted: true, again: 1 });
-    expect(warden.maxHealth).toBe(Math.round((340 + 26 * S().level) * 1.5));
-    p.act(() => { warden.crusted = false; p.methods.damageMob(warden.id, 99999); });
+    expect(warden.maxHealth / wardenTag(S(), 0, 0).health, 'as long again as the first and half more').toBeCloseTo(1.5, 1);
+    p.act(() => { warden.crusted = false; warden.health = 1; // its last plate: no one blow goes through ten (game/greatOnes.ts)
+      p.methods.damageMob(warden.id, 99999); });
     seconds(0.5);
     expect(S().missions.rematch).toMatchObject({ bell: 1 });
     expect(record().done).toBe(true);

@@ -26,8 +26,13 @@ describe('verbRouter (#72 — the spec §5 edge table)', () => {
     expect(routeMouseVerb(2, { ...base, chestTargeted: true, terrainDist: 6, aimedMobDist: 3 })).toBe('cast');
   });
   // §5-8: wall gap aimed, mobs beyond it (occluded -> farther than the wall) -> place (mid-siege repair)
-  it('8: occluded mobs lose to the wall -> place', () => {
-    expect(routeMouseVerb(2, { ...base, terrainDist: 4, aimedMobDist: 9 })).toBe('place');
+  it('8: occluded mobs lose to the wall -> place, with a block in hand', () => {
+    expect(routeMouseVerb(2, { ...base, terrainDist: 4, aimedMobDist: 9, building: true })).toBe('place');
+  });
+  it('8b: with none in hand the second button never builds: it casts, on the ground, at a wall and in a fight', () => {
+    for (const aimedMobDist of [3, 9, Infinity]) for (const terrainDist of [2, 6]) for (const meleeHit of [true, false]) {
+      expect(routeMouseVerb(2, { ...base, meleeHit, aimedMobDist, terrainDist }), `${aimedMobDist} ${terrainDist}`).toBe('cast');
+    }
   });
   // §5-9: mob IN the gap (nearer than terrain) -> cast
   it('9: mob in the gap -> cast', () => {

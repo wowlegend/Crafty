@@ -78,7 +78,7 @@ const shownVar = (v: NoticeVar, t: Say, name: string): string | number => {
   if (isList(v)) { const all = v.map((x) => shownVar(x, t, name)); return name === 'items' ? tally(all, t) : all.join(t('notice.listSep')); }
   if (v && typeof v === 'object') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }
   if (typeof v !== 'string') return v;
-  return name === 'item' || name === 'items' ? itemName(t, v) : name === 'key' ? keyName(v) : v;
+  return name === 'item' || name === 'items' || name === 'worn' ? itemName(t, v) : name === 'key' ? keyName(v) : v;
 };
 /** A notification's vars, each as shown. */
 const shownVars = (vars: NoticeVars | undefined, t: Say): Vars | undefined => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v!, t, k)])) : vars);

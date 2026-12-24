@@ -4,7 +4,7 @@
 // (world/treeCut.ts says which is which, by what was changed).
 import { TREE_KINDS, TREE_STRIDE } from './treeKinds.ts';
 import { CHUNK_AREA, CHUNK_SIZE } from './chunkLayout.ts';
-import { CUT, STUMP, treeScale, trunkLeft, type TreeLeft } from './treeCut.ts';
+import { CUT, STUMP, isSolid, treeScale, trunkLeft, trunkRadius, type TreeLeft } from './treeCut.ts';
 
 /** A tree the worker grew: chunk-local x and z, the y its trunk starts at, its kind's number, a seed in [0, 1), the
  *  cells it wrote with the block written to each, and what is left of it. */
@@ -61,44 +61,38 @@ export function cutLayer(rec: TreeRecord) {
 }
 
 /**
- * The blocks the mesher draws, the chunk's tree spots, and the trees' own cells. `footY(rec)` is the world y the model
- * stands on. A standing tree's cells leave the drawn copy for `shape`, so the chunk's collider can still be built from them; one
- * that `edits` changed since is a player's own block and is drawn. A stump's cells leave it for nothing: its solid is its own
- * (withStumps). With no tree the chunk's own blocks are returned, uncopied, and `shape` is null. `scratch` ({ drawn, shape }, each as long as `blocks`) is written and returned
- * in place of two new arrays, for a caller done with the last answer.
+ * The blocks the mesher draws, the chunk's tree spots, and how high each trunk stands, metres (0 for a stump). `footY(rec)` is the world y the
+ * model stands on. A tree's cells leave the drawn copy: its solid is its own (withTrunks). One that `edits` changed since is a player's own block
+ * and is drawn. With no tree the chunk's own blocks are returned, uncopied. `scratch`, as long as `blocks`, is written and returned in place of a
+ * new array, for a caller done with the last answer.
  */
 export function standingTrees(blocks: Uint8Array, records: readonly TreeRecord[] | null | undefined, { originX, originZ, footY, edits, scratch }: {
-  originX: number; originZ: number; footY(rec: TreeRecord): number; edits?: ReadonlyMap<number, number> | null; scratch?: { drawn: Uint8Array; shape: Uint8Array };
-}): { drawn: Uint8Array; spots: Float32Array; shape: Uint8Array | null } {
-  const none = { drawn: blocks, spots: new Float32Array(0), shape: null };
-  if (!records || records.length === 0) return none;
-  const up = records.filter((rec) => rec.left !== 'gone');
-  if (up.length === 0) return none;
-  const { drawn, shape } = scratch ?? { drawn: new Uint8Array(blocks.length), shape: new Uint8Array(blocks.length) };
+  originX: number; originZ: number; footY(rec: TreeRecord): number; edits?: ReadonlyMap<number, number> | null; scratch?: Uint8Array;
+}): { drawn: Uint8Array; spots: Float32Array; tall: Float32Array } {
+  const up = records?.filter((rec) => rec.left !== 'gone') ?? [];
+  if (up.length === 0) return { drawn: blocks, spots: new Float32Array(0), tall: new Float32Array(0) };
+  const drawn = scratch ?? new Uint8Array(blocks.length);
   drawn.set(blocks);
-  shape.fill(0);
-  const spots = new Float32Array(up.length * TREE_STRIDE);
+  const spots = new Float32Array(up.length * TREE_STRIDE), tall = new Float32Array(up.length);
   up.forEach((rec, t) => {
-    for (let i = 0; i < rec.cells.length; i++) {
-      const c = rec.cells[i];
-      if (drawn[c] !== rec.vals[i] || edits?.has(c)) continue;
-      drawn[c] = 0;
-      if (rec.left === 'whole') shape[c] = rec.vals[i];
-    }
+    for (let i = 0; i < rec.cells.length; i++) if (drawn[rec.cells[i]] === rec.vals[i] && !edits?.has(rec.cells[i])) drawn[rec.cells[i]] = 0;
+    if (rec.left === 'whole') tall[t] = layerOf(rec, trunkOf(rec) - 1) + 1; // it lists its trunk from the foot up
     spots.set([originX + rec.x + 0.5, footY(rec), originZ + rec.z + 0.5, rec.left === 'stump' ? rec.kind + STUMP : rec.kind, rec.seed], t * TREE_STRIDE);
   });
-  return { drawn, spots, shape };
+  return { drawn, spots, tall };
 }
 
 const SIDES = 8;
-/** `shape` (chunk-local, or null) with an eight-sided block for each stump among `trees`, so a body steps on it and not on a cell. */
-export function withStumps<S extends { positions: Float32Array; indices: Uint32Array }>(shape: S | null, trees: Float32Array, cx: number, cz: number) {
+/** `shape` (chunk-local, or null) with an eight-sided post for each trunk and each stump among `trees`, as thick as it is drawn: a body slides round
+ *  it, steps on the stump, and passes a sapling as it passes a bush. The crown is air to everybody. */
+export function withTrunks<S extends { positions: Float32Array; indices: Uint32Array }>(shape: S | null, trees: Float32Array, tall: Float32Array, cx: number, cz: number) {
   const p: number[] = [], ix: number[] = [], base = shape ? shape.positions.length / 3 : 0;
   for (let t = 0; t < trees.length; t += TREE_STRIDE) {
-    if (trees[t + 3] < STUMP) continue;
-    const kind = TREE_KINDS[trees[t + 3] - STUMP], k = treeScale(kind, trees[t + 4]), [height, radius] = CUT[kind], r = Math.max(0.12, radius * k);
+    const cut = trees[t + 3] >= STUMP, kind = TREE_KINDS[trees[t + 3] - (cut ? STUMP : 0)], seed = trees[t + 4];
+    if (!isSolid(kind)) continue;
+    const r = trunkRadius(kind, seed), top = trees[t + 1] + (cut ? CUT[kind][0] * treeScale(kind, seed) : tall[t / TREE_STRIDE]);
     const x = trees[t] - cx * CHUNK_SIZE, z = trees[t + 2] - cz * CHUNK_SIZE, first = base + p.length / 3;
-    for (const y of [trees[t + 1] - 0.3, trees[t + 1] + height * k]) for (let j = 0; j < SIDES; j++) { const a = ((j + 0.5) / SIDES) * Math.PI * 2; p.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }
+    for (const y of [trees[t + 1] - 0.3, top]) for (let j = 0; j < SIDES; j++) { const a = ((j + 0.5) / SIDES) * Math.PI * 2; p.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }
     for (let j = 0; j < SIDES; j++) { const a0 = first + j, a1 = first + ((j + 1) % SIDES), b0 = a0 + SIDES, b1 = a1 + SIDES; ix.push(a0, b0, a1, a1, b0, b1); }
     for (let j = 1; j + 1 < SIDES; j++) { ix.push(first + SIDES, first + SIDES + j + 1, first + SIDES + j); ix.push(first, first + j, first + j + 1); }
   }

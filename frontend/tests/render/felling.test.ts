@@ -21,7 +21,8 @@ describe('the pieces an axe makes of a grown tree', () => {
       expect(heights(top)[0], 'what hung under the cut goes with the tree').toBeLessThanOrEqual(Math.max(heights(whole)[0], cut));
       expect(heights(top, true)[0]).toBeGreaterThan(cut - girth * 0.7);
       expect(heights(top)[1]).toBeCloseTo(heights(whole)[1], 3);
-      expect(heights(log)[1] - heights(log)[0], `${kind} ${v}: a log is longer than it is thick`).toBeGreaterThan(LOG_LENGTH(girth) * 0.95);
+      if (kind !== 'stool') // a low mushroom is all cap, and has no log in it
+        expect(heights(log)[1] - heights(log)[0], `${kind} ${v}: a log is longer than it is thick`).toBeGreaterThan(LOG_LENGTH(girth) * 0.95);
       const wide = (g: Grown) => g.index.reduce((most, i) => Math.max(most, Math.hypot(g.place[i * 5], g.place[i * 5 + 2])), 0);
       expect(wide(log), `${kind} ${v}: a log is its trunk alone, upright`).toBeLessThan(girth * 2.6);
       // The cut is closed: every edge of bark along it is an edge of the wood too.

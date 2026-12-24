@@ -7,6 +7,7 @@ clay, which a Shell adds, cuts, grows and wrinkles like any other form; `man.at[
 `man.weights(p, bones)` how a point near the skin follows them, for what is worn as much as for the skin.
 
 The data is not in the repository: CRAFTY_HUMAN names the folder (MPFB2's 3dobjs, targets, rigs and mesh_metadata)."""
+import copy
 import gzip
 import json
 import os
@@ -175,7 +176,8 @@ class Cloud:
 
 
 class Human:
-    def __init__(self, macro=None, detail=None, arms=12, elbow=0, fingers=0, tall=None, onto=None):
+    def __init__(self, macro=None, detail=None, arms=12, elbow=0, fingers=0, tall=None, onto=None, head=1.0, hands=1.0, stoop=0):
+        """head, hands: how large they are drawn, for somebody who is to be known from across a square. stoop: degrees a back is bent, the face still up."""
         v, groups = _load()
         for name, w in (_targets(macro or {}) | (detail or {})).items():
             for part in (name.replace('*', 'l'), name.replace('*', 'r')) if '*' in name else (name,):  # '*-eye-bag-incr': both sides
@@ -204,6 +206,13 @@ class Human:
         w[i] *= 1 - x[:, None]
         w[i, ix['jaw']] += x
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+        if head != 1 or hands != 1:
+            lone = w.sum(1) < 0.5  # an eye, a tooth and a joint's cube go with the skin beside them
+            of = np.arange(len(v))
+            of[lone] = np.nonzero(~lone)[0][cKDTree(v[~lone]).query(v[lone])[1]]
+            for names, big, c in ((('head', 'jaw'), head, cube['neck']), *((tuple(b + s for b in ('hand', 'fing0', 'fing1', 'thumb')), hands, cube[l + '-hand']) for s, l in (('_L', 'l'), ('_R', 'r')))):
+                v = v + (v - c) * ((big - 1) * w[of][:, [ix[b] for b in names]].sum(1, keepdims=True))
+            cube = self.cube = {g[6:]: v[np.unique(f)].mean(0) for g, f in groups.items() if g.startswith('joint-')}
         # Joints. A cube's heart, or the mean of the points the rig names.
         at = {'jaw': cube['jaw'], 'neck': cube['neck'], 'head': cube['head']}
         for side, l in (('_L', 'l'), ('_R', 'r')):
@@ -232,6 +241,10 @@ class Human:
             turn['fore' + side] = rot(0, -sg * elbow, 0)
             for f, a in (('fing0', 1.0), ('fing1', 1.4)):
                 turn[f + side] = rot(0, 0, -sg * fingers * a)
+        if stoop:
+            turn |= {'spine2': rot(stoop * 0.5, 0, 0), 'chest': rot(stoop * 0.5, 0, 0), 'neck': rot(stoop * 0.15, 0, 0), 'head': rot(-stoop * 1.05, 0, 0)}
+            for side in ('_L', '_R'):
+                turn['arm' + side] = rot(-stoop * 1.1, 0, 0) @ turn['arm' + side]
         parent = {'hips': None, 'spine': 'hips', 'spine2': 'spine', 'chest': 'spine2', 'neck': 'chest', 'head': 'neck', 'jaw': 'head'}
         for s in ('_L', '_R'):
             parent |= {'clav' + s: 'chest', 'arm' + s: 'clav' + s, 'fore' + s: 'arm' + s, 'hand' + s: 'fore' + s, 'fing0' + s: 'hand' + s, 'fing1' + s: 'fing0' + s, 'thumb' + s: 'hand' + s,
@@ -247,7 +260,10 @@ class Human:
         moved = np.zeros_like(v)
         for b, (R, t) in world.items():
             moved += w[:, ix[b]:ix[b] + 1] * (v @ R.T + t)
-        v = np.where(w.sum(1, keepdims=True) > 0.5, moved, v)
+        R, t = world['head']  # and an eye and a tooth go with it
+        v = np.where(w.sum(1, keepdims=True) > 0.5, moved, v @ R.T + t)
+        self.ahead = float((R @ at['head'] + t - at['head'])[2])  # how far a bent back carries the face forward
+        self.eyes = {s: (b @ R.T + t, R @ c + t) for s, (b, c) in self.eyes.items()}
         carried = {n + s: 'hand' + s for n in ('index', 'pinky') for s in ('_L', '_R')}
         at = {b: world[carried.get(b, b)][0] @ p + world[carried.get(b, b)][1] for b, p in at.items()}
         used = np.unique(body)
@@ -370,6 +386,23 @@ class Human:
             out = np.where(on, np.where(w > 1, w, np.minimum(u, 1)), out)
         return out
 
+    def short(self, upto):
+        """The same body with its arms ending `upto` down them (see down): what a garment with sleeves that long is cut on. A hand that hangs
+        at a hip is no part of the trousers there."""
+        key = round(upto, 2)
+        if key not in self.__dict__.setdefault('_short', {}):
+            b = self._short[key] = copy.copy(self)
+            b._soft, b._plain, b._zones, b._short = {}, {}, {}, {}
+            for v, q, *more in (('v0', 'q0'), ('v1', 'q1'), ('v', 'q', 'w', 'n')):
+                V, Q = getattr(self, v), getattr(self, q)
+                Q = Q[self.down(V)[Q].max(1) < upto]
+                used, at = np.unique(Q, return_inverse=True)
+                setattr(b, v, V[used]), setattr(b, q, at.reshape(Q.shape))
+                for x in more:
+                    setattr(b, x, getattr(self, x)[used])
+            b.cloud = Cloud(b.v, b.n, self.cloud.h)
+        return self._short[key]
+
     def given(self, group):
         """(points, normals, quads) of one of the mesh's own extras: 'helper-upper-teeth', 'helper-l-eye', 'helper-tongue'."""
         q = np.array(self.groups[group])
@@ -402,18 +435,18 @@ class Human:
 
 
 class Worn(Shell):
-    """Clay that follows a Human: a form added on the bone 'skin' moves as the skin beneath it does."""
+    """Clay that follows a Human: a form added on the bone 'skin' moves as the skin beneath it does (`under`: whose skin)."""
 
     def __init__(self, man, name, *a, follow=0, **k):
         super().__init__(name, *a, **k)
-        self.man, self.follow = man, follow
+        self.man, self.follow, self.under = man, follow, man
 
     def attributes(self, p, bones):
         colour, W = super().attributes(p, [*bones, 'skin'])
         share = W[:, -1:]
         W = W[:, :-1]
         if share.max() > 1e-4:
-            W = W + share * self.man.weights(p, list(bones), self.follow)
+            W = W + share * self.under.weights(p, list(bones), self.follow)
         return colour, W / W.sum(1, keepdims=True)
 
 

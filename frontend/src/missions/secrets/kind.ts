@@ -44,8 +44,6 @@ export interface Shared {
   look(): Flat;
   /** Throws this player, m/s. */
   push(by: Point): void;
-  /** This player's level. */
-  level(): number;
 }
 
 export interface Kind {

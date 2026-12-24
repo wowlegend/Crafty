@@ -161,3 +161,10 @@ describe('the tier governor judges only a rate the machine set', () => {
     expect(checked, 'the combinations checked').toBe(4);
   });
 });
+
+it('behind the recorded opening the loading goes first, and once the world stands there hardly a frame is drawn', () => {
+  const behind = (worldDrawn) => paceFor({ frameCap: 60, titleCovering: false, filmCovering: true, worldDrawn });
+  expect(behind(false).fps).toBeLessThan(TITLE_FPS);
+  expect(behind(true).fps).toBeLessThan(behind(false).fps);
+  expect(behind(true).governor).toBe(false);
+});

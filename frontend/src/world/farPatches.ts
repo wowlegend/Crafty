@@ -41,7 +41,7 @@ const count = { edge: 0, open: 0 };
 
 const loaded = (mask: Mask, i: number, j: number) => i >= 0 && j >= 0 && i < mask.size && j < mask.size && mask.data[j * mask.size + i] > 0;
 /** 0 no loaded chunk under the patch, 1 some, 2 all of it and all round it. The outermost chunks count as some: their
- *  ground stops short of their far sides, and the far land shows in that strip (farLandNodeMaterial.ts overLoaded). */
+ *  ground stops short of their far sides, and the far land shows in that strip (farLandNodeMaterial.ts insideLoaded). */
 function loadedUnder(mask: Mask, x0: number, z0: number, size: number) {
   const i0 = Math.floor(x0 / CHUNK_SIZE) - mask.originX, j0 = Math.floor(z0 / CHUNK_SIZE) - mask.originZ;
   const n = Math.max(1, Math.round(size / CHUNK_SIZE));

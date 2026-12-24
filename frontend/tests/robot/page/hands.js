@@ -85,6 +85,7 @@ function mouse() {
     cast: () => { keyEvent('keydown', 'KeyF'); keyEvent('keyup', 'KeyF'); },
     roar: (on) => hold('KeyR', on),
     hook: (on) => hold('KeyQ', on),
+    drink: () => { keyEvent('keydown', 'KeyZ'); keyEvent('keyup', 'KeyZ'); },
     talk: async () => { keyEvent('keydown', 'KeyG'); keyEvent('keyup', 'KeyG'); },
     key: (code) => { keyEvent('keydown', code); keyEvent('keyup', code); },
     /** Esc: the browser takes it to end a lock, and the page hears no key. */
@@ -158,6 +159,7 @@ function touch() {
     /** The full fire is a button of its own. */
     roar: (on) => { if (on && byId('touch-awaken')) tap(byId('touch-awaken'), 'touch-awaken'); },
     hook: (on) => button(HOLD, 'touch-hook', on),
+    drink: () => { if (byId('touch-drink')) tap(byId('touch-drink'), 'touch-drink'); },
     /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
     async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },
     key: () => { throw new Error('a tablet has no keys'); },

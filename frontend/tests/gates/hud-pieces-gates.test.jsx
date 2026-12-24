@@ -192,7 +192,8 @@ describe('the fight', () => {
     const { rerender, container } = render(bar({}));
     expect(container.textContent).toBe('Shadow Dragon');
     expect(container.querySelector('[data-fill]').style.transform).toBe('scaleX(0.5)');
-    expect([...container.querySelectorAll('.boss-notch')].map((n) => n.style.left)).toEqual(['60%', '30%']);
+    expect([...container.querySelectorAll('.boss-notch:not(.great-notch)')].map((n) => n.style.left)).toEqual(['60%', '30%']);
+    expect(container.querySelectorAll('.great-notch'), 'its ten plates').toHaveLength(9);
     set({ locale: 'zh-CN' });
     rerender(bar({ bossTier: 2 }));
     expect(container.textContent).toBe('复苏的暗影巨龙（第 2 次）');

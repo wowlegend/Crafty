@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { woundDragon } from '../_support/woundDragon.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, act } from '@testing-library/react';
@@ -69,7 +70,7 @@ describe('B2h wiring — the kill survives a throwing reward', () => {
     spawnBoss();
     rerender({ lvl: 10 });
 
-    act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE)); // one-shot to 0
+    act(() => woundDragon(useGameStore.getState().damageBoss, BOSS_CONFIG.health + 100)); // to 0
     rerender({ lvl: 10 });
 
     expect(useGameStore.getState().bossTier).toBe(1);
@@ -83,7 +84,7 @@ describe('B2h wiring — the kill survives a throwing reward', () => {
     spawnBoss();
     rerender({ lvl: 10 });
 
-    act(() => useGameStore.getState().damageBoss((BOSS_CONFIG.health + 100) * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, BOSS_CONFIG.health + 100));
     rerender({ lvl: 10 });
 
     // Each effect is isolated, so the kill still counts.

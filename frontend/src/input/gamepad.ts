@@ -138,6 +138,7 @@ export class PadReader {
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
     if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
+    if (now[B.l2] && i === B.up) { this.cast = true; this.hold(i, 'KeyU'); return; } // what was just won goes on (ui/hud/Prize.tsx)
     if (KEY[i]) this.hold(i, i === B.up && padPlay.asked?.() ? 'KeyP' : KEY[i]);
   }
 
@@ -145,6 +146,7 @@ export class PadReader {
     const held = at - this.since[i];
     if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
     if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
+    if (i === B.r3 && held < TAP_MS && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

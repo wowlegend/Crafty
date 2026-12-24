@@ -18,6 +18,7 @@ import { installHandOver } from './handOver.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { shareSkyLight } from './skyLightNode.ts';
 import { installSamePrograms } from './samePrograms.ts';
+import { installFewLookUps } from './fewLookUps.ts';
 import { OneWalk } from './oneWalk.ts';
 
 /** R3F's async `gl` factory. R3F 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. */
@@ -33,6 +34,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   hearLosses(renderer as unknown as Required<Losing>);
   await renderer.init().catch((cause: unknown) => { throw new NoDevice(String(cause), { cause }); });
   installSamePrograms(renderer);
+  installFewLookUps();
   renderer.drawingPipeline = new OneWalk();
   delete (renderer.backend as unknown as { parameters: { device?: GPUDevice } }).parameters.device; // a renderer that lost its card asks for another by these
   quicken(renderer);

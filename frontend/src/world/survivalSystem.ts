@@ -2,6 +2,7 @@
 // same nightCount-single-SoT + dawn-reward behavior; mounted once in App). It deliberately
 // does NOT write dangerLevel (the boss bridge is the sole dangerLevel writer — siege-gates locks this).
 import { useEffect, useRef } from 'react';
+import { amongStrangers } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import { siegeWarning } from '../game/dayNight.ts';
@@ -40,7 +41,7 @@ export const useSurvivalMode = (isDay: boolean) => {
             // once-per-night guard (null on remount/reload). Behavioral seam: world/dawnSurvival.test.js.
             const { creditSurvivedNight, notice } = resolveDawn(
                 useGameStore.getState().nightCount,
-                useGameStore.getState().grantDawnReward,
+                (night) => useGameStore.getState().grantDawnReward(night, amongStrangers()),
             );
             if (creditSurvivedNight) useGameStore.getState().onNightSurvived?.();
             notify(notice, 'warn');

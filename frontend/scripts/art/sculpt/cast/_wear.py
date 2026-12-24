@@ -25,14 +25,14 @@ def stitches(p, hem, at=0.012, roll=0.0016):
 
 def trousers(m, hem=1.9, ease=0.016, top=None, belt=False, key=''):
     """belt: their waistband is held where it was cut, on a belly that would push them off."""
-    top = m.at['spine'][1] - 0.02 if top is None else top
+    m, top = m.short(0.1), m.at['spine'][1] - 0.02 if top is None else top
     return drape(m, lambda p: (p[:, 1] < top) & (m.down(p) < 0) & (m.down(p, 'leg') < hem), ease=ease,
                  tight=lambda p: 0.30 * gauss(p[:, 1] - top + 0.02, 0.02) - 0.06 * np.clip((0.75 - p[:, 1]) / 0.3, 0, 1), pin=(lambda p: (p[:, 1] > top - 0.03) * 0.9) if belt else None, frames=40, key=key)
 
 
 def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.30, wear=(), key='', extra=-0.06, high=0.030):
     """A loose shirt, gathered at the cuffs. open_: how deep its neck is cut in front, wide: how wide there."""
-    neck, tail = m.at['neck'][1], m.at['hips'][1] - 0.02 if tail is None else tail
+    m, neck, tail = m.short(sleeve + 0.12), m.at['neck'][1], m.at['hips'][1] - 0.02 if tail is None else tail
 
     def keep(p):
         dn = m.down(p)
@@ -71,7 +71,8 @@ class Straps(Made):
     def __init__(self, m, name, wears, follow=30, **k):
         super().__init__(name, **k)
         self.m, self.wears, self.names = m, wears, m.bones
-        self.skin = lambda v: dict(zip(m.bones, m.weights(v, m.bones, follow).T))
+        body = m.short(0.1)  # a hand that hangs beside a belt doesn't carry it off
+        self.skin = lambda v: dict(zip(m.bones, body.weights(v, m.bones, follow).T))
 
     def round(self, point, normal, half, thick, colour, edge=None, n=64, off=0.001, keep=None, loose=0.0):
         """The strap where the plane through point cuts the figure (arms apart). Returns its line, for what is fixed on it."""
@@ -352,17 +353,25 @@ def browed(s, m, colour, thick=1.0, lift=0.0, arch=0.004, strength=0.62):
     s.paint(Prim(f, (0, e[1] + 0.02, e[2]), 0.09), colour, 0.0018, strength + 0.12)
 
 
-def brows(m, colour, thick=1.0, lift=0.0, arch=0.004):
+def rooted(shell, m, scalp, colour, by=None):
+    """Where hair begins: the roots painted on the skin (`shell`), thinning out over a finger's width, and a cap under the locks that stays
+    behind them. by(p): how far the hair stands off the skull, if it does. Returns the cap."""
+    mid = marks(m)['mid']
+
+    def roots(p):
+        ways = [p, *(p + V(0, d, 0) for d in (-0.010, -0.005, 0.005, 0.010)), *(p + V(d, 0, 0) for d in (-0.007, 0.007))]
+        return 0.5 - np.mean([scalp(q) for q in ways], 0) + 0.34 * noise(p * [1, 0.35, 1], 0.0022, 81)
+    shell.paint(Prim(roots, mid + V(0, 0.03, -0.02), 0.20), colour, 0.35, 0.92)
+    deep = lambda p: (scalp(p) > 0) & (scalp(p - V(0, 0.010, 0)) > 0) & (scalp(p + V(0, 0.010, 0)) > 0) | (p[:, 1] > mid[1] + 0.085)  # noqa: E731
+    return Skin(m, 'scalp', deep, colour, relief=(lambda p: 0.0026 + 0.72 * by(p)) if by else (lambda p: 0.0022 + 0 * p[:, 0]), tris=700, ao=0.35)
+
+
+def edged(m, scalp, flow, colours, count=230, length=0.034, seed=15):
+    """The short fine hairs along a hairline: without them it is the edge of a cap."""
     from hair import Hair
-    k = marks(m)
-    e = k['eye']
+    z0 = m.ahead
 
-    def where(p):
-        x = np.abs(p[:, 0]) - e[0]
-        y = e[1] + 0.0205 + lift + arch * (1 - (x / 0.02) ** 2) - 0.10 * np.maximum(0, x - 0.006)
-        return ((np.abs(p[:, 1] - y) < 0.0030 * thick * np.clip(1.15 - 14 * np.maximum(0, x), 0.45, 1)) & (x > -0.021) & (x < 0.022) & (p[:, 2] > e[2] - 0.02)).astype(float)
-
-    def flow(p, t, root):
-        sg = np.sign(root[:, 0])
-        return np.stack([sg, 0.25 - 12 * (np.abs(root[:, 0]) - e[0]), 0 * sg - 0.2], 1)
-    return Hair('brows', m, where, int(120 * thick), 0.0085, flow, (colour, colour, colour), width=0.0019, steps=2, lift=0.05, stiff=0.5, weight=0, off=0.0008, layers=1, seed=4)
+    def edge(p):
+        near = np.min([scalp(p + V(0, d, 0)) for d in (-0.011, 0.011)] + [scalp(p + V(d, 0, 0)) for d in (-0.010, 0.010)], 0)
+        return ((scalp(p) > 0) & (near == 0) & (p[:, 2] > z0 - 0.03)).astype(float)
+    return Hair('down', m, edge, count, length, flow, colours, width=0.0085, steps=3, lift=0.22, stiff=0.7, weight=0.05, off=0.0016, layers=2, wave=0.0006, seed=seed)

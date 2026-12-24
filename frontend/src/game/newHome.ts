@@ -29,7 +29,7 @@ async function isOpen(): Promise<boolean | null> {
 
 /** All that is kept here in as few links as it goes in, the newest world in the first; null when one of them is too long for any. */
 export async function inLinks(ids: readonly string[], most = LINK_HOLDS): Promise<string[] | null> {
-  const code = await packWorlds(ids, undefined, true);
+  const code = await packWorlds(ids, true);
   if (!code) return [];
   if (code.length <= most) return [code];
   if (ids.length < 2) { const bare = await packWorlds(ids); return bare && bare.length <= most ? [bare] : null; }

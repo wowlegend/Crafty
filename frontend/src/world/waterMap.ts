@@ -98,7 +98,7 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       }
       kind[k * 4] = sea * 255;
       kind[k * 4 + 1] = (1 - smooth01(0.2, 0.36, c.temperature)) * 255;
-      kind[k * 4 + 2] = smooth01(0.62, 0.78, c.moisture) * smooth01(0.4, 0.55, c.temperature) * (1 - sea) * 255;
+      kind[k * 4 + 2] = smooth01(0.62, 0.72, c.moisture) * smooth01(0.39, 0.47, c.temperature) * (1 - sea) * 255;
       kind[k * 4 + 3] = (1 - smooth01(0.25, 0.45, c.moisture)) * 255;
     }
   }

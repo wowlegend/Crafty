@@ -5,7 +5,10 @@ import { GameMethods } from '../GameMethods.ts';
 import { steadyEye } from '../combat/swingOrigin.ts';
 import { alliesQuery, ecs } from '../ecs/world.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
-import { bound, snareTakes } from '../game/allegiance.ts';
+import { bound, canBind, snareTakes } from '../game/allegiance.ts';
+import { BEATEN_MS, beaten, isBeaten, reached } from '../game/spare.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { FUSE_RADIUS, applyFusion, fuseKey, lookupHybrid, type HybridId } from '../game/hybrids.ts';
 import { wornAdds } from '../game/relics.ts';
@@ -15,7 +18,7 @@ import { HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Frame, Self } from './self.ts';
 
-const SNARE_RANGE = 12;
+const SNARE_RANGE = 12, BESIDE_M = 6, BESIDE_ARC = Math.PI * 0.7;
 
 /** The nearest one the aim holds that can be bound: hostile, no elite, no villager, and weak enough (game/allegiance.ts snareTakes). Asked every
  *  frame, for holding the aim is the skill. The one the thread is on keeps it, however near another steps. */
@@ -26,6 +29,8 @@ function snareTarget(p: Self, f: Frame): Mob | null {
   const from = steadyEye(f.body.translation(), new THREE.Vector3());
   // Snare Knot widens the aim.
   const candidates = GameMethods.checkMobsInMeleeCone(from, way, SNARE_RANGE, SNARE_ARC + wornAdds(useGameStore.getState(), 'snareArc')) || [];
+  // One that lies beaten before them needs no aim: it is there for the taking.
+  if (worldNow() - beaten.at < BEATEN_MS) candidates.push(...GameMethods.checkMobsInMeleeCone(from, way, BESIDE_M, BESIDE_ARC).filter((e) => isBeaten(e, worldNow()) && !candidates.includes(e)));
   const held = p.soulbind.channeling ? p.soulbind.targetId : null;
   let best: Mob | null = null, bestD = Infinity;
   for (const e of candidates) {
@@ -35,6 +40,18 @@ function snareTarget(p: Self, f: Frame): Mob | null {
     if (d < bestD) { bestD = d; best = e; }
   }
   return best;
+}
+
+/** A press that binds nothing says why, by whoever stands nearest in the aim. */
+function whyNot(p: Self, f: Frame, target: Mob | null) {
+  const { binds, playerPosition } = useGameStore.getState();
+  if (target) { if (bound(alliesQuery.entities).length >= binds) notifyDenied('bind-full', `${binds}`); return; }
+  if (fusePair(playerPosition)) return; // the key is the braid's
+  const way = new THREE.Vector3(), from = steadyEye(f.body.translation(), new THREE.Vector3());
+  p.camera.getWorldDirection(way);
+  let near: Mob | null = null, d = Infinity;
+  for (const e of GameMethods.checkMobsInMeleeCone?.(from, way, SNARE_RANGE, SNARE_ARC * 1.6) ?? []) { const far = from.distanceTo(e.position); if (e.health > 0 && far < d) { near = e; d = far; } }
+  notifyDenied(!near ? 'bind-none' : !canBind(near) ? 'bind-never' : near.passive ? 'bind-calm' : 'bind-strong');
 }
 
 /** The two of one's own nearest the player, where two are near enough. */
@@ -52,6 +69,7 @@ export function stepSnare(p: Self, f: Frame) {
   const edge = f.input.snare && !p.prevSnare;
   p.prevSnare = f.input.snare;
   const target = snareTarget(p, f);
+  if (edge && f.live && st.binds > 0) { reached.at = worldNow(); if (!p.soulbind.channeling) whyNot(p, f, target); }
   const { sm, action } = decideSoulbind(p.soulbind, {
     snareEdge: edge,
     active: f.live,
