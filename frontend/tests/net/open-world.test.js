@@ -43,6 +43,18 @@ describe('a monster and what is done to it', () => {
     await w.seconds(0.5);
     expect(server.mob(id).health).toBeLessThan(before);
   });
+
+  it('hangs in the air of a void and strikes nobody from there', async () => {
+    const { ann, server } = w, { id, hurt } = await faces('zombie'), { lightUp } = ann.game.powers, { hanging } = ann.game.states;
+    const mob = ann.mob(id), on = server.mob(id), ground = on.position.y;
+    for (let i = 0; i < 3; i++) lightUp(mob, 'void', 'player', 4);
+    hurt.length = 0;
+    let high = 0;
+    await w.seconds(2, () => { high = Math.max(high, on.position.y - ground); });
+    expect({ hangs: hanging(mob, ann.game.clock.worldNow()), high: high > 1, blows: hurt.length }).toEqual({ hangs: true, high: true, blows: 0 });
+    await w.seconds(3);
+    expect(Math.abs(on.position.y - ground), 'and comes down').toBeLessThan(1.5);
+  });
 });
 
 it('forty monsters alight under a stream of blows is no more than a page may say', async () => {
