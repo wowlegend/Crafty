@@ -11,9 +11,9 @@ import type { Float } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
 import { hexLinear } from './farPalette.ts';
 import { skyFrameRef } from '../render/mood.ts';
-import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
+import { RANGE_HIGH, RANGE_LOW, rangeFile, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
 import { packPhoto } from '../render/packPictures.ts';
-import { SMALL } from '../render/sward/swardShaders.ts';
+import { takeAhead } from '../render/fetchAhead.ts';
 import { shown } from '../utils/turns.ts';
 import { CROWN, crownLive, crownShape, toward } from './crown.ts';
 
@@ -28,7 +28,7 @@ const TOPS = [
   45, 45, 44, 42, 44, 52, 56, 70, 76, 76, 75, 72, 72, 68, 63, 63, 48, 44, 35, 42, 42, 42, 34, 32, 32, 31, 24, 22, 26, 26, 25, 23,
   21, 21, 19, 17, 20, 25, 29, 31, 31, 24, 24, 24, 20, 18, 20, 21, 21, 22, 23, 31, 31, 41, 62, 70, 77, 92, 92, 91, 87, 73, 65, 46,
 ] as const;
-const ROWS = 5, FADE_IN = 4;
+const ROWS = 5, FADE_IN = 1.5;
 /** How far from a break its gold is told, degrees (scripts/art/bake-range.py EDGE). */
 const EDGE = 0.6;
 
@@ -89,10 +89,13 @@ export function hoursOf(dir: readonly number[], out: THREE.Vector4): THREE.Vecto
 }
 
 const loader = new THREE.TextureLoader();
-async function picture(name: string) {
-  const plain = await loader.loadAsync(`/range/${name}${SMALL ? '.small' : ''}.avif`) as unknown as THREE.Texture<ImageBitmap>;
+async function picture(name: Parameters<typeof rangeFile>[0]) {
+  const file = rangeFile(name), early = await takeAhead(file), from = early ? URL.createObjectURL(new Blob([early])) : file;
+  const plain = await loader.loadAsync(from) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `range ${name}`, flipY: false, wrapS: THREE.RepeatWrapping, anisotropy: 2 });
-  return packPhoto(plain);
+  const packed = await packPhoto(plain);
+  if (early && packed !== plain) URL.revokeObjectURL(from); // a plain one may ask for its picture again
+  return packed;
 }
 
 export interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
@@ -125,7 +128,7 @@ export function createFarRange(): FarRange {
     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';
@@ -142,7 +145,7 @@ export function createFarRange(): FarRange {
   const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown);
 
   let worn: THREE.Texture[] = [], gone = false;
-  shown().then(async () => [await picture('paint'), await picture('light'), await picture('seams')]).then((came) => { // the first picture of the world waits for nothing it can do without
+  shown().then(() => Promise.all([picture('paint'), picture('light'), picture('seams')])).then((came) => { // the first picture of the world waits for nothing it can do without
     if (gone) { for (const t of came) t.dispose(); return; }
     worn = came;
     rangePicture.value = came[0]!; seams.value = came[2]!;
