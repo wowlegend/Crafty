@@ -2,6 +2,7 @@
 // ghost ship (ghost.ts), the fog about Sleeper's Isle, the X and what lies under it, and the secret islands. The story's record
 // is the store's `missions.maps` (rules.ts moves it); the parchment that shows it is ui/SeaMapPanel.tsx.
 import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
+import { survey, surveyOf } from './chart.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
@@ -13,6 +14,7 @@ import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import { whileAway } from '../../net/heartbeat.ts';
 import { isHostile } from '../../combat/targeting.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
@@ -254,10 +256,18 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     }
   };
 
+  // Out of sight this page ticks once a second, and she would sail a quarter of it.
+  whileAway.add((dt) => {
+    if (!site()) return;
+    framedAt = now();
+    for (let left = Math.min(dt, 2); left > 1e-4; left -= 0.25) ghost.step(Math.min(left, 0.25));
+    if (kit.here()) fog(Math.min(dt, 0.25));
+  });
+
   const guards = () => {
     const r = record(), p = at();
-    // One that found its way up onto the rock can be neither fought nor waited for.
-    kit.sweep((e) => (e as Foe).missionAt === 'skull' && Math.abs((e as Foe).position.y - p.caveMiddle.y) > 6);
+    // One that found its way up onto the rock can be neither fought nor waited for. One that came down the path after a player can.
+    kit.sweep((e) => (e as Foe).missionAt === 'skull' && (e as Foe).position.y - p.caveMiddle.y > 6);
     for (const where of ['wreck', 'skull'] as const) {
       const open = where === 'wreck' ? r.wreck && now() - wrecked > 1200 : r.eyes === 3;
       const middle: Vec = where === 'wreck' ? p.wreck : p.caveMiddle;
@@ -280,6 +290,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   const tick = () => {
     if (!site()) return;
     const r = record(), t = now(), p = me();
+    if (r.heard || kit.here()) survey(surveyOf(site()!), 2); // sounded by the time the map is opened, which would stand still for it
     if (chartAt && t > chartAt) {
       if (!kit.here() || blockingSurfaceUp(getState()) || t > chartAt + 15000) chartAt = 0;
       else if (!ghost.fighting() && !beset()) { chartAt = 0; getState().setShowSeaMap?.(true); }

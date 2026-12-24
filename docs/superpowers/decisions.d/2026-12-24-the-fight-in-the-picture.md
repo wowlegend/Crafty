@@ -18,3 +18,10 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   and throws chips or sparks: a wall that stopped it would make a corridor a worse place to fight, not a better one.
 - After a last blow the eye stays where it is for a second, draws back and turns after the one who flies (`watches`, `pan` in `fight/fightView.ts`): it
   used to swing behind the hero at once, whose cape then hid the best of the fight. No body fades in the air: it lies on the ground first.
+- All dust is one thing now (`fight/dust.ts`, `render/dustMaterial.ts`): billows painted once with which way each bit of them faces, lit by the sun
+  or the moon and torn apart from the rim inward instead of fading. A slam's dust races out as a ring and leaves whoever struck clear in its middle.
+  Steps, landings, felled trees and broken blocks throw the same.
+- Smoke and dust looked like hay in the best picture: the ambient pass went on darkening them by the crevices of the grass beneath. What covers the
+  ground now takes away the share it may darken (`CoverNode` in `render/nodePostFx.tsx`). It holds for every overlay in the game, mist and spells too.
+- A blow on the ground drives the world's own wind out in a ring (`blow` in `render/wind.ts`), so grass, flowers, bushes, leaves and banners all bow to
+  it, and nothing had to be told about fights.

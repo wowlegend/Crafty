@@ -51,7 +51,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
     const on = ground();
     play?.(`land:${on}`, [x, y, z], 1, 8);
     p.lastStep = now;
-    dust(on, -p.fell);
+    if (playerFight.me.move?.clip !== 'fall') dust(on, -p.fell); // a leap's blow throws up its own
     addKick(p.kick, KICK_PROFILES.land);
   }
   p.fell = f.grounded || f.swimming ? 0 : p.velocityY;
