@@ -1,0 +1,147 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.2512999999999885,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 33.858,
+   "real": 9.194,
+   "did": {
+    "steps": 1026,
+    "swings": 24,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 2,
+    "jumps": 3,
+    "metres": 169
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 65,
+    "at": "10",
+    "left": 16
+   },
+   "game": 75.411,
+   "real": 3.1864000000000234,
+   "did": {
+    "steps": 467,
+    "jumps": 9,
+    "metres": 46
+   },
+   "said": [
+    "115s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 9.867,
+   "real": 2.1746999999999828,
+   "did": {
+    "steps": 299,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 22.605,
+   "real": 30.302799999999987,
+   "did": {
+    "steps": 685,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-keys.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 6,
+    "lit": 4,
+    "blows": 1,
+    "grown": 3,
+    "greats": 4,
+    "burst": 1
+   },
+   "game": 1339.458,
+   "real": 23.4795,
+   "did": {
+    "steps": 4226,
+    "swings": 1,
+    "casts": 6,
+    "jumps": 1,
+    "metres": 53
+   },
+   "said": [
+    "1521s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": false,
+   "error": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-9,53.4,5],\"health\":\"196/245\",\"alive\":true,\"level\":4,\"coins\":101,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skeleton 9.3 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 26.565,
+   "real": 8.870300000000018,
+   "did": {
+    "steps": 805,
+    "jumps": 17,
+    "metres": 50
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-10.7,53,11.5],\"health\":\"59/245\",\"alive\":true,\"level\":4,\"coins\":114,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 1 m\",\"zombie 2.8 m\",\"zombie 3.3 m\",\"zombie 3.7 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
