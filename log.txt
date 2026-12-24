@@ -1,0 +1,9 @@
+ok   title (17 s played in 28 s) {} {"steps":516,"films":1}
+ok   first fight (26 s played in 14 s) {"weapon":"Reaver","dug":0} {"steps":800,"swings":15,"casts":6,"dodges":2,"roars":1,"metres":124}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 2227 steps, {"at":[-9.1,53.4,3.3],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":1},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (81 s played in 54 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":623,"metres":61}
+       159s put away for 1 minutes on open ground, and all stood as it was left
