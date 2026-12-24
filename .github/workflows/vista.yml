@@ -142,9 +142,9 @@ jobs:
             beast) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places beast,first --rounds 6 --search '&grass=small' --cases 'without the beast'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places beast,first --rounds 6 --cases 'without the beast' ;;
             marsh) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places swamp,open,isle --rounds 4 --search '&grass=small' --cases 'without water,without trees'
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
             falls) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places falls,painted,isle,open --rounds 4 --search '&grass=small' --cases 'without the waterfalls,without the great veils' ;;
             falls-laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places falls,painted,open --rounds 4 --cases 'without the waterfalls,without the great veils' ;;
-              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
             shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places falls,painted,isle,open ;;
           esac
           uptime

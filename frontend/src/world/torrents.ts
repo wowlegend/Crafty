@@ -66,7 +66,7 @@ function pour(at: GroundAt, line: readonly { x: number; z: number }[], size: num
   const struck = way.map((w) => w.strikes);
   way.forEach((w, i) => { w.strikes = Math.max(struck[i]!, (struck[i + 1] ?? 0) * 0.6, (struck[i + 2] ?? 0) * 0.25); });
   // Narrow where it leaves the rock, spread where it strikes, and never the same width for long.
-  for (const w of way) w.wide = size * (0.5 + 0.8 * Math.sqrt(w.along / along)) * (1 + w.strikes * 0.3) * (1 + 0.34 * wander(w.along / 8, own));
+  for (const w of way) w.wide = size * (0.5 + 0.8 * Math.sqrt(w.along / along)) * (0.35 + 0.65 * smooth(w.along, 0, 9)) * (1 + w.strikes * 0.15) * (1 + 0.34 * wander(w.along / 8, own));
   way.slice(-9).forEach((w, i) => { w.wide *= 1 + i * 0.16; });
   return way;
 }
@@ -139,7 +139,7 @@ export function sheetOf({ strands }: Torrent, at: GroundAt): THREE.BufferGeometr
       for (let j = 0; j <= ACROSS; j++) {
         const u = ((j / ACROSS) * 2 - 1) * p.wide / 2, x = p.x - dz * u, z = p.z + dx * u;
         // Its edges lie on the rock they run over, as far as that is near.
-        const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, THREE.MathUtils.clamp(at(x, z) + 0.4, p.y - 1.6, p.y + 1.6));
+        const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, THREE.MathUtils.clamp(at(x, z) + 0.4, p.y - 0.9, p.y + 0.9));
         place.push(x, y, z); out.push(up.x, up.y, up.z); uv.push(u + s * 37, p.along + s * 11); flow.push(p.air, p.strikes, p.along / total, ((j / ACROSS) * 2 - 1));
         if (i && j) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
       }

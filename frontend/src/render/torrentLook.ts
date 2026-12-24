@@ -35,8 +35,8 @@ export function torrentMaterial() {
   const sheet = (across: number, along: number, pace: number, slip: number) => texture(cloths.cloth, vec2(at.x.div(across).add(slip), at.y.div(along).sub(fract(time.mul(pace / along)))));
   const broad = sheet(11, 46, 10, 0.13), mid = sheet(4.2, 19, 13, 0.57), fine = sheet(1.5, 6, 16, 0.31);
   const threads = broad.r.mul(0.44).add(mid.a.mul(0.34)).add(fine.b.mul(0.22)).toVar();
-  // Its edge is torn by the same threads, more the farther it has come down.
-  const edge = smoothstep(1, 0.35, side.add(threads.sub(0.47).mul(mix(float(1.5), float(3), down))));
+  // Its edge is torn by the same threads, more the farther it has come down; where it strikes a ledge, which lies flat, the spray is its edge.
+  const edge = smoothstep(1, 0.35, side.add(strikes.mul(0.45)).add(threads.sub(0.47).mul(mix(float(1.5), float(3), down))));
   // White nearly everywhere: only a thin sheet that slides over rock lets the rock be seen.
   const white = max(smoothstep(0.34, 0.56, threads.add(free.mul(0.1))), strikes).toVar();
   const thick = mix(mix(float(0.5), float(0.36), free), float(1), white);
