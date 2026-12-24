@@ -1,0 +1,15 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 2007 ms, the world showed 13354 ms after the press; the picture stood still for 3102 ms at the longest and 25378 ms in all
+    3102 ms on the title; 2346 ms 20.6 s after Start; 2230 ms 13.9 s after Start; 1695 ms 5.9 s after Start; 1604 ms 3.6 s after Start
+    still to win: world 13354 to 4000 ms, stop 3102 to 500 ms, lost 25378 to 3000 ms
+Start pressed after ten seconds: it could be pressed after 1610 ms, the world showed 2500 ms after the press; the picture stood still for 1618 ms at the longest and 11692 ms in all
+    1618 ms on the title; 1584 ms 0.5 s after Start; 1113 ms on the title; 1023 ms 4.4 s after Start; 613 ms on the title
+    still to win: stop 1618 to 500 ms, lost 11692 to 3000 ms
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 1618 ms, and 1500 is as long as it may
+[24s] starting iPhone 17 Pro Max, iOS 26.5
+[321s] iPhone 17 Pro Max simulator, iOS 26.5
+[365s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[510s] no picture of title-upright: xcrun simctl io E0734971-CA40-4EEA-AE2A-E77AD70806CA took over 120 s
+::error title=In an iPhone's Safari::it could not be played to the end: waited 240 s for the land under the player
+
+1 wrong in an iPhone's Safari
