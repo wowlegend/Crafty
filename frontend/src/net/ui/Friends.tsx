@@ -474,7 +474,7 @@ function Friend({ f }: { f: Known }) {
   const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; on: '' | 'ship' | 'giant'; turned: number }>({ hero: null, style: '', now: null, swims: false, on: '', turned: 0 });
   const fight = useMemo(() => new FriendFight(f.id), [f.id]);
   useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
@@ -575,8 +575,11 @@ function Friend({ f }: { f: Known }) {
         h.hero = hero; h.style = style; fight.kit = null;
         kitOf(gltf.scene, style).then((kit) => { if (h.hero === hero && h.style === style) fight.kit = kit; }, () => {});
       }
-      // Aboard, the body lives in the ship's own space, its feet on her planks: what turns with her does not turn on her.
-      if (l.now && l.aboard !== !!ship) { l.now.body.yaw += (ship ? -1 : 1) * (GameMethods.ship?.hull().yaw ?? 0); l.aboard = !!ship; }
+      // Aboard, the body lives in the space of what carries it, its feet on her planks: what turns with her does not turn on her. Going
+      // from one to another, it faces where it faced.
+      const on = ship ? f.deck?.on ?? 'ship' : '', turned = ship ? ship.hull().yaw : 0;
+      if (l.now && l.on !== on) l.now.body.yaw += l.turned - turned;
+      l.on = on; l.turned = turned;
       if (l.now && ship && sailor.steers && alive) {
         // Both hands are the wheel's.
         hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, 0);

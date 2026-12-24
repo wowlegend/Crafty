@@ -12,7 +12,7 @@ import { brokenAt, COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
 import { SOLIDS } from './coverSolids.ts';
 import { loadedCover, type Cover } from './loadedCover.ts';
 import { trunkRadius } from './treeCut.ts';
-import { handPaid } from './handPay.ts';
+import { newTake, pay, recordTaken } from './handPay.ts';
 import type { ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
 
@@ -79,11 +79,9 @@ export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: 
   if (!last) return;
   isDown('lying', cellOf(thing));
   GameMethods.scatter?.breakUp(id, dark, thing.x - 0.5, thing.y, thing.z - 0.5, 1);
-  store.addToInventory(block, much(thing.scale));
-  handPaid([key], block, much(thing.scale));
-  const next = new Map(store.worldBlocks);
-  next.set(key, 0);
-  store.setWorldBlocks(next);
+  const take = newTake();
+  pay(take, block, much(thing.scale));
+  recordTaken(new Map([[key, take]]));
   const [x, y, z] = thing.cell, cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player' } });
+  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player', take } });
 }

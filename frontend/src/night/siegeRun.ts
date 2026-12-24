@@ -303,6 +303,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (pace.launched === was.launched) return;
     const left = worst();
     if (was.launched > 0) press = nextPress(press, { had, low, left, waves: plan.waves.length - was.launched, late: was.thinnedAt === null });
+    if (asks.share < 1) press = Math.min(press, 1); // few and new: it may ease for them, and grows no harder
     had = low = left;
     call(plan.waves[pace.launched - 1], t);
     writeSiege({ wave: pace.launched });

@@ -57,6 +57,11 @@ function bareStone(g: THREE.BufferGeometry) {
   out.boundingSphere = g.boundingSphere;
   return out;
 }
+/** A crystal that hangs in the air gives its own light at any hour (`fx.w` 0, placeNodeMaterial.ts): the bronze that an inlay in old stone is by day made a black lump of it. */
+function wakes(g: THREE.BufferGeometry, [x, y, z]: Triple) {
+  const p = g.getAttribute('position'), fx = g.getAttribute('fx').array;
+  for (let i = 0; i < p.count; i++) if (fx[i * 4 + 1] > 0 && Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - z) < 5) { fx[i * 4 + 3] = 0; fx[i * 4 + 1] *= 0.5; } // its facets still show
+}
 /** Each kind's geometries, asked for until they come: null while they load. */
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
@@ -71,6 +76,7 @@ function createLibrary(onLoad: () => void) {
         (file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
+            if (kind === 'loft') for (const g of [near, far]) wakes(g, LANDMARK_DESIGNS.loft.star as Triple);
             made.parts = { near, far, solid, ...(isRuin(kind) ? { bare: bareStone(far) } : {}) };
             onLoad();
           })

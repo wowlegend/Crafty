@@ -10,8 +10,8 @@ A friend's world has "Remove"; a world with no host needs something that each pl
 - There is no list of reasons and no text: a child would have to read the first, and the second would be chat.
 - **Back to the Hearth** is for whoever is walled in or lost. The server already refuses a block beside another player.
 
-What the reported one built in the last hour goes when three homes put them out: a word written in blocks goes with its writer, with nobody at the keeper's desk, and the
-house that somebody had before stays (it was read once that three phones could delete a child's house for good). Only the keeper of the site takes down the rest.
+The blocks that the reported one put down in the hour before the first report, or since, go when three homes put them out: a word written in blocks goes with its writer, with nobody at the keeper's desk, and the
+house that somebody had before stays, one wall in new stone too (it was read once that three phones could delete a child's house for good). Only the keeper of the site takes down the rest.
 
 What this does not do: somebody put out of one world can go to another. Worlds are filled one after the other, so that matters only with a crowd; the
 hall can hold the list when it does.

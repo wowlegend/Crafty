@@ -389,6 +389,27 @@ describe('aboard the ship', () => {
     expect(worst, 'under way in a turn').toBeLessThan(0.12);
   });
 
+  it('they do not spin round as they climb onto the giant\'s back or step off it, whichever way the ship lies somewhere else', async () => {
+    const f = friend({ yaw: 0.4 }), back = { yaw: 2.2 };
+    hull.yaw = -1;
+    GameMethods.mission = { deck: () => ({ hull: () => ({ yaw: back.yaw, rudder: 0 }), turn: turn.setFromEuler(new THREE.Euler(0, back.yaw, 0)), onShip: (p, out) => out.set(p.x, p.y, p.z).applyQuaternion(turn) }) };
+    const w = await world([f]);
+    await alive(w);
+    const faces = () => new THREE.Vector3(0, 0, 1).applyQuaternion(body(w).getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    await w.step(120);
+    const was = faces();
+    let worst = 0;
+    const still = async () => { for (let i = 0; i < 40; i++) { await w.step(1); worst = Math.max(worst, faces().angleTo(was)); } };
+    try {
+      f.deck = { x: 0, y: 0, z: 0, yaw: 0.4 - back.yaw, on: 'giant' };
+      await still();
+      expect(worst, 'climbing on').toBeLessThan(0.15);
+      f.deck = null;
+      await still();
+      expect(worst, 'stepping off').toBeLessThan(0.15);
+    } finally { GameMethods.mission = null; }
+  });
+
   it('they walk to her bow with their feet before them, though she sails east', async () => {
     const f = friend();
     hull.yaw = Math.PI / 2;
