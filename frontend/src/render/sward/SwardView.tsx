@@ -15,7 +15,7 @@ export const swardShows = () => !(globalThis as { __craftyPasses?: Set<string> }
 
 /** The meadow's grass (sward.ts). `bodies` press it. `onStands` hears when it is first seen and when it goes: until then the plain grass and the leaves on cards stay. */
 export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]; shown: () => boolean; onStands: (stands: boolean) => void }) {
-  const [here, setHere] = useState(false), [card, setCard] = useState(0);
+  const [here, setHere] = useState(false), [card, setCard] = useState(0), [refused, setRefused] = useState(false);
   useEffect(() => onGraphicsBack(() => setCard((n) => n + 1)), []); // what it draws with went with the old one
   const sward = useMemo(() => new Sward(), []), gl = useThree((s) => s.gl) as unknown as WebGPURenderer;
   const tier = useGameStore((s) => s.qualityTier);
@@ -30,6 +30,7 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
     return m;
   }, [sward]);
   useEffect(() => {
+    if (refused) return undefined; // the clean-up below has given back all that was made for it
     let gone = false, drawn = 0, proved: ReturnType<typeof setTimeout> | undefined;
     const calls = () => gl.info.render.drawCalls;
     sward.bodies = bodies;
@@ -43,15 +44,15 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
     };
     // Its own light is held back until its shader is built (stagedDraws.ts), and three says nothing of that.
     mesh.onAfterRender = () => { if (!mesh.userData.stands && calls() > drawn && sward.clean === FIRST) { mesh.userData.stands = true; onStands(true); proved = setTimeout(() => firstTime.proved(), PROVED_MS); } };
-    sward.broke = () => { firstTime.lost(); if (gone) return; mesh.userData.stands = false; onStands(false); setHere(false); };
+    sward.broke = () => { firstTime.lost(); if (gone) return; mesh.userData.stands = false; onStands(false); setHere(false); setRefused(true); };
     pictured().then(turn).then(async () => {
       if (gone) return;
       crowns.due = true;
       await sward.load((gl.backend as unknown as { device: GPUDevice }).device);
       if (!gone) setHere(true);
-    }).catch((e) => console.warn('The thick grass did not load; the plain grass stays.', e));
+    }).catch((e) => { if (!gone) firstTime.over(); console.warn('The thick grass did not load; the plain grass stays.', e); });
     return () => { gone = true; clearTimeout(proved); firstTime.over(); setHere(false); onStands(false); crowns.on = mesh.userData.stands = false; sward.dispose(); };
-  }, [sward, bodies, onStands, gl, mesh, card]);
+  }, [sward, bodies, onStands, gl, mesh, card, refused]);
   useEffect(() => () => { mesh.geometry.dispose(); mesh.material.dispose(); }, [mesh]);
   useFrame(() => { mesh.visible = swardShows() && shown(); crowns.on = mesh.visible && mesh.userData.stands; });
   return here && <primitive object={mesh} />;

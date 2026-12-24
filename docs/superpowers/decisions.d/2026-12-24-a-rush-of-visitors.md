@@ -8,7 +8,7 @@ visit asks for hundreds of files and some twenty megabytes, so a few thousand ne
 counted, on the free plan too (developers.cloudflare.com/workers/static-assets/billing-and-limitations). What is counted is what runs:
 a private world's door, the relay for two friends whose networks shut each other out, and the music.
 
-- **Two addresses, one build.** Vercel's stays, and with it the saves, which a browser keeps by address. Whoever comes new can be sent
+- **Two addresses, one build.** Cloudflare's is crafty.neondrop.gg, which Kevin chose. Vercel's stays, and with it the saves, which a browser keeps by address. Whoever comes new can be sent
   to the other, where there is nothing to lose. A world is carried from one to the other by the link that carries it anywhere
   (2026-12-24-the-whole-screen-and-your-worlds-along.md).
 - **Cloudflare builds it itself** from the branch `live`, which the train moves once an hour at most to a version that also went to
@@ -22,4 +22,6 @@ a private world's door, the relay for two friends whose networks shut each other
 - **The offline copy is made from the second visit on** (`src/pwa/registerServiceWorker.ts`): it asked every newcomer for some four
   hundred files more, and most who open a game once do not come back.
 
-`cloudflare.yml` runs Cloudflare's own server on a GitHub machine and plays the game from it. `scripts/perf/visit-cost.mjs` counts a visit.
+`cloudflare.yml` runs Cloudflare's own server on a GitHub machine and plays the game from it, and with the label `there` at its own
+address. `scripts/perf/visit-cost.mjs` counts a visit: a newcomer on a phone who plays a minute takes 329 files and 26.6 MB, so Vercel's
+free month is about 3,000 of them (2026-12-24, after the offline copy waits for the second visit).

@@ -15,7 +15,12 @@ const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
   // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.js).
   const ask = (lost: number) => {
     const worker = new TreeModelsWorker();
-    worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); resolve(data.layers); };
+    worker.onmessage = ({ data: { layers } }: MessageEvent<{ layers: FoliageLayers }>) => {
+      worker.terminate();
+      // Round dabs for leaves, all visit long: How it ran says why, for a phone's browser that may not take pictures so tall.
+      if (layers.lost) import('../thisRun.ts').then(({ diary }) => { diary.trouble(`The leaf pictures could not be read: ${layers.lost}`); }).catch(() => {});
+      resolve(layers);
+    };
     worker.onerror = () => {
       worker.terminate();
       if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1); else reject(new Error('the leaves did not come'));

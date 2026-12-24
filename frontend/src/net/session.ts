@@ -17,7 +17,7 @@ import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { cleanName, colourHex, randomName, COLOURS } from './names.ts';
-import { isInt, isObject, isPlace } from './messages.ts';
+import { isInt, isObject, isPlace, SPEAKS } from './messages.ts';
 import type { Card, Heard, PlayerId } from './messages.ts';
 import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
@@ -29,9 +29,6 @@ import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
-/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
- *  else must agree is worked out from the game itself (net/sameGame.ts). */
-export const SPEAKS = 5;
 const ourGame = () => gameMark(listsTold());
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door

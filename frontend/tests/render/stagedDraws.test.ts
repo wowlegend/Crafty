@@ -10,7 +10,7 @@ function fake(costMs: number) {
   const renderer = {
     _currentRenderContext: {}, _currentRenderBundle: null,
     _objects: { get: (object: object) => object },
-    _nodes: { updateBefore() {}, updateForRender() { clock += costMs; } },
+    _nodes: { nodeBuilderCache: new Map(), updateBefore() {}, updateForRender() { clock += costMs; } },
     _geometries: { updateForRender() {} }, _bindings: { updateForRender() {} },
     _pipelines: {
       get: of,
