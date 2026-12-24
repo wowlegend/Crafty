@@ -1,0 +1,43 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.658,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the page threw: Cannot read properties of undefined (reading '0')",
+   "out": {
+    "weapon": "Militia Sword"
+   },
+   "game": 30.03,
+   "real": 9.867199999999997,
+   "did": {
+    "steps": 910,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 144
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
