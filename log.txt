@@ -1,0 +1,18 @@
+ok   title (7 s played in 11 s) {} {"steps":209,"films":1}
+ok   first fight (39 s played in 13 s) {"weapon":"Militia Sword","dug":0} {"steps":1189,"swings":21,"casts":14,"dodges":7,"roars":1,"metres":250}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 10 s) {"level":4,"coins":89,"at":"13","left":16} {"steps":641,"metres":73}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":317,"metres":35}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1367 s played in 26 s) {"casts":4,"lit":2,"blows":1,"grown":1,"greats":1,"burst":1,"felled":0} {"steps":5047,"casts":4,"jumps":2,"metres":44}
+       1530s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 335 files, and 5 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+
+robot (phone, dice 1195): 5 of 5 legs, 25 min of play in 1.1 min
