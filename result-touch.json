@@ -1,0 +1,202 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1013,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.530800000000003,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     44,
+     -77
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 3.366,
+   "real": 8.879,
+   "did": {
+    "steps": 102,
+    "falls": 1,
+    "metres": 5
+   },
+   "said": [
+    "8s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "level": 7
+   },
+   "game": 57.651,
+   "real": 27.308699999999998,
+   "did": {
+    "steps": 1747,
+    "swings": 6,
+    "casts": 4,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 223
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 182,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1326.522,
+   "real": 64.6835,
+   "did": {
+    "steps": 3834,
+    "swings": 6,
+    "casts": 2,
+    "jumps": 11,
+    "films": 4,
+    "metres": 448
+   },
+   "said": [
+    "104s walked 182 m to the bell",
+    "1341s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 170,
+    "level": 8,
+    "falls": 0
+   },
+   "game": 77.682,
+   "real": 54.42790000000002,
+   "did": {
+    "steps": 2354,
+    "swings": 14,
+    "casts": 4,
+    "dodges": 1,
+    "jumps": 9,
+    "films": 7,
+    "metres": 364
+   },
+   "said": [
+    "24s walked 170 m to the mirror"
+   ],
+   "first": "waited 1 s for the court to open to the light thrown up | {\"at\":[275.4,86.9,-108.8],\"health\":\"365/365\",\"alive\":true,\"level\":9,\"coins\":1866,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.high\",\"local\":[2.2,0,-7.4],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":2},\"heard\":true,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 519,
+    "rode": 456,
+    "rodeFor": 28
+   },
+   "game": 202.389,
+   "real": 121.18140000000002,
+   "did": {
+    "steps": 6133,
+    "swings": 132,
+    "casts": 21,
+    "dodges": 28,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 20,
+    "films": 5,
+    "metres": 1596
+   },
+   "said": [
+    "161s taken out of rock at 250.2, 57.1, -22.3"
+   ]
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 0
+   },
+   "game": 133.98,
+   "real": 69.6235,
+   "did": {
+    "steps": 4060,
+    "swings": 14,
+    "casts": 2,
+    "jumps": 5,
+    "films": 9,
+    "metres": 665
+   },
+   "said": [
+    "344s walked 400 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 149.523,
+   "real": 81.98659999999998,
+   "did": {
+    "steps": 4531,
+    "swings": 127,
+    "casts": 16,
+    "dodges": 28,
+    "roars": 3,
+    "jumps": 2,
+    "metres": 1419
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.377,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
