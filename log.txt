@@ -1,0 +1,5 @@
+STOP title (0 s played in 0 s) {} {}
+::error title=The robot stopped at "title" (keys)::title-continue at 214,352 is covered by canvas.%0AError: title-continue at 214,352 is covered by canvas.%0A    at reach (<anonymous>:2945:10)%0A    at Object.tap (<anonymous>:3101:27)%0A    at Object.tap (<anonymous>:4863:10)%0A    at async Object.play (<anonymous>:5120:4)%0A    at async Object.play (<anonymous>:9477:11)%0A    at async <anonymous>:381:23
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1175): 0 of 3 legs, 0 min of play in 0.0 min; stopped at "title"

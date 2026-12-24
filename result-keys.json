@@ -1,0 +1,21 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1175,
+ "reached": 0,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "title-continue at 214,352 is covered by canvas.\nError: title-continue at 214,352 is covered by canvas.\n    at reach (<anonymous>:2945:10)\n    at Object.tap (<anonymous>:3101:27)\n    at Object.tap (<anonymous>:4863:10)\n    at async Object.play (<anonymous>:5120:4)\n    at async Object.play (<anonymous>:9477:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 0,
+   "real": 0.004899999999994179,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  }
+ ],
+ "turned": []
+}
