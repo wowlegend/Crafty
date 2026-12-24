@@ -1,0 +1,6 @@
+ok   title (1 s played in 2 s) {} {"steps":20}
+ok   anything goes (220 s played in 42 s) {"where":"home","acts":412,"buttons":112,"panels":"Settings QuestLog Controls Achievements BuildingTools Powers Inventory FieldGuide Credits WorldManager","falls":0} {"steps":6657,"metres":715}
+       10s presses anything at home
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (keys, dice 777): 3 of 3 legs, 4 min of play in 1.0 min
