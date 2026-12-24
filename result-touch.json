@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1390,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 18.447,
+   "real": 12.858899999999995,
+   "did": {
+    "steps": 559,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 36.465,
+   "real": 5.869200000000012,
+   "did": {
+    "steps": 1105,
+    "swings": 28,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 73
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 373,
+    "buttons": 76,
+    "panels": "Settings QuestLog BuildingTools Inventory Achievements FieldGuide Controls Powers Credits WorldManager",
+    "falls": 0
+   },
+   "game": 221.85899999999998,
+   "real": 22.496100000000006,
+   "did": {
+    "steps": 6723,
+    "metres": 365
+   },
+   "said": [
+    "72s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 8.452,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
