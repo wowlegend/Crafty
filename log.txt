@@ -1,0 +1,18 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       8s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 9 s) {"metres":28,"level":7} {"steps":1652,"swings":6,"casts":4,"dodges":4,"metres":190}
+ok   bell (1314 s played in 24 s) {"walked":184,"level":8,"picks":3,"falls":1} {"steps":3449,"swings":2,"casts":3,"jumps":4,"metres":454}
+       104s walked 184 m to the bell
+       1341s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (50 s played in 12 s) {"walked":172,"level":8,"falls":1} {"steps":1512,"swings":5,"casts":2,"jumps":7,"metres":316}
+       1433s walked 172 m to the mirror
+  ... pup, 45 s: 13504 steps, {"at":[52.4,53.4,208.8],"health":"365/365","alive":true,"level":9,"coins":2015,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (189 s played in 49 s) {"metres":372,"rode":457,"rodeFor":28} {"steps":5717,"swings":134,"casts":24,"dodges":24,"heavies":2,"roars":2,"jumps":17,"metres":1432}
+ok   tower (116 s played in 31 s) {"walked":400,"level":10,"falls":1} {"steps":3503,"swings":5,"casts":2,"roars":1,"jumps":10,"metres":661}
+       1714s walked 400 m to the tower
+ok   dragon (160 s played in 40 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":4850,"swings":111,"casts":23,"dodges":22,"heavies":3,"roars":2,"jumps":8,"metres":1370}
+STOP save and reload (21 s played in 15 s) {"moved":4.2} {}
+::error title=The robot stopped at "save and reload" (touch)::the player stood 4 m from where they left
+
+robot (touch): 8 of 9 legs, 32 min of play in 3.1 min; stopped at "save and reload"
