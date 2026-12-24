@@ -18,15 +18,10 @@ class Behind extends ViewportTextureNode {
   override updateBefore(frame: NodeFrame) {
     const base = this.getBase() as unknown as Behind;
     base.asked = true;
-    const target = frame.renderer!.getRenderTarget();
-    if (base.given !== null && base.given === target) return undefined;
-    if (target) alike(base.getTextureForReference(target), target);
+    if (base.given !== null && base.given === frame.renderer!.getRenderTarget()) return undefined;
     return super.updateBefore(frame);
   }
 }
-
-/** A copy is made in the format of what it copies: three takes over the type and not this. */
-const alike = (copy: Texture, { texture }: RenderTarget) => { if (!(copy as DepthTexture).isDepthTexture) copy.internalFormat = texture.internalFormat; };
 
 const make = (texture: Texture | null = null) => {
   const node = new Behind(undefined, null, texture as FramebufferTexture | null);
@@ -53,7 +48,6 @@ export function handOver(renderer: WebGPURenderer, target: RenderTarget): () => 
       if (!node.asked) continue;
       node.asked = false;
       const to = node.getTextureForReference(target);
-      alike(to, target);
       if (to.image.width !== target.width || to.image.height !== target.height) {
         to.image.width = target.width;
         to.image.height = target.height;
