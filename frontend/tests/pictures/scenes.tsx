@@ -57,7 +57,6 @@ const cave = (from, to, up = 1.7) => async ({ world, THREE }) => {
 
 const SCENES = {
   mouth: cave(0, 5, 2.4),
-  gallery: cave(7, 10),
   hall: cave(18, 20),
   morning: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 }),
   wood: ({ world }) => world({ x: 30, z: 60, look: [-200, 60, 60], hour: 16, tier: 'med' }),
