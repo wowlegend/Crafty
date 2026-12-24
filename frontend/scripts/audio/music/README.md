@@ -10,5 +10,5 @@ boss: their first takes were no better than the ElevenLabs tracks the game alrea
 
 `loop.py` finds the two points a whole number of bars apart that sound most alike, joins them with a short crossfade and prints how alike
 they are against a typical pair (`join` well under `median` is a loop nobody hears). To add a scene: a song here, a line in
-`src/audio/musicScene.js`. A take is chosen by ear where somebody can listen; until then by the scores `make.py` cannot give: no clipping,
+`src/audio/musicScene.ts`. A take is chosen by ear where somebody can listen; until then by the scores `make.py` cannot give: no clipping,
 no silence, a steady tempo, the closest match to its own words by CLAP.
