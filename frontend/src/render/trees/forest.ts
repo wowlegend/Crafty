@@ -8,6 +8,7 @@ import type { Point } from '../../types/place.ts';
 import { TREE_KINDS, TREE_STRIDE } from '../../world/treeKinds.js';
 import { CUT, STUMP, drawOf as draw, treeScale } from '../../world/treeCut.ts';
 import { VARIANTS } from './growTree.js';
+import { RUIN_SPAN, type RuinHere } from './ruinsHere.ts';
 
 /** By kind: the most it leans (metres a metre), and how far its hue wanders. */
 export type TreeKind = keyof typeof VARIANTS;
@@ -127,7 +128,7 @@ export function createForest() {
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
       if (seen === loaded.version) return false;
       seen = loaded.version;
-      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS) chunks.delete(key);
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS) chunks.delete(key);
       for (const [key, from] of loaded.chunks) {
         if (chunks.get(key)?.from === from) continue;
         const old = chunks.get(key), trees: Tree[] = [];
@@ -159,6 +160,16 @@ export function createForest() {
       const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
       const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed)!; t.grown = true; return t; });
       chunks.set(GREATS, { from: null, trees });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+
+    /** What grows on the landmarks in sight, which nobody fells. */
+    setRuins(list: readonly RuinHere[]) {
+      chunks.set(RUINS, { from: null, trees: list.map(({ x, y, z, kind, shape, yaw, size }) => ({
+        kind: 'great', shape, x, y, z, scale: size, tall: RUIN_SPAN[kind][0] * size, wide: RUIN_SPAN[kind][1] * size, born: 0, grown: true,
+        data: [x, y, z, size, Math.cos(yaw), Math.sin(yaw), 0, 0, 0, 1, draw(Math.abs(x * 0.137 + z * 0.071) % 1, 8), 1],
+      })) });
       all = [...chunks.values()].flatMap((c) => c.trees);
       version += 1;
     },
@@ -215,3 +226,4 @@ export function createForest() {
   };
 }
 const GREATS = 'greats';
+const RUINS = 'ruins';
