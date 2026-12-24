@@ -106,6 +106,8 @@ export interface Friend extends Player, Acting {
   seen: boolean;
   /** They said so, to the leader. */
   here?: boolean;
+  /** On a guest's page: they came after this player, who is told so once they are seen. */
+  coming?: boolean;
   /** What they last said they wear, for whoever comes later. */
   look?: Messages['look'];
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
@@ -278,6 +280,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   function hearPlayer(f: Friend, p: PlayerState, time: number, now: number) {
     if (!f.seen) {
       f.seen = true;
+      if (f.coming) said('join', f);
       Object.assign(f, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
       publish();
     }
@@ -427,7 +430,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   };
   const forGuest: Handlers = {
     about(from, { i, y }) { if (isInt(i) && y === 'hide') { hidden.add(i); party.left(i); publish(); } },
-    join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
+    join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(Object.assign(newFriend(f), { coming: true })); publish(); } },
     left(from, { i, r }) { drop(i, r === 'lost' ? r : 'left'); },
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
     again() { party.again(); },
@@ -450,7 +453,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     mobs.left(f.id);
     party.left(f.id);
     publish();
-    if (f.here || !host) said(how, f);
+    if (host ? f.here : f.seen) said(how, f); // of one who never got in there is nothing to tell
     hidden.delete(f.id); // the number may be somebody else's one day
   }
 

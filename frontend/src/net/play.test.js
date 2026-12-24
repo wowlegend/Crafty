@@ -24,3 +24,22 @@ it('a friend whose line fell silent did not go home, and one who said goodbye or
   expect(news).toEqual([['lost', 1], ['left', 2], ['left', 3]]);
   expect(links[3].sent.filter((m) => m.t === 'left')).toEqual([{ t: 'left', i: ids[0], r: 'lost' }, { t: 'left', i: ids[1] }, { t: 'left', i: ids[2] }]);
 });
+
+it('a guest is told of a friend who comes once they are there, of nobody who was there before, and of no going by one who never got in', async () => {
+  await page(false, 1);
+  const link = wire(), { encodeState } = await import('./codec.ts');
+  let seq = 0;
+  const seen = (...ids) => link.onFast(encodeState({
+    seq: (seq += 1), time: seq * 50, world: 0, origin: { x: 0, y: 0, z: 0 }, mobs: [], boss: null,
+    players: ids.map((id) => ({ id, x: 0, y: 30, z: 0, yaw: 0, pitch: 0, flags: 1, health: 1, swings: 0, step: 0, guard: 0, casts: 0, spell: 0, hurts: 0 })),
+  }));
+  play.enter(link, { id: 1, players: [{ id: 0, name: [9, 9], colour: 0 }, { id: 2, name: [2, 2], colour: 2 }], state: {} });
+  seen(0, 2);
+  for (const id of [3, 4]) link.onMessage({ t: 'join', f: { id, name: [id, id], colour: id } });
+  expect(news, 'they are still on their way').toEqual([]);
+  seen(0, 2, 3);
+  seen(0, 2, 3);
+  expect(news).toEqual([['join', 3]]);
+  for (const i of [2, 3, 4]) link.onMessage({ t: 'left', i });
+  expect(news.slice(1)).toEqual([['left', 2], ['left', 3]]);
+});
