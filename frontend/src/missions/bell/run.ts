@@ -22,6 +22,9 @@ import { toWorld } from '../sites.ts';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';
+import { ringSeen } from '../thrown.ts';
+import { NOTE } from '../../powers/notes.ts';
+import { aside } from '../../powers/stage.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { levelsOf, me, players } from '../../net/players.js';
 import type { Line } from '../../i18n/i18n.ts';
@@ -68,9 +71,9 @@ export function makeBell(deps: MissionDeps<Game>) {
   /** When a spell left this player's hand for the low bell, or null. */
   let aimedAt: number | null = null;
   const rungAt = { mid: -Infinity, high: -Infinity, low: -Infinity, great: -Infinity };
-  // What the scene draws and this page alone sees: the Toll's ring, a bell's swing, the crust's burst.
+  // What the scene draws and this page alone sees: a bell's swing, the crust's burst.
   // `shed` is when the great bell threw off its coral, `rise` when the Warden breaks out of the silt.
-  const fx: { toll: (Point & { t: number }) | null; shed: number; rise: number } = { toll: null, shed: -1, rise: -1 };
+  const fx = { shed: -1, rise: -1 };
   let riseHeard = true; // whether this browser's player has heard the Warden break out
   let waveHit: number | null = null; // the wave that has already hit this browser's player
 
@@ -166,7 +169,8 @@ export function makeBell(deps: MissionDeps<Game>) {
     const t = now();
     if (t - lastToll < TOLL.everyMs) return false;
     lastToll = t;
-    fx.toll = { x: at.x, y: at.y, z: at.z, t };
+    ringSeen(at, t);
+    aside(() => [NOTE.toll, at.x, at.y, at.z]); // friends see and hear it from where it was rung
     const s = getState();
     s.playSpatialSound?.('toll', [at.x, at.y, at.z], 1, 40);
     s.triggerCameraShake?.(1.2);
@@ -461,7 +465,7 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     reset() {
       face = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; riseHeard = true;
-      Object.assign(fx, { toll: null, shed: -1, rise: -1 });
+      Object.assign(fx, { shed: -1, rise: -1 });
       for (const k of [...BELL_KEYS, 'great'] as const) rungAt[k] = -Infinity;
       aimedAt = null;
       kit.reset();

@@ -4,14 +4,15 @@ import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods';
 import { isTouchDevice } from '../input/touchDevice.js';
-import { me } from '../net/players.js';
+import { mates, me } from '../net/players.js';
+import { drawMate } from './friendMarks.ts';
 import { sitesHere } from '../missions/ward.js';
 import { joined, sanitize } from '../missions/maps/rules.ts';
 import { SHEET, drawChart, drawSheet, survey, surveyOf, type Labels } from '../missions/maps/chart.ts';
 import type { MapsSite } from '../missions/maps/places.ts';
 
 // The treasure map of the Three Maps (missions/maps/chart.ts draws it): this world's own coast, on as many of the three torn pieces
-// as are won, with the ship and the player on it as they are now. M, Esc, a click beside it or its button folds it up. Its
+// as are won, with the ship, the player and their friends on it as they are now. M, Esc, a click beside it or its button folds it up. Its
 // words come with the missions.
 
 /** Seconds the three pieces take to come together, the first time the whole of it is shown. */
@@ -52,7 +53,8 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
       if (!snapped && u >= 1) { snapped = true; useGameStore.getState().playSpatialSound?.('mapPiece', [me().x, me().y, me().z], 1, 10); }
       const h = GameMethods.ship?.hull();
       c.setTransform(px / SHEET, 0, 0, px / SHEET, 0, 0);
-      drawChart(c, sheet, s, { story, labels, ship: h ? { x: h.x, z: h.z, yaw: h.yaw } : null, me: { x: me().x, z: me().z } }, apart, at);
+      drawChart(c, sheet, s, { story, labels, ship: h ? { x: h.x, z: h.z, yaw: h.yaw } : null, me: { x: me().x, z: me().z },
+        mates: mates().map((f) => ({ at: f, draw: (x, y, off) => drawMate(c, x, y, f, off, useGameStore.getState().locale, { r: 13, letters: 24, font: 'italic 700 24px Georgia, "Songti SC", "Noto Serif CJK SC", serif', paper: '#4a2f1c', ink: '#f7e8c0' }) })) }, apart, at);
       frame = requestAnimationFrame(draw);
     };
     draw();

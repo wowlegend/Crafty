@@ -7,7 +7,8 @@ import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import { company } from './company.ts';
-import type { PlayerId } from './messages.ts';
+import type { Card, PlayerId } from './messages.ts';
+import type { Ways } from './ways.ts';
 
 /** Someone in this world, at eye height. Read one, never keep it: it moves. */
 export interface Player extends Point {
@@ -26,7 +27,17 @@ export interface Player extends Point {
   /** A friend's, as they last said. */
   level?: number;
   weapon?: string | null;
+  name?: Card['name'];
+  colour?: number;
+  /** A program plays them. */
+  agent?: boolean;
+  /** What a friend does beside walking and fighting. */
+  ways?: Ways;
+  /** This player does not want to see them. */
+  hidden?: boolean;
 }
+/** A friend as a map shows them. */
+export type Mate = Player & Card;
 
 const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
 let alone = [self];
@@ -58,6 +69,10 @@ export function players(): readonly Player[] {
   readSelf();
   return all;
 }
+
+/** The friends a map shows, wherever they are. */
+export const mates = () => (company.friends ? players().filter((p): p is Mate => !p.self && !p.hidden && p.name !== undefined && p.colour !== undefined) : NOBODY);
+const NOBODY: Mate[] = [];
 
 /** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
 export function nearestPlayer(x: number, z: number): { player: Player | null; dist: number } {

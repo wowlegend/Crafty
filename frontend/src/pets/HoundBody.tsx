@@ -3,7 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { casterMoved } from '../render/shadowSchedule.js';
 import { characterModel, loadCharacterModel, STORM_MODEL_URLS, type CharacterModel } from '../render/characterModels.js';
+
+const SHADOW_M = 80; // past the sun's shadow at any tier
 
 export type HoundKind = keyof typeof STORM_MODEL_URLS;
 /** Where a hound stands this frame: its feet and its heading. How fast it goes the body sees for itself. */
@@ -22,13 +25,14 @@ export function HoundBody({ kind, read, mind = null }: { kind: HoundKind; read: 
     loadCharacterModel(url).then((m) => { if (on && m) setModel(m); });
     return () => { on = false; };
   }, [url]);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (!root.current) return;
     const at = read();
     root.current.visible = !!at;
     if (!at) return;
     root.current.position.set(at.x, at.y, at.z);
     root.current.rotation.y = at.yaw;
+    if (camera.position.distanceTo(root.current.position) < SHADOW_M) casterMoved(root.current);
   });
   return <group ref={root} name="storm-hound">{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} />}</group>;
 }

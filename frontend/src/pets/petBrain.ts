@@ -13,6 +13,7 @@ import { APART_M } from '../game/beside.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';
+import { cm, tellsWay } from '../net/ways.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
@@ -264,6 +265,10 @@ export function touchPet() {
   s.triggerGPUSparks?.({ x: pet.x, y: pet.y + 0.6, z: pet.z }, '#FF9BC2', 24, 'arcane');
   return true;
 }
+
+// Friends see it too (FriendHounds.tsx): its age, where it is, and the stamps of its last bite, howl and pat, another number for each new one.
+const stamp = (t: number) => Math.floor(t) % 1e8;
+tellsWay('pup', () => (pet.placed ? [pet.stage, cm(pet.x), cm(pet.y), cm(pet.z), cm(Math.atan2(Math.sin(pet.yaw), Math.cos(pet.yaw))), stamp(pet.lastAttackTime), stamp(pet.howlUntil), stamp(pet.happyUntil)] : null));
 
 export function resetPet() {
   dismount();

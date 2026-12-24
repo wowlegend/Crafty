@@ -1,11 +1,12 @@
 // SunFlash.tsx — the sunstone's flash (missions/sunstone.ts) as this browser draws it: a fan of daylight that opens from the
-// player's hand and is gone in under half a second, and the light it throws on the ground.
-import React, { useMemo, useRef } from 'react';
+// player's hand and is gone in under half a second, and the light it throws on the ground. A friend's is the same.
+import React, { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
-import { FLASH, type Sunstone } from './sunstone.ts';
+import { FLASH } from './sunstone.ts';
+import { theirFlash, type Flash } from './thrown.ts';
 
 const MS = 460;
 const RAYS = 20;
@@ -41,7 +42,14 @@ function glow(): THREE.DataTexture {
   return t;
 }
 
-export function SunFlash({ fx }: { fx: Sunstone['fx'] }) {
+/** A friend's flash, drawn once there has been one. */
+export function TheirFlash() {
+  const [seen, setSeen] = useState(false);
+  useFrame(() => { if (!seen && theirFlash.at) setSeen(true); });
+  return seen ? <SunFlash fx={theirFlash} /> : null;
+}
+
+export function SunFlash({ fx }: { fx: Flash }) {
   const group = useRef<THREE.Group>(null), rays = useRef<THREE.Mesh>(null), ball = useRef<THREE.Sprite>(null);
   const light = useRef<{ intensity: number } | null>(null);
   const geometry = useMemo(fan, []), map = useMemo(glow, []);

@@ -4,7 +4,8 @@ import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
 import { Later } from '../utils/late.ts';
-import { SunFlash } from './SunFlash.tsx';
+import { SunFlash, TheirFlash } from './SunFlash.tsx';
+import { TollRings } from './TollRings.tsx';
 import { CallStones } from './CallStones.tsx';
 import { Shot } from './ShotView.tsx';
 import { Seals } from './mend/Seal.tsx';
@@ -47,6 +48,8 @@ export function MissionScene() {
       {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /><CavePosts caves={GameMethods.mission.caves} /></Later>}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
+      <TheirFlash />
+      <TollRings />
     </>
   );
 }
