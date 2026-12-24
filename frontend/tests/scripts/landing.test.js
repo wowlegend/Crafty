@@ -132,6 +132,8 @@ describe('the guard', () => {
       expect(crash(run('c', false, 'the game still cannot be played: a', true), run('b', false, said, true)), said).toEqual({ since: 'mended-whole', gone: { since: 'good' } });
       expect(crash(run('b', false, said.replace('mended', 'later'), true)), said).toEqual({ old: true });
     }
+    // A crash hid what fails now: nobody has looked for that yet, whoever is said to have broken the game.
+    for (const said of ['#1 broke the game (a), not reverted: it is red', 'the game still cannot be played: a']) expect(history('a', [run('b', false, said, true), good]), said).toEqual({ since: 'good' });
     // What was red before that landing too is still that.
     const moved = run('b', false, '#1 broke a: fix the game or the spec');
     expect(history('a', [run('c', false, '#2 broke the game, reverted in mended (a)', true), moved, good], false, holds)).toEqual({ since: 'mended-whole', gone: { old: true } });
