@@ -107,10 +107,11 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
-const villageParts = (v: ReturnType<typeof buildVillage>) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
+type Laid = Awaited<ReturnType<typeof buildVillage>>;
+const villageParts = (v: Laid) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
-type Village = ReturnType<typeof buildVillage> & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
+type Village = Laid & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
 export default function HubModels({ index, load = loadVillageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
@@ -120,9 +121,7 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
   useEffect(() => {
     let live = true;
     load().then(async (models) => {
-      await turn();
-      if (!live) return;
-      const v = buildVillage(models, ground, PAD_TOP);
+      const v = await buildVillage(models, ground, PAD_TOP, turn);
       await turn();
       const roofs = villageRoofs(models, ground, PAD_TOP);
       for (const g of villageParts(v)) paint.prepare(g);
