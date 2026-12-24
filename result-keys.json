@@ -1,0 +1,58 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 972,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.2831999999999826,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 374,
+    "buttons": 102,
+    "panels": "Powers Settings QuestLog Achievements FieldGuide Controls BuildingTools Inventory Credits PupName WorldManager",
+    "falls": 0
+   },
+   "game": 220.275,
+   "real": 48.70029999999999,
+   "did": {
+    "steps": 6675,
+    "jumps": 5,
+    "metres": 1186
+   },
+   "said": [
+    "30s presses anything at rift"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "story: {\"index\":3} came back as {\"index\":3,\"held\":true}",
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.425,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

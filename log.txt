@@ -1,0 +1,8 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 6247 steps, {"at":[67.9,61.2,-135.4],"health":"330/330","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showInventory"]}
+ok   anything goes (220 s played in 49 s) {"where":"rift","acts":374,"buttons":102,"panels":"Powers Settings QuestLog Achievements FieldGuide Controls BuildingTools Inventory Credits PupName WorldManager","falls":0} {"steps":6675,"jumps":5,"metres":1186}
+       30s presses anything at rift
+STOP save and reload (20 s played in 10 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (keys)::story: {"index":3} came back as {"index":3,"held":true}
+
+robot (keys, dice 972): 2 of 3 legs, 4 min of play in 1.0 min; stopped at "save and reload"
