@@ -86,6 +86,11 @@ describe('the stuck-in-rock recovery reads the centre at its rate, and moves a b
     }
   });
 
+  it('nor one pressed to its side, where a blow or a corner leaves less air than a walk does', () => {
+    const world = scene();
+    expect(run(world, player(world, { x: 8 + BASE_CAPSULE.radius + 0.004, y: 4.5, z: 0.5 }), 60, 120).spot).toBeNull();
+  });
+
   it('the spot stands the body\'s own shape: a beast form clears the rock by its own reach', () => {
     const golem = BEAST_FORMS.arcane;
     expect(golem.halfHeight + golem.radius, 'SETUP: the form is no taller than the base capsule').toBeGreaterThan(BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius);

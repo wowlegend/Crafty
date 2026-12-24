@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest';
 import { solveMeleeDamage } from '../../src/combat/damage.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { levelAttributes } from '../../src/game/progression.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => 0.999, simSeed: () => 0, pinSimRolls: () => {} })); // no lucky hits
@@ -19,4 +20,8 @@ it('a level is always worth something: every one hits harder, bare-handed or wit
     expect(curve.at(-1) / curve[0], 'twenty levels').toBeGreaterThan(2);
     expect(MOB_TYPES.zombie.health / curve[0]).toBeGreaterThan(1);
   }
+});
+
+it('and takes nothing away: strength, agility and intellect all rise with it', () => {
+  for (const stat of ['strength', 'agility', 'intellect']) for (let level = 1; level < 30; level++) expect(levelAttributes(level + 1)[stat], `${stat} at ${level + 1}`).toBeGreaterThan(levelAttributes(level)[stat]);
 });
