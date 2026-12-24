@@ -2,6 +2,8 @@ import { test, expect } from './_fixtures.js';
 
 // THE GAME MOVES TO AN ADDRESS OF ITS OWN (src/game/newHome.ts) and takes what a browser kept at the old one along. Both addresses are
 // real here, with a storage each, and this build answers at both.
+test.use({ lean: 'blind' });
+
 const OLD = 'https://crafty-game.vercel.app', HOME = 'https://crafty.neondrop.gg';
 const world = (id, level, at, blocks = 0) => ({ id, name: id, created_at: at, saved_at: at, is_owner: true, landKept: { from: 1 }, progression: { level, totalXP: level * 100, coins: 5 }, world_data: { blocks: Array.from({ length: blocks }, (_, i) => [`${i % 97}_${40 + (i % 31)}_${i % 89}`, 3]) } });
 
