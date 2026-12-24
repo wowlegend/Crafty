@@ -20,7 +20,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
-import { HARDEST } from '../game/mobMoves.ts';
+import { HARDEST, hops } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
 import { throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
@@ -290,7 +290,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       out.push({
         id: e.id, x: e.position.x, y: e.position.y, z: e.position.z, rotation: e.rotation, health: e.health,
         flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0),
-        windup: Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
+        windup: hops(e) ? 0 : Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
         struck: e.lastAttackTime ? now - e.lastAttackTime : 1020, prey: e.prey,
       });
     }

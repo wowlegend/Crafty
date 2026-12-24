@@ -155,6 +155,9 @@ const PLAIN: Kind = { ...HUSK, moves: { swing: { how: 'swing', from: 0, to: 2.2,
 
 export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
 
+/** Whether the move it has begun only takes it away: a tell of nothing to come. */
+export const hops = (m: { type?: string; act?: string }) => kindOf(m.type ?? '').moves[m.act ?? '']?.how === 'hop';
+
 /** As far off as every blow of its arms still begins from, and no nearer than two bodies need to be told apart. */
 export const armsLength = (kind: Kind) => Math.min(1.7, ...Object.values(kind.moves).filter((m) => m.how === 'swing').map((m) => m.to - 0.15));
 /** The most any move multiplies a monster's own damage by. */
