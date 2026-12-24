@@ -182,7 +182,7 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const flat = new FlatBones(root, new Set(meshes.map((m) => m.mesh.skeleton)), springs);
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
   return {
-    recorded: motion ? makeRecorded(root, motion) : null,
+    recorded: motion ? makeRecorded(root, motion, true) : null,
     crawling: canCrawl(root) ? makeCrawling(root) : null,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, bones, felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
@@ -248,7 +248,8 @@ export function stepCharacter(inst: CharacterInstance, dt: number, mps: number, 
 export function stepRecordedCharacter(inst: CharacterInstance, recorded: Recorded, entity: Fighter | null, dt: number, mps: number, now: number, wnow: number) {
   for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
   const dead = stepRecorded(recorded, entity, dt, mps, now, wnow);
-  inst.takenWeight = toward(inst.takenWeight, recorded.body.clip ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
+  const clip = recorded.body.clip;
+  inst.takenWeight = toward(inst.takenWeight, clip && clip.name !== 'sit' ? 1 : 0, Math.min(1, dt * RELEASE_RATE)); // on a bench the head is free to turn to you
   return dead;
 }
 
