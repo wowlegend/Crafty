@@ -99,9 +99,9 @@ describe('the guard', () => {
     const ran = (o) => new Map(Object.entries(o));
     const said = (description, state = 'failure') => [{ sha: 'c', ran: ran({ a: false }), verdict: { state, description } }, { sha: 'b', ran: ran({ a: true, x: true }) }];
     for (const old of ['still failing: b, a', '#1 broke the game (a), not reverted: it is red', '#1 broke b: fix the game or the spec; #2 broke a, c: fix the game or the spec', `still failing: ${'b-long-one, '.repeat(12)}`.slice(0, 138)]) expect(history('a', said(old)), old).toEqual({ old: true });
-    // Its guard never came, or did not come to this spec.
+    // Its guard never came, did not come to this spec, or could not finish taking the landing back.
     const before = said('still failing: b');
-    for (const no of [before, [{ ...before[0], verdict: undefined }, before[1]], said('broke, and no landing to look in: a'), said('#1 broke the game (b), not reverted: src/a.ts: patch does not apply')]) expect(history('a', no), no[0].verdict?.description).toEqual({ since: 'b' });
+    for (const no of [before, [{ ...before[0], verdict: undefined }, before[1]], said('broke, and no landing to look in: a'), said(`#1 broke the game, not reverted yet (a, b): ${'fatal: '.repeat(20)}`.slice(0, 138)), said('#1 broke the game (b), not reverted: src/a.ts: patch does not apply')]) expect(history('a', no), no[0].verdict?.description).toEqual({ since: 'b' });
     expect(history('a', said('nothing broke; unsteady: a', 'success'))).toEqual({ since: 'c' });
     expect(history('a', said('still failing: b; unsteady: x, a'))).toEqual({ since: 'c' });
     expect(history('x', before)).toEqual({ since: 'b' });
@@ -117,7 +117,7 @@ describe('the guard', () => {
     const old = [{ file: 'panels.spec.js', errors: 'expect(9).toBe(8)' }, { file: 'missions.spec.js', errors: 'pageerror: boom' }];
     const said = summary(['#2 broke fight: fix the game or the spec'], old);
     expect(said).toMatch(/^the game still cannot be played: missions; #2 broke fight.*still failing: panels$/);
-    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red'].map(playable)).toEqual([false, true, false]);
+    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red', '#1 broke the game, not reverted yet (missions): main kept moving'].map(playable)).toEqual([false, true, false, false]);
     const before = [{ sha: 'b', ran: new Map([['missions.spec.js', false]]), verdict: { state: 'failure', description: said } }];
     expect(history('missions.spec.js', before)).toEqual({ old: true });
   });
