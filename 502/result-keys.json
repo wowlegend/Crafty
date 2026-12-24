@@ -1,0 +1,40 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 502,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.137900000000023,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "6 blows of one fight dug the ground, the last at a emberhusk 2.0 m off, -0.8 m up | {\"at\":[8.6,53.3,10.8],\"health\":\"190/190\",\"alive\":true,\"level\":2,\"coins\":44,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 2 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 23.694,
+   "real": 70.20129999999993,
+   "did": {
+    "steps": 718,
+    "swings": 40,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 115
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/502/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}

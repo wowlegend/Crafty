@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 510,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 12.5435,
+   "did": {
+    "steps": 20
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 3
+   },
+   "game": 37.917,
+   "real": 70.40330000000004,
+   "did": {
+    "steps": 1149,
+    "swings": 34,
+    "casts": 15,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 8,
+    "metres": 162
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

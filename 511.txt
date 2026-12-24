@@ -1,0 +1,5 @@
+ok   title (1 s played in 4 s) {} {"steps":19}
+  ... first fight, 45 s: 545 steps, {"at":[24.4,54.5,-13.1],"health":"210/210","alive":true,"level":3,"coins":44,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 5.7 m","zombie 7.1 m"],"panel":[]}
+ok   first fight (34 s played in 54 s) {"weapon":"Emberbrand","dug":0} {"steps":1035,"swings":22,"casts":12,"dodges":8,"roars":2,"jumps":2,"metres":207}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.0 min

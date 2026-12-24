@@ -1,0 +1,5 @@
+ok   title (0 s played in 15 s) {} {"steps":15}
+  ... first fight, 45 s: 279 steps, {"at":[-6.6,52.8,13.9],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 9.9 m","zombie 10.3 m"],"panel":[]}
+ok   first fight (27 s played in 73 s) {"weapon":"Bramble Blade","dug":1} {"steps":808,"swings":18,"casts":7,"dodges":5,"roars":1,"jumps":2,"metres":121}
+
+robot (keys): 2 of 2 legs, 0 min of play in 1.5 min

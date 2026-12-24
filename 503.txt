@@ -1,0 +1,5 @@
+ok   title (1 s played in 13 s) {} {"steps":16}
+  ... first fight, 45 s: 212 steps, {"at":[25.6,54.5,-17.4],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 15.3 m"],"panel":[]}
+ok   first fight (30 s played in 80 s) {"weapon":"Reaver","dug":0} {"steps":915,"swings":23,"casts":9,"dodges":1,"roars":1,"metres":174}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.5 min

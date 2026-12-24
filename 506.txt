@@ -1,0 +1,6 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+  ... first fight, 45 s: 330 steps, {"at":[1.2,50,39.1],"health":"159/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.8 m","spider 2 m","emberhusk 10.9 m","skitterling 11.7 m"],"panel":[]}
+  ... first fight, 90 s: 1395 steps, {"at":[5.5,50.8,24.9],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 14.2 m"],"panel":[]}
+ok   first fight (60 s played in 104 s) {"weapon":"Emberbrand","dug":1} {"steps":1829,"swings":17,"casts":10,"dodges":7,"roars":1,"jumps":2,"metres":243}
+
+robot (keys): 2 of 2 legs, 1 min of play in 1.9 min
