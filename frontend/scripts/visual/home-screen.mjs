@@ -74,7 +74,7 @@ export async function pictures() {
 
 const HEAD = '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes">';
 /** The page that is asked: it leaves its word in every store Safari has, and the one from the icon says which it can read. */
-const probePage = (name, manifest) => `<!doctype html><html><head><title>${name}</title>${HEAD}${manifest ? `<link rel="manifest" href="/m-${name}.json">` : ''}</head><body style="font:20px system-ui"><h1>${name}</h1>
+const probePage = (name) => `<!doctype html><html><head><title>${name}</title>${HEAD}</head><body style="font:20px system-ui"><h1>${name}</h1>
 <button aria-label="Pack it" style="font-size:30px;padding:20px" onclick="pack()">Pack it</button><pre id="o" style="white-space:pre-wrap"></pre><script>
 const icon = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, say = (o) => { document.getElementById('o').textContent += JSON.stringify(o) + '\\n'; return fetch('/said', { method: 'POST', body: JSON.stringify({ page: '${name}', icon, ...o }) }); };
 const size = Number(new URLSearchParams(location.search).get('size') || 0);
@@ -83,7 +83,7 @@ const idb = async (v) => { const d = await db(); return new Promise((ok) => { co
 const safe = async (f) => { try { return await f(); } catch (e) { return 'error ' + e.message; } };
 async function read() { return { local: localStorage.getItem('${name}'), cookie: document.cookie.includes('${name}=safari'), cache: await safe(async () => { const r = await (await caches.open('${name}')).match('/k'); return r ? r.text() : null; }), idb: await safe(() => idb()) }; }
 async function write() { localStorage.setItem('${name}', 'safari'); document.cookie = '${name}=safari; max-age=9999999; path=/'; await safe(async () => (await caches.open('${name}')).put('/k', new Response('safari'))); await safe(() => idb('safari')); }
-function pack() { document.querySelectorAll('link[rel=manifest]').forEach((l) => ${manifest === 'swap'} && l.remove()); history.replaceState(null, '', '#CRAFTY1.' + 'Ab3+'.repeat(size / 4)); say({ packed: location.hash.length }); }
+function pack() { history.replaceState(null, '', '#CRAFTY1.' + 'Ab3+'.repeat(size / 4)); say({ packed: location.hash.length }); }
 (async () => { const found = await read(); if (!icon) await write(); await say({ opened: location.href.slice(0, 90), hash: location.hash.length, whole: location.hash === '#CRAFTY1.' + 'Ab3+'.repeat(Math.max(0, location.hash.length - 9) / 4), found }); })();
 </script></body></html>`;
 
@@ -91,19 +91,19 @@ const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now
 
 async function probe(it) {
   const heard = [];
-  // The manifest stays; it is taken off as the page packs; there is none; and codes of more than a big world's length.
-  const cases = [['Keeps', 'keep', 24000], ['Swaps', 'swap', 24000], ['Long', 'swap', 200000], ['Longer', 'swap', 1200000]];
+  // With no manifest, a code as long as most worlds', a big one's and one nobody has. (With one, the icon opened the manifest's
+  // address on 2026-12-24, also when the page had taken it off before the icon was made.)
+  const cases = [['Bare', 24000], ['Long', 150000], ['Longer', 600000]];
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text.slice(0, 500)}`); res.writeHead(204).end(); return; }
-    const made = cases.find(([name]) => pathname === `/${name}`), manifest = /^\/m-(\w+)\.json$/.exec(pathname);
-    if (manifest) { res.writeHead(200, { 'content-type': 'application/manifest+json' }).end(JSON.stringify({ name: manifest[1], short_name: manifest[1], start_url: `/${manifest[1]}?from=manifest`, display: 'standalone' })); return; }
+    const made = cases.find(([name]) => pathname === `/${name}`);
     if (!made) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0], made[1]));
+    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0]));
   });
   await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
   try {
-    await finger(it.udid, cases.map(([name, , size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' }, 4);
+    await finger(it.udid, cases.map(([name, size]) => [name, name, `http://127.0.0.1:${PORT}/${name}?size=${size}`, ['Pack it']]), say, { SETTLE: '4', OPENED: '6' }, 4);
   } finally { server.closeAllConnections(); server.close(); }
   console.log(`ICON-PROBE ${JSON.stringify(heard)}`);
   return heard.some((h) => h.icon);
