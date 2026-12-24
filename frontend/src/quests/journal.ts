@@ -10,17 +10,17 @@ export interface Quest extends QuestDef { readonly progress: number; readonly co
 export interface Journal { quests: Quest[]; completedQuestIds: string[]; stats: QuestStats; unlockedAchievements: string[] }
 
 const MILESTONES: readonly Mark[] = [
-    { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
-    { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },
-    { id: 'serial_killer', title: 'Serial Slayer', description: 'Defeat 25 mobs', icon: 'skull', stat: 'kills', target: 25 },
-    { id: 'centurion', title: 'Centurion', description: 'Defeat 100 mobs', icon: 'landmark', stat: 'kills', target: 100 },
-    { id: 'first_spell', title: 'Apprentice', description: 'Cast your first spell', icon: 'magic', stat: 'spells', target: 1 },
-    { id: 'wizard', title: 'Wizard', description: 'Cast 50 spells', icon: 'wizard', stat: 'spells', target: 50 },
-    { id: 'first_chest', title: 'Treasure Hunter', description: 'Open your first chest', icon: 'chest-closed', stat: 'chests', target: 1 },
-    { id: 'level5', title: 'Rising Star', description: 'Reach Level 5', icon: 'star', stat: 'level', target: 5 },
-    { id: 'level10', title: 'Shining Star', description: 'Reach Level 10', icon: 'star', stat: 'level', target: 10 },
-    { id: 'miner_ach', title: 'Deep Digger', description: 'Win 3 caves', icon: 'pickaxe', stat: 'caves', target: 3 },
-    { id: 'builder_ach', title: 'Master Builder', description: 'Place 200 blocks', icon: 'home', stat: 'blocks_placed', target: 200 },
+    { id: 'first_step', title: 'First Steps', icon: 'footprints', auto: true },
+    { id: 'first_kill', title: 'Warrior', icon: 'sword', stat: 'kills', target: 1 },
+    { id: 'serial_killer', title: 'Serial Slayer', icon: 'skull', stat: 'kills', target: 25 },
+    { id: 'centurion', title: 'Centurion', icon: 'landmark', stat: 'kills', target: 100 },
+    { id: 'first_spell', title: 'Apprentice', icon: 'magic', stat: 'spells', target: 1 },
+    { id: 'wizard', title: 'Wizard', icon: 'wizard', stat: 'spells', target: 50 },
+    { id: 'first_chest', title: 'Treasure Hunter', icon: 'chest-closed', stat: 'chests', target: 1 },
+    { id: 'level5', title: 'Rising Star', icon: 'star', stat: 'level', target: 5 },
+    { id: 'level10', title: 'Shining Star', icon: 'star', stat: 'level', target: 10 },
+    { id: 'miner_ach', title: 'Deep Digger', icon: 'pickaxe', stat: 'caves', target: 3 },
+    { id: 'builder_ach', title: 'Master Builder', icon: 'home', stat: 'blocks_placed', target: 200 },
 ];
 // The feats first: they teach the verbs, and the milestones only count.
 export const ACHIEVEMENTS: readonly Mark[] = [...FEATS, ...MILESTONES];
@@ -36,7 +36,7 @@ export const statsOr = (v: Saved<QuestStats> | null | undefined): QuestStats => 
   return {
     ...o,
     kills: numOr(o.kills), spells: numOr(o.spells), blocks_placed: numOr(o.blocks_placed),
-    blocks_broken: numOr(o.blocks_broken), caves: numOr(o.caves), chests: numOr(o.chests), distance: numOr(o.distance),
+    caves: numOr(o.caves), chests: numOr(o.chests), distance: numOr(o.distance),
     deaths: numOr(o.deaths), level: numOr(o.level, 1),
     kills_by_type: objOr(o.kills_by_type as QuestStats['kills_by_type'], {}),
     verbs: verbsOr(o.verbs), sieges: numOr(o.sieges),
@@ -73,7 +73,7 @@ export const freshQuestState = (): Journal => ({
     completedQuestIds: [],
     stats: {
         kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0,
-        blocks_broken: 0, caves: 0, chests: 0, distance: 0, deaths: 0, level: 1,
+        caves: 0, chests: 0, distance: 0, deaths: 0, level: 1,
         verbs: verbsOr({}), sieges: 0,
     },
     unlockedAchievements: ['first_step'],

@@ -73,33 +73,27 @@ describe('spawnTargetY', () => {
 });
 
 describe('resolveSpawnGround', () => {
-  it('uses a placed block-ground immediately when present (no probe, no retry)', () => {
-    expect(resolveSpawnGround(64, null, 0)).toEqual({ groundY: 64, retry: false, incFails: false });
-    // block ground wins even if a physics probe value also exists
-    expect(resolveSpawnGround(64, 30, 5)).toEqual({ groundY: 64, retry: false, incFails: false });
-  });
-
   it('falls back immediately (no retry) when the physics probe is unavailable', () => {
-    expect(resolveSpawnGround(null, null, 0, false)).toEqual({
+    expect(resolveSpawnGround(null, 0, false)).toEqual({
       groundY: SPAWN_FALLBACK_Y, retry: false, incFails: false,
     });
   });
 
   it('uses a valid physics ground (> probe-min)', () => {
-    expect(resolveSpawnGround(null, 30, 0, true)).toEqual({ groundY: 30, retry: false, incFails: false });
+    expect(resolveSpawnGround(30, 0, true)).toEqual({ groundY: 30, retry: false, incFails: false });
   });
 
   it('retries (counting the frame toward the wait) on an invalid probe while the wait is under its bound', () => {
     const retry = { groundY: null, retry: true, incFails: true };
-    expect(resolveSpawnGround(null, null, 0, true)).toEqual(retry); // null probe
-    expect(resolveSpawnGround(null, NaN, 0, true)).toEqual(retry); // NaN probe
-    expect(resolveSpawnGround(null, 15, 0, true)).toEqual(retry); // == PROBE_MIN_Y -> rejected (<=)
-    expect(resolveSpawnGround(null, 10, SPAWN_PROBE_MAX_SEC - 1 / 30, true, 1 / 60)).toEqual(retry); // still under the bound
+    expect(resolveSpawnGround(null, 0, true)).toEqual(retry); // null probe
+    expect(resolveSpawnGround(NaN, 0, true)).toEqual(retry); // NaN probe
+    expect(resolveSpawnGround(15, 0, true)).toEqual(retry); // == PROBE_MIN_Y -> rejected (<=)
+    expect(resolveSpawnGround(10, SPAWN_PROBE_MAX_SEC - 1 / 30, true, 1 / 60)).toEqual(retry); // still under the bound
   });
 
   it('falls back (no more retry) once the bounded probe wait is exhausted', () => {
     // the frame whose step reaches the bound falls back, and still counts
-    expect(resolveSpawnGround(null, null, SPAWN_PROBE_MAX_SEC - 1 / 60, true, 1 / 60)).toEqual({
+    expect(resolveSpawnGround(null, SPAWN_PROBE_MAX_SEC - 1 / 60, true, 1 / 60)).toEqual({
       groundY: SPAWN_FALLBACK_Y, retry: false, incFails: true, blind: true,
     });
   });
@@ -109,13 +103,13 @@ describe('resolveSpawnGround', () => {
     expect(SPAWN_PROBE_MAX_SEC, 'the wait ends before the top tier streams the spawn corner').toBeGreaterThan(3.15);
     for (const hz of [60, 120, 144]) {
       let waited = 0, frames = 0;
-      while (resolveSpawnGround(null, null, waited, true, 1 / hz).retry) { waited += 1 / hz; frames++; }
+      while (resolveSpawnGround(null, waited, true, 1 / hz).retry) { waited += 1 / hz; frames++; }
       expect(Math.abs(frames / hz - SPAWN_PROBE_MAX_SEC), `at ${hz} Hz the wait was ${frames} frames, ${(frames / hz).toFixed(2)} s`).toBeLessThan(2 / hz);
     }
   });
 
   it('accepts a probe value just above the min', () => {
-    expect(resolveSpawnGround(null, 16, 0, true)).toEqual({ groundY: 16, retry: false, incFails: false });
+    expect(resolveSpawnGround(16, 0, true)).toEqual({ groundY: 16, retry: false, incFails: false });
   });
 });
 

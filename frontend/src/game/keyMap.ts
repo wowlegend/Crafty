@@ -1,21 +1,9 @@
-// keyMap.ts — the binding SINGLE SOURCE OF TRUTH (UX-legibility interleave, 2026-06-13).
-// CombatInstructions + the keyMap.test anti-drift gate both consume this, so the HUD can never
-// again advertise a key with no handler (the "M - Magic" lie that prompted this pass).
-//
-// 2026-08-05 — THE OTHER DIRECTION WAS NEVER GUARDED, and two real bindings had fallen through it:
-// L (quest log, M-NARRATIVE.3) and Q (claim completed quests) were handled live in InputManager and
-// advertised NOWHERE in here, so the controls panel never taught either. Q was on the title screen only;
-// L was invisible entirely, sitting right beside the E/M/C/B/U toggles that ARE listed. An advertised key
-// with no handler is a lie; a handler with no advertisement is a feature the player never finds. A new
-// key needs its row here, and nothing checks that it has one.
-//   • `code` rows are keydown-handled — each must have a live handler.
-//   • Move / mouse / wheel rows are informational (no `code`).
-//   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
-// `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
+// keyMap.ts: every key the game answers to, as the controls panel teaches them and the README's table lists them (scripts/ci/controls-table.mjs). A
+// new key needs its row here, and nothing checks that it has one. A row with `power` is taught once the player owns what it is for
+// (travel/powers.ts). `labelKey` is what the panel shows; `label` is the README's English.
 import type { Line } from '../i18n/i18n.ts';
 
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
-export type AspectVerb = 'snare' | 'roar';
 export interface KeyRow {
   readonly key: string;
   readonly code?: string;
@@ -23,7 +11,6 @@ export interface KeyRow {
   readonly labelKey: Line;
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
-  readonly verb?: AspectVerb;
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }
@@ -47,8 +34,8 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: '1–4', label: 'Fire, frost, storm, void (hold: the great one)', labelKey: 'controls.elements', group: 'Aspects' },
   { key: 'F', code: 'KeyF', label: 'Throw the last element again', labelKey: 'controls.cast', group: 'Aspects' },
   { key: 'R', code: 'KeyR', label: 'With a full fire: wake the Heart', labelKey: 'controls.awaken', group: 'Aspects' },
-  { key: 'X', code: 'KeyX', verb: 'snare', label: 'Bind a weak monster, or fuse two bound', labelKey: 'controls.bind', group: 'Aspects' },
-  // --- Panels: three where there were seven (the HUD lane, DECISIONS 2026-10-29 item 96) ---
+  { key: 'X', code: 'KeyX', label: 'Bind a weak monster, or fuse two bound', labelKey: 'controls.bind', group: 'Aspects' },
+  // --- Panels: three where there were seven ---
   { key: 'Tab', code: 'Tab',    label: 'Character: gear and powers', labelKey: 'controls.character', group: 'Panels' },
   { key: 'K',   code: 'KeyK',   label: 'Powers: elements, runes, the Heart', labelKey: 'controls.powers', group: 'Panels' },
   { key: 'J',   code: 'KeyJ',   label: 'Journal: quests, achievements',           labelKey: 'controls.journal',   group: 'Panels' },

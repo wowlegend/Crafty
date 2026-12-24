@@ -107,15 +107,10 @@ export function respawnAnchor(x: number, z: number, lights: readonly Light[]): L
   return near.kind === 'shrine' ? { ...near, z: near.z + SHRINE_RISE_M } : near;
 }
 
-// blockGroundY: highest placed-block y at origin, or null. physicsY: raycast ground, or null.
-// waitedSec: the seconds already waited (before this frame); stepSec: this frame's step. Returns { groundY, retry,
-// incFails }: the caller adds stepSec to its wait when incFails, teleports-to-freeze + returns when retry, else spawns at
-// spawnTargetY(groundY). The fallback comes on the frame whose step reaches SPAWN_PROBE_MAX_SEC, and carries
-// `blind: true`: the caller follows that drop (followBlindDrop).
-// probeAvailable: whether the physics raycast (getMobGroundLevel) exists this frame. If NOT, the
-// old code skipped the probe branch entirely -> immediate fallback (no retry, no fail-increment).
-export function resolveSpawnGround(blockGroundY: number | null | undefined, physicsY: number | null | undefined, waitedSec: number, probeAvailable = true, stepSec = 0): SpawnGround {
-  if (blockGroundY != null) return { groundY: blockGroundY, retry: false, incFails: false };
+// physicsY: what a ray meets, or null. waitedSec: the seconds waited before this frame; stepSec: this frame's step, which the caller adds to its
+// wait when `incFails`. The fallback comes on the frame whose step reaches SPAWN_PROBE_MAX_SEC, with `blind`: the caller follows that drop
+// (followBlindDrop). Without a probe (probeAvailable) there is nothing to wait for.
+export function resolveSpawnGround(physicsY: number | null | undefined, waitedSec: number, probeAvailable = true, stepSec = 0): SpawnGround {
   if (!probeAvailable) return { groundY: SPAWN_FALLBACK_Y, retry: false, incFails: false };
   if (answers(physicsY)) return { groundY: physicsY, retry: false, incFails: false };
   if (waitedSec + stepSec < SPAWN_PROBE_MAX_SEC - EPS) return { groundY: null, retry: true, incFails: true };

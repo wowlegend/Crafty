@@ -152,7 +152,7 @@ function spawn(p: Self, f: Frame) {
   const { getMobGroundLevel, getMobFloor } = useGameStore.getState(), anchor = p.spawn.anchor.current;
   const probe = riseGround(anchor, getMobGroundLevel, getMobFloor);
   const ground = probe ? anchorGround(probe, anchor) : null;
-  const found = resolveSpawnGround(null, ground ? ground.y : null, p.spawn.probeWait.current, !!probe, f.dt);
+  const found = resolveSpawnGround(ground ? ground.y : null, p.spawn.probeWait.current, !!probe, f.dt);
   if (found.incFails) p.spawn.probeWait.current += f.dt;
   if (found.retry) { hold(f, spawnHold(anchor)); return; }
   const capsule = f.body.collider(0);

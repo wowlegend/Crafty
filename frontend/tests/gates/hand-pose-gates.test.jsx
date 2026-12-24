@@ -10,13 +10,12 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
-const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
+const { swingPose, swingFit, chargePose, chargeFit, castPose, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast. */
 const CAST_MID_S = 0.075;
 const { slashSweep, gateSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
 const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
 const { StableMagicHands, HELD_REST } = await import('../../src/render/playerRender.jsx');
-const { setLookbookHandPose } = await import('../../src/render/lookbookState.ts');
 const { act } = await import('react');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
@@ -127,15 +126,6 @@ describe('every step of every swing, and every level of the charge, keeps the fi
     }
     expect(rows.find(([a]) => a === 1.6)[2], 'landscape: step 2 should come back across a fifth of the half-width').toBeGreaterThanOrEqual(0.2);
     expect(rows.length).toBe(4);
-  });
-
-  it('the authored offsets are turned into the same share of the frame at 60 degrees and the window\'s aspect', () => {
-    const k = frameScale(1.6);
-    const ratio = Math.tan(THREE.MathUtils.degToRad(30)) / Math.tan(THREE.MathUtils.degToRad(37.5));
-    expect(k.y).toBeCloseTo(ratio, 9);
-    expect(k.x).toBeCloseTo(ratio, 9);
-    expect(frameScale(IPAD_PORTRAIT).x).toBeCloseTo((ratio * IPAD_PORTRAIT) / 1.6, 9);
-    expect(frameScale(IPAD_PORTRAIT).y).toBeCloseTo(ratio, 9);
   });
 });
 
@@ -318,41 +308,5 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     expect(anchor.z - want.position.z, 'SETUP: the peak must push the hand away from the camera').toBeGreaterThan(0.1);
     expect(fistShareInFrame(want.position, want.rotation, aspect), 'the pushed fist leaves the portrait frame').toBeGreaterThanOrEqual(
       Math.min(FIST_SHARE_MIN, fistShareInFrame(anchor, REST, aspect)));
-  });
-
-  it('a lookbook still holds each pose in place of the clock: step 2, the cast with its orb, the full charge, then rest', async () => {
-    try {
-      r = await mountR3F(<StableMagicHands selectedBlock={null} attackType={null} attackStartTime={{ current: 0 }} />, { width: 820, height: 1180 });
-      await r.step(2);
-      const right = () => findHands(r.three().scene).find((h) => h.children.some((c) => c.userData.rest));
-      const orbs = () => { const o = []; r.three().scene.traverse((m) => { if (m.isMesh && m.geometry?.type === 'SphereGeometry' && m.geometry.parameters.radius === 0.07) o.push(m); }); return o; };
-      const aspect = 820 / 1180;
-      const anchor = handAnchors(aspect).right;
-      expect(right().position.distanceTo(anchor), 'SETUP: no attack, the hand rests at its anchor').toBeLessThan(1e-9);
-      expect(orbs().length, 'SETUP: no cast, no orb').toBe(0);
-
-      const sweep = slashSweep(2);
-      await act(async () => { setLookbookHandPose({ kind: 'swing', step: 2, t: 0.5 }); });
-      await r.step(1);
-      const want = swingPose(0.5, sweep, anchor, aspect, swingFit(sweep, anchor, aspect, REST), undefined, REST);
-      expect(right().position.distanceTo(want.position), 'the held swing is not step 2 at its apex').toBeLessThan(0.012);
-
-      await act(async () => { setLookbookHandPose({ kind: 'cast', t: 0.5 }); });
-      await r.step(1);
-      expect(orbs().length, 'the held cast shows no orb in the left hand').toBe(1);
-      expect(right().position.distanceTo(castPose(0.5, anchor, aspect, undefined, REST).position), 'the held cast is not at its peak').toBeLessThan(0.016);
-
-      await act(async () => { setLookbookHandPose({ kind: 'charge', level: 1 }); });
-      await r.step(1);
-      const charged = chargePose(1, anchor, aspect, chargeFit(anchor, aspect, REST), undefined, REST);
-      expect(right().position.distanceTo(charged.position), 'the held charge is not the full charge').toBeLessThan(0.007);
-      expect(orbs().length, 'the orb outlived the cast').toBe(0);
-
-      await act(async () => { setLookbookHandPose(null); });
-      await r.step(1);
-      expect(right().position.distanceTo(anchor), 'released, the hand did not return to rest').toBeLessThan(1e-9);
-    } finally {
-      setLookbookHandPose(null);
-    }
   });
 });

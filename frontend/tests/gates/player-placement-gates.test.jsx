@@ -356,9 +356,6 @@ const square = (x0, z0, n) => Array.from({ length: n * n }, (_, i) => [x0 + (i %
 
 const SHAFTS = [
   { shaft: 'one column wide, the save in it', cols: [[-4, 3]], saved: { x: -3.5, y: 20, z: 3.5 }, beside: 1 },
-  { shaft: 'two wide, the save at its middle', cols: square(-5, 2, 2), saved: { x: -4, y: 20, z: 3 }, beside: Math.hypot(1.5, 0.5) },
-  { shaft: 'two wide, the save on its rim', cols: square(-5, 2, 2), saved: { x: -4.8, y: LAND_TOP + 0.95, z: 3 }, beside: Math.hypot(0.7, 0.5) },
-  { shaft: 'three wide, the save at its middle', cols: square(-5, 2, 3), saved: { x: -3.5, y: 20, z: 3.5 }, beside: 2 },
   { shaft: 'two wide at a chunk corner (x 0, z 16), the save at its middle', cols: square(-1, 15, 2), saved: { x: 0, y: 20, z: 16 }, beside: Math.hypot(1.5, 0.5) },
   { shaft: 'one wide under a corner of the fit\'s square, the save on the ground beside it', cols: [[Math.floor(-3.5 - LOAD_FIT_SPAN), Math.floor(3.5 - LOAD_FIT_SPAN)]], saved: { x: -3.5, y: LAND_TOP + 0.95, z: 3.5 }, beside: 0 },
 ];

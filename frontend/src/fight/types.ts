@@ -16,7 +16,7 @@ export type Path = readonly PathKey[];
 export type Track = readonly (readonly number[])[];
 
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
-export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw';
+export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite';
 /** 1 a knife, 2 a sword, 3 a finisher or an axe, 4 a great sword or a charged blow, 5 a hammer or a giant. */
 export type Force = 1 | 2 | 3 | 4 | 5;
 export type Reaction = 'flinch' | 'stagger' | 'reel' | 'knockdown';

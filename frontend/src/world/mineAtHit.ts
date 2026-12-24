@@ -46,7 +46,6 @@ export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak
     if (payload.drop === 'chest') { store.addToInventory('chest', 1); handPaid([key], 'chest', 1); }
     else payBrokenBlocks([payload]);
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
-    store.onBlockBreak?.();
 }
 
 const NOTHING = { tree: null, thing: null };
@@ -129,7 +128,6 @@ function digSoft(cell: Point, h: Hit, store: GameState, editCells: EditCells, pl
             for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
             s.setWorldBlocks(newBlocks);
             playBreak?.(h.hitPoint, broken[0]?.blockType);
-            s.onBlockBreak?.();
             resolve(applied.length);
         });
     });
@@ -158,7 +156,6 @@ function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak
             for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
             s.setWorldBlocks(newBlocks);
             playBreak?.(h.hitPoint, broken[0]?.blockType);
-            s.onBlockBreak?.();
             resolve(applied.length);
         });
     });

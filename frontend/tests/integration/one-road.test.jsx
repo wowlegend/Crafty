@@ -32,7 +32,7 @@ describe('the way follows the one road', () => {
     expect(followed(state({ missions: { bell: { done: true } } }), HERE, {}).kind).toBe('home');
   });
 
-  it('names what to do, over a bounty', () => {
+  it('names what to do', () => {
     vi.useFakeTimers();
     useGameStore.setState(state({ missions: { bell: { heard: true } }, hearthLit: true }));
     roadTo({ id: 'bell', at: null });

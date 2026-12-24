@@ -11,15 +11,12 @@
  * Force sets all of it, damage none of it, as in the fight itself.
  */
 import { HOLD_MS } from '../fight/holds.ts';
+import type { Answer, BlowKind, Force, Material } from '../fight/types.ts';
 import type manifest from './fightManifest.json';
 
 export type Grain = keyof typeof manifest.voices;
-export type Force = 1 | 2 | 3 | 4 | 5;
 export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists';
 export type Weight = 'light' | 'heavy' | 'charged' | 'full';
-export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite' | 'wave';
-export type Material = 'flesh' | 'hide' | 'bone' | 'bark' | 'chitin' | 'stone' | 'metal' | 'ember' | 'ice' | 'spirit';
-export type Result = 'hit' | 'broke' | 'killed' | 'guarded' | 'guardBroke' | 'parried' | 'dodged' | 'immune' | 'missed';
 
 /** One grain of a sound: `db` over the level it was baked at, `rate` its pitch, `at` milliseconds after the event. */
 export interface Layer { grain: Grain; db: number; rate: number; at: number }
@@ -95,7 +92,7 @@ const BY_FORCE: Readonly<Record<Force, Weigh>> = {
 };
 
 const CRACK: Readonly<Record<BlowKind, Grain>> = {
-  edge: 'crack:edge', point: 'crack:point', blunt: 'crack:blunt', claw: 'crack:claw', bite: 'crack:bite', wave: 'air:gust',
+  edge: 'crack:edge', point: 'crack:point', blunt: 'crack:blunt', claw: 'crack:claw', bite: 'crack:bite',
 };
 /** What a body is made of, to the ear: its own grain, what comes off it, and where it sits beside the weapon's crack. */
 const BODY: Readonly<Record<Material, { body: Grain; rate: number; after: Grain | null; afterRate: number; crackDb: number }>> = {
@@ -116,11 +113,10 @@ const down = (force: Force): Force => Math.max(1, force - 1) as Force;
  * A blow that arrived. `immune` is one the body shrugs off: the blade rings and comes back, which tells the player to bring
  * something else. `size` is how big the struck body is against a man (a pup 0.5, a brute 1.8): a big one answers lower.
  */
-export function contactSound(blow: { kind: BlowKind; force: Force }, material: Material, result: Result, size = 1, lit: Lit | null = null): Sound {
+export function contactSound(blow: { kind: BlowKind; force: Force }, material: Material, result: Answer, size = 1, lit: Lit | null = null): Sound {
   const f = BY_FORCE[blow.force];
   const low = (db = 0) => layer('low', f.low + db, f.rate, 3);
   switch (result) {
-    case 'missed': return { layers: [] };
     case 'dodged': return { layers: [layer('dodge')], dip: { music: -9, world: -9, ms: 260 } };
     case 'parried':
       return { layers: [layer('parry', 2, 1.02), layer('crack:blunt', 0), layer('knock:heavy', 4, 1.05, 1), layer('low', 0, 1, 3)], room: -8, dip: { music: -34, world: -34, ms: 320 } };

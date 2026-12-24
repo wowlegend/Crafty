@@ -28,7 +28,7 @@ export const DECAL_GEOMETRY = {
 /** One mark on the ground: its middle, or for a sector the dragon, and how big; a sector and a lane point along `heading`. */
 export interface Decal extends Flat { shape: keyof typeof DECAL_GEOMETRY; radius: number; heading?: number }
 
-export { DECAL_LIFT, DRAPE_STEP };
+export { DECAL_LIFT };
 /** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
 const DRAPE_SAMPLES = 8;
 
