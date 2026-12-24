@@ -3,19 +3,19 @@
 // Atmosphere.tsx resolves it once a frame into the sky frame's `blood`, which is what a reader wants.
 import { isBloodNight, tonight, type NightClock } from '../game/bloodMoon.ts';
 import { SCRIPT_KEYS, bloodSky, parseKey } from './colourScript.js';
+import { smoothstep } from '../utils/curves.ts';
 
 // Cycle fractions (0.5 is nightfall, 1 the dawn): the red starts on the horizon about 20 s before the horn and is whole
 // 10 s after it, and it drains out of the sky through the dawn. At a dawn rush's rate the drain takes about 1.5 s.
 const BLOOD_DUSK = Object.freeze([0.458, 0.521]);
 const BLOOD_DAWN = Object.freeze([0.95, 1.015]);
 
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** PURE. How far into the red the sky is at cycle fraction `f` of a blood moon's day. */
 export function bloodRamp(f: number) {
   if (!Number.isFinite(f)) return 0;
   const late = f < 0.25 ? f + 1 : f; // the morning belongs to the night it ends
-  return smooth(BLOOD_DUSK[0], BLOOD_DUSK[1], late) * (1 - smooth(BLOOD_DAWN[0], BLOOD_DAWN[1], late));
+  return smoothstep(BLOOD_DUSK[0], BLOOD_DUSK[1], late) * (1 - smoothstep(BLOOD_DAWN[0], BLOOD_DAWN[1], late));
 }
 
 // Asked every frame, answered once a night.
@@ -100,6 +100,6 @@ export function installBloodSky() {
   bloodSky.keys = { ...SCRIPT_KEYS, ...Object.fromEntries(Object.entries(BLOOD_AUTHORED).map(([name, key]) => [name, parseKey(key)])) };
   bloodSky.at = (state, f) => {
     if (Number.isNaN(from)) from = performance.now();
-    return bloodAt(state, f) * smooth(0, ARRIVES_MS, performance.now() - from);
+    return bloodAt(state, f) * smoothstep(0, ARRIVES_MS, performance.now() - from);
   };
 }

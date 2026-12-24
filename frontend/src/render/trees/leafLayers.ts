@@ -6,6 +6,8 @@
 //           A  a leaf's edge as a distance, 0.5 on the edge, so the cut stays crisp however near the eye
 //   relief  RG the slope of the leaf or the bark
 
+import { clamp01 } from '../../utils/curves.ts';
+import { mulberry32 } from '../../game/seededRandom.ts';
 const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
   'barkOak', 'barkBirch', 'barkPine', 'barkSmooth', 'barkPalm'] as const;
@@ -18,19 +20,6 @@ export const FIRST_BARK = LAYER.barkOak;
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
 export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
-
-/** A small seeded generator (mulberry32). */
-export function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** The share of a layer's texels that the cut at the edge keeps. */
 export function coverage(data: Uint8Array, from: number, count: number) {
@@ -87,7 +76,7 @@ function unpackLayers(detail: ArrayLike<number>, relief: ArrayLike<number>, S = 
 export function plainLayers(S = 64) {
   const detail = new Uint8Array(S * 2 * S * LAYERS.length * 4), relief = new Uint8Array(S * S * LAYERS.length * 4);
   LAYERS.forEach((_, l) => {
-    const r = rng(41 + l * 97), dabs = Array.from({ length: 26 }, () => [0.12 + 0.76 * r(), 0.08 + 0.84 * r(), 0.05 + 0.05 * r()]);
+    const r = mulberry32(41 + l * 97), dabs = Array.from({ length: 26 }, () => [0.12 + 0.76 * r(), 0.08 + 0.84 * r(), 0.05 + 0.05 * r()]);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       let sd = -1;
       for (const [u, v, q] of dabs) sd = Math.max(sd, q - Math.hypot((x + 0.5) / S - u, (y + 0.5) / S - v));

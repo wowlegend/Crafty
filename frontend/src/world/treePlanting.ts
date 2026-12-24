@@ -13,11 +13,10 @@ import type { Flora } from './biomeTable.ts';
 import type { PlantedKind } from './treeKinds.ts';
 import type { ColumnHash, Noise } from './worldNoise.ts';
 import type { Flat } from '../types/place.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 
 const GRASS = 1, DIRT = 2, SAND = 4, SNOW = 5;
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /** No flora grows denser: the cheap first cut of the column hash. */
 export const DENSEST = 0.075;
@@ -41,7 +40,7 @@ const edge = (w: number, lo: number, hi: number) => w > lo && w < hi;
 interface Wood { density(w: number): number; kind(r: number, w: number, g: number): TreeKind }
 const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | 'shore', Wood>> = {
   forest: {
-    density: (w) => 0.003 + 0.07 * smooth(-0.34, 0.12, w),
+    density: (w) => 0.003 + 0.07 * smoothstep(-0.34, 0.12, w),
     kind: (r, w, g) => {
       if (edge(w, -0.36, -0.06) && r < 0.6) return 'sapling';
       if (g > 0.3) return pick(r, 0.82, 'birch', 0.9, 'sapling', 0.95, 'oak', 1, 'snag');
@@ -50,25 +49,25 @@ const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | '
     },
   },
   plains_tree: {
-    density: (w) => 0.0022 + 0.04 * smooth(0.36, 0.66, w),
+    density: (w) => 0.0022 + 0.04 * smoothstep(0.36, 0.66, w),
     kind: (r, w, g) => (edge(w, 0.36, 0.5) && r < 0.5 ? 'sapling' : g > 0.35 ? pick(r, 0.75, 'birch', 1, 'oak') : g < -0.4 ? pick(r, 0.7, 'maple', 1, 'oak') : pick(r, 0.72, 'oak', 0.82, 'maple', 0.93, 'birch', 1, 'sapling')),
   },
   flowers: {
-    density: (w) => 0.002 + 0.03 * smooth(0.3, 0.62, w),
+    density: (w) => 0.002 + 0.03 * smoothstep(0.3, 0.62, w),
     kind: (r, w, g) => (g > 0 ? pick(r, 0.7, 'birch', 0.85, 'sapling', 1, 'oak') : pick(r, 0.5, 'maple', 0.7, 'sapling', 0.85, 'birch', 1, 'oak')),
   },
   pine: {
-    density: (w) => 0.005 + 0.062 * smooth(-0.4, 0.15, w),
+    density: (w) => 0.005 + 0.062 * smoothstep(-0.4, 0.15, w),
     kind: (r, w, g) => pick(r, 0.84, 'pine', g > 0.25 ? 0.95 : 0.88, 'birch', 0.96, 'sapling', 1, 'snag'),
   },
   jungle: {
-    density: (w) => 0.012 + 0.063 * smooth(-0.5, 0, w),
+    density: (w) => 0.012 + 0.063 * smoothstep(-0.5, 0, w),
     kind: (r, w) => (edge(w, -0.5, -0.2) && r < 0.4 ? 'palm' : pick(r, 0.56, 'jungle', 0.72, 'palm', 0.86, 'oak', 1, 'sapling')),
   },
-  savanna: { density: (w) => 0.003 + 0.009 * smooth(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
-  swamp: { density: (w) => 0.008 + 0.028 * smooth(-0.4, 0.3, w), kind: (r) => pick(r, 0.7, 'willow', 0.86, 'snag', 1, 'sapling') },
-  snow: { density: (w) => 0.003 + 0.045 * smooth(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
-  shore: { density: (w) => 0.003 + 0.022 * smooth(-0.1, 0.4, w), kind: () => 'palm' },
+  savanna: { density: (w) => 0.003 + 0.009 * smoothstep(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
+  swamp: { density: (w) => 0.008 + 0.028 * smoothstep(-0.4, 0.3, w), kind: (r) => pick(r, 0.7, 'willow', 0.86, 'snag', 1, 'sapling') },
+  snow: { density: (w) => 0.003 + 0.045 * smoothstep(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
+  shore: { density: (w) => 0.003 + 0.022 * smoothstep(-0.1, 0.4, w), kind: () => 'palm' },
 };
 const WARM: ReadonlySet<Flora> = new Set<Flora>(['jungle', 'savanna', 'cactus', 'plains_tree', 'flowers']);
 

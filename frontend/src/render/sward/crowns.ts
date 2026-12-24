@@ -2,7 +2,7 @@
 import { firstTime } from './firstTime.ts';
 import { DataUtils, type Plane } from 'three';
 import type { Draw, Tree } from '../trees/forest.ts';
-import { rng } from '../trees/leafLayers.ts';
+import { mulberry32 } from '../../game/seededRandom.ts';
 import type { Tier } from '../tierGovernor.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { SMALL } from './swardShaders.ts';
@@ -85,7 +85,7 @@ export const crowns = {
     if (count === 0 || this.told + count > ROOM) return;
     this.twigs ??= new Uint32Array(ROOM * TWIG_WORDS);
     // In no order, so that any first part of them is the whole crown: a pine grows them from its foot up, a bush lump by lump.
-    const order = Array.from({ length: count }, (_, i) => i), r = rng(count);
+    const order = Array.from({ length: count }, (_, i) => i), r = mulberry32(count);
     for (let i = count - 1; i >= 0; i--) { const j = Math.floor(r() * (i + 1)), from = order[j] * TWIG_WORDS; order[j] = order[i]; this.twigs.set(twigs.subarray(from, from + TWIG_WORDS), (this.told + i) * TWIG_WORDS); }
     const few = new Float32Array(Math.min(count, LOOKED) * 4), foot = new Float32Array(this.twigs.buffer, this.told * TWIG_WORDS * 4);
     for (let i = 0; i < few.length / 4; i++) few.set([...foot.subarray(i * TWIG_WORDS, i * TWIG_WORDS + 3), 0.8 * DataUtils.fromHalfFloat(this.twigs[(this.told + i) * TWIG_WORDS + 3] & 0xffff)], i * 4);

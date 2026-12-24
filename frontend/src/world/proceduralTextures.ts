@@ -6,6 +6,7 @@ import type { Rgb } from './biomeTable.ts';
 import { BLOCK_ID, BLOCK_NAME, type BlockName } from './blockIds.ts';
 import { bakedTexels, type Bytes } from './blockTexels.ts';
 import { BLOCK_LAYER_COUNT, FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer, type FaceVariant } from './materialGrammar.ts';
+import { clamp01, smoothstep } from '../utils/curves.ts';
 
 const SIZE = TILE_TEXELS;
 const BLOCK_STONE = BLOCK_ID.stone;
@@ -63,9 +64,7 @@ function hash(x: number, y: number, seed: number) {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const smoothstep = (a: number, b: number, t: number) => smooth(clamp01((t - a) / (b - a)));
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** Value noise on a lattice whose cells divide the tile, so it wraps seamlessly at the tile's edges. */
 function lattice(x: number, y: number, cellX: number, cellY: number, seed: number) {

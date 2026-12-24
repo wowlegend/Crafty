@@ -4,6 +4,7 @@
 
 import type { Flat } from '../types/place.ts';
 import type { Noise } from './worldNoise.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 /** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
 export const HOME_CALM_INNER = 500;
@@ -15,17 +16,11 @@ const LAIR_CALM_OUTER = 360;
  *  it; tests/world/land-shape.test.js holds the two equal. */
 export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
 
-/** 0 at e0, 1 at e1, eased at both ends. */
-export const smooth01 = (e0: number, e1: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
 /** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
 export function wildness(worldX: number, worldZ: number) {
-  const home = smooth01(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
+  const home = smoothstep(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
   if (home === 0) return 0;
-  return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
+  return home * smoothstep(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
 }
 
 // Regions. A walk that crosses a biome every hundred metres is a walk through a patchwork, and none of it reads as a place.
@@ -44,9 +39,9 @@ export type Way = Readonly<Flat>;
 
 /** The home valley's climate at a column, `warm` pointing from the Hearth to the warm country. */
 function homeClimate(noise2D: Noise, x: number, z: number, warm: Way) {
-  const lean = (along: number) => Math.sign(along) * smooth01(0, HOME_CALM_INNER, Math.abs(along)) * LEAN;
+  const lean = (along: number) => Math.sign(along) * smoothstep(0, HOME_CALM_INNER, Math.abs(along)) * LEAN;
   const bend = (salt: number) => (noise2D(x * 0.0035 + salt, z * 0.0035 - salt) + noise2D(x * 0.009 - salt, z * 0.009 + salt) * 0.2) * BEND;
-  const calm = smooth01(40, 160, Math.hypot(x, z)); // no border runs through the village
+  const calm = smoothstep(40, 160, Math.hypot(x, z)); // no border runs through the village
   return {
     temperature: 0.52 + lean(x * warm.x + z * warm.z) + bend(311) * calm,
     moisture: 0.5 + lean(x * -warm.z + z * warm.x) + bend(877) * 2 * calm,

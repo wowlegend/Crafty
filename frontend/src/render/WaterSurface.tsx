@@ -26,6 +26,7 @@ import { water } from './waterNodes.ts';
 import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
 import { createWaterMaterial } from './waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from './underwaterMaterial.js';
+import { smoothstep } from '../utils/curves.ts';
 
 /** Metres to the sheet's edge: just inside the camera's far plane, where it has long since become the sky's colour. */
 const REACH = 2900;
@@ -119,15 +120,9 @@ function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
 
 const INV_PI = 1 / Math.PI;
 
-/** Sun heights (the frame's sunDir y) between which the night comes over the water, whose cyan would keep all its chroma under a blue night sky:
- *  from just above the horizon, where the land's colour starts to fall, to the depth at which the land has lost its own. */
-const NIGHT_SUN_Y = [0.05, -0.2] as const;
-/** 0 by day, 1 once the sun is NIGHT_SUN_Y[1] below the horizon. */
-function nightOf(frame: Pick<SkyFrame, 'sunDir'>) {
-  const [a, b] = NIGHT_SUN_Y;
-  const t = Math.min(1, Math.max(0, (frame.sunDir[1] - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
+/** How far the night has come over the water, whose cyan would keep all its chroma under a blue night sky: from the sun just above the horizon, where
+ *  the land's colour starts to fall, to the depth at which the land has lost its own. */
+const nightOf = (frame: Pick<SkyFrame, 'sunDir'>) => smoothstep(0.05, -0.2, frame.sunDir[1]);
 
 /** The hour's light, from the frame Atmosphere published, as the water's shaders read it. */
 export function writeWaterLight(frame: SkyFrame) {

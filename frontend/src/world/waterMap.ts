@@ -5,6 +5,7 @@ import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { seanessAt } from './waterSwell.ts';
 import type { Noise } from './worldNoise.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 /** Texels a side of either map. */
 export const WATER_MAP_SIZE = 256;
@@ -17,7 +18,6 @@ const SHORE_REACH = 60;
 /** The running water's speed, metres a second: a narrow source hurries, a wide mouth hardly moves. */
 const RIVER_SPEED = [2.6, 0.7] as const;
 
-const smooth01 = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /** The drawn ground's height at a column (the smooth surface passes through groundY + 0.5). */
 const groundTop = (c: { groundY: number }) => c.groundY + 0.5;
@@ -91,15 +91,15 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       depth[k] = SEA_LEVEL - groundTop(c);
       const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step, c.continent);
       if (r.strength > 0 && r.dist < r.halfWidth * 1.6 + step) {
-        const wide = smooth01(4, 14, r.halfWidth);
+        const wide = smoothstep(4, 14, r.halfWidth);
         const across = Math.min(1, r.dist / Math.max(1, r.halfWidth * 1.6));
-        const speed = (RIVER_SPEED[0] + (RIVER_SPEED[1] - RIVER_SPEED[0]) * wide) * (1 - across * across) * r.strength * (1 - smooth01(-0.3, -0.42, c.continent));
+        const speed = (RIVER_SPEED[0] + (RIVER_SPEED[1] - RIVER_SPEED[0]) * wide) * (1 - across * across) * r.strength * (1 - smoothstep(-0.3, -0.42, c.continent));
         flow[k * 2] = r.flowX * speed; flow[k * 2 + 1] = r.flowZ * speed;
       }
       kind[k * 4] = sea * 255;
-      kind[k * 4 + 1] = (1 - smooth01(0.2, 0.36, c.temperature)) * 255;
-      kind[k * 4 + 2] = smooth01(0.62, 0.78, c.moisture) * smooth01(0.4, 0.55, c.temperature) * (1 - sea) * 255;
-      kind[k * 4 + 3] = (1 - smooth01(0.25, 0.45, c.moisture)) * 255;
+      kind[k * 4 + 1] = (1 - smoothstep(0.2, 0.36, c.temperature)) * 255;
+      kind[k * 4 + 2] = smoothstep(0.62, 0.78, c.moisture) * smoothstep(0.4, 0.55, c.temperature) * (1 - sea) * 255;
+      kind[k * 4 + 3] = (1 - smoothstep(0.25, 0.45, c.moisture)) * 255;
     }
   }
   const dist = shoreDistance(depth, size, step);

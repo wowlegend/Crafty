@@ -3,8 +3,10 @@
 // mass and to the whole crown, so the light falls on a few soft volumes and not on a thousand cards; how much sky each card sees through the
 // leaves above it is painted in. Three levels come from one tree: the same limbs and masses and fewer, larger cards of the same shuffled
 // list, so a tree keeps its outline as it crosses from one to the next. A (kind, variant, level) is the same arrays every time.
-import { LAYER, rng } from './leafLayers.ts';
+import { LAYER } from './leafLayers.ts';
+import { mulberry32 } from '../../game/seededRandom.ts';
 import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
+import { clamp01, smoothstep } from '../../utils/curves.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -14,8 +16,6 @@ type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: nu
 /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
 type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -88,7 +88,7 @@ export class Tree {
   constructor(level: number, seed: number, bark: Bark) {
     this.level = level;
     this.twigs = wantsTwigs && level < 2 ? [] : null;
-    this.r = rng(seed);
+    this.r = mulberry32(seed);
     this.bark = bark;
   }
 
@@ -125,7 +125,7 @@ export class Tree {
         const n = flare ? norm(add(out, [0, 1, 0], clamp01((k - 1) * 0.55))) : out;
         const under = clamp01(0.62 + 0.38 * n[1] + 0.25 * (1 - Math.abs(d[1])) * n[1]);
         const crown = this.sky(p, 0.62);
-        const ground = 0.6 + 0.4 * smooth(-0.1, 1.1, p[1]);
+        const ground = 0.6 + 0.4 * smoothstep(-0.1, 1.1, p[1]);
         const col = colour ? colour(p, t) : bark.colour;
         m.vert(p, n, s / S * girth, run / (bark.tile * bark.stretch), col, lerp(clamp01(lerp(0.55, 1, under) * crown * ground), 1, bark.open ?? 0), [this.bend(p[1]), swing * t, 0, phase], bark.layer, 0, bark.moss);
       }
@@ -223,8 +223,8 @@ export class Tree {
       const foot = add(c.at, c.stem, -(h - c.size) * 0.5);
       if (this.twigs && LEAFY.includes(c.layer)) {
         const p = add(c.at, c.stem, c.size * 0.55), nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]), n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
-        const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky);
-        twigWords(this.twigs, { ...c, crown: n3, ao, col: mix3(mix3(deep, body, smooth(0.02, 0.4, ao)), tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
+        const lit = clamp01(0.5 + 0.5 * n3[1]) * smoothstep(0.45, 1, c.k), ao = clamp01(sky);
+        twigWords(this.twigs, { ...c, crown: n3, ao, col: mix3(mix3(deep, body, smoothstep(0.02, 0.4, ao)), tip, clamp01(lit * lit * smoothstep(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
         continue;
       }
       const first = this.m.count;
@@ -233,9 +233,9 @@ export class Tree {
         const p = add(add(add(foot, c.stem, h * v), right, u * h * half), add([0, -1, 0], c.face, -0.35), h * (c.bow * v * v + 0.1 * half * 2));
         const nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]);
         const n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
-        const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky * (0.86 + 0.14 * v));
-        let col = mix3(deep, body, smooth(0.02, 0.4, ao));
-        col = mix3(col, tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.12 * v));
+        const lit = clamp01(0.5 + 0.5 * n3[1]) * smoothstep(0.45, 1, c.k), ao = clamp01(sky * (0.86 + 0.14 * v));
+        let col = mix3(deep, body, smoothstep(0.02, 0.4, ao));
+        col = mix3(col, tip, clamp01(lit * lit * smoothstep(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.12 * v));
         this.m.vert(p, n3, 0.5 + u * half * across, v * across, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.15 + 0.85 * v, (c.b.phase + c.phase * 0.12) % 1], c.layer, 1, through * lerp(0.45, 1, sky));
       }
       for (let i = 0; i + 1 < rows.length; i++) { const o = first + i * 2; this.m.i.push(o, o + 1, o + 3, o, o + 3, o + 2); }
@@ -433,7 +433,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     });
     lines.forEach((line, s) => {
       const k = stems[s][2] / 11.5;
-      t.tube(line, (u) => lerp(0.2, 0.035, Math.pow(u, 0.9)) * k, { sides: 8, rings: 9, flare: (u: number, a: number) => 1 + 0.55 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.35) * (0.6 + 0.4 * Math.cos(a * 4)), colour: (p) => mix3(hex('#4A4038'), BARK.birch.colour, smooth(0, 0.55, p[1] + 0.2 * Math.sin(p[0] * 9 + p[2] * 7))) });
+      t.tube(line, (u) => lerp(0.2, 0.035, Math.pow(u, 0.9)) * k, { sides: 8, rings: 9, flare: (u: number, a: number) => 1 + 0.55 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.35) * (0.6 + 0.4 * Math.cos(a * 4)), colour: (p) => mix3(hex('#4A4038'), BARK.birch.colour, smoothstep(0, 0.55, p[1] + 0.2 * Math.sin(p[0] * 9 + p[2] * 7))) });
     });
     const n = t.masses.length / lines.length;
     t.masses.slice().forEach((b, i: number) => {
@@ -527,8 +527,8 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
       const old = k > 0.86;
       t.strip(pts, cross(o, [0, 1, 0]), () => (level === 2 ? 1.6 : 1.2), {
         layer: LAYER.frond, rows: 5, fold: 0.42, phase: r(), swing: 1.2, flutter: 1.4,
-        colour: (u) => mix3(mix3(LEAF.palm.deep, LEAF.palm.body, smooth(0, 0.35, u)), old ? hex('#B59A4C') : LEAF.palm.tip, old ? 0.7 : 0.55 * u),
-        ao: (_p, u) => clamp01(lerp(0.35, 1, smooth(0, 0.4, u)) * lerp(1, 0.62, k)), normal: (_p, _u, s, f) => norm(add([f[0], Math.abs(f[1]) + 0.5, f[2]], o, 0.5 + s * 0.1)),
+        colour: (u) => mix3(mix3(LEAF.palm.deep, LEAF.palm.body, smoothstep(0, 0.35, u)), old ? hex('#B59A4C') : LEAF.palm.tip, old ? 0.7 : 0.55 * u),
+        ao: (_p, u) => clamp01(lerp(0.35, 1, smoothstep(0, 0.4, u)) * lerp(1, 0.62, k)), normal: (_p, _u, s, f) => norm(add([f[0], Math.abs(f[1]) + 0.5, f[2]], o, 0.5 + s * 0.1)),
       });
     }
     if (level < 2) for (let i = 0; i < 4; i++) {
@@ -618,11 +618,11 @@ function conifer(level: number, v: number, snow: boolean) {
   // Farther off the shelves of snow would run together in white stripes: they shrink and take on the needles' colour.
   const lies = [0.66, 0.56, 0.46][level], dim = [0, 0.2, 0.42][level];
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
-  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
+  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smoothstep(skirt, skirt + 2.5, p[1])) });
   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
   const heart = wantsTwigs ? 0.07 : [0.1, 0.2, 0.32][level];
   t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
-    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.4 + 0.5 * u) });
+    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smoothstep(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.4 + 0.5 * u) });
   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
   for (let i = 0; i < whorls; i++) {
     const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.965, 1 - Math.pow(1 - k, 1.12));
@@ -633,7 +633,7 @@ function conifer(level: number, v: number, snow: boolean) {
     const n = Math.max(level === 2 ? 4 : 4, Math.round(lerp(9, 5, k) * [1, 0.85, 0.7][level])), off = i * 1.31 + r();
     for (let j = 0; j < n; j++) {
       const a = off + (j + (r() - 0.5) * 0.4) / n * TAU, o = [Math.cos(a), 0, Math.sin(a)], l = L * (0.84 + 0.3 * r());
-      const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0), lift = l * 0.1;
+      const drop = lerp(0.42, -0.35, smoothstep(0.35, 1, k)) * l + (snow ? 0.12 * l : 0), lift = l * 0.1;
       const from = add(c, o, 0.05);
       const pts = [from, add(from, [o[0] * l * 0.35, lift * 0.5 - drop * 0.18, o[2] * l * 0.35]), add(from, [o[0] * l * 0.7, -drop * 0.62, o[2] * l * 0.7]), add(from, [o[0] * l, -drop + l * 0.05, o[2] * l])];
       const wide = [-o[2], (r() - 0.5) * 0.7, o[0]], ph = r(), shade = 0.86 + 0.14 * r();
@@ -641,7 +641,7 @@ function conifer(level: number, v: number, snow: boolean) {
       const seen = (u: number) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.7, 1, k) * shade);
       t.strip(pts, wide, () => width, {
         layer: LAYER.spray, laden: snow, rows: 3, fold: 0.34, phase: ph, swing: 0.7, flutter: 0.6, through: 0.25,
-        colour: (u, s) => mix3(mix3(leaf.deep, leaf.body, smooth(0.05, 0.75, u)), leaf.tip, smooth(0.55, 1.05, u) * (s === 0 ? 0.5 : 0.75)),
+        colour: (u, s) => mix3(mix3(leaf.deep, leaf.body, smoothstep(0.05, 0.75, u)), leaf.tip, smoothstep(0.55, 1.05, u) * (s === 0 ? 0.5 : 0.75)),
         ao: (_p, u) => seen(u), normal: (_p, _u, s) => norm([o[0] * 0.8 + wide[0] * s * 0.35, 0.62 + 0.2 * k, o[2] * 0.8 + wide[2] * s * 0.35]),
       });
       if (snow) {
@@ -665,7 +665,7 @@ function scots(level: number, v: number) {
   ringed(r, 4, off, (a) => t.mass([lean[0] + Math.cos(a) * W * (0.6 + 0.2 * r()), H - 1.7 + (r() - 0.5) * 0.8, lean[1] + Math.sin(a) * W * (0.6 + 0.2 * r())], [1.35 + r() * 0.4, 0.5 + r() * 0.12, 1.35 + r() * 0.4]));
   ringed(r, 4, off + 0.8, (a) => t.mass([lean[0] * 0.8 + Math.cos(a) * W * (0.7 + 0.35 * r()), H * 0.7 + (r() - 0.5) * 1.6, lean[1] * 0.8 + Math.sin(a) * W * (0.7 + 0.35 * r())], [1.2 + r() * 0.4, 0.45 + r() * 0.12, 1.2 + r() * 0.4]));
   ringed(r, 2, off + 2.2, (a) => t.mass([Math.cos(a) * W * 0.75, H * 0.52 + r() * 0.8, Math.sin(a) * W * 0.75], [0.85, 0.36, 0.85]));
-  const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smooth(H * 0.3, H * 0.7, p[1])) });
+  const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smoothstep(H * 0.3, H * 0.7, p[1])) });
   carry(t, line, { r: 0.09, from: [0.5, 0.98], rise: 0.15 });
   t.crown({ layers: [LAYER.clump], deep: hex('#235B47'), body: hex('#4A8A58'), tip: hex('#93B96A'), per: 2.6, size: 0.8, lift: 0.75, hang: 0, flat: 0.1, inner: 0.2, through: 0.5, swing: 0.7, wood: 0.018 });
   return t;

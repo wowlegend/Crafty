@@ -6,10 +6,11 @@ import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade, type Asker } from './landmarkGrade.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
-import { climateFields, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
+import { climateFields, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 export { LAIR_SITE } from './wilds.ts';
 
@@ -144,10 +145,10 @@ const FOOTHILL_AMP = 18;
 export function hearthGrade(land: number, worldX: number, worldZ: number, ring: Readonly<{ x: number; y: number; z: number }> | null = HOME_RING) {
   const ahead = ring !== null && ringAhead(ring.x, ring.z);
   const d = outpostDistance(worldX, worldZ, ahead ? ring : null), pad = HEARTH_Y + 0.5;
-  const y = d >= HEARTH_BLEND ? land : pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
+  const y = d >= HEARTH_BLEND ? land : pad + (land - pad) * smoothstep(0, HEARTH_BLEND, d);
   if (ring === null || ahead) return y;
   const out = Math.hypot(worldX + 0.5 - ring.x, worldZ + 0.5 - ring.z) - HOME_RING.level, level = ring.y - RING_AHEAD.over;
-  return out >= RING_BLEND ? y : level + (y - level) * smooth01(0, RING_BLEND, Math.max(0, out));
+  return out >= RING_BLEND ? y : level + (y - level) * smoothstep(0, RING_BLEND, Math.max(0, out));
 }
 
 /** The relief the wild lands add to a column: 0 wherever wildness is 0, so the home valley's heights are untouched. */
@@ -155,10 +156,10 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return 0;
   // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.ts -0.35).
-  const inland = smooth01(-0.3, 0.05, continent);
+  const inland = smoothstep(-0.3, 0.05, continent);
   if (inland === 0) return 0;
   // Where massifs stand: about a third of the land, in blobs a kilometre or two across.
-  const massif = smooth01(0.0, 0.5, noise2D(worldX * 0.00045 + 7919, worldZ * 0.00045 - 3571));
+  const massif = smoothstep(0.0, 0.5, noise2D(worldX * 0.00045 + 7919, worldZ * 0.00045 - 3571));
   let peaks = 0;
   if (massif > 0) {
     // Ridged multifractal (1 - |noise| squared, each octave weighted by the one before), so crests are sharp, valleys
@@ -212,8 +213,8 @@ function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: numb
   const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
-  const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
-  const strength = smooth01(0.35, 0.8, wild) * source;
+  const source = 1 - smoothstep(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
+  const strength = smoothstep(0.35, 0.8, wild) * source;
   if (strength === 0) return none;
   const line = (x: number, z: number) => {
     const mx = x + noise2D(x * RIVER_MEANDER_FREQ + 3301, z * RIVER_MEANDER_FREQ - 1907) * RIVER_MEANDER;
@@ -226,7 +227,7 @@ function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: numb
   const gx = line(worldX + 1, worldZ) - v, gz = line(worldX, worldZ + 1) - v;
   const g = Math.max(1e-6, Math.hypot(gx, gz));
   const dist = Math.abs(v) / g;
-  const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
+  const mouth = smoothstep(RIVER_SOURCE, RIVER_MOUTH, continent);
   const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
   // Along the line with the noise's high ground on one hand, so the whole length runs one way and never turns on itself.
   return { dist, halfWidth, strength, reach: RIVER_REACH / g, flowX: -gz / g, flowZ: gx / g };
@@ -241,5 +242,5 @@ export function riverCut(river: River, land: number) {
   // it had cut away. The reach is |noise| over the same slope that measures dist, so the two compare in metres.
   const valley = Math.max(river.halfWidth + 1,
     Math.min(river.halfWidth + Math.max(1, land - RIVER_BED_Y) * RIVER_BANK_RUN, river.reach * RIVER_VALLEY_SHARE));
-  return river.strength * (1 - smooth01(river.halfWidth, valley, river.dist));
+  return river.strength * (1 - smoothstep(river.halfWidth, valley, river.dist));
 }

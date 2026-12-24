@@ -1,3 +1,4 @@
+import { smoothstep } from '../utils/curves.ts';
 /** The sun's shafts, as render/nodePostFx.tsx casts them. */
 export const SUN_SHAFTS = { density: 0.97, decay: 0.95, weight: 1.1, exposure: 0.88, clampMax: 1 } as const;
 
@@ -12,8 +13,7 @@ const SHAFTS_FULL_BELOW = 0.2;
 const SHAFTS_HIGH_ABOVE = 0.48;
 export const SHAFTS_HIGH = 0.18;
 
-const rise = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
 export function shaftStrength(sunY: number) {
-  return rise(SHAFTS_FROM, SHAFTS_FULL_ABOVE, sunY) * (1 - (1 - SHAFTS_HIGH) * rise(SHAFTS_FULL_BELOW, SHAFTS_HIGH_ABOVE, sunY));
+  return smoothstep(SHAFTS_FROM, SHAFTS_FULL_ABOVE, sunY) * (1 - (1 - SHAFTS_HIGH) * smoothstep(SHAFTS_FULL_BELOW, SHAFTS_HIGH_ABOVE, sunY));
 }

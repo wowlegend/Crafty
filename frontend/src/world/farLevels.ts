@@ -15,6 +15,7 @@ import { pickBiome } from './biomeTable.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { FarEdits } from './farEdits.ts';
 import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.ts';
+import { clamp01, smoothstep } from '../utils/curves.ts';
 
 /** Texels a side of a map, and how many maps. */
 export const FAR_N = 384;
@@ -50,8 +51,6 @@ export function makeLevel(level: number) {
 export const LEVEL_ARRAYS = ['h', 'a', 'b', 'c', 'd0', 'd1'] as const satisfies readonly (keyof Level)[];
 export type LevelArray = (typeof LEVEL_ARRAYS)[number];
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (e0: number, e1: number, v: number) => { const t = clamp01((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
 const byte = (v: number) => Math.round(clamp01(v) * 255);
 const toSrgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 const SRGB = new Uint8Array(4097).map((_, i) => byte(toSrgb(i / 4096)));
@@ -84,12 +83,12 @@ function farPoint(noise2D: Noise, x: number, z: number, cell: number, out: FarPo
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
   // The pirate sea says what its own ground is made of (sea/seaColumn.ts).
   if (block === SAND) [out.r, out.g, out.b] = BEACH;
-  const cap = smooth(-9, 9, h - wanderedLine(SNOW_LINE, n));
+  const cap = smoothstep(-9, 9, h - wanderedLine(SNOW_LINE, n));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
-  out.bare = block === STONE ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
+  out.bare = block === STONE ? 1 : smoothstep(-8, 8, h - wanderedLine(ROCK_LINE, n));
   out.conifer = climate[5];
-  const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
+  const y = h - 0.5, grows = 1 - smoothstep(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);

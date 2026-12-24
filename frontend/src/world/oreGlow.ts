@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
 import { linearLightMipChain, PLAIN_LEVELS, type TileStack } from './proceduralTextures.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 /** Strength per block, times its own colour; past 1 it blooms. */
 const BLOCK_GLOW = { iron: 0.35, gold: 0.8, diamond: 1.25, lantern: 1.6 } as const satisfies Partial<Record<BlockName, number>>;
@@ -14,11 +15,6 @@ const NUGGET_CHROMA = [0.08, 0.18] as const;
 /** The sun's heights the glow fades between: none from SUN_UP, full below SUN_DOWN. */
 export const SUN_UP = 0.1;
 export const SUN_DOWN = -0.15;
-
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** The strength of each layer. */
 export function oreGlowTable(layers: number) {
