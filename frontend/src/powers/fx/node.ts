@@ -9,7 +9,7 @@ import type { Looks } from './looks.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross, dot,
   positionGeometry, positionLocal, positionView, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
 } = TSL as Any;
 
@@ -188,7 +188,9 @@ export const looks: Looks = {
       const n = fbm(vec2(y.mul(3.1).add(x.mul(0.7)), x.mul(1.3).sub(t.mul(2.7)))), n2 = fbm(vec2(y.mul(7.3).sub(x.mul(1.1)).add(9), x.mul(2.6).sub(t.mul(4.9))));
       const ends = smoothstep(0, 0.14, y.add(n2.sub(0.5).mul(0.12))).mul(smoothstep(1, 0.86, y.add(n.sub(0.5).mul(0.2)).add(x.mul(0.1))));
       const torn = float(1.02).sub(x.mul(1.3)).add(n.sub(0.5).mul(1.5)).add(n2.sub(0.5).mul(0.95).mul(x.add(0.25)));
-      const rim = smoothstep(0, 0.07, x).mul(smoothstep(1, 0.8, x)).mul(ends).mul(uHow.x).mul(smoothstep(0.35, 1.4, positionView.z.negate())); // thin at the lens
+      const way = attribute('aWay', 'vec4') as Any, from = modelViewMatrix.mul(vec4(positionLocal, 1)).xyz;
+      const faces = varying(way.w.mul(smoothstep(0.03, 0.32, abs(dot(normalize(cameraViewMatrix.mul(vec4(way.xyz, 0)).xyz), normalize(from))))), 'vFaces') as Any;
+      const rim = smoothstep(0, 0.07, x).mul(smoothstep(1, 0.8, x)).mul(ends).mul(uHow.x).mul(faces).mul(smoothstep(0.35, 1.4, positionView.z.negate())); // thin at the lens
       const out = vec4(0).toVar();
       If(is(kind, 0), () => {
         const a = smoothstep(0.05, 0.5, torn).mul(rim), heat = clamp(torn.mul(0.95).sub(x.mul(0.3)).mul(ends), 0, 1);

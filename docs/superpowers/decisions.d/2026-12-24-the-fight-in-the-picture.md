@@ -43,3 +43,6 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 
 **Fire burns round the hero.** A burning patch thinned only the flames whose foot stood well before the hero, so tongues at the hero's feet covered them.
 Now every puff that is drawn before the hero opens in the hero's own upright shape on the screen (`hazardPuffMaterial.ts` and its node twin).
+
+**The arc behind a lit blade is thin where the blade was slow.** Where a cut turned back into the next, the sheet lay folded, with an edge as if cut by scissors and a row of teeth along it.
+Each corner now carries how fast the blade was there and which way the sheet faces (`aWay`, `powers/fx/held.ts`), and both looks thin it by that.
