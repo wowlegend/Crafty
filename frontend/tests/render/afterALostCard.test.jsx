@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { whenDrawn } from '../_support/whenLoaded.js';
+import { fakeDevice } from '../_support/fakeCard.js';
 
 const lost = vi.hoisted(() => ({ hear: new Set(), baked: [] }));
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -84,4 +85,16 @@ it('a card that cannot draw the thick grass gets back all that was made for it, 
   comesBack('two');
   await view.step(3);
   expect([mesh(), load.mock.calls.length]).toEqual([undefined, 1]);
+});
+
+it('a card that will not build its programs gets its lists back', async () => {
+  const { device, live } = fakeDevice();
+  vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1024) }));
+  try {
+    await new Sward().load(device);
+    const all = live.buffers.size;
+    device.createRenderPipelineAsync = async () => { throw new Error('no'); };
+    await expect(new Sward().load(device)).rejects.toThrow('no');
+    expect([all > 10, live.buffers.size]).toEqual([true, all]);
+  } finally { vi.unstubAllGlobals(); }
 });

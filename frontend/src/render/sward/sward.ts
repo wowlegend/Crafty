@@ -71,12 +71,15 @@ export class Sward {
       if (!answer.ok) throw new Error(`the tufts: ${answer.status}`);
       return answer.arrayBuffer();
     }));
-    const kit = await this.make(device, table);
-    if (turn !== this.turn) this.drop(kit); else this.kit = kit;
+    const made: GPUBuffer[] = [];
+    try {
+      const kit = await this.make(device, table, made);
+      if (turn !== this.turn) this.drop(kit); else this.kit = kit;
+    } catch (e) { this.drop({ made }); if (turn === this.turn) firstTime.lost(); throw e; } // it will not build them the next time either
   }
 
-  private async make(device: GPUDevice, table: Uint32Array<ArrayBuffer>) {
-    const buffer = (label: string, size: number, usage = S | D) => device.createBuffer({ label, size, usage }), shader = (code: string) => device.createShaderModule({ code });
+  private async make(device: GPUDevice, table: Uint32Array<ArrayBuffer>, made: GPUBuffer[]) {
+    const buffer = (label: string, size: number, usage = S | D) => { const b = device.createBuffer({ label, size, usage }); made.push(b); return b; }, shader = (code: string) => device.createShaderModule({ code });
     const frame = buffer('sward frame', FRAME_FLOATS * 4, U | D), tufts = buffer('tufts', table.byteLength), twigs = buffer('twigs', TWIG_ROOM * TWIG_WORDS * 4), trees = buffer('trees near', TREES * TREE_WORDS * 4);
     device.queue.writeBuffer(tufts, 0, table);
     const C = 4, V = 1, FR = 2, kinds = (types: (GPUBufferBindingType | null)[], visibility: number) => types.flatMap((type, binding) => (type ? [{ binding, visibility, buffer: { type } }] : []));
@@ -91,8 +94,8 @@ export class Sward {
         const index = new Uint16Array(one.length * 256); for (let i = 0; i < 256; i++) for (let j = 0; j < one.length; j++) index[i * one.length + j] = i * (tip + 1) + one[j]; const indices = buffer(`${name} of a draw`, Math.ceil(index.byteLength / 4) * 4, INDEX | D); device.queue.writeBuffer(indices, 0, index, 0, index.length & ~1);
         return { indices, pipe: await device.createRenderPipelineAsync({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
       });
-      const [count, expandAll, finish] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish)]);
-      return { b, draws: await Promise.all(draws), count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
+      const [count, expandAll, finish, drawn] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish), Promise.all(draws)]);
+      return { b, draws: drawn, count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
     };
     const compute = (code: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: shader(code) } });
     // One lot after the other: a phone's card builds these beside the pictures of a game that has just begun.
@@ -101,7 +104,7 @@ export class Sward {
     const leaves = await field('leaves', LEAVES, twigs, leafShader);
     await turn();
     const [choose, chooseTwigs, mark] = await Promise.all([compute(CHOOSE, layouts.choose), compute(TWIGS_SHADER, layouts.trees), compute(markShader(GRASS, LEAVES), layouts.seen, layouts.marks)]);
-    return { device, frame, tufts, twigs, trees, layouts, grass, leaves, fields: [grass, leaves], smooth: device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear' }), choose, chooseTwigs, mark, near: bind(layouts.trees, frame, leaves.b.near, twigs, trees), seen: [0, 1].map((i) => bind(layouts.seen, frame, grass.b.near, grass.b.seen[i], leaves.b.near, leaves.b.seen[i])) };
+    return { made, device, frame, tufts, twigs, trees, layouts, grass, leaves, fields: [grass, leaves], smooth: device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear' }), choose, chooseTwigs, mark, near: bind(layouts.trees, frame, leaves.b.near, twigs, trees), seen: [0, 1].map((i) => bind(layouts.seen, frame, grass.b.near, grass.b.seen[i], leaves.b.near, leaves.b.seen[i])) };
   }
 
   /** The last picture's depths, for what could not be seen in it. */
@@ -148,7 +151,7 @@ export class Sward {
     if (watched) void device.popErrorScope().then((error) => { if (this.kit !== kit) return; if (!error) { this.clean = Math.min(FIRST, this.clean + 1); return; } console.warn('The card cannot draw the thick grass; the plain grass stays.', error.message); this.kit = null; this.drop(kit); this.broke?.(); }, () => {});
   }
 
-  private drop(kit: Awaited<ReturnType<Sward['make']>>) { for (const q of [kit.frame, kit.tufts, kit.twigs, kit.trees, ...kit.fields.flatMap((f) => [...Object.values(f.b).flat(), ...f.draws.map((d) => d.indices)])]) q.destroy(); }
+  private drop({ made }: { made: readonly GPUBuffer[] }) { for (const b of made) b.destroy(); }
 
   dispose() { this.turn++; this.told = -1; this.watched = this.clean = 0; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
 }
