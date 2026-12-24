@@ -175,11 +175,13 @@ describe('a refresh goes on with the world this tab was in', () => {
     expect([typeof g()._sessionWorldId, g()._sessionWorldId === REAL]).toEqual(['string', false]);
   }, 30000);
 
-  it('but not into a world that never came as far as a frame: that one is held on the title', async () => {
+  it('but not into a world that twice never came as far as a frame: that one is held on the title', async () => {
     await put(REAL, { coins: 50 });
-    await open({ runs: false });
-    leave();
-    expect(note()).toBeNull();
+    for (const at of [{ world: REAL, left: true }, null]) {
+      await open({ runs: false });
+      leave();
+      expect(note()).toEqual(at);
+    }
     expect((await open())().bootHeld).toMatchObject({ id: REAL, reason: 'stopped' });
   }, 30000);
 
