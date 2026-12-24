@@ -16,22 +16,28 @@ const HERE_MS = 2000;
 /** One who has said nothing for this long is gone, as on Vercel (api/_coop/relay.js). There the browser is asked by a ping, which a
  *  server cannot send here, so it goes by the page, which says a beat a second: one that stood still for longer dials again. */
 const DEAD_MS = 7000;
+/** A page that is told goodbye hangs up at once. One that does not keeps this place awake, which is paid for, and may still talk to it: when
+ *  nobody meets here any more it is cut off after so long, and sooner when it says so many words more. */
+const GOODBYE_MS = 3000, LAST_WORDS = 500;
 const MAX_WORD = 65536, MAX_STATE = 2048;
 /** The day's carrying is counted in shares of this long, over everybody (Day). */
 export const SHARE_MS = 5 * 60_000;
-/** Twelve hours of pairs a day: under half of what the free plan's objects may run, so the worlds have the rest. */
-export const SHARES_A_DAY = 144;
+/** Forty hours of pairs a day, which the friends' purse pays for (budget.ts). */
+export const SHARES_A_DAY = 480;
+/** Of those, one household may have so many: two hours and a half, a family's evening. */
+export const SHARES_EACH = 30;
 
 /** What a share is awake for costs, paid when it is taken; what is said in it is paid by so many words. */
 const AWAKE = cost({ ms: SHARE_MS, asks: 4, rows: 6 }), WORDS = 20_000;
 
 /** How much of today the relay has carried. One object a day. */
 export class Day extends DurableObject<Env> {
-  async take(): Promise<boolean> {
-    const { kv } = this.ctx.storage, n = kv.get<number>('n') ?? 0;
-    if (!n) await this.ctx.storage.setAlarm(Date.now() + 2 * 86_400_000);
-    if (n >= SHARES_A_DAY) return false;
-    kv.put('n', n + 1);
+  /** One share more, for two friends at `houses`. */
+  async take(houses: string[]): Promise<boolean> {
+    const { kv } = this.ctx.storage, now = Date.now(), { n, by } = kv.get<{ n: number; by: Record<string, number> }>('taken') ?? { n: 0, by: {} };
+    if (!n) await this.ctx.storage.setAlarm((Math.floor(now / 86_400_000) + 1) * 86_400_000 + 60_000);
+    if (n >= SHARES_A_DAY || houses.some((h) => (by[h] ?? 0) >= SHARES_EACH)) return false;
+    kv.put('taken', { n: n + 1, by: { ...by, ...Object.fromEntries(houses.map((h) => [h, (by[h] ?? 0) + 1])) } });
     return true;
   }
   override async alarm() { await this.ctx.storage.deleteAll(); }
@@ -43,7 +49,13 @@ export class Pair extends DurableObject<Env> {
   #open = false;
   #look: ReturnType<typeof setInterval> | null = null;
   #share = 0;
+  /** Whose household each called from, as a mark (cloud/keep.ts houseOf). */
+  #house = { host: '', friend: '' };
   #words = 0;
+  /** Lines that were told goodbye and are still up, what they said since, and when that is looked at. */
+  #still = new Set<WebSocket>();
+  #more = 0;
+  #sweep: ReturnType<typeof setTimeout> | null = null;
   /** When each last said anything, and what it may still say. That is a side's, not a socket's: one shut out for a flood comes back to what it left. */
   #heard = { host: 0, friend: 0 };
   #past = { host: allowance(WORDS_PER_S, () => true), friend: allowance(WORDS_PER_S, () => true) };
@@ -54,38 +66,40 @@ export class Pair extends DurableObject<Env> {
     ws.accept();
     ws.binaryType = 'arraybuffer';
     let side: Side | null = null, asked = false;
-    const place = new URL(request.url).searchParams.get('to');
-    const late = setTimeout(() => shut(ws, ENDS.again), HELLO_MS);
+    const house = request.headers.get('x-house') ?? '', place = new URL(request.url).searchParams.get('to');
+    const late = setTimeout(() => this.#shut(ws, ENDS.again), HELLO_MS);
     const gone = (code: number) => { if (side && this.#at.get(side) === ws) { this.#at.delete(side); this.#end(code === ENDS.over ? code : ENDS.again); } };
-    ws.addEventListener('close', ({ code }) => { clearTimeout(late); gone(code); });
+    ws.addEventListener('close', ({ code }) => { clearTimeout(late); this.#still.delete(ws); gone(code); });
     ws.addEventListener('error', () => gone(ENDS.again));
     ws.addEventListener('message', async ({ data }: MessageEvent) => {
+      if (this.#still.has(ws)) { if ((this.#more += 1) > LAST_WORDS) this.#cut(); return; }
       const long = typeof data === 'string' ? data.length > MAX_WORD : data.byteLength > MAX_STATE;
       if (side) {
         if (this.#at.get(side) !== ws) return;
-        if (long || this.#past[side]() > 0) { shut(ws, ENDS.no); gone(ENDS.no); return; }
+        if (long || this.#past[side]() > 0) { this.#shut(ws, ENDS.no); gone(ENDS.no); return; }
         this.#heard[side] = Date.now();
         if ((this.#words += 1) % WORDS === 0) void pay(this.env, 'friends', WORDS * PRICE.words).then((paid) => { if (!paid) this.#end(ENDS.spent, 'full'); });
         const other = this.#open && this.#at.get(side === 'host' ? 'friend' : 'host');
         if (other) say(other, data);
         return;
       }
-      if (asked || long) { shut(ws, ENDS.no); return; }
+      if (asked || long) { this.#shut(ws, ENDS.no); return; }
       asked = true;
       clearTimeout(late);
       const hello = readHello(data);
       // One that could not be looked up may well have been let in: they come again.
       // One knock is one pair: the place they dialled is made of it, or one knock could open pairs until the day's carrying is used up.
       const mayMeet = !!hello && await placeOf(hello.code, hello.id) === place && await orNull(() => this.#door(hello.code).mayMeet(hello.code, hello.id));
-      if (mayMeet === null) { shut(ws, ENDS.again, 'down'); return; }
-      if (!mayMeet) { shut(ws, ENDS.no); return; }
+      if (mayMeet === null) { this.#shut(ws, ENDS.again, 'down'); return; }
+      if (!mayMeet) { this.#shut(ws, ENDS.no); return; }
       if (ws.readyState !== WebSocket.OPEN) return;
       // One of the two is back, so its line was dead, and nobody told the other: both begin again, and say what was not heard.
       if (this.#open) this.#end(ENDS.again);
       side = hello.side;
       const old = this.#at.get(side);
       this.#at.set(side, ws);
-      if (old) shut(old, ENDS.again);
+      this.#house[side] = house;
+      if (old) this.#shut(old, ENDS.again);
       await this.#meet(hello.code, hello.id, side, ws);
     });
     return new Response(null, { status: 101, webSocket: theirs });
@@ -116,7 +130,7 @@ export class Pair extends DurableObject<Env> {
   async #pay(code: string, id: string) {
     if (Date.now() - this.#share > SHARE_MS) {
       this.#share = Date.now();
-      const taken = await orNull(() => pay(this.env, 'friends', AWAKE)) && await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take());
+      const taken = await orNull(() => pay(this.env, 'friends', AWAKE)) && await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take([...new Set(Object.values(this.#house))].filter(Boolean)));
       if (!taken) {
         this.#share = 0;
         if (taken === null) this.#end(ENDS.again, 'down'); else this.#end(ENDS.spent, 'full');
@@ -127,17 +141,34 @@ export class Pair extends DurableObject<Env> {
     this.ctx.waitUntil(this.#door(code).met(code, id));
   }
 
+  #shut(ws: WebSocket, why: number, because?: string) {
+    try { ws.close(why, because); } catch { return; /* closed already */ }
+    this.#still.add(ws);
+    this.#sweepSoon();
+  }
+  /** Whether everybody hung up who was told to, once nobody meets here. */
+  #sweepSoon() {
+    if (this.#sweep || !this.#still.size || this.#open) return;
+    this.#sweep = setTimeout(() => {
+      this.#sweep = null;
+      if (!this.#still.size || this.#open) return;
+      if (this.#at.size) this.#sweepSoon(); else this.#cut();
+    }, GOODBYE_MS);
+  }
+  /** Only the end of the whole place cuts a line that its other end holds. Whoever is here by right dials again. */
+  #cut() { this.ctx.abort('a line was held after its goodbye'); }
+
   #end(why: number, because?: string) {
     this.#open = false;
     clearInterval(this.#look);
-    for (const [side, ws] of [...this.#at]) { this.#at.delete(side); shut(ws, why, because); }
+    for (const [side, ws] of [...this.#at]) { this.#at.delete(side); this.#shut(ws, why, because); }
+    this.#sweepSoon();
   }
 }
 
 /** What another object says, or null when it has a bad moment. */
 async function orNull<T>(ask: () => Promise<T>): Promise<T | null> { try { return await ask(); } catch { return null; } }
 const say = (ws: WebSocket, data: string | ArrayBuffer) => { try { ws.send(data); } catch { /* its close is on the way */ } };
-const shut = (ws: WebSocket, why: number, because?: string) => { try { ws.close(why, because); } catch { /* closed already */ } };
 
 /** The name of the place where the two of knock `id` meet (src/net/relay.ts placeOf). */
 async function placeOf(code: string, id: string): Promise<string> {
