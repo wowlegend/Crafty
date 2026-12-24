@@ -1,0 +1,145 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.607,
+   "real": 8.791900000000023,
+   "did": {
+    "steps": 79,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 58.641,
+   "real": 40.4121,
+   "did": {
+    "steps": 1777,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 10,
+    "metres": 163
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "12",
+    "left": 16
+   },
+   "game": 65.577,
+   "real": 1.5557000000000116,
+   "did": {
+    "steps": 169,
+    "metres": 32
+   },
+   "said": [
+    "135s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 6.435,
+   "real": 1.9385,
+   "did": {
+    "steps": 195,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 24.519,
+   "real": 7.384900000000023,
+   "did": {
+    "steps": 743,
+    "swings": 2,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 235
+   },
+   "game": 11.121,
+   "real": 3.7301999999999533,
+   "did": {
+    "steps": 337,
+    "jumps": 3,
+    "metres": 82
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 0,
+    "burst": 2,
+    "felled": 0
+   },
+   "game": 1304.049,
+   "real": 25.03479999999999,
+   "did": {
+    "steps": 3153,
+    "casts": 2,
+    "jumps": 1,
+    "metres": 25
+   },
+   "said": [
+    "1518s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}

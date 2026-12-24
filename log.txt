@@ -1,0 +1,11 @@
+ok   title (3 s played in 9 s) {} {"steps":79,"films":1}
+ok   first fight (59 s played in 40 s) {"weapon":"Hunting Spear","dug":0} {"steps":1777,"swings":18,"casts":10,"dodges":3,"roars":1,"jumps":10,"metres":163}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":169,"metres":32}
+       135s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":195,"metres":31}
+ok   works (25 s played in 7 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":743,"swings":2,"jumps":1,"metres":33}
+ok   watchtower (11 s played in 4 s) {"metres":29,"steps":61,"health":235} {"steps":337,"jumps":3,"metres":82}
+ok   powers (1304 s played in 25 s) {"casts":2,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":0} {"steps":3153,"casts":2,"jumps":1,"metres":25}
+       1518s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.5 min
