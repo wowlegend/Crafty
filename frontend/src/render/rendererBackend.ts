@@ -34,5 +34,16 @@ export async function findCard(gpu: Gpu, waitMs = ADAPTER_WAIT_MS) {
   return await whenGraphicsAreBack(async () => { const said = await answerOf(gpu, waitMs); return said !== 'none' && said; }) === 'card';
 }
 
+/** Whether this page would have a card if it were opened again now. Safari lets go of a page's graphics for good when they were not there at its first question:
+ *  that page is told no for ever after, and the next one yes. A frame is a page of its own, so it is asked too. */
+export async function cardAgain(gpu: Gpu, waitMs = ADAPTER_WAIT_MS) {
+  delete window.__card;
+  if (await answerOf(gpu, waitMs) === 'card') return true;
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  document.documentElement.append(frame);
+  try { return await answerOf(frame.contentWindow?.navigator.gpu, waitMs) === 'card'; } finally { frame.remove(); }
+}
+
 /** Whether a real card draws, asked as the page opens. */
 export const cardFound = typeof window === 'undefined' || typeof navigator === 'undefined' ? Promise.resolve(false) : findCard(navigator.gpu);
