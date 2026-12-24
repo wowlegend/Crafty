@@ -1,0 +1,23 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   death (3 s played in 3 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 23 s) {"metres":28,"level":7} {"steps":1660,"swings":9,"casts":3,"dodges":3,"roars":1,"metres":157}
+  ... bell, 45 s: 5418 steps, {"at":[157,31,57.5],"health":"325/325","alive":true,"level":7,"coins":1485,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.5,0.1,-18],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 5.2 m"],"panel":[]}
+ok   bell (1316 s played in 56 s) {"walked":183,"level":8,"picks":2,"falls":1} {"steps":3516,"swings":7,"casts":3,"dodges":1,"jumps":5,"films":4,"metres":449}
+       105s walked 183 m to the bell
+       1343s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (61 s played in 35 s) {"walked":169,"level":8,"falls":1} {"steps":1859,"swings":5,"casts":4,"jumps":1,"films":7,"metres":314}
+       1433s walked 169 m to the mirror
+  ... pup, 45 s: 11062 steps, {"at":[289.1,49.5,-13.4],"health":"271/365","alive":true,"level":9,"coins":2059,"day":false,"night":4,"story":{"index":3},"missionHere":"mirror","goal":null,"local":[97.6,-37.4,-21.1],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":[],"panel":[]}
+  ... pup, 90 s: 13981 steps, {"at":[78.2,44.8,310.6],"health":"365/365","alive":true,"level":9,"coins":2065,"day":true,"night":4,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (198 s played in 106 s) {"metres":515,"rode":457,"rodeFor":31} {"steps":5986,"swings":100,"casts":32,"dodges":33,"roars":1,"jumps":15,"films":5,"metres":1720}
+  ... tower, 45 s: 17524 steps, {"at":[-155.6,19,391.8],"health":"385/385","alive":true,"level":10,"coins":2284,"day":true,"night":4,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.stone","local":[-5.4,-39.9,-3.8],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":3,"from":"up"},"foes":[],"panel":[]}
+ok   tower (139 s played in 76 s) {"walked":400,"level":10,"falls":1} {"steps":4215,"swings":10,"casts":6,"dodges":1,"roars":1,"jumps":10,"films":9,"metres":716}
+       1752s walked 400 m to the tower
+  ... dragon, 45 s: 22137 steps, {"at":[528.4,47.8,652.5],"health":"385/385","alive":true,"level":10,"coins":2603,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... dragon, 90 s: 24553 steps, {"at":[108.2,46,353.1],"health":"385/385","alive":true,"level":10,"coins":2675,"day":false,"night":5,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   dragon (236 s played in 123 s) {"tries":2,"level":10,"weapon":"Iron Sword"} {"steps":7162,"swings":122,"casts":27,"dodges":33,"heavies":3,"roars":2,"jumps":10,"falls":1,"films":1,"metres":2233}
+       2012s fell: {"at":[737.7,49.8,675.3],"health":"0/385","alive":false,"level":10,"coins":2671,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["moss_brute 0.8 m","dragon 2 m","skeleton 7.1 m","skeleton 7.6 m"],"panel":[]}
+ok   save and reload (21 s played in 21 s) {"moved":0} {}
+
+robot (touch, dice 950): 9 of 9 legs, 34 min of play in 7.4 min
