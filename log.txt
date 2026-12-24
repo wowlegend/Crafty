@@ -1,0 +1,11 @@
+ok   title (12 s played in 15 s) {} {"steps":367,"films":1}
+ok   first fight (40 s played in 15 s) {"weapon":"Twin Knives","dug":0} {"steps":1206,"swings":25,"casts":12,"dodges":6,"roars":3,"jumps":6,"metres":82}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[16.8,52.7,22.4],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 14.8 m"],"panel":[]}
+ok   first errand (82 s played in 26 s) {"level":4,"coins":90,"at":"7","left":16} {"steps":681,"swings":27,"casts":3,"dodges":7,"metres":180}
+       72s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":235,"metres":42}
+ok   works (27 s played in 12 s) {"tree":"oak","chops":15,"wood":5,"dug":13,"built":6,"broken":6} {"steps":813,"metres":34}
+ok   watchtower (26 s played in 23 s) {"metres":181,"steps":542,"health":235} {"steps":787,"jumps":1,"metres":231}
+  ... first night, 45 s: 6435 steps, {"at":[2.9,53,-0.1],"health":"243/275","alive":true,"level":6,"coins":243,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (95 s played in 47 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2884,"swings":94,"casts":27,"dodges":27,"heavies":2,"roars":4,"jumps":3,"metres":663}
