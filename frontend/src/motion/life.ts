@@ -30,6 +30,7 @@ export interface Told {
 const LEGS = ['L', 'R'] as const;
 const SOLE_M = 0.05;      // a foot this near its standing height is down
 const SLIP_M = 0.24;      // and lets go of its place once the body has left it this far behind
+const SWING = 0.9;        // one that goes ahead faster than this share of the body's own pace is on its way, however low it is carried
 const HOLD_MPS = 2.6;     // over this the stride itself keeps the soles still, and nobody could see
 const TURN = 1.05, ABOUT = 2.3;
 const APEX_MS = 430;      // where in `air` it hangs at the top
@@ -60,8 +61,8 @@ interface Leg {
   down: boolean; lockX: number; lockZ: number;
   /** How long it has stood off its place, and what is left of the small step that puts that right, s. */
   wide: number; shift: number;
-  /** Where it was in the world a frame ago. */
-  wasX: number; wasZ: number;
+  /** Where it was in the world a frame ago, and where the clip alone had it. */
+  wasX: number; wasZ: number; atX: number; atZ: number;
   /** What the foot is moved by from where the clip has it, in the world. */
   offX: number; offZ: number; lift: number;
   /** Where it is in the world, the ground's height there, and whether that is an edge it is held out over. */
@@ -125,7 +126,7 @@ export class LivingBody extends BodyMotion {
     const l = arm('L'), r = arm('R');
     this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
     for (const s of LEGS) {
-      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, wide: 0, shift: 0, wasX: 0, wasZ: 0, offX: 0, offZ: 0, lift: 0, x: 0, z: 0, y: null, over: false, rises: 0, leans: 0 };
+      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, wide: 0, shift: 0, wasX: 0, wasZ: 0, atX: 0, atZ: 0, offX: 0, offZ: 0, lift: 0, x: 0, z: 0, y: null, over: false, rises: 0, leans: 0 };
       leg.rest = off('hips')[1] + leg.at[1] + leg.toShin[1] + leg.toFoot[1];
       leg.long = Math.hypot(...leg.toShin) + Math.hypot(...leg.toFoot);
       if (leg.thigh >= 0 && leg.shin >= 0 && leg.foot >= 0) this.legs.push(leg);
@@ -133,7 +134,7 @@ export class LivingBody extends BodyMotion {
   }
 
   /** Give the body to a move by name, until it is done; one that `stays` holds its last pose till the next is played. */
-  override play(name: string | null, how: Play & { stays?: boolean } = {}): void {
+  override play(name: string | null, how: Play = {}): void {
     if (name !== null && !this.has(name)) return;
     super.play(name, how);
     this.mine = name === null;
@@ -253,7 +254,7 @@ export class LivingBody extends BodyMotion {
     if (this.mine && (!c || c === this.deed) && t.ground && !(c && v < 0.5)) {
       if (far > ABOUT && v > 3 && this.has('pivot')) { this.take('pivot', { blend: 80, rate: 1.3 }); return; }
       if (v < 0.5) {
-        if (far > (t.fight ? 0.45 : TURN) || (far > 0.3 && this.stood > 1.2)) this.take(far > ABOUT ? 'about' : `${t.fight ? 'readyTurn' : 'turn'}${off > 0 ? 'L' : 'R'}`, { blend: 90, rate: t.fight ? 1.7 : 1.15 });
+        if (far > (t.fight ? 0.45 : TURN) || (far > 0.3 && this.stood > 1.2)) this.take(far > ABOUT && this.has('about') ? 'about' : `${t.fight ? 'readyTurn' : 'turn'}${off > 0 ? 'L' : 'R'}`, { blend: 90, rate: t.fight ? 1.7 : 1.15 });
         return;
       }
     }
@@ -263,7 +264,7 @@ export class LivingBody extends BodyMotion {
   protected override gaits(v: number, ahead: number, left: number): void {
     const { fight } = this.told, going = Math.min(1, v / 0.7);
     // A walk is soon a run, and a run a sprint; only ahead is there a stroll, and a sprint.
-    const top = this.motion.clips.get('sprint')?.mps ?? v;
+    const top = this.motion.clips.get('sprint')?.mps ?? Infinity;
     this.stretch = Math.min(1.38, Math.sqrt(Math.max(1, (v * f0(ahead, v)) / top)));
     const run = ramp(v, 1.9, 3), sprint = ramp(v, 6, 9.5), f = v > 0 ? Math.max(0, ahead / v) : 0, b = v > 0 ? Math.max(0, -ahead / v) : 0, L = v > 0 ? Math.max(0, left / v) : 0, R = v > 0 ? Math.max(0, -left / v) : 0, all = f + b + L + R || 1;
     for (const l of this.loops) {
@@ -367,7 +368,9 @@ export class LivingBody extends BodyMotion {
     let hip = q[P + 1];
     for (const l of legs) {
       const x = t.x + this.size * (l.p[0] * c + l.p[2] * s), z = t.z + this.size * (l.p[2] * c - l.p[0] * s);
-      const down = afoot && this.v < HOLD_MPS && l.p[1] < l.rest + SOLE_M && l.shift <= 0;
+      const swings = this.v > 0.4 && dt > 0 && (x - l.atX) * t.vx + (z - l.atZ) * t.vz > SWING * this.v * this.v * dt;
+      l.atX = x; l.atZ = z;
+      const down = afoot && this.v < HOLD_MPS && l.p[1] < l.rest + SOLE_M && l.shift <= 0 && !swings;
       if (down && !l.down) { l.lockX = x + l.offX; l.lockZ = z + l.offZ; }
       l.down = down && Math.hypot(l.lockX - x, l.lockZ - z) < SLIP_M * this.size;
       if (down && !l.down && legs.every((o) => o.shift <= 0)) { l.shift = SHIFT_S; l.wide = 0; } // too far off to hold: it steps there, and does not slide

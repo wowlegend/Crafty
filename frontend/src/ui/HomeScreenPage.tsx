@@ -20,12 +20,11 @@ const Step = ({ n, picture, name, what, children }: { n: number; picture: ReactN
 );
 const Mark = () => <img src="/icon-192.png" alt="" width={56} height={56} />;
 
-/** The page's address with the worlds behind it, for as long as this is on. The manifest names an address of its own for the icon, so it steps aside. */
+/** The page's address with the worlds behind it, for as long as this is on. The icon opens it, since such a browser is given no manifest (index.html). */
 function carryInAddress(code: string) {
-  const was = location.href, manifest = document.querySelector('link[rel=manifest]');
-  manifest?.remove();
+  const was = location.href;
   history.replaceState(history.state, '', `${location.pathname}#${code}`); // and nothing else of it: an invitation is over long before the icon is
-  return () => { history.replaceState(history.state, '', was); if (manifest) document.head.append(manifest); };
+  return () => history.replaceState(history.state, '', was);
 }
 
 export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
