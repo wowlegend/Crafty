@@ -230,10 +230,12 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   // ---- one thing at a time ----
   const within = (v) => (typeof v === 'function' ? v() : v);
-  async function strike(p, holdS = 0) { await face(p); hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
+  /** Whoever fell while they took aim stands up first, and strikes no blow this time. */
+  const lives = async () => S().isAlive || (await rise(), false);
+  async function strike(p, holdS = 0) { await face(p); if (!(await lives())) return; hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
   const hit = (p) => strike(p);
   const heavy = (p) => strike(p, 1.15);
-  async function shoot(p) { await face(p, { within: 0.008 }); hands.cast(); tally.casts += 1; await seconds(0.8); }
+  async function shoot(p) { await face(p, { within: 0.008 }); if (!(await lives())) return; hands.cast(); tally.casts += 1; await seconds(0.8); }
   /** A click at a point of the ground or a block; whether the world changed. */
   async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
