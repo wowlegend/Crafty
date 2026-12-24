@@ -28,6 +28,7 @@ MATTER = {COAT: 'down', PALE: 'down', CREAM: 'down', DEEP: 'down', INNER: 'skin'
           RIM: 'smooth', GLINT: 'smooth', HOOF: 'smooth', '*': 'down'}
 FINE = {'lids': .3, 'head': .6, 'ears': .6, 'paws': .6, 'feet': .6, 'nose': .5}
 DEPTH = .22
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 
 
 # --- Two materials of these lines' own. Old bronze goes green; what these are made of is kept polished, and is bright on grass.
