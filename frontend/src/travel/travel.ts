@@ -417,6 +417,7 @@ export function leftBehind(tr: Travel) {
   elsewhere = false;
   foldTravel(tr);
   tr.next = null;
+  clearPose(); // the line of a hook still on its way as well: nothing else would take it out of their hand
 }
 
 /** Death, a respawn, a load: nothing is carried through. */
