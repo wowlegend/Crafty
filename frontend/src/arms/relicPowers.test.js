@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
 import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
+import { bossCombat, BOSS_TARGET_ID, resetBossCombat } from '../game/bossCombat.ts';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
 import { relicEffectText } from '../ui/relicText.js';
@@ -101,6 +102,22 @@ describe('what a battle relic does', () => {
     expect(cuts).toBeGreaterThanOrEqual(2);
     expect(cuts).toBeLessThanOrEqual(6);
     expect(away.health).toBe(100);
+  });
+
+  it('the Ghost Blades: each cuts the dragon beside them once a turn, and none does while it flies', () => {
+    wear('Ghost Blades');
+    const cut = vi.fn();
+    GameMethods.damageMob = cut;
+    const turns = (y) => {
+      cut.mockClear();
+      Object.assign(bossCombat, { active: true, health: 500 });
+      for (const at of [bossCombat.position, ...bossCombat.hitPoints]) Object.assign(at, { x: 0, y, z: 2.5 });
+      for (let i = 0; i < 250; i++) { vi.advanceTimersByTime(16); stepRelics(0.016); } // two turns
+      return cut.mock.calls.map(([who]) => who);
+    };
+    expect(turns(12)).toEqual([]);
+    expect(turns(1)).toEqual([BOSS_TARGET_ID, BOSS_TARGET_ID, BOSS_TARGET_ID, BOSS_TARGET_ID]);
+    resetBossCombat(bossCombat);
   });
 });
 

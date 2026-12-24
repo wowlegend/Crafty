@@ -28,6 +28,9 @@ const BURST_M = 4.5;
 const WINTER_M = 8;
 const BLADES_M = 2.4;
 const BLADES_RAD_S = 3.1;
+const TURN_MS = Math.PI * 2 / BLADES_RAD_S * 1000;
+/** How near a blade cuts, and no body oftener than this. */
+const CUTS_M = 0.75, CUTS_MS = 320;
 /** What a relic nobody needs any more is worth. */
 export const SPARE_COINS = 60;
 /** The chance that a kill brings a relic, by who fell, and the kill by which one always has. */
@@ -179,15 +182,18 @@ export function stepRelics(dt: number) {
     blades.push({ x: p.x + Math.cos(a) * wide, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * wide, a });
   }
   if (dt <= 0) return;
-  const now = worldNow();
+  const now = worldNow(), hurt = Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
+  // The dragon is so great that one is always in it: each cuts it once a turn, as it does a monster.
+  if (now - (cutAt.get(BOSS_TARGET_ID) ?? -Infinity) >= Math.max(CUTS_MS, TURN_MS / n) && blades.some((b) => dragonOnLine(b.x, b.y, b.z, 0, 0, 0, CUTS_M))) {
+    cutAt.set(BOSS_TARGET_ID, now);
+    GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'arcane', 'player-dot');
+  }
   const near = hostile(p, wide + 0.7, 2.5);
   if (!near.length) { if (cutAt.size > 40) cutAt.clear(); return; }
-  let hurt = 0;
   for (const e of near) {
-    if (now - (cutAt.get(e.id) ?? -Infinity) < 320) continue;
-    if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < 0.75 + bodyRadius(e))) continue;
+    if (now - (cutAt.get(e.id) ?? -Infinity) < CUTS_MS) continue;
+    if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < CUTS_M + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
-    hurt ||= Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
     GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot');
   }
 }
