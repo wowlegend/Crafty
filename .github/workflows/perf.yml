@@ -29,7 +29,7 @@ env:
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
   # Main as it was before the change that is asked about.
-  WAS: 42a6a308b
+  WAS: 76dee4a5c
 
 jobs:
   measure:
@@ -115,9 +115,9 @@ jobs:
         shell: bash --noprofile --norc {0}
         run: |
           git worktree add -q ../../was "$WAS"
-          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir && node scripts/assets/first-programs.mjs "$OLDPWD/build-was") || exit 1
-          sleep 15
-          for build in build-was build build-was build; do echo "== $build"; node tests/phone/first-visit.mjs --build $build --measure --untraced --out ../phone-$build || true; done
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 20
+          for title in 10 2; do for build in build-was build; do echo "== $build, Start after $title s"; node scripts/perf/stops.mjs --build $build --title $title; done; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
