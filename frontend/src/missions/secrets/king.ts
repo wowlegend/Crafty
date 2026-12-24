@@ -39,7 +39,7 @@ export function makeKing({ found, ask, last, away, say, sound, once, later }: Sh
     prize: { rune: 'secret.king.rune', coins: 'secret.king.coins' },
     tick(s, d) {
       const n = found(s.key);
-      if (n >= ANSWERS.length || d > HEAR_M) return;
+      if (n >= ANSWERS.length || d > HEAR_M || me().y < s.y - 6) return; // the Sunken Bell's halls lie under one of them
       const again = saying === `${s.key} ${n}`;
       // The next one waits for the last answer to be seen.
       if (worldNow() - spoke > (again ? AGAIN_MS : saying.startsWith(s.key) ? 2600 : 0)) speak(s, n);

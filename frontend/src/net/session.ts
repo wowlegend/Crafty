@@ -20,7 +20,7 @@ import { isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Heard, PlayerId } from './messages.ts';
 import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
-import { createPlay, MAX_PLAYERS } from './play.ts';
+import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
 import { inSession, leadsWorld, setNetRole } from './role.ts';
@@ -31,6 +31,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
  *  else must agree is worked out from the game itself (net/sameGame.ts). */
 export const SPEAKS = 5;
+const ourGame = () => gameMark(listsTold());
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
@@ -180,7 +181,7 @@ export async function openWorld() {
     set({ status: 'idle', problem: whyOf(err) ?? 'offline' });
     return;
   }
-  gameMark(); // now, not while a friend is let in and the world runs
+  ourGame(); // now, not while a friend is let in and the world runs
   play = createPlay({ host: true, card: get().card, changed, said: say });
   set({ role: 'host', status: 'open', code: room.code, link: inviteLink(room.code) });
   keepGoing(play);
@@ -286,7 +287,7 @@ export async function letIn(id: string) {
     letInAt.delete(id); // they are linked: this knock brings nobody back
     const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { to.close(); return; }
-    const no = hello.v !== SPEAKS || hello.g !== gameMark() ? 'version' : full(p, k) ? 'full' : null;
+    const no = hello.v !== SPEAKS || hello.g !== ourGame() ? 'version' : full(p, k) ? 'full' : null;
     if (no) {
       say(no === 'full' ? 'noRoom' : no, card);
       to.send({ t: 'no', why: no });
@@ -381,7 +382,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
   window.addEventListener('pagehide', leave);
   try {
-    gameMark(); // now, while there is a wait anyway
+    ourGame(); // now, while there is a wait anyway
     let ice = STRAIGHT;
     let again: string | null = null;
     let misses = 0;
@@ -429,7 +430,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
       link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
       link.onClose = () => done(null); // the host's page went away
     });
-    link.send({ t: 'hello', v: SPEAKS, g: gameMark() });
+    link.send({ t: 'hello', v: SPEAKS, g: ourGame() });
     const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
     if (!still()) { link.close(); return null; }
     if (!w) { link.close(); return fail('lost'); }
@@ -500,6 +501,9 @@ export function goHome() {
   leaveWorld();
   location.assign(location.pathname);
 }
+
+/** To the same friend's door, which the address still names. */
+export const knockAgain = () => location.reload();
 
 /* ---------- both ---------- */
 

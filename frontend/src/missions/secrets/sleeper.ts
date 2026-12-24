@@ -3,6 +3,7 @@
 // Touch the ground and they drift back. The wind stays after: a place to take off from.
 import { me } from '../../net/players.ts';
 import { travelPose } from '../../travel/travel.ts';
+import { hasPower } from '../../travel/powers.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Point } from '../../types/place.ts';
@@ -37,8 +38,8 @@ function passes(p: Point, a: Point, b: Point) {
 }
 
 export function makeSleeper({ found, ask, last, away, say, sound, once, later }: Shared) {
-  const caught = new Set<number>();
-  let whose = '', was: Point | null = null, flew = -1e9, snored = -1;
+  const flights = new Map<string, { caught: Set<number>; was: Point | null }>(); // through each one's dreams: two may stand in reach
+  let flew = -1e9, snored = -1;
   const run: Kind = {
     kind: 'head',
     prizeIn: 2600,
@@ -47,13 +48,13 @@ export function makeSleeper({ found, ask, last, away, say, sound, once, later }:
       const now = worldNow(), p = me(), mouth = { ...fromStatue(s, MOUTH), y: s.y + MOUTH.up }, breath = Math.floor(now / AIR.breath);
       if (d < SNORE_M && breath !== snored) { snored = breath; sound('stoneSnore', mouth, 1, 45); }
       if (found(s.key) >= OPEN) return;
-      if (d < HEAR_M && once(`${s.key} heard`)) say(useGameStore.getState().travelGear?.glider ? 'secret.head.breath' : 'secret.head.kite');
-      if (d > SNORE_M + 20) { if (whose === s.key) { caught.clear(); whose = ''; was = null; } return; }
+      if (d < HEAR_M && once(`${s.key} heard`)) say(hasPower('glider') ? 'secret.head.breath' : 'secret.head.kite');
+      if (d > SNORE_M + 20) { flights.delete(s.key); return; }
       const flying = travelPose.mode === 'glide';
       if (flying) flew = now;
-      if (whose !== s.key) { whose = s.key; caught.clear(); was = null; }
-      const from = was ?? p;
-      was = { x: p.x, y: p.y, z: p.z };
+      let flight = flights.get(s.key);
+      if (!flight) flights.set(s.key, flight = { caught: new Set(), was: null });
+      const { caught } = flight, from = flight.was ?? p, was = flight.was = { x: p.x, y: p.y, z: p.z };
       if (flying) {
         for (let i = 0; i < DREAMS.n; i++) {
           const at = dreamAt(s, i);
@@ -66,7 +67,7 @@ export function makeSleeper({ found, ask, last, away, say, sound, once, later }:
     },
     changed(s, n, here) {
       if (n < OPEN) return;
-      caught.clear();
+      flights.delete(s.key);
       if (!here) return;
       later(700, () => {
         sound('stoneVoice', { ...fromStatue(s, MOUTH), y: s.y + MOUTH.up }, 0.78, 60);
@@ -75,5 +76,5 @@ export function makeSleeper({ found, ask, last, away, say, sound, once, later }:
     },
     asked: (s, n, by, what) => (n < OPEN && what === 'dream' && away(by, s) < 60 ? last('head') : null),
   };
-  return { ...run, caught: (key: string, i: number) => whose === key && caught.has(i) };
+  return { ...run, caught: (key: string, i: number) => !!flights.get(key)?.caught.has(i) };
 }

@@ -8,6 +8,7 @@ import { cloneSkinned } from './cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
+import { stanceOf } from '../motion/stance.ts';
 import { Cloak, type CloakSpec } from './cloak.ts';
 import { Stow } from './stow.ts';
 import { makeSprings, stepSprings } from './springBones.js';
@@ -78,6 +79,7 @@ const clamp = THREE.MathUtils.clamp;
 /** Where a friend's body has every joint of the sculpted one, and how the puppet's pose turns them. */
 export function makeHero(gltf: GLTF, colour: string) {
   const root = cloneSkinned(gltf.scene) as THREE.Group;
+  stanceOf(root); // before the puppet's pose moves its hips
   const skins: THREE.SkinnedMesh[] = [];
   root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) skins.push(o as THREE.SkinnedMesh); });
   const skin = skins[0];

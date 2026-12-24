@@ -114,7 +114,7 @@ const CHANGED = {
 const DAYS_LATER = {
   level: 9, currentXP: 12, totalXP: 4321, binds: 4, coins: 77, nightCount: 8, lastRewardedNight: 7,
   equipment: { head: 'Iron Helmet', chest: null, boots: null, weapon: 'Giant Reaver', offhand: null, relic: 'Lodestone' }, relicTiers: { Lodestone: 3 },
-  crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15 }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 8, built: 3 },
+  crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15, owed: ['mythic'] }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 8, built: 3 },
   squad: [{ type: 'slagrunner', wins: 2 }], fieldGuide: { seen: ['scorchnewt', 'slagrunner'], bound: ['slagrunner'] },
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 9700, isDay: true, hearthLit: false, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },

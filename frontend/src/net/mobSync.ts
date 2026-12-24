@@ -343,7 +343,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     const pos = at(e);
     if (!host && !shownTo(to).has(e.id)) send(to, { t: 'mob', o: self(), m, p: pos });
     send(to, { t: 'give', to, m, p: pos, r: e.rotation, h: e.health, a: !!e.isAggro, w: Math.max(0, (e.windupUntil || 0) - now) });
-    e.remote = true;
+    // Its blow ends with its run here: it would land, with nothing to read, on the moment it came back.
+    Object.assign(e, { remote: true, act: '', actPhase: '', rushing: false });
     const rec = record(e.id, to, m, pos);
     rec.entity = e;
     Object.assign(rec, { rotation: e.rotation, health: e.health, flags: e.isAggro ? M.aggro : 0, led: JSON.stringify(ledFacts(e)) });
@@ -356,6 +357,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     if (!e) return null; // of a kind whose chunk is still on its way: show() takes it when it is known
     const had = r.entity === e;
     known.delete(r.id);
+    // The host draws it still, and must hear of its end though that comes before the next roll.
+    if (!host) shownTo(0).set(r.id, r.text);
     delete e.remote;
     e.moveTimer = 0;
     e.isAggro = !!(r.flags & M.aggro);
@@ -408,7 +411,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /* ---------- what the others tell this browser ---------- */
 
   /** Whether this browser's player is near enough to `p` to be shown what happens there. */
-  const inView = (p: Triple) => { const m = me(); return Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; };
+  const inView = (p: Triple) => { const m = me(); return !m.away && Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; }; // a page nobody looks at would keep it all for when they are back
   /** To every friend but the one it came from; the host alone is asked. */
   const passOn = (from: PlayerId, msg: Message) => { if (host) for (const f of friends()) if (f.id !== from) send(f.id, msg); };
   // Its type need not be known yet: the creatures' own chunk may still be on its way here, and show() draws it after.
