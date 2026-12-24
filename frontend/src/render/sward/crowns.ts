@@ -65,7 +65,7 @@ export const crowns = {
     if (at && at.first >= 0) { for (let p = 0; p < at.parts; p++) data[(at.first + p) * TREE_WORDS + 11] += share; return true; }
     // Afar fewer twigs stand for all of them, and fewer, larger leaves on each: twigs come in no order, so any first part of them is the whole crown.
     const [x, y, z, size] = tree.data, off = Math.max(Math.hypot(x - from.x, y + 5 - from.y, z - from.z) - 4, 0.3);
-    const keep = Math.min(1, Math.max(0.012, ((0.09 * size) / (off * 2.4 * this.least)) ** 2)), part = Math.min(1, Math.max(0.16, keep * 4));
+    const keep = Math.min(1, Math.max(0.012, ((0.09 * size) / (off * 2.1 * this.least)) ** 2)), part = Math.min(1, Math.max(0.16, keep * 4));
     const count = Math.ceil(s.count * part), parts = Math.ceil(count / TWIGS);
     if (this.count + parts > TREES) return false;
     if (!at) slots.set(tree, at = { places: [], first: -1, parts: 0 });
