@@ -10,4 +10,6 @@ export interface Env {
   WORLDS: DurableObjectNamespace<World>;
   /** 'yes' lets strangers into the open worlds. Only Kevin turns it on. */
   OPEN_WORLDS: string;
+  /** What one coming in takes of the 60 an address has, which refill at 2 a second. A crowd that tries a world comes from one address, for 0. */
+  JOIN_COST: string;
 }

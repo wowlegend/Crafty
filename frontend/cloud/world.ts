@@ -2,6 +2,7 @@
 // src/open/leader.ts; this holds the sockets, the clock it is ticked by, and what outlives a sleep.
 import { DurableObject } from 'cloudflare:workers';
 import newGame, { type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
+import { AWAKE_MS } from './budget.ts';
 import type { Env } from './env.ts';
 
 const TICK_MS = 50, SAVE_MS = 10_000, HELLO_MS = 10_000;
@@ -10,8 +11,8 @@ const MAX_WORD = 65536, MAX_STATE = 2048;
 const MOST_A_SECOND = 90;
 /** A hole nobody built by closes again after this long. */
 const HEALS_MS = 3 * 86_400_000;
-/** The worlds tell the hall that they are awake this often, and it counts the day by it. */
-export const AWAKE_MS = 5 * 60_000;
+/** A world this full lets go of what those built who have not been back for so long. */
+const CROWDED_CELLS = 40_000, FORGOTTEN_MS = 30 * 86_400_000;
 
 export class World extends DurableObject<Env> {
   #game: ReturnType<typeof newGame> | null = null;
@@ -19,6 +20,8 @@ export class World extends DurableObject<Env> {
   #clock: ReturnType<typeof setInterval> | null = null;
   #savedAt = 0;
   #toldAt = 0;
+  /** Heard since the hall was last told. */
+  #words = 0;
   #name = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -53,6 +56,7 @@ export class World extends DurableObject<Env> {
       const now = Date.now();
       if (now - second > 1000) { over = n > MOST_A_SECOND ? over + 1 : 0; second = now; n = 0; }
       n += 1;
+      this.#words += 1;
       const word = typeof data === 'string';
       if (over > 1 || n > MOST_A_SECOND * 6 || (word ? data.length > MAX_WORD : data.byteLength > MAX_STATE)) { link.close(); return; }
       if (n <= MOST_A_SECOND || word) (word ? safe : fast).onmessage?.({ data });
@@ -87,6 +91,8 @@ export class World extends DurableObject<Env> {
     if (!kept) sql.exec('INSERT INTO world (id, seed, state) VALUES (1, ?, ?)', seed, '');
     let cells: Placed[] = [], chests: KeptChest[] = [];
     if (kept) {
+      // Nobody new could build in a world that is full of what others left.
+      if (sql.exec<{ n: number }>('SELECT count(*) AS n FROM cells').one().n > CROWDED_CELLS) sql.exec('DELETE FROM cells WHERE who IN (SELECT id FROM people WHERE seen < ?)', now - FORGOTTEN_MS);
       const all = sql.exec<{ x: number; y: number; z: number; v: number; who: number; at: number }>('SELECT * FROM cells').toArray();
       // A hole in the wild closes; one by something that stands, a cellar or a mine under a house, is somebody's.
       const built = new Set(all.filter((c) => c.v > 0).map((c) => `${c.x >> 3}_${c.z >> 3}`));
@@ -138,5 +144,11 @@ export class World extends DurableObject<Env> {
     this.ctx.waitUntil(this.#tell(0));
   }
 
-  async #tell(people: number) { if (this.#name) await this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, people); }
+  /** The hall hears that this world was awake; when the day is used up, it says goodbye to all. */
+  async #tell(people: number) {
+    if (!this.#name) return;
+    const words = this.#words;
+    this.#words = 0;
+    if (!await this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, people, words)) this.#world?.close('spent');
+  }
 }

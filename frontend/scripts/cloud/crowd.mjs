@@ -28,7 +28,7 @@ function pair() {
 }
 /** The same two over one socket: words are text, states are bytes. */
 async function dial(url) {
-  const ws = new WebSocket(url);
+  const ws = new WebSocket(url, { headers: { origin: AT.replace(/^ws/, 'http') } }); // a page says where it is from
   ws.binaryType = 'arraybuffer';
   const end = (count, kind) => ({ readyState: 'connecting', get bufferedAmount() { return ws.bufferedAmount; }, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send(data) { into[kind] += 1; into[count] += data.byteLength ?? data.length; ws.send(data); } });
   const safe = end('wordBytes', 'words'), fast = end('stateBytes', 'states');

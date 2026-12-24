@@ -49,7 +49,7 @@ async function world(request: Request, env: Env): Promise<Response> {
   const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
   if (env.OPEN_WORLDS !== 'yes') return none(404);
   if (request.headers.get('upgrade') !== 'websocket') return none(426);
-  if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), 5)) return none(403);
+  if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), Number(env.JOIN_COST))) return none(403);
   const name = await env.HALLS.get(env.HALLS.idFromName('open')).place();
   if (!name) return none(503); // the day is spent, or the house is full: they play alone
   const url = new URL(request.url);

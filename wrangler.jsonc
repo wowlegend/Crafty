@@ -9,10 +9,10 @@
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
-  "build": { "command": "cd frontend && npm install --no-audit --no-fund && npm run --silent build && node scripts/cloud/bundle.mjs" },
+  "build": { "command": "cd frontend && npm ci --no-audit --no-fund && npm run --silent build && node scripts/cloud/bundle.mjs" },
   // The game as a server runs it (scripts/cloud/bundle.mjs makes it), and whether strangers may come into the worlds it leads.
   "alias": { "crafty-game": "./frontend/cloud/made/leader.js" },
-  "vars": { "OPEN_WORLDS": "no" },
+  "vars": { "OPEN_WORLDS": "no", "JOIN_COST": "5" },
   "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*"] },
   "durable_objects": {
     "bindings": [
