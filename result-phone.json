@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.054,
+   "real": 33.445899999999995,
+   "did": {
+    "steps": 638
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.733,
+   "real": 20.975299999999972,
+   "did": {
+    "steps": 901,
+    "swings": 24,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 134
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 9,
+      "run": {
+       "page": 301,
+       "card": 689,
+       "cardMost": 689,
+       "models": 68
+      },
+      "dawn": {
+       "page": 304,
+       "card": 685,
+       "cardMost": 689,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 310,
+       "card": 708,
+       "cardMost": 708,
+       "models": 71
+      },
+      "dawn": {
+       "page": 307,
+       "card": 729,
+       "cardMost": 729,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 310,
+       "card": 758,
+       "cardMost": 758,
+       "models": 73
+      },
+      "dawn": {
+       "page": 318,
+       "card": 751,
+       "cardMost": 759,
+       "models": 73
+      }
+     }
+    ],
+    "most": 759,
+    "mobs": 16
+   },
+   "game": 907.995,
+   "real": 408.06270000000006,
+   "did": {
+    "steps": 27515,
+    "swings": 483,
+    "casts": 92,
+    "dodges": 95,
+    "heavies": 4,
+    "roars": 10,
+    "jumps": 97,
+    "metres": 6676
+   },
+   "said": [
+    "275s a blow dug the ground, at a spider 2.4 m off, -2.3 m up, with 60 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
