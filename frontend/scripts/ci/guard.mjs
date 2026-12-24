@@ -23,7 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
+import { asks, HOME, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
@@ -370,10 +370,8 @@ async function revert(unit, files, line) {
       late = !word; // no machine was free: once more, on main as it is by then
       if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
-        if (live) {
-          asks(sha);
-          mirror(sha, log);
-        }
+        if (live) asks(sha);
+        mirror(sha, log); // at once when that address has the broken one, by its hour when not
         return { sha, undo };
       }
     }
