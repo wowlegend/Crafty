@@ -26,10 +26,10 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  * (render/packPictures.ts), which takes a processor seconds a model: packing all of them, this took eleven minutes and not four.
  */
 const PICTURES = {
-  morning: { holds: { sky: 0.03, land: 0.005, grass: 0.007 } },
+  morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04, cover: 0.005, trees: 0.001 } },
   low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
   wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
-  night: { holds: { sky: 0.02, land: 0.03, grass: 0.004 }, night: true },
+  night: { holds: { sky: 0.02, sward: 0.06, cover: 0.01, trees: 0.001 }, night: true },
   shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
   bell: { holds: { mission: 0.03 } },
   mirror: { holds: { mission: 0.04 } },

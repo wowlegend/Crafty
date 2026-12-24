@@ -2,6 +2,7 @@
 // whoever comes near, waves them over, and while he speaks he tells it with his free hand.
 import React, { useEffect, useMemo, useState } from 'react';
 import { CylinderCollider, RigidBody } from '@react-three/rapier';
+import { FLESH } from '../../../world/structureColliders.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadCharacterModel } from '../../../render/characterModels.js';
 import url from './models/captain.glb?url';
@@ -23,7 +24,7 @@ export function OldCaptain({ talking = false }: { talking?: boolean }) {
   return (
     <>
       {model && <group rotation={[0, Math.PI, 0]}><model.Body gltf={model.gltf} entity={mind} outline={false} /></group>}
-      <RigidBody type="fixed" colliders={false}><CylinderCollider args={[0.95, 0.42]} position={[0, 0.95, 0]} /></RigidBody>
+      <RigidBody type="fixed" colliders={false} userData={FLESH}><CylinderCollider args={[0.95, 0.42]} position={[0, 0.95, 0]} /></RigidBody>
     </>
   );
 }

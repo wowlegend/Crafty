@@ -56,5 +56,5 @@ jobs:
           [ -n "$(ls screens)" ] || exit 0
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/screens-index"
           cd screens && git read-tree --empty && git --work-tree=. add -A -f .
-          commit=$(git -c user.name='changed specs' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "$REF")
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "$REF")
           git push --quiet --force origin "$commit:$REF"
