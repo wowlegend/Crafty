@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
+import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn, unlisted } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames, today } from './names.mjs';
 
@@ -111,6 +111,14 @@ export async function liveLine(sha = 'origin/main') {
   return `${not}${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', six hours after the last, because the full suite says the game cannot be played'}`;
 }
 
+/** Whether the version players have was built without its first programs. Cloudflare's builder writes them anew, where nobody reads the log. */
+async function lacks() {
+  try {
+    const none = unlisted(Buffer.from(await (await fetch(`${SITE}first-programs.bin`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })).arrayBuffer()));
+    return none.length ? [`            built WITHOUT its first programs at ${none.join(', ')}: a first visit there waits seconds longer (scripts/assets/first-programs.mjs)`] : [];
+  } catch { return []; }
+}
+
 /** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */
 function crashed() {
   const last = api(`repos/${REPO}/actions/workflows/land.yml/runs?per_page=30`).workflow_runs.find((r) => r.status === 'in_progress' || ['success', 'failure', 'timed_out'].includes(r.conclusion) || cutOff(r));
@@ -174,10 +182,11 @@ async function byHand(pr, until) {
   const push = (...how) => git('push', '--quiet', ...how, 'origin', 'HEAD');
   setLive(false); // a branch that took a live version in would deploy again
   let sha = git('rev-parse', 'HEAD');
-  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between.
-  let behind = tryGit('rev-parse', '-q', '--verify', 'refs/land/behind');
-  if (behind && !holds(behind)) behind = null;
-  let own = behind ? git('rev-parse', 'refs/land/own') : sha;
+  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between. Under refs/worktree/,
+  // which each worktree has for itself: beside it another session may land by hand too.
+  const noted = (name) => tryGit('rev-parse', '-q', '--verify', `refs/worktree/land/${name}`) ?? tryGit('rev-parse', '-q', '--verify', `refs/land/${name}`); // where they were till 25 Dec 2026
+  let behind = noted('behind'), own = noted('own');
+  if (!behind || !holds(behind) || !holds(own)) { behind = null; own = sha; }
   let again = null;
   for (; Date.now() < until; await sleep(15_000)) {
     const { ref, cars } = tail();
@@ -196,16 +205,16 @@ async function byHand(pr, until) {
         if (ref === 'origin/main') own = sha;
         else {
           behind = ref;
-          git('update-ref', 'refs/land/behind', behind);
-          git('update-ref', 'refs/land/own', own);
+          git('update-ref', 'refs/worktree/land/behind', behind);
+          git('update-ref', 'refs/worktree/land/own', own);
         }
         push();
       } else if (ref === 'origin/main') throw new Error('main conflicts with this branch: merge origin/main, resolve, commit, push, go again');
       continue; // a conflict with a car waits until that one landed or is gone
     }
     const v = ciVerdict(sha);
-    if (v === 'failure' && again !== sha && !ownRed(sha)) {
-      console.log(`a machine let it down, by its time limit or an install (${failedJobs(sha)}): running that once more`);
+    if (v === 'failure' && again !== sha && !ownRed(sha, true)) {
+      console.log(`a machine may have let it down (${failedJobs(sha)}): running that once more`);
       api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
       again = sha;
       await sleep(20_000);
@@ -261,7 +270,7 @@ async function go(wait, first, now) {
 if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
-    if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
+    if (cmd === 'status') console.log([...landingLines(), await liveLine(), ...await lacks()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
     else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);

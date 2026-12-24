@@ -2,7 +2,7 @@
 // The giant's body is a hundred megabytes: whoever has sailed away from it has it no more, on a card that was lost meanwhile too, and
 // whoever comes back finds it there.
 import { Blob } from 'node:buffer';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -32,6 +32,19 @@ const run = {
   site: () => ({ x: 0, z: 0, y: 28, floor: 28 }), fight: () => null, record: () => ({}), attached: () => false, step() {}, into: () => 0, colliders: () => null, broken: () => 0, jolt: () => 0,
   hollow: () => false, chestAt: () => ({ x: 0, y: 16, z: 0 }), mapped: () => false, tier: () => 0, swell: [], pose: makePose(), rig: makeRig(), onWin() {}, attach: () => () => {},
 };
+
+it('is brought to the device once its map is found, far from it, so that who sails without a line meets it too', async () => {
+  const { useGameStore } = await import('../../src/store/useGameStore'), root = await mountR3F(<GiantFar run={run} />, { webgpu: true });
+  root.three().camera.position.set(3000, 40, 0);
+  await root.step(80);
+  expect(asked).not.toHaveBeenCalled();
+  useGameStore.setState((s) => ({ missions: { ...s.missions, maps: { seen: true } } }));
+  await root.step(80);
+  expect(new Set(asked.mock.calls.map(([url]) => basename(String(url)).split('?')[0]))).toEqual(new Set(readdirSync('src/missions/giant/model')));
+  expect(asked).toHaveBeenCalledTimes(11);
+  asked.mockClear();
+  await root.unmount();
+}, 20_000);
 
 it('is given back once the player is far, and is there again when they return', async () => {
   Object.defineProperty(navigator, 'gpu', { value: { getPreferredCanvasFormat: () => 'bgra8unorm' }, configurable: true });

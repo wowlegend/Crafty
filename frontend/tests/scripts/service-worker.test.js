@@ -432,6 +432,15 @@ describe('service worker — what a build precaches', () => {
     expect(precache.filter((f) => models.includes(f))).toEqual([]);
   });
 
+  it('lists what the last giant is made of apart from what an install fetches', () => {
+    // The giant's are packed, and its pictures are nobody else's.
+    const met = ['assets/giant.glb-CKKZ0KIx.gz', 'assets/gold.bin-D9bTYY4U.gz', 'assets/grain-nSXhfMWH.webp', 'assets/husk-k.glb', 'assets/land.color-s8zPureE.webp'];
+    const { precache, models } = emit([...BUILT, ...met, 'assets/grain-1xjC4kKm.js', 'assets/golden-crown-BWwW2tOn.webp']);
+    expect(models).toEqual(met.map((f) => `/${f}`));
+    expect(precache).toEqual(expect.arrayContaining(['/assets/grain-1xjC4kKm.js', '/assets/golden-crown-BWwW2tOn.webp']));
+    expect(precache.filter((f) => models.includes(f))).toEqual([]);
+  });
+
   it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {
     const needed = ['assets/three.webgpu-f.js', 'assets/rapier_wasm3d_bg-h.wasm'];
     const { precache } = emit([...BUILT, ...needed], { modules: { [needed[0]]: ['/app/node_modules/three/build/three.webgpu.js'] } });

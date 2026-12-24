@@ -67,20 +67,24 @@ export const cut = (job, said) => job.conclusion === 'cancelled' && (said ?? not
 /** Whether a time limit cut a run off. */
 export const cutOff = (run) => run.conclusion === 'cancelled' && !replaced(run) && jobs(run).some((j) => cut(j));
 
+const failedAt = (job) => job.steps?.find((s) => s.conclusion === 'failure')?.name || '';
 /** PURE. Whether a job failed by what it checks. One stopped at its time limit drew a slow machine, and one that did not get past
  *  fetching the code, the packages or a browser a bad moment of the network: no verdict on the change. */
 export const failedItself = (job) => job.conclusion === 'failure'
-  && !/^(Set up job|Run (actions\/|npm install|npx playwright install))/.test(job.steps?.find((s) => s.conclusion === 'failure')?.name || '');
+  && !/^(Set up job|Run (actions\/|npm (ci|install)|npx playwright install))/.test(failedAt(job));
+/** PURE. Whether a job failed where a browser opens the game, by ci.yml's names: the job `play`, or the step that says the shipped build `boots`. A
+ *  machine with no time does that to a good change, so it is worth a second try. Lint, types, the build and the logic are the commit's own. */
+export const played = (job) => job.name.startsWith('play') || /boots/.test(failedAt(job));
 
-/** Whether a job of the sha's newest run failed by itself. */
-export function ownRed(sha) {
+/** Whether a job of the sha's newest run failed by itself; `surely`: and none but this commit can have done it. */
+export function ownRed(sha, surely = false) {
   const run = ciRuns(sha)[0];
   if (run?.status !== 'completed' || run.conclusion === 'success') return false;
-  return jobs(run).some((j) => failedItself(j) && j.name !== 'ci ok');
+  return jobs(run).some((j) => failedItself(j) && j.name !== 'ci ok' && !(surely && played(j)));
 }
 
 /** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. One that
- *  is red by no job's own fault runs its failed jobs once more, as the train's cars do. */
+ *  a slow machine can have made red runs its failed jobs once more, as the train's cars do. */
 export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
   const from = Date.now();
   let again = false;
@@ -88,7 +92,7 @@ export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
     const run = ciRuns(sha)[0];
     if (run?.status === 'completed' && !(again && run.run_attempt === 1)) { // GitHub can list the first try a moment longer
       if (run.conclusion === 'success') return 'success';
-      if (again || ownRed(sha)) return 'failure';
+      if (again || ownRed(sha, true)) return 'failure';
       api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
       again = true;
     }

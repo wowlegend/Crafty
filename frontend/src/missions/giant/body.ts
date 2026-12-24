@@ -110,6 +110,9 @@ function bearers(bone: string): Array<{ bone: string; mirror: boolean }> {
   return (m[1] === 'leg' ? LEGS : ARMS).map((l, i) => ({ bone: `${m[1]}${i}_${m[2]}`, mirror: l.side < 0 }));
 }
 
+/** All it is made of, brought here and drawn by nobody yet: the service worker keeps it (pwa/sw.js). */
+export const bringGiant = () => Promise.all([modelUrl, goldUrl, chitinColor, chitinNormal, chitinOrm, landColor, landNormal, landOrm, leafColor, lightColor, grainUrl].map(async (url) => { await (await fetch(url, { priority: 'low' })).arrayBuffer(); }));
+
 /** A packed file, unzipped by the browser; a server that has already unzipped it is no trouble. */
 async function unzipped(url: string): Promise<ArrayBuffer> {
   const res = await fetch(url);

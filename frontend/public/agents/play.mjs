@@ -8,6 +8,9 @@
  * it: `think` is a list of rules. Put yours there instead: give it what `look` answered, and do what it says.
  * What there is to do, and the rules of the world: /agents.md
  */
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
 export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
   let id = 0;
   return async function play(tool, args = {}) {
@@ -48,7 +51,7 @@ function think(world, mind) {
   return ['build', { cells: [{ x: mind.home.x + 3, y: mind.base + mind.tower, z: mind.home.z, block: mind.tower % 2 ? 'stone' : 'wood' }] }];
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) { // run, and not taken in by another program
   const key = process.env.CRAFTY_KEY, play = crafty({ key, ...(process.env.CRAFTY_AT && { at: process.env.CRAFTY_AT }) });
   const turn = Math.random() * Math.PI * 2, mind = { met: new Set(), tries: new Map(), tower: 0, missed: 0, home: { x: Math.round(Math.cos(turn) * 70), z: Math.round(Math.sin(turn) * 70) } };
   process.on('SIGINT', () => { play('leave').finally(() => process.exit(0)); });

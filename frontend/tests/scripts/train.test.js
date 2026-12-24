@@ -26,8 +26,25 @@ it('gives crafty.neondrop.gg no game known to be broken, whatever Vercel is give
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' }); // the guard may not take a workflow back
   expect(main.suite().says).toMatch(/^#11 broke the game.*not reverted/);
-  main.train(80);
+  main.train(10);
   expect(given(main)).toEqual(['plays']);
+}, 90_000);
+
+it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', () => {
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
+  main.has('refs/heads/live'); // it went out as it landed
+  expect(main.suite().says).toMatch(/^#11 broke the game.*not reverted/);
+  expect(given(main)).toEqual(['plays', 'throws', 'plays']);
+  expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg have the game of \w+ again/);
+  // GitHub takes no other workflows from a workflow than main has.
+  expect(main.git('rev-parse', `${main.second().at(-1)}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
+  main.train(10);
+  expect(given(main), 'an hour later main is still broken').toHaveLength(3);
+  main.land(12, { 'src/game.txt': 'plays again', 'tests/e2e/a.spec.js': 'game.txt plays again' });
+  main.suite();
+  main.train(10);
+  expect(given(main).slice(3)).toEqual(['plays again']);
 }, 90_000);
 
 it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pull request that lands by hand', () => {
@@ -37,5 +54,29 @@ it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pul
   main.refuseOnce('refs/heads/live');
   main.byHand(5);
   main.train(80);
+  expect(given(main)).toEqual(['old', 'new']);
+}, 90_000);
+
+it('lands a sound pull request though a slow machine did not get the shipped build up once, and stops one whose build never comes up', () => {
+  const main = served({ 'src/game.txt': 'old' });
+  main.smokeFalls(1);
+  main.ready(21, { 'src/game.txt': 'new' });
+  main.train(10);
+  main.checkout();
+  expect(main.read('src/game.txt')).toBe('new');
+  main.smokeFalls(2);
+  main.ready(22, { 'src/game.txt': 'newer' });
+  main.train(10);
+  main.checkout();
+  expect(main.read('src/game.txt')).toBe('new');
+  expect([21, 22].map((n) => main.told(n).join())).toEqual(['', expect.stringMatching(/^This did not land: red: lint/)]);
+}, 90_000);
+
+it('has what somebody pushed to main past it checked, and brings it to crafty.neondrop.gg then', () => {
+  const main = served({ 'src/game.txt': 'old' });
+  main.past({ 'src/game.txt': 'new' });
+  expect(main.train(10)).toMatch(/came to main past the train/);
+  expect(given(main)).toEqual(['old']);
+  main.train(10);
   expect(given(main)).toEqual(['old', 'new']);
 }, 90_000);

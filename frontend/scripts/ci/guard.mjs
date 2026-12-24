@@ -10,8 +10,8 @@
  *      this commit: it is the last landing's, or it is unsteady. A landing that was taken back since did none of it, but while it stood
  *      nothing could be played: what stands on it is asked without it. Where a crash still hides the answer, all that it can be are named.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
- *      landing is reverted on main through ci.yml. Any other break is an expectation that moved, which the change may
- *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
+ *      landing is reverted on main through ci.yml, and where that cannot be, players get the last good game again. Any other break is an expectation that
+ *      moved, which the change may have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
  *      comment on the PR, which wakes the session that landed it.
  *
  * A full suite whose Macs tested nothing (the game did not build on them) is a break too, though its Linux machines played their share: every
@@ -23,13 +23,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
+import { asks, given, isSwitch, met, mirror, playable, setLive, stepBack, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
 const SIGNED = 'Posted by the guard (`frontend/scripts/ci/guard.mjs`).';
+/** Who the guard is on GitHub. Anybody may write a comment here that looks like one of its own. */
+const MACHINE = 'github-actions[bot]';
 const log = (s) => console.log(`[guard] ${s}`);
 
 /** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors, first }], `first` the whole name of the first
@@ -294,7 +296,7 @@ function untested(head, error, others, say) {
   say('failure', `NOTHING IS TESTED since ${pr ? `#${pr}` : unit.after.slice(0, 10)}: the game does not build on a Mac${others ?? ''}`);
   if (!pr) return true;
   const said = 'The full suite cannot build the game since this landing';
-  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.body.startsWith(said))) return true;
+  if (api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).some((c) => c.user?.login === MACHINE && c.body.startsWith(said))) return true;
   api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
   const why = error.replace(/\u001b\[[0-9;]*m/g, '').replace(/\/Users\/\S*?\/frontend\//g, '').trim().split('\n').slice(0, 12).join('\n');
   api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. ${SIGNED}`);
@@ -330,11 +332,11 @@ export function report(text, broken, since, undo = null) {
   return [`${text}.`, ...back, '', `These specs passed before ${since.length > 1 ? 'these landings' : 'this landing'} and fail since:`, ...lines, '', `Landing: ${since[0].before.slice(0, 10)}..${since.at(-1).after.slice(0, 10)}. ${SIGNED}`].join('\n');
 }
 
-const passed = 'main is past it: they pass there now';
+const passed = 'main is past it: they pass there now', shaky = 'the specs are unsteady';
 /** PURE. Why a landing blamed for these specs is not taken back, or null when it is to be. One answer each way named it, and
  *  a spec that crashes now and then gives any answer: it is asked again. `fails(sha, files)` lists those that fail there. */
 export function spare(unit, files, main, fails) {
-  if (fails(unit.after, files).length < files.length || fails(unit.before, files).length) return 'the specs are unsteady';
+  if (fails(unit.after, files).length < files.length || fails(unit.before, files).length) return shaky;
   if (main !== unit.after && !fails(main, files).length) return passed;
   return null;
 }
@@ -472,24 +474,28 @@ async function main(dir) {
     for (const u of units) u.pr ??= api(`repos/${REPO}/commits/${u.after}/pulls`)[0]?.number ?? null;
     const whose = units.length < 2 ? who(units[0]) : units.length < 4 ? `one of ${units.map(who).join(', ')}` : `one of the ${units.length} landings ${who(units[0])} to ${who(units.at(-1))}`;
     let text = `${whose} broke ${names(mine)}: fix the game or the spec`;
-    let undo = null;
+    let undo = null, stays = worst.length > 0;
     if (worst.length && units.length > 1) text = `${whose} broke the game (${names(mine)}), not reverted: which one cannot be told`;
     else if (worst.length) {
       const { why, again, past, sha, undo: id } = await revert(units[0], worst.map((b) => b.file), line);
       undo = id;
       mended ||= !why;
+      stays = !!why && !past && why !== shaky;
       // "Not reverted yet" is no old break to history(), so the next guard tries again.
       if (!why || past) text = `${whose} broke the game, ${why ? PAST : BACK} ${(sha ?? past).slice(0, 10)} (${names(mine)})`;
       else text = again ? `${whose} broke the game, not reverted yet (${names(mine)}): ${why}` : `${whose} broke the game (${names(mine)}), not reverted: ${why}`;
     }
     said.push(text);
+    // Main keeps it, which is no reason for players to: when what they have is broken by it, they get the last game that every spec passed.
+    const served = stays && green && given(), hurts = served && within(units[0].after, served) && !within(units[0].after, green) && failing(served, worst.map((b) => b.file)).length > 0;
+    const back = hurts && stepBack(green, served, log) ? `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again` : '';
     for (const { pr } of units.filter((u) => u.pr)) {
       // The comment is what wakes the session that watches the PR. Once for each spec, and when it is taken back: a break still open is
       // found again next run.
-      const told = api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).filter((c) => c.body.endsWith(SIGNED)).map((c) => c.body).join('\n');
+      const told = api(`repos/${REPO}/issues/${pr}/comments?per_page=100`).filter((c) => c.user?.login === MACHINE && c.body.endsWith(SIGNED)).map((c) => c.body).join('\n');
       if (!undo && mine.every((f) => told.includes(`\n- \`${f.file}\` (`))) continue;
       api(`repos/${REPO}/issues/${pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
-      api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, units, undo)}`);
+      api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${report(`${text}${back}`, mine, units, undo)}`);
     }
   }
   say('failure', summary([...seen, ...said], old));
