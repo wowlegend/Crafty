@@ -36,3 +36,5 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 - A lit blade's fire is one sheet laid through where the blade was in the last tenth of a second (`makeStream` in `powers/fx/held.ts`), and frost, storm
   and void have theirs. Seven tongues set along the steel looked like the teeth of a saw. It is laid after the hero is posed (`grip.posed`): a frame
   earlier it hung in the air behind the swing. Through the hero's own eyes it is shorter and thin at the lens, or it fills the picture.
+- A lit blade sounds of what it is lit with, in the air and in the bite (`LIT` in `audio/fightSound.ts`), on top of all the steel's own layers, so a hit
+  keeps its weight. Its element is told to friends (`NOTE.lit`), who see it burn; they hear their own.
