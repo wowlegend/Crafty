@@ -46,6 +46,13 @@ describe('a new world beside the one that was won', () => {
     expect(S().worldSeed).toBe(4001);
   });
 
+  it('has a cold Hearth for a player who never lit one, and a lit one for who has', () => {
+    const fresh = () => { sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true })); boot(); return S().hearthLit; };
+    expect(fresh()).toBe(false);
+    localStorage.setItem('crafty_onboarded', '1'); // night/kindle.ts
+    expect(fresh()).toBe(true);
+  });
+
   it('is not made, and leaves no slot behind, when the browser will not store it', () => {
     const set = Storage.prototype.setItem;
     const refuse = (what: RegExp) => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (what.test(k)) throw new Error('full'); set.call(this, k, v); });

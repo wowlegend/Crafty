@@ -13,9 +13,12 @@
  *
  *   node scripts/ci/look-prune.mjs [--apply]     (dry run by default; look-prune.yml runs it with --apply)
  *
- * Reads with the gh CLI (GH_TOKEN). Deleting needs contents: write.
+ * Asks the gh CLI (GH_TOKEN) once, for main's look pushes. Deleting needs contents: write.
  */
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export const KEEP_DAYS = 60;
 export const KEEP_MAIN = 10;
@@ -38,26 +41,27 @@ export function lookRefsToPrune(sheets, keep, now, days = KEEP_DAYS) {
     .map((s) => s.ref);
 }
 
-function gh(args) {
-  return execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-}
+const sh = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 
 if (import.meta.main) {
   const apply = process.argv.includes('--apply');
   const repo = process.env.GITHUB_REPOSITORY || 'wowlegend/crafty';
-  const refs = ['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone'].flatMap((ns) => JSON.parse(gh([`repos/${repo}/git/matching-refs/${ns}`]))
-    .filter((r) => r.ref.startsWith(`refs/${ns}/`)));
-  const sheets = refs.map((r) => {
-    let date = null;
-    try { date = JSON.parse(gh([`repos/${repo}/git/commits/${r.object.sha}`])).committer?.date ?? null; } catch { /* stays */ }
-    return { ref: r.ref, date };
+  // The dates come through git, the commits alone, into a repository of their own: a filter stays with the one it is used in.
+  // GitHub gives a workflow a thousand API calls an hour, the landing train and the guard live on the same thousand, and
+  // there are more pictures than that within days.
+  const dir = mkdtempSync(join(tmpdir(), 'look-prune-'));
+  sh('git', 'init', '--quiet', '--bare', dir);
+  sh('git', '-C', dir, 'remote', 'add', 'origin', sh('git', 'remote', 'get-url', 'origin'));
+  sh('git', '-C', dir, 'fetch', '--quiet', '--no-tags', '--filter=tree:0', 'origin', ...['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone'].map((ns) => `+refs/${ns}/*:refs/${ns}/*`));
+  const sheets = sh('git', '-C', dir, 'for-each-ref', '--format=%(refname) %(committerdate:iso-strict)').split('\n').filter(Boolean).map((l) => {
+    const [ref, date] = l.split(' ');
+    return { ref, date };
   });
-  const runs = JSON.parse(gh([`repos/${repo}/actions/workflows/look.yml/runs?branch=main&per_page=50`]));
+  rmSync(dir, { recursive: true, force: true });
+  const runs = JSON.parse(sh('gh', 'api', `repos/${repo}/actions/workflows/look.yml/runs?branch=main&per_page=50`));
   const keep = (runs.workflow_runs || []).filter((w) => w.event !== 'pull_request').slice(0, KEEP_MAIN).map((w) => w.head_sha);
   const gone = lookRefsToPrune(sheets, keep, Date.now());
   console.log(`look-prune: ${sheets.length} sheets, ${keep.length} kept as main's last look pushes, ${gone.length} older than ${KEEP_DAYS} days${apply ? '' : ' (dry run)'}`);
-  for (const ref of gone) {
-    console.log(`  ${apply ? 'delete' : 'would delete'} ${ref}`);
-    if (apply) gh(['-X', 'DELETE', `repos/${repo}/git/${ref}`]);
-  }
+  for (const ref of gone) console.log(`  ${apply ? 'delete' : 'would delete'} ${ref}`);
+  if (apply) for (let i = 0; i < gone.length; i += 500) sh('git', 'push', '--quiet', 'origin', '--delete', ...gone.slice(i, i + 500));
 }

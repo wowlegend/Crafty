@@ -1,8 +1,9 @@
 /**
  * The fight's sounds for the rest of the game, reached through fightLine.ts so that boot carries none of this: call each where
  * the thing happens. What they are made of is fightSound.ts, how they are played is fightMixer.ts, and the recordings are
- * public/sfx/fight.bin (scripts/audio/bake-fight.py).
+ * fight.bin beside this (scripts/audio/bake-fight.py).
  */
+import bankUrl from './fight.bin?url'; // named by its content: the offline worker answers a plain name with the last build's file
 import manifest from './fightManifest.json';
 import { materialOf, sizeOf } from './bodies.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
@@ -71,7 +72,7 @@ export type HearFight = ReturnType<typeof createHearFight>;
 
 /** Fetches and decodes the bank. A take that does not decode is left out, and a grain with none is silent in its blow. */
 export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch): Promise<Grains | null> {
-  const res = await get('/sfx/fight.bin');
+  const res = await get(bankUrl);
   const bytes = res.ok ? await res.arrayBuffer() : null;
   if (bytes?.byteLength !== manifest.bytes) return null; // a host's fallback page, or another build's bank
   const grains: Grains = {};
@@ -82,10 +83,10 @@ export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' |
   return Object.values(grains).some((g) => g.takes.length) ? grains : null;
 }
 
-/** SoundManager calls this once a context, with its gains. `health` is the player's full health, to know a scratch from a blow. */
+/** SoundManager calls this once a context, with its gains, and again when it throws: the bank did not come. `health` is the player's full health, to know a scratch from a blow. */
 export async function openFightAudio(desk: Omit<Desk, 'grains'>, { ear, health }: { ear: () => Triple | null; health: () => number }) {
   const grains = await loadGrains(desk.ctx);
-  if (!grains) return;
+  if (!grains) throw new Error('fight.bin did not come');
   const hear = createHearFight(createFightMixer({ ...desk, grains }, { ear }), desk.ctx);
   if (!fightLine.hear) on(EVENTS.playerHurt, (_from, amount) => fightLine.hear?.hurt(hurtForce(amount / (health() || 100))));
   fightLine.hear = hear;

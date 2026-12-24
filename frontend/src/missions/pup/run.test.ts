@@ -55,6 +55,20 @@ describe('the way home', () => {
     expect(run.record().done).toBe(false);
   });
 
+  it('its name is asked once the page that is open has closed, since the mission runs on behind one when friends are in', () => {
+    const asked: boolean[] = [], page = s as typeof s & { showInventory?: boolean; setShowPupName?(up: boolean): void };
+    Object.assign(page, { pup: null, showInventory: true, setShowPupName: (up: boolean) => { asked.push(up); } });
+    load({ pet: true }, HALF_WAY);
+    quarter();
+    clock += 10000;
+    quarter();
+    expect(asked).toEqual([]);
+    page.showInventory = false;
+    quarter(); quarter();
+    expect(asked).toEqual([true]);
+    delete page.setShowPupName;
+  });
+
   it('the first one home does not throw the others off her back', () => {
     load({ pet: true }, HALF_WAY);
     quarter();
