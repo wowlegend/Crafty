@@ -103,7 +103,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v) => { const key = keyOf(from); return !!key && rules.mayDig(key, k, v, S().worldBlocks.get(k)) && !(v !== null && v > 0 && besideAnother(from, k)); },
+        dig: (from, k, v, was) => { const key = keyOf(from); return !!key && rules.mayDig(key, k, v, was) && !(v !== null && v > 0 && besideAnother(from, k)); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
         dug: (from, cells) => { const key = keyOf(from); if (key) rules.dug(key, cells); },
       },
@@ -152,7 +152,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     body(who: Comer): Pick<AgentBody, 'take' | 'look' | 'idle'> {
       const has = [...here.values()].find((h) => h.key === who.key)?.body;
       if (has) return has;
-      const body = makeBody({ land, friends: play.friends, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const body = makeBody({ land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);
@@ -175,6 +175,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z })),
     /** The cells and chests changed since the last call, and the rest that is one of a kind. */
     changes() {
+      play.world.settle();
       const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), was = chestsSaid;
       return {
         cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
