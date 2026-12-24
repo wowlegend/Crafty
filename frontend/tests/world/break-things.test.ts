@@ -51,7 +51,7 @@ describe('a pick on what lies on the land', () => {
     expect(play).toHaveBeenCalledTimes(3);
     expect(S().inventory.blocks.stone).toBe(had + 5);
     expect([...S().worldBlocks]).toEqual([['20_41_-4', 0]]);
-    expect(post.mock.calls).toEqual([[{ type: 'update_block', payload: { cx: 1, cz: -1, x: 4, y: 41, z: 12, blockType: 0, source: 'player' } }]]);
+    expect(post.mock.calls).toEqual([[{ type: 'update_block', payload: { cx: 1, cz: -1, x: 4, y: 41, z: 12, blockType: 0, source: 'player', take: expect.any(Number) } }]]);
   });
 });
 

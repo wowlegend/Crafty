@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
 import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { breakThing } from '../../src/world/breakThings.ts';
 import { chop, treeAtCell, treeFelled } from '../../src/world/chop.ts';
+import { COVER_KIND } from '../../src/world/coverKinds.ts';
 import { createWorldSync } from '../../src/net/worldSync.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
@@ -321,6 +323,15 @@ describe('one block, struck by two', () => {
       sync.giveBack(0);
       sync.stop();
       expect([bag('diamond'), bag('dirt')]).toEqual([1, 6]);
+    });
+
+    it('a boulder is one take, with the block that was built into its cell', () => {
+      const boulder = { kind: COVER_KIND.boulderA, x: c.x + 0.5, y: c.y, z: c.z + 0.5, scale: 1, cell: [c.x, c.y, c.z] };
+      for (let i = 0; i < 3; i++) breakThing(boulder, boulder, { post: io.post });
+      io.answer();
+      expect([bag('stone'), bag('diamond')]).toEqual([5, 1]);
+      answered({ x: [key] });
+      expect([bag('stone'), bag('diamond')]).toEqual([0, 0]);
     });
 
     it('a tree is one take, with all that comes down', () => {

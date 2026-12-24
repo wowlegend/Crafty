@@ -83,5 +83,5 @@ export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: 
   pay(take, block, much(thing.scale));
   recordTaken(new Map([[key, take]]));
   const [x, y, z] = thing.cell, cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player' } });
+  post({ type: 'update_block', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType: 0, source: 'player', take } });
 }
