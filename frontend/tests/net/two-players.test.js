@@ -735,6 +735,28 @@ describe('one crowd of monsters', () => {
     expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
   });
 
+  it('one given away with its blow wound up does not land it the moment it is back', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 14, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 1.6, 0.3, { isAggro: true });
+    expect(await w.until(() => host.mob(id).actPhase === 'windup')).toBe(true);
+    host.hide();
+    await w.seconds(1.5);
+    expect(!!friend.mob(id).remote, 'the friend\'s to run').toBe(false);
+    const saw = [], { damagePlayer } = host.S(), off = host.game.bus.on('windupStart', () => saw.push('tell'));
+    host.store.setState({ damagePlayer: () => saw.push('blow') });
+    host.show();
+    await w.seconds(4, () => {
+      if (!host.mob(id).remote) return;
+      saw.length = 0;
+      Object.assign(friend.mob(id), { act: '', readyAt: Infinity }).position.set(1.6, friend.mob(id).position.y, 0.3); // idle beside the host
+    });
+    off?.();
+    host.store.setState({ damagePlayer });
+    expect(saw.slice(0, 2)).toEqual(['tell', 'blow']);
+  });
+
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
     const { host, friend } = w;
     friend.go({ x: 90, z: 0 });

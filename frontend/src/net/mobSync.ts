@@ -343,7 +343,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     const pos = at(e);
     if (!host && !shownTo(to).has(e.id)) send(to, { t: 'mob', o: self(), m, p: pos });
     send(to, { t: 'give', to, m, p: pos, r: e.rotation, h: e.health, a: !!e.isAggro, w: Math.max(0, (e.windupUntil || 0) - now) });
-    e.remote = true;
+    // Its blow ends with its run here: it would land, with nothing to read, on the moment it came back.
+    Object.assign(e, { remote: true, act: '', actPhase: '', rushing: false });
     const rec = record(e.id, to, m, pos);
     rec.entity = e;
     Object.assign(rec, { rotation: e.rotation, health: e.health, flags: e.isAggro ? M.aggro : 0, led: JSON.stringify(ledFacts(e)) });
