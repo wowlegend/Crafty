@@ -110,7 +110,7 @@ export function FishingAir() {
     rod.group.visible = !!fist;
     if (envMap) for (const m of glossy) m.envMapIntensity = skyLevel.value * SKY;
     if (fist) {
-      rod.bend(fishPose.bend, c ? held.pull.set(fishPose.fx, fishPose.fy, fishPose.fz).sub(rod.group.getWorldPosition(_p)) : null);
+      rod.bend(fishPose.bend, c ? held.pull.set(fishPose.fx, fishPose.fy, fishPose.fz).sub(rod.group.getWorldPosition(_p)) : null, fishPose.turn);
       fishPose.tipAt = rod.group.localToWorld(held.tip.copy(rod.tip));
     } else fishPose.tipAt = null;
     const splash = (big: number) => GameMethods.scatter?.splash(fishPose.fx, fishPose.fy, fishPose.fz, big * 0.6);
@@ -262,7 +262,7 @@ export function FishingView() {
     group.scale.setScalar(0.6);
     group.position.set(anchors.right.x - 0.02, anchors.right.y + 0.03 - 0.3 * (1 - fishPose.rod), anchors.right.z + 0.02);
     group.quaternion.setFromUnitVectors(_z, _d.set((-0.2 + side) * 0.6, Math.sin(fishPose.swing) * 0.72, -Math.cos(fishPose.swing)).normalize());
-    rod.bend(fishPose.bend, null);
+    rod.bend(fishPose.bend, null, fishPose.turn);
     _p.copy(rod.tip).multiplyScalar(0.6).applyQuaternion(group.quaternion).add(group.position);
     fishPose.tip.x = _p.x; fishPose.tip.y = _p.y; fishPose.tip.z = _p.z;
     const a = fishPose.turn;

@@ -34,6 +34,9 @@ import { FriendFight } from '../../fight/friendFight.ts';
 import { fightEffects } from '../../fight/effects.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
+import type { FriendRod } from '../../fishing/friendRod.ts';
+import { skyLight } from '../../render/skyLight.ts';
+import { useWebGPUCanvas } from '../../render/webgpuCanvas.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
 import { axeAway } from '../../arms/armsWorld.ts';
@@ -471,6 +474,9 @@ function Friend({ f }: { f: Known }) {
   useEffect(() => () => fightEffects().drops(fight.f), [fight]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
+  const rod = useRef<{ asked: boolean; now: FriendRod | null }>({ asked: false, now: null });
+  const world = useRef<THREE.Group>(null!);
+  const sky = useWebGPUCanvas() ? null : skyLight();
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
@@ -485,6 +491,7 @@ function Friend({ f }: { f: Known }) {
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => { rod.current.now?.dispose(); rod.current = { asked: false, now: null }; }, [hero]);
   useEffect(() => () => label.map.dispose(), [label]);
   // The display face loads with the page, but a first friend can beat it: draw the name again once it is in.
   useEffect(() => {
@@ -574,9 +581,13 @@ function Friend({ f }: { f: Known }) {
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
         if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
-        hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
+        hero.stow.step(l.swims || !!f.gliding || f.rod > 0, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
+        // The rod comes with the first line they cast (fishing/friendRod.ts).
+        const r = rod.current;
+        if (f.rod && !r.asked) { r.asked = true; import('../../fishing/friendRod.ts').then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero, sky); world.current.add(r.now.air); }, () => { r.asked = false; }); }
+        r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
@@ -671,7 +682,7 @@ function Friend({ f }: { f: Known }) {
   });
 
   return (
-    <group name="friend" userData={{ friend: f.id }}>
+    <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
           {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}

@@ -211,7 +211,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
     if (outside) own.arms.back();
-    if (outside && own.rod.lay(g, dt)) hero.clasp(own.rod.second);
+    if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
     if (outside) {
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.

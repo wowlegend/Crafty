@@ -1,7 +1,11 @@
 // rodArms.ts: the hero's arms while a line is out. The recorded moves know no rod, so once the body is posed both hands are put on it:
 // the right on the grip, held out before the chest and drawn back over the shoulder for a cast, the left on the reel. A catch is held up in the left.
 import * as THREE from 'three';
-import { fishPose } from '../fishing/fishPose.ts';
+import type { FishPose } from '../fishing/fishPose.ts';
+import type { Phase } from '../fishing/line.ts';
+
+/** How a rod is held this frame. */
+export interface RodHold extends Pick<FishPose, 'rod' | 'swing' | 'bend' | 'turn' | 'shows'> { cast: { phase: Phase } | null }
 
 type Side = 'L' | 'R';
 interface Arm { bones: [THREE.Object3D, THREE.Object3D, THREE.Object3D]; upper: number; lower: number; unfist: THREE.Matrix4; keep: THREE.Quaternion[] }
@@ -42,18 +46,18 @@ export class RodArms {
   get second() { return Math.max(this.reel, this.catch_); }
 
   /** After the body is posed. `body` stands on its soles and faces +z; its own space is a grown body's metres. False while there is nothing to hold. */
-  lay(body: THREE.Object3D, dt: number): boolean {
-    const c = fishPose.cast, two = !!c && (c.phase === 'wait' || c.phase === 'bite' || c.phase === 'fight');
-    this.on += (fishPose.rod - this.on) * (1 - Math.exp(-dt * 16));
+  lay(body: THREE.Object3D, dt: number, held: RodHold): boolean {
+    const c = held.cast, two = !!c && (c.phase === 'wait' || c.phase === 'bite' || c.phase === 'fight');
+    this.on += (held.rod - this.on) * (1 - Math.exp(-dt * 16));
     this.reel += ((two ? 1 : 0) - this.reel) * (1 - Math.exp(-dt * 9));
-    this.catch_ += ((fishPose.shows ? 1 : 0) - this.catch_) * (1 - Math.exp(-dt * 11));
+    this.catch_ += ((held.shows ? 1 : 0) - this.catch_) * (1 - Math.exp(-dt * 11));
     if (this.on < 0.01) this.on = 0;
     if (this.catch_ < 0.01) this.catch_ = 0;
     if (!this.on && !this.catch_) return false;
     body.updateMatrixWorld(true);
-    const lean = fishPose.swing, up = Math.sin(lean), ahead = Math.cos(lean), back = Math.max(0, lean - 0.9), a = fishPose.turn;
+    const lean = held.swing, up = Math.sin(lean), ahead = Math.cos(lean), back = Math.max(0, lean - 0.9), a = held.turn;
     _way.set(0.10, up, ahead).normalize();
-    _hold.set(-0.12 - 0.13 * back, 1.10 + 0.22 * lean + 0.34 * back, 0.33 - 0.35 * back - 0.06 * fishPose.bend);
+    _hold.set(-0.12 - 0.13 * back, 1.10 + 0.22 * lean + 0.34 * back, 0.33 - 0.35 * back - 0.06 * held.bend);
     this.reach('R', body, _hold, _way, this.on);
     // On the crank, and round with it.
     _hold.addScaledVector(_way, 0.13 + 0.02 * Math.sin(a)).y += 0.015 * Math.cos(a) - 0.03;

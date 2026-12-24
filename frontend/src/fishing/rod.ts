@@ -110,12 +110,12 @@ export class Rod {
     this.group.visible = false;
   }
 
-  /** Bent by `by` (0 straight, 1 as far as cane goes) toward `pull`, a way in the world. */
-  bend(by: number, pull: THREE.Vector3 | null) {
+  /** Bent by `by` (0 straight, 1 as far as cane goes) toward `pull`, a way in the world, its reel at `turn`. */
+  bend(by: number, pull: THREE.Vector3 | null, turn: number) {
     if (pull) _v.copy(pull).applyQuaternion(this.group.getWorldQuaternion(_q).invert()); else _v.set(0, -1, 0);
     const l = Math.hypot(_v.x, _v.y) || 1, x = _v.x / l, y = _v.y / l, far = by * ROD_M * 0.5;
     this.tip.set(x * far, y * far, ROD_M - Math.abs(by) * far * 0.45);
-    this.spool.rotation.x = fishPose.turn;
+    this.spool.rotation.x = turn;
     const key = far * 97 + x * 31 + y * 7;
     if (Math.abs(key - this.was) < 1e-4) return;
     this.was = key;

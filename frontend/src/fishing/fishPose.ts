@@ -4,7 +4,7 @@ import type { RootState } from '@react-three/fiber';
 import type { Point } from '../types/place.ts';
 import type { Cast } from './line.ts';
 
-interface FishPose {
+export interface FishPose {
   rod: number;
   swing: number;
   bend: number;

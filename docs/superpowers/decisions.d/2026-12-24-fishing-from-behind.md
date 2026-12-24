@@ -9,3 +9,6 @@
   that repeats (`hide.py`). A skeleton for thirty metres of swimming coils would cost more and bend worse.
 - The line and the rod are stepped by the hero's body once it is posed (`fishPose.stepAir`), not in an order that depends on which of
   the two happened to mount first. A catch is held up in the left hand; in the hero's own eyes it turns in the air as before.
+
+**Friends.** Two spare bits beside the guard (`net/codec.ts`) say that a line is out and whether a fish is on it. The friend is drawn with the same
+rod and arms (`fishing/friendRod.ts`); where their float lies is made up, nine metres ahead of them.
