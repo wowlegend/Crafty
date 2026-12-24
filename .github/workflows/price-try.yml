@@ -1,0 +1,26 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (fifty towers)
+    runs-on: macos-26
+    timeout-minutes: 30
+    concurrency: { group: mac-split, queue: max }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        run: sleep 20; for k in 1 2; do node scripts/perf/card-parts.mjs --build build --screens phone,laptop --tiers med --places towers --rounds 5 --cases 'all points,without far builds'; done
