@@ -18,7 +18,7 @@ import { show } from '../../arms/armsWorld.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
@@ -97,6 +97,12 @@ export function makeRift(deps: MissionDeps<GameState>) {
     if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight') {
       const first = after.best > before.best, prize = first ? PRIZES.find(([w]) => w === a.wave)?.[1] ?? null : null;
       if (fighting() && upThere(me())) cleared(a.wave, first, prize);
+      // The world has it once, so it is the leader's own player's too when a friend wins it without them.
+      else if (prize && leadsWorld()) {
+        getState().addToInventory?.(CRATE, 1);
+        if (inSession()) getState().addNotification?.('mission.byFriend', 'quest');
+        win(prize);
+      }
     }
     if (b && !a) { if (part && !part.over) finish('left'); part = null; setState({ riftPowers: null }); offers = []; vents = []; }
   }
