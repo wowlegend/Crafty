@@ -107,6 +107,7 @@ export class FriendFight {
         const hit = sweep(m.path, m.edge, Math.max(a, from), Math.min(b, f.ms), was, f, o.shape, o, 0.1, BITE);
         if (!hit) continue;
         f.met.add(o.id);
+        if (!playerFight.clearTo(o, at)) continue; // a wall stands between
         const l: Landed = { blow: { ...m.blow, by: f.id, to: o.id, at: hit.at, dir: hit.dir, move: m.id }, answer: 'hit', by: f, to: o, hold: 0, reaction: null };
         for (const h of told) h(l);
       }

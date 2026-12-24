@@ -77,6 +77,7 @@ async function open(browser, url, [width, height], query = '') {
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F13', bubbles: true }));
       await new Promise((r) => { setTimeout(r, 6000); });
     }
+    (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
     window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl), see: () => gl.userData?.seeAgain?.() };
   });

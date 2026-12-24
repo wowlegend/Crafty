@@ -590,6 +590,8 @@ export class PlayerFight {
     }
     for (const { f } of this.greats) if (!f.dead && this.near.includes(f)) yield f; // as it stands before this player
   }
+  /** Whether nothing solid stands between whoever is at `from` and `f`. */
+  clearTo(f: Fighter, from: Vec3) { const k = this.foes.get(f.id as number); return !k || (this.books?.reaches?.(k.e, from) ?? true); }
   private known(e: Mob): Foe {
     let k = this.foes.get(e.id as number);
     if (!k) {
