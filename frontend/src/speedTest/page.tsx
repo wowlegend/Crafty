@@ -4,7 +4,7 @@
 import { createRoot } from 'react-dom/client';
 import { mergeStrings } from '../night/nightStrings.js';
 import { setActive } from '../input/inputState.ts';
-import { loadSettings } from '../game/settingsPersist.ts';
+import { deviceLocale, loadSettings } from '../game/settingsPersist.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
@@ -41,8 +41,8 @@ export function openSpeedTest(boot: () => void) {
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
 
   mergeStrings(SPEED_WORDS);
-  const { locale } = loadSettings(localStorage);
-  if (locale) useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it
+  const { locale = deviceLocale() } = loadSettings(localStorage);
+  useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it
   const root = createRoot(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'speed' })));
   const left = new AbortController();
   const stop = (why: string) => left.abort(new Error(why));
