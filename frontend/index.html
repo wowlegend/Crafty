@@ -9,7 +9,10 @@
     <meta name="description" content="An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, and climb the giant asleep under its last island. Free, and friends join by link." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- An iPhone's or an iPad's icon opens the address in the manifest, which knows nothing of the player's worlds; with no
+         manifest it opens the page's own, and that can carry them (src/ui/HomeScreenPage.tsx). Safari keeps the first one it
+         meets, so it never meets one. -->
+    <script>'standalone' in navigator || document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));</script>
     <meta name="theme-color" content="#181411" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Crafty" />
