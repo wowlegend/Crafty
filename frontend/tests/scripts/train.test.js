@@ -71,3 +71,12 @@ it('lands a sound pull request though a slow machine did not get the shipped bui
   expect(main.read('src/game.txt')).toBe('new');
   expect([21, 22].map((n) => main.told(n).join())).toEqual(['', expect.stringMatching(/^This did not land: red: lint/)]);
 }, 90_000);
+
+it('has what somebody pushed to main past it checked, and brings it to crafty.neondrop.gg then', () => {
+  const main = served({ 'src/game.txt': 'old' });
+  main.past({ 'src/game.txt': 'new' });
+  expect(main.train(10)).toMatch(/came to main past the train/);
+  expect(given(main)).toEqual(['old']);
+  main.train(10);
+  expect(given(main)).toEqual(['old', 'new']);
+}, 90_000);

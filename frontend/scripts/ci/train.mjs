@@ -115,6 +115,7 @@ let line = []; // the cars, the head first: { n, branch, sha, riders, at, again 
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
 const seats = new Map(); // PR number: how many may share its car, after a red one
 const asked = new Set(); // heads whose whole check this run started
+const checked = new Set(); // and commits of main that it looked for a check of
 const since = new Map(); // what a PR that lands by hand is waited for: since when
 let departed = 0;
 let refused = 0;
@@ -257,6 +258,16 @@ function send(on, sha) {
     return false;
   }
 }
+/** Somebody pushed this to main past the train, so nothing has checked it and nothing else will: it is checked now. Its end wakes the train again. */
+function check(sha) {
+  if (checked.has(sha)) return;
+  checked.add(sha);
+  try {
+    const run = ciRuns(sha)[0];
+    if (!run) dispatch('ci.yml', 'main');
+    log(`${sha.slice(0, 10)} came to main past the train. ${run ? `Its check ${run.status === 'completed' ? `ended ${run.conclusion}` : 'runs'}` : 'Its check is started'}: it goes live once that is green`);
+  } catch (e) { log(`${sha.slice(0, 10)} came to main past the train, and its check did not start: ${e.message.split('\n')[0]}`); }
+}
 let looked = 0, later = false; // whether crafty.neondrop.gg still waited when the ledger was last read
 /** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. Vercel
  *  and crafty.neondrop.gg each have a clock. True when it went, or with `idle` when it is still to go: this
@@ -265,7 +276,7 @@ function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha), nothing = books && !owes(books.last, sha);
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
-  if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
+  if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') { check(sha); return false; }
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
   if (nothing) return idle && later;
   if (!now && !(idle && books)) return false;
