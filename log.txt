@@ -1,0 +1,16 @@
+ok   title (21 s played in 12 s) {} {"steps":646,"films":1}
+ok   first fight (43 s played in 10 s) {"weapon":"Reaver","dug":0} {"steps":1301,"swings":53,"casts":9,"dodges":6,"roars":1,"jumps":8,"metres":72}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[30.4,49.2,30.7],"health":"220/220","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 13 s) {"level":4,"coins":73,"at":"8","left":16} {"steps":561,"swings":4,"casts":1,"dodges":1,"roars":1,"metres":70}
+       65s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":236,"metres":43}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":13,"built":5,"broken":5} {"steps":671,"metres":35}
+STOP watchtower (31 s played in 9 s) {} {"steps":938,"jumps":7,"metres":301}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.2,89.2,17.5],"health":"245/245","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (27 s played in 11 s) {"metres":256,"steps":506,"health":245} {"steps":805,"jumps":1,"metres":308}
+ok   powers (1298 s played in 16 s) {"casts":7,"lit":3,"blows":1,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":2980,"casts":7,"falls":1,"metres":320}
+       1307s put away for 20 minutes in a fight, and all stood as it was left
+       1326s fell: {"at":[-2.5,52.9,-2.8],"health":"0/245","alive":false,"level":4,"coins":100,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.2 m","zombie 3 m","zombie 3.3 m","zombie 4.3 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.2 min, "first errand","watchtower" at the second try
