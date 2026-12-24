@@ -1,0 +1,14 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (30 s played in 16 s) {"weapon":"Everfrost"} {"steps":894,"swings":13,"casts":9,"dodges":5,"roars":1,"metres":160}
+ok   first errand (65 s played in 3 s) {"level":3,"coins":64,"at":"10","left":17} {"steps":148,"jumps":1,"metres":31}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Everfrost"} {"steps":322,"metres":54}
+  ... works, 45 s: 2642 steps, {"at":[22.6,54.6,-7.8],"health":"280/280","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3060 steps, {"at":[28.4,54.6,-3.2],"health":"280/280","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3155 steps, {"at":[22.5,54.6,-7.6],"health":"280/280","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 152 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":685,"metres":29}
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":64,"health":280} {"steps":327,"jumps":4,"metres":80}
+ok   powers (1316 s played in 27 s) {"casts":2,"lit":1,"blows":0,"grown":2,"greats":1,"burst":1,"felled":0} {"steps":3513,"casts":2,"metres":23}
+       1526s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch): 7 of 7 legs, 24 min of play in 3.5 min
