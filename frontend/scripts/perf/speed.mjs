@@ -89,8 +89,9 @@ async function pixelPrice(pages) {
   return { was: price('was'), now: price('now') };
 }
 
-/** Both builds through these scenes at one tier: { [scene]: { slices, was, now } or { missing: { side: why } } }. */
-async function timeTier(hosts, tier, scenes, { first = 'was', whole = true, gpu = null } = {}) {
+/** Both builds through these scenes at one tier: { [scene]: { slices, was, now } or { missing: { side: why } } }. `threw` takes what only the new one's
+ *  page threw: a page that throws in a frame leaves the rest of it undrawn, and is quick. */
+async function timeTier(hosts, tier, scenes, { first = 'was', whole = true, gpu = null, threw = new Set() } = {}) {
   const out = {};
   const browser = await launch({ custom: arg('--chromium', null) });
   try {
@@ -137,6 +138,7 @@ async function timeTier(hosts, tier, scenes, { first = 'was', whole = true, gpu 
       say(tier, name, r);
     }
     for (const side of SIDES) if (pages[side].errors.length) log(`${tier}: ${side} threw ${JSON.stringify(pages[side].errors.slice(0, 3))}`);
+    for (const e of pages.now.errors) if (!pages.was.errors.includes(e)) threw.add(`${e} (${tier})`);
   } finally { await Promise.race([browser.close().catch(() => {}), delay(8000)]); }
   return out;
 }
@@ -185,15 +187,15 @@ function buildOf(sha) {
 /** Two builds through every scene, each scene that fails twice more in fresh pages, for as long as it goes on failing. */
 async function timeAll(was, now) {
   const hosts = { was: await serveBuild(was), now: await serveBuild(now) }, gpu = {};
-  const all = {}, found = [], crept = [], missing = [];
+  const all = {}, found = [], crept = [], missing = [], threw = new Set();
   try {
     for (const tier of TIERS) {
-      const r = all[tier] = await timeTier(hosts, tier, WANT, { gpu });
+      const r = all[tier] = await timeTier(hosts, tier, WANT, { gpu, threw });
       const timings = Object.fromEntries(Object.entries(r).map(([scene, { slices }]) => [scene, slices ? [slices] : []]));
       for (const first of ['now', 'was']) {
         const bad = Object.keys(r).filter((scene) => timings[scene].length && fails(timings[scene], marginOf(scene)));
         if (!bad.length) break;
-        const again = await timeTier(hosts, tier, bad, { first, whole: false });
+        const again = await timeTier(hosts, tier, bad, { first, whole: false, threw });
         for (const scene of bad) timings[scene].push(again[scene].slices ?? []); // not timed is not slower
       }
       for (const [scene, one] of Object.entries(r)) {
@@ -204,7 +206,7 @@ async function timeAll(was, now) {
       }
     }
   } finally { hosts.was.close(); hosts.now.close(); }
-  return { all, found, crept, missing, gpu: gpu.name };
+  return { all, found, crept, missing, threw: [...threw], gpu: gpu.name };
 }
 
 /** The landings of main from one commit to another that changed what is drawn, oldest first, each on top of the one before. From the
@@ -299,7 +301,7 @@ async function main() {
     const r = await timeAll(was, now);
     const { old, fresh } = sortFindings(r.found, onMain ? state?.slow : []);
     for (const f of fresh) Object.assign(f, { by: onMain ? await blame(f, good, head, known(state?.head) ? state.head : null) : [has('--self') ? 'nothing, the two are one build' : 'this branch'], since: head });
-    const slow = [...old, ...fresh].map(({ grew: _, ...f }) => f), held = onMain ? state?.held ?? 0 : 0, v = verdict({ slow, crept: r.crept, missing: r.missing, held });
+    const slow = [...old, ...fresh].map(({ grew: _, ...f }) => f), held = onMain ? state?.held ?? 0 : 0, v = verdict({ slow, crept: r.crept, missing: r.missing, threw: r.threw, held });
     console.log(`\n${table(r.all)}`);
     for (const f of slow) log(`SLOWER ${words(f)}: ${f.by.join(' or ')}${f.since === head ? '' : `, told at ${f.since.slice(0, 10)}`}`);
     for (const f of r.crept) log(`a little slower: ${words(f)}`);

@@ -29,7 +29,7 @@ export async function openSession({ command, args, port, capabilities, env, open
   try {
     for (let i = 0; ; i++) {
       if (gone) throw new Error(gone);
-      try { await call('GET', '/status', null, 2000); break; } catch (e) { if (i > 40) throw new Error(`${command} never answered: ${e.message}`, { cause: e }); await delay(250); }
+      try { await call('GET', '/status', null, 2000); break; } catch (e) { if (i > 160) throw new Error(`${command} never answered: ${e.message}`, { cause: e }); await delay(250); }
     }
     session = `/session/${(await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } }, openMs)).sessionId}`;
   } catch (e) { kill(); process.off('exit', kill); throw e; }

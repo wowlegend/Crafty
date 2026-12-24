@@ -31,7 +31,7 @@ import { gazeOf } from '../../render/playerEye.ts';
 
 mergeStrings(COOP_STRINGS);
 
-const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
+const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', lost: 'coop.news.lost', spent: 'coop.news.spent', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
 
 const isEmote = (k: string | null): k is EmoteKind => k !== null && Object.hasOwn(EMOTES, k);
 const EmoteIcon = ({ kind, size = 40 }: { kind: EmoteKind; size?: number }) => (
@@ -54,7 +54,7 @@ function pointAhead() {
 
 /** Each friend's health, read four times a second off the session's records. */
 function Party() {
-  const { friends, version } = useCoop();
+  const { friends, hidden, version } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const bars = useRef(new Map());
   useEffect(() => {
@@ -68,7 +68,7 @@ function Party() {
   }, [version]);
   return (
     <div className="party halo" data-testid="coop-party">
-      {friends.filter((f) => f.here).map((f) => (
+      {friends.filter((f) => f.here && !hidden.has(f.id)).map((f) => (
         <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
           <div className="mate-name"><Gem colour={f.colour} /><span>{whoText(f, locale)}</span></div>
           <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>
@@ -76,6 +76,15 @@ function Party() {
       ))}
     </div>
   );
+}
+
+/** While somebody's line is broken: they stand still here, or for a guest everybody does. */
+function Mending() {
+  const t = useT();
+  const { friends, mending } = useCoop();
+  const locale = useGameStore((s) => s.locale);
+  const names = friends.filter((f) => mending.includes(f.id)).map((f) => nameText(f.name, locale));
+  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo">{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
 }
 
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
@@ -171,6 +180,7 @@ export function CoopLayer() {
   return (
     <div className="hud coop" data-hud={mode}>
       <Party />
+      <Mending />
       <DuelHud keys={keys} />
       {knock && (
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}

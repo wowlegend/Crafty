@@ -398,7 +398,6 @@ function brow() {
 }
 
 /** A little picture made from a function of x, y in -1..1. */
-const picture = (size: number, color: (x: number, y: number) => Colour, srgb: boolean) => pictureOf(dots(size, color), size, srgb);
 function dots(size: number, color: (x: number, y: number) => Colour) {
   const data = new Uint8Array(size * size * 4);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const c = color((i + 0.5) / size * 2 - 1, (j + 0.5) / size * 2 - 1); for (let k = 0; k < 3; k++) data[(j * size + i) * 4 + k] = clamp(c[k]) * 255; data[(j * size + i) * 4 + 3] = 255; }
@@ -417,6 +416,12 @@ function scales() {
   return dots(S, (a, b) => { const x = Math.round((a + 1) / 2 * S - 0.5), y = Math.round((b + 1) / 2 * S - 0.5), dx = (at(x - 1, y) - at(x + 1, y)) * 2.2, dy = (at(x, y - 1) - at(x, y + 1)) * 2.2, l = hypot(dx, dy, 1); return [dx / l / 2 + 0.5, dy / l / 2 + 0.5, 0.5 / l + 0.5]; });
 }
 
+/** Its heart, amber with cracks of light, and its eye: little pictures, painted where its shapes are made. */
+const EMBLEM = 128;
+const amber = (r: number) => blend(blend([1, 0.97, 0.7], [1, 0.8, 0.27], step(0, 0.65, r)), [1, 0.55, 0.08], step(0.6, 1, r));
+const heart = () => dots(EMBLEM, (x, y) => { const f = atan2(x, y), r = hypot(x, y); return times(amber(clamp(r + 0.07 * noise(x * 4, y * 4, 2) + 0.03 * sin(f * 9 + 6 * r))), 1 - 0.16 * clamp(abs(noise(x * 5, y * 5, 7)) < 0.09 ? 1 - abs(noise(x * 5, y * 5, 7)) / 0.09 : 0) * step(0.25, 0.6, r)); });
+const eye = () => dots(EMBLEM, (x, y) => { const r = hypot(x, y) / 0.86, slit = hypot(x / 0.23, y / 0.34); if (hypot(x + 0.24, y - 0.3) < 0.13) return [1, 0.98, 0.9]; return times(blend([1, 0.8, 0.28], [0.9, 0.36, 0.03], step(0.35, 0.85, r)), step(0.9, 1.12, slit) * (1 - 0.92 * step(0.84, 0.98, r)) * (0.9 + 0.1 * sin(atan2(x, y) * 26))); });
+
 // ------------------------------------------------------------------------------------------------ alive
 const STRIDE = 0.95, PLANTED = 0.72; // metres a leg covers from step to step; the share of it a foot is on the ground
 const SOLE = Array.from({ length: 6 }, (_, i) => V(sin(i / 6 * TAU) * 0.27, -0.2, cos(i / 6 * TAU) * 0.29));
@@ -433,7 +438,7 @@ export function tortoiseClay() {
   const { stone, gold } = stonework(), { moss, leaf, crystal } = garden(), low = new Float32Array(TURNS + 1), spots = stone.attributes.position;
   for (let k = 0; k <= TURNS; k++) { const a = k / TURNS * TAU, s = sin(a), c = cos(a); let m = 0; for (let i = 0; i < spots.count; i += 2) m = min(m, spots.getX(i) * s + (spots.getY(i) - MIDDLE) * c); low[k] = m; }
   const seams = sheet(40, [0.3, 0.5, 0.7, 0.85, 1.03], (f, s) => { const p = belly(sin(f) * s, cos(f) * s); return [p[0], p[1] + 0.012, p[2]]; }, () => [1, 1, 1], true);
-  return { stone: clayOf(stone), gold: clayOf(gold), moss: clayOf(moss), leaf: clayOf(leaf), crystal: clayOf(crystal), seams: clayOf(seams), hide: clayOf(skin()), brows: clayOf(brow()), leather: scales(), low };
+  return { stone: clayOf(stone), gold: clayOf(gold), moss: clayOf(moss), leaf: clayOf(leaf), crystal: clayOf(crystal), seams: clayOf(seams), hide: clayOf(skin()), brows: clayOf(brow()), leather: scales(), heart: heart(), eye: eye(), low };
 }
 /** The keeper. `pose(p)` takes { t, dt, speed, gait } and, each 0..1, { windup, strike, asleep, hurt, over, rise, dead };
  *  `side` (1 or -1, 1 if left out) says which way it falls over. `head` and `heart` move with the body: their world places
@@ -441,9 +446,7 @@ export function tortoiseClay() {
 export function buildTortoise(made = tortoiseClay()): Tortoise {
   const own = (name: SurfaceName, more: { roughness?: number } = {}) => { const m = surface(name, { vertexColors: true }).clone(); m.color.set('#FFFFFF'); return Object.assign(m, more); };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
-  const amber = (r: number) => blend(blend([1, 0.97, 0.7], [1, 0.8, 0.27], step(0, 0.65, r)), [1, 0.55, 0.08], step(0.6, 1, r));
-  const heartMap = picture(128, (x, y) => { const f = atan2(x, y), r = hypot(x, y); return times(amber(clamp(r + 0.07 * noise(x * 4, y * 4, 2) + 0.03 * sin(f * 9 + 6 * r))), 1 - 0.16 * clamp(abs(noise(x * 5, y * 5, 7)) < 0.09 ? 1 - abs(noise(x * 5, y * 5, 7)) / 0.09 : 0) * step(0.25, 0.6, r)); }, true);
-  const eyeMap = picture(128, (x, y) => { const r = hypot(x, y) / 0.86, slit = hypot(x / 0.23, y / 0.34); if (hypot(x + 0.24, y - 0.3) < 0.13) return [1, 0.98, 0.9]; return times(blend([1, 0.8, 0.28], [0.9, 0.36, 0.03], step(0.35, 0.85, r)), step(0.9, 1.12, slit) * (1 - 0.92 * step(0.84, 0.98, r)) * (0.9 + 0.1 * sin(atan2(x, y) * 26))); }, true);
+  const heartMap = pictureOf(made.heart, EMBLEM, true), eyeMap = pictureOf(made.eye, EMBLEM, true);
   const glow = (more: THREE.MeshStandardMaterialParameters) => std({ color: '#3A1604', roughness: 0.42, emissive: '#FFFFFF', ...more });
   const leather = pictureOf(made.leather, LEATHER, false); leather.repeat.set(2.4, 2.4);
   const mats = {

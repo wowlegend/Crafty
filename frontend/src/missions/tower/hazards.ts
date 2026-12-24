@@ -111,12 +111,15 @@ export function buildThorns(made = thornsClay()): { group: THREE.Group; set: () 
 
 /** Soft clumps for the dust's edge, the same going round. */
 function clumps() {
-  const W = 128, H = 32, data = new Uint8Array(W * H * 4), rand = seeded(90), puffs = Array.from({ length: 110 }, () => [rand() * W, 4 + rand() * 20, 4 + rand() * 7, 0.4 + rand() * 0.5]);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let clear = 1;
-    for (const [cx, cy, r, a] of puffs) { const dx = Math.min(Math.abs(x - cx), W - Math.abs(x - cx)), d = Math.hypot(dx, y - cy) / r; if (d < 1) clear *= 1 - a * (1 - d * d) ** 2; }
-    data.set([255, 255, 255, 255 * (1 - clear)], (y * W + x) * 4);
+  const W = 128, H = 32, data = new Uint8Array(W * H * 4).fill(255), rand = seeded(90), clear = new Float32Array(W * H).fill(1);
+  for (let k = 0; k < 110; k++) {
+    const cx = rand() * W, cy = 4 + rand() * 20, r = 4 + rand() * 7, a = 0.4 + rand() * 0.5;
+    for (let y = Math.max(0, Math.ceil(cy - r)); y < Math.min(H, cy + r); y++) for (let x = Math.ceil(cx - r); x < cx + r; x++) {
+      const d2 = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
+      if (d2 < 1) clear[y * W + ((x + W) % W)] *= 1 - a * (1 - d2) ** 2;
+    }
   }
+  for (let i = 0; i < W * H; i++) data[i * 4 + 3] = 255 * (1 - clear[i]);
   const t = new THREE.DataTexture(data, W, H);
   t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;

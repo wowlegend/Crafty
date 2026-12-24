@@ -10,6 +10,7 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
 import { GameMethods } from '../GameMethods.ts';
 import type { Triple } from '../types/place.ts';
+import { allowance } from './allowance.ts';
 import { dispatch, isInt, isPlace } from './messages.ts';
 import type { Handlers, Message, PackMember, PlayerId } from './messages.ts';
 
@@ -39,11 +40,12 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
 }
 
 /**
- * `tell` reaches every other player but the one named; the `host` passes a friend's on to the others.
+ * `tell` reaches every other player but the one named; the `host` passes a friend's on to the others. `mends`: what this player says
+ * may come late and all at once (net/allowance.ts).
  */
-export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Message, but?: PlayerId) => void }) {
+export function createPartySync({ host, mends, tell }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void }) {
   const packs = new Map<PlayerId, Companion[]>();
-  const heard = new Map<PlayerId, { at: number; n: number }>();
+  const heard = new Map<PlayerId, ReturnType<typeof allowance>>();
   let sentAt = -Infinity, fxAt = -Infinity, sent = '[]';
 
   const drop = (p: Companion | undefined) => { if (p?.entity && ecs.has(p.entity)) ecs.remove(p.entity); };
@@ -74,11 +76,9 @@ export function createPartySync({ host, tell }: { host: boolean; tell: (msg: Mes
     fx(from, { i, o, a }) {
       const who = host ? from : i;
       if (!isInt(who) || !isPlace(o) || !Array.isArray(a) || !a.length) return;
-      const now = performance.now();
-      let c = heard.get(who);
-      if (!c || now - c.at > 1000) heard.set(who, (c = { at: now, n: 0 }));
-      const notes = a.slice(0, Math.max(0, NOTES_PER_S - c.n)).filter(isNote);
-      c.n += a.length;
+      let past = heard.get(who);
+      if (!past) heard.set(who, (past = allowance(NOTES_PER_S, () => mends(who))));
+      const notes = a.slice(0, Math.max(0, a.length - Math.max(0, past(a.length)))).filter(isNote);
       if (!notes.length) return;
       GameMethods.powers?.shows(who, { o, a: notes });
       if (host) tell({ t: 'fx', i: from, o, a: notes }, from);

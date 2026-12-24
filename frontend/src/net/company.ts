@@ -54,8 +54,10 @@ interface Session {
   rivals(): readonly Point[];
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
+  /** That save's world, once it has one. */
+  home(): string | null;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null,
+  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null, home: null,
 };
