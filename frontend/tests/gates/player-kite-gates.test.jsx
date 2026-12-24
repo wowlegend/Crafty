@@ -92,7 +92,7 @@ function frame(hz) {
 const y = () => h.body.translation().y;
 
 const initial = useGameStore.getInitialState();
-const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false };
+const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, graphicsLost: false };
 beforeEach(() => {
   useGameStore.setState(initial, true);
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });

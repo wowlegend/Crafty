@@ -2,11 +2,11 @@
 // this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
 // their textures. This module is one lazy chunk, mounted once the world streams.
 import { useEffect, useMemo, useRef } from 'react';
-import type { Camera, Group, Mesh } from 'three';
+import type { Camera, Group } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import TreeModelsWorker from './trees/treeModels.worker.ts?worker';
 import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
-import { treePainter, type PlainPainter, type PoolPainter } from './trees/treePainter.ts';
+import { treePainter, type TreePainter } from './trees/treePainter.ts';
 import type { Grown } from './trees/treeGeometry.ts';
 import type { TreePart } from './trees/cutTree.ts';
 import { createFelling, type Around } from './trees/felling.ts';
@@ -22,7 +22,6 @@ import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
-import { drawsPieces } from './quickDraws.ts';
 import { crowns, thickOn } from './sward/crowns.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
@@ -81,11 +80,10 @@ const around: Around = {
 export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'remove'>; grow: (ask: TreeAsk) => void }) {
   const forest = createForest();
   const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
-  const meshes = new Map<string, Mesh>(); // draw key -> mesh
   /** Whether leaves are drawn as leaves on this tier, and the shapes that grew while they were not. */
   let leafy = false;
   const plainly = new Set<string>();
-  let painter: PoolPainter | PlainPainter | null = null, looked: { x: number; z: number; seed: number } | null = null, dealt: Draw[] = [];
+  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, dealt: Draw[] = [];
   grow({ type: 'layers' });
 
   /** Asks the worker for a shape: a whole tree with its twigs told apart where leaves are drawn as leaves, or a part of a felled one. */
@@ -105,21 +103,6 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       if (kind === 'coralbare') grownOf(`coral-${variant}`);
     }
     return shapes.get(shape) ?? null;
-  }
-
-  function meshOf(d: Draw, plain: PlainPainter) {
-    let mesh = meshes.get(d.key);
-    if (mesh) return mesh;
-    const grown = grownOf(d.shape)?.[d.level];
-    if (!grown) return null;
-    mesh = plain.mesh(grown);
-    mesh.name = `trees-${d.key}`;
-    mesh.frustumCulled = false; // the forest has already asked the view about every tree
-    mesh.matrixAutoUpdate = false;
-    mesh.renderOrder = 1 + d.level; // after the land and the near trees first: what they hide is not shaded
-    meshes.set(d.key, mesh);
-    group.add(mesh);
-    return mesh;
   }
 
   const felling = createFelling({
@@ -142,14 +125,14 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
     },
     told(message: TreeNews) {
       if (message.type === 'layers') {
-        painter = treePainter(message.layers, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
-        if (painter.casts === 'apart') group.add(...painter.meshes);
+        painter = treePainter(foliageTextures(message.layers, useGameStore.getState().qualityTier));
+        group.add(...painter.meshes);
       }
       else { shapes.set(message.shape, message.grown); if (message.twigs) crowns.shape(message.shape, message.twigs); }
     },
     frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
       clock = now;
-      leafy = drawsPieces && crowns.due && thickOn(tier);
+      leafy = crowns.due && thickOn(tier);
       if (leafy && plainly.size > 0) { // the tier went up, or it is time for them: they stand as they are until their twigs are here
         const waiting = [...plainly];
         plainly.clear();
@@ -164,29 +147,19 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
       let grew = false;
       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
-      if (painter?.casts === 'apart') { crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes); grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape))); }
-      else for (const d of dealt) {
-        if (!painter) { if (d.count > 0) grownOf(d.shape); continue; } // grown while the leaves are on their way
-        if (d.shadow) continue;
-        const had = meshes.has(d.key);
-        if (d.count === 0 && !had) continue;
-        const mesh = meshOf(d, painter);
-        if (!mesh) continue;
-        grew ||= !had;
-        painter.fill(mesh, d);
-      }
-      if (painter?.uniforms) {
+      if (painter) {
+        crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
+        grew = painter.all(dealt, grownOf, (d) => dealCrown(d, grownOf(d.shape)));
         painter.uniforms.time.value = time;
         painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
-      }
+      } else for (const d of dealt) if (d.count > 0) grownOf(d.shape); // grown while the leaves are on their way
       if (felling.step(dt) || cast || grew) markShadowCastersChanged();
     },
     dispose() {
       felling.dispose();
-      for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
-      meshes.clear();
-      if (painter?.casts === 'apart') group.remove(...painter.meshes);
-      painter?.dispose();
+      if (!painter) return;
+      group.remove(...painter.meshes);
+      painter.dispose();
     },
   };
 }

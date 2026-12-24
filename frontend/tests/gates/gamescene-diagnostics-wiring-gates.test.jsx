@@ -45,14 +45,14 @@ beforeEach(() => {
     info: { render: { calls: 0 } }, // three's draw counter: the way back waits on it (game/contextRecovery.ts whenDrawnAgain)
   };
   gl._resetGlDiagnosticsForTest();
-  useGameStore.setState({ isWebGLContextLost: false });
+  useGameStore.setState({ graphicsLost: false });
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   gl._resetGlDiagnosticsForTest();
-  useGameStore.setState({ isWebGLContextLost: false });
+  useGameStore.setState({ graphicsLost: false });
 });
 
 describe('GameScene wires the way back from a lost GPU', () => {
@@ -71,7 +71,7 @@ describe('GameScene wires the way back from a lost GPU', () => {
       expect(three, 'three\'s own handler no longer runs: its lost flag stops the render loop drawing into a dead device')
         .toHaveBeenCalledTimes(1);
       expect(gl.contextLossCount(), 'a lost device was not counted for the readout').toBe(1);
-      expect(useGameStore.getState().isWebGLContextLost, 'a lost device left the panel down: the game froze with no way back')
+      expect(useGameStore.getState().graphicsLost, 'a lost device left the panel down: the game froze with no way back')
         .toBe(true);
       await whenLoaded(() => exitPointerLock.mock.calls.length);
       expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back').toHaveBeenCalledTimes(1);

@@ -77,10 +77,9 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
 
 const dotted = (a: N, b: N): N => a.x.mul(b.x).add(a.y.mul(b.y));
 
-/** Give a sun's shadow (or a cascade's) this edge, and a step off the surface to match its texel. The edge reads the map's own depth, which three's
- *  WebGL 2 stand-in cannot do beside a compared read: `gl` keeps three's own there. */
-export function softenSunShadow(shadow: THREE.DirectionalLightShadow, gl: { backend?: { isWebGPUBackend?: boolean } }) {
-  if (gl.backend?.isWebGPUBackend !== false) (shadow as any).filterNode = sunShadowFilter;
+/** Give a sun's shadow (or a cascade's) this edge, and a step off the surface to match its texel. */
+export function softenSunShadow(shadow: THREE.DirectionalLightShadow) {
+  (shadow as any).filterNode = sunShadowFilter;
   fitShadowBias(shadow);
 }
 export function fitShadowBias(shadow: THREE.DirectionalLightShadow) {

@@ -25,6 +25,7 @@ import { hearInit } from './_hear.mjs';
 import { holdActive, info, initArgs, initScript, restingBody } from './_lookbookPage.mjs';
 import { probePort, serveVite } from './_serve.mjs';
 import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './local-eyes.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d = null) => { const i = process.argv.lastIndexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', '/tmp/crafty-media'));
@@ -40,7 +41,7 @@ const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`)
 function launch() {
   if (process.platform === 'darwin') return { channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] };
   const bin = localChromium(), mesa = llvmpipeChromium(bin);
-  return softwareLaunch(mesa ?? bin, 'webgpu', mesa ? 'llvmpipe' : 'swiftshader');
+  return softwareLaunch(mesa ?? bin, mesa ? 'llvmpipe' : 'swiftshader');
 }
 
 /** The camera at `t`, its height over the ground made a height. A shot with no camera is the player's own eyes. */
@@ -54,6 +55,7 @@ function poseAt(shot, t, place) {
 async function open(browser, url, [width, height], query = '') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(arg('scale', TRY ? 0.4 : 2)) });
   page.on('pageerror', (e) => say(`page error ${String(e.stack ?? e).slice(0, 400)}`));
+  if (process.platform !== 'darwin') await page.addInitScript(takeSoftCard);
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(grabInit);
   if (SOUND) await page.addInitScript(hearInit, 300);

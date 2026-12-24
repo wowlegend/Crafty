@@ -29,14 +29,14 @@ describe('the water\'s materials build', () => {
     'the depths': createDepthsMaterial,
   };
   for (const [name, build] of Object.entries(make)) {
-    it.each([['GLSL', W.GLSLNodeBuilder, null], ['WGSL, four targets', W.WGSLNodeBuilder, TARGETS[0]], ['WGSL, two', W.WGSLNodeBuilder, TARGETS[1]]])(`${name}: %s`, async (_, Builder, names) => {
+    it.each([['four targets', TARGETS[0]], ['two', TARGETS[1]]])(`${name}: %s`, async (_, names) => {
       const mesh = new W.Mesh(new W.PlaneGeometry(2, 2), build());
       const scene = new W.Scene();
       scene.add(mesh);
-      const made = await buildNodeMesh(Builder, mesh, scene, undefined, names ? { target: target(names), mrt: transparentTargets() } : {});
+      const made = await buildNodeMesh(mesh, scene, undefined, { target: target(names), mrt: transparentTargets() });
       expect(made.logged, made.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       expect(made.fragment.length).toBeGreaterThan(200);
-      if (names) expect(made.fragment, 'the temporal chain\'s other targets are not written').toContain(`@location( ${names.length - 1} )`);
+      expect(made.fragment, 'the chain\'s other targets are not written').toContain(`@location( ${names.length - 1} )`);
     });
   }
 });

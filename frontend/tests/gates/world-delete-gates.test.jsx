@@ -25,6 +25,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  *   W0 identity (a comment edit)                                             -> must SURVIVE
  */
 
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));

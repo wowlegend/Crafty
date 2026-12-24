@@ -72,7 +72,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     if (!sh) return;
     sh.camera.updateProjectionMatrix();
     sh.needsUpdate = true;
-    softenSunShadow(sh, gl);
+    softenSunShadow(sh);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
   // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.

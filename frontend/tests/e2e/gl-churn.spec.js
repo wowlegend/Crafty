@@ -6,9 +6,9 @@ import { bootDev, startPlayActive } from './_boot.js';
 //     laptop ran its fans flat out and an iPad's picture broke;
 //   a cast or a chest that mounted a light of its own changed three's light count, and every lit shader re-linked for it.
 //
-// STANDING STILL. The calls that ALLOCATE on the card are wrapped before the page loads (its device's, or the WebGL 2 context's where there is
-// no card) and counted across TRIGGERS mana changes, each followed by a frame the renderer actually DREW (three sets up a target the first
-// time it draws into it, so a rebuilt chain allocates on the next drawn frame, not at the commit). Presence: the same counters moved during
+// STANDING STILL. The calls that ALLOCATE on the card are wrapped before the page loads and counted across TRIGGERS mana changes, each
+// followed by a frame the renderer actually DREW (three sets up a target the first time it draws into it, so a rebuilt chain allocates on the
+// next drawn frame, not at the commit). Presence: the same counters moved during
 // the boot, and every mana write reads back. The mana is written, not waited for, so the count is set by construction and not by the
 // machine's speed.
 //
@@ -110,14 +110,6 @@ test.describe('gl churn', () => {
       count(Card, 'createBuffer', () => { c.buffers += 1; });
       count(Card, 'createRenderPipeline', () => { c.pipelines += 1; });
       count(Card, 'createRenderPipelineAsync', () => { c.pipelines += 1; });
-      const DEPTH = new Set([0x81a5, 0x81a6, 0x8cac, 0x88f0, 0x8cad, 0x1902, 0x84f9]); // DEPTH_COMPONENT16/24/32F, DEPTH24_STENCIL8, DEPTH32F_STENCIL8, DEPTH_COMPONENT, DEPTH_STENCIL
-      const GL = window.WebGL2RenderingContext?.prototype, depth = (at) => (args) => { if (DEPTH.has(args[at])) c.depth += 1; };
-      count(GL, 'createTexture', () => { c.textures += 1; });
-      count(GL, 'createBuffer', () => { c.buffers += 1; });
-      count(GL, 'linkProgram', () => { c.pipelines += 1; });
-      count(GL, 'texStorage2D', depth(2));
-      count(GL, 'texImage2D', depth(2));
-      count(GL, 'renderbufferStorage', depth(1));
     });
     await bootDev(page);
     await startPlayActive(page);

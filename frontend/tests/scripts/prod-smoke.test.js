@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { glVerdict, isFatalMessage, mipVerdict, offlineVerdict, programVerdict } from '../../scripts/ci/prod-smoke.mjs';
-import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
+import { cardVerdict, isFatalMessage, offlineVerdict } from '../../scripts/ci/prod-smoke.mjs';
 
 // prod-smoke is the only check that loads the bundle players get, so what is worth a test is that none of its verdicts
 // says yes to a broken one, or to a reading it never took. The readings themselves are taken in the browser, in CI.
 describe('prod-smoke refuses a broken bundle', () => {
   it('a real error is fatal, and the noise of a headless page is not', () => {
-    for (const t of ['Uncaught TypeError: t.foo is not a function', 'Failed to load module script', 'cannot read favicon of undefined', 'Pointer Lock failed: WebGL context lost']) {
+    for (const t of ['Uncaught TypeError: t.foo is not a function', 'Failed to load module script', 'cannot read favicon of undefined', 'Pointer Lock failed: the card was lost']) {
       expect(isFatalMessage(t), t).toBe(true);
     }
     for (const t of ['Failed to load resource: favicon.ico 404', 'NotAllowedError: A user gesture is required to request Pointer Lock.', '', null]) {
@@ -14,30 +13,13 @@ describe('prod-smoke refuses a broken bundle', () => {
     }
   });
 
-  it('GL errors over the ceiling fail, and so does a poll that saw no frame', () => {
-    expect(glVerdict(0, 8, { count: 0 }).ok).toBe(true);
-    expect(glVerdict(1, 8, { count: 0 }).ok).toBe(false);
-    expect(glVerdict(0, 0, { count: 0 })).toMatchObject({ ok: false, control: true });
-  });
-
-  it('ground textures that lost a mip level on the way to the GPU', () => {
-    const t = createProceduralVoxelTextures();
-    const expected = { size: t.image.width, layers: t.image.depth, chain: t.mipmaps };
-    const reading = (levels) => ({ found: 1, immutableLevels: levels.length, minFilter: 0x2703, unreadable: [], levels });
-    const chain = t.mipmaps.map((m) => Array.from(m.data));
-    expect(mipVerdict(reading(chain), expected)).toMatchObject({ ok: true });
-    expect(mipVerdict(reading(chain.map((l, i) => (i === 1 ? l.map(() => 0) : l))), expected).line).toMatch(/level 1 is EMPTY/);
-    expect(mipVerdict(reading(chain.slice(0, 1)), expected).ok).toBe(false);
-    expect(mipVerdict({ found: 0 }, expected)).toMatchObject({ ok: false, control: true });
-  });
-
-  it('a shader that does not link, or a page that drew nothing', () => {
-    const drawn = { used: true, deleted: false, retired: false, linked: true };
-    expect(programVerdict([drawn, drawn])).toMatchObject({ ok: true });
-    expect(programVerdict([drawn, { ...drawn, linked: false, log: 'ERROR: 0:7' }]).line).toMatch(/1 of 2 FAILED to link.*0:7/);
-    for (const unseen of [[], [{ ...drawn, used: false }], [{ ...drawn, deleted: true }], [drawn, { ...drawn, linked: null }]]) {
-      expect(programVerdict(unseen), JSON.stringify(unseen)).toMatchObject({ ok: false, control: true });
-    }
+  it('a shader the card refused, or never finished, or a page that built none', () => {
+    const good = { asked: 40, built: 40, refused: [] };
+    expect(cardVerdict(good)).toMatchObject({ ok: true });
+    expect(cardVerdict({ ...good, built: 39, refused: ['the sea: no such texture'] }).line).toMatch(/refused 1.*the sea/);
+    expect(cardVerdict({ ...good, refused: ['a buffer too small'] }).ok, 'a fault nobody asked about').toBe(false);
+    expect(cardVerdict({ ...good, built: 38 }).line).toMatch(/2 of 40 were never finished/);
+    for (const unseen of [null, { asked: 0, built: 0, refused: [] }]) expect(cardVerdict(unseen)).toMatchObject({ ok: false, control: true });
   });
 
   it('each way the offline copy can be missing', () => {

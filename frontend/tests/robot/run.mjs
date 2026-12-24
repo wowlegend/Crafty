@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
+import { softCard, takeSoftCard } from '../_support/softCard.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -142,9 +143,11 @@ async function main() {
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
   try {
-    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+    const soft = softCard();
+    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
+    await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);
     if (arg('storage') === 'full') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
     const save = arg('save'), from = arg('from');
@@ -318,7 +321,6 @@ async function main() {
       if (bare.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning title=A known fault (line)::' : '  KNOWN '}${bare.length} pictures that the line cut were never asked for again: ${bare.join(', ')}`);
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
-    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
   } catch (e) {
     console.error(e.message); process.exitCode = e.code === 2 ? 2 : 1;
   } finally {
