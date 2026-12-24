@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
-import { bootDev, startPlayActive } from './_boot.js';
+import { UNPLAYABLE, bootDev, startPlayActive } from './_boot.js';
 
 // THE CARD TAKES ITS GRAPHICS BACK, as phones and tablets do under memory pressure, and the player goes on in the same world. The world is
 // drawn; the graphics are lost and come back by themselves where there is a card (game/contextRecovery.ts onDeviceLost); lost again at
@@ -60,7 +60,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   const LIVE = 0.02;
   // Presence first: the instrument sees a drawn, moving world before the loss.
   const lit = await liveness();
-  expect(lit.range, `SETUP: the canvas reads blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
+  expect(lit.range, `${UNPLAYABLE} the canvas is blank before any loss: ${JSON.stringify(lit)}`).toBeGreaterThan(20);
   expect(lit.moved, `SETUP: the world does not move between two shots here — liveness cannot be read: ${JSON.stringify(lit)}`).toBeGreaterThan(LIVE);
 
   const drawnBy = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
@@ -180,7 +180,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   await page.waitForFunction(
     () => typeof window.useGameStore === 'function' && !!window.__craftyTest && typeof window.__craftyTest.ready === 'function' && window.__craftyTest.ready(),
     null, { timeout: 60000 },
-  ).catch((e) => { throw new Error(`SETUP: the reloaded page never came up (store + test bridge) — ${e.message}`); });
+  ).catch((e) => { throw new Error(`${UNPLAYABLE} the reloaded page never came up (store + test bridge) — ${e.message}`); });
   const after = await page.evaluate(() => ({
     coins: window.useGameStore.getState().coins,
     world: window.useGameStore.getState()._sessionWorldId,
@@ -200,7 +200,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
     const s = window.useGameStore.getState();
     return s.isSpawnChunkLoaded === true && !!s.playerRigidBodyRef?.current;
   }, null, { timeout: 120000 }).catch(() => {
-    throw new Error('SETUP: the resumed world never built (isSpawnChunkLoaded / the player body)');
+    throw new Error(`${UNPLAYABLE} the resumed world never built (isSpawnChunkLoaded / the player body)`);
   });
   await page.waitForFunction((st) => {
     const s = window.useGameStore.getState();

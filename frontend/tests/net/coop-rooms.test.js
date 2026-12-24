@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_SHAPE, SHARES_A_DAY, SHARE_BYTES, SHARE_MS, STUN_SERVERS, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
+import { CODE_SHAPE, SHARES_A_DAY, SHARES_EACH, SHARE_BYTES, SHARE_MS, STUN_SERVERS, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
 
 const OFFER = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n';
 const ANSWER = 'v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\ns=-\r\n';
@@ -257,7 +257,12 @@ describe('the HTTP face', () => {
 describe('the relay\'s day', () => {
   /** Rooms with nothing between: what api/_coop/relay.js asks. */
   const at = (store) => createRooms({ store });
-  const ask = async (rooms, n = 1) => (await run(Promise.all(Array.from({ length: n }, () => rooms.takeShare())))).filter((said) => said === 'taken').length;
+  let people = 0;
+  /** Two more people, each at an address of their own. */
+  const two = () => [`203.0.113.${people += 1}`, `198.51.100.${people}`];
+  const ask = async (rooms, n = 1, who = two) => (await run(Promise.all(Array.from({ length: n }, () => rooms.takeShare(who()))))).filter((said) => said === 'taken').length;
+  /** The places of the day's own list that anybody wrote on. */
+  const placesOf = (store) => { const keys = new Set(), { set } = store; store.set = function noted(key, ...rest) { if (/^share:[\d-]+:\d+$/.test(key)) keys.add(key); return set.call(this, key, ...rest); }; return keys; };
 
   it('has so many shares and no more, on every server, to all who ask at once, and as many again the next day', async () => {
     const store = laggingStore();
@@ -267,6 +272,28 @@ describe('the relay\'s day', () => {
     expect(await ask(one, 3) + await ask(two, 3)).toBe(0);
     vi.setSystemTime(Date.now() + 86400_000);
     expect(await ask(one)).toBe(1);
+  });
+
+  it('is not all for one address, on whatever server and at whichever end: the rest is for everybody else', async () => {
+    const store = laggingStore(), places = placesOf(store), servers = [at(store), at(store)], written = [], { set } = store;
+    store.set = function noted(key, ...rest) { written.push(key); return set.call(this, key, ...rest); };
+    let given = 0;
+    for (let i = 0; i < SHARES_EACH + 4; i++) given += await ask(servers[i % 2], 1, () => (i % 3 ? ['192.0.2.1', two()[0]] : [two()[0], '192.0.2.1']));
+    expect(given).toBe(SHARES_EACH);
+    expect(places.size, 'being told no costs nobody a place').toBe(SHARES_EACH);
+    expect(await ask(at(store), 1, () => ['192.0.2.1', '192.0.2.1'])).toBe(0);
+    expect(servers.map((rooms) => rooms.over())).toEqual([false, false]);
+    for (let i = 0; i < SHARES_A_DAY - SHARES_EACH; i++) given += await ask(servers[i % 2]);
+    expect(given).toBe(SHARES_A_DAY);
+    expect(await ask(servers[0])).toBe(0);
+    expect(servers[0].over()).toBe(true);
+    expect(written.join(), 'nobody\'s address').not.toMatch(/192\.0|203\.0|198\.51/);
+  });
+
+  it('loses nothing to a store that shows a write late', async () => {
+    const store = laggingStore(1200), places = placesOf(store), rooms = at(store);
+    expect(await ask(rooms, 6)).toBe(6);
+    expect(places.size).toBe(6);
   });
 
   // The store answers a failed read as it answers for nothing there.
@@ -289,9 +316,16 @@ describe('the relay\'s day', () => {
   it('gives nothing when the count cannot be kept', async () => {
     const store = laggingStore(), set = store.set.bind(store);
     store.set = async (key, ...rest) => { if (!key.startsWith('share:')) await set(key, ...rest); };
-    expect(await ask(at(store), 2)).toBe(0);
+    const quiet = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const rooms = at(store), said = [];
+    for (let i = 0; i < 45; i++) said.push(await run(rooms.takeShare(two())));
+    const { get } = store;
     store.get = async () => { throw new Error('down'); };
-    expect(await ask(at(store))).toBe(0);
+    said.push(await run(rooms.takeShare(two())));
+    expect([...new Set(said)], 'and nobody hears that the day is used up').toEqual(['unkept', 'down']);
+    Object.assign(store, { get, set });
+    expect(await ask(rooms, 3)).toBe(3);
+    quiet.mockRestore();
   });
 
   it('is for a friend who was let in, and for nobody else', async () => {
