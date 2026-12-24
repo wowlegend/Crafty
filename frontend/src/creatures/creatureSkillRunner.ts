@@ -28,7 +28,7 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
       if (now < b.next) continue;
       b.next += BURN_TICK_MS;
       b.left -= 1;
-      const hit = GameMethods.damageMob?.(id, b.dps, 'fireball', 'ally');
+      const hit = GameMethods.damageMob?.(id, b.dps, 'fireball', 'ally', true);
       if (!hit || b.left <= 0) burns.delete(id);
     }
   };

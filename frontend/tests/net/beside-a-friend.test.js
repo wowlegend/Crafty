@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
 import { holdProgress } from '../../src/night/shrineHold.js';
+import { DECOY } from '../../src/game/mobPrey.ts';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
 let g;
@@ -65,6 +66,25 @@ describe('a monster the host runs', () => {
     expect(e.slide?.x).toBeCloseTo(x, 3);
     expect(e.foiledAt, 'out of the air, its leap bites nobody').toBe(7);
     expect(theirs.slide ?? null, 'and it is not thrown twice').toBe(null);
+  });
+
+  it('says on a friend\'s screen whom it is after: them, the host, or a likeness', () => {
+    const e = near({ isAggro: true });
+    const [theirs] = g.guest.mobsQuery.entities;
+    for (const prey of [undefined, 0, 1, DECOY]) {
+      e.prey = prey;
+      g.run(200);
+      expect([theirs.isAggro, theirs.prey]).toEqual([true, prey]);
+    }
+  });
+
+  it('gives a friend no tell of a hop, which is no blow', () => {
+    const e = g.host.mob('skeleton', 6, 6, 0, { isAggro: true, prey: 1 });
+    g.guest.stand(2, 31, 0);
+    g.run(900);
+    const [theirs] = g.guest.mobsQuery.entities;
+    const told = (act) => { Object.assign(e, { act, windupUntil: g.host.now() + 700, windupMs: 700 }); g.run(200); return theirs.windupUntil > g.guest.now(); };
+    expect([told('hop'), told('shoot')]).toEqual([false, true]);
   });
 
   it('is held by a friend\'s ice as long as the ice says, however long either has stood in a menu', () => {
