@@ -1,0 +1,49 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.148899999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 191.862,
+   "real": 149.6341,
+   "did": {
+    "steps": 5814,
+    "swings": 120,
+    "casts": 16,
+    "dodges": 28,
+    "heavies": 4,
+    "roars": 3,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 495
+   },
+   "said": [
+    "191s fell: {\"at\":[-6.7,52.9,15.7],\"health\":\"0/255\",\"alive\":false,\"level\":5,\"coins\":183,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.2 m\",\"zombie 3.1 m\",\"zombie 3.3 m\",\"emberhusk 5.2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
