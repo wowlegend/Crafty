@@ -24,7 +24,7 @@
  *
  * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
- * shader beside the picture. DRAW_SEARCH='grass=small' before the command is what the page's address asks for. A shader that does not compile says so and exits 1.
+ * shader beside the picture. A shader that does not compile says so and exits 1.
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -65,7 +65,7 @@ async function tools() {
 /** The parts of a page the game's modules and three look for. */
 async function page({ webgpu, sharp, paper }, width, height) {
   const { JSDOM } = await import('jsdom');
-  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: `http://localhost/?renderer=webgpu&${process.env.DRAW_SEARCH ?? ''}`, pretendToBeVisual: true });
+  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: 'http://localhost/?renderer=webgpu', pretendToBeVisual: true });
   // Node keeps its own URL, Blob and fetch.
   for (const k of Object.getOwnPropertyNames(window)) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
   Object.assign(globalThis, webgpu.globals, { window, self: globalThis, addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window) });
