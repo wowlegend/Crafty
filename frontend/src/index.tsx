@@ -72,8 +72,10 @@ import { picturesComeAgain, sheetsComeAgain } from './utils/comesAgain.ts';
 import { keepPageAtTop } from './utils/pageTop.ts';
 import { isTextEntry } from './input/textEntry.ts';
 import { spare, worldSeen } from './utils/turns.ts';
+import { askAhead } from './render/askAhead.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 
+void askAhead();
 applyThemeVars(); // write --ui-* onto :root before first paint
 sheetsComeAgain(window);
 picturesComeAgain(document);
