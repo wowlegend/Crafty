@@ -54,8 +54,8 @@ function verdict(t: Say, r: SpeedResult) {
   return left.includes(null) ? t('speed.steady.unknown', { fps }) : t('speed.steady', { fps, pct: pct(Math.min(...left as number[])) });
 }
 function heat(t: Say, r: SpeedResult) {
-  const lost = Math.max(...Object.values(slowed(r)).map((v) => v ?? -1));
-  if (lost === -1) return null;
+  const { walk: lost } = slowed(r); // the chips' own scores swing twofold on a device that is only busy, so they are for the text
+  if (lost === null) return null;
   return lost < 0.05 ? t('speed.heat.same') : t('speed.heat.slower', { pct: pct(lost) });
 }
 

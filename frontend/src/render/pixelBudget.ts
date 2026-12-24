@@ -39,6 +39,14 @@ export function renderScaleFor(budgetDpr: number, canvasDpr: number) {
   return canvasDpr > 0 ? Math.min(1, budgetDpr / canvasDpr) : 1;
 }
 
+/** Up to this many points a frame are all shaded; a finer frame shades fewer of its own, down to FEWEST of them. */
+const ALL_SHADED = 1.9e6;
+/** Two thirds: a fight, a walk and a crowded night look the same (render/crisp.ts, render/sharpTextures.ts), half does not. */
+const FEWEST = 0.67;
+
+/** PURE. Of the points a frame would shade, how many it does, TAAU rebuilding the rest. A small screen shades them all: there it saves little. */
+export const shadedShare = (points: number) => (points > 0 ? Math.min(1, Math.max(FEWEST, ALL_SHADED / points)) : 1);
+
 const readViewport = () => ({
   devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
   cssWidth: typeof window !== 'undefined' ? window.innerWidth : 0,

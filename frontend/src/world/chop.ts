@@ -1,0 +1,90 @@
+// chop.ts: the axe on a tree. A click on any of it is a blow: the tree gives and throws chips, and enough of them
+// (world/treeCut.ts BLOWS) bring it down whole. The terrain worker takes its cells and answers `tree_felled`, whoever felled it; the fall
+// itself is drawn by render/trees/felling.ts, over the stump. The wood is paid here, at the last blow, so nothing that
+// happens to the picture can lose it.
+import { GameMethods } from '../GameMethods.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { BLOCK_ID } from './blockIds.ts';
+import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
+import { loadedTrees } from './loadedTrees.ts';
+import { BLOWS, STUMP, drawOf } from './treeCut.ts';
+import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
+import type { FelledTree, ToLand } from './landMessages.ts';
+import type { Point } from '../types/place.ts';
+
+/** The colliders of what grows (world/land.ts), by handle: a ray that meets one has met a tree, a stump, a cactus or a boulder. */
+export const grownColliders = new Set<number>();
+
+/** A tree or a stump a blow would land on. */
+export interface Standing extends Point { kind: TreeKind; seed: number; stump: boolean }
+
+/** How far a crown's cells lie from its trunk, and a stump's side from its middle, in cells. */
+const CROWN = 4;
+
+/** The tree whose trunk, crown or stump holds the cell a ray met on what grows, or null: a boulder's, a cactus's. */
+export function treeAtCell(x: number, y: number, z: number, trees = loadedTrees.chunks.get(`${chunkOf(x)}_${chunkOf(z)}`)): Standing | null {
+  let best = Infinity, found: Standing | null = null;
+  for (let i = 0; trees && i < trees.length; i += TREE_STRIDE) {
+    const stump = trees[i + 3] >= STUMP, kind = TREE_KINDS[stump ? trees[i + 3] - STUMP : trees[i + 3]], up = y - trees[i + 1];
+    const away = Math.max(Math.abs(x + 0.5 - trees[i]), Math.abs(z + 0.5 - trees[i + 2])), girth = (kind === 'great' ? 2 : 0) + (stump ? 1 : 0);
+    if (up < -1.6 || (stump ? up > 2.2 || away > girth : away > girth && (up < 1.4 || away > CROWN))) continue;
+    if (away < best) { best = away; found = { x: trees[i], y: trees[i + 1], z: trees[i + 2], kind, seed: trees[i + 4], stump }; }
+  }
+  return found;
+}
+
+/** The blows a tree has taken, by where it stands. */
+const blows = new Map<string, number>();
+/** Which way the player drives what they chop. */
+let driven = { x: 1, z: 0 };
+
+const BARK: Partial<Record<TreeKind, string>> = { birch: '#d9d2c0', pine: '#8a5a38', snowpine: '#8a5a38', palm: '#9b8260', coral: '#c9a39a', coralbare: '#c9a39a' };
+const PALE = '#dcb57c';
+
+type Post = (msg: ToLand) => void;
+type Play = ((at: Point, block: number) => void) | undefined | null;
+
+/** A blow of the player's lands on `tree` at `at`. */
+export function chop(tree: Standing, at: Point, { post, play }: { post: Post; play?: Play }) {
+  const store = useGameStore.getState(), me = store.playerRigidBodyRef?.current?.translation() ?? at;
+  const dx = tree.x - me.x, dz = tree.z - me.z, far = Math.hypot(dx, dz) || 1;
+  driven = { x: dx / far, z: dz / far };
+  const key = `${tree.x}_${tree.z}_${tree.stump}`, n = (blows.get(key) ?? 0) + 1, need = BLOWS[tree.kind][tree.stump ? 1 : 0];
+  blows.set(key, n);
+  if (blows.size > 200) blows.delete(blows.keys().next().value!);
+  play?.(at, BLOCK_ID.wood);
+  store.onBlockBreak?.();
+  store.triggerCameraShake?.(0.22, driven.x, driven.z);
+  GameMethods.scatter?.breakUp(BLOCK_ID.wood, n % 2 ? PALE : BARK[tree.kind] ?? '#7a5a3c', at.x - driven.x * 0.2 - 0.5, at.y - 0.5, at.z - driven.z * 0.2 - 0.5, 0.5);
+  GameMethods.trees?.strike(tree.x, tree.z, driven.x, driven.z);
+  if (n < need) return;
+  blows.delete(key);
+  const x = Math.floor(tree.x), z = Math.floor(tree.z), cx = chunkOf(x), cz = chunkOf(z);
+  post({ type: 'fell', payload: { cx, cz, x: x - cx * CHUNK_SIZE, z: z - cz * CHUNK_SIZE, stump: tree.stump, source: 'player' } });
+}
+
+/** The most a tree gives, however many cells it grew. */
+const MOST_WOOD = 48, MOST_LEAVES = 6;
+
+/** The worker says that a tree is down, or a stump out. */
+export function treeFelled(tree: FelledTree) {
+  const { x, y, z, seed, was, wood, leaves, cells, source } = tree, mine = source === 'player', store = useGameStore.getState();
+  if (mine) {
+    if (cells.length) {
+      // What the blow took is an edit as any other is: the save, friends and the far land read it from here.
+      const blocks = new Map(store.worldBlocks);
+      for (const c of cells) blocks.set(c.join('_'), 0);
+      store.setWorldBlocks(blocks);
+    }
+    if (wood) store.addToInventory('wood', Math.min(MOST_WOOD, wood));
+    if (leaves) store.addToInventory('leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
+  }
+  if (was !== 'whole') {
+    GameMethods.scatter?.breakUp(BLOCK_ID.wood, PALE, x - 0.5, y, z - 0.5, 1);
+    if (mine) store.playSpatialSound?.('pickup', [x, y, z]);
+    return;
+  }
+  // Nobody knows which way another's blow went: it falls as it leans.
+  const turn = drawOf(seed, 2) * Math.PI * 2;
+  GameMethods.trees?.fell(tree, mine ? driven.x : Math.cos(turn), mine ? driven.z : Math.sin(turn));
+}

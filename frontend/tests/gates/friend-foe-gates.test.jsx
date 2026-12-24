@@ -235,3 +235,19 @@ describe('a kill pays XP and earns kill credit from one reading', () => {
       .toBeGreaterThanOrEqual(MOB_TYPES.zombie.xp);
   });
 });
+
+// Every tick of fire used to land as a blow does: the monster flashed white, was pushed off and cried out, and a real cut among the ticks was lost.
+describe('fire that burns on is no blow', () => {
+  it('hurts and kills, but neither flashes nor pushes', () => {
+    clearWorld();
+    render(<CombatSystem />);
+    const e = spawn({ id: 9100, type: 'zombie', health: 40, maxHealth: 40, pos: [3, 0, 3] });
+    GameMethods.damageMob(9100, 5, 'fireball', 'player-dot', true);
+    expect([e.health, e.lastHit, e.knockback]).toEqual([35, 0, null]);
+    GameMethods.damageMob(9100, 5, 'fireball', 'player-dot');
+    expect(e.health).toBe(30);
+    expect(e.lastHit).toBeGreaterThan(0);
+    GameMethods.damageMob(9100, 50, 'fireball', 'player-dot', true);
+    expect(e.dyingUntil).toBeGreaterThan(0);
+  });
+});

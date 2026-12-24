@@ -130,6 +130,30 @@ describe('in the water', () => {
   });
 });
 
+describe('on a hill', () => {
+  /** How high on the screen a point stands, -1 the lower edge to 1 the upper. */
+  const high = (x: number, y: number, z: number) => {
+    unseeFight(); seeFight(camera, true, DT, 1, rock());
+    camera.updateMatrixWorld();
+    const at = new Vector3(x, y, z).project(camera).y;
+    unseeFight();
+    return at;
+  };
+  const brute = (z: number, y: number) => { husk(0, z, y); mobs[0].type = 'moss_brute'; mobs[0].position.y = y + 0.55; };
+  it.each([['up it', 1.7], ['level', 0], ['down it', -1.7]])('a brute %s stands in the picture with the hero, whatever the player looks at', (_, y) => {
+    for (const look of [-0.35, -0.1, 0.1]) {
+      for (const e of mobs) ecs.remove(e);
+      mobs = [];
+      brute(-3.6, y);
+      camera.rotation.set(look, 0, 0);
+      see(4);
+      const foe = playerFight.focus()!, top = foe.shape[1].b[1] + foe.shape[1].r;
+      expect(high(foe.x, foe.y + top, foe.z), `its head, looking ${look}`).toBeLessThan(1);
+      expect(high(0, 0.7, 0), `the hero's belt, looking ${look}`).toBeGreaterThan(-1);
+    }
+  });
+});
+
 it('what the hero looks at is asked of their own eye, in a frame and between two', () => {
   camera.aspect = 0.46; // upright, the picture nods down over the head
   husk(0, -2.4);
