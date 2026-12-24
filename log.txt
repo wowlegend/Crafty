@@ -1,0 +1,19 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (26 s played in 14 s) {"weapon":"Militia Sword","dug":0} {"steps":798,"swings":16,"casts":9,"dodges":5,"roars":1,"metres":163}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (78 s played in 38 s) {"level":3,"coins":66,"at":"6","left":16} {"steps":559,"metres":47}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (13 s played in 15 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":405,"metres":50}
+  ... powers, 45 s: 7762 steps, {"at":[3.7,52.9,2.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.9 m","zombie 5.3 m","zombie 5.3 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1376 s played in 71 s) {"casts":2,"lit":1,"blows":0,"grown":3,"greats":0,"burst":3,"felled":1} {"steps":5344,"casts":2,"jumps":1,"metres":41}
+       1533s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 305 files, and 32 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-BeCypZyf.js, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /assets/leather-helmet-i3HUATFi.webp, /assets/leather-CusFZLRH.webp, /assets/leather-chestplate-DzANQ1OZ.webp, /assets/leather-boots-DWMMWSIb.webp, /assets/iron-shield-D3srxS8h.webp
+
+robot (phone, dice 846): 5 of 5 legs, 25 min of play in 2.4 min
