@@ -78,7 +78,8 @@ export function makePup(deps: MissionDeps<PupGame>) {
   function changedTo(before: PupStory, after: PupStory) {
     const won = (f: keyof PupStory) => after[f] && !before[f];
     if (won('heard') && !after.seen) kit.announce();
-    if (won('seen')) { kit.card('mission.pup.card.seen'); if (kit.here()) { mother.howlUntil = now() + 1900; sound('stormHowl', mother, 0.62, 160); later(150, seeMother); } }
+    // Whoever comes on the pup first, from the trail's far end, is shown that, and not a hound two hundred metres off.
+    if (won('seen') && !won('found')) { kit.card('mission.pup.card.seen'); if (kit.here()) { mother.howlUntil = now() + 1900; sound('stormHowl', mother, 0.62, 160); later(150, seeMother); } }
     if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1] as 'fork' | 'wind' | 'cry'}`); // plain ground is only where it starts
     if (won('found')) { kit.card('mission.pup.card.found'); later(650, seeCub); }
     if (won('pack')) kit.say('mission.pup.said.pack');

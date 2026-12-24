@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { makePup } from './run.ts';
-import { FRESH, type PupStory } from './rules.ts';
+import { FRESH, LAST, type PupStory } from './rules.ts';
 import { pupSite } from './where.ts';
 import { makeWorldNoise } from '../../world/worldNoise.js';
 import { newPup } from '../../pets/pup.ts';
@@ -32,6 +32,24 @@ const load = (record: Partial<PupStory>, at: { x: number; z: number }) => {
 };
 /** A quarter of a second, as missions.js drives it. */
 const quarter = () => { clock += 250; s.missionHere = run.holds() ? 'pup' : null; run.tick(); for (let i = 0; i < 15; i++) run.frame(1 / 60); };
+
+it('whoever comes on the pup before its mother is filmed the pup, and not her den far off for half a second first', () => {
+  s.pup = null as never;
+  load({ heard: true }, site.points[LAST]);
+  s.missionHere = 'pup';
+  const looks = new Set<number>();
+  for (let i = 0; i < 90; i++) {
+    if (i % 15 === 0) run.tick();
+    clock += 1000 / 60;
+    run.frame(1 / 60);
+    const look = useGameStore.getState().missionShot?.cuts[0].look;
+    if (look) looks.add(Math.round(Math.hypot(look.x - site.points[LAST].x, look.z - site.points[LAST].z)));
+  }
+  expect([...looks], 'metres from the player').toEqual([0]);
+  s.pup = newPup();
+  useGameStore.setState({ missionShot: null });
+  clearPlayerPoint();
+});
 
 describe('the way home', () => {
   afterEach(() => { dismount(); clearPlayerPoint(); setFriends([]); useGameStore.setState({ isAlive: true }); });
