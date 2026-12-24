@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { closeBrowser, freshBrowser, leave, listed, note, onDisk, open, put, saved, tab } from '../_support/page.jsx';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.ts';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
+import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { STRINGS } from '../../src/i18n/strings.ts';
 import { BootSettle } from '../../src/systems/BootSettle.tsx';
 
@@ -48,7 +48,7 @@ it('one that breaks as it loads leaves nothing of itself: the title says so, and
   const page = await open();
   expect(screen.getByTestId('title-held').textContent).toBe(STRINGS.en['menu.heldUnreadable'].replace('{name}', 'Broken Keep'));
   expect([screen.queryByTestId('title-continue'), page().coins, page()._sessionWorldId]).toEqual([null, 0, null]);
-  expect((await import('../../src/world/climate.ts')).getClimateSeed()).toBe(DEFAULT_WORLD_SEED);
+  expect((await import('../../src/world/climate.ts')).getClimateSeed()).toBe(FIRST_WORLD_SEED);
   fireEvent.click(screen.getByTestId('title-start'));
   act(() => { page().addCoins(3); });
   saved();
@@ -72,7 +72,7 @@ describe('a world that breaks as it mounts', () => {
     await put('keep', { coins: 40 }, { name: 'Skyhold Keep' });
     tab.breaksIn = 'keep';
     let page = await open();
-    expect([page()._sessionWorldId, at().crash, attempt()]).toEqual(['keep', true, { world: 'keep' }]);
+    expect([page()._sessionWorldId, at().crash, attempt()]).toEqual(['keep', true, { world: 'keep', broke: true }]);
     for (let visit = 0; visit < 2; visit++) {
       leave();
       page = await open();
@@ -100,7 +100,9 @@ describe('a world that breaks as it mounts', () => {
     const save = onDisk('odd'), refresh = () => { leaveTabNote(g(), sessionStorage); return boot(save, sessionStorage); };
     expect([boot(save, sessionStorage), refresh()]).toEqual(['world', 'world']);
     attemptBoot(sessionStorage, g()._bootAttempt); // the scene is about to mount
-    expect(refresh()).toBe('held');
+    expect(refresh(), 'one page put away as its world came').toBe('world');
+    attemptBoot(sessionStorage, g()._bootAttempt);
+    expect(refresh(), 'two in a row').toBe('held');
   });
 
   it('a page takes back its own mark, at the first frame after it has mounted, and no other', () => {
