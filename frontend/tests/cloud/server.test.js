@@ -85,7 +85,7 @@ it('when the day is used up everybody is told, nothing runs on, and the page can
   expect(bye(a)).toContain('"spent"');
   expect(a.ws.open).toBe(false);
   await pass(5000);
-  expect(vi.getTimerCount(), 'timers left').toBe(0);
+  expect(s.running(), 'timers left').toBe(0);
   expect((await s.come('198.51.100.2', who(2))).status).toBe(429);
   expect((await s.ask('/api/world?why')).status).toBe(429);
   await pass(13 * HOUR);
@@ -100,7 +100,7 @@ it('nobody there: nothing runs, whoever left and however', async () => {
   a.leave();
   await pass(20_000);
   expect([a, b, c].map((x) => x.ws.open)).toEqual([false, false, false]);
-  expect(vi.getTimerCount()).toBe(0);
+  expect(s.running()).toBe(0);
   expect(s.worlds().get('open-1').people).toBe(0);
 });
 

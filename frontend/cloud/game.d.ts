@@ -31,8 +31,6 @@ declare module 'crafty-game' {
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
     remove(key: string, why?: 'removed' | 'spent'): void;
-    /** Whether they have been building for less than an hour, as far as this world knows since it woke. */
-    isNew(key: string): boolean;
     /** All that they built is gone. */
     raze(key: string): void;
     stop(why: 'spent' | 'closed'): void;

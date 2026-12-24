@@ -60,7 +60,7 @@ beforeEach(() => {
   door = { mayMeet: vi.fn(async () => true), met: vi.fn(async () => {}) };
   day = { take: vi.fn(async () => true) };
   const of = (it) => ({ idFromName: (name) => name, get: () => it });
-  pair = new Pair({ waitUntil() {} }, { DOORS: of(door), DAYS: of(day) });
+  pair = new Pair({ waitUntil() {} }, { DOORS: of(door), DAYS: of(day), HALLS: of({ share: async () => ({ ok: true, over: [] }) }) });
   wires = []; dials = { host: 0, friend: 0 }; ends = {}; still = {}; cutOff = on = null;
 });
 afterEach(() => { still = {}; for (const { link } of Object.values(ends)) link.close(); vi.unstubAllGlobals(); vi.useRealTimers(); });

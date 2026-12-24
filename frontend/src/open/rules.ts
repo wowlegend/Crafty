@@ -124,8 +124,6 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       }
       return true;
     },
-    /** Whether they have been building for less than an hour, as far as this world knows since it woke. */
-    isNew,
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),
     whose: (key: string) => hand.get(key)?.whose ?? '',

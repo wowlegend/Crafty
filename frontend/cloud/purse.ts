@@ -1,24 +1,49 @@
-// purse.ts: every request that wakes an object is paid for first, out of what its kind may spend in a day (budget.ts). A server takes a
-// share of a purse at once, so that most requests ask nobody; what it forgets with its memory is counted as spent, so no day costs more.
-import { DAY_USD, SHARE_USD, type Purse } from './budget.ts';
+// purse.ts: every request that wakes an object is paid for first, out of what its kind may spend in a day (budget.ts), and one household has
+// only a part of that. A server takes a share of a purse at once, so that most requests ask nobody; what it forgets with its memory is
+// counted as spent, so no day costs more.
+import { DAY_USD, HOUSE_USD, SHARE_USD, WORTH_A_ROW, type Purse } from './budget.ts';
 import type { Env } from './env.ts';
 
-/** An empty purse is not asked again for this long. */
+/** An empty purse is not asked again for this long, nor what a household has left. */
 const EMPTY_MS = 30_000;
-const left = new Map<Purse, number>(), empty = new Map<Purse, number>();
+/** Households one server remembers. */
+const MANY = 20_000;
+const left = new Map<Purse, number>(), empty = new Map<string, number>(), asking = new Map<Purse, Promise<void>>();
+/** What each household used here: all of it, and what the hall has not heard of. */
+const used = new Map<string, { all: number; told: number }>();
+let day = 0;
 
-/** Whether there is `usd` left for it, which is spent then. */
-export async function pay(env: Env, purse: Purse, usd: number): Promise<boolean> {
-  if ((empty.get(purse) ?? 0) > Date.now()) return false;
-  while ((left.get(purse) ?? 0) < usd) {
-    if (usd > DAY_USD[purse]) return false;
-    if (!await env.HALLS.get(env.HALLS.idFromName('open')).share(purse)) {
-      console.warn('a purse is empty for today', { purse });
-      empty.set(purse, Date.now() + EMPTY_MS);
-      return false;
-    }
-    left.set(purse, (left.get(purse) ?? 0) + SHARE_USD);
+/** A purse, or a household's part of it, is empty for now. */
+export const isShut = (purse: Purse, house = '') => (empty.get(`${purse} ${house}`) ?? 0) > Date.now();
+export function shut(purse: Purse, house = '') { if (empty.size > MANY) empty.clear(); empty.set(`${purse} ${house}`, Date.now() + EMPTY_MS); }
+
+/** More of `purse` in hand, and the hall hears who used what there was. */
+async function refill(env: Env, purse: Purse, usd: number) {
+  const more = Math.max(SHARE_USD, usd), front = `${purse} `, tell: Record<string, number> = {};
+  for (const [key, u] of used) if (key.startsWith(front) && u.all - u.told >= WORTH_A_ROW) { tell[key.slice(front.length)] = u.all - u.told; u.told = u.all; }
+  const { ok, over } = await env.HALLS.get(env.HALLS.idFromName('open')).share(purse, more, tell);
+  for (const house of over) shut(purse, house);
+  if (ok) left.set(purse, (left.get(purse) ?? 0) + more); else { console.warn('a purse is empty for today', { purse }); shut(purse); }
+}
+
+/** Whether there is `usd` left for it, which is spent then. `house`: whose it is. */
+export async function pay(env: Env, purse: Purse, usd: number, house = ''): Promise<boolean> {
+  const today = Math.floor(Date.now() / 86_400_000), key = `${purse} ${house}`;
+  if (today !== day) { day = today; used.clear(); empty.clear(); }
+  const open = () => !isShut(purse) && !(house && (isShut(purse, house) || (used.get(key)?.all ?? 0) >= HOUSE_USD[purse]));
+  if (usd > DAY_USD[purse]) return false;
+  while (open() && (left.get(purse) ?? 0) < usd) {
+    // One question at a time, however many wait for its answer.
+    if (!asking.has(purse)) asking.set(purse, refill(env, purse, usd).finally(() => asking.delete(purse)));
+    await asking.get(purse);
   }
+  if (!open()) return false;
   left.set(purse, left.get(purse)! - usd);
+  if (house) {
+    if (used.size > MANY) used.clear();
+    const u = used.get(key) ?? { all: 0, told: 0 };
+    u.all += usd;
+    used.set(key, u);
+  }
   return true;
 }

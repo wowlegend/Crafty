@@ -15,6 +15,8 @@ function scanned(db, query, values) {
   return plan.reduce((n, p) => n + size(p) * of(p.id), 0);
 }
 
+/** The alarms that are set: nothing is awake for one, though each is a timer here. */
+export const bells = new Set();
 /** One object's storage. What it costs goes on `bill`. */
 export class Storage {
   constructor(bill) {
@@ -44,15 +46,31 @@ export class Storage {
     };
   }
   async getAlarm() { return this.alarmAt; }
-  async setAlarm(at) { this.bill.rows += 1; this.alarmAt = Number(at); }
-  async deleteAll() { this.map.clear(); this.alarmAt = null; for (const { name } of this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) this.db.exec(`DROP TABLE "${name}"`); }
+  async setAlarm(at) { this.bill.rows += 1; this.alarmAt = Number(at); this.ring(); }
+  hush() { clearTimeout(this.bell); bells.delete(this); }
+  /** Cloudflare calls the object at that time, however far away it is. */
+  ring() {
+    this.hush();
+    if (this.alarmAt === null) return;
+    bells.add(this);
+    this.bell = setTimeout(() => {
+      bells.delete(this);
+      if (this.alarmAt === null) return;
+      if (this.alarmAt > Date.now()) { this.ring(); return; }
+      this.alarmAt = null;
+      this.bill.requests += 1;
+      void this.owner?.alarm?.();
+    }, Math.min(2 ** 31 - 1, Math.max(0, this.alarmAt - Date.now())));
+    this.bell?.unref?.();
+  }
+  async deleteAll() { this.map.clear(); this.alarmAt = null; this.hush(); for (const { name } of this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) this.db.exec(`DROP TABLE "${name}"`); }
   transactionSync(fn) { this.db.exec('BEGIN'); try { const r = fn(); this.db.exec('COMMIT'); return r; } catch (e) { this.db.exec('ROLLBACK'); throw e; } }
 }
 
 export class Ctx {
-  constructor(bill) { this.storage = new Storage(bill); this.bill = bill; this.waits = []; }
+  constructor(bill) { this.storage = new Storage(bill); this.bill = bill; this.waits = []; this.sockets = []; }
   waitUntil(p) { this.waits.push(p); }
-  acceptWebSocket(ws) { ws.owner = this; }
+  acceptWebSocket(ws) { ws.owner = this; this.sockets = this.sockets.filter((s) => s.open); this.sockets.push(ws); }
 }
 
 /** One end the object holds; the other end is the test's. */
@@ -76,7 +94,7 @@ export function namespace(Class, env, bill) {
     idFromName: (name) => name,
     get(name) {
       let o = objects.get(name);
-      if (!o) { const ctx = new Ctx(bill); o = new Class(ctx, env); o.ctx ??= ctx; objects.set(name, o); }
+      if (!o) { const ctx = new Ctx(bill); o = new Class(ctx, env); o.ctx ??= ctx; ctx.storage.owner = o; objects.set(name, o); }
       return new Proxy(o, { get: (_, k) => (typeof o[k] === 'function' ? (...a) => { bill.requests += 1; return bill.latency ? new Promise((d) => setTimeout(d, bill.latency)).then(() => o[k](...a)) : (async () => o[k](...a))(); } : o[k]) });
     },
   };

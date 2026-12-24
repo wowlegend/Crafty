@@ -191,7 +191,6 @@ export function openWorld(kept: Kept | null, seed: number) {
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
     remove(key: string, why: 'removed' | 'spent' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     /** Whether `key` has been building here for less than an hour. Who was here before this world last woke counts as no newcomer. */
-    isNew: (key: string) => rules.isNew(key),
     /** All that `key` built or dug is as the land was made, and their chests go with it. */
     raze(key: string) {
       const gone = rules.of(key);

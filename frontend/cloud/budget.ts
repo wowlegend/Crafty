@@ -3,7 +3,7 @@
 // own device, past the friends' share two friends meet by Vercel's address or not at all. All of that costs nothing.
 
 /** What each thing costs past the paid plan's own share, dollars: a millisecond of one object awake (128 MB), a word that comes in by a
- *  socket (twenty are one request), a row written, a row read, a request to an object, a byte kept for a quarter of a year.
+ *  socket (twenty are one request), a row written, a row read, a request to an object, a byte kept, paid a quarter of a year ahead.
  *  (developers.cloudflare.com/durable-objects/platform/pricing, read 2026-12-24) */
 export const PRICE = { ms: (0.128 / 1000) * 12.5e-6, words: 0.15e-6 / 20, rows: 1e-6, reads: 1e-9, asks: 0.15e-6, bytes: 3 * 0.2e-9 };
 export type Use = Partial<Record<keyof typeof PRICE, number>>;
@@ -13,11 +13,17 @@ export const cost = (use: Use) => (Object.keys(PRICE) as (keyof typeof PRICE)[])
 export type Purse = 'worlds' | 'agents' | 'heroes' | 'friends';
 /** The most each may spend in a day, and all of them in a month. */
 export const DAY_USD: Record<Purse, number> = { worlds: 5, agents: 0.5, heroes: 1.5, friends: 1 };
-export const MONTH_USD = 60;
-/** The most of the worlds' day that one address may use: some thirty hours of play for eight people. */
-export const HOUSE_USD = 0.2;
+export const MONTH_USD = 50;
+/** The most of a purse's day that goes to one household (of the agents', to one key): of the worlds', some thirty hours of play for eight. */
+export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.05, heroes: 0.3, friends: 0.1 };
 /** A server takes this much of a purse at once and spends it from its own memory (cloud/purse.ts). What it does not use counts as used. */
-export const SHARE_USD = 0.002;
+export const SHARE_USD = 0.0002;
+/** What a household used is written down once it comes to this: a row for less would cost more than it says. */
+export const WORTH_A_ROW = 2e-5;
+
+/** Kept heroes take room in blocks, which are counted, and there are so many for all of them together: fifty gigabytes, ten dollars a month,
+ *  beside MONTH_USD. A hero takes two for itself, its passkeys and its codes, and more as its saves grow. */
+export const BLOCK = 65_536, A_HERO = 2, BLOCKS = Math.floor(50e9 / BLOCK);
 
 /** A world is full to a newcomer at this many: the last seats are for who comes back to it. */
 export const FILLED = 18;
@@ -46,8 +52,6 @@ export interface Used {
   before: number;
   /** Time with only agents in a world, ms. */
   alone: number;
-  /** Dollars of the worlds' purse, by address. */
-  houses: Record<string, number>;
 }
 
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -55,13 +59,12 @@ const total = (u: Used) => Object.values(u.usd).reduce((a, b) => a + b, 0);
 export function today(kept: Used | undefined, now: number): Used {
   const day = dayOf(now), used = kept?.usd ? kept : undefined; // one from before it was counted in dollars says nothing
   if (used?.day === day) return used;
-  return { day, usd: {}, before: used?.day.slice(0, 7) === day.slice(0, 7) ? used.before + total(used) : 0, alone: 0, houses: {} };
+  return { day, usd: {}, before: used?.day.slice(0, 7) === day.slice(0, 7) ? used.before + total(used) : 0, alone: 0 };
 }
-/** `used`, and these dollars more out of `purse`. `houses`: whose they were, of the worlds' purse. */
-export function count(used: Used | undefined, purse: Purse, usd: number, now: number, { alone = 0, houses = {} }: { alone?: number; houses?: Record<string, number> } = {}): Used {
-  const u = today(used, now), of = { ...u.houses };
-  for (const [house, more] of Object.entries(houses)) of[house] = (of[house] ?? 0) + more;
-  return { ...u, usd: { ...u.usd, [purse]: (u.usd[purse] ?? 0) + usd }, alone: u.alone + alone, houses: of };
+/** `used`, and these dollars more out of `purse`. */
+export function count(used: Used | undefined, purse: Purse, usd: number, now: number, alone = 0): Used {
+  const u = today(used, now);
+  return { ...u, usd: { ...u.usd, [purse]: (u.usd[purse] ?? 0) + usd }, alone: u.alone + alone };
 }
 export function spent(used: Used | undefined, purse: Purse, now: number) {
   const u = today(used, now);
@@ -73,23 +76,28 @@ export function fullAgain(used: Used | undefined, now: number) {
   return u.before + total(u) >= MONTH_USD ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
 }
 export const aloneSpent = (used: Used | undefined, now: number) => today(used, now).alone >= ALONE_MS;
-export const houseSpent = (used: Used | undefined, house: string, now: number) => (today(used, now).houses[house] ?? 0) >= HOUSE_USD;
 
 type Worlds = ReadonlyMap<string, Known>;
 const people = (w: Known | undefined, now: number) => (!w || now - w.at > AWAKE_MS * 2.5 ? 0 : w.people); // one that has said nothing for two of its turns is asleep
 const agents = (w: Known, now: number) => (people(w, now) ? w.agents ?? 0 : 0);
 const ofHouse = (w: Known | undefined, house: string, now: number) => (people(w, now) ? w!.houses?.[house] ?? 0 : 0);
+const inAll = (worlds: Worlds, house: string, now: number) => [...worlds.values()].reduce((n, w) => n + ofHouse(w, house, now), 0);
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
 const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
 
 /** Who asks for a world: an `agent`, who wakes one for itself only while agents have some of the day left to be alone in, or somebody at
  *  an address, who may name the one they were last in. */
 export interface Asks { agent?: { mayWake: boolean }; house?: string; wants?: string }
+/** Whether `wants` seems to have no seat for somebody at `house`: it is asked then, for what it last said may be long over. */
+export const seemsFull = (worlds: Worlds, wants: string, house: string, now: number) => {
+  const w = worlds.get(wants);
+  return !!w && now - w.at > 1000 && (people(w, now) >= SEATS || (!!house && (ofHouse(w, house, now) >= A_HOUSE || inAll(worlds, house, now) >= A_HOUSE_IN_ALL)));
+};
 /** The world for whoever comes, or null when there is no room: the one they were in, for what they built is there, and else the fullest
  * that has room, for one alone is dull, and costs as much as a full one. */
 export function pick(worlds: Worlds, now: number, { agent, house = '', wants }: Asks = {}): string | null {
   if (agent && tooMany(worlds, now)) return null;
-  if (house && [...worlds.values()].reduce((n, w) => n + ofHouse(w, house, now), 0) >= A_HOUSE_IN_ALL) return null;
+  if (house && inAll(worlds, house, now) >= A_HOUSE_IN_ALL) return null;
   const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
