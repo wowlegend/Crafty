@@ -150,6 +150,14 @@ describe('every heavy reaches more than monsters', () => {
   afterEach(() => { GameMethods.mission = null; net.swing = null; });
 
   // A thrown axe left before it was asked, so the bell's Toll and the shrine's flash never came with an axe in hand.
+  it('and answers the blow that lets a full Everfrost\'s cold go, before the frost has anyone', () => {
+    const near = stand(0, -3), asked = [];
+    GameMethods.mission = { swing: (_at, _dir, heavy) => { asked.push([heavy, isFrozen(near, worldNow())]); return false; } };
+    useGameStore.setState({ frostCharge: 1 });
+    landNova(swing('Everfrost', { heavy: true }), env());
+    expect(asked).toEqual([[true, false]]);
+    expect(isFrozen(near, worldNow())).toBe(true);
+  });
   it('the power a mission gave answers it, whatever the weapon', () => {
     const asked = [];
     GameMethods.mission = { swing: (_at, _dir, heavy) => { asked.push(heavy); return false; } };

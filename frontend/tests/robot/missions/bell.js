@@ -45,7 +45,6 @@ export const bell = missionLeg('bell', {
       p.log('a blow of the fight rang the high bell, and the hall filled');
     }
     await s.go(7.5, -20.5, { h: 0 });
-    // Until the sand is gone: a dragon digs nothing, and whoever roared in the fight before is one for a while yet.
     for (let k = 0; k < 12 || (k < 48 && s.goal() === 'mission.bell.go.plug'); k++) { await p.dig(s.at(10.5 + (k % 2), 0.4 + (k % 3), -20.5)); if (k >= 12) await p.seconds(0.5); }
     await s.go(13.5, -20.5, { h: 0 });
     for (let i = 0; i < 4 && s.record().tide !== 2; i++) await p.shoot(ring('high'));

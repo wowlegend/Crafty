@@ -29,8 +29,7 @@ export function kickView({ camera, kick }: Self, kind: 'melee' | 'cast') {
 function landBlow(p: Self, s: Blow) {
   const body = p.body.current;
   if (!body) return;
-  if (s.nova) { landNova(s, { body }); return; }
-  landStrike(s, { camera: p.camera, body, wallAt: (dir: Point, reach: number) => wallAhead(p, dir, reach) });
+  (s.nova ? landNova : landStrike)(s, { camera: p.camera, body, wallAt: (dir: Point, reach: number) => wallAhead(p, dir, reach) });
 }
 
 export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }) {

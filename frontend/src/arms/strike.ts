@@ -265,6 +265,14 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
+/** Where the body stands and which way the blow goes: the way the view looks, or the hero has turned. */
+function takeStance({ camera, way }: Stance, body: NonNullable<Stance['body']>) {
+  swingOrigin(body.translation(), _from);
+  camera.getWorldDirection(_look);
+  turned = way !== undefined;
+  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
+}
+
 /** What became of a blow: a power took it for its own, or it met something, or nothing. */
 export type Landing = 'taken' | 'met' | 'missed';
 
@@ -272,14 +280,12 @@ export type Landing = 'taken' | 'met' | 'missed';
  * Land blow `s` now, from where the body stands, the way the view looks or the hero has turned. `noMonsters`: the player's own blade goes through those
  * itself (bladeMeets), and the powers are told that the blow is over when it has.
  */
-export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noMonsters = false): Landing {
+export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landing {
+  const { body, wallAt } = stance;
   if (!body) return 'missed';
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
-  swingOrigin(body.translation(), _from);
-  camera.getWorldDirection(_look);
-  turned = way !== undefined;
-  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
+  takeStance(stance, body);
   const h = s.heavy;
   const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
   if (GameMethods.powers?.down(power)) return 'taken';
@@ -358,7 +364,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
   if (s.isCrit) store.triggerCameraShake?.(1.6);
   if (s.shape.finisher && !h) {
     store.triggerHitstop?.(HITSTOP.heavy * juice);
-    store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
+    store.playSpatialSound?.('slam', [stance.camera.position.x, stance.camera.position.y, stance.camera.position.z], 1, 30);
   }
   return 'met';
 }
@@ -429,10 +435,12 @@ export function bladeSwings(s: Strike, stance: Stance): Landing {
 
 const trailOf = (s: Strike) => s.moves.trail || '#EAF4FF';
 
-/** Everfrost's charge is full and a heavy was thrown: freeze everything, in place of the cleave. */
-export function landNova(s: Strike, { body }: Pick<Stance, 'body'>) {
-  if (!body) return;
-  swingOrigin(body.translation(), _from);
+/** Everfrost's charge is full and a heavy was thrown: freeze everything, in place of the cleave. It is a heavy still, to a crusted wall and a great bell;
+ *  and its ring goes out first, or it would shatter whom the frost has just taken. */
+export function landNova(s: Strike, stance: Stance) {
+  if (!stance.body) return;
+  takeStance(stance, stance.body);
+  GameMethods.mission?.swing(_from, _look, true, stance.wallAt, turned ? _flat : undefined);
   nova(s, useGameStore.getState());
 }
 

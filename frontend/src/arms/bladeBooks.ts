@@ -79,11 +79,12 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       open = met = false;
       if (!body.current || !camera) return false;
       s.felt = playerFight.felt;
+      const stance = { camera, body: body.current, wallAt, way: playerFight.behind ? playerFight.me.yaw : undefined };
       // A full charge of Everfrost freezes everything about the player.
-      if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
+      if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, stance); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
       if (s.heavy?.kind === 'flurry') s.dealt *= s.heavy.blows;
-      const landing = bladeSwings(s, { camera, body: body.current, wallAt, way: playerFight.behind ? playerFight.me.yaw : undefined });
+      const landing = bladeSwings(s, stance);
       open = landing !== 'taken';
       met = landing === 'met';
       return !open;
