@@ -2,9 +2,9 @@
 
 Medium and high draw the meadow blade by blade on every device now; low keeps the painted patches.
 
-- **What it costs.** On GitHub's M1, the card alone, at a phone's size at medium: 0.3 to 1.6 ms more than the painted grass in a frame of
-  11.5 to 15 ms, by day and in a crowded night (`card-parts.mjs --search '&grass=small' --screens phone --tiers med`).
-- **What it holds.** On a touch screen the lists are shorter (`SMALL` in `swardShaders.ts`): 16 MB in place of 24. A phone's view had at
-  most 4,700 tufts, 18,000 blades a level, 12,000 twigs and 62,000 leaves in it, so nothing is left out. The picture's own part is 16 bytes
-  a shaded point. It goes in after the world's packed pictures (`2026-12-24-world-pictures-packed.md`), which free more than twice that.
+- **What it costs.** On GitHub's M1, the card alone, at a phone's size at medium, over the painted grass (`card-parts.mjs --search '&grass=small'
+  --screens phone --tiers med`): field 0.3 ms of 13.0, open meadow 1.1 of 11.5, jungle 1.6 of 11.7, village lane 1.0 of 13.3, a crowded night 1.2 of 15.0.
+- **What it holds.** 33 MB at a phone's size: 16 of lists, since on a touch screen they are shorter (`SMALL` in `swardShaders.ts`; 24 elsewhere), and
+  16 bytes a shaded point. A phone's view had at most 4,700 tufts, 18,000 blades a level, 12,000 twigs and 62,000 leaves in it, so nothing is left
+  out. The world's packed pictures (`2026-12-24-world-pictures-packed.md`) free twice that.
 - On a touch screen the high tier reaches as far as medium does, since the shorter lists hold no wider field; its blades are finer.
