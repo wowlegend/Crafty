@@ -73,17 +73,17 @@ index 000000000..d4409904b
 +});
 diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
 new file mode 100644
-index 000000000..e9fd62209
+index 000000000..311078ebb
 --- /dev/null
 +++ b/frontend/src/render/airLight.ts
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,137 @@
 +// airLight.ts: the sun and the moon on the air itself. Where leaves, roofs and rocks stand in the light's way, the air behind them stays dark
 +// and the light comes through the gaps in shafts. Each point of a small picture walks from the eye to what it sees, asks the sun's own shadow maps at every
 +// step whether light is there, and adds up what the air throws back. The steps begin at a place of their own for each point and each
 +// frame, and the filter over time (nodePostFx.tsx) makes a smooth beam of them.
-+import { DepthTexture, GreaterEqualCompare, HalfFloatType, LessEqualCompare, LinearFilter, MathUtils, Matrix4, RedFormat, Vector2, Vector3, type PerspectiveCamera } from 'three';
++import { DepthTexture, GreaterEqualCompare, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapNearestFilter, MathUtils, Matrix4, RGFormat, Vector2, Vector3, type PerspectiveCamera } from 'three';
 +import { Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, type NodeBuilder, type NodeFrame, type TextureNode, type UniformNode } from 'three/webgpu';
-+import { Fn, If, Loop, context, dot, exp, float, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, passTexture, pow, projectionDepth, screenCoordinate, step, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
++import { Fn, If, Loop, context, dot, exp, float, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, step, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
 +import { CASCADE_COUNT } from './sunCascades.ts';
 +import { sunMaps } from './sunCascadesNode.ts';
 +import type { SkyFrame } from './mood.ts';
@@ -95,7 +95,11 @@ index 000000000..e9fd62209
 +/** Steps along each way, how far it goes, metres, how much closer the first of them lie, and how much of the light each metre of air takes away again. */
 +const STEPS = 12, REACH = 64, NEARER = 1.5, THINS = 0.016;
 +/** How much brighter the air is toward the light than away from it, and how narrow that glow is. */
-+const TOWARD = 2.2, NARROW = 5;
++const TOWARD = 1.6, NARROW = 5;
++/** What a shadow on the air leaves of what is behind it, at the least. */
++const DARKEST = 0.72;
++/** How much of it lies over the open sky, which has its own light on the air already. */
++const SKY = 0.2;
 +
 +export class AirLightNode extends Node {
 +  /** The share of the canvas's size it is worked out at. */
@@ -125,12 +129,17 @@ index 000000000..e9fd62209
 +    this._world = uniform(camera.matrixWorld);
 +    this._near = uniform(camera.near); this._far = uniform(camera.far);
 +    const t = this._target.texture;
-+    t.name = 'Air light'; t.type = HalfFloatType; t.format = RedFormat; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
++    t.name = 'Air light'; t.type = HalfFloatType; t.format = RGFormat; t.magFilter = LinearFilter; t.minFilter = LinearMipmapNearestFilter; t.generateMipmaps = true; // the last copy is the whole picture in one point
 +    this._walk.name = 'Air light';
 +    this._seen = passTexture(this as N, t);
 +  }
 +
-+  getTextureNode() { return this._seen; }
++  /** The frame with the light on its air. The eye is used to the air it stands in, so where most of the view is lit only what is lighter or darker than most shows: a shadow
++   *  through a bright morning, with a clear sky behind it. In a dark wood nearly all of a beam shows. */
++  on(seen: N, colour: N): N {
++    const here: N = this._seen.toConst(), all: N = this._seen.sample(vec2(0.5)).level(12).toConst(), open: N = all.r.div(max(all.g, 0.001)).toConst();
++    return max(seen.mul(DARKEST), seen.add(colour.mul(here.r.sub(here.g.mul(open).mul(open)).mul(this.shows))));
++  }
 +
 +  /** `to` is the way to the light. R3F's default camera can change after the chain is made. */
 +  follow(camera: PerspectiveCamera, to: readonly number[]) {
@@ -143,7 +152,7 @@ index 000000000..e9fd62209
 +  override updateBefore(frame: NodeFrame): undefined {
 +    const lights = sunMaps.node?.lights;
 +    this.shows.value = 0;
-+    if (this._on.value <= 0 || !lights || this._maps.length < CASCADE_COUNT || !lights.every((l) => l.shadow?.map?.depthTexture)) return;
++    if (this._on.value <= 0 || !lights || lights.length < CASCADE_COUNT || this._maps.length < CASCADE_COUNT || !lights.every((l) => l.shadow?.map?.depthTexture)) return;
 +    this.shows.value = this._on.value;
 +    this._maps.forEach((m, i) => { const { shadow } = lights[i]!; m.map.value = shadow!.map!.depthTexture; m.at.value.copy(shadow!.matrix); m.size.value = shadow!.map!.width; });
 +    const renderer = frame.renderer!;
@@ -170,7 +179,7 @@ index 000000000..e9fd62209
 +      const g: N = this._depth.gather().sample(at).toConst(), last: N = reversed ? min(min(g.x, g.y), min(g.z, g.w)) : max(max(g.x, g.y), max(g.z, g.w));
 +      const there: N = getViewPosition(at, projectionDepth(last, this._near as N, this._far as N) as N, this._inverse).toConst(), far: N = length(there).toConst();
 +      const way: N = this._world.mul(vec4(there.div(far), 0)).xyz.toConst(), eye: N = this._world.mul(vec4(0, 0, 0, 1)).xyz.toConst(), reach: N = min(far, REACH).toConst();
-+      const first: N = (interleavedGradientNoise((screenCoordinate as N).xy.add(this._turn) as N) as N).toConst(), sum: N = float(0).toVar();
++      const first: N = (interleavedGradientNoise((screenCoordinate as N).xy.add(this._turn) as N) as N).toConst(), sum: N = vec2(0).toVar();
 +      Loop(STEPS, ({ i }: { i: N }) => {
 +        const k: N = float(i).add(first).div(STEPS).toConst(), t: N = pow(k, NEARER).mul(reach).toConst(), p: N = eye.add(way.mul(t)).toConst(), lit: N = float(1).toVar();
 +        const ask = (n: number): void => {
@@ -182,10 +191,10 @@ index 000000000..e9fd62209
 +          if (n + 1 < CASCADE_COUNT) (inside as N).Else(() => ask(n + 1));
 +        };
 +        ask(0);
-+        sum.addAssign(lit.mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
++        sum.addAssign(vec2(lit, 1).mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
 +      });
 +      const glow: N = pow(max(dot(way, this._to as N), 0), NARROW).mul(TOWARD).add(1);
-+      return vec4(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(glow), 0, 0, 1);
++      return vec4(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N), 0, 1);
 +    })();
 +    this._walk.contextNode = context((builder as N).getSharedContext()) as N;
 +    // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
@@ -203,10 +212,10 @@ index 000000000..e9fd62209
 +  const held = (globalThis as { __craftyAir?: number }).__craftyAir;
 +  if (held !== undefined) return held;
 +  const low = 1 - MathUtils.smoothstep(keyDir[1]!, 0.12, 0.45), woods = MathUtils.smoothstep(trees, 4, 16);
-+  return (0.26 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
++  return (0.24 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index d7850c60f..d805a9359 100644
+index d7850c60f..a45f342bc 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
 @@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';
@@ -253,7 +262,7 @@ index d7850c60f..d805a9359 100644
      const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
 -    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), 1);
 +    const air = airOf(world, camera);
-+    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb).add(air.colour.mul(air.pass.getTextureNode().r).mul(air.pass.shows)), 1);
++    beauty = vec4(air.pass.on(select(on.greaterThan(0), lit, beauty.rgb), air.colour), 1);
      // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
      // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
 -    ambient = { pass, on, frame: beauty, input: rtt(vec4(scattered(beauty.rgb), 1), null, null, { depthBuffer: false }) };
