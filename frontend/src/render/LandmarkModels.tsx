@@ -19,7 +19,7 @@ import { loadPlace } from './placeModels.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Triple } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
-import { modelCollider, inStone } from '../world/structureColliders.ts';
+import { modelCollider, bodyInStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -179,7 +179,7 @@ export default function LandmarkModels() {
       if (near && !wall) {
         const at: Triple = [m.x, m.y, m.z];
         // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
-        if (inStone(parts.solid, at, m.yaw, me())) state.stale = true;
+        if (bodyInStone(parts.solid, at, m.yaw, me())) state.stale = true;
         else state.walls.set(m.key, modelCollider(world, rapier, parts.solid, at, m.yaw));
       } else if (!near && wall) {
         if (world.getCollider(wall.handle)) world.removeCollider(wall, false);

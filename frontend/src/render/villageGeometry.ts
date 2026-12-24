@@ -7,7 +7,7 @@ import type { Point, Triple } from '../types/place.ts';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
 import { villageGround, type Ground, type Part } from './villageGround.ts';
 import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, type Box, type PropKind } from '../world/hubDressing.ts';
-import { inStone, inWall, modelCollider, roofCollider, wallCollider, wallColumns, type Wall } from '../world/structureColliders.ts';
+import { bodyInStone, inWall, modelCollider, roofCollider, wallCollider, wallColumns, type Wall } from '../world/structureColliders.ts';
 
 /** What stands in the village, by name: each a mesh of the props or a building. */
 type ThingKind = BuildingKind | PropKind | 'bunting' | 'plaza' | 'hearth' | 'terrace';
@@ -219,7 +219,7 @@ export function villageRoofs(models: Models, ground: Ground, top: number): THREE
 export function villageSolids(world: RAPIER.World, rapier: typeof RAPIER, { tower, roofs }: { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null }, ground: Ground, top: number) {
   const at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
   const out = villageWalls(ground, top).map((w) => ({ in: (p: Point) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
-  if (tower) out.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, true) });
+  if (tower) out.push({ in: (p) => bodyInStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, true) });
   if (roofs) out.push({ in: () => false, make: () => roofCollider(world, rapier, roofs) });
   return out;
 }

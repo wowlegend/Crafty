@@ -295,8 +295,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const hit = (p) => strike(p);
   const heavy = (p) => strike(p, 1.15);
   async function shoot(p) { await face(p, { within: 0.008 }); if (!(await lives())) return; hands.cast(); tally.casts += 1; await seconds(0.8); }
-  /** A click at a point of the ground or a block; whether the world changed. */
-  async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
+  /** A click at a point of the ground or a block, as oneself and no dragon; whether the world changed. */
+  async function dig(p) { for (let t = 0; t < 40 && S().beastFormActive; t += DT) await step(); const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
   /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
   async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); const said = byId('act-prompt')?.textContent; await hands.talk(step); await seconds(0.3); return said; }

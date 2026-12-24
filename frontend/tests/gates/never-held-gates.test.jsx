@@ -43,7 +43,7 @@ const { raycastFloor, raycastTop } = await import('../_support/rapierGroundProbe
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { landmarksInSight } = await import('../../src/world/landmarkField.ts');
 const { LANDMARK_DESIGNS } = await import('../../src/world/landmarkDesigns.ts');
-const { modelCollider } = await import('../../src/world/structureColliders.ts');
+const { modelCollider, inStone, LAND_ONLY } = await import('../../src/world/structureColliders.ts');
 const { loadPlace, placeLoader } = await import('../../src/render/placeModels.js');
 const { loadVillageModels, PAD_TOP } = await import('../../src/render/HubModels.tsx');
 const { villageRoofs, villageSolids } = await import('../../src/render/villageGeometry.ts');
@@ -148,6 +148,34 @@ it('about every landmark near home', async () => {
     }
   }
   expect(held, 'times the hero was held, by landmark').toEqual({});
+}, 60000);
+
+it('whoever a stone has closed round is set down beside it, once', async () => {
+  // A hero set off from a shrine before its stones had loaded, and walked into where one belongs. The land's top there is inside the stone too, and
+  // they were stood on it three times a second.
+  const m = landmarksInSight(0, 0, [], null).find((l) => l.kind === 'shrine'), { solid } = await model('src/render/models/landmark-shrine.glb');
+  land(m.x, m.z, 26);
+  modelCollider(h.world, RAPIER, solid, [m.x, m.y, m.z], m.yaw);
+  h.world.step();
+  const ray = new RAPIER.Ray({ x: 0, y: 255, z: 0 }, { x: 0, y: -1, z: 0 });
+  const onLand = (x, z) => { Object.assign(ray.origin, { x: x + 0.1, z: z + 0.1 }); const hit = h.world.castRay(ray, 300, true, RAPIER.QueryFilterFlags.ONLY_FIXED, LAND_ONLY); return hit ? 255 - hit.timeOfImpact : null; };
+  useGameStore.setState({ getMobGroundLevel: onLand });
+  let inside = 0;
+  const held = [];
+  for (let i = 0; i < 400 && inside < 12; i++) {
+    const a = rnd() * Math.PI * 2, r = 5 + rnd() * 4, at = { x: m.x + Math.cos(a) * r, z: m.z + Math.sin(a) * r };
+    at.y = onLand(at.x, at.z) + 1.5;
+    if (!inStone(solid, [m.x, m.y, m.z], m.yaw, at)) continue;
+    inside += 1;
+    placeBody(h.world, h.body, at);
+    const was = deeds.freed;
+    act(() => { for (let k = 0; k < 120; k++) step(); });
+    const p = h.body.translation();
+    if (deeds.freed - was > 1 || inStone(solid, [m.x, m.y, m.z], m.yaw, p) || p.y > at.y + 3) held.push(`${deeds.freed - was} times from ${at.x.toFixed(1)}, ${at.y.toFixed(1)}, ${at.z.toFixed(1)}, then at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`);
+  }
+  useGameStore.setState({ getMobGroundLevel: top });
+  expect(inside, 'SETUP: spots inside its stones').toBe(12);
+  expect(held).toEqual([]);
 }, 60000);
 
 /** The village as the game stands it up; its roofs are one collider. */

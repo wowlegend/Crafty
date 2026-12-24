@@ -6,7 +6,7 @@ export const mirror = missionLeg('mirror', {
   foot: { x: 0.5, z: 40, within: 5 },
   async play(p, s, { S }) {
     const glass = (k) => { const m = plan.MIRRORS[k].at; return s.at(m.x, m.h, m.z); };
-    const turn = async (k, to, how) => { for (let i = 0; i < 8 && s.record().turns[k] !== to; i++) await how(glass(k)); if (s.record().turns[k] !== to) p.fail(`mirror ${k} would not turn to ${to}: ${JSON.stringify(s.record().turns)}`); };
+    const turn = async (k, to, how) => { for (let i = 0; i < 8 && s.record().turns[k] !== to; i++) { await how(glass(k)); await p.seconds(0.4); } if (s.record().turns[k] !== to) p.fail(`mirror ${k} would not turn to ${to}: ${JSON.stringify(s.record().turns)}`); };
     await s.go(0.5, 17.5, { limit: 40 });
     await s.go(0.5, 12.5);
     await p.until(() => s.record().seen, 3, 'the shrine to be seen');
@@ -21,7 +21,7 @@ export const mirror = missionLeg('mirror', {
     await s.go(-6, -1.6); await s.go(-6.6, -5.4);
     await turn('c', 3, p.shoot);
     await s.go(-7, -7.2); // nearer to it than to the one beside it
-    for (let i = 0; i < 6 && !s.record().hand; i++) await p.hit(glass('d'));
+    for (let i = 0; i < 6 && !s.record().hand; i++) { await p.hit(glass('d')); await p.seconds(0.6); } // a maul's blow lands late, and one more turns it past the door
     await p.until(() => s.record().hand, 2, 'the second door to wake');
     await s.go(10, -7.5, { limit: 15 });
     await s.go(15, -7.2);
