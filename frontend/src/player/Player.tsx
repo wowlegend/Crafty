@@ -10,6 +10,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { FishingSlot } from '../fishing/FishingSlot.tsx';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
+import { viewIsFree } from '../fight/viewPick.ts';
 import { formLocomotion } from '../game/beasts.ts';
 import { stanceFrame } from '../game/combatStance.ts';
 import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.ts';
@@ -24,6 +25,7 @@ import { isWorldPaused, playNow, realDelta } from '../game/worldClock.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { frameIntents, getInput, resetInput } from '../input/inputState.ts';
 import { rideLoco } from '../pets/ride.ts';
+import { reshaped } from '../powers/form.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { TravelSlot } from '../travel/TravelSlot.tsx';
@@ -110,6 +112,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   fightLook.staged = p.formCam.active;
   // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
   p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active && !GameMethods.fishing?.out();
+  viewIsFree(p.afoot && !reshaped());
   clockHands(p, state.clock.elapsedTime);
   return true;
 }

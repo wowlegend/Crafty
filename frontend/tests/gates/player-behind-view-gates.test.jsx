@@ -39,6 +39,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { setView, viewNow } = await import('../../src/fight/viewPick.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
@@ -148,6 +149,28 @@ it('beside a foe the right button is the guard, though it is aimed at the ground
   setIntent('forcePlace', true);
   expect(press()).toEqual(['place', false]);
   delete GameMethods.castBuildRay; delete GameMethods.terrainVerbs;
+});
+
+const becomesBeast = () => {
+  useGameStore.setState({ ember: 100 });
+  GameMethods.roar();
+  run(2.5);
+  expect(useGameStore.getState().beastFormActive, 'SETUP: no beast').toBe(true);
+};
+it('in the beast\'s body no block is laid, and the view is left as it was picked', () => {
+  GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3', chestTargeted: true });
+  becomesBeast();
+  const { performVerb } = useGameStore.getState(), picked = viewNow(), told = vi.fn();
+  useGameStore.setState({ addNotification: told });
+  expect([performVerb(2, 'mouse'), performVerb(2, 'use')]).toEqual(['cast', 'none']);
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+  expect([viewNow(), told.mock.calls.length]).toEqual([picked, 1]);
+  useGameStore.getState().exitBeastForm();
+  run(0.5);
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+  expect(viewNow()).not.toBe(picked);
+  setView(picked);
+  delete GameMethods.castBuildRay;
 });
 
 it('the hero climbs a ladder, and does not hang from it as from the kite', () => {

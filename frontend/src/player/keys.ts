@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { otherView } from '../fight/viewPick.ts';
+import { turnView } from '../fight/viewPick.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
@@ -47,7 +47,7 @@ export function installKeys(p: Self): () => void {
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
-      else if (code === 'KeyV' && playerFight.able) otherView();
+      else if (code === 'KeyV' && playerFight.able) turnView();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
@@ -94,8 +94,10 @@ export function installKeys(p: Self): () => void {
     // The aim and the build ray's hit, by the same function the crosshair's state is.
     const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.foes.fights(floor) });
     let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
-    // Neither a giant nor a dragon digs.
-    if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
+    // Neither a giant nor a dragon digs, and nobody builds or opens a chest with paws or wings: there the second button throws the element in hand.
+    const giant = !!GameMethods.powers?.body();
+    if (button === 0 && giant) verb = 'attack';
+    if (button === 2 && (giant || store.beastFormActive)) verb = by === 'use' ? 'none' : 'cast';
     // The second button guards while a foe is near, whatever ground it is aimed at, unless C asks for a block there; and is "use" the rest of the
     // time. A tap has nobody to let it go.
     if (button === 2 && by && by !== 'use' && (verb === 'cast' || verb === 'place' && !getInput().forcePlace) && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }

@@ -300,6 +300,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.deleteRule': '“移除”只拆你放的方块，不拆箱子',
   'deny.alreadyFull': '已经满了，留着以后用吧',
   'deny.noRoom': '这里太窄，变不了身',
+  'deny.viewShut': '现在只有这个视角，过一会儿再切换。',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
   'deny.crustedToll': '站在硬壳旁按住攻击，再松开：鸣震会把它震碎。',
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',

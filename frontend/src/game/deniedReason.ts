@@ -27,6 +27,8 @@ export const DENIED = {
   // A block set down inside a tower that turns over, or on the Ember Rift's island (missions/types.ts Shed).
   'tower-sheds': 'deny.towerSheds',
   'rift-sheds': 'deny.riftSheds',
+  // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
+  'view-shut': 'deny.viewShut',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
 } as const;

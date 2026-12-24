@@ -15,12 +15,12 @@ import TouchControlsSurface from './TouchControlsSurface.tsx';
 import { coveringSurfaceUp } from './panelState.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
 import { useHudMode } from './hudLayout.ts';
-import { otherView } from '../fight/viewPick.ts';
+import { turnView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
-import { useFoeNear } from './touch/fightNow.ts';
+import { useHand } from './touch/fightNow.ts';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Desktop-inert
@@ -227,7 +227,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
-  const hookAt = useHookButton(), foe = useFoeNear();
+  const hookAt = useHookButton(), hand = useHand();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -272,7 +272,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       )}
       <GuardPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen && !atWheel} />
-      {active && !foe && (
+      {active && hand && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
           onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, 'use'); }}
@@ -317,7 +317,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
 
       {/* The fight's view: behind the hero, or their own eyes. */}
       {active && (
-        <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
+        <button data-touch-btn {...onTap(turnView)} aria-label={t('set.view')} data-testid="touch-view"
           style={{ ...hit, ...viewAt }} />
       )}
 
